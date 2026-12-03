@@ -135,25 +135,32 @@
 .ctaButton {
   composes: align;
   display: inline-block;
-  padding: 8px 20px;
-  font-size: 15px;
-  background-color: var(--marketplaceColor);
-  border-radius: 4px;
-  color: white;
+  /* HeroDrop: red pill, 12 + 24 + 12 = 48px tall */
+  padding: 12px 24px;
+  font-size: 16px;
+  line-height: 24px;
+  background-color: var(--hd-red);
+  border-radius: 999px;
+  color: var(--hd-white);
   text-decoration: none;
-  box-shadow: 0 8px 16px 0 rgb(0 0 0 / 20%);
-  font-weight: 500;
+  font-weight: var(--fontWeightSemiBold);
   margin-top: 24px;
 
   &:hover {
     text-decoration: none;
-    background-color: var(--marketplaceColorDark);
+    background-color: var(--hd-red-dark);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
   }
 }
 
 .defaultLink {
   display: inline;
-  color: var(--marketplaceColor);
+  /* HeroDrop: links in Console-written content are blue */
+  color: var(--hd-blue);
+  font-weight: var(--fontWeightMedium);
 
   /* fallback option */
   word-break: break-all;
@@ -200,7 +207,7 @@
 
   &:hover {
     text-decoration: none;
-    color: var(--marketplaceColorLight);
+    color: var(--hd-white);
   }
 }
 

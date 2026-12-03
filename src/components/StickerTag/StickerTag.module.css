@@ -1,0 +1,46 @@
+/**
+ * HeroDrop sticker tag
+ * Comic lettering on a yellow sticker with an ink border and a slight tilt.
+ */
+.root {
+  display: inline-block;
+  flex-shrink: 0;
+
+  /* Comic lettering */
+  font-family: var(--hd-font-comic);
+  font-weight: var(--fontWeightRegular);
+  font-size: 14px;
+  line-height: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  /* Sticker */
+  padding: 1px 8px 0;
+  color: var(--hd-ink);
+  background-color: var(--hd-yellow);
+  border: 2px solid var(--hd-ink);
+  border-radius: 6px;
+  transform: rotate(-3deg);
+}
+
+/* For big photos and banners */
+.large {
+  font-size: 20px;
+  padding: 2px 12px 1px;
+  border-radius: 8px;
+}
+
+/* Ink label with yellow lettering */
+.ink {
+  font-size: 15px;
+  padding: 1px 9px 0;
+  color: var(--hd-yellow);
+  background-color: var(--hd-ink);
+  border: none;
+}
+
+/* No tilt */
+.flat {
+  transform: none;
+}

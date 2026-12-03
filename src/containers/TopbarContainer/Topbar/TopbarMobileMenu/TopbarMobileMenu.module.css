@@ -114,7 +114,8 @@
 .inbox {
   /* Font */
   composes: customLinkFont;
-  color: var(--marketplaceColor);
+  /* HeroDrop: menu links are ink */
+  color: var(--hd-ink);
   position: relative;
 
   margin-top: auto;
@@ -124,14 +125,28 @@
 .navigationLink {
   /* Font */
   composes: customLinkFont;
-  color: var(--marketplaceColor);
+  /* HeroDrop: menu links are ink */
+  color: var(--hd-ink);
 
   /* Layout */
   margin-top: 0;
   margin-bottom: 11px;
 }
 .currentPageLink {
-  color: var(--marketplaceColorDark);
+  color: var(--hd-blue);
+}
+
+/**
+ * HeroDrop: the link inside each menu row has no class of its own,
+ * so it takes the row's color (ink) and turns blue on hover.
+ */
+.inbox a,
+.navigationLink a {
+  color: inherit;
+
+  &:hover {
+    color: var(--hd-blue);
+  }
 }
 
 .notificationBadge {
@@ -160,15 +175,16 @@
   white-space: nowrap;
 }
 
+/* HeroDrop: text links are blue */
 .signupLink {
   text-decoration: none;
   white-space: nowrap;
-  color: var(--marketplaceColor);
+  color: var(--hd-blue);
 }
 .loginLink {
   text-decoration: none;
   white-space: nowrap;
-  color: var(--marketplaceColor);
+  color: var(--hd-blue);
 }
 
 .currentPage {

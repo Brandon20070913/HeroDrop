@@ -1,5 +1,7 @@
 @import '../../../../../styles/customMediaQueries.css';
 
+/* HeroDrop: menu links are ink and turn blue on hover */
+
 .priorityLinkWrapper {
   width: 100%;
   height: 100%;
@@ -27,7 +29,7 @@
   font-size: 14px;
   line-height: 18px;
   letter-spacing: 0;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
 
   flex-shrink: 0;
   height: 100%;
@@ -35,8 +37,8 @@
   margin: 0;
 
   &:hover {
-    color: var(--colorBlack);
-    border-bottom: 4px solid var(--marketplaceColor);
+    color: var(--hd-blue);
+    border-bottom: 4px solid var(--hd-blue);
     border-radius: 0;
     text-decoration: none;
   }

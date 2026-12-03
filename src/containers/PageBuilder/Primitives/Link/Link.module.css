@@ -1,6 +1,8 @@
 .link {
   display: inline;
-  color: var(--marketplaceColor);
+  /* HeroDrop: links in Console-written content are blue */
+  color: var(--hd-blue);
+  font-weight: var(--fontWeightMedium);
 
   /* fallback option */
   word-break: break-all;

@@ -1,5 +1,7 @@
 @import '../../../../styles/customMediaQueries.css';
 
+/* HeroDrop: menu links are ink and turn blue on hover */
+
 /* Desktop */
 .root {
   /* Size */
@@ -30,7 +32,7 @@
   transition: var(--transitionStyleButton);
 }
 .logoLink:hover {
-  border-bottom: 4px solid var(--marketplaceColor);
+  border-bottom: 4px solid var(--hd-blue);
   border-radius: 0;
 }
 
@@ -55,7 +57,7 @@
   font-size: 15px;
   line-height: 24px;
   letter-spacing: 0;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
 
   display: inline-block;
   margin: 28px 0;
@@ -94,15 +96,15 @@
   font-size: 14px;
   line-height: 18px;
   letter-spacing: 0;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
 
   height: 100%;
   padding: 0 12px 0 12px;
   margin: 0;
 
   &:hover {
-    color: var(--colorBlack);
-    border-bottom: 4px solid var(--marketplaceColor);
+    color: var(--hd-blue);
+    border-bottom: 4px solid var(--hd-blue);
     border-radius: 0;
     text-decoration: none;
   }
@@ -165,7 +167,7 @@
   font-size: 14px;
   line-height: 18px;
   letter-spacing: 0;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
 
   flex-shrink: 0;
   display: flex;
@@ -175,7 +177,7 @@
   padding: 0 12px 0 12px;
 
   &:hover {
-    border-bottom: 4px solid var(--marketplaceColor);
+    border-bottom: 4px solid var(--hd-blue);
     border-radius: 0;
     text-decoration: none;
   }
@@ -222,17 +224,17 @@
   padding: 4px 24px;
 
   /* Layout details */
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
   text-align: left;
   transition: var(--transitionStyleButton);
 
   &:hover {
-    color: var(--colorBlack);
+    color: var(--hd-blue);
     text-decoration: none;
 
     & .menuItemBorder {
       width: 6px;
-      background-color: var(--marketplaceColor);
+      background-color: var(--hd-blue);
     }
   }
 
@@ -274,14 +276,14 @@
 
   &:hover {
     cursor: pointer;
-    color: var(--colorBlack);
+    color: var(--hd-blue);
     text-decoration: none;
 
     & .menuItemBorder {
       height: 100%;
       width: 6px;
       top: 0;
-      background-color: var(--marketplaceColor);
+      background-color: var(--hd-blue);
     }
   }
 

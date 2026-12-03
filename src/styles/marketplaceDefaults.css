@@ -14,6 +14,36 @@
  */
 
 :root {
+  /* ================ HeroDrop colors ================ */
+
+  /**
+   * HeroDrop design tokens. Each color is defined once here and used by name everywhere else.
+   * --hd-red follows the brand color that is set in Sharetribe Console.
+   */
+  --hd-ink: #16141c;
+  --hd-white: #ffffff;
+  --hd-red: var(--marketplaceColor);
+  --hd-red-dark: #b3261a;
+  --hd-yellow: #ffd23f;
+  --hd-blue: #1f5fd6;
+  --hd-purple: #6a2bc2;
+  --hd-cream: #fff8ec;
+  --hd-tile: #f5f4f7;
+  --hd-line: #e6e3eb;
+  --hd-line-strong: #dedbe4;
+  --hd-field-border: #8f8a99;
+  --hd-text-2: #3a3542;
+  --hd-text-3: #5e5968;
+  --hd-text-4: #6b6676;
+  --hd-text-on-dark-2: #cfcad8;
+  --hd-tint-red: #ffe3dd;
+  --hd-tint-blue: #dde8ff;
+  --hd-tint-yellow: #fff1c2;
+  --hd-tint-purple: #eadfff;
+
+  /* Comic lettering. Only for the logo, sticker tags and colored tiles. */
+  --hd-font-comic: 'Bangers', Impact, 'Arial Narrow', sans-serif;
+
   /* ================ Colors ================ */
 
   /**
@@ -33,20 +63,24 @@
   --colorBannedLight: var(--marketplaceColorLight);
   --colorBannedDark: var(--marketplaceColor);
 
-  /* B&W and Grey palette */
+  /**
+   * B&W and Grey palette
+   * HeroDrop: the grays that the template uses for text and hairlines point at HeroDrop tones,
+   * so pages that are not restyled one by one still match.
+   */
 
   --colorWhite: hsl(0 0% 100%);
   --colorGrey50: hsl(240 3% 98%);
-  --colorGrey100: hsl(240 3% 90%);
+  --colorGrey100: var(--hd-line);
   --colorGrey200: hsl(240 3% 80%);
   --colorGrey300: hsl(240 3% 70%);
   --colorGrey400: hsl(240 3% 60%);
   --colorGrey500: hsl(240 3% 50%);
-  --colorGrey600: hsl(240 3% 40%);
-  --colorGrey700: hsl(240 3% 30%);
+  --colorGrey600: var(--hd-text-3);
+  --colorGrey700: var(--hd-text-2);
   --colorGrey800: hsl(240 3% 20%);
-  --colorGrey900: hsl(240 3% 10%);
-  --colorBlack: hsl(0 0% 0%);
+  --colorGrey900: var(--hd-ink);
+  --colorBlack: var(--hd-ink);
 
   --colorLightTransparent: rgba(255, 255, 255, 0.65);
 
@@ -83,8 +117,9 @@
   --colorStatusFinalState: var(--colorGrey600);
 
   /* ================ Font ================ */
-  --fontFamily: -apple-system, BlinkMacSystemFont, 'Inter', Helvetica, Arial, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  /* HeroDrop: Inter is the base font on every device */
+  --fontFamily: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol';
 
   --fontWeightRegular: 400;
   --fontWeightMedium: 500;
@@ -221,7 +256,7 @@ body {
   text-rendering: optimizeSpeed;
   font-optical-sizing: auto;
 
-  background-color: var(--colorGrey50);
+  background-color: var(--hd-white);
 }
 
 ::selection {
@@ -255,8 +290,8 @@ a {
   /* Borders */
   border: none;
 
-  /* Colors */
-  color: var(--marketplaceColor);
+  /* Colors: HeroDrop text links are blue */
+  color: var(--hd-blue);
 
   /* Text size should be inherited */
   text-decoration: none;
@@ -267,38 +302,35 @@ a:hover {
 }
 
 h1 {
-  font-size: 24px;
-  line-height: 24px;
-  font-weight: var(--fontWeightBlack);
-  padding: 3px 0 3px 0;
-  /* margin-top + n * line-height + margin-bottom => x * 6px */
+  /* HeroDrop: page title */
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  padding: 0;
+  /* x * 6px */
   margin-top: 18px;
   margin-bottom: 18px;
 
   @media (--viewportMedium) {
-    font-size: 64px;
-    line-height: 64px;
-    padding: 0;
-    /* margin-top + n * line-height + margin-bottom => x * 8px */
+    /* x * 8px */
     margin-top: 24px;
     margin-bottom: 24px;
   }
 }
 
 h2 {
-  font-size: 21px;
-  line-height: 24px;
+  /* HeroDrop: section heading */
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   font-weight: var(--fontWeightBold);
-
-  padding: 4px 0 2px 0;
+  padding: 0;
   /* x * 6px */
   margin-top: 24px;
   margin-bottom: 18px;
 
   @media (--viewportMedium) {
-    font-size: 40px;
-    line-height: 56px;
-    padding: 5px 0 3px 0;
     /* x * 8px */
     margin-top: 24px;
     margin-bottom: 16px;
@@ -306,17 +338,17 @@ h2 {
 }
 
 h3 {
+  /* HeroDrop: card heading */
   font-weight: var(--fontWeightBold);
   font-size: 18px;
   line-height: 24px;
+  letter-spacing: -0.01em;
+  padding: 0;
   /* x * 6px */
   margin-top: 18px;
   margin-bottom: 12px;
 
   @media (--viewportMedium) {
-    font-size: 30px;
-    line-height: 40px;
-    padding: 1px 0 7px 0;
     /* x * 8px */
     margin-top: 16px;
     margin-bottom: 16px;
@@ -324,18 +356,16 @@ h3 {
 }
 
 h4 {
+  /* HeroDrop: small heading, one size below the card heading */
   font-weight: var(--fontWeightBold);
   font-size: 16px;
-  line-height: 30px;
-  padding: 5px 0 1px 0;
+  line-height: 24px;
+  padding: 0;
   /* x * 6px */
   margin-top: 12px;
   margin-bottom: 6px;
 
   @media (--viewportMedium) {
-    font-size: 21px;
-    line-height: 32px;
-    padding: 0;
     /* x * 8px */
     margin-top: 16px;
     margin-bottom: 16px;
@@ -384,10 +414,10 @@ li,
 p,
 pre {
   font-family: var(--fontFamily);
-  font-weight: var(--fontWeightMedium);
+  font-weight: var(--fontWeightRegular);
 
   /* No margins for default font */
-  font-size: 14px;
+  font-size: 15px;
   line-height: 24px;
   padding: 0;
 
@@ -411,11 +441,22 @@ pre {
   }
 }
 
+/* HeroDrop: body copy is a dark gray, and links inside it are a little heavier */
+p,
+.p,
+.marketplaceBodyFontStyles {
+  color: var(--hd-text-2);
+}
+p a {
+  font-weight: var(--fontWeightMedium);
+}
+
 /* ================ Normalisations ================ */
 
 html {
   /* font is set earlier */
-  color: var(--colorGrey700);
+  /* HeroDrop: base text is ink */
+  color: var(--hd-ink);
   padding: 0;
   margin: 0;
 }
@@ -447,7 +488,7 @@ legend {
 
 label {
   font-weight: var(--fontWeightSemiBold);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 18px;
   display: block;
   margin-top: 0;
@@ -455,11 +496,11 @@ label {
 
   @media (--viewportMedium) {
     font-weight: var(--fontWeightSemiBold);
-    line-height: 16px;
+    line-height: 20px;
     margin-top: 0;
     margin-bottom: 0;
     padding-top: 4px;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
   }
 }
 
@@ -482,54 +523,48 @@ select {
   width: 100%;
   margin: 0;
 
-  /* 6 + 24 + 4 + borders are divisible by 6 */
-  padding: 6px 12px 4px 12px;
-  background-color: #fff;
+  /* HeroDrop field: 7 + 32 + 7 + borders = 48px tall on every screen size */
+  padding: 7px 36px 7px 14px;
+  line-height: 32px;
+  background-color: var(--hd-white);
+  color: var(--hd-ink);
 
   /* Borders */
-  border-radius: 6px;
-  border: 1px solid #d8dce6;
+  border-radius: 12px;
+  border: 1px solid var(--hd-field-border);
   outline: none;
 
   /* Transition */
   transition: all ease-in-out 100ms;
 
-  padding: 6px 24px 4px 12px;
-
   /* Unset user agent styles */
   appearance: none;
 
   /* Background */
-  background-image: url("data:image/svg+xml,%3Csvg width='10' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%232D4053' stroke='%232D4053' stroke-width='.5' fill-rule='evenodd'%3E%3Cpath d='M4.687 15.315a.443.443 0 0 0 .626 0l3.557-3.556a.446.446 0 0 0-.629-.629L5 14.37l-3.241-3.24a.445.445 0 0 0-.629.63l3.557 3.553v.002ZM5.313 1.13a.443.443 0 0 0-.626 0L1.13 4.685a.446.446 0 0 0 .629.63L5 2.074l3.241 3.24a.445.445 0 0 0 .629-.629L5.313 1.131V1.13Z'/%3E%3C/g%3E%3C/svg%3E");
-  background-position: center right 12px;
-  background-size: 8px 14px;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%2316141C' stroke='%2316141C' stroke-width='.5' fill-rule='evenodd'%3E%3Cpath d='M4.687 15.315a.443.443 0 0 0 .626 0l3.557-3.556a.446.446 0 0 0-.629-.629L5 14.37l-3.241-3.24a.445.445 0 0 0-.629.63l3.557 3.553v.002ZM5.313 1.13a.443.443 0 0 0-.626 0L1.13 4.685a.446.446 0 0 0 .629.63L5 2.074l3.241 3.24a.445.445 0 0 0 .629-.629L5.313 1.131V1.13Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: center right 14px;
+  background-size: 10px 16px;
 
   &::placeholder {
-    color: var(--colorGrey300);
-  }
-
-  @media (--viewportMedium) {
-    padding: 7px 32px 7px 16px;
-    line-height: 32px;
-    background-position: center right 16px;
-    background-size: 10px 16px;
+    color: var(--hd-text-4);
   }
 }
 /* Effects */
 select:hover {
-  border: 1px solid #b8bfd1;
+  border-color: var(--hd-text-3);
   transition: all ease-in-out 100ms;
 }
 select:focus {
-  background-color: #fff;
-  border-color: #80bdff;
-  box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
+  background-color: var(--hd-white);
+  /* HeroDrop: ink border on focus, doubled so the focus is easy to see */
+  border-color: var(--hd-ink);
+  box-shadow: 0 0 0 1px var(--hd-ink);
   transition: all ease-in-out 100ms;
 }
 select:disabled {
   opacity: 0.5;
   appearance: none;
-  color: var(--colorGrey300);
+  color: var(--hd-text-3);
 
   &:hover {
     cursor: not-allowed;
@@ -543,39 +578,36 @@ textarea {
   width: 100%;
   margin: 0;
 
-  /* 6 + 24 + 4 + borders are divisible by 6 */
-  padding: 6px 12px 4px 12px;
-  background-color: #fff;
+  /* HeroDrop field: 7 + 32 + 7 + borders = 48px tall on every screen size */
+  padding: 7px 14px;
+  line-height: 32px;
+  background-color: var(--hd-white);
+  color: var(--hd-ink);
 
   /* Borders */
-  border-radius: 6px;
-  border: 1px solid #d8dce6;
+  border-radius: 12px;
+  border: 1px solid var(--hd-field-border);
   outline: none;
 
   /* Transition */
   transition: all ease-in-out 100ms;
 
   &::placeholder {
-    color: var(--colorGrey300);
-  }
-
-  @media (--viewportMedium) {
-    /* 7 + 32 + 7 + borders = 48, which is divisible by 8. */
-    padding: 7px 16px 7px 16px;
-    line-height: 32px;
+    color: var(--hd-text-4);
   }
 }
 /* Effects */
 input:hover,
 textarea:hover {
-  border: 1px solid #b8bfd1;
+  border-color: var(--hd-text-3);
   transition: all ease-in-out 100ms;
 }
 input:focus,
 textarea:focus {
-  background-color: #fff;
-  border-color: #80bdff;
-  box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
+  background-color: var(--hd-white);
+  /* HeroDrop: ink border on focus, doubled so the focus is easy to see */
+  border-color: var(--hd-ink);
+  box-shadow: 0 0 0 1px var(--hd-ink);
   transition: all ease-in-out 100ms;
 }
 input:disabled,
@@ -588,13 +620,15 @@ textarea:disabled {
 }
 
 textarea {
-  min-height: 84px; /* 3 rows  */
-  max-height: 300px; /* 12 rows fullu visible, scroll after */
+  /* HeroDrop: 11 + 24 + 11 + borders = 48px for one row */
+  padding: 11px 14px;
+  line-height: 24px;
+  min-height: 96px; /* 3 rows fully visible */
+  max-height: 300px; /* scroll after */
 
   @media (--viewportMedium) {
-    min-height: 112px; /* 3 rows fully visible */
-    max-height: 496px; /* 15 rows fullu visible, scroll after */
-    line-height: 24px;
+    min-height: 120px; /* 4 rows fully visible */
+    max-height: 496px; /* scroll after */
   }
 }
 
@@ -614,8 +648,8 @@ textarea {
   /* Borders */
   border: none;
 
-  /* Colors */
-  color: var(--marketplaceColor);
+  /* Colors: HeroDrop text links are blue */
+  color: var(--hd-blue);
 
   /* Text size should be inherited */
   text-decoration: none;
@@ -626,39 +660,35 @@ textarea {
 }
 
 .h1 {
-  font-weight: var(--fontWeightBlack);
-  font-size: 24px;
-  line-height: 24px;
-
-  padding: 3px 0 3px 0;
-  /* margin-top + n * line-height + margin-bottom => x * 6px */
+  /* HeroDrop: page title */
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  padding: 0;
+  /* x * 6px */
   margin-top: 18px;
   margin-bottom: 18px;
 
   @media (--viewportMedium) {
-    font-size: 64px;
-    line-height: 64px;
-    padding: 0;
-    /* margin-top + n * line-height + margin-bottom => x * 8px */
+    /* x * 8px */
     margin-top: 24px;
     margin-bottom: 24px;
   }
 }
 
 .h2 {
+  /* HeroDrop: section heading */
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   font-weight: var(--fontWeightBold);
-  font-size: 21px;
-  line-height: 24px;
-
-  padding: 4px 0 2px 0;
+  padding: 0;
   /* x * 6px */
   margin-top: 24px;
   margin-bottom: 18px;
 
   @media (--viewportMedium) {
-    font-size: 40px;
-    line-height: 56px;
-    padding: 5px 0 3px 0;
     /* x * 8px */
     margin-top: 24px;
     margin-bottom: 16px;
@@ -666,17 +696,17 @@ textarea {
 }
 
 .h3 {
+  /* HeroDrop: card heading */
   font-weight: var(--fontWeightBold);
   font-size: 18px;
   line-height: 24px;
+  letter-spacing: -0.01em;
+  padding: 0;
   /* x * 6px */
   margin-top: 18px;
   margin-bottom: 12px;
 
   @media (--viewportMedium) {
-    font-size: 30px;
-    line-height: 40px;
-    padding: 1px 0 7px 0;
     /* x * 8px */
     margin-top: 16px;
     margin-bottom: 16px;
@@ -684,18 +714,16 @@ textarea {
 }
 
 .h4 {
+  /* HeroDrop: small heading, one size below the card heading */
   font-weight: var(--fontWeightBold);
   font-size: 16px;
-  line-height: 30px;
-  padding: 5px 0 1px 0;
+  line-height: 24px;
+  padding: 0;
   /* x * 6px */
   margin-top: 12px;
   margin-bottom: 6px;
 
   @media (--viewportMedium) {
-    font-size: 21px;
-    line-height: 32px;
-    padding: 0;
     /* x * 8px */
     margin-top: 16px;
     margin-bottom: 16px;
@@ -741,7 +769,7 @@ textarea {
 
 .label {
   font-weight: var(--fontWeightSemiBold);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 18px;
   display: block;
   margin-top: 0;
@@ -749,11 +777,11 @@ textarea {
 
   @media (--viewportMedium) {
     font-weight: var(--fontWeightSemiBold);
-    line-height: 16px;
+    line-height: 20px;
     margin-top: 0;
     margin-bottom: 0;
-    padding-top: 3px;
-    padding-bottom: 13px;
+    padding-top: 4px;
+    padding-bottom: 8px;
   }
 }
 
@@ -769,10 +797,10 @@ textarea {
 .marketplaceBodyFontStyles,
 .marketplaceDefaultFontStyles {
   font-family: var(--fontFamily);
-  font-weight: var(--fontWeightMedium);
+  font-weight: var(--fontWeightRegular);
 
   /* No margins for default font */
-  font-size: 14px;
+  font-size: 15px;
   line-height: 24px;
   padding: 0;
 
@@ -894,37 +922,34 @@ textarea {
   width: 100%;
   margin: 0;
 
-  /* 6 + 24 + 4 + borders are divisible by 6 */
-  padding: 6px 12px 4px 12px;
-  background-color: #fff;
+  /* HeroDrop field: 7 + 32 + 7 + borders = 48px tall on every screen size */
+  padding: 7px 14px;
+  line-height: 32px;
+  background-color: var(--hd-white);
+  color: var(--hd-ink);
 
   /* Borders */
-  border-radius: 6px;
-  border: 1px solid #d8dce6;
+  border-radius: 12px;
+  border: 1px solid var(--hd-field-border);
   outline: none;
 
   /* Transition */
   transition: all ease-in-out 100ms;
 
   &::placeholder {
-    color: var(--colorGrey300);
-  }
-
-  @media (--viewportMedium) {
-    /* 7 + 32 + 7 + borders = 48, which is divisible by 8. */
-    padding: 7px 16px 7px 16px;
-    line-height: 32px;
+    color: var(--hd-text-4);
   }
 }
 /* Effects */
 .marketplaceInputStyles:hover {
-  border: 1px solid #b8bfd1;
+  border-color: var(--hd-text-3);
   transition: all ease-in-out 100ms;
 }
 .marketplaceInputStyles:focus {
-  background-color: #fff;
-  border-color: #80bdff;
-  box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
+  background-color: var(--hd-white);
+  /* HeroDrop: ink border on focus, doubled so the focus is easy to see */
+  border-color: var(--hd-ink);
+  box-shadow: 0 0 0 1px var(--hd-ink);
   transition: all ease-in-out 100ms;
 }
 .marketplaceInputStyles:disabled {
@@ -983,6 +1008,14 @@ textarea {
  */
 
 /**
+ * HeroDrop buttons
+ *   <Button> and <PrimaryButton>: red pill with white text.
+ *     <Button> follows the Console brand color, <PrimaryButton> the Console button color.
+ *   <SecondaryButton>: white pill with an ink border.
+ *   Hover darkens red to --hd-red-dark. Keyboard focus shows an ink ring.
+ */
+
+/**
  * Styles for <Button>
  */
 .buttonDefault {
@@ -1002,6 +1035,7 @@ textarea {
   /*
    * Font: most font styles are defined earlier in this file
    */
+  font-size: 16px;
   font-weight: var(--fontWeightSemiBold);
 
   /* Button text styles */
@@ -1010,27 +1044,33 @@ textarea {
   text-decoration: none;
 
   /* Button borders */
-  /* Default button has no borders */
+  /* Default button is a pill without borders */
   border: none;
-  border-radius: var(--borderRadiusMedium);
+  border-radius: 999px;
 
   /* Button colors */
   /* Default button uses marketplace color */
-  background-color: var(--marketplaceColor);
-  color: var(--colorWhite);
+  background-color: var(--hd-red);
+  color: var(--hd-white);
 }
-.buttonDefault:focus,
-.buttonDefault:hover {
+.buttonDefault:hover,
+.buttonDefault:active {
+  background-color: var(--hd-red-dark);
+  color: var(--hd-white);
+  text-decoration: none;
+}
+.buttonDefault:focus {
   outline: none;
-  box-shadow: var(--boxShadowButton);
-  background-color: var(--marketplaceColorDark);
+}
+.buttonDefault:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
 }
 .buttonDefault:disabled {
-  box-shadow: none;
   cursor: not-allowed;
   text-decoration: none;
-  background-color: var(--colorGrey100);
-  color: var(--colorGrey700);
+  background-color: var(--hd-line);
+  color: var(--hd-text-3);
 }
 
 /**
@@ -1053,6 +1093,7 @@ textarea {
   /*
    * Font: most font styles are defined earlier in this file
    */
+  font-size: 16px;
   font-weight: var(--fontWeightSemiBold);
 
   /* Button text styles */
@@ -1061,34 +1102,32 @@ textarea {
   text-decoration: none;
 
   /* Button borders */
-  /* Primary button has no borders */
+  /* Primary button is a pill without borders */
   border: none;
-  border-radius: var(--borderRadiusMedium);
+  border-radius: 999px;
 
   /* Button colors */
-  /* Primary button uses success color */
+  /* Primary button follows the Console button color */
   background-color: var(--colorPrimaryButton);
-  color: var(--colorWhite);
-
-  @media (--viewportMedium) {
-    padding: 20px 0 20px 0;
-  }
+  color: var(--hd-white);
 }
-.buttonPrimary:focus,
-.buttonPrimary:hover {
-  outline: none;
-  box-shadow: var(--boxShadowButton);
-  background-color: var(--colorPrimaryButtonDark);
-  color: var(--colorWhite);
-}
-.buttonPrimary:hover {
+.buttonPrimary:hover,
+.buttonPrimary:active {
+  background-color: var(--hd-red-dark);
+  color: var(--hd-white);
   text-decoration: none;
 }
+.buttonPrimary:focus {
+  outline: none;
+}
+.buttonPrimary:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
 .buttonPrimary:disabled {
-  box-shadow: none;
   cursor: not-allowed;
-  background-color: var(--colorGrey100);
-  color: var(--colorGrey700);
+  background-color: var(--hd-line);
+  color: var(--hd-text-3);
 }
 
 /**
@@ -1096,16 +1135,17 @@ textarea {
  */
 .buttonPrimaryInline {
   display: inline-block;
-  padding: 8px 16px;
+  /* 13 + 18 + 13 = 44px touch target */
+  padding: 13px 18px;
   margin: 0;
 
   transition: all var(--transitionStyleButton);
   cursor: pointer;
 
   /* Font */
-  font-size: 13px;
+  font-size: 14px;
   line-height: 18px;
-  font-weight: var(--fontWeightMedium);
+  font-weight: var(--fontWeightSemiBold);
 
   /* Button text styles */
   text-align: center;
@@ -1113,28 +1153,28 @@ textarea {
 
   /* Button borders */
   border: none;
-  border-radius: var(--borderRadiusMedium);
+  border-radius: 999px;
 
   background-color: var(--colorPrimaryButton);
-  color: var(--colorWhite);
-
-  @media (--viewportMedium) {
-    line-height: 16px;
-  }
+  color: var(--hd-white);
 }
-.buttonPrimaryInline:focus,
-.buttonPrimaryInline:hover {
-  outline: none;
-  box-shadow: var(--boxShadowButton);
+.buttonPrimaryInline:hover,
+.buttonPrimaryInline:active {
   text-decoration: none;
-  background-color: var(--colorPrimaryButtonDark);
-  color: var(--colorWhite);
+  background-color: var(--hd-red-dark);
+  color: var(--hd-white);
+}
+.buttonPrimaryInline:focus {
+  outline: none;
+}
+.buttonPrimaryInline:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
 }
 .buttonPrimaryInline:disabled {
-  box-shadow: none;
   cursor: not-allowed;
-  background-color: var(--colorGrey100);
-  color: var(--colorGrey700);
+  background-color: var(--hd-line);
+  color: var(--hd-text-3);
 }
 
 /**
@@ -1157,6 +1197,7 @@ textarea {
   /*
    * Font: most font styles are defined earlier in this file
    */
+  font-size: 16px;
   font-weight: var(--fontWeightSemiBold);
 
   /* Button text styles */
@@ -1164,36 +1205,34 @@ textarea {
   text-align: center;
   text-decoration: none;
 
-  /* Secondary button has clear borders */
-  border-width: 1px;
+  /* Secondary button is a white pill with an ink border */
+  border-width: 1.5px;
   border-style: solid;
-  border-color: var(--colorGrey100);
-  border-radius: var(--borderRadiusMedium);
+  border-color: var(--hd-ink);
+  border-radius: 999px;
 
   /* Button colors: secondary */
   background-color: var(--colorSecondaryButton);
-  color: var(--colorGrey700);
-
-  @media (--viewportMedium) {
-    padding: 20px 0 20px 0;
-  }
+  color: var(--hd-ink);
 }
-.buttonSecondary:focus,
-.buttonSecondary:hover {
-  outline: none;
-  box-shadow: var(--boxShadowButton);
-  border-color: var(--colorGrey300);
-  background-color: var(--colorSecondaryButton);
-}
-.buttonSecondary:hover {
+.buttonSecondary:hover,
+.buttonSecondary:active {
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
   text-decoration: none;
 }
+.buttonSecondary:focus {
+  outline: none;
+}
+.buttonSecondary:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
 .buttonSecondary:disabled {
-  box-shadow: none;
   cursor: not-allowed;
-  border-color: var(--colorGrey100);
-  background-color: var(--colorGrey100);
-  color: var(--colorWhite);
+  border-color: var(--hd-line);
+  background-color: var(--hd-white);
+  color: var(--hd-text-4);
 }
 
 /**
@@ -1204,12 +1243,13 @@ textarea {
   display: inline-block;
   width: auto;
   min-height: auto;
-  height: 42px;
+  /* 44px touch target */
+  height: 44px;
   margin: 17px 0 0 0;
 
   /* Padding is only for <a> elements where button styles are applied,
   buttons elements should have zero padding */
-  padding: 0 16px;
+  padding: 0 18px;
 
   transition: all var(--transitionStyleButton);
   cursor: pointer;
@@ -1217,7 +1257,7 @@ textarea {
   /*
    * Font
    */
-  font-weight: var(--fontWeightMedium);
+  font-weight: var(--fontWeightSemiBold);
   font-size: 14px;
   line-height: 18px;
   letter-spacing: 0;
@@ -1227,39 +1267,38 @@ textarea {
   text-align: center;
   text-decoration: none;
 
-  /* Secondary button has clear borders */
-  border-width: 1px;
+  /* Secondary button is a white pill with an ink border */
+  border-width: 1.5px;
   border-style: solid;
-  border-color: var(--colorGrey100);
-  border-radius: var(--borderRadiusMedium);
+  border-color: var(--hd-ink);
+  border-radius: 999px;
 
   /* Button colors: secondary */
   background-color: var(--colorSecondaryButton);
-  color: var(--colorGrey700);
-
-  @media (--viewportMedium) {
-    height: 40px;
-  }
+  color: var(--hd-ink);
 }
-.buttonSecondaryInline:focus,
-.buttonSecondaryInline:hover {
-  outline: none;
-  box-shadow: var(--boxShadowButton);
-  border-color: var(--colorGrey300);
-  background-color: var(--colorSecondaryButton);
-}
-.buttonSecondaryInline:hover {
+.buttonSecondaryInline:hover,
+.buttonSecondaryInline:active {
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
   text-decoration: none;
 }
+.buttonSecondaryInline:focus {
+  outline: none;
+}
+.buttonSecondaryInline:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
 .buttonSecondaryInline:disabled {
-  box-shadow: none;
   cursor: not-allowed;
-  border-color: var(--colorGrey100);
+  border-color: var(--hd-line);
+  color: var(--hd-text-4);
 }
 
 .buttonSmall {
   font-family: var(--fontFamily);
-  font-weight: var(--fontWeightMedium);
+  font-weight: var(--fontWeightSemiBold);
 
   font-size: 14px;
   line-height: 16px;
@@ -1271,13 +1310,12 @@ textarea {
   text-align: center;
 
   /* Colors */
-  background-color: var(--colorWhite);
-  color: var(--colorGrey700);
+  background-color: var(--hd-white);
+  color: var(--hd-ink);
 
   /* Borders */
-  border-radius: var(--borderRadius);
-  border: 1px solid var(--colorGrey100);
-  background: var(--colorWhite);
+  border-radius: 999px;
+  border: 1px solid var(--hd-line);
 
   cursor: pointer;
   transition: var(--transitionStyleButton);
@@ -1288,9 +1326,25 @@ textarea {
 }
 .buttonSmall:focus,
 .buttonSmall:hover {
-  background-color: var(--marketplaceColor);
-  border-color: var(--marketplaceColor);
-  color: var(--colorWhite);
+  background-color: var(--hd-ink);
+  border-color: var(--hd-ink);
+  color: var(--hd-white);
+}
+.buttonSmall:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+/* ================ HeroDrop helpers ================ */
+
+/**
+ * Subtle halftone dots, used on photo placeholders.
+ * In a CSS Module: "composes: hdDots from global;"
+ */
+.hdDots {
+  background-image: radial-gradient(rgba(22, 20, 28, 0.08) 1.2px, transparent 1.5px);
+  background-size: 10px 10px;
+  background-repeat: repeat;
 }
 
 /* ================ Modals ================ */
@@ -1437,7 +1491,8 @@ textarea {
 
   -webkit-font-smoothing: subpixel-antialiased;
 
-  color: var(--colorGrey700);
+  /* HeroDrop: text links are blue */
+  color: var(--hd-blue);
   margin: 0;
 
   @media (--viewportMedium) {

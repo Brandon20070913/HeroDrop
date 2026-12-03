@@ -9,6 +9,15 @@
   &:hover {
     text-decoration: none;
   }
+
+  /* HeroDrop: card links are ink and turn blue on hover */
+  &:hover .title {
+    color: var(--hd-blue);
+  }
+  /* Titles shown in white on a dark background stay white */
+  &:hover .title.lightText {
+    color: var(--hd-white);
+  }
 }
 
 .aspectRatioWrapper {
@@ -59,7 +68,7 @@
 .priceValue {
   /* Font */
   font-weight: var(--fontWeightSemiBold);
-  color: var(--marketplaceColor);
+  color: var(--hd-ink);
 
   /* Remove default margins from font */
   margin-top: 0;
@@ -74,7 +83,7 @@
 .perUnit {
   /* Font */
   font-weight: var(--fontWeightSemiBold);
-  color: var(--marketplaceColor);
+  color: var(--hd-ink);
 
   /* Remove default margins from font */
   margin-top: 0;
@@ -96,7 +105,7 @@
   /* Font */
   composes: textSmall from global;
   font-weight: var(--fontWeightBold);
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
   margin: 0;
 }
 

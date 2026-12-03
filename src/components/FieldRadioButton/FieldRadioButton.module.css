@@ -28,6 +28,13 @@
     stroke: none;
   }
 
+  /* Keyboard focus ring */
+  &:focus-visible + label .radioButtonWrapper {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 50%;
+  }
+
   /* Hightlight the text on checked, hover and focus */
   &:focus + label .text,
   &:hover + label .text,
@@ -69,9 +76,10 @@
   cursor: pointer;
 }
 
+/* HeroDrop: a chosen radio button is ink, like a ticked checkbox */
 .checkedStyle {
-  stroke: var(--marketplaceColor);
-  fill: var(--marketplaceColor);
+  stroke: var(--hd-ink);
+  fill: var(--hd-ink);
 }
 
 .checked {
@@ -79,7 +87,7 @@
 }
 
 .notChecked {
-  stroke: var(--colorGrey300);
+  stroke: var(--hd-field-border);
   &:hover {
     stroke: pink;
   }

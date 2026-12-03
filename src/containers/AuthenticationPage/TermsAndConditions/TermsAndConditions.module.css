@@ -11,6 +11,8 @@
 
 .finePrint {
   composes: marketplaceModalHelperLink from global;
+  /* HeroDrop: this is the plain sentence around the links, so it stays dark gray */
+  color: var(--hd-text-2);
   padding: 3px 0 5px 0;
   text-align: left;
 }
@@ -18,10 +20,11 @@
 .privacyLink,
 .termsLink {
   composes: marketplaceModalHelperLink from global;
-  color: var(--marketplaceColor);
+  /* HeroDrop: text links are blue */
+  color: var(--hd-blue);
 
   &:hover {
-    color: var(--marketplaceColorDark);
+    color: var(--hd-blue);
     text-decoration: underline;
     cursor: pointer;
   }

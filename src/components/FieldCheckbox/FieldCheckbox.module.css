@@ -1,5 +1,13 @@
 @import '../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop checkbox: a 20px square with a 6px radius and a 1.5px gray border.
+ * When ticked: ink fill with a white tick.
+ *
+ * The square is drawn on .checkboxWrapper. The svg inside it only supplies the white tick,
+ * which cannot be seen on the white square and shows up when the square turns ink.
+ */
+
 .root {
   position: relative;
 }
@@ -10,53 +18,42 @@
   height: 0;
   width: 0;
 
-  /* Highlight the borders if the checkbox is hovered, focused or checked */
-  &:hover + label .box,
-  &:focus + label .box,
-  &:checked + label .box {
-    stroke: var(--marketplaceColor);
+  /* Darker border when the checkbox is hovered or focused */
+  &:hover + label .checkboxWrapper,
+  &:focus + label .checkboxWrapper {
+    border-color: var(--hd-ink);
   }
 
-  /* successColor version */
-  &:hover + label .boxSuccess,
-  &:focus + label .boxSuccess,
-  &:checked + label .boxSuccess {
-    stroke: var(--colorSuccess);
+  /* Keyboard focus ring */
+  &:focus-visible + label .checkboxWrapper {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
   }
 
-  /* disabled version */
-  &:hover + label .boxDisabled,
-  &:focus + label .boxDisabled,
-  &:checked + label .boxDisabled {
-    stroke: var(--colorGrey300);
+  /* Ticked: ink fill, which makes the white tick visible */
+  &:checked + label .checkboxWrapper {
+    background-color: var(--hd-ink);
+    border-color: var(--hd-ink);
   }
 
-  /* Display the "check" when checked */
-  &:checked + label .checked {
-    display: inline;
-    stroke: var(--marketplaceColor);
-    stroke-width: 1px;
+  /* Disabled versions */
+  &:disabled + label .checkboxWrapper {
+    border-color: var(--hd-line-strong);
+    cursor: not-allowed;
   }
-
-  /* Display the "check" when checked */
-  &:checked + label .checkedSuccess {
-    display: inline;
-    stroke: var(--colorSuccess);
-    stroke-width: 1px;
+  &:disabled:checked + label .checkboxWrapper {
+    background-color: var(--hd-field-border);
+    border-color: var(--hd-field-border);
   }
-
-  /* Display the disabled when checked */
-  &:checked + label .checkedDisabled {
-    display: inline;
-    stroke: var(--colorGrey300);
-    stroke-width: 1px;
+  &:disabled + label .text {
+    cursor: not-allowed;
   }
 
   /* Hightlight the text on checked, hover and focus */
   &:focus + label .text,
   &:hover + label .text,
   &:checked + label .text {
-    color: var(--colorBlack);
+    color: var(--hd-ink);
   }
 }
 
@@ -68,39 +65,40 @@
 }
 
 .checkboxWrapper {
-  height: 32px;
-  margin-top: -2px;
-  margin-right: 8px;
-  align-self: baseline;
+  /* The 20px square */
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  /* Center the square on the first line of the label text (24px line) */
+  align-self: flex-start;
+  margin-top: 2px;
+  margin-right: 10px;
 
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   cursor: pointer;
 
-  @media (--viewportMedium) {
-    height: 24px;
-    margin-top: -1px;
-  }
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-field-border);
+  border-radius: 6px;
+  transition: all var(--transitionStyleButton);
 }
 
-.checked {
-  display: none;
-  fill: var(--marketplaceColor);
-}
-.checkedSuccess {
-  display: none;
-  fill: var(--colorSuccess);
-}
-
+/**
+ * The template's svg also draws its own square and fill.
+ * They are hidden, because .checkboxWrapper draws the square now.
+ */
+.checked,
+.checkedSuccess,
 .checkedDisabled {
   display: none;
-  fill: var(--colorGrey300);
 }
 
 .boxDisabled,
 .boxSuccess,
 .box {
-  stroke: var(--colorGrey300);
+  display: none;
 }
 
 .text {

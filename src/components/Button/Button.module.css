@@ -62,6 +62,7 @@
 .secondaryButton.inProgress:disabled,
 .secondaryButtonInline.inProgress:disabled {
   background-color: var(--colorSecondaryButton);
+  border-color: var(--hd-ink);
 }
 
 .ready {
@@ -79,6 +80,7 @@
 .secondaryButton.ready:disabled,
 .secondaryButtonInline.ready:disabled {
   background-color: var(--colorSecondaryButton);
+  border-color: var(--hd-ink);
 }
 
 .spinner {
@@ -114,14 +116,15 @@
   }
 }
 
+/* HeroDrop: ink icons so the in-progress and ready states stay readable on white */
 .secondaryButton .spinner,
 .secondaryButtonInline .spinner {
-  stroke: var(--colorGrey300);
+  stroke: var(--hd-ink);
 }
 
 .secondaryButton .checkmark,
 .secondaryButtonInline .checkmark {
-  stroke: var(--colorGrey300);
+  stroke: var(--hd-ink);
 }
 
 /* Social logins && SSO buttons */
@@ -145,27 +148,33 @@
   text-align: center;
   text-decoration: none;
 
-  border: 1px solid #d2d2d2;
-  border-radius: var(--borderRadiusMedium);
+  /* HeroDrop: same look as the secondary button, a white pill with an ink border */
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
 
-  background-color: var(--colorWhite);
-  color: var(--colorBlack);
+  background-color: var(--hd-white);
+  color: var(--hd-ink);
 
   /* We need to add this to position the icon inside button */
   position: relative;
 
   &:hover,
-  &:focus {
-    outline: none;
-    box-shadow: var(--boxShadowButton);
-    background-color: var(--colorWhite);
+  &:active {
+    background-color: var(--hd-tile);
     text-decoration: none;
   }
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
   &:disabled {
-    box-shadow: none;
     cursor: not-allowed;
-    background-color: var(--colorGrey100);
-    color: var(--colorGrey700);
+    border-color: var(--hd-line);
+    background-color: var(--hd-white);
+    color: var(--hd-text-4);
   }
 
   @media (--viewportMedium) {
