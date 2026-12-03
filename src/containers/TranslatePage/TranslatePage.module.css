@@ -1,0 +1,245 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the Translate page (herodrop-kit/reference/translate.html, STEPS.md step 12).
+ * A narrow page: the title block, four gray browser cards, twelve outlined language tips,
+ * three cream tiles and the red "Back to shopping" pill.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 48px;
+    padding: 56px var(--hd-page-gutter) 80px;
+  }
+}
+
+/* ================ Title block ================ */
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+}
+
+.eyebrowIcon {
+  flex: none;
+  fill: none;
+  color: var(--hd-ink);
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(38px, 4.6vw, 60px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+.intro {
+  max-width: 680px;
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+/* ================ Sections ================ */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+/* The second, quieter half of a section heading */
+.sectionNote {
+  color: var(--hd-text-4);
+}
+
+.cardTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+/* ================ Browser cards ================ */
+
+.browsers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+
+.browser {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.browserHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.browserWhere {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: decimal;
+  color: var(--hd-text-2);
+
+  & li {
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+/* ================ Language tips ================ */
+
+.tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each tip is written in its own language and reads in that language's direction */
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+}
+
+.tipName {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.tipText {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+/* ================ Good to know ================ */
+
+.goodTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.goodTile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  background-color: var(--hd-cream);
+  border-radius: 20px;
+}
+
+.goodText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--hd-text-2);
+}
+
+/* ================ Back to shopping ================ */
+
+.backLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 30px;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  text-decoration: none;
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+  transition: background-color 0.15s ease-out;
+
+  &:hover {
+    color: var(--hd-white);
+    text-decoration: none;
+    background-color: var(--hd-red-dark);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

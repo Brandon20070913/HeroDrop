@@ -1,6 +1,7 @@
 import React from 'react';
 import loadable from '@loadable/component';
 
+import configHeroDrop from '../config/configHeroDrop';
 import getPageDataLoadingAPI from '../containers/pageDataLoadingAPI';
 import NotFoundPage from '../containers/NotFoundPage/NotFoundPage';
 import PreviewResolverPage from '../containers/PreviewResolverPage/PreviewResolverPage';
@@ -39,6 +40,8 @@ const StripePayoutPage = loadable(() => import(/* webpackChunkName: "StripePayou
 const TermsOfServicePage = loadable(() => import(/* webpackChunkName: "TermsOfServicePage" */ '../containers/TermsOfServicePage/TermsOfServicePage'));
 const TransactionPage = loadable(() => import(/* webpackChunkName: "TransactionPage" */ '../containers/TransactionPage/TransactionPage'));
 const NoAccessPage = loadable(() => import(/* webpackChunkName: "NoAccessPage" */ '../containers/NoAccessPage/NoAccessPage'));
+// HeroDrop: the Translate page (herodrop-kit/STEPS.md step 12)
+const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage" */ '../containers/TranslatePage/TranslatePage'));
 
 // Styleguide helps you to review current components and develop new ones
 const StyleguidePage = loadable(() => import(/* webpackChunkName: "StyleguidePage" */ '../containers/StyleguidePage/StyleguidePage'));
@@ -56,6 +59,14 @@ const draftId = '00000000-0000-0000-0000-000000000000';
 const draftSlug = 'draft';
 
 const RedirectToLandingPage = () => <NamedRedirect name="LandingPage" />;
+
+// HeroDrop: the Translate page opens at configHeroDrop.translatePath when that is an address
+// on this site (it starts with one "/"). Otherwise it stays at /translate.
+// A page the site already has at the same address keeps that address: it comes first in the list.
+const translatePagePath =
+  typeof configHeroDrop.translatePath === 'string' && /^\/[^/]/.test(configHeroDrop.translatePath)
+    ? configHeroDrop.translatePath
+    : '/translate';
 
 // NOTE: Most server-side endpoints are prefixed with /api. Requests to those
 // endpoints are indended to be handled in the server instead of the browser and
@@ -408,6 +419,11 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       name: 'PrivacyPolicyPage',
       component: PrivacyPolicyPage,
       loadData: pageDataLoadingAPI.PrivacyPolicyPage.loadData,
+    },
+    {
+      path: translatePagePath,
+      name: 'TranslatePage',
+      component: TranslatePage,
     },
     {
       path: '/styleguide',
