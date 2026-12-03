@@ -101,15 +101,16 @@
   padding: 15px 24px;
   position: relative;
 
+  /* HeroDrop: 1px less than the template, because the bar is 70px tall instead of 72px */
   @media (--viewportMedium) {
-    padding: 21px 24px;
+    padding: 20px 24px;
   }
 }
 .searchMenu {
   padding: 12px 24px;
 
   @media (--viewportMedium) {
-    padding: 18px 24px;
+    padding: 17px 24px;
   }
 }
 

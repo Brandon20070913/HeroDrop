@@ -2,6 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import appSettings from '../../../config/settings';
+import configHeroDrop from '../../../config/configHeroDrop';
 import { useConfiguration } from '../../../context/configurationContext';
 import { useRouteConfiguration } from '../../../context/routeConfigurationContext';
 
@@ -96,6 +97,24 @@ const getResolvedCustomLinks = (customLinks, routeConfiguration) => {
     }
     return linkConfig;
   });
+};
+
+// HeroDrop: work out where the "Translate" link goes from configHeroDrop.translatePath.
+// Returns null when the address is not a page of this site (yet),
+// so the header never links to "page not found".
+const getTranslateLink = routeConfiguration => {
+  const href = configHeroDrop.translatePath;
+  if (typeof href !== 'string' || href.length === 0) {
+    return null;
+  }
+  if (/^https?:\/\//.test(href)) {
+    return { type: 'external', href };
+  }
+  if (href.charAt(0) !== '/') {
+    return null;
+  }
+  const [resolved] = getResolvedCustomLinks([{ type: 'internal', href }], routeConfiguration);
+  return resolved?.route?.name ? resolved : null;
 };
 
 const isCMSPage = found =>
@@ -237,6 +256,7 @@ const TopbarComponent = props => {
   const sortedCustomLinks = sortCustomLinks(config.topbar?.customLinks);
   const customLinks = getResolvedCustomLinks(sortedCustomLinks, routeConfiguration);
   const resolvedCurrentPage = currentPage || getResolvedCurrentPage(location, routeConfiguration);
+  const translateLink = getTranslateLink(routeConfiguration);
 
   const notificationDot = notificationCount > 0 ? <div className={css.notificationDot} /> : null;
 
@@ -383,6 +403,7 @@ const TopbarComponent = props => {
           showSearchForm={showSearchForm}
           showCreateListingsLink={showCreateListingsLink}
           inboxTab={topbarInboxTab}
+          translateLink={translateLink}
         />
       </div>
       <Modal

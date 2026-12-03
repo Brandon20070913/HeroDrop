@@ -5,7 +5,7 @@
 }
 
 .desktopInputRoot {
-  height: var(--topbarHeightDesktop);
+  height: 46px;
 }
 
 .mobileIcon {
@@ -65,57 +65,110 @@
 }
 
 .desktopIcon {
-  height: var(--topbarHeightDesktop);
+  height: 46px;
   border: none;
-  padding-top: 2px;
+  padding-left: 16px;
 
   display: flex;
-  width: 24px;
+  width: 40px;
   align-self: stretch;
-  background-color: var(--colorWhite);
+  background-color: var(--hd-white);
+  border-radius: 12px 0 0 12px;
+}
+
+/**
+ * HeroDrop desktop search: a white field with rounded corners on its left side and a magnifier,
+ * joined to a yellow "Search" button with rounded corners on its right side.
+ * Values come from the <form role="search"> in reference/home.html.
+ */
+.desktopFieldIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 46px;
+  margin: 0;
+  padding: 0 0 0 16px;
+
+  background-color: var(--hd-white);
+  border-radius: 12px 0 0 12px;
+  cursor: text;
+
+  & .iconSvg {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+  & .iconSvgGroup {
+    stroke: var(--hd-text-3);
+    stroke-width: 2.2px;
+  }
 }
 
 .desktopInput {
-  composes: p from global;
-  flex-grow: 1;
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 46px;
+  margin: 0;
+  padding: 0 16px 0 10px;
+
   /* Font */
-  height: var(--topbarHeightDesktop);
-  line-height: unset;
-  border: none;
-  padding-top: 0;
-  padding-bottom: 0;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-white);
+  border: 0;
+  border-radius: 0;
 
   /* Search text gets ellipsis if it's too wide */
   text-overflow: ellipsis;
   overflow-x: hidden;
 
-  margin-top: 0;
-  margin-bottom: 0;
-  margin-left: 10px;
-
+  /* The ring is drawn around the whole control, see .keywordSearchWrapper:focus-within */
   &:hover,
   &:focus {
-    border-bottom-color: var(--marketplaceColor);
     outline: none;
     border: 0;
     box-shadow: none;
   }
 
-  &:hover::placeholder,
-  &:focus::placeholder {
-    color: var(--colorGrey700);
-  }
-
   /* Placeholder text might be too wide */
   &::placeholder {
+    color: var(--hd-text-4);
     text-overflow: ellipsis;
     overflow-x: hidden;
-    transition: var(--transitionStyleButton);
   }
+}
 
-  @media (--viewportMedium) {
-    margin-top: 0;
-    margin-bottom: 0;
+.desktopSubmit {
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 22px;
+
+  border: 0;
+  border-radius: 0 12px 12px 0;
+  background-color: var(--hd-yellow);
+
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-tint-yellow);
+  }
+  &:focus {
+    outline: none;
+  }
+  /* Keyboard focus on the button itself: an ink ring inside the yellow */
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -5px;
   }
 }
 
@@ -151,7 +204,7 @@
 .desktopPredictions {
   position: absolute;
   width: 100%;
-  top: var(--topbarHeightDesktop);
+  top: 46px;
   left: 0;
   background-color: var(--marketplaceColor);
   border-bottom-left-radius: var(--borderRadius);
@@ -169,6 +222,13 @@
 .keywordSearchWrapper {
   position: relative;
   display: flex;
+  border-radius: 12px;
+
+  /* Keyboard focus: one yellow ring around the field and its button */
+  &:focus-within {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: 2px;
+  }
 }
 
 .searchSubmit {

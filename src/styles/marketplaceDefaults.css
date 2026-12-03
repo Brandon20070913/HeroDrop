@@ -215,7 +215,8 @@
   /* ================ Topbar related ================ */
 
   --topbarHeight: 60px;
-  --topbarHeightDesktop: 72px;
+  /* HeroDrop: the dark header row is 12px + 46px search field + 12px */
+  --topbarHeightDesktop: 70px;
 
   --TopbarMobileMenu_topMargin: 96px;
 

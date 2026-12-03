@@ -6,6 +6,7 @@ import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
 import { showCreateListingLinkForUser } from '../../../../util/userHelpers';
 import {
   Avatar,
+  ExternalLink,
   InlineTextButton,
   LinkedLogo,
   Menu,
@@ -16,7 +17,7 @@ import {
 } from '../../../../components';
 
 import TopbarSearchForm from '../TopbarSearchForm/TopbarSearchForm';
-import CustomLinksMenu from './CustomLinksMenu/CustomLinksMenu';
+import LinksMenu from './CustomLinksMenu/LinksMenu';
 
 import css from './TopbarDesktop.module.css';
 
@@ -40,12 +41,12 @@ const LoginLink = () => {
   );
 };
 
-const InboxLink = ({ notificationCount, inboxTab }) => {
+const InboxLink = ({ notificationCount, inboxTab, isCurrentPage }) => {
   const notificationDot = notificationCount > 0 ? <div className={css.notificationDot} /> : null;
   return (
     <NamedLink
       id="inbox-link"
-      className={css.topbarLink}
+      className={classNames(css.topbarLink, { [css.topbarLinkCurrent]: isCurrentPage })}
       name="InboxPage"
       params={{ tab: inboxTab }}
     >
@@ -53,6 +54,67 @@ const InboxLink = ({ notificationCount, inboxTab }) => {
         <FormattedMessage id="TopbarDesktop.inbox" />
         {notificationDot}
       </span>
+    </NamedLink>
+  );
+};
+
+const IconGlobe = () => (
+  <svg
+    className={css.translateIcon}
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z" />
+  </svg>
+);
+
+// HeroDrop: "Translate" with a globe icon. Topbar.js works out where it goes from
+// configHeroDrop.translatePath and passes nothing when that address is not a page yet.
+const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
+  if (!linkConfig) {
+    return null;
+  }
+  const { route, href } = linkConfig;
+  const ariaLabel = intl.formatMessage(
+    { id: 'HeroDrop.topbar.translateLabel' },
+    { marketplaceName }
+  );
+  const content = (
+    <>
+      <IconGlobe />
+      <FormattedMessage id="HeroDrop.topbar.translate" />
+    </>
+  );
+  return route ? (
+    <NamedLink
+      id="translate-link"
+      className={css.topbarLink}
+      name={route.name}
+      params={route.params}
+      to={route.to}
+      ariaLabel={ariaLabel}
+    >
+      {content}
+    </NamedLink>
+  ) : (
+    <ExternalLink className={css.topbarLink} href={href} aria-label={ariaLabel}>
+      {content}
+    </ExternalLink>
+  );
+};
+
+// HeroDrop: the red pill. It is the template's "post a new listing" link with its own label.
+const CreateListingLink = () => {
+  return (
+    <NamedLink id="create-listing-link" name="NewListingPage" className={css.createListingLink}>
+      <FormattedMessage id="TopbarDesktop.createListing" />
     </NamedLink>
   );
 };
@@ -134,6 +196,7 @@ const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLin
  * @param {boolean} props.showSearchForm
  * @param {boolean} props.showCreateListingsLink
  * @param {string} props.inboxTab
+ * @param {Object?} props.translateLink resolved link for "Translate", or null to leave it out
  * @returns {JSX.Element} search icon
  */
 const TopbarDesktop = props => {
@@ -153,8 +216,11 @@ const TopbarDesktop = props => {
     showSearchForm,
     showCreateListingsLink,
     inboxTab,
+    translateLink,
   } = props;
   const [mounted, setMounted] = useState(false);
+  // LinksMenu measures its own label. The width is only used to place the dropdown.
+  const [linksMenuLabelWidth, setLinksMenuLabelWidth] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -170,11 +236,14 @@ const TopbarDesktop = props => {
     ? showCreateListingsLink
     : showCreateListingLinkForUser(config, null);
 
-  const giveSpaceForSearch = customLinks == null || customLinks?.length === 0;
   const classes = classNames(rootClassName || css.root, className);
 
   const inboxLinkMaybe = authenticatedOnClientSide ? (
-    <InboxLink notificationCount={notificationCount} inboxTab={inboxTab} />
+    <InboxLink
+      notificationCount={notificationCount}
+      inboxTab={inboxTab}
+      isCurrentPage={!!currentPage && currentPage.indexOf('InboxPage') === 0}
+    />
   ) : null;
 
   const profileMenuMaybe = authenticatedOnClientSide ? (
@@ -192,46 +261,59 @@ const TopbarDesktop = props => {
 
   const searchFormMaybe = showSearchForm ? (
     <TopbarSearchForm
-      className={classNames(css.searchLink, { [css.takeAvailableSpace]: giveSpaceForSearch })}
-      desktopInputRoot={css.topbarSearchWithLeftPadding}
+      className={css.searchLink}
+      desktopInputRoot={css.searchField}
       onSubmit={onSearchSubmit}
       initialValues={initialSearchFormValues}
       appConfig={config}
     />
   ) : (
-    <div
-      className={classNames(css.spacer, css.topbarSearchWithLeftPadding, {
-        [css.takeAvailableSpace]: giveSpaceForSearch,
-      })}
-    />
+    <div className={css.spacer} />
   );
+
+  // HeroDrop: until Step 4 gives the Console links their own white row,
+  // they all sit in one "Menu" dropdown, so the dark row keeps the mockup's layout.
+  const hasCustomLinks = Array.isArray(customLinks) && customLinks.length > 0;
+  const customLinksMenuMaybe =
+    mounted && hasCustomLinks ? (
+      <LinksMenu
+        id="linksMenu"
+        currentPage={currentPage}
+        links={customLinks}
+        showMoreLabel={false}
+        moreLabelWidth={linksMenuLabelWidth}
+        setMoreLabelWidth={setLinksMenuLabelWidth}
+        intl={intl}
+      />
+    ) : null;
+
+  const createListingLinkMaybe = showCreateListingsLinkHydrationSafe ? <CreateListingLink /> : null;
 
   return (
     <nav
       className={classes}
       aria-label={intl.formatMessage({ id: 'TopbarDesktop.screenreader.topbarNavigation' })}
     >
-      <LinkedLogo
-        id="logo-topbar-desktop"
-        className={css.logoLink}
-        layout="desktop"
-        alt={intl.formatMessage({ id: 'TopbarDesktop.logo' }, { marketplaceName })}
-        linkToExternalSite={config?.topbar?.logoLink}
-      />
-      {searchFormMaybe}
+      <div className={css.content}>
+        <LinkedLogo
+          id="logo-topbar-desktop"
+          rootClassName={css.logoLink}
+          layout="desktop"
+          alt={intl.formatMessage({ id: 'TopbarDesktop.logo' }, { marketplaceName })}
+          linkToExternalSite={config?.topbar?.logoLink}
+        />
+        {searchFormMaybe}
 
-      <CustomLinksMenu
-        currentPage={currentPage}
-        customLinks={customLinks}
-        intl={intl}
-        hasClientSideContentReady={authenticatedOnClientSide || !isAuthenticatedOrJustHydrated}
-        showCreateListingsLink={showCreateListingsLinkHydrationSafe}
-      />
-
-      {inboxLinkMaybe}
-      {profileMenuMaybe}
-      {signupLinkMaybe}
-      {loginLinkMaybe}
+        <div className={classNames(css.account, { [css.accountWithTranslate]: !!translateLink })}>
+          {customLinksMenuMaybe}
+          <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
+          {inboxLinkMaybe}
+          {profileMenuMaybe}
+          {signupLinkMaybe}
+          {loginLinkMaybe}
+          {createListingLinkMaybe}
+        </div>
+      </div>
     </nav>
   );
 };

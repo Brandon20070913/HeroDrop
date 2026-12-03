@@ -1,126 +1,162 @@
 @import '../../../../styles/customMediaQueries.css';
 
-/* HeroDrop: menu links are ink and turn blue on hover */
+/**
+ * HeroDrop: the dark desktop header. Values come from the <header> in reference/home.html.
+ * One row: logo sticker, search form that stretches, then the account links.
+ * Links in the dropdown panels are ink and turn blue on hover.
+ */
 
 /* Desktop */
 .root {
-  /* Size */
   width: 100%;
-  height: var(--topbarHeightDesktop);
+  min-height: var(--topbarHeightDesktop);
 
-  /* Layout for child components */
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+}
+
+/* The inner row is as wide as the page content */
+.content {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 0 12px 0 0;
+  align-items: center;
+  gap: 24px;
 
-  /* fill */
-  background-color: var(--colorWhite);
-
-  /* shadows */
-  box-shadow: var(--boxShadowLight);
-
-  @media (--viewportLarge) {
-    padding: 0 24px 0 0;
-  }
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 32px;
 }
 
 /* logo */
 .logoLink {
-  border-bottom: 0px solid;
-  transition: var(--transitionStyleButton);
-}
-.logoLink:hover {
-  border-bottom: 4px solid var(--hd-blue);
-  border-radius: 0;
-}
-
-/* Search */
-.searchLink {
-  min-width: 320px;
-  height: 100%;
-  border-left-style: solid;
-  border-left-width: 1px;
-  border-left-color: var(--colorGrey100);
-  margin-right: auto;
-}
-
-.spacer {
-  min-width: 320px;
-  height: 100%;
-  margin-right: auto;
-}
-
-.search {
-  font-weight: var(--fontWeightMedium);
-  font-size: 15px;
-  line-height: 24px;
-  letter-spacing: 0;
-  color: var(--hd-ink);
-
-  display: inline-block;
-  margin: 28px 0;
-  text-decoration: inherit;
-
-  @media (--viewportMedium) {
-    font-weight: var(--fontWeightMedium);
-  }
-}
-
-.takeAvailableSpace {
-  flex-grow: 1;
-
-  /* At 1024px, the translations might need more space than what searchLink otherwise gets. */
-  min-width: 220px;
-}
-
-.topbarSearchWithLeftPadding {
-  padding-left: 24px;
-  padding-right: 24px;
-  height: var(--topbarHeightDesktop);
-
-  @media (--viewportLarge) {
-    padding-left: 34px;
-  }
-}
-
-/* These is used with Inbox, Sign up, and Log in */
-.topbarLink {
+  display: block;
   flex-shrink: 0;
 
-  border-bottom: 0px solid;
-  transition: var(--transitionStyleButton);
+  &:hover {
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+}
+
+/* Search: the form stretches to fill the row */
+.searchLink {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+/* The white field and the yellow button inside the form */
+.searchField {
+  width: 100%;
+  height: 46px;
+}
+
+/* Takes the place of the search form on pages where Console hides it */
+.spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Account links on the right: Translate, inbox or sign-up and log-in, avatar, red pill */
+.account {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+
+  /**
+   * The sign-up, log-in and inbox links and the menus are added a moment after the page loads.
+   * This keeps room for them, so the search field does not jump when they show up.
+   * 300px is the width of the usual set: Menu, Sign up, Log in and the red pill.
+   */
+  min-width: 300px;
+}
+/* The same, with "Translate" in the row */
+.accountWithTranslate {
+  min-width: 390px;
+}
+
+/* These is used with Translate, Inbox, Sign up, and Log in */
+.topbarLink {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
 
   font-weight: var(--fontWeightMedium);
   font-size: 14px;
-  line-height: 18px;
+  line-height: 20px;
   letter-spacing: 0;
-  color: var(--hd-ink);
+  white-space: nowrap;
+  color: var(--hd-white);
+  transition: var(--transitionStyleButton);
 
-  height: 100%;
-  padding: 0 12px 0 12px;
-  margin: 0;
-
+  /* Blue is too faint on the dark header, so links turn yellow */
   &:hover {
-    color: var(--hd-blue);
-    border-bottom: 4px solid var(--hd-blue);
-    border-radius: 0;
+    color: var(--hd-yellow);
     text-decoration: none;
   }
-
-  @media (--viewportMedium) {
-    line-height: 16px;
-    margin: 0;
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
+/* The link of the page the user is on */
+.topbarLinkCurrent {
+  color: var(--hd-yellow);
+  font-weight: var(--fontWeightBold);
+}
+
 .topbarLinkLabel {
-  composes: textSmall from global;
   display: inline-block;
-  margin: 28px 0;
-  text-decoration: inherit;
   position: relative;
+  text-decoration: inherit;
+}
+
+/* The globe is drawn with lines only. A site-wide rule would otherwise fill it in. */
+.translateIcon {
+  flex-shrink: 0;
+  fill: none;
+}
+
+/* The red pill: "post a new listing" */
+.createListingLink {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 44px;
+  padding: 0 22px;
+
+  border-radius: 999px;
+  background-color: var(--hd-red);
+
+  font-weight: var(--fontWeightSemiBold);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--hd-white);
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: 2px;
+  }
 }
 
 .notificationDot {
@@ -131,7 +167,7 @@
 
   /* Position */
   position: absolute;
-  top: 2px;
+  top: 0;
   right: -9px;
 
   /* Style: red dot */
@@ -158,48 +194,51 @@
   }
 }
 
-/* Profile menu */
+/* Profile menu: the avatar is a 44px circle that opens the account menu */
 .profileMenuLabel {
-  border-bottom: 0px solid;
-  transition: var(--transitionStyleButton);
-
-  font-weight: var(--fontWeightMedium);
-  font-size: 14px;
-  line-height: 18px;
-  letter-spacing: 0;
-  color: var(--hd-ink);
-
-  flex-shrink: 0;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  height: 100%;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   margin: 0;
-  padding: 0 12px 0 12px;
+  padding: 0;
 
-  &:hover {
-    border-bottom: 4px solid var(--hd-blue);
-    border-radius: 0;
-    text-decoration: none;
-  }
+  border-radius: 50%;
 
-  &:active {
-    border-bottom: 0;
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: 2px;
   }
 }
 
 .profileMenuIsOpen {
-  &:hover {
-    border-bottom: 0;
-  }
 }
 
-.avatar {
-  margin: 16px 0;
+/* The class is doubled up on purpose, so these rules win over the Avatar's own styles */
+.profileMenuLabel .avatar {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+
+  background-image: none;
+  background-color: var(--hd-tint-purple);
+  color: var(--hd-ink);
+
+  & span {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: var(--fontWeightBold);
+  }
 }
 
 .profileMenuContent {
   min-width: 276px;
   padding-top: 20px;
+
+  /* The 44px avatar sits 13px above the bottom edge of the dark row. Start the panel at that edge. */
+  margin-top: 13px;
 }
 
 /* left animated "border" like hover element */

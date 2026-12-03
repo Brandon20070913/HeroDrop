@@ -14,16 +14,28 @@ const identity = v => v;
 
 const KeywordSearchField = props => {
   const { keywordSearchWrapperClasses, iconClass, intl, isMobile = false, inputRef } = props;
+  const inputId = isMobile ? 'keyword-search-mobile' : 'keyword-search';
+  const searchLabel = intl.formatMessage({ id: 'TopbarDesktop.screenreader.search' });
+
+  // Phone: the magnifier is the submit button (the template's own layout).
+  // Desktop (HeroDrop): the magnifier is only a picture inside the white field,
+  // and the yellow "Search" button after the field submits the form.
+  const iconMaybeButton = isMobile ? (
+    <button className={css.searchSubmit} aria-label={searchLabel}>
+      <div className={iconClass}>
+        <IconSearchDesktop />
+      </div>
+    </button>
+  ) : (
+    <label className={css.desktopFieldIcon} htmlFor={inputId}>
+      <IconSearchDesktop />
+    </label>
+  );
+  const desktopAriaLabelMaybe = isMobile ? {} : { 'aria-label': searchLabel };
+
   return (
     <div className={keywordSearchWrapperClasses}>
-      <button
-        className={css.searchSubmit}
-        aria-label={intl.formatMessage({ id: 'TopbarDesktop.screenreader.search' })}
-      >
-        <div className={iconClass}>
-          <IconSearchDesktop />
-        </div>
-      </button>
+      {iconMaybeButton}
       <Field
         name="keywords"
         render={({ input, meta }) => {
@@ -31,18 +43,24 @@ const KeywordSearchField = props => {
             <input
               className={isMobile ? css.mobileInput : css.desktopInput}
               {...input}
-              id={isMobile ? 'keyword-search-mobile' : 'keyword-search'}
-              data-testid={isMobile ? 'keyword-search-mobile' : 'keyword-search'}
+              id={inputId}
+              data-testid={inputId}
               ref={inputRef}
               type="text"
               placeholder={intl.formatMessage({
                 id: 'TopbarSearchForm.placeholder',
               })}
               autoComplete="off"
+              {...desktopAriaLabelMaybe}
             />
           );
         }}
       />
+      {isMobile ? null : (
+        <button className={css.desktopSubmit} type="submit">
+          {intl.formatMessage({ id: 'HeroDrop.topbar.searchButton' })}
+        </button>
+      )}
     </div>
   );
 };
