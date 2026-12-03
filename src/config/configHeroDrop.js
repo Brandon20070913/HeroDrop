@@ -6,8 +6,14 @@ const configHeroDrop = {
   grandOpeningPromo: false,
 
   // last day of the promo as 'YYYY-MM-DD', for example '2027-01-15'.
-  // After that day the promo hides itself. Empty means no end date
+  // After that day the promo hides itself. Empty means no end date.
+  // Type it exactly like the example. A date in any other form keeps the promo hidden
   grandOpeningEndDate: '',
+
+  // the clock the end date goes by: the promo hides itself when the last day is over
+  // in this time zone. 'America/Los_Angeles' is US Pacific time,
+  // the last of the mainland US time zones to finish a day
+  grandOpeningTimeZone: 'America/Los_Angeles',
 
   // gray one-line strip under the menu
   showGuaranteeStrip: true,

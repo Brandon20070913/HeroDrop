@@ -1,0 +1,46 @@
+.root {
+  /* Layout: label, sentence and link sit in one centered row. On a narrow screen they wrap. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+
+  /* The page is a column of blocks. This one keeps its own height. */
+  flex-shrink: 0;
+  width: 100%;
+  padding: 8px 16px;
+
+  background-color: var(--hd-yellow);
+  color: var(--hd-ink);
+
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  text-align: center;
+}
+
+.text {
+  /* A long sentence can break onto a second line instead of pushing the page sideways */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--hd-ink);
+  font-weight: var(--fontWeightBold);
+  text-decoration: underline;
+
+  /* Blue text is too faint on yellow, so the link stays ink and the underline gets thicker */
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}

@@ -14,6 +14,7 @@
  */
 
 // components
+import * as AnnouncementBar from './components/AnnouncementBar/AnnouncementBar.example';
 import * as Avatar from './components/Avatar/Avatar.example';
 import * as Button from './components/Button/Button.example';
 import * as ExpandingTextarea from './components/ExpandingTextarea/ExpandingTextarea.example';
@@ -139,6 +140,7 @@ import * as LandingPage from './containers/LandingPage/LandingPage.example';
 
 export {
   ActivityFeed,
+  AnnouncementBar,
   Avatar,
   BookingDateRangeFilter,
   BookingDatesForm,
