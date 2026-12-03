@@ -1,11 +1,5 @@
 import React from 'react';
 import { FormattedMessage } from '../../util/reactIntl';
-import {
-  isInquiryProcessAlias,
-  isNegotiationProcessAlias,
-  OFFER,
-} from '../../transactions/transaction';
-
 import { Heading, Modal } from '../../components';
 import UserCard from './UserCard/UserCard';
 import InquiryForm from './InquiryForm/InquiryForm';
@@ -33,11 +27,9 @@ const SectionAuthorMaybe = props => {
     return null;
   }
 
-  const transactionProcessAlias = listing?.attributes?.publicData?.transactionProcessAlias || '';
-  const unitType = listing?.attributes?.publicData?.unitType || '';
-  const isInquiryProcess = isInquiryProcessAlias(transactionProcessAlias);
-  const isNegotiationProcess = isNegotiationProcessAlias(transactionProcessAlias);
-  const showContact = !(isInquiryProcess || (isNegotiationProcess && unitType === OFFER));
+  // HeroDrop: no page shows a way to message a seller before a purchase.
+  // Chat opens on the order page once an order is paid. So the "Contact" link is never shown.
+  const showContact = false;
 
   return (
     <section id="author" className={css.sectionAuthor}>

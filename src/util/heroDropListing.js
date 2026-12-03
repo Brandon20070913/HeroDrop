@@ -4,6 +4,8 @@
  * and follow the same rules.
  */
 
+import { constructQueryParamName } from './search';
+
 // The IDs of the listing fields in Console > Listings > Listing fields.
 export const LISTING_FIELD_UNIVERSE = 'universe';
 export const LISTING_FIELD_CONDITION = 'condition';
@@ -93,4 +95,54 @@ export const getPlaceholderTintIndex = id => {
     sum += text.charCodeAt(i);
   }
   return sum % 4;
+};
+
+/**
+ * The listing's category as a path from the top level down, with the search each step stands for.
+ * E.g. [{ id: 'comics', name: 'Comics', search: { pub_categoryLevel1: 'comics' } }]
+ * It is read from the listing's public data and the categories the owner made in Console.
+ *
+ * @param {Object?} categoryConfiguration config.categoryConfiguration
+ * @param {Object?} publicData the listing's public data
+ * @returns {Array<{ id: string, name: string, search: Object }>} empty when the listing has no known category
+ */
+export const getListingCategoryPath = (categoryConfiguration, publicData) => {
+  const { key = 'categoryLevel', scope = 'public', categories = [] } = categoryConfiguration || {};
+  const path = [];
+  let options = categories;
+  let search = {};
+
+  for (let level = 1; Array.isArray(options) && options.length > 0; level++) {
+    const selected = publicData?.[`${key}${level}`];
+    const found = selected ? options.find(category => category.id === selected) : null;
+    if (!found) {
+      break;
+    }
+    search = { ...search, [constructQueryParamName(`${key}${level}`, scope)]: found.id };
+    path.push({ id: found.id, name: found.name, search });
+    options = found.subcategories;
+  }
+  return path;
+};
+
+/**
+ * The search that finds listings with the same value in a listing field as this listing,
+ * e.g. getListingFieldSearch(config.listing.listingFields, 'universe', { universe: 'dc' })
+ * => { pub_universe: 'dc' }
+ *
+ * @param {Array<Object>} listingFields config.listing.listingFields
+ * @param {string} fieldKey the ID of the listing field
+ * @param {Object?} publicData the listing's public data
+ * @returns {Object|null} search parameters, or null when the field cannot be searched by
+ *   (the owner has not made it a filter) or the listing has no known value for it
+ */
+export const getListingFieldSearch = (listingFields, fieldKey, publicData) => {
+  const field = (listingFields || []).find(f => f.key === fieldKey);
+  const isSearchable = field?.filterConfig?.indexForSearch === true;
+  if (!isSearchable || !getListingFieldLabel(listingFields, fieldKey, publicData)) {
+    return null;
+  }
+  return {
+    [constructQueryParamName(fieldKey, field.scope || 'public')]: `${publicData[fieldKey]}`,
+  };
 };

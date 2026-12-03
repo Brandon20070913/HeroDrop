@@ -1,6 +1,8 @@
 import {
   formatSellerName,
+  getListingCategoryPath,
   getListingFieldLabel,
+  getListingFieldSearch,
   getListingMetaLabels,
   getPlaceholderTintIndex,
   isNewListing,
@@ -108,6 +110,92 @@ describe('heroDropListing', () => {
       expect(getPlaceholderTintIndex(id)).toEqual(first);
       expect([0, 1, 2, 3]).toContain(first);
       expect(getPlaceholderTintIndex(undefined)).toEqual(0);
+    });
+  });
+
+  describe('getListingCategoryPath', () => {
+    // The same shape as config.categoryConfiguration
+    const categoryConfiguration = {
+      key: 'categoryLevel',
+      scope: 'public',
+      categories: [
+        {
+          id: 'comics',
+          name: 'Comics',
+          subcategories: [{ id: 'golden-age', name: 'Golden age', subcategories: [] }],
+        },
+        { id: 'statues', name: 'Statues', subcategories: [] },
+      ],
+    };
+
+    it('gives the category of the listing with the search it stands for', () => {
+      expect(getListingCategoryPath(categoryConfiguration, { categoryLevel1: 'statues' })).toEqual([
+        { id: 'statues', name: 'Statues', search: { pub_categoryLevel1: 'statues' } },
+      ]);
+    });
+
+    it('follows the category down its levels, each step searching inside the one before', () => {
+      const publicData = { categoryLevel1: 'comics', categoryLevel2: 'golden-age' };
+      expect(getListingCategoryPath(categoryConfiguration, publicData)).toEqual([
+        { id: 'comics', name: 'Comics', search: { pub_categoryLevel1: 'comics' } },
+        {
+          id: 'golden-age',
+          name: 'Golden age',
+          search: { pub_categoryLevel1: 'comics', pub_categoryLevel2: 'golden-age' },
+        },
+      ]);
+    });
+
+    it('stops at a category the owner has since removed', () => {
+      const publicData = { categoryLevel1: 'comics', categoryLevel2: 'no-longer-there' };
+      expect(getListingCategoryPath(categoryConfiguration, publicData)).toEqual([
+        { id: 'comics', name: 'Comics', search: { pub_categoryLevel1: 'comics' } },
+      ]);
+      expect(getListingCategoryPath(categoryConfiguration, { categoryLevel1: 'gone' })).toEqual([]);
+    });
+
+    it('is empty when the listing has no category or there are no categories', () => {
+      expect(getListingCategoryPath(categoryConfiguration, {})).toEqual([]);
+      expect(getListingCategoryPath(categoryConfiguration, undefined)).toEqual([]);
+      expect(getListingCategoryPath(undefined, { categoryLevel1: 'comics' })).toEqual([]);
+    });
+  });
+
+  describe('getListingFieldSearch', () => {
+    const searchableFields = [
+      {
+        key: 'universe',
+        scope: 'public',
+        schemaType: 'enum',
+        enumOptions: [{ option: 'dc', label: 'DC' }],
+        filterConfig: { indexForSearch: true },
+      },
+      {
+        key: 'condition',
+        scope: 'public',
+        schemaType: 'enum',
+        enumOptions: [{ option: 'graded', label: 'Graded' }],
+        filterConfig: { indexForSearch: false },
+      },
+    ];
+
+    it('gives the search for the value the listing has', () => {
+      expect(getListingFieldSearch(searchableFields, 'universe', { universe: 'dc' })).toEqual({
+        pub_universe: 'dc',
+      });
+    });
+
+    it('gives nothing when the owner has not made the field a filter', () => {
+      expect(
+        getListingFieldSearch(searchableFields, 'condition', { condition: 'graded' })
+      ).toBeNull();
+    });
+
+    it('gives nothing when the listing has no value, an unknown value, or the field is missing', () => {
+      expect(getListingFieldSearch(searchableFields, 'universe', {})).toBeNull();
+      expect(getListingFieldSearch(searchableFields, 'universe', { universe: 'gone' })).toBeNull();
+      expect(getListingFieldSearch(searchableFields, 'grade', { grade: 'grade-10' })).toBeNull();
+      expect(getListingFieldSearch(undefined, 'universe', { universe: 'dc' })).toBeNull();
     });
   });
 });

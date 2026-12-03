@@ -4,13 +4,14 @@ import ListingImageGallery from './ListingImageGallery/ListingImageGallery';
 import css from './ListingPage.module.css';
 
 const SectionGallery = props => {
-  const { listing, variantPrefix, aspectWidth, aspectHeight } = props;
+  // HeroDrop: rootClassName lets the item page place the gallery in its own photo column
+  const { listing, variantPrefix, aspectWidth, aspectHeight, rootClassName } = props;
   const images = listing.images;
   const imageVariants = ['scaled-small', 'scaled-medium', 'scaled-large', 'scaled-xlarge'];
   // Thumb strip is currently <= 88px (css pixels).
   const thumbnailVariants = [variantPrefix];
   return (
-    <section className={css.productGallery} data-testid="carousel">
+    <section className={rootClassName || css.productGallery} data-testid="carousel">
       <ListingImageGallery
         images={images}
         imageVariants={imageVariants}

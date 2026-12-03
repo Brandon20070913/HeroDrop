@@ -275,8 +275,10 @@ describe('ListingPage variants', () => {
       expect(getByRole('heading', { name: 'ListingPage.aboutProviderTitle' })).toBeInTheDocument();
       // Has link to provider's profile
       expect(getByRole('link', { name: 'UserCard.viewProfileLink' })).toBeInTheDocument();
-      // Has button to contact provider
-      expect(getByRole('button', { name: 'UserCard.contactUser' })).toBeInTheDocument();
+      // HeroDrop: no page shows a way to message a seller before a purchase
+      expect(
+        screen.queryByRole('button', { name: 'UserCard.contactUser' })
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -305,9 +307,12 @@ describe('ListingPage variants', () => {
       expect(screen.getByTestId('carousel')).toBeInTheDocument();
       expect(screen.queryByTestId('hero')).not.toBeInTheDocument();
 
-      // Has order title (rendered for )
+      // HeroDrop: the page's own title, and the title of the phone's order modal
       const orderTitle = queryAllByRole('heading', { name: 'ListingPage.orderTitle' });
-      expect(orderTitle).toHaveLength(3);
+      expect(orderTitle).toHaveLength(2);
+      expect(queryAllByRole('heading', { name: 'ListingPage.orderTitle', level: 1 })).toHaveLength(
+        2
+      );
 
       // Has details section title and selected category info
       expect(getByRole('heading', { name: 'ListingPage.detailsTitle' })).toBeInTheDocument();
@@ -326,12 +331,31 @@ describe('ListingPage variants', () => {
       expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
       expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
 
-      // Has details provider/author title
-      expect(getByRole('heading', { name: 'ListingPage.aboutProviderTitle' })).toBeInTheDocument();
-      // Has link to provider's profile
-      expect(getByRole('link', { name: 'UserCard.viewProfileLink' })).toBeInTheDocument();
-      // Has button to contact provider
-      expect(getByRole('button', { name: 'UserCard.contactUser' })).toBeInTheDocument();
+      // HeroDrop: the seller card links to the seller's profile page ("View shop")
+      const viewShop = getByRole('link', { name: 'HeroDrop.item.viewShop' });
+      expect(viewShop).toBeInTheDocument();
+      expect(viewShop.getAttribute('href')).toMatch(/^\/u\//);
+      // The template's "About the seller" section is not part of the HeroDrop item page
+      expect(
+        screen.queryByRole('heading', { name: 'ListingPage.aboutProviderTitle' })
+      ).not.toBeInTheDocument();
+      // HeroDrop: no page shows a way to message a seller before a purchase
+      expect(
+        screen.queryByRole('button', { name: 'UserCard.contactUser' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('ProductOrderForm.finePrintNoStockLinkText')
+      ).not.toBeInTheDocument();
+
+      // HeroDrop: breadcrumb, price label, notes and the two info tiles
+      const breadcrumb = getByRole('navigation', { name: 'HeroDrop.browse.breadcrumbLabel' });
+      expect(
+        within(breadcrumb).getByRole('link', { name: 'HeroDrop.browse.home' })
+      ).toBeInTheDocument();
+      expect(getByText('HeroDrop.item.buyerNote')).toBeInTheDocument();
+      expect(getByRole('link', { name: 'HeroDrop.item.buyerNoteLink' })).toBeInTheDocument();
+      expect(getByText('HeroDrop.item.guarantee')).toBeInTheDocument();
+      expect(getByText('HeroDrop.item.chatNote')).toBeInTheDocument();
     });
   });
 });

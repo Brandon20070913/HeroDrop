@@ -22,7 +22,7 @@ import {
   STOCK_INFINITE_MULTIPLE_ITEMS,
   LISTING_STATE_PUBLISHED,
 } from '../../util/types';
-import { formatMoney } from '../../util/currency';
+import { formatMoneyShort } from '../../util/currency';
 import { createSlug, parse, stringify } from '../../util/urlHelpers';
 import { userDisplayNameAsString } from '../../util/data';
 import {
@@ -88,7 +88,8 @@ const isPublishedListing = listing => {
 
 const priceData = (price, currency, intl) => {
   if (price && price.currency === currency) {
-    const formattedPrice = formatMoney(intl, price);
+    // HeroDrop: "$149", not "$149.00". A price with cents keeps them.
+    const formattedPrice = formatMoneyShort(intl, price);
     return { formattedPrice, priceTitle: formattedPrice };
   } else if (price) {
     return {
@@ -107,7 +108,7 @@ const getCheapestPriceVariant = (priceVariants = []) => {
 
 const formatMoneyIfSupportedCurrency = (price, intl) => {
   try {
-    return formatMoney(intl, price);
+    return formatMoneyShort(intl, price);
   } catch (e) {
     return `(${price.currency})`;
   }
@@ -148,6 +149,7 @@ const PriceMaybe = props => {
     intl,
     marketplaceCurrency,
     showCurrencyMismatch = false,
+    className,
   } = props;
   const { listingType, unitType } = publicData || {};
 
@@ -186,7 +188,7 @@ const PriceMaybe = props => {
       </div>
     </div>
   ) : (
-    <div className={css.priceContainer}>
+    <div className={classNames(css.priceContainer, className)}>
       <p className={css.price}>
         <FormattedMessage id="OrderPanel.price" values={{ priceValue, pricePerUnit }} />
       </p>
@@ -272,6 +274,9 @@ const hasValidPriceVariants = priceVariants => {
  * @param {number} props.dayCountAvailableForBooking - Number of days available for booking
  * @param {string} props.marketplaceName - Name of the marketplace
  * @param {'h2'|'h3'} [props.sectionHeadingAs='h3'] - Semantic heading level for form section titles (under the panel title)
+ * @param {boolean} [props.priceInModalOnly=false] - HeroDrop: show the panel's own price only in the phone's order modal.
+ *   For a page that shows the price itself next to the panel (the item page).
+ *   Passing titleDesktop={false} likewise tells the panel that the page shows the title itself.
  *
  * @returns {JSX.Element} Component that displays the order panel with appropriate form
  */
@@ -314,6 +319,7 @@ const OrderPanel = props => {
     hideAuthorInfo,
     hidePrice,
     sectionHeadingAs = 'h3',
+    priceInModalOnly = false,
   } = props;
 
   const publicData = listing?.attributes?.publicData || {};
@@ -456,14 +462,20 @@ const OrderPanel = props => {
           <H1 className={css.heading}>{title}</H1>
         </div>
 
-        {showListingImage && (
+        {/* HeroDrop: titleDesktop={false} means the page shows the title itself */}
+        {showListingImage && (titleDesktop !== false || subTitleText) && (
           <div className={css.orderHeading}>
-            {titleDesktop ? titleDesktop : <H2 className={titleClasses}>{title}</H2>}
+            {titleDesktop === false ? null : titleDesktop ? (
+              titleDesktop
+            ) : (
+              <H2 className={titleClasses}>{title}</H2>
+            )}
             {subTitleText ? <div className={css.orderHelp}>{subTitleText}</div> : null}
           </div>
         )}
         {!hidePrice && (
           <PriceMaybe
+            className={priceInModalOnly ? css.priceInModalOnly : null}
             price={price}
             publicData={publicData}
             validListingTypes={validListingTypes}

@@ -1,12 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import classNames from 'classnames';
 
 // Utils
 import { FormattedMessage } from '../../util/reactIntl';
 import { LISTING_STATE_CLOSED, propTypes } from '../../util/types';
 import { OFFER, REQUEST } from '../../transactions/transaction';
+import {
+  LISTING_FIELD_CONDITION,
+  LISTING_FIELD_GRADE,
+  LISTING_FIELD_UNIVERSE,
+  getListingCategoryPath,
+  getListingFieldLabel,
+  getListingFieldSearch,
+  isNewListing,
+} from '../../util/heroDropListing';
+import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 
 // Global ducks (for Redux actions and thunks)
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
@@ -14,34 +23,18 @@ import { manageDisableScrolling, isScrollingDisabled } from '../../ducks/ui.duck
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 
 // Shared components
-import {
-  H2,
-  H3,
-  H4,
-  Page,
-  NamedLink,
-  OrderPanel,
-  LayoutSingleColumn,
-  SectionText,
-} from '../../components';
+import { Page, NamedLink, OrderPanel, LayoutSingleColumn } from '../../components';
 
 // Related components and modules
 import TopbarContainer from '../TopbarContainer/TopbarContainer';
 import FooterContainer from '../FooterContainer/FooterContainer';
 import NotFoundPage from '../NotFoundPage/NotFoundPage';
 
-import {
-  sendInquiry,
-  setInitialValues,
-  fetchTimeSlots,
-  fetchTransactionLineItems,
-} from './ListingPage.duck';
+import { sendInquiry, fetchTimeSlots, fetchTransactionLineItems } from './ListingPage.duck';
 
 import {
   LoadingPage,
   ErrorPage,
-  handleContactUser,
-  handleSubmitInquiry,
   handleNavigateToMakeOfferPage,
   handleNavigateToRequestQuotePage,
   handleSubmit,
@@ -50,20 +43,31 @@ import {
 } from './ListingPage.shared';
 import Notifications from './Notifications/Notifications';
 import SectionReviews from './SectionReviews';
-import SectionAuthorMaybe from './SectionAuthorMaybe';
 import SectionMapMaybe from './SectionMapMaybe';
 import SectionGallery from './SectionGallery';
-import CustomListingFields from './CustomListingFields';
+import CustomListingFields, { getListingDetails } from './CustomListingFields';
 import ListingPageAccessWrapper from './ListingPageAccessWrapper';
+// HeroDrop: the pieces and the look of the item page
+import {
+  ItemBreadcrumb,
+  ItemChips,
+  ItemDetails,
+  ItemInfoTile,
+  ItemPrice,
+  ItemSellerCard,
+  TILE_CHAT,
+  TILE_GUARANTEE,
+} from './ItemParts';
 
 import css from './ListingPage.module.css';
+import itemCss from './ItemPage.module.css';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
+// The first sentence of an info tile is bold, as in "HeroDrop Guarantee."
+const boldText = chunks => <strong>{chunks}</strong>;
+
 export const ListingPageComponent = props => {
-  const [inquiryModalOpen, setInquiryModalOpen] = useState(
-    props.inquiryModalOpenForListingId === props.params.id
-  );
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -83,11 +87,15 @@ export const ListingPageComponent = props => {
     showListingError,
     reviews = [],
     fetchReviewsError,
+    // HeroDrop: no page shows a way to message a seller before a purchase, so the inquiry
+    // ("Contact") parts of the template are not used on this page. They are picked out here
+    // so they are not handed on to the order panel either.
     sendInquiryInProgress,
     sendInquiryError,
+    onSendInquiry,
+    inquiryModalOpenForListingId,
     history,
     callSetInitialValues,
-    onSendInquiry,
     onInitializeCardPaymentData,
     config,
     routeConfiguration,
@@ -111,7 +119,6 @@ export const ListingPageComponent = props => {
   const {
     listingConfig,
     listingId,
-    isVariant,
     currentListing,
     listingSlug,
     params,
@@ -165,22 +172,49 @@ export const ListingPageComponent = props => {
   const isNegotiation = processType === 'negotiation';
 
   const commonParams = { params, history, routes: routeConfiguration };
-  const onContactUser = handleContactUser({
-    ...commonParams,
-    currentUser,
-    callSetInitialValues,
-    setInitialValues, // from ListingPage.duck.js (set initial values for the listing page)
-    location,
-    setInquiryModalOpen,
-  });
-  // Note: this is for inquire transition to inquiry state in booking, purchase and negotiation processes.
-  // Inquiry process is handled through handleSubmit.
-  const onSubmitInquiry = handleSubmitInquiry({
-    ...commonParams,
-    getListing,
-    onSendInquiry,
-    setInquiryModalOpen,
-  });
+
+  // HeroDrop: what the breadcrumb, the chips and the "Item details" list show.
+  // All of it is read from the listing's own Console fields and categories.
+  const listingFields = listingConfig.listingFields;
+  const categoryPath = getListingCategoryPath(config.categoryConfiguration, publicData);
+  const category = categoryPath.length > 0 ? categoryPath[categoryPath.length - 1] : null;
+  const universeLabel = getListingFieldLabel(listingFields, LISTING_FIELD_UNIVERSE, publicData);
+  const universeSearch = getListingFieldSearch(listingFields, LISTING_FIELD_UNIVERSE, publicData);
+  // The universe step of the breadcrumb searches inside the listing's category
+  const universeCrumb =
+    universeLabel && universeSearch
+      ? { label: universeLabel, search: { ...(category?.search || {}), ...universeSearch } }
+      : null;
+  const gradeLabel = getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
+  const conditionLabel = getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
+  // When the listing has a grade, the grade is shown in place of the condition (as on the cards)
+  const conditionOrGrade = gradeLabel || conditionLabel;
+  const chips = [
+    universeLabel ? { key: 'universe', label: universeLabel, isRed: true } : null,
+    category ? { key: 'category', label: category.name } : null,
+    conditionOrGrade ? { key: 'condition', label: conditionOrGrade } : null,
+  ].filter(chip => !!chip);
+
+  const categoryDetailMaybe = category
+    ? [
+        {
+          key: 'category',
+          label: intl.formatMessage({ id: 'HeroDrop.item.categoryLabel' }),
+          value: categoryPath.map(c => c.name).join(' / '),
+        },
+      ]
+    : [];
+  const details = [
+    ...categoryDetailMaybe,
+    ...getListingDetails({
+      publicData,
+      metadata,
+      listingFieldConfigs: listingFields,
+      categoryConfiguration: config.categoryConfiguration,
+      intl,
+    }),
+  ];
+  const isNew = isNewListing(currentListing.attributes.createdAt);
 
   const handleOrderSubmit = values => {
     const isCurrentlyClosed = currentListing.attributes.state === LISTING_STATE_CLOSED;
@@ -235,110 +269,129 @@ export const ListingPageComponent = props => {
         },
       }}
     >
-      <LayoutSingleColumn className={css.pageRoot} topbar={topbar} footer={<FooterContainer />}>
-        <div className={css.contentWrapperForProductLayout}>
-          <div className={css.mainColumnForProductLayout}>
-            <Notifications
-              mounted={mounted}
-              listing={currentListing}
-              isOwnListing={isOwnListing}
-              noPayoutDetailsSetWithOwnListing={noPayoutDetailsSetWithOwnListing}
-              currentUser={currentUser}
-              className={css.actionBarForProductLayout}
-              editParams={{
-                id: listingId.uuid,
-                slug: listingSlug,
-                type: listingPathParamType,
-                tab: listingTab,
-              }}
-            />
-            {showListingImage && (
-              <SectionGallery
-                listing={currentListing}
-                variantPrefix={config.layout.listingImage.variantPrefix}
-                aspectWidth={config.layout.listingImage.aspectWidth}
-                aspectHeight={config.layout.listingImage.aspectHeight}
-              />
-            )}
-            <div
-              className={showListingImage ? css.mobileHeading : css.noListingImageHeadingProduct}
-            >
-              {showListingImage ? (
-                <H2 as="h1" className={css.orderPanelTitle}>
-                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                </H2>
-              ) : (
-                <H3 as="h1" className={css.orderPanelTitle}>
-                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                </H3>
-              )}
-            </div>
-            {showDescription && <SectionText text={description} showAsIngress />}
+      <LayoutSingleColumn className={itemCss.pageRoot} topbar={topbar} footer={<FooterContainer />}>
+        <div className={itemCss.itemPage}>
+          <Notifications
+            mounted={mounted}
+            listing={currentListing}
+            isOwnListing={isOwnListing}
+            noPayoutDetailsSetWithOwnListing={noPayoutDetailsSetWithOwnListing}
+            currentUser={currentUser}
+            className={itemCss.actionBar}
+            editParams={{
+              id: listingId.uuid,
+              slug: listingSlug,
+              type: listingPathParamType,
+              tab: listingTab,
+            }}
+          />
+          <ItemBreadcrumb categoryPath={categoryPath} universe={universeCrumb} title={title} />
 
+          <div className={itemCss.top}>
+            {showListingImage ? (
+              <div className={itemCss.photoColumn}>
+                <SectionGallery
+                  rootClassName={itemCss.gallery}
+                  listing={currentListing}
+                  variantPrefix={config.layout.listingImage.variantPrefix}
+                  aspectWidth={config.layout.listingImage.aspectWidth}
+                  aspectHeight={config.layout.listingImage.aspectHeight}
+                />
+                {isNew ? (
+                  <span className={itemCss.newTag}>
+                    <FormattedMessage id="HeroDrop.listingCard.newTag" />
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className={itemCss.infoColumn}>
+              <ItemChips chips={chips} />
+              <h1 className={itemCss.title}>
+                <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
+              </h1>
+              <ItemPrice
+                price={price}
+                publicData={publicData}
+                validListingTypes={config.listing.listingTypes}
+                marketplaceCurrency={config.currency}
+                showPromoNote={isGrandOpeningPromoOn()}
+              />
+
+              {/*
+                The template's order panel: the order form with the "Buy now" button on desktop,
+                and the fixed "Buy now" bar with the order modal on a phone.
+                The page shows the title, the price and the seller itself, so the panel leaves
+                them out. No onContactUser is handed to it: the form then has no "contact" link.
+              */}
+              <OrderPanel
+                className={itemCss.orderPanel}
+                listing={currentListing}
+                isOwnListing={isOwnListing}
+                onSubmit={handleOrderSubmit}
+                title={
+                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
+                }
+                titleDesktop={false}
+                priceInModalOnly
+                hideAuthorInfo
+                sectionHeadingAs="h2"
+                payoutDetailsWarning={payoutDetailsWarning}
+                author={ensuredAuthor}
+                onManageDisableScrolling={onManageDisableScrolling}
+                {...restOfProps}
+                validListingTypes={config.listing.listingTypes}
+                marketplaceCurrency={config.currency}
+                dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
+                marketplaceName={config.marketplaceName}
+                showListingImage
+              />
+
+              <p className={itemCss.buyerNote}>
+                <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}
+                <NamedLink name="TermsOfServicePage" className={itemCss.buyerNoteLink}>
+                  <FormattedMessage id="HeroDrop.item.buyerNoteLink" />
+                </NamedLink>
+              </p>
+              <ItemInfoTile icon={TILE_GUARANTEE}>
+                <FormattedMessage id="HeroDrop.item.guarantee" values={{ b: boldText }} />
+              </ItemInfoTile>
+              <ItemSellerCard author={currentListing.author} />
+              <ItemInfoTile icon={TILE_CHAT}>
+                <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
+              </ItemInfoTile>
+            </div>
+          </div>
+
+          <div className={itemCss.below}>
+            <ItemDetails
+              heading={<FormattedMessage id="ListingPage.detailsTitle" />}
+              description={showDescription ? description : null}
+              details={details}
+            />
+            {/* Console fields that are not part of the list above: long texts, option lists, videos */}
             <CustomListingFields
+              showDetails={false}
+              sectionRootClassName={itemCss.extraSection}
               publicData={publicData}
               metadata={metadata}
               listingFieldConfigs={listingConfig.listingFields}
               categoryConfiguration={config.categoryConfiguration}
               intl={intl}
             />
-
             <SectionMapMaybe
+              rootClassName={itemCss.mapSection}
               geolocation={geolocation}
               publicData={publicData}
               listingId={currentListing.id}
               mapsConfig={config.maps}
             />
-            <SectionReviews reviews={reviews} fetchReviewsError={fetchReviewsError} />
-            <SectionAuthorMaybe
-              title={title}
-              listing={currentListing}
-              authorDisplayName={authorDisplayName}
-              onContactUser={onContactUser}
-              isInquiryModalOpen={isAuthenticated && inquiryModalOpen}
-              onCloseInquiryModal={() => setInquiryModalOpen(false)}
-              sendInquiryError={sendInquiryError}
-              sendInquiryInProgress={sendInquiryInProgress}
-              onSubmitInquiry={onSubmitInquiry}
-              currentUser={currentUser}
-              onManageDisableScrolling={onManageDisableScrolling}
-            />
-          </div>
-          <div className={css.orderColumnForProductLayout}>
-            <OrderPanel
-              className={classNames(css.productOrderPanel, {
-                [css.imagesEnabled]: showListingImage,
-              })}
-              listing={currentListing}
-              isOwnListing={isOwnListing}
-              onSubmit={handleOrderSubmit}
-              authorLink={
-                <NamedLink
-                  className={css.authorNameLink}
-                  name={isVariant ? 'ListingPageVariant' : 'ListingPage'}
-                  params={params}
-                  to={{ hash: '#author' }}
-                >
-                  {authorDisplayName}
-                </NamedLink>
-              }
-              title={<FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />}
-              titleDesktop={
-                <H4 as="h1" className={css.orderPanelTitle}>
-                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                </H4>
-              }
-              sectionHeadingAs="h2"
-              payoutDetailsWarning={payoutDetailsWarning}
-              author={ensuredAuthor}
-              onManageDisableScrolling={onManageDisableScrolling}
-              onContactUser={onContactUser}
-              {...restOfProps}
-              validListingTypes={config.listing.listingTypes}
-              marketplaceCurrency={config.currency}
-              dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
-              marketplaceName={config.marketplaceName}
-              showListingImage={showListingImage}
+            <SectionReviews
+              rootClassName={itemCss.reviews}
+              headingClassName={itemCss.reviewsTitle}
+              hideWhenEmpty
+              reviews={reviews}
+              fetchReviewsError={fetchReviewsError}
             />
           </div>
         </div>

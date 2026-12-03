@@ -1,0 +1,295 @@
+import React from 'react';
+import classNames from 'classnames';
+
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { displayPrice } from '../../util/configHelpers';
+import { formatMoneyShort } from '../../util/currency';
+import { ensureUser } from '../../util/data';
+import { formatSellerName } from '../../util/heroDropListing';
+import { richText } from '../../util/richText';
+import { stringify } from '../../util/urlHelpers';
+
+import { Avatar, NamedLink, UserDisplayName } from '../../components';
+
+import css from './ItemPage.module.css';
+
+const MIN_LENGTH_FOR_LONG_WORDS = 20;
+
+/**
+ * HeroDrop: the pieces of the item page (the listing page's carousel layout).
+ * See reference/item.html and DESIGN.md.
+ */
+
+/**
+ * The breadcrumb line: Home / category / universe / title.
+ * Each step before the title links to the search it stands for.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Array<{ id: string, name: string, search: Object }>?} props.categoryPath from getListingCategoryPath()
+ * @param {{ label: string, search: Object }?} props.universe the listing's universe and its search
+ * @param {ReactNode} props.title the listing's title
+ * @returns {JSX.Element} the breadcrumb
+ */
+export const ItemBreadcrumb = props => {
+  const intl = useIntl();
+  const { categoryPath = [], universe, title } = props;
+
+  return (
+    <nav
+      className={css.breadcrumb}
+      aria-label={intl.formatMessage({ id: 'HeroDrop.browse.breadcrumbLabel' })}
+    >
+      <ol className={css.crumbs}>
+        <li className={css.crumb}>
+          <NamedLink name="LandingPage" className={css.crumbLink}>
+            <FormattedMessage id="HeroDrop.browse.home" />
+          </NamedLink>
+        </li>
+        {categoryPath.map(category => (
+          <li key={category.id} className={css.crumb}>
+            <NamedLink
+              name="SearchPage"
+              to={{ search: `?${stringify(category.search)}` }}
+              className={css.crumbLink}
+            >
+              {category.name}
+            </NamedLink>
+          </li>
+        ))}
+        {universe ? (
+          <li className={css.crumb}>
+            <NamedLink
+              name="SearchPage"
+              to={{ search: `?${stringify(universe.search)}` }}
+              className={css.crumbLink}
+            >
+              {universe.label}
+            </NamedLink>
+          </li>
+        ) : null}
+        <li className={classNames(css.crumb, css.crumbCurrent)} aria-current="page">
+          {title}
+        </li>
+      </ol>
+    </nav>
+  );
+};
+
+/**
+ * The row of chips above the title: universe (red), category, and condition or grade.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Array<{ key: string, label: string, isRed: boolean? }>} props.chips
+ * @returns {JSX.Element|null} the chips, or nothing when there are none
+ */
+export const ItemChips = props => {
+  const { chips = [] } = props;
+  return chips.length > 0 ? (
+    <ul className={css.chips}>
+      {chips.map(chip => (
+        <li key={chip.key} className={classNames(css.chip, { [css.chipRed]: chip.isRed })}>
+          {chip.label}
+        </li>
+      ))}
+    </ul>
+  ) : null;
+};
+
+/**
+ * The price block: the "Buy Now price" label, the price, and the promo note when the
+ * grand opening promo is on. The note is the announcement text as it is: no saving is worked out.
+ *
+ * It follows the order panel's own rule for when a price shows. A price in another currency than
+ * the marketplace's is not shown here: the order panel explains that case.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object?} props.price the listing's price (Money)
+ * @param {Object?} props.publicData the listing's public data
+ * @param {Array<Object>} props.validListingTypes config.listing.listingTypes
+ * @param {string} props.marketplaceCurrency config.currency
+ * @param {boolean?} props.showPromoNote true when the grand opening promo is on
+ * @returns {JSX.Element|null} the price block
+ */
+export const ItemPrice = props => {
+  const intl = useIntl();
+  const { price, publicData, validListingTypes = [], marketplaceCurrency, showPromoNote } = props;
+
+  const listingTypeConfig = validListingTypes.find(
+    conf => conf.listingType === publicData?.listingType
+  );
+  const hasSeveralPrices =
+    !!publicData?.priceVariationsEnabled && publicData?.priceVariants?.length > 1;
+  const isMarketplaceCurrency = price?.currency === marketplaceCurrency;
+
+  if (!displayPrice(listingTypeConfig) || !price || hasSeveralPrices || !isMarketplaceCurrency) {
+    return null;
+  }
+
+  return (
+    <div className={css.priceBlock}>
+      <span className={css.priceLabel}>
+        <FormattedMessage id="HeroDrop.item.buyNowLabel" />
+      </span>
+      <span className={css.price}>{formatMoneyShort(intl, price)}</span>
+      {showPromoNote ? (
+        <span className={css.promoNote}>
+          <FormattedMessage id="HeroDrop.announcement.text" />
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
+const IconGuarantee = () => (
+  <svg
+    className={css.tileIcon}
+    width="32"
+    height="32"
+    viewBox="0 0 24 24"
+    fill="none"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" className={css.tileIconFill} />
+    <polyline points="8,12.5 11,15.5 16.5,9.5" />
+  </svg>
+);
+
+const IconChat = () => (
+  <svg
+    className={css.tileIcon}
+    width="32"
+    height="32"
+    viewBox="0 0 24 24"
+    fill="none"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="5" y="11" width="14" height="9" rx="2.5" className={css.tileIconFill} />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+export const TILE_GUARANTEE = 'guarantee';
+export const TILE_CHAT = 'chat';
+
+/**
+ * A gray info tile with a small drawing in front of its text.
+ *
+ * @component
+ * @param {Object} props
+ * @param {'guarantee'|'chat'} props.icon which drawing to show
+ * @param {ReactNode} props.children the tile's text
+ * @returns {JSX.Element} the tile
+ */
+export const ItemInfoTile = props => {
+  const { icon, children } = props;
+  return (
+    <div className={css.infoTile}>
+      {icon === TILE_CHAT ? <IconChat /> : <IconGuarantee />}
+      <p className={css.infoTileText}>{children}</p>
+    </div>
+  );
+};
+
+/**
+ * The seller card: the seller's picture, their name and a "View shop" pill to their profile page.
+ * There is no way to contact the seller here: chat opens after a purchase.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object?} props.author the listing's author (API user entity)
+ * @returns {JSX.Element|null} the seller card
+ */
+export const ItemSellerCard = props => {
+  const intl = useIntl();
+  const { author } = props;
+  const user = ensureUser(author);
+
+  if (!author) {
+    return null;
+  }
+
+  const { banned, deleted, profile } = user.attributes || {};
+  const hasProfilePage = !!user.id && !banned && !deleted;
+  const sellerName = formatSellerName(profile?.displayName);
+  const profileLinkProps = hasProfilePage
+    ? { name: 'ProfilePage', params: { id: user.id.uuid } }
+    : null;
+
+  return (
+    <div className={css.sellerCard}>
+      {/* The name next to the picture is the link, so the picture itself is not a second one */}
+      <Avatar className={css.sellerAvatar} user={author} renderSizes="56px" disableProfileLink />
+      <div className={css.sellerInfo}>
+        {profileLinkProps && sellerName ? (
+          <NamedLink className={css.sellerName} {...profileLinkProps}>
+            {sellerName}
+          </NamedLink>
+        ) : (
+          <UserDisplayName rootClassName={css.sellerNamePlain} user={user} intl={intl} />
+        )}
+      </div>
+      {profileLinkProps ? (
+        <NamedLink className={css.viewShop} {...profileLinkProps}>
+          <FormattedMessage id="HeroDrop.item.viewShop" />
+        </NamedLink>
+      ) : null}
+    </div>
+  );
+};
+
+/**
+ * The "Item details" card: the seller's description, and the listing's Console fields
+ * as a two-column list.
+ *
+ * @component
+ * @param {Object} props
+ * @param {ReactNode} props.heading the card's title
+ * @param {string?} props.description the listing's description
+ * @param {Array<{ key: string, label: string, value: any }>?} props.details
+ * @returns {JSX.Element|null} the card, or nothing when there is neither a description nor a detail
+ */
+export const ItemDetails = props => {
+  const { heading, description, details = [] } = props;
+  const hasDescription = typeof description === 'string' && description.trim().length > 0;
+
+  if (!hasDescription && details.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className={css.detailsCard}>
+      <h2 className={css.detailsTitle}>{heading}</h2>
+      <div className={css.detailsBody}>
+        {hasDescription ? (
+          <p className={css.description}>
+            {richText(description, {
+              linkify: true,
+              longWordMinLength: MIN_LENGTH_FOR_LONG_WORDS,
+              longWordClass: css.longWord,
+              breakChars: '/',
+            })}
+          </p>
+        ) : null}
+        {details.length > 0 ? (
+          <dl className={css.detailsList}>
+            {details.map(detail => (
+              <React.Fragment key={detail.key}>
+                <dt className={css.detailLabel}>{detail.label}</dt>
+                <dd className={css.detailValue}>{richText(detail.value, { linkify: true })}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+    </section>
+  );
+};

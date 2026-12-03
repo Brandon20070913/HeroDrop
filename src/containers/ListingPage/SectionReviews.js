@@ -5,11 +5,18 @@ import { Heading, H2, Reviews } from '../../components';
 import css from './ListingPage.module.css';
 
 const SectionReviews = props => {
-  const { reviews, fetchReviewsError } = props;
+  // HeroDrop: rootClassName and headingClassName let the item page give the section its own look.
+  // hideWhenEmpty leaves the whole section out while there is no review to show,
+  // so the page does not end with a lone "Reviews (0)" title.
+  const { reviews, fetchReviewsError, rootClassName, headingClassName, hideWhenEmpty } = props;
+
+  if (hideWhenEmpty && reviews.length === 0 && !fetchReviewsError) {
+    return null;
+  }
 
   return (
-    <section className={css.sectionReviews}>
-      <Heading as="h2" rootClassName={css.sectionHeadingWithExtraMargin}>
+    <section className={rootClassName || css.sectionReviews}>
+      <Heading as="h2" rootClassName={headingClassName || css.sectionHeadingWithExtraMargin}>
         <FormattedMessage id="ListingPage.reviewsTitle" values={{ count: reviews.length }} />
       </Heading>
       {fetchReviewsError ? (

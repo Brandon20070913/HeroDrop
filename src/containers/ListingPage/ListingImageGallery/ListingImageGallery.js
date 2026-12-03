@@ -25,6 +25,10 @@ const IMAGE_GALLERY_OPTIONS = {
   disableThumbnailScroll: true,
   lazyLoad: true,
 };
+// HeroDrop: on the page every photo sits in the same 5:4 box, shown whole.
+// (The large view still goes by the first photo's own shape.)
+const SLIDE_ASPECT_WIDTH = 5;
+const SLIDE_ASPECT_HEIGHT = 4;
 const MAX_LANDSCAPE_ASPECT_RATIO = 2; // 2:1
 const MAX_PORTRAIT_ASPECT_RATIO = 4 / 3;
 /** Longer side of a thumbnail inside the gallery strip (matches .thumb max-*). */
@@ -94,7 +98,7 @@ const LazyThumbnail = props => {
   }, [shouldLoad]);
 
   return (
-    <span ref={wrapperRef} className={css.thumbWrapper} style={{ width, height }}>
+    <span ref={wrapperRef} className={css.thumbWrapper}>
       {shouldLoad ? (
         <ResponsiveImage
           rootClassName={css.thumb}
@@ -223,22 +227,22 @@ const ListingImageGallery = props => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by gallery composition
     [imagesKey, thumbVariantsKey, intl]
   );
-  // Match ListingPage product layout: full bleed <768; 24px side padding until
-  // two-column at 1024; then subtract 36px*2 padding + (312 order column + 48 gap).
-  // Caps at 696px once the wrapper hits contentMaxWidth+72 (1128).
+  // HeroDrop: match the item page's photo column. One column with 16px gutters below 768px;
+  // one column, at most 720px wide, until the two columns fit side by side at 1072px;
+  // then a little over half of the page width, up to 656px.
   const imageSizesMaybe = isFullscreen
     ? {}
     : {
         sizes:
-          '(max-width: 767px) 100vw, (max-width: 1023px) calc(100vw - 48px), (max-width: 1127px) calc(100vw - 432px), 696px',
+          '(max-width: 767px) calc(100vw - 32px), (max-width: 1071px) 720px, (max-width: 1303px) calc(50vw + 4px), 656px',
       };
   const firstImageId = images[0]?.id?.uuid;
   const renderItem = item => {
     const isLcpImage = !!firstImageId && item.image?.id?.uuid === firstImageId;
     return (
       <AspectRatioWrapper
-        width={aspectWidth || 1}
-        height={aspectHeight || 1}
+        width={isFullscreen ? aspectWidth || 1 : SLIDE_ASPECT_WIDTH}
+        height={isFullscreen ? aspectHeight || 1 : SLIDE_ASPECT_HEIGHT}
         className={isFullscreen ? css.itemWrapperFullscreen : css.itemWrapper}
       >
         <div className={css.itemCentering}>

@@ -1,0 +1,229 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+
+import { types as sdkTypes } from '../../util/sdkLoader';
+import { createUser } from '../../util/testData';
+import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+
+import {
+  ItemBreadcrumb,
+  ItemChips,
+  ItemDetails,
+  ItemInfoTile,
+  ItemPrice,
+  ItemSellerCard,
+  TILE_CHAT,
+  TILE_GUARANTEE,
+} from './ItemParts';
+
+const { screen, within } = testingLibrary;
+const { Money } = sdkTypes;
+
+describe('ItemBreadcrumb', () => {
+  it('links every step before the title to its search', () => {
+    render(
+      <ItemBreadcrumb
+        categoryPath={[{ id: 'comics', name: 'Comics', search: { pub_categoryLevel1: 'comics' } }]}
+        universe={{
+          label: 'Marvel',
+          search: { pub_categoryLevel1: 'comics', pub_universe: 'marvel' },
+        }}
+        title="A test comic"
+      />
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'HeroDrop.browse.breadcrumbLabel' });
+    const steps = within(nav).getAllByRole('listitem');
+    expect(steps.map(step => step.textContent)).toEqual([
+      'HeroDrop.browse.home',
+      'Comics',
+      'Marvel',
+      'A test comic',
+    ]);
+
+    expect(within(nav).getByRole('link', { name: 'HeroDrop.browse.home' })).toHaveAttribute(
+      'href',
+      '/'
+    );
+    expect(within(nav).getByRole('link', { name: 'Comics' })).toHaveAttribute(
+      'href',
+      '/s?pub_categoryLevel1=comics'
+    );
+    expect(within(nav).getByRole('link', { name: 'Marvel' })).toHaveAttribute(
+      'href',
+      '/s?pub_categoryLevel1=comics&pub_universe=marvel'
+    );
+
+    // The title is where the visitor is: it is not a link
+    expect(within(nav).queryByRole('link', { name: 'A test comic' })).not.toBeInTheDocument();
+    expect(steps[3]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('is just Home and the title when the listing has no category and no universe', () => {
+    render(<ItemBreadcrumb title="A test comic" />);
+    const nav = screen.getByRole('navigation', { name: 'HeroDrop.browse.breadcrumbLabel' });
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(nav).getAllByRole('link')).toHaveLength(1);
+  });
+});
+
+describe('ItemChips', () => {
+  it('shows the chips in order, the universe one in red', () => {
+    render(
+      <ItemChips
+        chips={[
+          { key: 'universe', label: 'Marvel', isRed: true },
+          { key: 'category', label: 'Comics' },
+          { key: 'condition', label: 'Graded 9.8' },
+        ]}
+      />
+    );
+    const chips = screen.getAllByRole('listitem');
+    expect(chips.map(chip => chip.textContent)).toEqual(['Marvel', 'Comics', 'Graded 9.8']);
+    expect(chips[0]).toHaveClass('chipRed');
+    expect(chips[1]).not.toHaveClass('chipRed');
+  });
+
+  it('shows nothing when there are no chips', () => {
+    const { container } = render(<ItemChips chips={[]} />);
+    expect(container.querySelector('ul')).not.toBeInTheDocument();
+  });
+});
+
+describe('ItemPrice', () => {
+  const validListingTypes = [
+    { listingType: 'sell-new-products', defaultListingFields: { price: true } },
+    { listingType: 'no-price', defaultListingFields: { price: false } },
+  ];
+  const props = {
+    price: new Money(14900, 'USD'),
+    publicData: { listingType: 'sell-new-products' },
+    validListingTypes,
+    marketplaceCurrency: 'USD',
+  };
+
+  it('shows the label and the price, and no promo note by default', () => {
+    render(<ItemPrice {...props} />);
+    expect(screen.getByText('HeroDrop.item.buyNowLabel')).toBeInTheDocument();
+    expect(screen.getByText('$149')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.announcement.text')).not.toBeInTheDocument();
+  });
+
+  it('keeps the cents when the price has them', () => {
+    render(<ItemPrice {...props} price={new Money(14950, 'USD')} />);
+    expect(screen.getByText('$149.50')).toBeInTheDocument();
+  });
+
+  it('shows the announcement text as the promo note, and never a saving', () => {
+    const { container } = render(<ItemPrice {...props} showPromoNote />);
+    expect(screen.getByText('HeroDrop.announcement.text')).toBeInTheDocument();
+    // Only one amount is on show: the price itself
+    expect(container.textContent.match(/\$/g)).toHaveLength(1);
+  });
+
+  it('shows nothing without a price, in another currency, or when the listing type hides prices', () => {
+    const { container, rerender } = render(<ItemPrice {...props} price={null} />);
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<ItemPrice {...props} price={new Money(14900, 'EUR')} />);
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<ItemPrice {...props} publicData={{ listingType: 'no-price' }} />);
+    expect(container).toBeEmptyDOMElement();
+
+    const severalPrices = {
+      listingType: 'sell-new-products',
+      priceVariationsEnabled: true,
+      priceVariants: [{ name: 'a' }, { name: 'b' }],
+    };
+    rerender(<ItemPrice {...props} publicData={severalPrices} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('ItemInfoTile', () => {
+  it('shows its text next to a drawing that screen readers skip', () => {
+    const { container } = render(
+      <>
+        <ItemInfoTile icon={TILE_GUARANTEE}>Guarantee text</ItemInfoTile>
+        <ItemInfoTile icon={TILE_CHAT}>Chat text</ItemInfoTile>
+      </>
+    );
+    expect(screen.getByText('Guarantee text')).toBeInTheDocument();
+    expect(screen.getByText('Chat text')).toBeInTheDocument();
+    const drawings = container.querySelectorAll('svg');
+    expect(drawings).toHaveLength(2);
+    drawings.forEach(svg => expect(svg).toHaveAttribute('aria-hidden', 'true'));
+  });
+});
+
+describe('ItemSellerCard', () => {
+  it('links the name and "View shop" to the profile page, with no way to contact the seller', () => {
+    const author = createUser('seller-1');
+    author.attributes.profile.displayName = 'brickbay';
+    render(<ItemSellerCard author={author} />);
+
+    const links = screen.getAllByRole('link');
+    expect(links.map(link => link.textContent)).toEqual(['@brickbay', 'HeroDrop.item.viewShop']);
+    links.forEach(link => expect(link).toHaveAttribute('href', '/u/seller-1'));
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(/contact/i)).not.toBeInTheDocument();
+  });
+
+  it('writes a name with spaces as it is', () => {
+    const author = createUser('seller-2');
+    author.attributes.profile.displayName = 'Jamie L';
+    render(<ItemSellerCard author={author} />);
+    expect(screen.getByRole('link', { name: 'Jamie L' })).toBeInTheDocument();
+  });
+
+  it('has no links for a banned or deleted seller', () => {
+    // The API sends a banned user without their profile
+    const author = { ...createUser('seller-3'), attributes: { banned: true, deleted: false } };
+    render(<ItemSellerCard author={author} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('UserDisplayName.banned')).toBeInTheDocument();
+  });
+
+  it('shows nothing without a seller', () => {
+    const { container } = render(<ItemSellerCard author={null} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('ItemDetails', () => {
+  const details = [
+    { key: 'category', label: 'Category', value: 'Comics' },
+    { key: 'universe', label: 'Universe', value: 'Marvel' },
+  ];
+
+  it('shows the description and the details as label and value pairs', () => {
+    const { container } = render(
+      <ItemDetails heading="Item details" description="A test description." details={details} />
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Item details' })).toBeInTheDocument();
+    expect(screen.getByText('A test description.')).toBeInTheDocument();
+
+    const labels = Array.from(container.querySelectorAll('dt')).map(dt => dt.textContent);
+    const values = Array.from(container.querySelectorAll('dd')).map(dd => dd.textContent);
+    expect(labels).toEqual(['Category', 'Universe']);
+    expect(values).toEqual(['Comics', 'Marvel']);
+  });
+
+  it('works with only a description or only details', () => {
+    const { container, rerender } = render(
+      <ItemDetails heading="Item details" description="A test description." details={[]} />
+    );
+    expect(container.querySelector('dl')).not.toBeInTheDocument();
+
+    rerender(<ItemDetails heading="Item details" description="" details={details} />);
+    expect(container.querySelector('p')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('dt')).toHaveLength(2);
+  });
+
+  it('shows nothing when there is neither', () => {
+    const { container } = render(<ItemDetails heading="Item details" description="  " />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

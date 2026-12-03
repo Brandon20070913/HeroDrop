@@ -1,0 +1,522 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the item page (the listing page's carousel layout).
+ * See reference/item.html and DESIGN.md sections 3 to 5.
+ *
+ * - Breadcrumb line on top.
+ * - Two columns: the photo box with its thumbnails on the left; chips, title, price,
+ *   the order form with the red "Buy now" pill, notes, tiles and the seller card on the right.
+ * - Below them: the "Item details" card, then reviews.
+ *
+ * On a phone the columns stack, and the "Buy now" button is the template's bar
+ * fixed to the bottom of the screen.
+ */
+
+/* Room for the phone's fixed "Buy now" bar, so it never covers the end of the page */
+.pageRoot {
+  padding-bottom: 90px;
+
+  @media (--viewportLarge) {
+    padding-bottom: 0;
+  }
+}
+
+.itemPage {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 56px;
+
+  @media (--viewportMedium) {
+    gap: 48px;
+    padding-bottom: 80px;
+  }
+}
+
+/* The dark bar a seller sees on their own listing ("Edit listing") */
+.actionBar {
+  width: 100%;
+  margin: 0;
+}
+
+.longWord {
+  word-break: break-word;
+  hyphens: auto;
+}
+
+/* ================ Breadcrumb (same look as on the browse page) ================ */
+
+.breadcrumb {
+  min-width: 0;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+.crumb {
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* The "/" between two steps */
+.crumb + .crumb::before {
+  content: '/';
+  color: var(--hd-text-3);
+}
+
+.crumbLink {
+  color: var(--hd-text-3);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.crumbCurrent {
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ================ The two columns ================ */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 48px;
+  min-width: 0;
+}
+
+.photoColumn {
+  position: relative;
+  flex: 1 1 540px;
+  min-width: 0;
+  /* When the columns stack on a tablet, the photo box does not grow taller than the screen */
+  max-width: 720px;
+}
+
+.infoColumn {
+  flex: 1 1 420px;
+  min-width: 0;
+  /* When the columns stack on a tablet, this one is as wide as the photo box at most */
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gallery {
+  min-width: 0;
+}
+
+/*
+ The template's order panel. On desktop its order form shows here.
+ On a phone it is only the "Buy now" bar fixed to the bottom of the screen and the order modal,
+ so it takes no room in the column (and adds no empty gap to it).
+ */
+.orderPanel {
+  position: absolute;
+
+  @media (--viewportLarge) {
+    position: static;
+    min-width: 0;
+  }
+}
+
+/* The NEW sticker tag in the corner of the photo */
+.newTag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 2px 12px 1px;
+  pointer-events: none;
+
+  background-color: var(--hd-yellow);
+  border: 2px solid var(--hd-ink);
+  border-radius: 8px;
+  transform: rotate(-3deg);
+
+  font-family: var(--hd-font-comic);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0.06em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    top: 20px;
+    left: 20px;
+  }
+}
+
+/* ================ Chips and title ================ */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  margin: 0;
+  padding: 4px 12px;
+
+  background-color: var(--hd-tile);
+  border-radius: 999px;
+
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.chipRed {
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+
+  font-size: clamp(34px, 3.6vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ================ Price ================ */
+
+.priceBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.priceLabel {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+}
+
+.price {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
+/* The grand opening note: the announcement text as it is */
+.promoNote {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 7px 14px;
+
+  background-color: var(--hd-tint-yellow);
+  border-radius: 12px;
+
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* ================ Notes and tiles ================ */
+
+.buyerNote {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+}
+
+.buyerNoteLink {
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.infoTile {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.tileIcon {
+  flex: none;
+  stroke: var(--hd-ink);
+}
+
+.tileIconFill {
+  fill: var(--hd-yellow);
+}
+
+.infoTileText {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-ink);
+}
+
+.infoTileText strong {
+  font-weight: var(--fontWeightBold);
+}
+
+/* ================ Seller card ================ */
+
+.sellerCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  scroll-margin-top: 24px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.sellerAvatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.sellerInfo {
+  /* Narrow enough that "View shop" stays on the same line on a phone; a long name wraps */
+  flex: 1 1 90px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sellerName,
+.sellerNamePlain {
+  align-self: flex-start;
+  max-width: 100%;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.sellerName {
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* "View shop": a white pill on the gray card */
+.viewShop {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+
+  background-color: var(--hd-white);
+  border-radius: 999px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: none;
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-ink);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ Below the two columns ================ */
+
+.below {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+
+  @media (--viewportMedium) {
+    gap: 48px;
+  }
+}
+
+.detailsCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+
+  background-color: var(--hd-tile);
+  border-radius: 26px;
+
+  @media (--viewportMedium) {
+    padding: 32px;
+  }
+}
+
+.detailsTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.detailsBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px 48px;
+  min-width: 0;
+}
+
+.description {
+  flex: 2 1 420px;
+  min-width: 0;
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+
+  /* Preserve newlines, but collapse other whitespace */
+  white-space: pre-line;
+}
+
+.detailsList {
+  flex: 1 1 300px;
+  min-width: 0;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 16px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.detailLabel {
+  margin: 0;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+}
+
+.detailValue {
+  margin: 0;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+/* A Console field that is shown as its own block (a long text, a list of options, a video) */
+.extraSection {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.mapSection {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* ================ Reviews ================ */
+
+.reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.reviewsTitle {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(24px, 2.4vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}

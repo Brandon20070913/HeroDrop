@@ -43,9 +43,15 @@
   }
 }
 
+/* HeroDrop: the title on top of the phone's order modal */
 .heading {
   /* Font */
-  color: var(--colorGrey700);
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
 
   /* Layout */
   width: 100%;
@@ -57,22 +63,30 @@
   }
 }
 
+/* HeroDrop: prices are ink, bold, with even-width numbers (DESIGN.md) */
 .price {
-  composes: h4 from global;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   font-weight: var(--fontWeightBold);
-  margin: 0 0 0 24px;
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0 0 24px;
+  padding: 0;
 
   @media (--viewportMedium) {
-    margin: 0;
+    margin: 8px 0 0 0;
     padding: 0;
   }
 }
 .priceValue {
-  color: var(--marketplaceColor);
+  color: var(--hd-ink);
 }
 
 .perUnit {
-  color: var(--marketplaceColor);
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
 }
 
 .author {
@@ -141,7 +155,7 @@
   display: none;
 
   @media (--viewportMedium) {
-    color: var(--colorGrey700);
+    color: var(--hd-text-3);
     display: block;
     margin-top: 0;
   }
@@ -172,17 +186,20 @@
   bottom: 0;
   left: 0;
   width: 100vw;
-  padding: 18px 24px 18px 16px;
-  background-color: var(--colorWhite);
+  /* HeroDrop: a white bar with a hairline on top; the page gutter on both sides */
+  padding: 12px var(--hd-page-gutter);
+  background-color: var(--hd-white);
+  border-top: 1px solid var(--hd-line);
   box-shadow: var(--boxShadowTop);
   display: flex;
+  align-items: center;
 
   /* Contain repainting to this component only */
   /* 3D painting container helps scrolling */
   transform: translate3d(0, 0, 0);
 
   @media (--viewportMedium) {
-    padding: 18px 60px 18px 60px;
+    padding: 12px var(--hd-page-gutter);
   }
 
   @media (--viewportLarge) {
@@ -218,10 +235,24 @@
   gap: unset;
 }
 
+/*
+ HeroDrop: on the item page the page itself shows the price (label, price, promo note),
+ so the panel's own price is only for the phone's order modal.
+ */
+.priceInModalOnly {
+  @media (--viewportLarge) {
+    display: none;
+  }
+}
+
 .priceValueInCTA {
   /* Font */
-  composes: h3 from global;
-  color: var(--marketplaceColor);
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
 
   margin-top: 0;
   margin-bottom: 0px;
@@ -234,7 +265,7 @@
 .perUnitInCTA {
   /* Font */
   composes: marketplaceTinyFontStyles from global;
-  color: var(--marketplaceColor);
+  color: var(--hd-text-3);
   font-weight: var(--fontWeightSemiBold);
   padding: 0;
 
@@ -251,7 +282,7 @@
 }
 
 .closedListingButton {
-  border-left: 1px solid var(--colorGrey100);
+  border-left: 1px solid var(--hd-line);
   width: 100%;
   padding: 15px 24px 15px 24px;
   text-align: center;

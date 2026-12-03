@@ -354,7 +354,7 @@ export const ListingPageComponent = props => {
               payoutDetailsWarning={payoutDetailsWarning}
               author={ensuredAuthor}
               onManageDisableScrolling={onManageDisableScrolling}
-              onContactUser={onContactUser}
+              // HeroDrop: no onContactUser here, so the order form never shows a "contact" link
               {...restOfProps}
               validListingTypes={config.listing.listingTypes}
               marketplaceCurrency={config.currency}
