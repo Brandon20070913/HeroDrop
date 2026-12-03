@@ -5,14 +5,19 @@
   composes: clearfix from global;
 }
 
+/**
+ * HeroDrop: the list of the order page (reference/messages.html, STEPS.md step 11).
+ * Messages are chat bubbles (see Message.module.css). A step of the order, such as
+ * "you placed an order", is a small centered note on the cream color with its time under it.
+ */
 .messageItem {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 
   /* Clearfix */
   composes: clearfix from global;
 
   @media (--viewportMedium) {
-    margin-bottom: 17px;
+    margin-bottom: 12px;
   }
 
   &:last-of-type {
@@ -21,13 +26,13 @@
 }
 
 .transitionItem {
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 
   /* Clearfix */
   composes: clearfix from global;
 
   @media (--viewportMedium) {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 
   &:last-of-type {
@@ -37,46 +42,72 @@
 
 .transition {
   display: flex;
-  flex-direction: row;
-  padding: 3px 0 2px 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  text-align: center;
 
   @media (--viewportMedium) {
-    padding: 0;
+    padding: 4px 0;
   }
 }
 
 .transitionContent {
-  composes: marketplaceTxTransitionFontStyles from global;
+  display: inline-block;
+  max-width: 100%;
   margin: 0;
+  padding: 7px 14px;
+
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+
+  background-color: var(--hd-cream);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    padding: 7px 14px;
+  }
 }
 
 .reviewLink {
   composes: a from global;
+  font-weight: var(--fontWeightMedium);
 }
 
 .transitionDate {
-  composes: marketplaceMessageDateFontStyles from global;
-  color: var(--colorGrey600);
-  margin: 7px 0 0 0;
+  margin: 4px 0 0 0;
+  padding: 0;
+
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
 
   @media (--viewportMedium) {
-    margin: 0;
+    margin: 4px 0 0 0;
   }
 }
 
+/* The template's bullet is not shown: the note is centered instead */
 .bullet {
-  margin-right: 6px;
+  display: none;
 }
 
 .reviewContent {
-  composes: h4 from global;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightRegular);
   font-style: italic;
+  color: var(--hd-text-2);
   white-space: pre-line;
   margin: 8px 0 0 0;
+  padding: 0;
 
   @media (--viewportMedium) {
     max-width: 500px;
-    margin: 7px 0 0 0;
+    margin: 8px auto 0 auto;
   }
 }
 

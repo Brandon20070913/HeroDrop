@@ -1,21 +1,37 @@
 @import '../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the composer of the order page (reference/messages.html, STEPS.md step 11), style only.
+ * A rounded gray field with the red "Send" pill. On a phone the pill sits under the field, as in
+ * the template; from tablet width up it sits next to the field. Chosen files, an error and the
+ * "Attach a file" link each take a full row. How a message is sent is the template's own.
+ */
 .root {
   position: relative;
-  box-shadow: var(--boxShadowBottomForm);
 
-  display: flex;
-  flex-direction: column;
-  /* align-items: flex-start; */
-  gap: 16px;
-  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 10px;
 
-  @media (--viewportLarge) {
-    box-shadow: none;
+  @media (--viewportMedium) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
 
-    /* Clearfix */
-    width: 100%;
-    overflow: hidden;
+/* The field: 48px tall, and it grows with the text */
+.textarea {
+  min-height: 48px;
+  max-height: 200px;
+  padding: 11px 18px;
+  line-height: 24px;
+  background-color: var(--hd-tile);
+  border-color: transparent;
+  border-radius: 24px;
+  resize: none;
+
+  &::placeholder {
+    color: var(--hd-text-3);
   }
 }
 
@@ -30,75 +46,61 @@
   fill: var(--colorSuccess);
 }
 
-.submitContainer {
-  display: flex;
-  flex-direction: column;
+/* These two wrappers step aside, so the things inside them line up on the form's own grid */
+.submitContainer,
+.messageActions {
+  display: contents;
 }
 
 .errorContainer {
   display: block;
+  grid-column: 1 / -1;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .error {
-  composes: h5 from global;
-
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: var(--fontWeightMedium);
   color: var(--colorFail);
-  margin: 0 0 8px 0;
-  font-size: 16px;
 }
 
+/* "Send": the red pill, as tall as the field */
 .submitButton {
-  margin-top: auto;
   flex-shrink: 0;
   width: 100%;
-  font-size: 16px;
-  margin-left: auto;
+  min-height: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0 24px;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: nowrap;
 
   @media (--viewportMedium) {
-    /* width: auto; */
-    width: 241px;
-  }
-
-  @media (--viewportLarge) {
-    display: inline-block;
-    width: 241px;
-  }
-}
-
-.messageActions {
-  display: flex;
-  padding-top: 4px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  align-self: stretch;
-
-  @media (--viewportMedium) {
-    flex-direction: row;
-
-    display: flex;
-    padding-top: 4px;
-    justify-content: space-between;
-    align-items: center;
-    align-self: stretch;
+    grid-row: 1;
+    grid-column: 2;
+    width: auto;
   }
 }
 
 .fileLink {
+  grid-column: 1 / -1;
+  justify-self: start;
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--marketplaceColor);
-  font-size: 16px;
+  min-height: 44px;
+  color: var(--hd-blue);
+  font-size: 14px;
   font-weight: var(--fontWeightMedium);
   cursor: pointer;
   justify-content: center;
-
-  @media (--viewportMedium) {
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
 }
 
 .hiddenFileInput {
@@ -106,6 +108,7 @@
 }
 
 .files {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

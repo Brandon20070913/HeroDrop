@@ -147,46 +147,57 @@
 }
 
 /* PanelHeadings subcomponent */
-.headingOrder {
-  margin: 30px 24px 0 24px;
+/* HeroDrop: the heading holds the state pill (.mainTitle) and takes no more room than it */
+.headingOrder,
+.headingSale {
+  display: flex;
+  margin: 24px 24px 0 24px;
+  padding: 0;
 
   @media (--viewportMedium) {
-    max-width: 80%;
     margin: 24px 24px 0 24px;
-    padding: 2px 0 6px 0;
+    padding: 0;
   }
 
   @media (--viewportLarge) {
     max-width: 100%;
-    margin: 57px 0 0 0;
+    margin: 56px 0 0 0;
   }
 }
 
 .headingSale {
-  margin: 18px 24px 0 24px;
-  padding: 5px 0 1px 0;
-
-  @media (--viewportMedium) {
-    max-width: 80%;
-    margin: 24px 24px 0 24px;
-    padding: 1px 0 7px 0;
-  }
-
   @media (--viewportLarge) {
-    max-width: 100%;
-    margin: 40px 0 0 0;
-    padding: 2px 0 6px 0;
+    margin: 24px 0 0 0;
   }
 }
 
+/**
+ * HeroDrop: the state of the order ("Your payment was successful" and so on) is a pill on the
+ * light yellow color (reference/messages.html, STEPS.md step 11). A long sentence that needs
+ * two lines keeps the same rounded corners.
+ */
 .mainTitle {
-  composes: h3 from global;
-  display: block;
-  margin-bottom: 0;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tint-yellow);
+  border-radius: 16px;
 }
 
 .listingTitleMobile {
-  margin: 30px 24px 0 24px;
+  margin: 16px 24px 0 24px;
+
+  & a {
+    color: var(--hd-ink);
+  }
 
   @media (--viewportLarge) {
     display: none;
@@ -200,13 +211,17 @@
 
 .transactionInfoMessage {
   margin: 12px 24px 0 24px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
 
   @media (--viewportMedium) {
-    margin: 0 24px 0 24px;
+    margin: 12px 24px 0 24px;
   }
 
   @media (--viewportLarge) {
-    margin: 0;
+    margin: 12px 0 0 0;
   }
 }
 
@@ -259,11 +274,13 @@
   }
 }
 
+/* HeroDrop: the order summary card has the rounded corners of the site's panels */
 .detailCard {
   @media (--viewportLarge) {
-    background-color: var(--colorWhite);
-    border: 1px solid var(--colorGrey100);
-    border-radius: 2px;
+    overflow: hidden;
+    background-color: var(--hd-white);
+    border: 1px solid var(--hd-line);
+    border-radius: 24px;
   }
 }
 
@@ -283,6 +300,10 @@
 .detailCardTitle {
   margin-top: 0;
   margin-bottom: 10px;
+
+  & a {
+    color: var(--hd-ink);
+  }
 
   @media (--viewportLarge) {
     margin-top: 0;
@@ -341,8 +362,12 @@
 }
 
 .orderBreakdownTitle {
-  letter-spacing: 1px;
-  font-weight: var(--fontWeightMedium);
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
   margin: 0 24px;
 
   @media (--viewportLarge) {
@@ -356,7 +381,7 @@
   margin: 12px 24px 5px 24px;
 
   border: none;
-  background-color: var(--colorGrey100);
+  background-color: var(--hd-line);
 
   @media (--viewportLarge) {
     margin: 7px 48px 0 48px;
@@ -443,17 +468,34 @@
 }
 
 .sendingMessageNotAllowed {
-  color: var(--colorGrey600);
+  color: var(--hd-text-3);
 
   position: relative;
-  margin: 46px 24px 0 24px;
+  margin: 20px 24px 0 24px;
 
   @media (--viewportMedium) {
-    margin: 49px 24px 0 24px;
+    margin: 20px 24px 0 24px;
     border-top: 0;
   }
   @media (--viewportLarge) {
-    margin: 47px 0 0 0;
+    margin: 20px 0 0 0;
+  }
+}
+
+/* HeroDrop: the small note under the composer */
+.keepOnSite {
+  margin: 10px 24px 0 24px;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 10px 24px 0 24px;
+  }
+  @media (--viewportLarge) {
+    margin: 10px 0 0 0;
   }
 }
 

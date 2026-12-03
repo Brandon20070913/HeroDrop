@@ -22,6 +22,7 @@ import {
   LINE_ITEM_FIXED,
 } from '../../util/types';
 import { subtractTime } from '../../util/dates';
+import { formatSellerName, getPlaceholderTintIndex } from '../../util/heroDropListing';
 import { createResourceLocatorString } from '../../util/routes';
 import {
   TX_TRANSITION_ACTOR_CUSTOMER,
@@ -37,11 +38,11 @@ import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import {
   H2,
-  Avatar,
   NamedLink,
   NotificationBadge,
   Page,
   PaginationLinks,
+  ResponsiveImage,
   TabNav,
   IconSpinner,
   TimeRange,
@@ -179,11 +180,34 @@ export const InboxItem = props => {
   const quantity = hasPricingData && isPurchase ? unitLineItem.quantity.toString() : null;
   const showStock = stockType === STOCK_MULTIPLE_ITEMS || (quantity && unitLineItem.quantity > 1);
   const otherUser = isCustomer ? provider : customer;
-  const otherUserDisplayName = <UserDisplayName user={otherUser} intl={intl} />;
   const isOtherUserBanned = otherUser.attributes.banned;
+  // HeroDrop: names are written the same way as on the listing cards ("@name" for a handle).
+  // A banned or deleted user gets the template's own wording.
+  const otherUserName =
+    !isOtherUserBanned && !otherUser.attributes.deleted
+      ? formatSellerName(otherUser.attributes.profile?.displayName)
+      : '';
+  const otherUserDisplayName = otherUserName || <UserDisplayName user={otherUser} intl={intl} />;
 
   const rowNotificationDot =
     isSaleNotification || isOrderNotification ? <div className={css.notificationDot} /> : null;
+
+  // HeroDrop: the small square picture of the listing. It is decoration: the title is next to it.
+  const firstImage = listing?.images?.length > 0 ? listing.images[0] : null;
+  const thumbTints = [css.thumbTint0, css.thumbTint1, css.thumbTint2, css.thumbTint3];
+  const thumbTint = thumbTints[getPlaceholderTintIndex(listing?.id?.uuid)];
+
+  // HeroDrop: the day of the latest step of the order. The year shows once it is not this year.
+  const lastTransitionedAt = tx.attributes?.lastTransitionedAt;
+  const hasDate = lastTransitionedAt instanceof Date && !Number.isNaN(lastTransitionedAt.getTime());
+  const isThisYear = hasDate && lastTransitionedAt.getFullYear() === new Date().getFullYear();
+  const formattedDate = hasDate
+    ? intl.formatDate(lastTransitionedAt, {
+        month: 'short',
+        day: 'numeric',
+        ...(isThisYear ? {} : { year: 'numeric' }),
+      })
+    : null;
 
   const linkClasses = classNames(css.itemLink, {
     [css.bannedUserLink]: isOtherUserBanned,
@@ -196,36 +220,53 @@ export const InboxItem = props => {
 
   return (
     <div className={css.item}>
-      <div className={css.itemAvatar}>
-        <Avatar user={otherUser} />
-      </div>
       <NamedLink
         className={linkClasses}
         name={isCustomer ? 'OrderDetailsPage' : 'SaleDetailsPage'}
         params={{ id: tx.id.uuid }}
       >
-        <div className={css.rowNotificationDot}>{rowNotificationDot}</div>
-        <div className={css.itemUsername}>{otherUserDisplayName}</div>
-        <div className={css.itemTitle}>{listing?.attributes?.title}</div>
-        <div className={css.itemDetails}>
-          {isBooking ? (
-            <BookingTimeInfoMaybe transaction={tx} />
-          ) : isPurchase && hasPricingData && showStock ? (
-            <FormattedMessage id="InboxPage.quantity" values={{ quantity }} />
+        <div className={classNames(css.itemThumb, thumbTint)}>
+          {firstImage ? (
+            <ResponsiveImage
+              rootClassName={css.itemThumbImage}
+              alt=""
+              image={firstImage}
+              variants={['square-small', 'square-small2x']}
+              sizes="56px"
+            />
           ) : null}
         </div>
-        {availabilityType == AVAILABILITY_MULTIPLE_SEATS && unitLineItem?.seats ? (
-          <div className={css.itemSeats}>
-            <FormattedMessage id="InboxPage.seats" values={{ seats: unitLineItem.seats }} />
+        <div className={css.itemText}>
+          <div className={css.itemTitle}>{listing?.attributes?.title}</div>
+          <div className={css.itemUsername}>{otherUserDisplayName}</div>
+          <div className={css.itemDetails}>
+            {isBooking ? (
+              <BookingTimeInfoMaybe transaction={tx} />
+            ) : isPurchase && hasPricingData && showStock ? (
+              <FormattedMessage id="InboxPage.quantity" values={{ quantity }} />
+            ) : null}
           </div>
-        ) : null}
-        <div className={css.itemState}>
-          <div className={stateClasses}>
-            <FormattedMessage
-              id={`InboxPage.${processName}.${processState}.status`}
-              values={{ transactionRole }}
-            />
+          {availabilityType == AVAILABILITY_MULTIPLE_SEATS && unitLineItem?.seats ? (
+            <div className={css.itemSeats}>
+              <FormattedMessage id="InboxPage.seats" values={{ seats: unitLineItem.seats }} />
+            </div>
+          ) : null}
+          <div className={css.itemState}>
+            <div className={stateClasses}>
+              <FormattedMessage
+                id={`InboxPage.${processName}.${processState}.status`}
+                values={{ transactionRole }}
+              />
+            </div>
           </div>
+        </div>
+        <div className={css.itemMeta}>
+          {formattedDate ? (
+            <time className={css.itemDate} dateTime={lastTransitionedAt.toISOString()}>
+              {formattedDate}
+            </time>
+          ) : null}
+          <div className={css.rowNotificationDot}>{rowNotificationDot}</div>
         </div>
       </NamedLink>
     </div>

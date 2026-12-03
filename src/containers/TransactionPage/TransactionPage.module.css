@@ -85,20 +85,23 @@
 }
 
 /* Passed as rootClassName to SendMessageForm */
+/* HeroDrop: from tablet width up the gray field and the red "Send" pill share one row
+   (see SendMessageForm.module.css) */
 .sendMessageForm {
   position: relative;
-  margin: 46px 24px 0 24px;
+  margin: 20px 24px 0 24px;
 
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 10px;
 
   @media (--viewportMedium) {
-    margin: 49px 24px 0 24px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    margin: 20px 24px 0 24px;
     border-top: 0;
   }
   @media (--viewportLarge) {
-    margin: 48px 0 0 0;
+    margin: 20px 0 0 0;
   }
 }

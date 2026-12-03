@@ -13,6 +13,7 @@ import {
 import {
   createUser,
   createCurrentUser,
+  createImage,
   createListing,
   fakeIntl,
   createTransaction,
@@ -655,6 +656,108 @@ describe('InboxPage', () => {
       const quantityNotFound = screen.queryAllByText('InboxPage.quantity');
       const expected = 0;
       expect(quantityNotFound).toHaveLength(expected);
+    });
+  });
+  // HeroDrop: the row of one order (herodrop-kit/STEPS.md step 11)
+  describe('HeroDrop: the inbox row', () => {
+    const fan = {
+      ...createUser('fan'),
+      attributes: {
+        banned: false,
+        deleted: false,
+        profile: { displayName: 'vaultkid', abbreviatedName: 'VK' },
+      },
+    };
+    const purchaseTx = listingForTx =>
+      createTransaction({
+        id: 'id-herodrop-row',
+        customer: fan,
+        provider,
+        listing: listingForTx,
+        processName: 'default-purchase',
+        processVersion: 1,
+        lastTransition: purchaseTransitions.CONFIRM_PAYMENT,
+        lastTransitionedAt: new Date(Date.UTC(2022, 0, 15)),
+        lineItems,
+      });
+    const renderRow = (tx, transactionRole) =>
+      render(
+        <InboxItem
+          tx={tx}
+          transactionRole={transactionRole}
+          intl={fakeIntl}
+          stateData={getStateData({ transaction: tx, transactionRole })}
+          isBooking={false}
+          isPurchase={true}
+          stockType="oneItem"
+        />
+      );
+
+    it('shows the listing photo, the title, the other person and the date in one link', () => {
+      const withPhoto = createListing(
+        'listing-photo',
+        { publicData: { listingType: 'sell-bikes', transactionProcessAlias: 'default-purchase' } },
+        { images: [createImage('photo1')] }
+      );
+      const { container } = renderRow(purchaseTx(withPhoto), TX_TRANSITION_ACTOR_PROVIDER);
+
+      // The whole row is one link to the sale: the template's avatar link is not shown.
+      const links = screen.getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', '/sale/id-herodrop-row');
+
+      // The small picture is decoration: the title is written next to it.
+      const photo = container.querySelector('.itemThumb img');
+      expect(photo).toBeInTheDocument();
+      expect(photo).toHaveAttribute('alt', '');
+
+      expect(within(links[0]).getByText('listing-photo title')).toBeInTheDocument();
+      // A one-word name reads as a handle, the same as on the listing cards.
+      expect(within(links[0]).getByText('@vaultkid')).toBeInTheDocument();
+      expect(container.querySelector('time.itemDate')).toHaveAttribute(
+        'datetime',
+        '2022-01-15T00:00:00.000Z'
+      );
+    });
+
+    it('keeps a pastel square when the listing has no photo', () => {
+      const { container } = renderRow(purchaseTx(listing), TX_TRANSITION_ACTOR_PROVIDER);
+      const thumb = container.querySelector('.itemThumb');
+      expect(thumb).toBeInTheDocument();
+      expect(thumb.querySelector('img')).not.toBeInTheDocument();
+      expect(thumb.className).toMatch(/thumbTint[0-3]/);
+    });
+
+    it('shows the red dot only when the template says there is something new', () => {
+      // A paid order waits for the seller to ship it: the seller gets the dot.
+      const sale = renderRow(purchaseTx(listing), TX_TRANSITION_ACTOR_PROVIDER);
+      expect(sale.container.querySelector('.notificationDot')).toBeInTheDocument();
+      sale.unmount();
+
+      // The buyer has nothing to do yet: no dot.
+      const order = renderRow(purchaseTx(listing), TX_TRANSITION_ACTOR_CUSTOMER);
+      expect(order.container.querySelector('.notificationDot')).not.toBeInTheDocument();
+      expect(screen.getByRole('link')).toHaveAttribute('href', '/order/id-herodrop-row');
+    });
+
+    it("uses the template's wording for a banned user", () => {
+      const bannedFan = {
+        ...createUser('fan-banned'),
+        attributes: { banned: true, deleted: false },
+      };
+      const tx = createTransaction({
+        id: 'id-herodrop-banned',
+        customer: bannedFan,
+        provider,
+        listing,
+        processName: 'default-purchase',
+        processVersion: 1,
+        lastTransition: purchaseTransitions.CONFIRM_PAYMENT,
+        lastTransitionedAt: new Date(Date.UTC(2022, 0, 15)),
+        lineItems,
+      });
+      renderRow(tx, TX_TRANSITION_ACTOR_PROVIDER);
+      expect(screen.getByText('UserDisplayName.banned')).toBeInTheDocument();
     });
   });
 });

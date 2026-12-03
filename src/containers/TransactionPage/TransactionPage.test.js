@@ -255,6 +255,8 @@ describe('TransactionPage', () => {
       expect(sendMsg).toBeInTheDocument();
       const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
       expect(sendMsgButton).toBeInTheDocument();
+      // HeroDrop: the reminder under the composer
+      expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
     });
   });
 
@@ -396,6 +398,8 @@ describe('TransactionPage', () => {
       expect(sendMsg).toBeInTheDocument();
       const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
       expect(sendMsgButton).toBeInTheDocument();
+      // HeroDrop: the reminder under the composer
+      expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
     });
   });
 

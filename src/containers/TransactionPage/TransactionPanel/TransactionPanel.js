@@ -290,6 +290,12 @@ export class TransactionPanelComponent extends Component {
                 <FormattedMessage id="TransactionPanel.sendingMessageNotAllowed" />
               </div>
             )}
+            {/* HeroDrop: a reminder under the composer to keep the deal on the site */}
+            {sendMessageForm ? (
+              <p className={css.keepOnSite}>
+                <FormattedMessage id="HeroDrop.chat.keepOnSite" />
+              </p>
+            ) : null}
 
             {stateData.showActionButtons ? (
               <>

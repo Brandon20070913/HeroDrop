@@ -1,5 +1,12 @@
 @import '../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the chat bubbles of the order page (reference/messages.html, STEPS.md step 11).
+ * The other person's messages sit at the left on the gray tile color; the signed-in user's
+ * sit at the right on ink with white text. Each bubble has 18px corners with one 6px corner
+ * on the side it comes from, and a small time under it.
+ */
+
 .longWord {
   word-break: break-word;
   hyphens: auto;
@@ -14,93 +21,109 @@
 .message {
   display: flex;
   flex-direction: row;
-  max-width: 433px;
+  align-items: flex-start;
+  max-width: 100%;
 }
 
 .ownMessage {
-  float: right;
-  max-width: min(433px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 100%;
 }
 
 .avatar {
   flex-shrink: 0;
-  margin: 0px 12px 0 0;
+  margin: 0 10px 0 0;
 
   @media (--viewportMedium) {
-    margin: 0px 12px 0 0;
+    margin: 0 10px 0 0;
   }
 }
 
 .messageContentWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
+  max-width: min(78%, 520px);
 }
 
 .ownMessageContentWrapper {
-  composes: clearfix from global;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: min(78%, 520px);
 }
 
 .messageContent,
 .ownMessageContent {
-  composes: textSmall from global;
-  box-shadow: var(--boxShadow);
-  background-color: var(--colorWhite);
-  border-radius: 8px;
   display: flex;
-  padding: var(--spacing-md, 8px) var(--spacing-lg, 12px);
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  gap: var(--spacing-lg, 12px);
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 11px 15px;
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+
+  box-shadow: none;
 
   @media (--viewportMedium) {
-    padding: 8px 14px 8px 14px;
     margin: 0;
+    padding: 11px 15px;
   }
 }
 
 .messageContent {
-  flex-grow: 1;
-  max-width: min(420px, 100%);
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+  border-radius: 18px 18px 18px 6px;
 }
 
 .ownMessageContent {
-  background-color: var(--marketplaceColor);
-  color: var(--colorWhite);
-  float: right;
-  max-width: min(420px, 100%);
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+  border-radius: 18px 18px 6px 18px;
 }
 
 .ownMessageContentLink {
-  color: var(--colorWhite);
+  color: var(--hd-white);
   text-decoration: underline;
 
   word-break: break-word;
   hyphens: auto;
 
   &:hover {
-    text-decoration: none;
-    background-color: var(--marketplaceColorDark);
+    color: var(--hd-yellow);
+    text-decoration: underline;
   }
 }
 
+/* The small time under each bubble */
 .messageDate,
 .ownMessageDate {
-  composes: marketplaceMessageDateFontStyles from global;
+  margin: 4px 2px 0 2px;
+  padding: 0;
 
-  margin: 11px 0 0 0;
-  color: var(--colorGrey600);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
 
   @media (--viewportMedium) {
-    margin: 0 0 0 0;
+    margin: 4px 2px 0 2px;
   }
 }
 
 .ownMessageDate {
   text-align: right;
-
-  @media (--viewportMedium) {
-    margin: 0;
-  }
 }
 
 .fileAttachmentsContainer {
@@ -112,22 +135,26 @@
   align-self: stretch;
 }
 
+/* A message whose files are still being checked stays gray until they pass */
 .ownMessageContentUnverified {
-  background-color: var(--colorGrey600);
-  color: var(--colorGrey100);
+  background-color: var(--hd-text-3);
+  color: var(--hd-white);
 }
 
 /* Notes below own message bubble */
 .pendingVerificationNote,
 .securityCheckFailedNote {
-  composes: marketplaceMessageDateFontStyles from global;
+  margin: 4px 2px 0 2px;
+  padding: 0;
 
-  margin: 4px 0 0 0;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--fontWeightRegular);
   text-align: right;
 }
 
 .pendingVerificationNote {
-  color: var(--colorGrey600);
+  color: var(--hd-text-3);
 }
 
 .securityCheckFailedNote {
@@ -135,13 +162,13 @@
 }
 
 .fileAttachmentIconMessage {
-  color: var(--colorGrey500);
+  color: var(--hd-text-3);
 }
 
 .fileAttachmentIconOwnMessage {
-  color: var(--colorWhite);
+  color: var(--hd-white);
 }
 
 .fileAttachmentIconOwnMessageUnverified {
-  color: var(--colorGrey600);
+  color: var(--hd-white);
 }
