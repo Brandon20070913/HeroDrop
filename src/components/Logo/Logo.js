@@ -5,7 +5,8 @@ import { useConfiguration } from '../../context/configurationContext';
 import css from './Logo.module.css';
 
 // The wordmark is part of the logo artwork, so it is not a translated text.
-const WORDMARK = 'HERODROP';
+// The footer shows the same letters as plain text, without the sticker box.
+export const WORDMARK = 'HERODROP';
 
 /**
  * HeroDrop logo: the yellow HERODROP sticker.

@@ -32,6 +32,10 @@ const getIconTitle = platform => {
   return PLATFORM_CONF[platform]?.name || platform;
 };
 
+// HeroDrop: the footer shows each network as a text tile, so it needs the name alone.
+// Returns null for a network that is not in the list above.
+export const getPlatformName = platform => PLATFORM_CONF[platform]?.name || null;
+
 export const supportedPlatforms = [
   'facebook',
   'instagram',

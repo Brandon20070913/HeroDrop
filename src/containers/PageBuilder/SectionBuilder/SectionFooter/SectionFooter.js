@@ -1,36 +1,43 @@
 import React from 'react';
 import classNames from 'classnames';
 
-import { pickFieldOptions } from '../../PageBuilder.helpers';
+import configHeroDrop from '../../../../config/configHeroDrop';
+import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
+import { sanitizeUrl } from '../../../../util/sanitize';
 
-import { LinkedLogo } from '../../../../components';
+import { ExternalLink, NamedLink } from '../../../../components';
+import { WORDMARK } from '../../../../components/Logo/Logo';
 
 import Field from '../../Field';
+import { exposeSocialMediaProps } from '../../Field/Field.helpers';
 import BlockBuilder from '../../BlockBuilder';
+import { getPlatformName } from '../../Primitives/Link/SocialMediaLink';
 
-import SectionContainer from '../SectionContainer';
 import css from './SectionFooter.module.css';
 
-// The number of columns (numberOfColumns) affects styling
-
-const GRID_CONFIG = [
-  { contentCss: css.contentCol1, gridCss: css.gridCol1 },
-  { contentCss: css.contentCol2, gridCss: css.gridCol2 },
-  { contentCss: css.contentCol3, gridCss: css.gridCol3 },
-  { contentCss: css.contentCol4, gridCss: css.gridCol4 },
-];
-const MAX_MOBILE_SCREEN_WIDTH = 1024;
-
-const getIndex = numberOfColumns => numberOfColumns - 1;
-
-const getContentCss = numberOfColumns => {
-  const contentConfig = GRID_CONFIG[getIndex(numberOfColumns)];
-  return contentConfig ? contentConfig.contentCss : GRID_CONFIG[0].contentCss;
+// An address typed into configHeroDrop counts only when it is a full web address
+// (it starts with https:// or http://). Anything else is treated as "not set",
+// so the footer never shows a link that leads nowhere.
+const getOutsideUrl = value => {
+  const url = typeof value === 'string' ? value.trim() : '';
+  if (!/^https?:\/\/\S+$/i.test(url)) {
+    return null;
+  }
+  const cleanUrl = sanitizeUrl(url);
+  return cleanUrl === 'about:blank' ? null : cleanUrl;
 };
 
-const getGridCss = numberOfColumns => {
-  const contentConfig = GRID_CONFIG[getIndex(numberOfColumns)];
-  return contentConfig ? contentConfig.gridCss : GRID_CONFIG[0].gridCss;
+// One text tile per social link from Console, in Console order.
+// A link with a network the site does not know, or without a usable address, is left out.
+const getSocialTiles = (socialMediaLinks, redditUrl) => {
+  const links = Array.isArray(socialMediaLinks) ? socialMediaLinks : [];
+  const tiles = links
+    .map(sml => exposeSocialMediaProps(sml?.link || {}))
+    .map(({ platform, href }) => ({ name: getPlatformName(platform), href }))
+    .filter(({ name, href }) => name && href && href !== 'about:blank');
+
+  const redditHref = getOutsideUrl(redditUrl);
+  return redditHref ? [...tiles, { name: 'Reddit', href: redditHref }] : tiles;
 };
 
 /**
@@ -54,7 +61,17 @@ const getGridCss = numberOfColumns => {
  */
 
 /**
- * Section component that's able to show blocks in multiple different columns (defined by "numberOfColumns" prop)
+ * HeroDrop footer. It has two parts:
+ *
+ * 1. A red band: "Follow HeroDrop" with one white text tile per social link from Console
+ *    (and Reddit, when configHeroDrop.redditUrl is set) on the left, and the newsletter sign-up
+ *    on the right. The newsletter side shows only when configHeroDrop.newsletterUrl is set.
+ * 2. A gray area: the HERODROP wordmark and the Console slogan, the Console footer content blocks
+ *    as link columns, and under a thin line the non-affiliation sentence and the Console
+ *    copyright line.
+ *
+ * The slogan, social links, content blocks and copyright still come from Console > Content > Footer.
+ * The "number of columns" setting there is not used: the columns share the row by themselves.
  *
  * @component
  * @param {Object} props
@@ -62,90 +79,112 @@ const getGridCss = numberOfColumns => {
  * @param {string?} props.rootClassName overwrite components own css.root
  * @param {string} props.sectionId id of the section
  * @param {'footer'} props.sectionType
- * @param {number} props.numberOfColumns columns for blocks in footer (1-4)
  * @param {Array<SocialMediaLinkConfig>?} props.socialMediaLinks array of social media link configs
  * @param {Object?} props.slogan
  * @param {Object?} props.copyright
- * @param {Object?} props.appearance
  * @param {Array<BlockConfig>?} props.blocks array of block configs
  * @param {Object} props.options extra options for the section component (e.g. custom fieldComponents)
  * @param {Object<string,FieldComponentConfig>?} props.options.fieldComponents custom fields
- * @returns {JSX.Element} Section for article content
+ * @param {string?} props.newsletterUrl address of the newsletter sign-up page. Defaults to configHeroDrop.newsletterUrl
+ * @param {string?} props.redditUrl address of the Reddit page. Defaults to configHeroDrop.redditUrl
+ * @returns {JSX.Element} the site footer
  */
 const SectionFooter = props => {
+  const intl = useIntl();
   const {
     sectionId,
     className,
     rootClassName,
-    numberOfColumns = 1,
     socialMediaLinks = [],
     slogan,
-    appearance,
     copyright,
     blocks = [],
     options,
-    linkLogoToExternalSite,
+    newsletterUrl = configHeroDrop.newsletterUrl,
+    redditUrl = configHeroDrop.redditUrl,
   } = props;
 
-  // If external mapping has been included for fields
-  // E.g. { h1: { component: MyAwesomeHeader } }
-  const fieldOptions = pickFieldOptions(options);
-  const linksWithBlockId = socialMediaLinks?.map(sml => {
-    return {
-      ...sml,
-      blockId: sml.link.platform,
-    };
-  });
+  const socialTiles = getSocialTiles(socialMediaLinks, redditUrl);
+  const showSocialTiles = socialTiles.length > 0;
+  const newsletterHref = getOutsideUrl(newsletterUrl);
+  const showBand = showSocialTiles || !!newsletterHref;
 
-  const showSocialMediaLinks = socialMediaLinks?.length > 0;
-  const hasMatchMedia = typeof window !== 'undefined' && window?.matchMedia;
-  const isMobileLayout = hasMatchMedia
-    ? window.matchMedia(`(max-width: ${MAX_MOBILE_SCREEN_WIDTH}px)`)?.matches
-    : true;
-  const logoLayout = isMobileLayout ? 'mobile' : 'desktop';
-
-  // use block builder instead of mapping blocks manually
+  const termsLink = (
+    <NamedLink name="TermsOfServicePage" className={css.smallPrintLink}>
+      <FormattedMessage id="HeroDrop.footer.termsLink" />
+    </NamedLink>
+  );
+  const privacyLink = (
+    <NamedLink name="PrivacyPolicyPage" className={css.smallPrintLink}>
+      <FormattedMessage id="HeroDrop.footer.privacyLink" />
+    </NamedLink>
+  );
 
   return (
-    <SectionContainer
-      as="footer"
-      id={sectionId}
-      className={className || css.root}
-      rootClassName={rootClassName}
-      appearance={appearance}
-      options={fieldOptions}
-    >
-      <div className={css.footer}>
-        <div className={classNames(css.content, getContentCss(numberOfColumns))}>
-          <div>
-            <LinkedLogo
-              rootClassName={css.logoLink}
-              logoClassName={css.logoWrapper}
-              logoImageClassName={css.logoImage}
-              linkToExternalSite={linkLogoToExternalSite}
-              layout={logoLayout}
-            />
-          </div>
-          <div className={css.sloganMobile}>
-            <Field data={slogan} className={css.slogan} />
-          </div>
-          <div className={css.detailsInfo}>
-            <div className={css.sloganDesktop}>
-              <Field data={slogan} className={css.slogan} />
-            </div>
-            {showSocialMediaLinks ? (
-              <div className={css.icons}>
-                <BlockBuilder blocks={linksWithBlockId} sectionId={sectionId} options={options} />
+    <footer id={sectionId} className={classNames(rootClassName || css.root, className)}>
+      {showBand ? (
+        <div className={css.band}>
+          <div className={css.bandContent}>
+            {showSocialTiles ? (
+              <nav
+                className={css.follow}
+                aria-label={intl.formatMessage({ id: 'HeroDrop.footer.socialLabel' })}
+              >
+                <span className={css.bandTitle}>
+                  <FormattedMessage id="HeroDrop.footer.followTitle" />
+                </span>
+                <ul className={css.tiles}>
+                  {socialTiles.map(({ name, href }, index) => (
+                    <li key={`${name}_${index}`}>
+                      <ExternalLink className={css.tile} href={href}>
+                        {name}
+                      </ExternalLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+            {newsletterHref ? (
+              <div className={css.newsletter}>
+                <span className={css.bandTitle}>
+                  <FormattedMessage id="HeroDrop.footer.newsletterTitle" />
+                </span>
+                <ExternalLink className={css.newsletterButton} href={newsletterHref}>
+                  <FormattedMessage id="HeroDrop.footer.newsletterButton" />
+                </ExternalLink>
+                <p className={css.smallPrint}>
+                  <FormattedMessage
+                    id="HeroDrop.footer.newsletterSmallPrint"
+                    values={{ termsLink, privacyLink }}
+                  />
+                </p>
               </div>
             ) : null}
-            <Field data={copyright} className={css.copyright} />
-          </div>
-          <div className={classNames(css.grid, getGridCss(numberOfColumns))}>
-            <BlockBuilder blocks={blocks} sectionId={sectionId} options={options} />
           </div>
         </div>
+      ) : null}
+
+      <div className={css.content}>
+        <div className={css.brand}>
+          <span className={css.wordmark}>{WORDMARK}</span>
+          <Field data={slogan} className={css.slogan} />
+        </div>
+
+        <BlockBuilder
+          blocks={blocks}
+          sectionId={sectionId}
+          options={options}
+          className={css.column}
+        />
+
+        <div className={css.legal}>
+          <p className={css.disclaimer}>
+            <FormattedMessage id="HeroDrop.footer.disclaimer" />
+          </p>
+          <Field data={copyright} className={css.copyright} />
+        </div>
       </div>
-    </SectionContainer>
+    </footer>
   );
 };
 

@@ -1,209 +1,233 @@
 @import '../../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop footer: a red band on top of a gray area.
+ * The sizes follow the <footer> in herodrop-kit/reference/home.html.
+ */
+
 .root {
-  border-top: 1px solid var(--colorGrey100);
+  width: 100%;
+  background-color: var(--hd-tile);
+  color: var(--hd-text-3);
 }
 
-.footer {
-  max-width: var(--contentMaxWidthPages);
-  display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 32px;
+/* ================ Red band ================ */
+
+.band {
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+}
+
+.bandContent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px 48px;
+
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
   margin: 0 auto;
-  padding: 24px 32px;
-}
+  padding: 24px var(--hd-page-gutter);
 
-.footer ul {
-  list-style-type: none;
-  padding-inline-start: 0px;
-  margin-top: 1px;
-}
-
-.linkList {
-  list-style-type: none;
-  padding-left: 12px;
-}
-
-.content {
-  display: grid;
-  justify-content: center;
-  align-content: end;
-  grid-auto-rows: auto;
-  grid-gap: 32px;
-  grid-row-gap: 16px;
-  grid-template-columns: 1fr;
-  grid-template-areas:
-    'logo'
-    'details'
-    'grid'
-    'links';
-}
-
-.grid {
-  grid-area: grid;
-  display: grid;
-  justify-content: center;
-  align-content: start;
-  grid-auto-rows: auto;
-  grid-gap: 32px;
-}
-
-.gridCol1,
-.gridCol2,
-.gridCol3,
-.gridCol4 {
-  grid-template-columns: 1fr;
-}
-
-.detailsInfo {
-  grid-area: links;
-}
-
-.slogan {
-  font-size: 16px;
-  line-height: 24px;
-}
-.sloganMobile {
-  grid-area: details;
-  padding-bottom: 24px;
-
-  @media (--viewportLarge) {
-    display: none;
-  }
-}
-.sloganDesktop {
-  display: none;
-
-  @media (--viewportLarge) {
-    display: block;
+  @media (--viewportMedium) {
+    padding: 28px var(--hd-page-gutter);
   }
 }
 
-.logo {
-  grid-area: logo;
+.bandTitle {
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: var(--fontWeightBold);
 }
 
-.copyright {
-  display: inline-block;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--colorGrey600);
-  margin-top: 24px;
+/* Left side: "Follow HeroDrop" and the social tiles */
+.follow {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.icons {
-  margin-top: 24px;
-
-  @media (--viewportLarge) {
-    margin-top: 0px;
-  }
-}
-
-.icon {
-  font-size: 28px;
-  margin: 15px 15px 0px 0px;
-  padding: 10px 15px;
-}
-
-.logoLink {
-  display: inline-block;
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
   padding: 0;
+  list-style: none;
+
+  /* Each list item is exactly as big as its tile */
+  & > li {
+    display: flex;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+
+  background-color: var(--hd-white);
+  border-radius: 12px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  transition: background-color var(--transitionStyleButton);
 
   &:hover {
+    background-color: var(--hd-tint-yellow);
+    color: var(--hd-ink);
     text-decoration: none;
   }
-}
-.logoWrapper {
-  max-width: 370px;
-}
-.logoImage {
-  height: auto;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: center;
 
-  @media (--viewportLarge) {
-    max-width: min(100%, 298px);
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
   }
 }
 
-@media (min-width: 350px) {
-  .gridCol2,
-  .gridCol3,
-  .gridCol4 {
-    grid-template-columns: repeat(2, 1fr);
+/* Right side: the newsletter sign-up. It is left out until configHeroDrop.newsletterUrl is set. */
+.newsletter {
+  flex: 1 1 380px;
+  min-width: 0;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.newsletterButton {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 24px;
+
+  background-color: var(--hd-yellow);
+  border-radius: 12px;
+
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  transition: box-shadow var(--transitionStyleButton);
+
+  /* The mockup has no hover state. An ink line inside the button shows it is being pointed at. */
+  &:hover {
+    box-shadow: inset 0 0 0 2px var(--hd-ink);
+    color: var(--hd-ink);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
   }
 }
 
-@media (min-width: 600px) {
-  .gridCol3,
-  .gridCol4 {
-    grid-template-columns: repeat(3, 1fr);
+.smallPrint {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-white);
+}
+
+.smallPrintLink {
+  color: var(--hd-white);
+  font-weight: var(--fontWeightBold);
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 
-@media (--viewportMedium) {
-  .gridCol4 {
-    grid-template-columns: repeat(4, 1fr);
+/* ================ Gray area ================ */
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 24px var(--hd-page-gutter);
+
+  @media (--viewportMedium) {
+    padding: 44px var(--hd-page-gutter) 28px var(--hd-page-gutter);
   }
 }
 
-@media (--viewportLarge) {
-  .detailsInfo {
-    grid-area: details;
-  }
+/* Wordmark and slogan */
+.brand {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
-  .contentCol1 {
-    /* 1/6 of space is for grid, and grid uses 1 column internally */
-    grid-template-columns: 2fr 3fr 1fr;
-    grid-template-areas:
-      'logo . .'
-      'details . grid'
-      'details . grid'
-      'details . grid';
-  }
-  .contentCol2 {
-    /* 2/6 of space is for grid, and grid splits it to 2 columns */
-    grid-template-columns: 2fr 2fr 2fr;
-    grid-template-areas:
-      'logo . .'
-      'details . grid'
-      'details . grid'
-      'details . grid';
-  }
-  .contentCol3 {
-    /* 3/6 of space is for grid, and grid splits it to 3 columns */
-    grid-template-columns: 2fr 1fr 1fr 2fr;
-    grid-template-areas:
-      'logo . . .'
-      'details . grid grid'
-      'details . grid grid'
-      'details . grid grid';
-  }
-  .contentCol4 {
-    /* 4/6 of space is for grid, and grid splits it to 4 columns */
-    grid-template-columns: 2fr 2fr 2fr;
-    grid-template-areas:
-      'logo . .'
-      'details grid grid'
-      'details grid grid'
-      'details grid grid';
-  }
+/* Plain comic letters, without the yellow sticker box of the header logo */
+.wordmark {
+  font-family: var(--hd-font-comic);
+  font-size: 28px;
+  line-height: 30px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0.05em;
+  color: var(--hd-ink);
+}
 
-  .gridCol1 {
-    grid-template-columns: 1fr;
-  }
+/* The classes are doubled up on purpose, so these rules win over the text field's own styles */
+.brand .slogan {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--hd-text-3);
+}
 
-  .gridCol2 {
-    grid-template-columns: repeat(2, 1fr);
-  }
+/* One Console footer content block. Its links are styled in BlockFooter.module.css */
+.column {
+  flex: 1 1 160px;
+  min-width: 0;
+}
 
-  .gridCol3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
+/* Under the thin line: the non-affiliation sentence and the copyright line */
+.legal {
+  flex-basis: 100%;
+  padding-top: 20px;
+  border-top: 1px solid var(--hd-line-strong);
+}
 
-  .gridCol4 {
-    grid-template-columns: repeat(4, 1fr);
-  }
+.disclaimer {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+}
+
+.legal .copyright {
+  display: block;
+  margin: 6px 0 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--hd-text-3);
 }
