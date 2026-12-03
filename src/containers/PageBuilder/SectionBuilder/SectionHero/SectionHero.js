@@ -3,9 +3,8 @@ import classNames from 'classnames';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 
-import Field, { hasDataInFields } from '../../Field';
-
 import SectionContainer from '../SectionContainer';
+import SectionHeader from '../SectionHeader';
 import css from './SectionHero.module.css';
 
 /**
@@ -54,8 +53,9 @@ const SectionHero = props => {
   // E.g. { h1: { component: MyAwesomeHeader } }
   const fieldOptions = pickFieldOptions(options);
 
-  const hasHeaderFields = hasDataInFields([title, description, callToAction], fieldOptions);
-
+  // HeroDrop: a "hero" section gets the cream panel only when its section ID in Console is "hero"
+  // (see SectionHeroPanel). Any other hero section gets the shared look: its title, description
+  // and button in one heading row, over the background the owner picked for it.
   return (
     <SectionContainer
       id={sectionId}
@@ -64,13 +64,13 @@ const SectionHero = props => {
       appearance={appearance}
       options={fieldOptions}
     >
-      {hasHeaderFields ? (
-        <header className={defaultClasses.sectionDetails}>
-          <Field data={title} className={defaultClasses.title} options={fieldOptions} />
-          <Field data={description} className={defaultClasses.description} options={fieldOptions} />
-          <Field data={callToAction} className={defaultClasses.ctaButton} options={fieldOptions} />
-        </header>
-      ) : null}
+      <SectionHeader
+        defaultClasses={defaultClasses}
+        title={title}
+        description={description}
+        callToAction={callToAction}
+        options={fieldOptions}
+      />
     </SectionContainer>
   );
 };

@@ -12,6 +12,9 @@
 
 .main {
   display: grid;
+  /* HeroDrop: sections keep their own height, and the last one stays 64px above the footer */
+  align-content: start;
+  padding-bottom: 64px;
   scroll-margin-top: var(--topbarHeight);
   @media (--viewportMedium) {
     scroll-margin-top: var(--topbarHeightDesktop);

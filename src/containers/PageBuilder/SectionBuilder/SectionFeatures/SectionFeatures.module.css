@@ -1,28 +1,21 @@
 @import '../../../../styles/customMediaQueries.css';
 
-.baseColumn {
-  max-width: var(--contentMaxWidthPages);
-  display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 32px;
-  margin: 0 auto;
-  padding: 32px;
-}
-
+/**
+ * HeroDrop: each block is one wide gray card, with its picture beside its text.
+ * The picture swaps sides from one card to the next.
+ */
 .featuresMain {
-  composes: baseColumn;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
-.block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  grid-auto-flow: dense;
-  gap: 0;
-
+/* The class is doubled up on purpose, so these rules win over the card's own direction */
+.block.block {
   @media (--viewportMedium) {
-    gap: 64px;
     flex-direction: row-reverse;
+    align-items: center;
+    gap: 32px;
   }
 
   &:nth-child(even) {
@@ -32,7 +25,16 @@
   }
 }
 
-.noSidePaddings {
-  padding-left: 0;
-  padding-right: 0;
+.media {
+  @media (--viewportMedium) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.block.block > .text {
+  @media (--viewportMedium) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }

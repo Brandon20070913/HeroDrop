@@ -5,10 +5,4 @@
   background-repeat: no-repeat;
   width: 100%;
   position: relative;
-
-  /* Hero specific */
-  min-height: 80vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }

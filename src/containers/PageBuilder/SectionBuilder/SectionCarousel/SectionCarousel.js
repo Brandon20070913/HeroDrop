@@ -3,10 +3,10 @@ import classNames from 'classnames';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 
-import Field, { hasDataInFields } from '../../Field';
 import BlockBuilder from '../../BlockBuilder';
 
 import SectionContainer from '../SectionContainer';
+import SectionHeader from '../SectionHeader';
 import css from './SectionCarousel.module.css';
 
 const KEY_CODE_ARROW_LEFT = 37;
@@ -110,8 +110,6 @@ const SectionCarousel = props => {
   // E.g. { h1: { component: MyAwesomeHeader } }
   const fieldOptions = pickFieldOptions(options);
 
-  const hasHeaderFields = hasDataInFields([title, description, callToAction], fieldOptions);
-
   const onSlideLeft = e => {
     var slider = window.document.getElementById(sliderId);
     const slideWidth = numColumns * slider?.firstChild?.clientWidth;
@@ -148,13 +146,13 @@ const SectionCarousel = props => {
       appearance={appearance}
       options={fieldOptions}
     >
-      {hasHeaderFields ? (
-        <header className={defaultClasses.sectionDetails}>
-          <Field data={title} className={defaultClasses.title} options={fieldOptions} />
-          <Field data={description} className={defaultClasses.description} options={fieldOptions} />
-          <Field data={callToAction} className={defaultClasses.ctaButton} options={fieldOptions} />
-        </header>
-      ) : null}
+      <SectionHeader
+        defaultClasses={defaultClasses}
+        title={title}
+        description={description}
+        callToAction={callToAction}
+        options={fieldOptions}
+      />
       {hasBlocks ? (
         <div className={css.carouselContainer} id={sliderContainerId}>
           <div
@@ -171,8 +169,8 @@ const SectionCarousel = props => {
           </div>
           <div className={getColumnCSS(numColumns)} id={sliderId}>
             <BlockBuilder
-              rootClassName={css.block}
-              ctaButtonClass={defaultClasses.ctaButton}
+              className={classNames(defaultClasses.blockCard, css.block)}
+              ctaButtonClass={defaultClasses.blockLink}
               blocks={blocks}
               sectionId={sectionId}
               responsiveImageSizes={getResponsiveImageSizes(numColumns)}

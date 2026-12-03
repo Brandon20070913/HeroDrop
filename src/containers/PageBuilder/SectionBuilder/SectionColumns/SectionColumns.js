@@ -3,10 +3,10 @@ import classNames from 'classnames';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 
-import Field, { hasDataInFields } from '../../Field';
 import BlockBuilder from '../../BlockBuilder';
 
 import SectionContainer from '../SectionContainer';
+import SectionHeader from '../SectionHeader';
 import css from './SectionColumns.module.css';
 
 // The number of columns (numColumns) affects styling and responsive images
@@ -83,7 +83,6 @@ const SectionColumns = props => {
   // E.g. { h1: { component: MyAwesomeHeader } }
   const fieldOptions = pickFieldOptions(options);
 
-  const hasHeaderFields = hasDataInFields([title, description, callToAction], fieldOptions);
   const hasBlocks = blocks?.length > 0;
 
   return (
@@ -93,22 +92,20 @@ const SectionColumns = props => {
       rootClassName={rootClassName}
       appearance={appearance}
       options={fieldOptions}
+      isInsideContainer={isInsideContainer}
     >
-      {hasHeaderFields ? (
-        <header className={defaultClasses.sectionDetails}>
-          <Field data={title} className={defaultClasses.title} options={fieldOptions} />
-          <Field data={description} className={defaultClasses.description} options={fieldOptions} />
-          <Field data={callToAction} className={defaultClasses.ctaButton} options={fieldOptions} />
-        </header>
-      ) : null}
+      <SectionHeader
+        defaultClasses={defaultClasses}
+        title={title}
+        description={description}
+        callToAction={callToAction}
+        options={fieldOptions}
+      />
       {hasBlocks ? (
-        <div
-          className={classNames(defaultClasses.blockContainer, getColumnCSS(numColumns), {
-            [css.noSidePaddings]: isInsideContainer,
-          })}
-        >
+        <div className={classNames(defaultClasses.blockContainer, getColumnCSS(numColumns))}>
           <BlockBuilder
-            ctaButtonClass={defaultClasses.ctaButton}
+            className={defaultClasses.blockCard}
+            ctaButtonClass={defaultClasses.blockLink}
             blocks={blocks}
             sectionId={sectionId}
             responsiveImageSizes={getResponsiveImageSizes(numColumns)}

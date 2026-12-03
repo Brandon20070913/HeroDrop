@@ -1,160 +1,257 @@
 @import '../../../styles/customMediaQueries.css';
 
-/* Styles for custom sections: classes shared by <SectionColumns>, <SectionArticle>, <SectionFeatures>, <SectionCarousel>, <SectionHero> etc. */
+/**
+ * HeroDrop: the shared look of every section the owner writes in Console.
+ * These classes are handed to the section components as "defaultClasses":
+ * <SectionColumns>, <SectionFeatures>, <SectionCarousel>, <SectionListings>, <SectionArticle>, <SectionHero>.
+ *
+ * - The heading row: the section title in ink, then the section description on the same line in gray,
+ *   and the section button as a red pill at the right.
+ * - The blocks under it: gray cards.
+ */
+
+/* ================ Heading row ================ */
+
 .sectionDetails {
-  max-width: var(--contentMaxWidthPages);
-  display: grid;
-  justify-content: start;
-  margin: 0 auto;
-  padding: 0 32px;
-  position: relative;
-
-  & h1 + p,
-  & h1 + a,
-  & h1 + ul,
-  & h1 + ol,
-  & h1 + code,
-  & h1 + div,
-  & h1 + h1,
-  & h1 + h2,
-  & h1 + h3,
-  & h1 + h4,
-  & h1 + h5,
-  & h1 + h6 {
-    margin-top: 12px;
-  }
-
-  & h2 + p,
-  & h2 + a,
-  & h2 + ul,
-  & h2 + ol,
-  & h2 + code,
-  & h2 + div,
-  & h2 + h1,
-  & h2 + h2,
-  & h2 + h3,
-  & h2 + h4,
-  & h2 + h5,
-  & h2 + h6 {
-    margin-top: 12px;
-  }
-
-  & h3 + p,
-  & h3 + a,
-  & h3 + ul,
-  & h3 + ol,
-  & h3 + code,
-  & h3 + div,
-  & h3 + h1,
-  & h3 + h2,
-  & h3 + h3,
-  & h3 + h4,
-  & h3 + h5,
-  & h3 + h6 {
-    margin-top: 12px;
-  }
-
-  & h4 + p,
-  & h4 + a,
-  & h4 + ul,
-  & h4 + ol,
-  & h4 + code,
-  & h4 + div,
-  & h4 + h1,
-  & h4 + h2,
-  & h4 + h3,
-  & h4 + h4,
-  & h4 + h5,
-  & h4 + h6 {
-    margin-top: 12px;
-  }
-
-  & h5 + p,
-  & h5 + a,
-  & h5 + ul,
-  & h5 + ol,
-  & h5 + code,
-  & h5 + div,
-  & h5 + h1,
-  & h5 + h2,
-  & h5 + h3,
-  & h5 + h4,
-  & h5 + h5,
-  & h5 + h6 {
-    margin-top: 12px;
-  }
-
-  & h6 + p,
-  & h6 + a,
-  & h6 + ul,
-  & h6 + ol,
-  & h6 + code,
-  & h6 + div,
-  & h6 + h1,
-  & h6 + h2,
-  & h6 + h3,
-  & h6 + h4,
-  & h6 + h5,
-  & h6 + h6 {
-    margin-top: 12px;
-  }
-
-  @media (--viewportMedium) {
-    justify-content: center;
-  }
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
-.blockContainer {
-  padding: 64px 32px 0 32px;
+/* The title and the description, written as two halves of one line */
+.heading {
+  flex: 1 1 280px;
+  min-width: 0;
 
-  &:first-child {
-    padding: 0 32px;
-  }
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
 }
 
-.align {
-  text-align: left;
-  justify-self: start;
+/* The class is doubled up on purpose, so these rules win over the heading's and paragraph's own styles */
+.heading .title,
+.heading .description {
+  display: inline;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 
-  @media (--viewportMedium) {
-    text-align: center;
-    justify-self: center;
-  }
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  text-wrap: wrap;
 }
 
-.title {
-  composes: align;
-  max-width: 30ch;
+.heading .title {
+  color: var(--hd-ink);
 }
 
+.heading .description {
+  color: var(--hd-text-4);
+}
+
+.title,
 .description {
-  composes: align;
-  max-width: 65ch;
+  margin: 0;
 }
 
+/**
+ * When the section title is the page's main title ("Heading 1" in Console), it is shown larger,
+ * and the description is a paragraph under it instead of the second half of the line.
+ */
+.headingLarge {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.headingLarge .title {
+  display: block;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.headingLarge .description {
+  display: block;
+  max-width: 680px;
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+}
+
+/* The section button: a red pill, 44px tall */
 .ctaButton {
-  composes: align;
-  display: inline-block;
-  /* HeroDrop: red pill, 12 + 24 + 12 = 48px tall */
-  padding: 12px 24px;
-  font-size: 16px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+
+  font-size: 15px;
   line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  text-align: center;
+  text-decoration: none;
+
   background-color: var(--hd-red);
   border-radius: 999px;
   color: var(--hd-white);
-  text-decoration: none;
-  font-weight: var(--fontWeightSemiBold);
-  margin-top: 24px;
 
   &:hover {
     text-decoration: none;
     background-color: var(--hd-red-dark);
+    color: var(--hd-white);
   }
   &:focus-visible {
     outline: 2px solid var(--hd-ink);
     outline-offset: 2px;
   }
 }
+
+/* A stand-alone blue link, as in "See all ›" */
+.seeAllLink {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: none;
+
+  &::after {
+    content: '\00a0›';
+  }
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* ================ Blocks ================ */
+
+/* The element around a section's blocks. Each section type lays its blocks out by itself. */
+.blockContainer {
+  min-width: 0;
+}
+
+/**
+ * A block as a gray card: 20px corners, a 19px bold title and 15px body text.
+ * The text alignment (left, center, right) is the one the owner picked for the block in Console.
+ */
+.blockCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 26px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+  color: var(--hd-text-2);
+}
+
+/* The text half of the card fills the card, so a link at the end sits at the bottom edge */
+.blockCard > div:last-child {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+}
+
+.blockCard h1,
+.blockCard h2,
+.blockCard h3,
+.blockCard h4,
+.blockCard h5,
+.blockCard h6 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.blockCard p,
+.blockCard li {
+  max-width: none;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--hd-text-2);
+}
+
+.blockCard p {
+  margin: 0;
+}
+
+.blockCard h1 + *,
+.blockCard h2 + *,
+.blockCard h3 + *,
+.blockCard h4 + *,
+.blockCard h5 + *,
+.blockCard h6 + * {
+  margin-top: 8px;
+}
+
+.blockCard p + p,
+.blockCard p + ul,
+.blockCard p + ol,
+.blockCard ul + p,
+.blockCard ol + p {
+  margin-top: 10px;
+}
+
+/* The block's picture: across the top of the card, with soft corners */
+.blockCard img {
+  border-radius: 12px;
+}
+
+/* The block's button: a blue link at the bottom of the card, as in "See a Trusted Seller shop ›" */
+.blockLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  margin-bottom: -10px;
+  padding-top: 6px;
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: none;
+
+  &::after {
+    content: '\00a0›';
+  }
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* ================ Links in Console-written text ================ */
 
 .defaultLink {
   display: inline;
@@ -170,16 +267,19 @@
 }
 
 /**
- * Theme: dark 
+ * Theme: dark
+ * A section gets it when the owner picks white text for it in Console (on a dark background color or picture).
  * These styles are at the bottom of the file so that they overwrite rules for default "light" theme.
+ * The gray cards keep their own dark text.
  */
 .darkTheme h1,
 .darkTheme h2,
 .darkTheme h3,
 .darkTheme h4,
 .darkTheme h5,
-.darkTheme h6 {
-  color: var(--colorWhite);
+.darkTheme h6,
+.darkTheme .heading .title {
+  color: var(--hd-white);
 
   &::selection {
     background-color: cyan;
@@ -189,7 +289,8 @@
 
 .darkTheme p,
 .darkTheme li,
-.darkTheme blockquote {
+.darkTheme blockquote,
+.darkTheme .heading .description {
   color: rgba(255, 255, 255, 0.85);
 
   &::selection {
@@ -198,11 +299,25 @@
   }
 }
 
-/* link on dark theme */
+.darkTheme .blockCard h1,
+.darkTheme .blockCard h2,
+.darkTheme .blockCard h3,
+.darkTheme .blockCard h4,
+.darkTheme .blockCard h5,
+.darkTheme .blockCard h6 {
+  color: var(--hd-ink);
+}
 
-/* ************************************ */
-.darkTheme .defaultLink {
-  color: white;
+.darkTheme .blockCard p,
+.darkTheme .blockCard li,
+.darkTheme .blockCard blockquote {
+  color: var(--hd-text-2);
+}
+
+/* link on dark theme */
+.darkTheme .defaultLink,
+.darkTheme .seeAllLink {
+  color: var(--hd-white);
   text-decoration: underline;
 
   &:hover {
@@ -211,13 +326,25 @@
   }
 }
 
-/* button on dark theme */
-.darkTheme .ctaButton {
-  border: 1px solid var(--marketplaceColorDark);
+.darkTheme .blockCard .defaultLink {
+  color: var(--hd-blue);
   text-decoration: none;
 
   &:hover {
-    color: white;
+    text-decoration: underline;
+    color: var(--hd-blue);
+  }
+}
+
+/* button on dark theme */
+.darkTheme .ctaButton {
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hd-white);
+  }
+  &:focus-visible {
+    outline-color: var(--hd-yellow);
   }
 }
 

@@ -12,6 +12,9 @@ import SectionFeatures from './SectionFeatures';
 import SectionHero from './SectionHero';
 import SectionListings from './SectionListings';
 import SectionFooter from './SectionFooter';
+// HeroDrop: looks that go by the section's ID in Console
+import SectionHeroPanel from './SectionHeroPanel';
+import SectionBanner from './SectionBanner';
 
 // Styles
 // Note: these contain
@@ -25,10 +28,15 @@ import css from './SectionBuilder.module.css';
 // E.g. share the same title styles
 const DEFAULT_CLASSES = {
   sectionDetails: css.sectionDetails,
+  heading: css.heading,
+  headingLarge: css.headingLarge,
   title: css.title,
   description: css.description,
   ctaButton: css.ctaButton,
+  seeAllLink: css.seeAllLink,
   blockContainer: css.blockContainer,
+  blockCard: css.blockCard,
+  blockLink: css.blockLink,
   defaultLink: css.defaultLink,
 };
 
@@ -44,6 +52,21 @@ const defaultSectionComponents = {
   footer: { component: SectionFooter },
   hero: { component: SectionHero },
   listings: { component: SectionListings },
+};
+
+///////////////////////////////////////////////////
+// HeroDrop: looks that go by section ID         //
+///////////////////////////////////////////////////
+
+// A section gets a special look when the owner gives it one of these IDs
+// in Console ("Section ID", also called the anchor link ID). The words in it still come from Console.
+// A section without one of these IDs gets the look of its section type.
+export const SECTION_ID_HERO = 'hero';
+export const SECTION_ID_GRAND_OPENING = 'grand-opening';
+
+const sectionComponentsById = {
+  [SECTION_ID_HERO]: { component: SectionHeroPanel },
+  [SECTION_ID_GRAND_OPENING]: { component: SectionBanner },
 };
 
 //////////////////////
@@ -97,8 +120,10 @@ const SectionBuilder = props => {
 
   // Selection of Section components
   const components = { ...defaultSectionComponents, ...sectionComponents };
-  const getComponent = sectionType => {
-    const config = components[sectionType];
+  // The footer is never picked by ID: it is not one of the page's own sections.
+  const getComponent = (sectionType, sectionId) => {
+    const byId = sectionType !== 'footer' ? sectionComponentsById[sectionId] : null;
+    const config = byId || components[sectionType];
     return config?.component;
   };
 
@@ -131,7 +156,7 @@ const SectionBuilder = props => {
   return (
     <>
       {sectionsWithResolvedIds.map((section, index) => {
-        const Section = getComponent(section.sectionType);
+        const Section = getComponent(section.sectionType, section.sectionId);
         // If the default "dark" theme should be applied (when text color is white).
         // By default, this information is stored to customAppearance field
         const isDarkTheme =

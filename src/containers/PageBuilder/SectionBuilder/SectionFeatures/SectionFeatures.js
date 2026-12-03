@@ -3,10 +3,10 @@ import classNames from 'classnames';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 
-import Field, { hasDataInFields } from '../../Field';
 import BlockBuilder from '../../BlockBuilder';
 
 import SectionContainer from '../SectionContainer';
+import SectionHeader from '../SectionHeader';
 
 import css from './SectionFeatures.module.css';
 
@@ -70,7 +70,6 @@ const SectionFeatures = props => {
   // E.g. { h1: { component: MyAwesomeHeader } }
   const fieldOptions = pickFieldOptions(options);
 
-  const hasHeaderFields = hasDataInFields([title, description, callToAction], fieldOptions);
   const hasBlocks = blocks?.length > 0;
 
   return (
@@ -80,23 +79,22 @@ const SectionFeatures = props => {
       rootClassName={rootClassName}
       appearance={appearance}
       options={fieldOptions}
+      isInsideContainer={isInsideContainer}
     >
-      {hasHeaderFields ? (
-        <header className={defaultClasses.sectionDetails}>
-          <Field data={title} className={defaultClasses.title} options={fieldOptions} />
-          <Field data={description} className={defaultClasses.description} options={fieldOptions} />
-          <Field data={callToAction} className={defaultClasses.ctaButton} options={fieldOptions} />
-        </header>
-      ) : null}
+      <SectionHeader
+        defaultClasses={defaultClasses}
+        title={title}
+        description={description}
+        callToAction={callToAction}
+        options={fieldOptions}
+      />
       {hasBlocks ? (
-        <div
-          className={classNames(defaultClasses.blockContainer, css.featuresMain, {
-            [css.noSidePaddings]: isInsideContainer,
-          })}
-        >
+        <div className={classNames(defaultClasses.blockContainer, css.featuresMain)}>
           <BlockBuilder
-            rootClassName={css.block}
-            ctaButtonClass={defaultClasses.ctaButton}
+            className={classNames(defaultClasses.blockCard, css.block)}
+            mediaClassName={css.media}
+            textClassName={css.text}
+            ctaButtonClass={defaultClasses.blockLink}
             blocks={blocks}
             sectionId={sectionId}
             responsiveImageSizes="(max-width: 767px) 100vw, 568px"

@@ -20,6 +20,14 @@
   text-align: left;
 }
 
+/* HeroDrop: inside a gray card the block's link follows the text alignment too */
+.alignCenter > a {
+  align-self: center;
+}
+.alignRight > a {
+  align-self: flex-end;
+}
+
 .alignCenter {
   text-align: center;
 

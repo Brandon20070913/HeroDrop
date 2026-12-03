@@ -5,30 +5,33 @@
 }
 
 .customField {
-  height: 40px;
+  height: 46px;
   display: grid;
   align-items: center;
-  color: var(--colorGrey800);
+  color: var(--hd-ink);
 
   &:hover,
   &:focus {
-    border-bottom-color: var(--marketplaceColor);
     outline: none;
     border: 0;
     box-shadow: none;
   }
-
-  @media (--viewportMedium) {
-    height: 48px;
-    margin-bottom: 0;
-  }
 }
 
+/* HeroDrop: the border and the focus ring are drawn around the whole search control (SearchCTA.module.css) */
 .input {
+  height: 46px;
+  padding: 0 16px;
+
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--hd-ink);
+
+  background-color: transparent;
   border: 0;
-  cursor: pointer;
+  border-radius: 12px 0 0 12px;
   text-overflow: ellipsis;
-  height: 40px;
+
   &:hover,
   &:focus {
     border: none;
@@ -37,15 +40,6 @@
   }
 
   &::placeholder {
-    color: var(--colorGrey600);
-  }
-  &:hover::placeholder,
-  &:focus::placeholder {
-    transition: 0.1s all;
-    color: var(--colorBlack);
-  }
-
-  @media (--viewportMedium) {
-    font-size: inherit;
+    color: var(--hd-text-4);
   }
 }

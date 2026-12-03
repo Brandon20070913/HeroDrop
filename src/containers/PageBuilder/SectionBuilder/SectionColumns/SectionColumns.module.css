@@ -1,12 +1,23 @@
 @import '../../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the blocks as a row of cards, 16px apart.
+ * The row holds at most as many cards as the "number of columns" the owner picked in Console.
+ * On a narrow screen the cards wrap by themselves: none gets narrower than --minCard.
+ */
 .baseColumn {
-  max-width: var(--contentMaxWidthPages);
+  --cols: 1;
+  --minCard: 100%;
+
   display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 32px;
-  margin: 0 auto;
-  padding: 32px;
+  gap: 16px;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(100%, max(var(--minCard), calc((100% - (var(--cols) - 1) * 16px) / var(--cols) - 0.5px))),
+      1fr
+    )
+  );
 }
 
 .oneColumn {
@@ -15,24 +26,16 @@
 
 .twoColumns {
   composes: baseColumn;
-  @media (--viewportMedium) {
-    grid-template-columns: repeat(2, calc((100% - 32px) / 2));
-  }
+  --cols: 2;
+  --minCard: 320px;
 }
 .threeColumns {
   composes: baseColumn;
-  @media (--viewportMedium) {
-    grid-template-columns: repeat(3, calc((100% - 2 * 32px) / 3));
-  }
+  --cols: 3;
+  --minCard: 280px;
 }
 .fourColumns {
   composes: baseColumn;
-  @media (--viewportMedium) {
-    grid-template-columns: repeat(4, calc((100% - 3 * 32px) / 4));
-  }
-}
-
-.noSidePaddings {
-  padding-left: 0;
-  padding-right: 0;
+  --cols: 4;
+  --minCard: 220px;
 }

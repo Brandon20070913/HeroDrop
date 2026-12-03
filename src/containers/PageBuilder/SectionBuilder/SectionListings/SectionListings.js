@@ -10,9 +10,8 @@ import { pickFieldOptions } from '../../PageBuilder.helpers';
 // Import shared components
 import { ListingCard, IconSpinner, ErrorMessage, NamedLink } from '../../../../components';
 
-import Field, { hasDataInFields } from '../../Field';
-
 import SectionContainer from '../SectionContainer';
+import SectionHeader from '../SectionHeader';
 
 import css from './SectionListings.module.css';
 
@@ -322,7 +321,6 @@ const SectionListings = props => {
   };
 
   const fieldOptions = pickFieldOptions(options);
-  const hasHeaderFields = hasDataInFields([title, description, callToAction], fieldOptions);
   const darkMode = appearance?.textColor === 'white';
   const noListingsFound = fetched && listingEntities.length === 0;
 
@@ -343,13 +341,13 @@ const SectionListings = props => {
       appearance={appearance}
       options={fieldOptions}
     >
-      {hasHeaderFields ? (
-        <header className={defaultClasses.sectionDetails}>
-          <Field data={title} className={defaultClasses.title} options={fieldOptions} />
-          <Field data={description} className={defaultClasses.description} options={fieldOptions} />
-          <Field data={callToAction} className={defaultClasses.ctaButton} options={fieldOptions} />
-        </header>
-      ) : null}
+      <SectionHeader
+        defaultClasses={defaultClasses}
+        title={title}
+        description={description}
+        callToAction={callToAction}
+        options={fieldOptions}
+      />
 
       <div className={css.carouselContainer}>
         <div

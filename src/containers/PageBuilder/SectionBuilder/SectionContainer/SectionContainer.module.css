@@ -7,10 +7,6 @@
   width: 100%;
   position: relative;
 
-  &:nth-of-type(odd) {
-    background-color: var(--colorWhite);
-  }
-
   &[id] {
     scroll-margin-top: var(--topbarHeight);
     @media (--viewportMedium) {
@@ -19,13 +15,33 @@
   }
 }
 
+/**
+ * HeroDrop: every section sits in the page column (1240px at most, with the page's side space),
+ * 40px below whatever is above it. The heading row and the blocks are 16px apart.
+ */
 .sectionContent {
-  padding: 32px 0;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 40px var(--hd-page-gutter) 0;
   word-break: break-word;
+}
 
-  @media (--viewportMedium) {
-    padding: 64px 0;
+/* With a background color or picture from Console, the content also needs room below it */
+.withBackground {
+  padding-bottom: 40px;
+}
+
+/* Inside the Terms pop-up: the pop-up has its own side space */
+.insideContainer {
+  padding: 0;
+
+  &.withBackground {
+    padding: 24px;
   }
 }
 

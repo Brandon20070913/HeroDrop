@@ -69,28 +69,29 @@ const SectionArticle = props => {
   const hasHeaderFields = hasDataInFields([title, description, callToAction], fieldOptions);
   const hasBlocks = blocks?.length > 0;
 
+  // HeroDrop: an article stays one readable column. The title, the lead paragraph under it
+  // and the text all share that column's left edge.
   return (
     <SectionContainer
       id={sectionId}
       className={className}
       rootClassName={rootClassName}
+      contentClassName={css.articleContent}
       appearance={appearance}
       options={fieldOptions}
+      isInsideContainer={isInsideContainer}
     >
       {hasHeaderFields ? (
-        <header className={defaultClasses.sectionDetails}>
-          <Field data={title} className={defaultClasses.title} options={fieldOptions} />
-          <Field data={description} className={defaultClasses.description} options={fieldOptions} />
+        <header className={css.header}>
+          <Field data={title} className={css.title} options={fieldOptions} />
+          <Field data={description} className={css.description} options={fieldOptions} />
           <Field data={callToAction} className={defaultClasses.ctaButton} options={fieldOptions} />
         </header>
       ) : null}
       {hasBlocks ? (
-        <div
-          className={classNames(defaultClasses.blockContainer, css.articleMain, {
-            [css.noSidePaddings]: isInsideContainer,
-          })}
-        >
+        <div className={classNames(defaultClasses.blockContainer, css.articleMain)}>
           <BlockBuilder
+            className={css.block}
             blocks={blocks}
             sectionId={sectionId}
             ctaButtonClass={defaultClasses.ctaButton}

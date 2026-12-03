@@ -1,74 +1,57 @@
 @import '../../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the search form the owner can pick as a section's button in Console.
+ * It looks like the search in the header: one white control with 12px corners,
+ * a thin border that turns ink when it is in use, and the yellow "Search" button at its end.
+ */
+
 .filterField {
   display: grid;
   align-items: center;
   height: 100%;
   width: 100%;
-  min-height: 40px;
-  padding-bottom: 8px;
-  padding-top: 8px;
-  font-size: 16px;
-  @media (--viewportLarge) {
-    padding-bottom: 0;
-    padding: 0;
-    color: var(--colorGrey300);
-  }
-}
-
-.align {
-  justify-self: start;
-  @media (--viewportMedium) {
-    justify-self: center;
-  }
+  min-width: 0;
+  min-height: 46px;
+  font-size: 15px;
+  color: var(--hd-ink);
 }
 
 .searchBarContainer {
-  composes: align;
-  background-color: var(--colorWhite);
-  border-color: var(--colorGrey800);
-  border-width: 1px;
-  color: var(--colorGrey500);
-  border-radius: 8px;
-  box-shadow: var(--boxShadowPopup);
-  width: calc(100vw - 83px);
-  padding: 0 8px 8px 8px;
-  margin-top: 40px;
-  @media (--viewportMedium) {
-    width: 576px;
+  width: 100%;
+  max-width: 576px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+  color: var(--hd-ink);
+
+  /* The control shows it is in use with a thicker ink border */
+  &:focus-within {
+    border-color: var(--hd-ink);
+    box-shadow: 0 0 0 1px var(--hd-ink);
   }
-  @media (--viewportLarge) {
-    width: 100%;
-    padding: 8px;
-    &.gridCol1 {
-      width: 576px;
-    }
-    &.gridCol2 {
-      width: 768px;
-    }
-    &.gridCol3 {
-      width: 960px;
-    }
-    &.gridCol4 {
-      max-width: 1056px;
-      min-width: 960px;
-    }
+
+  &.gridCol2 {
+    max-width: 768px;
+  }
+  &.gridCol3,
+  &.gridCol4 {
+    max-width: none;
   }
 }
 
 .gridContainer {
   height: 100%;
   display: grid;
-  justify-content: center;
-  align-items: center;
+  align-items: stretch;
+
+  /* More than one search field: they stack on small screens, with a line between them */
   & > *:not(:last-child):not(:nth-last-child(2)) {
-    border-bottom: 1px solid var(--colorGrey200);
+    border-bottom: 1px solid var(--hd-line);
   }
+
   @media (--viewportLarge) {
-    padding-top: 0;
-    &.gridCol1 {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
     &.gridCol2 {
       grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
     }
@@ -76,40 +59,69 @@
       grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     }
     &.gridCol4 {
-      /* we force the last column to be a fixed width in order to force the form to take the max width it is allowed to take (see .searchBarContainer) */
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(239px, 1fr) auto;
     }
     & > *:not(:last-child):not(:nth-last-child(2)) {
-      border-right: 1px solid var(--colorGrey200);
+      border-right: 1px solid var(--hd-line);
       border-bottom: none;
-      padding-bottom: 0;
-    }
-    > *:last-child {
-      justify-self: end;
     }
   }
 }
 
-/* applies in mobile styles, we specify that there should always be just one column so the items stack in mobile view*/
+/* On small screens the fields stack, one per row */
 .gridCol1,
 .gridCol2,
 .gridCol3,
 .gridCol4 {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.submitButton {
-  min-height: 40px;
+/* One search field (the usual case): the field and the button share one row at every width */
+.gridContainer.gridCol1 {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* The class is doubled up on purpose, so these rules win over the red button's own styles */
+.gridContainer .submitButton {
+  width: auto;
   min-width: 86px;
-  padding-left: 16px;
-  padding-right: 16px;
+  min-height: 46px;
+  height: 100%;
+  padding: 0 22px;
+
+  border: 0;
+  border-radius: 0 0 11px 11px;
+  background-color: var(--hd-yellow);
+  box-shadow: none;
+
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  @media (--viewportMedium) {
-    height: 48px;
+
+  &:hover,
+  &:focus {
+    background-color: var(--hd-tint-yellow);
+    box-shadow: none;
   }
+  /* Keyboard focus on the button itself: an ink ring inside the yellow */
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -5px;
+  }
+  &:disabled {
+    background-color: var(--hd-tile);
+    color: var(--hd-text-4);
+  }
+
   @media (--viewportLarge) {
-    max-width: 270px;
+    border-radius: 0 11px 11px 0;
   }
+}
+
+.gridContainer.gridCol1 .submitButton {
+  border-radius: 0 11px 11px 0;
 }
