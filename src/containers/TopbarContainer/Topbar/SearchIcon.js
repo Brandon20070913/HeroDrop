@@ -26,16 +26,16 @@ const SearchIcon = props => {
       role="img"
       aria-label={ariaLabel}
     >
+      {/* HeroDrop: the magnifier from the mockup, with its handle at the lower right */}
       <g
-        transform="matrix(-1 0 0 1 17 1)"
-        strokeWidth="2"
+        strokeWidth="1.8"
         fill="none"
         fillRule="evenodd"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M11.733 11.733l3.727 3.727" />
-        <circle cx="6.4" cy="6.4" r="6.4" />
+        <circle cx="8" cy="8" r="6" />
+        <path d="M12.5 12.5l4 4" />
       </g>
     </svg>
   );

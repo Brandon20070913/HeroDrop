@@ -17,7 +17,47 @@ import {
   NotificationBadge,
 } from '../../../../components';
 
+import IconGlobe from '../IconGlobe';
+
 import css from './TopbarMobileMenu.module.css';
+
+// HeroDrop: "Translate" near the bottom of the menu. Topbar.js works out where it goes
+// and passes nothing when that address is not a page yet. Then the link is left out.
+const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
+  if (!linkConfig) {
+    return null;
+  }
+  const { route, href } = linkConfig;
+  const ariaLabel = intl.formatMessage(
+    { id: 'HeroDrop.topbar.translateLabel' },
+    { marketplaceName }
+  );
+  const content = (
+    <>
+      <IconGlobe className={css.translateIcon} />
+      <FormattedMessage id="HeroDrop.topbar.translate" />
+    </>
+  );
+  return (
+    <div className={css.translate}>
+      {route ? (
+        <NamedLink
+          className={css.translateLink}
+          name={route.name}
+          params={route.params}
+          to={route.to}
+          ariaLabel={ariaLabel}
+        >
+          {content}
+        </NamedLink>
+      ) : (
+        <ExternalLink className={css.translateLink} href={href} aria-label={ariaLabel}>
+          {content}
+        </ExternalLink>
+      )}
+    </div>
+  );
+};
 
 const CustomLinkComponent = ({ linkConfig, currentPage }) => {
   const { group, text, type, href, route } = linkConfig;
@@ -68,6 +108,9 @@ const CustomLinkComponent = ({ linkConfig, currentPage }) => {
  * @param {Object?} props.currentUser API entity
  * @param {number} props.notificationCount
  * @param {Array<Object>} props.customLinks Contains object like { group, text, type, href, route }
+ * @param {Object?} props.translateLink resolved link for "Translate", or null to leave it out
+ * @param {string?} props.marketplaceName
+ * @param {Object} props.intl
  * @param {Function} props.onLogout
  * @returns {JSX.Element} search icon
  */
@@ -81,6 +124,9 @@ const TopbarMobileMenu = props => {
     customLinks,
     onLogout,
     showCreateListingsLink,
+    translateLink,
+    marketplaceName,
+    intl,
   } = props;
 
   const user = ensureCurrentUser(currentUser);
@@ -94,6 +140,10 @@ const TopbarMobileMenu = props => {
       />
     );
   });
+
+  const translateLinkMaybe = (
+    <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
+  );
 
   const createListingsLinkMaybe = showCreateListingsLink ? (
     <NamedLink className={css.createNewListingLink} name="NewListingPage">
@@ -133,6 +183,7 @@ const TopbarMobileMenu = props => {
           </div>
 
           <ul className={css.customLinksWrapper}>{extraLinks}</ul>
+          {translateLinkMaybe}
 
           <div className={css.spacer} />
         </div>
@@ -193,6 +244,7 @@ const TopbarMobileMenu = props => {
           </li>
         </ul>
         <ul className={css.customLinksWrapper}>{extraLinks}</ul>
+        {translateLinkMaybe}
         <div className={css.spacer} />
       </div>
       <div className={css.footer}>{createListingsLinkMaybe}</div>

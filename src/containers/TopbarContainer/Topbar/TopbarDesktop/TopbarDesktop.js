@@ -16,6 +16,7 @@ import {
   NamedLink,
 } from '../../../../components';
 
+import IconGlobe from '../IconGlobe';
 import TopbarSearchForm from '../TopbarSearchForm/TopbarSearchForm';
 
 import css from './TopbarDesktop.module.css';
@@ -57,23 +58,6 @@ const InboxLink = ({ notificationCount, inboxTab, isCurrentPage }) => {
   );
 };
 
-const IconGlobe = () => (
-  <svg
-    className={css.translateIcon}
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z" />
-  </svg>
-);
-
 // HeroDrop: "Translate" with a globe icon. Topbar.js works out where it goes from
 // configHeroDrop.translatePath and passes nothing when that address is not a page yet.
 const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
@@ -87,7 +71,7 @@ const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
   );
   const content = (
     <>
-      <IconGlobe />
+      <IconGlobe className={css.translateIcon} />
       <FormattedMessage id="HeroDrop.topbar.translate" />
     </>
   );

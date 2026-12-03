@@ -1,0 +1,74 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+
+import { fakeIntl } from '../../../../util/testData';
+import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
+
+import TopbarMobileMenu from './TopbarMobileMenu';
+
+const { screen } = testingLibrary;
+
+// In tests every text is shown as its own key
+const TRANSLATE_TEXT = 'HeroDrop.topbar.translate';
+const SELL_TEXT = 'TopbarMobileMenu.newListingLink';
+
+const customLinks = [
+  {
+    group: 'primary',
+    type: 'internal',
+    text: 'About',
+    href: '/p/about',
+    route: { name: 'CMSPage', params: { pageId: 'about' }, to: {} },
+  },
+  { group: 'secondary', type: 'external', text: 'Blog', href: 'https://blog.example.com' },
+];
+
+const signedOutProps = {
+  isAuthenticated: false,
+  currentUser: null,
+  customLinks,
+  showCreateListingsLink: true,
+  marketplaceName: 'HeroDrop',
+  intl: fakeIntl,
+  onLogout: () => {},
+};
+
+describe('TopbarMobileMenu', () => {
+  it('lists the Console links and the link for posting a new listing', () => {
+    render(<TopbarMobileMenu {...signedOutProps} />);
+
+    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/p/about');
+    expect(screen.getByRole('link', { name: 'Blog' })).toHaveAttribute(
+      'href',
+      'https://blog.example.com'
+    );
+    expect(screen.getByText(SELL_TEXT).closest('a')).toHaveAttribute('href', '/l/new');
+  });
+
+  it('leaves "Translate" out when its page does not exist yet', () => {
+    render(<TopbarMobileMenu {...signedOutProps} translateLink={null} />);
+
+    expect(screen.queryByText(TRANSLATE_TEXT)).not.toBeInTheDocument();
+  });
+
+  it('shows "Translate" when it has a page to go to', () => {
+    const translateLink = {
+      type: 'internal',
+      href: '/p/about',
+      route: { name: 'CMSPage', params: { pageId: 'about' }, to: {} },
+    };
+    render(<TopbarMobileMenu {...signedOutProps} translateLink={translateLink} />);
+
+    expect(screen.getByText(TRANSLATE_TEXT).closest('a')).toHaveAttribute('href', '/p/about');
+  });
+
+  it('opens "Translate" as an outside link when it is on another site', () => {
+    const translateLink = { type: 'external', href: 'https://translate.example.com' };
+    render(<TopbarMobileMenu {...signedOutProps} translateLink={translateLink} />);
+
+    expect(screen.getByText(TRANSLATE_TEXT).closest('a')).toHaveAttribute(
+      'href',
+      'https://translate.example.com'
+    );
+  });
+});

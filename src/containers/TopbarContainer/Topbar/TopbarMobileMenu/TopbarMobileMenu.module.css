@@ -1,11 +1,20 @@
 @import '../../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the slide-out menu on phones and tablets.
+ * There is no mockup for it, so it follows DESIGN.md: a white panel with ink text,
+ * every link as a 46px row that turns blue on hover, "Translate" near the bottom,
+ * and the red pill for posting a new listing fixed at the bottom of the screen.
+ */
+
 .root {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-height: 100%;
   height: auto;
+
+  color: var(--hd-ink);
 }
 
 .content {
@@ -13,146 +22,83 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
 }
+
+/* ================ Link rows ================ */
 
 .accountLinksWrapper,
 .customLinksWrapper {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--hd-line);
 }
-.accountLinksWrapper {
-  margin-bottom: 36px;
+/**
+ * Signed in, the account links come first and the Console links follow.
+ * A soft gray band sits between the two groups, in place of two thin lines.
+ */
+.accountLinksWrapper > li:last-child {
+  border-bottom: 0;
 }
-
-.footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100vw;
-  padding: 24px;
-  background-color: var(--colorWhite);
-  box-shadow: var(--boxShadowTop);
+.accountLinksWrapper + .customLinksWrapper {
+  border-top: 8px solid var(--hd-tile);
 }
-
-.avatar {
-  /* Layout */
-  flex-shrink: 0;
-  margin: var(--TopbarMobileMenu_topMargin) 0 0 0;
+/* No line when Console has no links */
+.customLinksWrapper:empty {
+  border-top: 0;
 }
 
-.greeting {
-  /* Font */
-  font-weight: var(--fontWeightBlack);
-  font-size: 24px;
-  line-height: 24px;
-
-  padding: 3px 0 3px 0;
-  margin-bottom: 1px;
-  margin-top: 16px;
-
-  @media (--viewportMedium) {
-    font-size: 40px;
-    line-height: 56px;
-    padding: 5px 0 3px 0;
-    /* x * 8px */
-    margin-top: 24px;
-  }
-}
-
-.logoutButton {
-  /* Position and dimensions */
-  display: inline;
-
-  /* Borders */
-  border: none;
-
-  /* Text size should be inherited */
-  text-decoration: none;
-
-  /* Logout font is smaller and gray since the action is not recommended. */
-  font-weight: var(--fontWeightSemiBold);
-  font-size: 18px;
-  line-height: 24px;
-
-  color: var(--colorGrey600);
-
-  /* Position component */
-  width: initial;
-  margin: 4px 0 24px 0;
-  padding: 0;
-
-  &:hover {
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  @media (--viewportMedium) {
-    margin: 0 0 36px 0;
-  }
-}
-
-.customLinkFont {
-  /* Font */
-  font-weight: var(--fontWeightBold);
-  font-size: 21px;
-  line-height: 24px;
-
-  padding: 4px 0 2px 0;
-  /* x * 6px */
-  margin-top: 24px;
-  margin-bottom: 18px;
-
-  @media (--viewportMedium) {
-    font-size: 30px;
-    line-height: 40px;
-    padding: 1px 0 7px 0;
-  }
-}
-
-.inbox {
-  /* Font */
-  composes: customLinkFont;
-  /* HeroDrop: menu links are ink */
-  color: var(--hd-ink);
-  position: relative;
-
-  margin-top: auto;
-  margin-bottom: 13px;
-}
-
+.inbox,
 .navigationLink {
-  /* Font */
-  composes: customLinkFont;
-  /* HeroDrop: menu links are ink */
-  color: var(--hd-ink);
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--hd-line);
 
-  /* Layout */
-  margin-top: 0;
-  margin-bottom: 11px;
-}
-.currentPageLink {
-  color: var(--hd-blue);
+  /* Font */
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
 }
 
 /**
- * HeroDrop: the link inside each menu row has no class of its own,
- * so it takes the row's color (ink) and turns blue on hover.
+ * The link inside each row has no class of its own. It fills the row, so the whole row can be
+ * tapped. It takes the row's color (ink) and turns blue on hover.
  */
 .inbox a,
 .navigationLink a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 0;
   color: inherit;
 
   &:hover {
     color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -2px;
+    border-radius: 8px;
   }
 }
 
+/* The page the visitor is on: bold, with an ink bar on the left */
+.currentPage a {
+  padding-left: 12px;
+  font-weight: var(--fontWeightBold);
+  box-shadow: inset 4px 0 0 var(--hd-ink);
+}
+
+/* The number of unread messages sits right after the word */
 .notificationBadge {
-  position: absolute;
-  top: 4px;
-  right: -26px;
+  flex-shrink: 0;
+  margin-left: 8px;
 
   /* This is inside a link - remove underline */
   &:hover {
@@ -160,43 +106,157 @@
   }
 }
 
-.createNewListingLink {
-  composes: buttonPrimary from global;
+/* ================ Signed in: avatar, greeting, log out ================ */
+
+/* The class is doubled up on purpose, so these rules win over the Avatar's own styles */
+.root .avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  margin: var(--TopbarMobileMenu_topMargin) 0 0 0;
+
+  background-image: none;
+  background-color: var(--hd-tint-purple);
+  color: var(--hd-ink);
+
+  & span {
+    margin: 0;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: var(--fontWeightBold);
+  }
 }
 
-.authenticationGreeting {
+.greeting {
   /* Font */
-  composes: h1 from global;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
 
-  margin-bottom: 48px;
-  margin-top: var(--TopbarMobileMenu_topMargin);
+  margin: 16px 0 0 0;
+  padding: 0;
+}
+
+.logoutButton {
+  /* Position and dimensions */
+  display: inline;
+  align-self: flex-start;
+  width: initial;
+  min-height: 44px;
+  margin: 0 0 12px 0;
+  padding: 0;
+
+  /* Borders */
+  border: none;
+
+  /* Log out is smaller and gray, since it is not the main thing to do here */
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+/* ================ Signed out: greeting with sign-up and sign-in links ================ */
+
+.authenticationGreeting {
+  margin: var(--TopbarMobileMenu_topMargin) 0 24px 0;
+  padding: 0;
+
+  /* Font */
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
 }
 .authenticationLinks {
   white-space: nowrap;
 }
 
 /* HeroDrop: text links are blue */
-.signupLink {
-  text-decoration: none;
-  white-space: nowrap;
-  color: var(--hd-blue);
-}
+.signupLink,
 .loginLink {
-  text-decoration: none;
   white-space: nowrap;
   color: var(--hd-blue);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
-.currentPage {
-  color: var(--colorBlack);
+/* ================ Translate ================ */
 
-  /* black left border */
-  border-left: 5px solid black;
-  margin-left: -24px;
-  padding-left: 19px;
+/* Pushed to the bottom of the panel, just above the red pill */
+.translate {
+  display: flex;
+  margin-top: auto;
+  padding-top: 24px;
 }
 
+.translateLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+}
+
+/* Line icon: the global svg rule would fill it in */
+.translateIcon {
+  flex-shrink: 0;
+  fill: none;
+}
+
+/* ================ Red pill at the bottom ================ */
+
+/* Leaves room at the end of the list, so the fixed bar below never covers the last row */
 .spacer {
+  flex-shrink: 0;
   width: 100%;
-  height: 124px;
+  height: 104px;
+}
+
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  padding: 16px var(--hd-page-gutter);
+
+  background-color: var(--hd-white);
+  border-top: 1px solid var(--hd-line);
+}
+
+.createNewListingLink {
+  composes: buttonPrimary from global;
+}
+/* The class is doubled up on purpose, so these rules win over the button's own size */
+.footer .createNewListingLink {
+  min-height: 48px;
+  padding: 12px 0;
+  line-height: 24px;
 }

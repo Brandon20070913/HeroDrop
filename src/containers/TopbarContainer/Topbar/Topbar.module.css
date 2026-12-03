@@ -38,6 +38,10 @@
   fill: var(--colorWhite);
 }
 
+/**
+ * HeroDrop: the top bar on phones and tablets. Dark like the desktop header:
+ * menu button on the left, logo sticker in the middle, search button on the right.
+ */
 .container {
   /* Size */
   width: 100%;
@@ -50,10 +54,11 @@
   align-items: center;
 
   /* fill */
-  background-color: var(--colorWhite);
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
 
-  /* shadows */
-  box-shadow: var(--boxShadow);
+  /* The dark bar needs no shadow */
+  box-shadow: none;
 
   @media (--viewportMedium) {
     height: var(--topbarHeightDesktop);
@@ -73,14 +78,21 @@
 .searchMenu {
   /* Font */
   composes: h5 from global;
-  color: var(--colorGrey700);
+  color: var(--hd-white);
 
-  /* Layout */
+  /* Layout: an 18px icon with the page's side padding on both sides of it */
   display: flex;
-  width: 66px;
+  width: calc(18px + 2 * var(--hd-page-gutter));
   margin: 0;
   border-width: 0px;
   background-color: transparent;
+
+  /* Keyboard focus: a yellow ring inside the button */
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: -8px;
+    border-radius: 16px;
+  }
 
   /* Hovers */
   &:enabled {
@@ -98,19 +110,28 @@
 }
 
 .menu {
-  padding: 15px 24px;
+  padding: 15px var(--hd-page-gutter);
   position: relative;
 
   /* HeroDrop: 1px less than the template, because the bar is 70px tall instead of 72px */
   @media (--viewportMedium) {
-    padding: 20px 24px;
+    padding: 20px var(--hd-page-gutter);
   }
 }
 .searchMenu {
-  padding: 12px 24px;
+  padding: 12px var(--hd-page-gutter);
 
   @media (--viewportMedium) {
-    padding: 17px 24px;
+    padding: 17px var(--hd-page-gutter);
+  }
+}
+
+/* The logo sticker in the middle of the bar */
+.mobileLogoLink {
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: -8px;
+    border-radius: 16px;
   }
 }
 
@@ -125,14 +146,14 @@
   height: 12px;
   border-radius: 50%;
 
-  /* Position */
+  /* Position: on the top right corner of the menu icon */
   position: absolute;
   top: 17px;
-  right: 17px;
+  right: calc(var(--hd-page-gutter) - 7px);
 
-  /* Style: red dot with white border */
+  /* Style: red dot with a border in the bar's color */
   background-color: var(--colorFail);
-  border: 2px solid var(--colorWhite);
+  border: 2px solid var(--hd-ink);
 
   animation-name: notificationPop;
   animation-duration: 0.1s;
@@ -167,28 +188,47 @@
   }
 }
 
-/* Icon component styles */
+/* Icon component styles. HeroDrop: white icons on the dark bar */
 .rootMenuIcon {
-  fill: var(--colorGrey700);
+  fill: var(--hd-white);
 }
 .rootSearchIcon {
-  stroke: var(--colorGrey700);
+  stroke: var(--hd-white);
 }
 
+/* The search pop-up on phones: one search field under the Close button, then a line of help */
 .searchContainer {
   position: relative;
   height: 100%;
-  margin-top: 94px;
+  margin-top: 72px;
+  padding: 0 var(--hd-page-gutter);
+
+  @media (--viewportMedium) {
+    padding: 0;
+  }
 }
 
 .mobileHelp {
-  color: var(--colorGrey600);
-  margin: 0 24px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hd-text-3);
 
   /* Absolute position to avoid affecting the layout of the autocomplete
    predictions list */
   position: absolute;
-  top: 73px;
+  top: 60px;
+  left: var(--hd-page-gutter);
+  right: var(--hd-page-gutter);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+    left: 0;
+    right: 0;
+  }
 }
 
 /* ================ Modal ================ */
@@ -205,7 +245,8 @@
     flex-grow: 1;
     min-height: max(100%, 100vh);
     height: auto;
-    padding: 24px;
+    /* HeroDrop: the same side space as the bar and the page */
+    padding: 24px var(--hd-page-gutter);
     background-color: var(--colorWhite);
     border-bottom: none;
   }

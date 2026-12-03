@@ -81,12 +81,13 @@
   /**
    * Page width. Content is centered in a column that is at most --hd-page-width wide,
    * with --hd-page-gutter of empty space on each side of it.
+   * The gutter is 16px on phones and 32px from tablet widths up (set right after this block).
    * A row that lines up with the page content uses:
    *   max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
    *   padding-left and padding-right: var(--hd-page-gutter);
    */
   --hd-page-width: 1240px;
-  --hd-page-gutter: 32px;
+  --hd-page-gutter: 16px;
 
   /* ================ Colors ================ */
 
@@ -228,7 +229,8 @@
   /* HeroDrop: the dark header row is 12px + 46px search field + 12px */
   --topbarHeightDesktop: 70px;
 
-  --TopbarMobileMenu_topMargin: 96px;
+  /* HeroDrop: room above the menu content for the Close button */
+  --TopbarMobileMenu_topMargin: 72px;
 
   --Topbar_logoHeight: 25px;
   --CheckoutPage_logoHeight: 25px;
@@ -236,7 +238,8 @@
 
   /* ================ Modal default padding ================ */
 
-  --modalPadding: 24px 24px 48px 24px;
+  /* HeroDrop: 16px on the sides on phone widths */
+  --modalPadding: 24px 16px 48px 16px;
   --modalPaddingMedium: 55px 60px 55px 60px;
 
   /* ================ Filters ================ */
@@ -281,6 +284,13 @@
   /* ================ PageBuilder ================ */
   /* --carouselWidth will be updated dynamically through JS */
   --carouselWidth: 100vw;
+}
+
+/* HeroDrop: from tablet widths up, the empty space on each side of the page content is 32px */
+@media (--viewportMedium) {
+  :root {
+    --hd-page-gutter: 32px;
+  }
 }
 
 /* ================ Global element styles ================ */
@@ -1572,8 +1582,8 @@ textarea {
   align-items: flex-start;
   width: auto;
 
-  /* Sizing (touch area) */
-  padding: 24px;
+  /* Sizing (touch area). HeroDrop: 16px from the side on phone widths */
+  padding: 24px 16px;
   margin: 0;
   border: 0;
 

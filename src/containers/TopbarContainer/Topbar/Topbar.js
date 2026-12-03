@@ -249,6 +249,9 @@ const TopbarComponent = props => {
       customLinks={customLinks}
       showCreateListingsLink={showCreateListingsLink}
       inboxTab={topbarInboxTab}
+      translateLink={translateLink}
+      marketplaceName={config.marketplaceName}
+      intl={intl}
     />
   );
 
@@ -352,6 +355,7 @@ const TopbarComponent = props => {
         </Button>
         <LinkedLogo
           id="logo-topbar-mobile"
+          className={css.mobileLogoLink}
           layout={'mobile'}
           alt={intl.formatMessage({ id: 'Topbar.logoIcon' })}
           linkToExternalSite={config?.topbar?.logoLink}
