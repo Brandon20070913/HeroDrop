@@ -1,72 +1,95 @@
 @import '../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the single-choice list of the filter column (it is used for the category filter).
+ * Each option is a 44px row with the HeroDrop checkbox in front of it (DESIGN.md section 5):
+ * a 20px square, 6px corners, 1.5px gray border, and ink with a white tick when picked.
+ * Only one option of a level can be picked: that is still how this list works.
+ */
 .root {
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 .optionList {
   margin: 0;
+  padding: 0;
+  list-style: none;
 
+  /* A level under a picked option is set in a little */
   .optionList {
-    margin: 3px 0;
-  }
-
-  @media (--viewportMedium) {
-    .optionList {
-      margin: 4px 0;
-    }
+    margin: 0 0 0 30px;
   }
 }
 
 .option {
-  padding-left: 12px;
+  margin: 0;
+  padding: 0;
 }
 
 .optionBtn {
-  composes: h4 from global;
+  /* Layout */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
   font-weight: var(--fontWeightMedium);
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
   text-align: left;
 
-  /* Layout */
-  display: block;
-  position: relative;
-  width: 100%;
-  margin: 0;
-  padding: 4px 0 8px 0;
-
   /* Override button styles */
-  outline: none;
+  background-color: transparent;
   border: none;
   cursor: inherit;
 
-  &:focus,
-  &:hover {
-    color: var(--colorBlack);
+  /* The square */
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    background-color: var(--hd-white);
+    background-position: center;
+    background-repeat: no-repeat;
+    border: 1.5px solid var(--hd-field-border);
+    border-radius: 6px;
+    transition: all var(--transitionStyleButton);
   }
 
-  @media (--viewportMedium) {
-    padding: 8px 0 0px 0;
-    padding: 0;
+  &:hover::before,
+  &:focus::before {
+    border-color: var(--hd-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::before {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
   }
 }
 
 .optionBtnSelected {
   composes: optionBtn;
-  color: var(--marketplaceColor);
 
-  &:focus,
-  &:hover {
-    color: var(--marketplaceColorDark);
+  /* Picked: ink with a white tick */
+  &::before {
+    background-color: var(--hd-ink);
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="%23FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2.5,6.5 5,9 9.5,3.5"/></svg>');
+    border-color: var(--hd-ink);
   }
 }
 
 .optionBtnSelectedLowest {
-  &:hover {
-    color: var(--marketplaceColor);
-  }
 }
 
 .longWord {

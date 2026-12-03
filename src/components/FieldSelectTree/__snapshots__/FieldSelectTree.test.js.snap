@@ -13,7 +13,7 @@ exports[`FieldSelectTree matches snapshot 1`] = `
     >
       <li
         class="option"
-        style="padding-left: 12px; cursor: pointer;"
+        style="cursor: pointer;"
       >
         <button
           aria-label="FieldSelectTree.screenreader.option"
@@ -24,7 +24,7 @@ exports[`FieldSelectTree matches snapshot 1`] = `
       </li>
       <li
         class="option"
-        style="padding-left: 12px; cursor: pointer;"
+        style="cursor: pointer;"
       >
         <button
           aria-label="FieldSelectTree.screenreader.option"
@@ -35,7 +35,7 @@ exports[`FieldSelectTree matches snapshot 1`] = `
       </li>
       <li
         class="option"
-        style="padding-left: 12px; cursor: pointer;"
+        style="cursor: pointer;"
       >
         <button
           aria-label="FieldSelectTree.screenreader.option"
@@ -46,7 +46,7 @@ exports[`FieldSelectTree matches snapshot 1`] = `
       </li>
       <li
         class="option"
-        style="padding-left: 12px; cursor: pointer;"
+        style="cursor: pointer;"
       >
         <button
           aria-label="FieldSelectTree.screenreader.option"
@@ -57,7 +57,7 @@ exports[`FieldSelectTree matches snapshot 1`] = `
       </li>
       <li
         class="option"
-        style="padding-left: 12px; cursor: pointer;"
+        style="cursor: pointer;"
       >
         <button
           aria-label="FieldSelectTree.screenreader.option"

@@ -29,34 +29,18 @@
   margin: 0;
 }
 
+/**
+ * HeroDrop: the card grid of the browse page (DESIGN.md section 8).
+ * As many cards across as fit, none narrower than 190px. On a narrow phone that is one card across.
+ */
 .listingCards {
-  padding: 0 0 72px 0;
+  margin: 0;
+  padding: 0;
 
   display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 24px 16px;
   width: 100%;
-
-  @media (min-width: 550px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (--viewportMedium) {
-    padding: 0 0 96px 0;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (--viewportLarge) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (min-width: 1440px) {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  @media (--viewportXLarge) {
-    grid-template-columns: repeat(5, 1fr);
-  }
 }
 
 .listingCard {
@@ -66,5 +50,6 @@
 .pagination {
   /* margin-top: auto; pushes pagination to the end of the page. */
   margin-top: auto;
+  padding-top: 24px;
   background-color: transparent;
 }

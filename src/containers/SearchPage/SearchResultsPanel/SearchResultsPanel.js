@@ -59,15 +59,13 @@ const SearchResultsPanel = props => {
         `${panelLargeWidth / 3}vw`,
       ].join(', ');
     } else {
-      // Panel width relative to the viewport
-      const panelMediumWidth = 50;
-      const panelLargeWidth = 62.5;
+      // HeroDrop: the grid fits as many cards as it can, none narrower than 190px.
+      // One card across on a narrow phone, and about 220px wide in the full page column.
       return [
-        '(max-width: 549px) 100vw',
+        '(max-width: 437px) 100vw',
         '(max-width: 767px) 50vw',
-        `(max-width: 1439px) 26vw`,
-        `(max-width: 1920px) 18vw`,
-        `14vw`,
+        '(max-width: 1023px) 33vw',
+        '250px',
       ].join(', ');
     }
   };

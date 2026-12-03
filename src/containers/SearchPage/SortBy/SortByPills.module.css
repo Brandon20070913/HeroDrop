@@ -1,0 +1,61 @@
+/**
+ * HeroDrop: sort options as quiet pills (DESIGN.md section 5).
+ * A quiet pill is 44px tall on the gray tile color. The selected one is ink with white text.
+ */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+.pill {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tile);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--transitionStyleButton), color var(--transitionStyleButton);
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-line);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    color: var(--hd-text-4);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.pillSelected,
+.pillSelected:hover:not(:disabled) {
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+  cursor: default;
+}
+
+.pillSelected:disabled {
+  color: var(--hd-white);
+  opacity: 1;
+}

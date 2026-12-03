@@ -1,93 +1,62 @@
 @import '../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the "Filters" button above the results on a phone.
+ * A quiet pill (DESIGN.md section 5): 44px tall on the gray tile color.
+ * When a filter is in use it is ink with white text.
+ */
 .label,
 .labelSelected {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
-  height: 35px;
-  min-height: 35px;
+  height: 44px;
+  min-height: 44px;
 
   padding: 0 18px;
-  margin: 0 9px 0 0;
+  margin: 0;
 
   transition: all var(--transitionStyleButton);
   cursor: pointer;
 
   /* Font */
+  font-family: inherit;
   font-weight: var(--fontWeightSemiBold);
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: 0.2px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
 
   /* Button text styles */
-  /* Default button text is centered without decorations */
   text-align: center;
   text-decoration: none;
 
-  &:focus,
-  &:hover {
-    outline: none;
-    box-shadow: var(--boxShadowFilterButton);
-    text-decoration: none;
+  border: 0;
+  border-radius: 999px;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
   }
 
   &:disabled {
-    box-shadow: none;
     cursor: not-allowed;
-  }
-
-  @media (--viewportMedium) {
-    height: auto;
-    min-height: 0;
-    padding: var(--marketplaceButtonSmallDesktopPadding);
-    margin: 0;
-
-    font-weight: var(--fontWeightMedium);
-    font-size: 13px;
-    line-height: 20px;
+    opacity: 0.6;
   }
 }
 
 .label {
-  /* Button borders */
-  border: 1px solid var(--colorGrey100);
-  border-radius: var(--borderRadiusMedium);
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
 
-  background-color: var(--colorWhite);
-
-  &:hover,
-  &:focus {
-    border-color: var(--colorGrey300);
-  }
-  &:disabled {
-    border-color: var(--colorGrey100);
-  }
-
-  @media (--viewportMedium) {
-    &:hover,
-    &:focus {
-      border-color: transparent;
-    }
+  &:hover {
+    background-color: var(--hd-line);
   }
 }
 
 .labelSelected {
-  /* Button borders */
-  border-radius: var(--borderRadiusMedium);
-  border: 1px solid var(--marketplaceColor);
-
-  /* Button colors: secondary */
-  background-color: var(--marketplaceColor);
-  color: var(--colorWhite);
-
-  &:hover,
-  &:focus {
-    border: 1px solid var(--marketplaceColorDark);
-  }
-  &:disabled {
-    background-color: var(--colorGrey100);
-    color: var(--colorWhite);
-  }
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
 }
 
 .labelEllipsis {

@@ -21,7 +21,7 @@ import {
 } from './SearchPage.shared';
 
 import FilterComponent from './FilterComponent';
-import MainPanelHeader from './MainPanelHeader/MainPanelHeader';
+import BrowseHeader, { getCategoryPath } from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
 import SortBy from './SortBy/SortBy';
 import SearchResultsPanel from './SearchResultsPanel/SearchResultsPanel';
@@ -36,6 +36,8 @@ const MODAL_BREAKPOINT = 768; // Search is in modal on mobile layout
 // SortBy component has its content in dropdown-popup.
 // With this offset we move the dropdown a few pixels on desktop layout.
 const FILTER_DROPDOWN_OFFSET = -14;
+
+const SORT_MODE_DESKTOP = 'desktop';
 
 export class SearchPageComponent extends Component {
   constructor(props) {
@@ -55,6 +57,18 @@ export class SearchPageComponent extends Component {
 
     // SortBy
     this.handleSortBy = this.handleSortBy.bind(this);
+  }
+
+  // HeroDrop: when the page address changes from outside the filters (a breadcrumb or header link,
+  // the browser's back button), start again from the filters in the new address.
+  // Without this, the filters picked before that came back with the next tick.
+  // A change the filters make themselves ends up in the address too, so this then does nothing new.
+  componentDidUpdate(prevProps) {
+    const { pathname, search } = this.props.location || {};
+    const { pathname: prevPathname, search: prevSearch } = prevProps.location || {};
+    if (pathname !== prevPathname || search !== prevSearch) {
+      this.setState({ currentQueryParams: validUrlQueryParamsFromProps(this.props) });
+    }
   }
 
   // Invoked when a modal is opened from a child component,
@@ -175,6 +189,8 @@ export class SearchPageComponent extends Component {
       currentUser,
     });
 
+    // HeroDrop: from tablet width up the sort options are a row of pills in the page header.
+    // On a phone they stay in the template's dropdown, next to the "Filters" button.
     const sortBy = mode => {
       return sortConfig.active ? (
         <SortBy
@@ -184,12 +200,16 @@ export class SearchPageComponent extends Component {
           selectedFilters={selectedFilters}
           onSelect={this.handleSortBy}
           showAsPopup
+          showAsPills={mode === SORT_MODE_DESKTOP}
           mode={mode}
           labelId={`${mode}-search-page-sort-by`}
           contentPlacementOffset={FILTER_DROPDOWN_OFFSET}
         />
       ) : null;
     };
+
+    // The category picked in the filters (or in the page address), for the title and the breadcrumb
+    const categoryPath = getCategoryPath(config.categoryConfiguration, validQueryParams);
     const noResultsInfo = (
       <NoSearchResultsMaybe
         listingsAreLoaded={listingsAreLoaded}
@@ -218,9 +238,34 @@ export class SearchPageComponent extends Component {
         <TopbarContainer rootClassName={topbarClasses} currentSearchParams={validQueryParams} />
         {/* HeroDrop: the white menu row and the guarantee strip. They scroll away, the header stays. */}
         <ShopMenuBar />
-        <div className={css.layoutWrapperContainer}>
-          <aside className={css.layoutWrapperFilterColumn} data-testid="filterColumnAside">
-            <div className={css.filterColumnContent}>
+        {/* HeroDrop: breadcrumb and title on top, then the filter column beside the results */}
+        <div id="main-content" className={css.browsePage} role="main">
+          <BrowseHeader
+            categoryPath={categoryPath}
+            resultsCount={totalItems}
+            listingsAreLoaded={listingsAreLoaded}
+            searchInProgress={searchInProgress}
+            sortByComponent={sortBy(SORT_MODE_DESKTOP)}
+          />
+
+          <div className={css.browseColumns}>
+            <aside
+              className={css.browseFilterColumn}
+              data-testid="filterColumnAside"
+              aria-labelledby="SearchPageWithGrid_filtersTitle"
+            >
+              <div className={css.filtersHeader}>
+                <h2 id="SearchPageWithGrid_filtersTitle" className={css.filtersTitle}>
+                  <FormattedMessage id="HeroDrop.browse.filtersTitle" />
+                </h2>
+                <button
+                  type="button"
+                  className={css.resetAllButton}
+                  onClick={e => this.handleResetAll(e)}
+                >
+                  <FormattedMessage id={'SearchFiltersMobile.resetAll'} />
+                </button>
+              </div>
               {availableFilters.map(filterConfig => {
                 const key = `SearchFiltersDesktop.${filterConfig.scope || 'built-in'}.${
                   filterConfig.key
@@ -245,14 +290,9 @@ export class SearchPageComponent extends Component {
                   />
                 );
               })}
-              <button className={css.resetAllButton} onClick={e => this.handleResetAll(e)}>
-                <FormattedMessage id={'SearchFiltersMobile.resetAll'} />
-              </button>
-            </div>
-          </aside>
+            </aside>
 
-          <div id="main-content" className={css.layoutWrapperMain} role="main">
-            <div className={css.searchResultContainer}>
+            <div className={css.browseResults}>
               <SearchFiltersMobile
                 className={css.searchFiltersMobileList}
                 urlQueryParams={validQueryParams}
@@ -295,16 +335,8 @@ export class SearchPageComponent extends Component {
                   );
                 })}
               </SearchFiltersMobile>
-              <MainPanelHeader
-                className={css.mainPanel}
-                sortByComponent={sortBy('desktop')}
-                isSortByActive={sortConfig.active}
-                listingsAreLoaded={listingsAreLoaded}
-                resultsCount={totalItems}
-                searchInProgress={searchInProgress}
-                searchListingsError={searchListingsError}
-                noResultsInfo={noResultsInfo}
-              />
+              {/* On a phone the bar above shows this message. From tablet width up it is shown here. */}
+              <div className={css.noResultsDesktop}>{noResultsInfo}</div>
               <div
                 className={classNames(css.listingsForGridVariant, {
                   [css.newSearchInProgress]: !(listingsAreLoaded || searchListingsError),

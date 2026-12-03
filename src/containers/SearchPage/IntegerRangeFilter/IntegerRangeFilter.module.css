@@ -18,12 +18,14 @@
   }
 }
 
+/* HeroDrop: in the filter column the two boxes and the slider line up with the other groups */
 .formWrapper {
-  padding-left: 12px;
+  padding-left: 0;
 }
 
 .contentWrapperSidebar {
-  margin-top: 12px;
+  max-width: none;
+  margin-top: 4px;
 }
 
 .labelPopup {
@@ -66,7 +68,15 @@
 }
 
 .valueInSidebar {
-  width: 72px;
+  width: 84px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+
+  @media (--viewportMedium) {
+    padding: 0 8px;
+  }
 }
 
 .invalidInput:focus {
@@ -74,11 +84,9 @@
 }
 
 .valueSeparator {
-  margin: 6px 8px 0 8px;
-
-  @media (--viewportMedium) {
-    margin: 5px 8px 0 8px;
-  }
+  align-self: center;
+  margin: 0 8px;
+  color: var(--hd-text-3);
 }
 
 .sliderWrapper {

@@ -13,14 +13,8 @@
 
 .fieldGroupPlain {
   margin: 0;
-  padding-left: 12px;
-  padding-bottom: 6px;
+  padding: 0;
   border: none;
-
-  @media (--viewportMedium) {
-    padding: 3px 0 29px 12px;
-    padding: 4px 0 4px 12px;
-  }
 }
 
 .accessibilityLegend {
@@ -31,15 +25,40 @@
 
 .list {
   margin: 0;
+  padding: 0;
 }
 
+/**
+ * HeroDrop: one checkbox row of the filter column. 44px tall, 14px text.
+ * The checkbox itself is drawn in FieldCheckbox.module.css.
+ */
 .item {
-  padding: 4px 0 2px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
   /* Fix broken multi-column layout in Chrome */
   page-break-inside: avoid;
+}
 
-  @media (--viewportMedium) {
-    padding: 4px 0;
-  }
+.item label {
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* The square sits in the middle of the row */
+.item label > span:first-child {
+  align-self: center;
+  margin-top: 0;
+}
+
+.itemText {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  cursor: pointer;
 }

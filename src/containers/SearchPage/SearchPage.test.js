@@ -356,10 +356,24 @@ describe('SearchPage', () => {
       // Does not have search map container
       expect(screen.queryByTestId('searchMapContainer')).not.toBeInTheDocument();
 
+      // HeroDrop: the page title, the breadcrumb, the result count and the filter column heading
+      expect(
+        getByRole('heading', { level: 1, name: 'HeroDrop.browse.shopAll' })
+      ).toBeInTheDocument();
+      expect(
+        getByRole('navigation', { name: 'HeroDrop.browse.breadcrumbLabel' })
+      ).toBeInTheDocument();
+      expect(getByText('MainPanelHeader.foundResults')).toBeInTheDocument();
+      expect(
+        getByRole('heading', { level: 2, name: 'HeroDrop.browse.filtersTitle' })
+      ).toBeInTheDocument();
+
       // Has SortBy component (built-in options use SortBy.* translation keys)
-      expect(getByText('MainPanelHeader.sortBy')).toBeInTheDocument();
-      expect(getAllByText('SortBy.newest')).toHaveLength(4); // desktop and mobile dropdowns & selected
-      expect(getAllByText('SortBy.oldest')).toHaveLength(2); // desktop and mobile dropdowns
+      // HeroDrop: the sort options are a row of pills, and a dropdown on phones
+      expect(getByRole('group', { name: 'SortBy.heading' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'SortBy.newest', pressed: true })).toBeInTheDocument();
+      expect(getAllByText('SortBy.newest')).toHaveLength(3); // pill, and the phone dropdown & its selected label
+      expect(getAllByText('SortBy.oldest')).toHaveLength(2); // pill, and the phone dropdown
 
       // Has no Cat filter (primary filter tied to 'Cats' category)
       expect(queryByText('Cat')).not.toBeInTheDocument();
@@ -408,9 +422,22 @@ describe('SearchPage', () => {
     expect(getByText('Cats')).toBeInTheDocument();
     expect(queryByText('Burmese')).not.toBeInTheDocument();
     // Subcategories of Fish should be visible
-    expect(getByText('Fish')).toBeInTheDocument();
+    // HeroDrop: the picked category is also the page title and the last step of the breadcrumb
+    expect(getAllByText('Fish')).toHaveLength(3);
+    expect(getByRole('heading', { level: 1, name: 'Fish' })).toBeInTheDocument();
+    expect(getByRole('link', { name: 'HeroDrop.browse.shopAll' })).toHaveAttribute('href', '/s');
     expect(getByText('Freshwater')).toBeInTheDocument();
     expect(getByText('Saltwater')).toBeInTheDocument();
+
+    // HeroDrop: the breadcrumb's "Shop all" link clears the picked category...
+    await user.click(getByRole('link', { name: 'HeroDrop.browse.shopAll' }));
+    expect(getByRole('heading', { level: 1, name: 'HeroDrop.browse.shopAll' })).toBeInTheDocument();
+    expect(queryByText('Freshwater')).not.toBeInTheDocument();
+
+    // ...and the category stays cleared when another filter is used after that
+    await user.click(getByRole('button', { name: 'Choose Enum 1.' }));
+    expect(getByRole('heading', { level: 1, name: 'HeroDrop.browse.shopAll' })).toBeInTheDocument();
+    expect(queryByText('Freshwater')).not.toBeInTheDocument();
   });
 
   it('Check that map and filters exist in map variant', async () => {
@@ -555,7 +582,8 @@ describe('SearchPage', () => {
 
     expect(getByText('Dogs')).toBeInTheDocument();
     expect(queryByText('Poodle')).not.toBeInTheDocument();
-    expect(getByText('Cats')).toBeInTheDocument();
+    // HeroDrop: the filter option, the page title and the last step of the breadcrumb
+    expect(getAllByText('Cats')).toHaveLength(3);
     // Subcategories of Cats should be visible
     expect(queryByText('Burmese')).toBeInTheDocument();
     expect(queryByText('Egyptian mau')).toBeInTheDocument();

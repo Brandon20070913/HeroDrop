@@ -1,128 +1,117 @@
 @import '../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: one group of the filter column (DESIGN.md section 8).
+ * A hairline above the group, a bold 14px heading, then the group's rows.
+ * The heading is still the template's button that folds the group shut and open.
+ */
 .root {
   position: relative;
-  padding-top: 24px;
-  padding-bottom: 17px;
-  border-bottom: 1px solid var(--colorGrey100);
-
-  @media (--viewportMedium) {
-    padding-top: 16px;
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
+  padding: 6px 0 10px;
+  border-top: 1px solid var(--hd-line);
 }
 
 .filterHeader {
-  line-height: 24px;
+  line-height: 20px;
 }
 
 .labelButton {
   /* Override button styles */
   width: 100%;
-  outline: none;
-  line-height: 24px;
-  text-align: left;
-  border: none;
+  min-height: 44px;
+  margin: 0;
   padding: 0;
+  text-align: left;
+  background-color: transparent;
+  border: none;
   cursor: pointer;
 
-  &:focus,
-  &:hover {
-    color: var(--marketplaceColor);
-  }
-
-  &:focus {
-    & .label,
-    & .label * {
-      color: var(--colorBlack);
-      color: var(--marketplaceColorDark);
-    }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
 .labelButtonContent {
-  display: inline-block;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-
-  &:hover {
-    color: var(--marketplaceColor);
-
-    & * {
-      color: var(--marketplaceColor);
-      stroke: var(--marketplaceColor);
-    }
-  }
 }
 
 .labelWrapper {
-  display: inline-block;
-  max-width: calc(100% - 16px);
+  min-width: 0;
 }
 
 .label,
 .labelSelected {
-  composes: marketplaceSmallFontStyles from global;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
   font-weight: var(--fontWeightBold);
-
-  /* Baseline adjustment for label text */
-  margin-top: 0;
-  margin-bottom: 12px;
-
-  @media (--viewportMedium) {
-    margin-bottom: 8px;
-  }
 }
 
-.label {
-  color: var(--colorGrey700);
+.label,
+.label * {
+  color: var(--hd-ink);
 }
 
-.labelSelected {
-  color: var(--marketplaceColor);
-  margin-left: 5px;
-
-  &:hover {
-    color: var(--marketplaceColorDark);
-  }
+/* How many options are ticked in the group, e.g. "• 2" */
+.label .labelSelected {
+  margin-left: 6px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
 }
 
 .openSign {
-  float: right;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
 }
 
-.clearButton {
-  composes: h5 from global;
-  margin: 0;
-  display: block;
-  font-weight: var(--fontWeightMedium);
-  color: var(--colorGrey600);
-  padding: 2px 0 4px 12px;
+.openSign svg {
+  stroke: var(--hd-text-3);
+}
 
-  /* Override button styles */
-  outline: none;
+.labelButton:hover .openSign svg {
+  stroke: var(--hd-ink);
+}
+
+/* "Clear" under a group: a small blue text link */
+.clearButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
   text-align: left;
+
+  background-color: transparent;
   border: none;
   cursor: pointer;
 
-  &:focus,
   &:hover {
-    color: var(--colorBlack);
+    text-decoration: underline;
   }
-
-  @media (--viewportMedium) {
-    padding: 4px 0 4px 12px;
-    margin-top: 8px;
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
 .plain {
   width: 100%;
   display: none;
-
-  @media (--viewportMedium) {
-    padding-bottom: 16px;
-  }
 }
 
 .isOpen {

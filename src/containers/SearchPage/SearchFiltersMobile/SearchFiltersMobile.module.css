@@ -1,10 +1,15 @@
 @import '../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: the bar above the results on a phone, with the "Filters" button and the sort menu.
+ * It works as in the template (it sticks to the top while the results scroll, and "Filters"
+ * opens the filters over the page). Only its look has changed.
+ */
 .root {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background-color: var(--colorGrey50);
+  background-color: var(--hd-white);
 
   /* sticky result summary in mobile */
   position: sticky;
@@ -13,21 +18,20 @@
 }
 
 .searchResultSummary {
-  composes: h3 from global;
-  margin-top: 6px;
-
   display: flex;
   justify-content: space-between;
+  margin: 0 0 8px;
 
-  background-color: var(--colorGrey50);
-
-  @media (--viewportMedium) {
-    margin-top: 8px;
-  }
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-3);
+  background-color: var(--hd-white);
 }
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mapIcon {
@@ -49,39 +53,50 @@
 .modalContainer {
   width: 100%;
   padding: 94px 0;
-  margin: 0 24px;
+  margin: 0 var(--hd-page-gutter);
 }
 
 .modalHeadingWrapper {
-  padding-bottom: 31px;
-  border-bottom: 1px solid var(--colorGrey100);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
 }
 
 .modalHeading {
-  composes: h1 from global;
-  margin-top: 0;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
 }
 
+/* "Clear all": a blue text link */
 .resetAllButton {
-  composes: h5 from global;
-  font-weight: var(--fontWeightMedium);
-  color: var(--colorGrey600);
-
-  /* Layout */
-  display: inline;
-  float: right;
-  margin: 8px 0 0 0;
+  flex-shrink: 0;
+  min-height: 44px;
+  margin: 0;
   padding: 0;
 
-  /* Override button styles */
-  outline: none;
-  text-align: left;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  background-color: transparent;
   border: none;
   cursor: pointer;
 
-  &:focus,
   &:hover {
-    color: var(--colorBlack);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
@@ -100,15 +115,22 @@
   left: 0;
 
   width: 100vw;
-  padding: 18px 24px;
+  padding: 14px var(--hd-page-gutter);
 
-  background: var(--colorWhite);
-  box-shadow: 0 -2px 4px 0 rgba(0, 0, 0, 0.1);
+  background: var(--hd-white);
+  border-top: 1px solid var(--hd-line);
   z-index: 11;
 }
 
+/* "Show N items": the red pill */
 .showListingsButton {
-  background-color: var(--marketplaceColor);
   display: inline-block;
-  border-radius: 3px;
+  min-height: 48px;
+  background-color: var(--hd-red);
+  border-radius: 999px;
+
+  &:hover,
+  &:focus {
+    background-color: var(--hd-red-dark);
+  }
 }

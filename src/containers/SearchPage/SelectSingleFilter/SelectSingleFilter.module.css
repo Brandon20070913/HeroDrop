@@ -3,14 +3,9 @@
 .root {
 }
 
+/* HeroDrop: the group heading looks the same whether or not something is picked in the group */
 .labelPlain {
 }
 
 .labelPlainSelected {
-  color: var(--marketplaceColor);
-
-  &:focus,
-  &:hover {
-    color: var(--marketplaceColorDark);
-  }
 }

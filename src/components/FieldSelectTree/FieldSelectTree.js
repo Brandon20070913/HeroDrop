@@ -266,7 +266,7 @@ const Option = props => {
   };
 
   return (
-    <li className={css.option} style={{ paddingLeft: `${12}px`, ...cursorMaybe }}>
+    <li className={css.option} style={cursorMaybe}>
       <button
         className={buttonClasses}
         onClick={e => {

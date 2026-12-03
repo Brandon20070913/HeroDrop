@@ -6,6 +6,7 @@ import { isMainSearchTypeKeywords } from '../../../util/search';
 
 import SortByPlain from './SortByPlain';
 import SortByPopup from './SortByPopup';
+import SortByPills from './SortByPills';
 
 import css from './SortBy.module.css';
 
@@ -16,6 +17,7 @@ import css from './SortBy.module.css';
  * @param {Object} props
  * @param {string} [props.sort] - The sort
  * @param {boolean} [props.showAsPopup] - Whether to show as popup
+ * @param {boolean} [props.showAsPills] - HeroDrop: whether to show the options as a row of pills
  * @param {boolean} props.isConflictingFilterActive - Whether the conflicting filter is active
  * @param {boolean} [props.hasConflictingFilters] - Whether there are filters that could conflict
  * @param {'mobile' | 'desktop'} [props.mode] - The mode
@@ -27,6 +29,7 @@ const SortBy = props => {
   const {
     sort,
     showAsPopup = false,
+    showAsPills = false,
     selectedFilters,
     isConflictingFilterActive,
     hasConflictingFilters,
@@ -117,6 +120,22 @@ const SortBy = props => {
     ...mobileClassesMaybe,
     ...rest,
   };
+  if (showAsPills) {
+    // HeroDrop: the same options and the same rules, drawn as pills
+    const { className, labelId, onSelect } = rest;
+    return (
+      <SortByPills
+        className={className}
+        urlParam={queryParamName}
+        label={componentProps.label}
+        labelId={labelId}
+        options={options}
+        initialValue={initialValue}
+        relevanceKey={relevanceKey}
+        onSelect={onSelect}
+      />
+    );
+  }
   return showAsPopup ? <SortByPopup {...componentProps} /> : <SortByPlain {...componentProps} />;
 };
 
