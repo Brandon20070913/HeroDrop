@@ -1,7 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
 
-import { isLazyImagesSection } from '../PageBuilder.helpers';
+import { isLazyImagesSection, pickFieldOptions } from '../PageBuilder.helpers';
 import { getPrioritySectionId } from './SectionBuilder.helpers';
 
 // Section components
@@ -15,6 +15,7 @@ import SectionFooter from './SectionFooter';
 // HeroDrop: looks that go by the section's ID in Console
 import SectionHeroPanel from './SectionHeroPanel';
 import SectionBanner from './SectionBanner';
+import SectionTiles, { getTiles } from './SectionTiles';
 
 // Styles
 // Note: these contain
@@ -63,10 +64,17 @@ const defaultSectionComponents = {
 // A section without one of these IDs gets the look of its section type.
 export const SECTION_ID_HERO = 'hero';
 export const SECTION_ID_GRAND_OPENING = 'grand-opening';
+export const SECTION_ID_TILES = 'tiles';
 
+// "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
   [SECTION_ID_HERO]: { component: SectionHeroPanel },
   [SECTION_ID_GRAND_OPENING]: { component: SectionBanner },
+  [SECTION_ID_TILES]: {
+    component: SectionTiles,
+    // Tiles need at least one block with a title and a button address
+    isFor: (section, fieldOptions) => getTiles(section.blocks, fieldOptions).length > 0,
+  },
 };
 
 //////////////////////
@@ -121,9 +129,12 @@ const SectionBuilder = props => {
   // Selection of Section components
   const components = { ...defaultSectionComponents, ...sectionComponents };
   // The footer is never picked by ID: it is not one of the page's own sections.
-  const getComponent = (sectionType, sectionId) => {
+  const fieldOptions = pickFieldOptions(otherOption);
+  const getComponent = section => {
+    const { sectionType, sectionId } = section;
     const byId = sectionType !== 'footer' ? sectionComponentsById[sectionId] : null;
-    const config = byId || components[sectionType];
+    const isForSection = byId && (!byId.isFor || byId.isFor(section, fieldOptions));
+    const config = isForSection ? byId : components[sectionType];
     return config?.component;
   };
 
@@ -156,7 +167,7 @@ const SectionBuilder = props => {
   return (
     <>
       {sectionsWithResolvedIds.map((section, index) => {
-        const Section = getComponent(section.sectionType, section.sectionId);
+        const Section = getComponent(section);
         // If the default "dark" theme should be applied (when text color is white).
         // By default, this information is stored to customAppearance field
         const isDarkTheme =

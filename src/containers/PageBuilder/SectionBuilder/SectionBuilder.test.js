@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
+import { createListing, createUser } from '../../../util/testData';
 
 import SectionBuilder from './SectionBuilder';
 
@@ -54,6 +55,49 @@ const columnsSection = {
     },
   ],
 };
+
+const tileBlock = (blockId, title, href) => ({
+  blockType: 'defaultBlock',
+  blockId,
+  title: { fieldType: 'heading3', content: title },
+  ...(href ? { callToAction: { fieldType: 'internalButtonLink', content: 'Shop', href } } : {}),
+});
+
+const tilesSection = blocks => ({
+  sectionType: 'columns',
+  sectionId: 'tiles',
+  sectionName: 'Shop by universe',
+  numColumns: 4,
+  title: { fieldType: 'heading2', content: 'Shop by universe.' },
+  appearance: { fieldType: 'defaultAppearance' },
+  blocks,
+});
+
+const listingsSection = {
+  sectionType: 'listings',
+  sectionId: 'new-listings',
+  sectionName: 'New listings',
+  numColumns: 4,
+  listingSelection: 'newest',
+  title: { fieldType: 'heading2', content: 'New listings.' },
+  description: { fieldType: 'paragraph', content: 'Fresh finds.' },
+  callToAction: { fieldType: 'internalButtonLink', content: 'See all', href: '/s' },
+  appearance: { fieldType: 'defaultAppearance' },
+};
+
+// What the page hands to a listings section: the listings it has loaded for it
+const shelfOptions = listings => ({
+  // Inside a container the shelf is not lazy loaded, so the test sees it right away
+  isInsideContainer: true,
+  featuredListings: {
+    onFetchFeaturedListings: jest.fn(),
+    getListingEntitiesById: () => listings,
+    parentPage: 'landingPage',
+    featuredListingData: {
+      'new-listings': { listingIds: listings.map(l => l.id), fetched: true, inProgress: false },
+    },
+  },
+});
 
 describe('SectionBuilder, HeroDrop looks', () => {
   it('shows the section with the ID "hero" as the cream panel with the Sell card', () => {
@@ -124,5 +168,73 @@ describe('SectionBuilder, HeroDrop looks', () => {
       'href',
       '/p/about'
     );
+  });
+
+  it('shows the section with the ID "tiles" as one colored tile for each block', () => {
+    render(
+      <SectionBuilder
+        sections={[
+          tilesSection([
+            tileBlock('a', 'Marvel', '/s?pub_universe=marvel'),
+            tileBlock('b', 'Harry Potter', '/s?pub_universe=harry-potter'),
+            tileBlock('c', 'Something else', '/s'),
+            // A block without a button address would be a tile that leads nowhere: it is left out
+            tileBlock('d', 'No address'),
+          ]),
+        ]}
+      />
+    );
+
+    const row = screen.getByRole('navigation', { name: 'Shop by universe.' });
+    const tiles = within(row).getAllByRole('link');
+    expect(tiles).toHaveLength(3);
+
+    // The label is the block title, and the tile goes where the block's button goes
+    expect(tiles[0]).toHaveTextContent('Marvel');
+    expect(tiles[0]).toHaveAttribute('href', '/s?pub_universe=marvel');
+    expect(tiles[0]).toHaveClass('tile', 'red');
+    // A long label gets smaller letters
+    expect(tiles[1]).toHaveAttribute('href', '/s?pub_universe=harry-potter');
+    expect(tiles[1]).toHaveClass('tile', 'red', 'small');
+    // A label without a color of its own gets the ink tile
+    expect(tiles[2]).toHaveClass('tile', 'ink');
+
+    expect(screen.queryByText('No address')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.blockCard')).toHaveLength(0);
+  });
+
+  it('keeps the cards when the "tiles" section has no block that can be a tile', () => {
+    render(<SectionBuilder sections={[tilesSection([tileBlock('a', 'No address')])]} />);
+
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.blockCard')).toHaveLength(1);
+  });
+
+  it('shows a listings section as a shelf of cards with a "See all" link', () => {
+    const listings = [
+      createListing('listing1', {}, { author: createUser('user1') }),
+      createListing('listing2', {}, { author: createUser('user2') }),
+    ];
+    render(<SectionBuilder sections={[listingsSection]} options={shelfOptions(listings)} />);
+
+    const header = screen
+      .getByRole('heading', { level: 2, name: 'New listings.' })
+      .closest('header');
+    expect(within(header).getByText('Fresh finds.')).toBeInTheDocument();
+    const seeAll = within(header).getByRole('link', { name: 'See all' });
+    expect(seeAll).toHaveAttribute('href', '/s');
+    expect(seeAll).toHaveClass('seeAllLink');
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('listing1 title')).toBeInTheDocument();
+  });
+
+  it('leaves a listings section out of the page when it has no listings', () => {
+    const { container } = render(
+      <SectionBuilder sections={[listingsSection]} options={shelfOptions([])} />
+    );
+
+    expect(container.querySelector('section')).toBeNull();
+    expect(screen.queryByText('New listings.')).not.toBeInTheDocument();
   });
 });

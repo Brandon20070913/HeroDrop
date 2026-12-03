@@ -1,13 +1,18 @@
 @import '../../../../styles/customMediaQueries.css';
 
+/**
+ * HeroDrop: a shelf of listing cards (DESIGN.md section 7).
+ * The cards are six across at desktop width, in one row that scrolls sideways inside the page column.
+ *
+ * ⚠️ SectionListings.js mirrors the sizes below (CARDS_ACROSS, CARD_GAP, CARD_MIN_WIDTH,
+ * CARD_NARROW_SHARE and ROW_PADDING). If you change one here, change it there too.
+ */
 .carouselContainer {
-  display: flex;
   position: relative;
-  align-items: center;
-  scroll-behavior: smooth;
-  padding: 32px 0 0 0;
+  min-width: 0;
 
-  &:hover .carouselArrows {
+  &:hover .carouselArrows,
+  &:focus-within .carouselArrows {
     opacity: 1;
   }
 
@@ -19,9 +24,14 @@
   }
 }
 
+/**
+ * The box the row of cards sits in. Its height is set in SectionListings.js.
+ * It is 8px larger than the page column on every side, so a card's focus ring
+ * and its tilted NEW tag are not cut off by the row's edge.
+ */
 .dynamicContainer {
-  width: 100%;
   position: relative;
+  margin: -8px;
 }
 
 .carouselArrows {
@@ -36,54 +46,59 @@
   justify-content: center;
   align-items: center;
   position: absolute;
+  /* The middle of the photos: half the card's height, less half of the text under the photo */
+  top: calc(50% - 55px - 22px);
   z-index: 2;
 
-  width: 48px;
-  height: 48px;
-  padding: 0px 0 4px 0;
-  margin-top: -64px;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 4px 0;
   border-radius: 100%;
   border: none;
 
-  background-color: lightgrey;
-  opacity: 0.9;
-  font-size: 30px;
-  color: black;
+  background-color: var(--hd-ink);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--hd-white);
   transition: all ease-in-out 100ms;
 
   &:hover {
-    opacity: 1;
     cursor: pointer;
-    background: black;
-    color: white;
+    background-color: var(--hd-blue);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
   }
 }
 
 .carouselArrowPrev {
-  left: 48px;
+  left: 8px;
 }
 
 .carouselArrowNext {
-  right: 48px;
-}
-.notEnoughListings {
-  @media (--viewportMedium) {
-    display: none;
-  }
+  right: 8px;
 }
 
-.baseCarousel {
+/* All the listings fit in the row: no arrows needed */
+.notEnoughListings {
+  display: none;
+}
+
+/* The row of cards */
+.carousel {
   display: flex;
   flex-wrap: nowrap;
-  width: var(--carouselWidth);
-  padding-top: 32px;
-  padding-bottom: 24px;
+  gap: 16px;
   margin: 0;
+  padding: 8px;
+  list-style: none;
 
   overflow-x: auto;
   -ms-overflow-style: none;
   scrollbar-width: none;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 8px;
   scroll-behavior: smooth;
 
   &::-webkit-scrollbar {
@@ -91,97 +106,20 @@
   }
 }
 
-.threeColumns,
-.fourColumns {
-  composes: baseCarousel;
-}
-
+/**
+ * One card: a sixth of the row at desktop width, and never narrower than 170px.
+ * On a narrow phone it is 42% of the row, so two cards fit and a third one peeks in.
+ */
 .listItem {
-  list-style: none;
+  flex: 0 0 max(min(170px, 42%), calc((100% - 5 * 16px) / 6));
+  min-width: 0;
   margin: 0;
   padding: 0;
-  display: contents;
-}
-
-.listItem:last-of-type > * {
-  padding-right: 32px;
-  width: calc(min(var(--contentMaxWidthPages), var(--carouselWidth)) - 32px);
-}
-
-@media (min-width: 1200px) {
-  .listItem:last-of-type > * {
-    padding-right: 32px;
-    width: calc(min(var(--contentMaxWidthPages), var(--carouselWidth)) - 32px);
-  }
+  scroll-snap-align: start;
 }
 
 .card {
-  flex: 0 0 auto;
-  /* 64px = horizontal layout paddings */
-  width: calc(min(var(--contentMaxWidthPages), var(--carouselWidth)) - 64px);
-
-  margin-right: 16px;
-  scroll-snap-align: center;
-
-  transform: translateX(32px);
-
-  @media (--viewportMedium) {
-    margin-right: 32px;
-  }
-
-  @media (min-width: 1200px) {
-    /* Offset the start of the carousel so it follows the global grid layout (e.g. (1400 - 1200) / 2 = 100px) */
-    /* Removing this uses the full page width for the slider pane */
-    transform: translateX(
-      max(calc((var(--carouselWidth) - var(--contentMaxWidthPages)) / 2 + 32px), 0px)
-    );
-  }
-}
-
-/* Modal specific styles for cards */
-.card.isInsideContainer {
-  @media (min-width: 1200px) {
-    transform: translateX(32px);
-  }
-}
-
-.threeColumns .card:not(.isInsideContainer) {
-  @media (--viewportMedium) {
-    /* 64px (horizontal layout paddings) - 32px (two gutters á 32px) / 3 (number of columns) */
-    width: calc((min(var(--contentMaxWidthPages), var(--carouselWidth)) - 64px - 64px) / 3);
-  }
-}
-
-.threeColumns .listItem:last-of-type > *:not(.isInsideContainer) {
-  @media (--viewportMedium) {
-    width: calc((min(var(--contentMaxWidthPages), var(--carouselWidth)) - 32px) / 3);
-  }
-}
-
-.fourColumns .card:not(.isInsideContainer) {
-  @media (--viewportMedium) {
-    /* 64px (horizontal layout paddings) - 96px (three gutters á 32px) / 4 (number of columns) */
-    width: calc((min(var(--contentMaxWidthPages), var(--carouselWidth)) - 64px - 96px) / 4);
-  }
-}
-
-.fourColumns .listItem:last-of-type > *:not(.isInsideContainer) {
-  @media (--viewportMedium) {
-    width: calc((min(var(--contentMaxWidthPages), var(--carouselWidth)) - 32px) / 4);
-  }
-}
-
-.carouselImageHoverEffect {
-  transition: var(--transitionStyleButton);
-  background: var(--colorGrey100);
-  border-radius: var(--borderRadiusMedium);
-
-  @media (--viewportMedium) {
-    &:hover {
-      box-shadow: var(--boxShadowFeaturedListingCard);
-      filter: brightness(1.05) contrast(1.05);
-    }
-  }
+  width: 100%;
 }
 
 .centeredContent {
@@ -193,28 +131,17 @@
 
 .centeredMessageContainer {
   composes: centeredContent;
-  text-align: center;
-  border-radius: 20px;
-  padding-left: 20px;
-  padding-right: 20px;
-  max-width: 500px;
   width: 100%;
+  max-width: 500px;
+  padding: 0 20px;
+  text-align: center;
+  color: var(--hd-text-2);
 }
 
-.ctaButton {
-  background-color: var(--marketplaceColor);
-  border-radius: var(--borderRadiusMedium);
-  box-shadow: var(--boxShadowButton);
-  color: var(--colorWhite);
-  display: inline-block;
-  font-size: 15px;
-  font-weight: var(--fontWeightMedium);
-  margin-top: 24px;
-  padding: 8px 20px;
-  text-decoration: none;
-
-  &:hover {
-    background-color: var(--marketplaceColorDark);
-    text-decoration: none;
-  }
+.genericErrorTitle {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
 }

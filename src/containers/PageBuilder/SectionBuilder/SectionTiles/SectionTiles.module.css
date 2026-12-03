@@ -1,0 +1,113 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the colored tile row of the home page.
+ * Each tile is 58px tall with 14px corners and comic lettering in capitals.
+ * The row wraps by itself: no tile gets narrower than 104px.
+ */
+
+/* The class is doubled up on purpose, so the row sits 16px under whatever is above it */
+.content.content {
+  gap: 16px;
+  padding-top: 16px;
+}
+
+/* With a heading row above the tiles, the section starts 40px down, like the other sections */
+.header {
+  padding-top: 24px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tileItem {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.tile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 58px;
+  padding: 4px 8px;
+
+  font-family: var(--hd-font-comic);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-weight: var(--fontWeightRegular);
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: none;
+
+  border-radius: 14px;
+  transition: transform var(--transitionStyleButton);
+
+  &:hover {
+    text-decoration: none;
+    transform: translateY(-2px);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Two-word labels */
+.medium {
+  font-size: 19px;
+}
+.small {
+  font-size: 17px;
+}
+
+/* Tile colors (DESIGN.md section 5) */
+.red,
+.red:hover {
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+}
+.blue,
+.blue:hover {
+  background-color: var(--hd-blue);
+  color: var(--hd-white);
+}
+.purple,
+.purple:hover {
+  background-color: var(--hd-purple);
+  color: var(--hd-white);
+}
+.ink,
+.ink:hover {
+  background-color: var(--hd-ink);
+  color: var(--hd-yellow);
+}
+.yellow,
+.yellow:hover {
+  background-color: var(--hd-yellow);
+  color: var(--hd-ink);
+}
+.gray,
+.gray:hover {
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+}

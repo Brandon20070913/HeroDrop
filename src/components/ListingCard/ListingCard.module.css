@@ -6,7 +6,7 @@
  * seller's name. No border, no shadow, no background. The whole card is one link.
  *
  * ⚠️ The home page shelf (SectionListings.js) works out how tall a card is from the sizes below.
- * If you change them, change calculateCarouselHeight() there too.
+ * If you change them, change estimateCarouselHeight() there too.
  */
 
 .root {
