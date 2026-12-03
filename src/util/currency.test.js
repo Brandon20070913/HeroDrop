@@ -1,3 +1,4 @@
+import { createIntl } from 'react-intl';
 import Decimal from 'decimal.js';
 import { types as sdkTypes } from './sdkLoader';
 import {
@@ -11,6 +12,7 @@ import {
   ensureSeparator,
   truncateToSubUnitPrecision,
   formatMoney,
+  formatMoneyShort,
 } from './currency';
 
 const { Money } = sdkTypes;
@@ -233,6 +235,24 @@ describe('currency utils', () => {
       expect(() => convertMoneyToNumber(new Money('asdf', 'USD'))).toThrow(
         '[DecimalError] Invalid argument'
       );
+    });
+  });
+
+  describe('formatMoneyShort', () => {
+    const intl = createIntl({ locale: 'en', messages: {} });
+
+    it('drops the cents when they are .00', () => {
+      expect(formatMoneyShort(intl, new Money(14900, 'USD'))).toEqual('$149');
+      expect(formatMoneyShort(intl, new Money(125000, 'USD'))).toEqual('$1,250');
+    });
+
+    it('keeps the cents when there are some, and never rounds', () => {
+      expect(formatMoneyShort(intl, new Money(14950, 'USD'))).toEqual('$149.50');
+      expect(formatMoneyShort(intl, new Money(14999, 'USD'))).toEqual('$149.99');
+    });
+
+    it('needs a Money value', () => {
+      expect(() => formatMoneyShort(intl, 10)).toThrow('Value must be a Money type');
     });
   });
 

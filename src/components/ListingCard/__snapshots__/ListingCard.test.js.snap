@@ -2,22 +2,22 @@
 
 exports[`ListingCard matches snapshot 1`] = `
 <a
-  aria-label="ListingCard.screenreader.label"
+  aria-label="ListingCard.screenreader.label, ListingCard.author"
   class="root"
   href="/l/listing1-title/listing1"
 >
   <div
-    class="root aspectRatioWrapper"
+    class="photo"
   >
     <div
-      class="aspectPadding"
-      style="padding-bottom: 100%;"
+      class="root aspectRatioWrapper tintPurple"
     >
       <div
-        class="aspectBox"
+        class="aspectPadding"
+        style="padding-bottom: 100%;"
       >
         <div
-          style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"
+          class="aspectBox"
         />
       </div>
     </div>
@@ -25,6 +25,11 @@ exports[`ListingCard matches snapshot 1`] = `
   <div
     class="info"
   >
+    <div
+      class="title"
+    >
+      listing1 title
+    </div>
     <div
       class="price"
       title="55"
@@ -32,18 +37,9 @@ exports[`ListingCard matches snapshot 1`] = `
       ListingCard.price
     </div>
     <div
-      class="mainInfo"
+      class="authorInfo"
     >
-      <div
-        class="title"
-      >
-        listing1 title
-      </div>
-      <div
-        class="authorInfo"
-      >
-        ListingCard.author
-      </div>
+      ListingCard.author
     </div>
   </div>
 </a>
@@ -51,22 +47,22 @@ exports[`ListingCard matches snapshot 1`] = `
 
 exports[`ListingCard matches snapshot without price 1`] = `
 <a
-  aria-label="listing1 title"
+  aria-label="listing1 title, ListingCard.author"
   class="root"
   href="/l/listing1-title/listing1"
 >
   <div
-    class="root aspectRatioWrapper"
+    class="photo"
   >
     <div
-      class="aspectPadding"
-      style="padding-bottom: 100%;"
+      class="root aspectRatioWrapper tintPurple"
     >
       <div
-        class="aspectBox"
+        class="aspectPadding"
+        style="padding-bottom: 100%;"
       >
         <div
-          style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"
+          class="aspectBox"
         />
       </div>
     </div>
@@ -75,18 +71,14 @@ exports[`ListingCard matches snapshot without price 1`] = `
     class="info"
   >
     <div
-      class="mainInfo"
+      class="title"
     >
-      <div
-        class="title"
-      >
-        listing1 title
-      </div>
-      <div
-        class="authorInfo"
-      >
-        ListingCard.author
-      </div>
+      listing1 title
+    </div>
+    <div
+      class="authorInfo"
+    >
+      ListingCard.author
     </div>
   </div>
 </a>

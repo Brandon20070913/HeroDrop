@@ -63,6 +63,11 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           'publicData.transactionProcessAlias',
           'publicData.unitType',
           'publicData.cardStyle',
+          // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag
+          'createdAt',
+          'publicData.universe',
+          'publicData.condition',
+          'publicData.grade',
           'publicData.pickupEnabled',
           'publicData.shippingEnabled',
           'publicData.priceVariationsEnabled',

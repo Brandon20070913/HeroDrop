@@ -94,18 +94,21 @@ const calculateCarouselHeight = (
 
   const thumbnailAspectRatio = config.layout.listingImage.aspectRatio;
   const paddingHorizontal = 2 * 32; // 2x32px
-  const titleHeightSingleLine = 16;
-  const titleHeightDoubleLine = titleHeightSingleLine * 2;
-  const cardInfoPadding = 14 + 2; // padding-top + padding-bottom
-  const priceHeight = 16 + 4; // height + margin-bottom
-  const authorInfoHeight = 24;
+  // HeroDrop card (ListingCard.module.css): 10px under the photo, then the title (up to two
+  // 18px lines), the "Universe · Condition" line (15px), the price (22px) and the seller (18px),
+  // with 3px between them.
+  const titleHeightSingleLine = 2 * 18 + 3 + 15; // two title lines + gap + meta line
+  const titleHeightDoubleLine = titleHeightSingleLine;
+  const cardInfoPadding = 10; // gap between the photo and the texts
+  const priceHeight = 22 + 3; // height + gap
+  const authorInfoHeight = 18 + 3; // height + gap
   const contentMaxWidthPages = 1120;
   const containerPaddingTop = 32;
   const containerPaddingBottom = 24;
 
-  const priceHeightMobile = 18 + 4; // 18 + margin bottom
-  const authorInfoHeightMobile = 18 + 4 + 4; // 18 + padding top + padding bottom
-  const titleHeightSingleLineMobile = 18;
+  const priceHeightMobile = priceHeight;
+  const authorInfoHeightMobile = authorInfoHeight;
+  const titleHeightSingleLineMobile = titleHeightSingleLine;
   const cardInfoHeightMobile =
     priceHeightMobile + authorInfoHeightMobile + titleHeightSingleLineMobile + cardInfoPadding;
 

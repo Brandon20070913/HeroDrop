@@ -256,6 +256,30 @@ export const formatMoney = (intl, value) => {
 };
 
 /**
+ * HeroDrop: format a price for listing cards and the item page.
+ * It works like formatMoney, but the cents are dropped when they are ".00": $149.00 -> $149.
+ * A price with cents keeps them ($149.50). The price is never rounded.
+ *
+ * @param {Object} intl
+ * @param {Money} value
+ *
+ * @return {String} formatted money value
+ */
+export const formatMoneyShort = (intl, value) => {
+  if (!(value instanceof Money)) {
+    throw new Error('Value must be a Money type');
+  }
+  const valueAsNumber = convertMoneyToNumber(value);
+  const numberFormatOptions = getCurrencyFormatting(value.currency, {});
+  const hasNoCents = Number.isInteger(valueAsNumber);
+  const options = hasNoCents
+    ? { ...numberFormatOptions, minimumFractionDigits: 0, maximumFractionDigits: 0 }
+    : numberFormatOptions;
+
+  return intl.formatNumber(valueAsNumber, options);
+};
+
+/**
  * Format the given major-unit string value as currency. E.g. "10" -> "$10".
  *
  * NOTE: This function should not be used with listing prices or other Money type.

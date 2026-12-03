@@ -9,6 +9,7 @@ import { useIntl } from '../../util/reactIntl';
 import { requireListingImage } from '../../util/configHelpers';
 import { lazyLoadWithDimensions } from '../../util/uiHelpers';
 import { createSlug } from '../../util/urlHelpers';
+import { getPlaceholderTintIndex } from '../../util/heroDropListing';
 
 import {
   AspectRatioWrapper,
@@ -26,8 +27,9 @@ const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 
 /**
  * ListingCardImage
  * Component responsible for rendering the image part of the listing card.
- * It either renders the first image from the listing's images array with lazy loading,
- * or a stylized placeholder if images are disabled for the listing type.
+ * It renders the first image from the listing's images array with lazy loading.
+ * HeroDrop: the box behind the photo is a pastel dotted tile. It shows while the photo loads,
+ * and it is all that shows when the listing has no photo.
  * Also wraps the image in a fixed aspect ratio container for consistent layout.
  * @component
  * @param {Object} props
@@ -60,7 +62,9 @@ const ListingCardImage = props => {
     ? Object.keys(firstImage?.attributes?.variants).filter(k => k.startsWith(variantPrefix))
     : [];
 
-  const aspectRatioClass = aspectRatioClassName || css.aspectRatioWrapper;
+  const tintClasses = [css.tintBlue, css.tintRed, css.tintYellow, css.tintPurple];
+  const tintClass = tintClasses[getPlaceholderTintIndex(listing?.id?.uuid)];
+  const aspectRatioClass = classNames(aspectRatioClassName || css.aspectRatioWrapper, tintClass);
   const ImageComponent = lazyLoadImage ? LazyImage : ResponsiveImage;
 
   return (
@@ -70,13 +74,15 @@ const ListingCardImage = props => {
       height={aspectHeight}
       {...setActivePropsMaybe}
     >
-      <ImageComponent
-        rootClassName={css.rootForImage}
-        alt={title}
-        image={firstImage}
-        variants={variants}
-        sizes={renderSizes}
-      />
+      {firstImage ? (
+        <ImageComponent
+          rootClassName={css.rootForImage}
+          alt={title}
+          image={firstImage}
+          variants={variants}
+          sizes={renderSizes}
+        />
+      ) : null}
     </AspectRatioWrapper>
   );
 };
@@ -120,6 +126,9 @@ export const ListingCard = props => {
     priceTooltip,
     priceMessage,
     authorName,
+    metaLine,
+    isNew,
+    newTagText,
   } = translations;
 
   const classes = classNames(rootClassName || css.root, className);
@@ -155,46 +164,54 @@ export const ListingCard = props => {
       params={{ id, slug }}
       ariaLabel={cardAriaLabel}
     >
-      {showListingImage ? (
-        <ListingCardImage
-          renderSizes={renderSizes}
-          title={titlePlain}
-          listing={listing}
-          setActivePropsMaybe={setActivePropsMaybe}
-          aspectWidth={aspectWidth}
-          aspectHeight={aspectHeight}
-          variantPrefix={variantPrefix}
-          aspectRatioClassName={aspectRatioClassName}
-          lazyLoadImage={lazyLoadImage}
-        />
-      ) : (
-        <ListingCardThumbnail
-          style={cardStyle}
-          listingTitle={title}
-          className={aspectRatioClassName}
-          width={aspectWidth}
-          height={aspectHeight}
-          setActivePropsMaybe={setActivePropsMaybe}
-        />
-      )}
+      <div className={css.photo}>
+        {showListingImage ? (
+          <ListingCardImage
+            renderSizes={renderSizes}
+            title={titlePlain}
+            listing={listing}
+            setActivePropsMaybe={setActivePropsMaybe}
+            aspectWidth={aspectWidth}
+            aspectHeight={aspectHeight}
+            variantPrefix={variantPrefix}
+            aspectRatioClassName={aspectRatioClassName}
+            lazyLoadImage={lazyLoadImage}
+          />
+        ) : (
+          <ListingCardThumbnail
+            style={cardStyle}
+            listingTitle={title}
+            className={aspectRatioClassName}
+            width={aspectWidth}
+            height={aspectHeight}
+            setActivePropsMaybe={setActivePropsMaybe}
+          />
+        )}
+        {isNew ? <span className={css.newTag}>{newTagText}</span> : null}
+      </div>
+      {/* HeroDrop order: title, "Universe · Condition", price, seller */}
       <div className={css.info}>
+        {showListingImage && (
+          <div className={classNames(css.title, { [css.lightText]: darkMode })}>
+            {titleFormatted}
+          </div>
+        )}
+        {metaLine ? (
+          <div className={classNames(css.meta, { [css.lightText]: darkMode })}>{metaLine}</div>
+        ) : null}
         {showPrice ? (
-          <div className={css.price} title={priceTooltip}>
+          <div
+            className={classNames(css.price, { [css.lightText]: darkMode })}
+            title={priceTooltip}
+          >
             {priceMessage}
           </div>
         ) : null}
-        <div className={css.mainInfo}>
-          {showListingImage && (
-            <div className={classNames(css.title, { [css.lightText]: darkMode })}>
-              {titleFormatted}
-            </div>
-          )}
-          {showAuthorInfo ? (
-            <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              {authorName}
-            </div>
-          ) : null}
-        </div>
+        {showAuthorInfo && authorName ? (
+          <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
+            {authorName}
+          </div>
+        ) : null}
       </div>
     </NamedLink>
   );

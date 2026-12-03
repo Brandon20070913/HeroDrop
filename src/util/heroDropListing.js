@@ -1,0 +1,96 @@
+/**
+ * HeroDrop: small helpers for showing a listing the HeroDrop way.
+ * They are used by the listing card and the item page, so both read the same Console fields
+ * and follow the same rules.
+ */
+
+// The IDs of the listing fields in Console > Listings > Listing fields.
+export const LISTING_FIELD_UNIVERSE = 'universe';
+export const LISTING_FIELD_CONDITION = 'condition';
+export const LISTING_FIELD_GRADE = 'grade';
+
+// A listing shows the NEW tag for this many days after it was posted.
+export const NEW_LISTING_DAYS = 7;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The label the owner wrote in Console for the option a seller picked in a listing field.
+ * E.g. getListingFieldLabel(config.listing.listingFields, 'universe', { universe: 'dc' }) => 'DC'
+ *
+ * @param {Array<Object>} listingFields config.listing.listingFields
+ * @param {string} fieldKey the ID of the listing field
+ * @param {Object?} publicData the listing's public data
+ * @returns {string|null} the option's label, or null when the listing has no known value for it
+ */
+export const getListingFieldLabel = (listingFields, fieldKey, publicData) => {
+  const value = publicData?.[fieldKey];
+  if (value == null || value === '') {
+    return null;
+  }
+  const field = (listingFields || []).find(f => f.key === fieldKey);
+  const option = (field?.enumOptions || []).find(o => `${o.option}` === `${value}`);
+  return option?.label || null;
+};
+
+/**
+ * The small line under a listing's title: "Universe · Condition".
+ * When the listing has a grade, the grade is shown in place of the condition.
+ * A part the listing does not have is left out.
+ *
+ * @param {Array<Object>} listingFields config.listing.listingFields
+ * @param {Object?} publicData the listing's public data
+ * @returns {Array<string>} the labels to show, in order (0 to 2 of them)
+ */
+export const getListingMetaLabels = (listingFields, publicData) => {
+  const universe = getListingFieldLabel(listingFields, LISTING_FIELD_UNIVERSE, publicData);
+  const grade = getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
+  const condition = getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
+  return [universe, grade || condition].filter(label => !!label);
+};
+
+/**
+ * Was the listing posted in the last 7 days?
+ *
+ * @param {Date|string?} createdAt the listing's createdAt
+ * @param {Date?} now the moment to compare with. Defaults to this moment.
+ * @returns {boolean} true when the NEW tag should show
+ */
+export const isNewListing = (createdAt, now = new Date()) => {
+  if (!createdAt) {
+    return false;
+  }
+  const created = createdAt instanceof Date ? createdAt : new Date(createdAt);
+  const age = now.getTime() - created.getTime();
+  return !Number.isNaN(age) && age >= 0 && age < NEW_LISTING_DAYS * DAY_IN_MS;
+};
+
+/**
+ * The seller's name as shown on cards and the item page: the display name,
+ * with "@" in front only when the name has no spaces (so it reads as a handle).
+ *
+ * @param {string?} displayName the seller's display name
+ * @returns {string} the name to show, or '' when there is none
+ */
+export const formatSellerName = displayName => {
+  const name = typeof displayName === 'string' ? displayName.trim() : '';
+  if (!name) {
+    return '';
+  }
+  return /\s/.test(name) || name.charAt(0) === '@' ? name : `@${name}`;
+};
+
+/**
+ * Which of the four pastel tiles a listing gets while its photo loads, or when it has none.
+ * The same listing always gets the same color.
+ *
+ * @param {string?} id the listing's id
+ * @returns {number} 0, 1, 2 or 3
+ */
+export const getPlaceholderTintIndex = id => {
+  const text = typeof id === 'string' ? id : '';
+  let sum = 0;
+  for (let i = 0; i < text.length; i++) {
+    sum += text.charCodeAt(i);
+  }
+  return sum % 4;
+};

@@ -296,6 +296,11 @@ const getSearchParams = config => {
       'publicData.transactionProcessAlias',
       'publicData.unitType',
       'publicData.cardStyle',
+      // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag
+      'createdAt',
+      'publicData.universe',
+      'publicData.condition',
+      'publicData.grade',
       // These help rendering of 'purchase' listings,
       // when transitioning from search page to listing page
       'publicData.pickupEnabled',

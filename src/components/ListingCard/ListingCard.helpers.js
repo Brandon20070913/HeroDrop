@@ -1,5 +1,6 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
-import { formatMoney } from '../../util/currency';
+import { formatMoneyShort } from '../../util/currency';
+import { formatSellerName, getListingMetaLabels, isNewListing } from '../../util/heroDropListing';
 import { richText } from '../../util/richText';
 import { isBookingProcessAlias } from '../../transactions/transaction';
 
@@ -9,7 +10,8 @@ const MIN_LENGTH_FOR_LONG_WORDS = 10;
 
 const priceData = (price, currency, intl) => {
   if (price && price.currency === currency) {
-    const formattedPrice = formatMoney(intl, price);
+    // HeroDrop: "$149", not "$149.00". A price with cents keeps them.
+    const formattedPrice = formatMoneyShort(intl, price);
     return { formattedPrice, priceTooltip: formattedPrice };
   } else if (price) {
     return {
@@ -39,17 +41,24 @@ const priceData = (price, currency, intl) => {
  *   - showPrice: whether to show the price block
  *   - priceTooltip: string for the price element's title attribute (tooltip on hover)
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
- *   - cardAriaLabel: ready-to-use aria-label for the card link (listing title + plain price line when shown)
- *   - authorName: "ListingCard.author" string containing author's display name
+ *   - cardAriaLabel: ready-to-use aria-label for the card link (NEW tag, listing title, plain price line, meta line and seller, when shown)
+ *   - authorName: "ListingCard.author" string containing the seller's name, or '' when it is not known
+ *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
+ *   - isNew: true when the listing was posted in the last 7 days
+ *   - newTagText: the text of the NEW sticker tag
  */
 export const getListingCardTranslations = (listing, config, intl) => {
-  const { title = '', price, publicData } = listing?.attributes || {};
+  const { title = '', price, publicData, createdAt } = listing?.attributes || {};
 
-  const authorDisplayName = listing?.author?.attributes?.profile?.displayName;
-  const authorName = intl.formatMessage(
-    { id: 'ListingCard.author' },
-    { authorName: authorDisplayName }
-  );
+  // HeroDrop: "@name" when the display name has no spaces, the plain name otherwise
+  const sellerName = formatSellerName(listing?.author?.attributes?.profile?.displayName);
+  const authorName = sellerName
+    ? intl.formatMessage({ id: 'ListingCard.author' }, { authorName: sellerName })
+    : '';
+
+  const metaLine = getListingMetaLabels(config.listing.listingFields, publicData).join(' · ');
+  const isNew = isNewListing(createdAt);
+  const newTagText = intl.formatMessage({ id: 'HeroDrop.listingCard.newTag' });
 
   const validListingTypes = config.listing.listingTypes || [];
   const { listingType } = publicData || {};
@@ -78,21 +87,28 @@ export const getListingCardTranslations = (listing, config, intl) => {
       ? intl.formatMessage({ id: priceMessageId }, { priceValue, pricePerUnit })
       : '';
 
+  // Trimmed, so the label does not read "$149 ," when there is no per-unit text after the price
   const priceMessagePlain =
     showPrice && formattedPrice != null
-      ? intl.formatMessage(
-          { id: priceMessageId },
-          { priceValue: formattedPrice, pricePerUnit: perUnitString }
-        )
+      ? intl
+          .formatMessage(
+            { id: priceMessageId },
+            { priceValue: formattedPrice, pricePerUnit: perUnitString }
+          )
+          .trim()
       : '';
 
-  const cardAriaLabel =
+  const titleAndPrice =
     priceMessagePlain.length > 0
       ? intl.formatMessage(
           { id: 'ListingCard.screenreader.label' },
           { listingTitle: title, formattedPrice: priceMessagePlain }
         )
       : title;
+  // The whole card is one link, so its label carries everything a sighted visitor can read on it
+  const cardAriaLabel = [isNew ? newTagText : null, titleAndPrice, metaLine, authorName]
+    .filter(part => !!part)
+    .join(', ');
 
   return {
     titlePlain: title,
@@ -101,6 +117,9 @@ export const getListingCardTranslations = (listing, config, intl) => {
       longWordClass: css.longWord,
     }),
     authorName,
+    metaLine,
+    isNew,
+    newTagText,
     showPrice,
     priceTooltip,
     priceMessage,
