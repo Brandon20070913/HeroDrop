@@ -78,6 +78,16 @@
   /* Comic lettering. Only for the logo, sticker tags and colored tiles. */
   --hd-font-comic: 'Bangers', Impact, 'Arial Narrow', sans-serif;
 
+  /**
+   * Page width. Content is centered in a column that is at most --hd-page-width wide,
+   * with --hd-page-gutter of empty space on each side of it.
+   * A row that lines up with the page content uses:
+   *   max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+   *   padding-left and padding-right: var(--hd-page-gutter);
+   */
+  --hd-page-width: 1240px;
+  --hd-page-gutter: 32px;
+
   /* ================ Colors ================ */
 
   /**

@@ -1,0 +1,96 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the white Shop menu row and the gray guarantee strip under the dark header.
+ * Values come from <nav aria-label="Shop"> and the strip under it in reference/home.html.
+ */
+
+.root {
+  width: 100%;
+}
+
+/* ================ Shop menu row ================ */
+
+/* The link row is for desktop widths. On phones the same links are in the slide-out menu. */
+.menu {
+  display: none;
+
+  background-color: var(--hd-white);
+  border-bottom: 1px solid var(--hd-line);
+
+  @media (--viewportLarge) {
+    display: block;
+  }
+}
+
+/* The links line up with the page content. When they do not fit, they wrap onto a second line. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 0 var(--hd-page-gutter);
+}
+
+.item {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+
+  /**
+   * 8px of extra room on each side makes the link easier to hit and leaves space
+   * for the keyboard focus ring. The matching negative margin keeps the words 20px apart.
+   */
+  margin: 0 -8px;
+  padding: 0 8px;
+
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  /* The ring sits inside the 46px row, so the rows above and below never cover it */
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -4px;
+    border-radius: 10px;
+  }
+}
+
+/* "Deals" stands out in red */
+.dealsLink {
+  color: var(--hd-red);
+
+  &:hover {
+    color: var(--hd-red-dark);
+  }
+}
+
+/* ================ Guarantee strip ================ */
+
+.guaranteeStrip {
+  margin: 0;
+  padding: 8px 16px;
+
+  background-color: var(--hd-tile);
+  color: var(--hd-text-2);
+
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: var(--fontWeightMedium);
+  text-align: center;
+}

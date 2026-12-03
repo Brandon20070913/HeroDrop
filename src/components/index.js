@@ -60,6 +60,7 @@ export { default as ListingCardThumbnail } from './ListingCardThumbnail/ListingC
 export { default as OutsideClickHandler } from './OutsideClickHandler/OutsideClickHandler';
 export { default as StickerTag } from './StickerTag/StickerTag';
 export { default as AnnouncementBar } from './AnnouncementBar/AnnouncementBar';
+export { default as ShopMenuBar } from './ShopMenuBar/ShopMenuBar';
 export { default as Promised } from './Promised/Promised';
 export { default as PropertyGroup } from './PropertyGroup/PropertyGroup';
 export { default as RangeSlider } from './RangeSlider/RangeSlider';

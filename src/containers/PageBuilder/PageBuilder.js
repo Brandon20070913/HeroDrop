@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { IconSpinner, LayoutComposer } from '../../components/index.js';
+import { IconSpinner, LayoutComposer, ShopMenuBar } from '../../components/index.js';
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer.js';
 import FooterContainer from '../FooterContainer/FooterContainer.js';
 
@@ -122,8 +122,11 @@ const PageBuilder = props => {
   const { sections = [], meta = {} } = pageAssetsData || {};
   const pageMetaProps = getMetadata(meta, schemaType, options?.fieldComponents);
 
+  // HeroDrop: "shop-menu" is the white menu row and the guarantee strip.
+  // It has its own area, so only the dark header row above it stays at the top of the window.
   const layoutAreas = `
     topbar
+    shop-menu
     main
     footer
   `;
@@ -131,12 +134,15 @@ const PageBuilder = props => {
     <StaticPage {...pageMetaProps} {...pageProps}>
       <LayoutComposer areas={layoutAreas} className={css.layout}>
         {props => {
-          const { Topbar, Main, Footer } = props;
+          const { Topbar, ShopMenu, Main, Footer } = props;
           return (
             <>
               <Topbar as="header" className={css.topbar}>
                 <TopbarContainer currentPage={currentPage} />
               </Topbar>
+              <ShopMenu>
+                <ShopMenuBar />
+              </ShopMenu>
               <Main as="main" id="main-content" className={css.main}>
                 {sections.length === 0 && inProgress ? (
                   <LoadingSpinner />

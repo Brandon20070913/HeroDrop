@@ -11,6 +11,7 @@ import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { isMainSearchTypeKeywords, isOriginInUse } from '../../../util/search';
 import { parse, stringify } from '../../../util/urlHelpers';
 import { createResourceLocatorString, matchPathname, pathByRouteName } from '../../../util/routes';
+import { getResolvedCustomLinks } from '../../../util/customLinks';
 import {
   Button,
   IconArrowHead,
@@ -66,37 +67,6 @@ const compareGroups = (a, b) => {
 const sortCustomLinks = customLinks => {
   const links = Array.isArray(customLinks) ? [...customLinks] : [];
   return links.sort(compareGroups);
-};
-
-// Resolves in-app links against route configuration
-const getResolvedCustomLinks = (customLinks, routeConfiguration) => {
-  const links = Array.isArray(customLinks) ? customLinks : [];
-  return links.map(linkConfig => {
-    const { type, href } = linkConfig;
-    const isInternalLink = type === 'internal' || href.charAt(0) === '/';
-    if (isInternalLink) {
-      // Internal link
-      try {
-        const testURL = new URL('http://my.marketplace.com' + href);
-        const matchedRoutes = matchPathname(testURL.pathname, routeConfiguration);
-        if (matchedRoutes.length > 0) {
-          const found = matchedRoutes[0];
-          const to = { search: testURL.search, hash: testURL.hash };
-          return {
-            ...linkConfig,
-            route: {
-              name: found.route?.name,
-              params: found.params,
-              to,
-            },
-          };
-        }
-      } catch (e) {
-        return linkConfig;
-      }
-    }
-    return linkConfig;
-  });
 };
 
 // HeroDrop: work out where the "Translate" link goes from configHeroDrop.translatePath.
@@ -253,6 +223,8 @@ const TopbarComponent = props => {
   });
 
   // Custom links are sorted so that group="primary" are always at the beginning of the list.
+  // HeroDrop: these links are for the phone menu. On desktop widths the ShopMenuBar component
+  // shows the same Console links in the white row under the header.
   const sortedCustomLinks = sortCustomLinks(config.topbar?.customLinks);
   const customLinks = getResolvedCustomLinks(sortedCustomLinks, routeConfiguration);
   const resolvedCurrentPage = currentPage || getResolvedCurrentPage(location, routeConfiguration);
@@ -399,7 +371,6 @@ const TopbarComponent = props => {
           onLogout={handleLogout}
           onSearchSubmit={handleSubmit}
           config={config}
-          customLinks={customLinks}
           showSearchForm={showSearchForm}
           showCreateListingsLink={showCreateListingsLink}
           inboxTab={topbarInboxTab}

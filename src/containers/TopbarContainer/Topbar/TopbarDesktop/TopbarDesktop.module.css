@@ -3,7 +3,8 @@
 /**
  * HeroDrop: the dark desktop header. Values come from the <header> in reference/home.html.
  * One row: logo sticker, search form that stretches, then the account links.
- * Links in the dropdown panels are ink and turn blue on hover.
+ * Links in the profile menu panel are ink and turn blue on hover.
+ * The links the owner adds in Console are in the white row under this one (ShopMenuBar).
  */
 
 /* Desktop */
@@ -15,7 +16,7 @@
   color: var(--hd-white);
 }
 
-/* The inner row is as wide as the page content */
+/* The inner row is as wide as the page content: 1240px, plus the empty space on each side */
 .content {
   display: flex;
   flex-direction: row;
@@ -23,9 +24,9 @@
   gap: 24px;
 
   width: 100%;
-  max-width: 1240px;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
   margin: 0 auto;
-  padding: 12px 32px;
+  padding: 12px var(--hd-page-gutter);
 }
 
 /* logo */
@@ -71,15 +72,15 @@
   gap: 20px;
 
   /**
-   * The sign-up, log-in and inbox links and the menus are added a moment after the page loads.
+   * The sign-up, log-in and inbox links and the avatar are added a moment after the page loads.
    * This keeps room for them, so the search field does not jump when they show up.
-   * 300px is the width of the usual set: Menu, Sign up, Log in and the red pill.
+   * 210px is the width of the usual set: Sign up, Sign in and the red pill.
    */
-  min-width: 300px;
+  min-width: 210px;
 }
 /* The same, with "Translate" in the row */
 .accountWithTranslate {
-  min-width: 390px;
+  min-width: 316px;
 }
 
 /* These is used with Translate, Inbox, Sign up, and Log in */

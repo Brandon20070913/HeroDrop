@@ -503,6 +503,8 @@
   "HeroDrop.announcement.label": "GRAND OPENING",
   "HeroDrop.announcement.link": "See details",
   "HeroDrop.announcement.text": "10% off your first purchase, up to $40.",
+  "HeroDrop.guaranteeStrip": "Every order is covered by the HeroDrop Guarantee.",
+  "HeroDrop.shopMenu.label": "Shop",
   "HeroDrop.topbar.searchButton": "Search",
   "HeroDrop.topbar.translate": "Translate",
   "HeroDrop.topbar.translateLabel": "Translate {marketplaceName} into your language",

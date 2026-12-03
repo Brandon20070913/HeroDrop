@@ -1,6 +1,6 @@
 @import '../../../../../styles/customMediaQueries.css';
 
-/* HeroDrop: links inside the dropdown panel are ink and turn blue on hover */
+/* HeroDrop: menu links are ink and turn blue on hover */
 
 .currentPage {
   color: var(--colorBlack);
@@ -21,58 +21,53 @@
 .linkMenuLabelWrapper {
   display: inline-flex;
   flex-direction: row;
-  align-items: center;
-  margin: 0;
+  align-items: baseline;
+  margin: 27px 0;
   text-decoration: inherit;
 }
 
-/* HeroDrop: the label sits on the dark header row, so it is white and turns yellow on hover */
 .linkMenuLabel {
   flex-shrink: 0;
 
-  font-weight: var(--fontWeightMedium);
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: 0;
-  white-space: nowrap;
-  color: var(--hd-white);
+  border-bottom: 0px solid;
   transition: var(--transitionStyleButton);
 
-  display: inline-flex;
-  align-items: center;
-  width: auto;
-  height: 44px;
+  font-weight: var(--fontWeightMedium);
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--hd-ink);
+
+  display: inline;
+  height: 100%;
   margin: 0;
-  padding: 0;
+  padding: 0 12px 0 12px;
 
   &:hover {
+    border-bottom: 4px solid var(--hd-blue);
+    border-radius: 0;
     text-decoration: none;
-    color: var(--hd-yellow);
+    color: var(--hd-blue);
   }
-  &:focus-visible {
-    outline: 2px solid var(--hd-yellow);
-    outline-offset: 2px;
-    border-radius: 4px;
+
+  &:active {
+    border-bottom: 0;
   }
 }
 
 .linkMenuIsOpen {
-  color: var(--hd-yellow);
+  &:hover {
+    border-bottom: 0;
+  }
 }
 
-/* The arrow takes the color of the label text */
 .arrowIcon {
   margin-left: 8px;
-  stroke: currentColor;
-  fill: currentColor;
 }
 
 .linkMenuContent {
   min-width: 276px;
   padding: 20px 0;
-
-  /* The 44px label sits 13px above the bottom edge of the dark row. Start the panel at that edge. */
-  margin-top: 13px;
 }
 
 /* left animated "border" like hover element */

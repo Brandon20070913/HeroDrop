@@ -17,7 +17,6 @@ import {
 } from '../../../../components';
 
 import TopbarSearchForm from '../TopbarSearchForm/TopbarSearchForm';
-import LinksMenu from './CustomLinksMenu/LinksMenu';
 
 import css from './TopbarDesktop.module.css';
 
@@ -203,7 +202,6 @@ const TopbarDesktop = props => {
   const {
     className,
     config,
-    customLinks,
     currentUser,
     currentPage,
     rootClassName,
@@ -219,8 +217,6 @@ const TopbarDesktop = props => {
     translateLink,
   } = props;
   const [mounted, setMounted] = useState(false);
-  // LinksMenu measures its own label. The width is only used to place the dropdown.
-  const [linksMenuLabelWidth, setLinksMenuLabelWidth] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -231,7 +227,7 @@ const TopbarDesktop = props => {
   const isAuthenticatedOrJustHydrated = isAuthenticated || !mounted;
 
   // Create-listing visibility depends on currentUser. Until mount, use the anonymous rule on
-  // both SSR and the first client render so PriorityLinks markup matches (avoids React #418/#425).
+  // both SSR and the first client render so the markup matches (avoids React #418/#425).
   const showCreateListingsLinkHydrationSafe = mounted
     ? showCreateListingsLink
     : showCreateListingLinkForUser(config, null);
@@ -271,21 +267,8 @@ const TopbarDesktop = props => {
     <div className={css.spacer} />
   );
 
-  // HeroDrop: until Step 4 gives the Console links their own white row,
-  // they all sit in one "Menu" dropdown, so the dark row keeps the mockup's layout.
-  const hasCustomLinks = Array.isArray(customLinks) && customLinks.length > 0;
-  const customLinksMenuMaybe =
-    mounted && hasCustomLinks ? (
-      <LinksMenu
-        id="linksMenu"
-        currentPage={currentPage}
-        links={customLinks}
-        showMoreLabel={false}
-        moreLabelWidth={linksMenuLabelWidth}
-        setMoreLabelWidth={setLinksMenuLabelWidth}
-        intl={intl}
-      />
-    ) : null;
+  // HeroDrop: the links the owner adds in Console are not in this dark row.
+  // The ShopMenuBar component shows them in the white row under it.
 
   const createListingLinkMaybe = showCreateListingsLinkHydrationSafe ? <CreateListingLink /> : null;
 
@@ -305,7 +288,6 @@ const TopbarDesktop = props => {
         {searchFormMaybe}
 
         <div className={classNames(css.account, { [css.accountWithTranslate]: !!translateLink })}>
-          {customLinksMenuMaybe}
           <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
           {inboxLinkMaybe}
           {profileMenuMaybe}

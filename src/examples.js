@@ -85,6 +85,7 @@ import * as RangeSlider from './components/RangeSlider/RangeSlider.example';
 import * as ResponsiveImage from './components/ResponsiveImage/ResponsiveImage.example';
 import * as ReviewRating from './components/ReviewRating/ReviewRating.example';
 import * as Reviews from './components/Reviews/Reviews.example';
+import * as ShopMenuBar from './components/ShopMenuBar/ShopMenuBar.example';
 import * as StickerTag from './components/StickerTag/StickerTag.example';
 import * as PaymentMethodPicker from './components/PaymentMethodPicker/PaymentMethodPicker.example';
 import * as TabNav from './components/TabNav/TabNav.example';
@@ -245,6 +246,7 @@ export {
   ReviewForm,
   ReviewRating,
   Reviews,
+  ShopMenuBar,
   SeatsFilter,
   SelectMultipleFilter,
   SendMessageForm,
