@@ -210,6 +210,40 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(document.querySelectorAll('.blockCard')).toHaveLength(1);
   });
 
+  it('shows the section with the ID "how-it-works" as numbered cards', () => {
+    render(<SectionBuilder sections={[{ ...columnsSection, sectionId: 'how-it-works' }]} />);
+
+    // The section button is in the heading row
+    const header = screen.getByRole('heading', { level: 2 }).closest('header');
+    expect(within(header).getByRole('link', { name: 'Start selling' })).toHaveAttribute(
+      'href',
+      '/l/new'
+    );
+
+    // One numbered card for each block, in block order
+    const steps = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toHaveClass('blockCard');
+    expect(steps[0].querySelector('.number')).toHaveTextContent('1');
+    expect(within(steps[0]).getByRole('heading', { level: 3, name: 'Block one' })).toBeVisible();
+    expect(within(steps[0]).getByText('Text of block one.')).toBeInTheDocument();
+    expect(steps[1].querySelector('.number')).toHaveTextContent('2');
+    expect(within(steps[1]).getByRole('heading', { level: 3, name: 'Block two' })).toBeVisible();
+  });
+
+  it('shows the section with the ID "trust" as cards, with no numbers', () => {
+    render(<SectionBuilder sections={[{ ...columnsSection, sectionId: 'trust' }]} />);
+
+    const cards = document.querySelectorAll('.trustCards > .blockCard');
+    expect(cards).toHaveLength(2);
+    expect(within(cards[0]).getByRole('heading', { level: 3, name: 'Block one' })).toBeVisible();
+    expect(within(cards[0]).getByRole('link', { name: 'Read more' })).toHaveAttribute(
+      'href',
+      '/p/about'
+    );
+    expect(document.querySelector('.number')).toBeNull();
+  });
+
   it('shows a listings section as a shelf of cards with a "See all" link', () => {
     const listings = [
       createListing('listing1', {}, { author: createUser('user1') }),

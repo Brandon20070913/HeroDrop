@@ -16,6 +16,7 @@ import SectionFooter from './SectionFooter';
 import SectionHeroPanel from './SectionHeroPanel';
 import SectionBanner from './SectionBanner';
 import SectionTiles, { getTiles } from './SectionTiles';
+import { SectionSteps, SectionTrust } from './SectionCards';
 
 // Styles
 // Note: these contain
@@ -65,6 +66,8 @@ const defaultSectionComponents = {
 export const SECTION_ID_HERO = 'hero';
 export const SECTION_ID_GRAND_OPENING = 'grand-opening';
 export const SECTION_ID_TILES = 'tiles';
+export const SECTION_ID_HOW_IT_WORKS = 'how-it-works';
+export const SECTION_ID_TRUST = 'trust';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -75,6 +78,8 @@ const sectionComponentsById = {
     // Tiles need at least one block with a title and a button address
     isFor: (section, fieldOptions) => getTiles(section.blocks, fieldOptions).length > 0,
   },
+  [SECTION_ID_HOW_IT_WORKS]: { component: SectionSteps },
+  [SECTION_ID_TRUST]: { component: SectionTrust },
 };
 
 //////////////////////

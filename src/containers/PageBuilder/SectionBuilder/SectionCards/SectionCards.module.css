@@ -1,0 +1,82 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the two card rows near the bottom of the home page.
+ * - Section ID "how-it-works": gray cards with a large red number above the title.
+ * - Section ID "trust": gray cards with a small picture above the title.
+ * The gray card itself (.blockCard) is in SectionBuilder.module.css.
+ */
+
+/* A big feature block: 56px above it, and 18px between the heading row and the cards.
+   The class is doubled up on purpose, so these win over the section's usual spacing. */
+.content.content {
+  padding-top: 56px;
+  gap: 18px;
+}
+
+/* ================ "how-it-works": numbered steps ================ */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step.step {
+  gap: 8px;
+  margin: 0;
+}
+
+.number {
+  display: block;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-red);
+}
+
+.numberCenter {
+  text-align: center;
+}
+.numberRight {
+  text-align: right;
+}
+
+/* The block inside the card: its text fills the card, so a link at the end sits at the bottom */
+.stepBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stepBlock > div:last-child {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+}
+
+/* ================ "trust": cards with a small picture ================ */
+
+.trustCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+
+/* The block's picture, 54px wide, shown as it is (no rounded corners).
+   The class is doubled up on purpose, so it wins over the block's full-width picture rule. */
+.icon.icon {
+  width: 54px;
+  max-width: 100%;
+  border-radius: 0;
+}
+
+.icon.icon img {
+  border-radius: 0;
+}

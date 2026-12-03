@@ -71,12 +71,20 @@ const BlockDefault = props => {
 
   const alignmentClass = alignmentClasses[alignment];
 
+  // HeroDrop: a picture that is narrower than its card (the 54px picture on a "trust" card)
+  // sits where the text does: at the left, in the middle or at the right.
+  const mediaAlignmentClasses = {
+    center: css.mediaCenter,
+    right: css.mediaRight,
+  };
+  const mediaAlignmentClass = mediaAlignmentClasses[alignment];
+
   return (
     <BlockContainer id={blockId} className={classes}>
       <FieldMedia
         media={media}
         sizes={responsiveImageSizes}
-        className={mediaClassName}
+        className={classNames(mediaClassName, mediaAlignmentClass)}
         options={options}
       />
       {hasTextComponentFields ? (

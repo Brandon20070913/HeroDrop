@@ -7,6 +7,15 @@
   margin-bottom: 0;
 }
 
+/* HeroDrop: a picture narrower than its card follows the block's text alignment */
+.mediaCenter {
+  margin-left: auto;
+  margin-right: auto;
+}
+.mediaRight {
+  margin-left: auto;
+}
+
 .text {
   width: 100%;
   margin-top: 20px;
