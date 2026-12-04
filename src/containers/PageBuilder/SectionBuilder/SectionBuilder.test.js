@@ -116,6 +116,23 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(sellCard).toHaveAttribute('href', '/l/new');
     expect(within(sellCard).getByText('HeroDrop.home.sellCard.label')).toBeInTheDocument();
     expect(within(sellCard).getByText('HeroDrop.home.sellCard.text')).toBeInTheDocument();
+
+    // Beside the red pill, the blue link to the new listing page
+    expect(screen.getByRole('link', { name: 'HeroDrop.home.startSelling' })).toHaveAttribute(
+      'href',
+      '/l/new'
+    );
+  });
+
+  it('leaves the blue "Start selling" link out when the hero button is the search form', () => {
+    const searchHero = {
+      ...heroSection('hero'),
+      callToAction: { fieldType: 'search', searchFields: { keywordSearch: true }, content: null },
+    };
+    render(<SectionBuilder sections={[searchHero]} />);
+
+    expect(screen.getByText('HeroDrop.home.sellCard.title')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.home.startSelling')).not.toBeInTheDocument();
   });
 
   it('gives a hero section without that ID the shared look, with no Sell card', () => {

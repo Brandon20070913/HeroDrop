@@ -93,7 +93,7 @@
 
   font-family: var(--hd-font-comic);
   font-size: 14px;
-  line-height: 17px;
+  line-height: normal;
   font-weight: var(--fontWeightRegular);
   letter-spacing: 0.06em;
   color: var(--hd-ink);
@@ -126,7 +126,7 @@
 /* "Universe · Condition" */
 .meta {
   font-size: 12px;
-  line-height: 15px;
+  line-height: normal;
   font-weight: var(--fontWeightRegular);
   letter-spacing: 0;
   color: var(--hd-text-3);
@@ -140,7 +140,7 @@
 
   /* Font */
   font-size: 18px;
-  line-height: 22px;
+  line-height: normal;
   font-weight: var(--fontWeightBold);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;

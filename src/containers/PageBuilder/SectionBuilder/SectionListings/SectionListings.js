@@ -57,9 +57,9 @@ const estimateCarouselHeight = (config, rowWidth, error) => {
   }
 
   // HeroDrop card (ListingCard.module.css): 10px under the photo, then the title (up to two
-  // 18px lines), the "Universe · Condition" line (15px), the price (22px) and the seller (18px),
+  // 18px lines), the "Universe · Condition" line (15px), the price (21px) and the seller (18px),
   // with 3px between them.
-  const cardInfoHeight = 10 + 2 * 18 + 3 + 15 + 3 + 22 + 3 + 18;
+  const cardInfoHeight = 10 + 2 * 18 + 3 + 15 + 3 + 21 + 3 + 18;
   const parsedAspectRatio = parseAspectRatio(config.layout.listingImage.aspectRatio);
   const cardImageHeight = getCardWidth(rowWidth || DEFAULT_ROW_WIDTH) / parsedAspectRatio;
 

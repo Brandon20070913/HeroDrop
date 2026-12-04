@@ -45,7 +45,7 @@
 
 .eyebrow {
   font-size: 13px;
-  line-height: 1.4;
+  line-height: normal;
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-text-3);
 }
@@ -67,6 +67,7 @@
 .panel .description {
   max-width: 560px;
   margin: 0;
+  padding: 0;
 
   font-size: 16px;
   line-height: 1.5;
@@ -113,6 +114,31 @@
   }
 }
 
+/* The blue "Start selling ›" link beside the red pill */
+.startLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+
+  font-size: 15px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: none;
+
+  &::after {
+    content: '\00a0›';
+  }
+  &:hover {
+    text-decoration: underline;
+    color: var(--hd-blue);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
 /* ================ Yellow "Sell" card ================ */
 
 .side {
@@ -151,13 +177,13 @@
 
 .sellLabel {
   font-size: 12px;
-  line-height: 1.4;
+  line-height: normal;
   font-weight: var(--fontWeightSemiBold);
 }
 
 .sellTitle {
   font-size: 22px;
-  line-height: 1.2;
+  line-height: normal;
   letter-spacing: -0.02em;
   font-weight: var(--fontWeightBold);
 }

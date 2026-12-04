@@ -120,7 +120,7 @@ export const SectionSteps = props => {
 /**
  * HeroDrop: the "built on trust" cards. The section whose ID in Console is "trust" shows each
  * of its blocks as a gray card. A block's picture, if the owner added one, is shown small
- * (54px wide) above the block's title.
+ * (46px wide) above the block's title.
  *
  * @component
  * @param {Object} props the same props as SectionSteps
@@ -140,7 +140,7 @@ export const SectionTrust = props => {
             ctaButtonClass={defaultClasses.blockLink}
             blocks={blocks}
             sectionId={sectionId}
-            responsiveImageSizes="54px"
+            responsiveImageSizes="46px"
             options={options}
           />
         </div>

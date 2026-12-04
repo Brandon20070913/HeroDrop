@@ -3,7 +3,7 @@
 /**
  * HeroDrop: the two card rows near the bottom of the home page.
  * - Section ID "how-it-works": gray cards with a large red number above the title.
- * - Section ID "trust": gray cards with a small picture above the title.
+ * - Section ID "trust": gray cards with a small (46px) picture above the title.
  * The gray card itself (.blockCard) is in SectionBuilder.module.css.
  */
 
@@ -69,10 +69,21 @@
   gap: 16px;
 }
 
-/* The block's picture, 54px wide, shown as it is (no rounded corners).
+/* 10px between a trust card's title and its text (the steps have 8px).
+   The class is doubled up on purpose, so these win over the gray card's own rule. */
+.trustCards.trustCards h1 + *,
+.trustCards.trustCards h2 + *,
+.trustCards.trustCards h3 + *,
+.trustCards.trustCards h4 + *,
+.trustCards.trustCards h5 + *,
+.trustCards.trustCards h6 + * {
+  margin-top: 10px;
+}
+
+/* The block's picture, 46px wide, shown as it is (no rounded corners).
    The class is doubled up on purpose, so it wins over the block's full-width picture rule. */
 .icon.icon {
-  width: 54px;
+  width: 46px;
   max-width: 100%;
   border-radius: 0;
 }

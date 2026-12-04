@@ -13,6 +13,7 @@ import css from './SectionHeroPanel.module.css';
  * HeroDrop: the top of the home page. The section whose ID in Console is "hero" is shown as
  * a cream panel: a small line, the section title as the big title, the section description as
  * the paragraph and the section button (a red pill for a link, the search form for the search option).
+ * A link button is followed by the blue "Start selling" link.
  * Beside the panel sits the yellow "Sell" card, which opens the new listing page.
  *
  * The section's background picture and text color from Console are not used here.
@@ -35,6 +36,11 @@ const SectionHeroPanel = props => {
   // E.g. { h1: { component: MyAwesomeHeader } }
   const fieldOptions = pickFieldOptions(options);
   const hasCallToAction = hasDataInFields([callToAction], fieldOptions);
+  // Beside a link button (the red pill) the mockup has a second, blue link to the new listing page.
+  // It is left out when the section button is the search form.
+  const isLinkButton = ['internalButtonLink', 'externalButtonLink'].includes(
+    callToAction?.fieldType
+  );
 
   // Note: the "dark theme" class in props.className is left out on purpose.
   // The panel is always cream with dark text.
@@ -50,6 +56,11 @@ const SectionHeroPanel = props => {
           {hasCallToAction ? (
             <div className={css.actions}>
               <Field data={callToAction} className={css.ctaButton} options={fieldOptions} />
+              {isLinkButton ? (
+                <NamedLink name="NewListingPage" className={css.startLink}>
+                  <FormattedMessage id="HeroDrop.home.startSelling" />
+                </NamedLink>
+              ) : null}
             </div>
           ) : null}
         </div>
