@@ -144,6 +144,7 @@ export { default as PaymentMethodPicker } from './PaymentMethodPicker/PaymentMet
 export { default as Reviews } from './Reviews/Reviews';
 export const SectionText = loadable(() => import(/* webpackChunkName: "SectionText" */ './CustomExtendedDataSection/SectionText'));
 export { default as StripeConnectAccountStatusBox } from './StripeConnectAccountStatusBox/StripeConnectAccountStatusBox';
+export { default as StripeCardFields } from './StripeCardFields/StripeCardFields';
 export { default as StripePaymentAddress } from './StripePaymentAddress/StripePaymentAddress';
 export { default as TopbarSimplified } from './TopbarSimplified/TopbarSimplified';
 

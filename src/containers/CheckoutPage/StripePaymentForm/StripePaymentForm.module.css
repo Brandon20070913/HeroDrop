@@ -9,9 +9,15 @@
   margin-bottom: 40px;
 }
 
+/* HeroDrop: section headings of the form ("Payment", "Billing details"), one size above the
+   "Credit card" heading inside the payment section */
 .heading {
   composes: p from global;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
   padding: 0;
   margin-bottom: 16px;
 }
@@ -19,23 +25,6 @@
 .locationDetails {
   padding: 0;
   margin: 0;
-}
-
-.card {
-  composes: marketplaceInputStyles from global;
-
-  @media (--viewportMedium) {
-    padding: 11px 0 11px 16px;
-  }
-}
-
-.cardError {
-  border: var(--borderErrorField);
-}
-
-.error {
-  color: var(--colorFail);
-  font-size: 13px;
 }
 
 .errorMessage {
@@ -52,13 +41,12 @@
   }
 }
 
+/* HeroDrop: a clear step below the "Your payment is secure" line */
 .saveForLaterUse {
-  padding-top: 6px;
+  margin-top: 20px;
   margin-bottom: 36px;
 
   @media (--viewportMedium) {
-    padding-top: 8px;
-    margin-top: 0px;
     margin-bottom: 48px;
   }
 }
@@ -100,9 +88,10 @@
   margin-bottom: 48px;
 }
 
+/* HeroDrop: the address fields below bring their own 24px of space above */
 .sameAddressCheckbox {
   display: block;
-  margin: 24px 0;
+  margin: 16px 0 0 0;
 }
 
 .messageLabel {

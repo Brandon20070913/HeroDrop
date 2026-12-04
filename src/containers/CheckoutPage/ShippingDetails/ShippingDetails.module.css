@@ -6,9 +6,14 @@
   margin-bottom: 48px;
 }
 
+/* HeroDrop: same size as the "Payment" and "Billing details" headings of the form */
 .heading {
   composes: p from global;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
   margin: 0 0 12px 0;
 
   padding-top: 4px;

@@ -1,0 +1,109 @@
+@import '../../styles/customMediaQueries.css';
+
+/* HeroDrop credit card fields. See herodrop-kit/DESIGN.md, "Buttons, links and fields". */
+
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+/* "Credit card": a small heading under the page's "Payment" heading */
+.heading {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* One column, the same space between every field */
+.fields,
+.stripeFields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fields {
+  margin-top: 16px;
+}
+
+/* Expiry date and security code side by side, on phones too */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+
+  @media (--viewportSmall) {
+    gap: 24px;
+  }
+}
+
+.field {
+  min-width: 0;
+}
+
+/* The box around one of Stripe's fields: 11 + 24 + 11 + borders = 48px tall */
+.box {
+  composes: marketplaceInputStyles from global;
+  padding: 11px 14px;
+  line-height: 24px;
+  cursor: text;
+}
+
+/* Selected: the doubled ink border of every HeroDrop field. The cursor is inside Stripe's
+   frame then, so util/stripeCardFields.js marks the box while it is there. */
+.box[data-card-field-focused],
+.box:focus-within {
+  border-color: var(--hd-ink);
+  box-shadow: 0 0 0 1px var(--hd-ink);
+}
+
+/* Something is wrong: red border, also while the box is selected */
+.boxError,
+.boxError:hover {
+  border-color: var(--colorFail);
+}
+.boxError[data-card-field-focused],
+.boxError:focus-within {
+  border-color: var(--colorFail);
+  box-shadow: 0 0 0 1px var(--colorFail);
+}
+
+/* Stripe's frame goes in here. The height is kept while the frame is still loading. */
+.frame {
+  min-height: 24px;
+}
+
+/* The short message under a box. Same look as the message under any other field. */
+.error {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--colorFail);
+}
+
+.secure {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+}
+
+.lockIcon {
+  flex: none;
+  margin-top: 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -6,23 +6,6 @@
   margin-top: 40px;
 }
 
-.card {
-  composes: marketplaceInputStyles from global;
-
-  @media (--viewportMedium) {
-    padding: 11px 0 11px 16px;
-  }
-}
-
-.cardError {
-  border: var(--borderErrorField);
-}
-
-.error {
-  color: var(--colorFail);
-  font-size: 13px;
-}
-
 .errorMessage {
   margin-top: 24px;
   color: var(--colorFail);
@@ -104,6 +87,12 @@
 
 .paymentAddressField {
   padding-top: 38px;
+}
+
+/* HeroDrop: the "Billing details" heading. The address fields below bring their own space. */
+.billingHeading {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .formRow {

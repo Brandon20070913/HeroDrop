@@ -2,6 +2,10 @@
  * Note: This form is using card from Stripe Elements https://stripe.com/docs/stripe-js#elements
  * Card is not a Final Form field so it's not available trough Final Form.
  * It's also handled separately in handleSubmit function.
+ *
+ * HeroDrop: the card is asked with Stripe's three separate secure fields (card number, expiry
+ * date, security code) instead of the one combined card box. See util/stripeCardFields.js.
+ * Nothing about taking the payment is different: the card number field is handed on as "card".
  */
 import React, { Component } from 'react';
 import { Form as FinalForm } from 'react-final-form';
@@ -13,6 +17,7 @@ import { propTypes } from '../../../util/types';
 import { ensurePaymentMethodCard } from '../../../util/data';
 import { getPropsForCustomTransactionFieldInputs } from '../../../util/fieldHelpers';
 import { STRIPE_JS_LOADED_EVENT } from '../../../util/includeScripts';
+import { createCardFields, noCardErrors, CARD_FIELD_KEYS } from '../../../util/stripeCardFields';
 import { PAYMENT_METHOD_CARD } from '../../../transactions/paymentMethods';
 import {
   isDownloadProcess,
@@ -29,6 +34,7 @@ import {
   FieldTextInput,
   IconSpinner,
   PaymentMethodPicker,
+  StripeCardFields,
   StripePaymentAddress,
   CustomExtendedDataField,
 } from '../../../components';
@@ -111,39 +117,14 @@ const stripeErrorTranslation = (intl, stripeError) => {
   });
 };
 
-const stripeElementsOptions = {
-  fonts: [
-    {
-      cssSrc: 'https://fonts.googleapis.com/css?family=Inter',
-    },
-  ],
-};
-
-// card (being a Stripe Elements component), can have own styling passed to it.
-// However, its internal width-calculation seems to break if font-size is too big
-// compared to component's own width.
-const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-const cardStyles = {
-  base: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Inter", Helvetica, Arial, sans-serif',
-    fontSize: isMobile ? '14px' : '16px',
-    fontSmoothing: 'antialiased',
-    lineHeight: '24px',
-    letterSpacing: '-0.1px',
-    color: '#4A4A4A',
-    '::placeholder': {
-      color: '#B2B2B2',
-    },
-  },
-};
-
+// HeroDrop: the "Credit card" part. The cardholder name comes first, then Stripe's three secure
+// fields (the look of their text is set in util/stripeCardFields.js), then the secure line.
 const OneTimePaymentWithCardElement = props => {
   const {
-    cardClasses,
     formId,
     handleStripeElementRef,
-    hasCardError,
-    error,
+    cardErrors,
+    cardholderNameField,
     label,
     intl,
     marketplaceName,
@@ -152,11 +133,12 @@ const OneTimePaymentWithCardElement = props => {
     label || intl.formatMessage({ id: 'StripePaymentForm.saveAfterOnetimePayment' });
   return (
     <React.Fragment>
-      <label className={css.paymentLabel} htmlFor={`${formId}-card`}>
-        <FormattedMessage id="StripePaymentForm.paymentCardDetails" />
-      </label>
-      <div className={cardClasses} id={`${formId}-card`} ref={handleStripeElementRef} />
-      {hasCardError ? <span className={css.error}>{error}</span> : null}
+      <StripeCardFields
+        formId={formId}
+        fieldsRef={handleStripeElementRef}
+        errors={cardErrors}
+        nameField={cardholderNameField}
+      />
       <div className={css.saveForLaterUse}>
         <FieldCheckbox
           className={css.saveForLaterUseCheckbox}
@@ -187,13 +169,12 @@ const CARD_MENU_VALUES = ['defaultCard', 'replaceCard', 'onetimeCardPayment'];
  */
 const PaymentMethodSelector = props => {
   const {
-    cardClasses,
     formId,
     changeCardPaymentMode,
     defaultPaymentMethod,
     handleStripeElementRef,
-    hasCardError,
-    error,
+    cardErrors,
+    cardholderNameField,
     cardPaymentMode,
     intl,
     marketplaceName,
@@ -265,11 +246,10 @@ const PaymentMethodSelector = props => {
       </div>
       {showCardElement ? (
         <OneTimePaymentWithCardElement
-          cardClasses={cardClasses}
           formId={formId}
           handleStripeElementRef={handleStripeElementRef}
-          hasCardError={hasCardError}
-          error={error}
+          cardErrors={cardErrors}
+          cardholderNameField={cardholderNameField}
           label={labelText}
           intl={intl}
           marketplaceName={marketplaceName}
@@ -349,7 +329,8 @@ const LocationOrShippingDetails = props => {
 };
 
 const initialState = {
-  error: null,
+  // HeroDrop: the message under each of the three card fields, or null
+  cardErrors: noCardErrors(),
   cardValueValid: false,
   // Card UX mode: 'onetimeCardPayment', 'defaultCard', or 'replaceCard'
   // Check PaymentMethodPicker component for more information
@@ -406,11 +387,15 @@ class StripePaymentForm extends Component {
     this.handleSubmit = this.handleSubmit.bind(this);
     this.paymentForm = this.paymentForm.bind(this);
     this.initializeStripeElement = this.initializeStripeElement.bind(this);
+    this.removeStripeElement = this.removeStripeElement.bind(this);
     this.handleStripeElementRef = this.handleStripeElementRef.bind(this);
     this.changeCardPaymentMode = this.changeCardPaymentMode.bind(this);
     this.handleStripeJsLoadedEvent = this.handleStripeJsLoadedEvent.bind(this);
     this.finalFormAPI = null;
     this.cardContainer = null;
+    // HeroDrop: Stripe's three card fields, and the one of them that is handed on as "card"
+    this.cardFields = null;
+    this.card = null;
   }
 
   handleStripeJsLoadedEvent() {
@@ -473,40 +458,35 @@ class StripePaymentForm extends Component {
     }
 
     if (prevUsedCardPayment && !usesCardPayment && this.card) {
-      this.card.removeEventListener('change', this.handleCardValueChange);
-      this.card.unmount();
-      this.card = null;
-      this.setState({ cardValueValid: false, error: null });
+      this.removeStripeElement();
+      this.setState({ cardValueValid: false, cardErrors: noCardErrors() });
     }
   }
 
   componentWillUnmount() {
     window.removeEventListener(STRIPE_JS_LOADED_EVENT, this.handleStripeJsLoadedEvent);
-    if (this.card) {
-      this.card.removeEventListener('change', this.handleCardValueChange);
-      this.card.unmount();
-      this.card = null;
+    this.removeStripeElement();
+  }
+
+  // HeroDrop: three separate Stripe fields. "element" is the part of the form that holds the
+  // three marked places (see the StripeCardFields component).
+  initializeStripeElement(element) {
+    if (!this.card) {
+      this.cardFields = createCardFields(this.stripe, this.handleCardValueChange);
+      this.cardFields.mount(element || this.cardContainer);
+      // The card number field stands for the whole card when the payment is confirmed.
+      // Stripe reads the expiry date and the security code from the two fields made with it.
+      this.card = this.cardFields.cardNumber;
     }
   }
 
-  initializeStripeElement(element) {
-    const elements = this.stripe.elements(stripeElementsOptions);
-
-    if (!this.card) {
-      this.card = elements.create('card', { style: cardStyles });
-      this.card.mount(element || this.cardContainer);
-      this.card.addEventListener('change', this.handleCardValueChange);
-      // EventListener is the only way to simulate breakpoints with Stripe.
-      window.addEventListener('resize', () => {
-        if (this.card) {
-          if (window.innerWidth < 768) {
-            this.card.update({ style: { base: { fontSize: '14px', lineHeight: '24px' } } });
-          } else {
-            this.card.update({ style: { base: { fontSize: '18px', lineHeight: '24px' } } });
-          }
-        }
-      });
+  // Take the three card fields off the page
+  removeStripeElement() {
+    if (this.cardFields) {
+      this.cardFields.unmount();
     }
+    this.cardFields = null;
+    this.card = null;
   }
 
   updateBillingDetailsToMatchShippingAddress(shouldFill) {
@@ -525,10 +505,8 @@ class StripePaymentForm extends Component {
 
   changeCardPaymentMode(changedTo) {
     if (this.card && changedTo === 'defaultCard') {
-      this.card.removeEventListener('change', this.handleCardValueChange);
-      this.card.unmount();
-      this.card = null;
-      this.setState({ cardValueValid: false });
+      this.removeStripeElement();
+      this.setState({ cardValueValid: false, cardErrors: noCardErrors() });
     }
     this.setState({ cardPaymentMode: changedTo });
     if (changedTo === 'defaultCard' && this.finalFormAPI) {
@@ -549,21 +527,20 @@ class StripePaymentForm extends Component {
     }
   }
 
-  handleCardValueChange(event) {
+  // HeroDrop: called when any of the three card fields changes. "complete" is true when all
+  // three are filled in correctly. "errors" has Stripe's error (or null) for each field.
+  // The separate fields do not ask for a postal code: it comes from the billing address.
+  handleCardValueChange({ complete, errors }) {
     const { intl } = this.props;
-    const { error, complete } = event;
+    const cardErrors = CARD_FIELD_KEYS.reduce(
+      (messages, key) => ({
+        ...messages,
+        [key]: errors?.[key] ? stripeErrorTranslation(intl, errors[key]) : null,
+      }),
+      {}
+    );
 
-    const postalCode = event.value.postalCode;
-    if (this.finalFormAPI) {
-      this.finalFormAPI.change('postal', postalCode);
-    }
-
-    this.setState(prevState => {
-      return {
-        error: error ? stripeErrorTranslation(intl, error) : null,
-        cardValueValid: complete,
-      };
-    });
+    this.setState({ cardErrors, cardValueValid: !!complete });
   }
   handleSubmit(values) {
     const {
@@ -675,13 +652,10 @@ class StripePaymentForm extends Component {
         );
 
     const submitDisabled = invalid || onetimePaymentNeedsAttention || submitInProgress;
-    const hasCardError = this.state.error && !submitInProgress;
+    // As before, card field messages are hidden while the payment is being sent
+    const cardErrors = submitInProgress ? noCardErrors() : this.state.cardErrors;
     const hasPaymentErrors = confirmCardPaymentError || confirmPaymentError;
     const classes = classNames(rootClassName || css.root, className);
-    const cardClasses = classNames(css.card, {
-      [css.cardSuccess]: this.state.cardValueValid,
-      [css.cardError]: hasCardError,
-    });
 
     // Note: totalPrice might not be available initially
     // when speculateTransaction call is in progress.
@@ -724,13 +698,22 @@ class StripePaymentForm extends Component {
 
     // Asking billing address is recommended in PaymentIntent flow.
     // In CheckoutPage, we send name and email as billing details, but address only if it exists.
+    // HeroDrop: no "card" is passed. The combined card box had its own postal code inside that
+    // was kept in step with this address. The separate card fields have none.
     const billingAddress = (
-      <StripePaymentAddress
-        intl={intl}
-        form={formApi}
-        fieldId={formId}
-        card={this.card}
-        locale={locale}
+      <StripePaymentAddress intl={intl} form={formApi} fieldId={formId} locale={locale} />
+    );
+
+    // HeroDrop: with a card, the name is asked first in the "Credit card" part.
+    // With another payment method it stays with the billing details.
+    const cardholderNameField = (
+      <FieldTextInput
+        type="text"
+        id="name"
+        name="name"
+        autoComplete="cc-name"
+        label={billingDetailsNameLabel}
+        placeholder={billingDetailsNamePlaceholder}
       />
     );
 
@@ -779,13 +762,12 @@ class StripePaymentForm extends Component {
           <React.Fragment>
             {showUnifiedPaymentMethodSelector ? (
               <PaymentMethodSelector
-                cardClasses={cardClasses}
                 formId={formId}
                 defaultPaymentMethod={hasDefaultPaymentMethod ? ensuredDefaultPaymentMethod : null}
                 changeCardPaymentMode={this.changeCardPaymentMode}
                 handleStripeElementRef={this.handleStripeElementRef}
-                hasCardError={hasCardError}
-                error={this.state.error}
+                cardErrors={cardErrors}
+                cardholderNameField={cardholderNameField}
                 cardPaymentMode={selectedCardPaymentMode}
                 intl={intl}
                 marketplaceName={marketplaceName}
@@ -800,11 +782,10 @@ class StripePaymentForm extends Component {
                   <FormattedMessage id="StripePaymentForm.paymentHeading" />
                 </Heading>
                 <OneTimePaymentWithCardElement
-                  cardClasses={cardClasses}
                   formId={formId}
                   handleStripeElementRef={this.handleStripeElementRef}
-                  hasCardError={hasCardError}
-                  error={this.state.error}
+                  cardErrors={cardErrors}
+                  cardholderNameField={cardholderNameField}
                   intl={intl}
                   marketplaceName={marketplaceName}
                 />
@@ -832,15 +813,7 @@ class StripePaymentForm extends Component {
                   />
                 ) : null}
 
-                <FieldTextInput
-                  className={css.field}
-                  type="text"
-                  id="name"
-                  name="name"
-                  autoComplete="cc-name"
-                  label={billingDetailsNameLabel}
-                  placeholder={billingDetailsNamePlaceholder}
-                />
+                {usesCardPayment ? null : cardholderNameField}
 
                 {billingAddress}
               </div>
