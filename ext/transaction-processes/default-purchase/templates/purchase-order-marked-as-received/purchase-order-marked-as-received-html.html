@@ -121,7 +121,23 @@
                               </td>
                             </tr>
                           </tbody>
+                        </table>{{#each tx-line-items}}{{#contains include-for "provider"}}{{#eq "line-item/herodrop-owes-seller" code}}
+                        <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <td style="vertical-align:top">
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px;font-weight:700">{{t "PurchaseOrderMarkedAsReceived.SentSeparatelyLabel" "Plus, sent separately by {marketplaceName}" marketplaceName=marketplace.name}}</p>
+                                </td>
+                                <td style="text-align:right;white-space:nowrap;vertical-align:top">
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px;font-weight:700">{{> format-money money=unit-price}}</p>
+                                </td>
+                              </td>
+                            </tr>
+                          </tbody>
                         </table>
+                        <p style="font-size:14px;line-height:1.5;margin:0 0 16px;color:#484848">{{t "PurchaseOrderMarkedAsReceived.SentSeparatelyNote" "The buyer used a {marketplaceName} promo code. {marketplaceName} pays for that discount, so you earn the same as on a normal sale. {amount,number,::.00} {currency} of it is not part of this payment: {marketplaceName} sends it to you separately after the buyer has received the item." marketplaceName=marketplace.name amount=unit-price.amount currency=unit-price.currency}}</p>
+                        {{/eq}}{{/contains}}{{/each}}
                       </td>
                     </tr>
                   </tbody>
