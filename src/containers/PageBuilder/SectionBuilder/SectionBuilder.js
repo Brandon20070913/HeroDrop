@@ -70,10 +70,15 @@ const defaultSectionComponents = {
 //   from config/heroDropPromo.js.
 // - "news" is the news slider. Each block of that section is one slide. Without such a section
 //   in Console, the slider shows the starter slides from config/configHeroDropNews.js.
+// And "tiles": without such a section in Console, the home page adds the tile row's place and
+// the row shows the universe tiles (config/configHeroDrop.js).
 export const SECTION_ID_NEWS = 'news';
 export const SECTION_ID_HERO = 'hero';
 export const SECTION_ID_GRAND_OPENING = 'grand-opening';
 export const SECTION_ID_TILES = 'tiles';
+// The section type of the tile row's place that the home page adds when Console has no "tiles"
+// section. Keep it the same as in LandingPage.js.
+export const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 export const SECTION_ID_HOW_IT_WORKS = 'how-it-works';
 export const SECTION_ID_TRUST = 'trust';
 
@@ -84,8 +89,11 @@ const sectionComponentsById = {
   [SECTION_ID_GRAND_OPENING]: { component: SectionBanner },
   [SECTION_ID_TILES]: {
     component: SectionTiles,
-    // Tiles need at least one block with a title and a button address
-    isFor: (section, fieldOptions) => getTiles(section.blocks, fieldOptions).length > 0,
+    // The place the home page adds by itself shows the universe tiles. A section from Console
+    // needs at least one block with a title and a button address to be drawn as tiles.
+    isFor: (section, fieldOptions) =>
+      section.sectionType === SECTION_TYPE_TILES_PLACE ||
+      getTiles(section.blocks, fieldOptions).length > 0,
   },
   [SECTION_ID_HOW_IT_WORKS]: { component: SectionSteps },
   [SECTION_ID_TRUST]: { component: SectionTrust },

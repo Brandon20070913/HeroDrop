@@ -1,6 +1,11 @@
 import React from 'react';
 import classNames from 'classnames';
 
+import configHeroDrop from '../../../../config/configHeroDrop';
+import { useConfiguration } from '../../../../context/configurationContext';
+import { useIntl } from '../../../../util/reactIntl';
+import { constructQueryParamName } from '../../../../util/search';
+
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 import { validProps } from '../../Field';
 import { Link } from '../../Primitives/Link';
@@ -10,7 +15,8 @@ import SectionHeader from '../SectionHeader';
 
 import css from './SectionTiles.module.css';
 
-// Tile colors by label (DESIGN.md section 5). Any other label gets the ink tile with yellow text.
+// Tile colors by name (the owner's list of 2026-12-04). Any other name, ALL included, gets the
+// ink tile with yellow text.
 const TILE_COLORS = {
   MARVEL: css.red,
   DC: css.blue,
@@ -19,9 +25,13 @@ const TILE_COLORS = {
   INDIE: css.purple,
   DISNEY: css.gray,
   PIXAR: css.purple,
-  'HARRY POTTER': css.red,
+  // red with yellow letters
+  'HARRY POTTER': css.redYellow,
   'STAR WARS': css.blue,
 };
+
+// The listing field in Console that the universe tiles filter by
+const UNIVERSE_FIELD_KEY = 'universe';
 
 // Longer labels get smaller letters, so they fit the tile
 const getSizeClass = label =>
@@ -46,10 +56,52 @@ export const getTiles = (blocks = [], fieldOptions) =>
     .filter(tile => !!tile);
 
 /**
- * HeroDrop: the colored tile row. The section whose ID in Console is "tiles" shows each of its
- * blocks as one tile: the block title in capitals is the label, and the address of the block's
- * button is where the tile goes. The section's title and description, if it has them,
- * show as the heading row above the tiles.
+ * The universe tiles the site draws by itself: one for each universe named in
+ * config/configHeroDrop.js that is a real option of the "Universe" listing field in Console.
+ * The label is the option's label from Console, and the tile opens the browse page filtered
+ * to that option.
+ *
+ * A universe that is not an option in Console is left out, since its tile would find nothing.
+ * When the field is missing, or the owner has not made it a filter, there are no tiles at all.
+ *
+ * @param {Array<Object>} listingFields config.listing.listingFields
+ * @param {Array<string>?} universeIds option IDs in tile order. Defaults to config/configHeroDrop.js
+ * @returns {Array<{ key: string, label: string, colorKey: string, href: string }>} tiles in order
+ */
+export const getUniverseTiles = (listingFields, universeIds = configHeroDrop.universeTiles) => {
+  const field = (listingFields || []).find(f => f?.key === UNIVERSE_FIELD_KEY);
+  const canFilter = field?.schemaType === 'enum' && field?.filterConfig?.indexForSearch === true;
+  if (!canFilter) {
+    return [];
+  }
+  const param = constructQueryParamName(field.key, field.scope || 'public');
+  const options = field.enumOptions || [];
+  return (universeIds || [])
+    .map(id => {
+      const option = options.find(o => o?.option === id);
+      return option?.label
+        ? {
+            key: id,
+            label: option.label,
+            // "dark-horse" -> "DARK HORSE": the color goes by the ID, whatever the label says
+            colorKey: id.replace(/-/g, ' ').toUpperCase(),
+            href: `/s?${param}=${encodeURIComponent(id)}`,
+          }
+        : null;
+    })
+    .filter(tile => !!tile);
+};
+
+/**
+ * HeroDrop: the colored tile row of the home page.
+ *
+ * Without anything set up in Console, the home page adds this row by itself (LandingPage.js)
+ * and it shows the universe tiles: MARVEL, DC and so on, then ALL. See getUniverseTiles().
+ *
+ * A section whose ID in Console is "tiles" takes over: it shows each of its blocks as one tile.
+ * The block title in capitals is the label, and the address of the block's button is where the
+ * tile goes. That section's title and description, if it has them, show as the heading row above
+ * the tiles.
  *
  * @component
  * @param {Object} props
@@ -82,12 +134,40 @@ const SectionTiles = props => {
     options,
   } = props;
 
+  const intl = useIntl();
+  const config = useConfiguration();
   const fieldOptions = pickFieldOptions(options);
-  const tiles = getTiles(blocks, fieldOptions);
 
-  // The row's name for screen readers: the section title, or the section's name in Console
+  // Tiles from the section's blocks in Console when it has any, else the universe tiles
+  const consoleTiles = getTiles(blocks, fieldOptions);
+  const universeTiles =
+    consoleTiles.length > 0 ? [] : getUniverseTiles(config?.listing?.listingFields);
+  const allTile = {
+    key: 'all',
+    label: intl.formatMessage({ id: 'HeroDrop.tiles.all' }),
+    colorKey: 'ALL',
+    href: '/s',
+  };
+  const tiles =
+    consoleTiles.length > 0
+      ? consoleTiles
+      : universeTiles.length > 0
+      ? [...universeTiles, allTile]
+      : [];
+
+  if (tiles.length === 0) {
+    return null;
+  }
+
+  // The row's name for screen readers: the section title, else "Shop by universe" for the
+  // universe tiles, else the section's name in Console
   const titleText = validProps(title, fieldOptions)?.children;
-  const navLabel = typeof titleText === 'string' && titleText ? titleText : sectionName;
+  const navLabel =
+    typeof titleText === 'string' && titleText
+      ? titleText
+      : universeTiles.length > 0
+      ? intl.formatMessage({ id: 'HeroDrop.tiles.label' })
+      : sectionName;
   const navLabelMaybe = navLabel ? { 'aria-label': navLabel } : {};
 
   return (
@@ -112,7 +192,7 @@ const SectionTiles = props => {
         <ul className={css.tiles}>
           {tiles.map(tile => {
             const label = tile.label.toUpperCase();
-            const colorClass = TILE_COLORS[label] || css.ink;
+            const colorClass = TILE_COLORS[tile.colorKey || label] || css.ink;
             return (
               <li key={tile.key} className={css.tileItem}>
                 <Link

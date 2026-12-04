@@ -8,6 +8,7 @@ import {
   withGrandOpeningSection,
   withHomeSections,
   withNewsSection,
+  withTilesSection,
   withoutOldHero,
 } from './LandingPage';
 
@@ -199,37 +200,112 @@ describe('withNewsSection(): where the news slider goes on the home page', () =>
   });
 });
 
+describe('withTilesSection(): where the universe tiles go on the home page', () => {
+  const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
+  const ids = pageData => pageData.sections.map(s => s.sectionId);
+
+  it('puts the row right under the grand opening block', () => {
+    const page = {
+      meta: { pageTitle: 'Home' },
+      sections: [
+        section('heroDropNews', 'news'),
+        section('hero', 'hero'),
+        section('heroDropGrandOpening', 'grand-opening'),
+        section('listings', 'new'),
+      ],
+    };
+    const result = withTilesSection(page);
+
+    expect(ids(result)).toEqual(['news', 'hero', 'grand-opening', 'tiles', 'new']);
+    expect(result.sections[3]).toEqual({
+      sectionType: 'heroDropTiles',
+      sectionId: 'tiles',
+      sectionName: 'Universe tiles',
+    });
+    // The rest of the page data is kept, and the page handed in is not changed itself
+    expect(result.meta).toEqual({ pageTitle: 'Home' });
+    expect(page.sections).toHaveLength(4);
+  });
+
+  it('while the offer is off, puts it after the cream panel', () => {
+    const page = { sections: [section('heroDropNews', 'news'), section('hero', 'hero')] };
+    expect(ids(withTilesSection(page))).toEqual(['news', 'hero', 'tiles']);
+  });
+
+  it('with neither, puts it after the slider', () => {
+    const page = { sections: [section('heroDropNews', 'news'), section('listings', 'new')] };
+    expect(ids(withTilesSection(page))).toEqual(['news', 'tiles', 'new']);
+  });
+
+  it('puts it first on a page that has none of them', () => {
+    const page = { sections: [section('listings', 'new')] };
+    expect(ids(withTilesSection(page))).toEqual(['tiles', 'new']);
+  });
+
+  it('adds nothing when Console already has a "tiles" section: that one is the row', () => {
+    const page = { sections: [section('heroDropNews', 'news'), section('columns', 'tiles')] };
+    expect(withTilesSection(page)).toBe(page);
+  });
+
+  it('leaves a page without sections, or no page at all, as it is', () => {
+    const empty = { sections: [] };
+    expect(withTilesSection(empty)).toBe(empty);
+    expect(withTilesSection(undefined)).toBe(undefined);
+    expect(withTilesSection(null)).toBe(null);
+  });
+});
+
 describe('withHomeSections(): the home page as HeroDrop draws it', () => {
   const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
   const ids = pageData => pageData.sections.map(s => s.sectionId);
 
-  it('today: slider, grand opening block, then the Console sections without the dark hero', () => {
+  it('today: slider, grand opening block, universe tiles, then Console without the dark hero', () => {
     const page = {
       sections: [section('hero', ''), section('columns', 'shop'), section('listings', 'new')],
     };
-    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'shop', 'new']);
+    expect(ids(withHomeSections(page, true))).toEqual([
+      'news',
+      'grand-opening',
+      'tiles',
+      'shop',
+      'new',
+    ]);
   });
 
-  it('with the cream panel set up in Console: slider, panel, grand opening block, the rest', () => {
+  it('with the cream panel set up in Console: slider, panel, grand opening block, tiles, the rest', () => {
+    const page = { sections: [section('hero', 'hero'), section('listings', 'new')] };
+    expect(ids(withHomeSections(page, true))).toEqual([
+      'news',
+      'hero',
+      'grand-opening',
+      'tiles',
+      'new',
+    ]);
+  });
+
+  it('with a "tiles" section in Console, that one is the tile row and none is added', () => {
     const page = { sections: [section('hero', 'hero'), section('columns', 'tiles')] };
-    expect(ids(withHomeSections(page, true))).toEqual(['news', 'hero', 'grand-opening', 'tiles']);
+    const result = withHomeSections(page, true);
+
+    expect(ids(result)).toEqual(['news', 'hero', 'grand-opening', 'tiles']);
+    expect(result.sections[3].sectionType).toBe('columns');
   });
 
   it('with a "news" section in Console, the slider stays where Console has it', () => {
     const page = {
       sections: [section('carousel', 'news'), section('hero', ''), section('columns', 'shop')],
     };
-    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'shop']);
+    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'tiles', 'shop']);
   });
 
-  it('after the offer: no grand opening block', () => {
+  it('after the offer: no grand opening block, and the tiles move up under the slider', () => {
     const page = { sections: [section('hero', ''), section('columns', 'shop')] };
-    expect(ids(withHomeSections(page, false))).toEqual(['news', 'shop']);
+    expect(ids(withHomeSections(page, false))).toEqual(['news', 'tiles', 'shop']);
   });
 
-  it('a page that only had the dark hero still gets the slider', () => {
+  it('a page that only had the dark hero still gets the slider and the tiles', () => {
     const page = { sections: [section('hero', '')] };
-    expect(ids(withHomeSections(page, false))).toEqual(['news']);
+    expect(ids(withHomeSections(page, false))).toEqual(['news', 'tiles']);
   });
 
   it('leaves it alone when there is no page yet', () => {

@@ -367,9 +367,9 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(tiles[0]).toHaveTextContent('Marvel');
     expect(tiles[0]).toHaveAttribute('href', '/s?pub_universe=marvel');
     expect(tiles[0]).toHaveClass('tile', 'red');
-    // A long label gets smaller letters
+    // A long label gets smaller letters. This one is red with yellow letters.
     expect(tiles[1]).toHaveAttribute('href', '/s?pub_universe=harry-potter');
-    expect(tiles[1]).toHaveClass('tile', 'red', 'small');
+    expect(tiles[1]).toHaveClass('tile', 'redYellow', 'small');
     // A label without a color of its own gets the ink tile
     expect(tiles[2]).toHaveClass('tile', 'ink');
 
@@ -382,6 +382,17 @@ describe('SectionBuilder, HeroDrop looks', () => {
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.blockCard')).toHaveLength(1);
+  });
+
+  it("draws the tile row's own place as tiles, with nothing from Console", () => {
+    // The home page adds this place when Console has no "tiles" section. The test settings
+    // have no "Universe" field, so there is nothing to show, and no cards either.
+    const place = { sectionType: 'heroDropTiles', sectionId: 'tiles', sectionName: 'Universe' };
+    render(<SectionBuilder sections={[place]} />);
+
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.blockCard')).toHaveLength(0);
+    expect(document.querySelector('section')).not.toBeInTheDocument();
   });
 
   it('shows the section with the ID "how-it-works" as numbered cards', () => {

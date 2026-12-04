@@ -1,1 +1,1 @@
-export { default, getTiles } from './SectionTiles';
+export { default, getTiles, getUniverseTiles } from './SectionTiles';

@@ -594,6 +594,8 @@
   "HeroDrop.promo.item.withCode": "{price} with code {code} on your first order",
   "HeroDrop.promo.shopNow": "Shop now",
   "HeroDrop.shopMenu.label": "Shop",
+  "HeroDrop.tiles.all": "All",
+  "HeroDrop.tiles.label": "Shop by universe",
   "HeroDrop.topbar.searchButton": "Search",
   "HeroDrop.topbar.translate": "Translate",
   "HeroDrop.topbar.translateLabel": "Translate {marketplaceName} into your language",

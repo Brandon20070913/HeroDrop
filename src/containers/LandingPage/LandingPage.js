@@ -19,11 +19,13 @@ const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
 );
 
-// Keep these three the same as SECTION_ID_NEWS, SECTION_ID_HERO and SECTION_ID_GRAND_OPENING in
-// PageBuilder/SectionBuilder/SectionBuilder.js
+// Keep these the same as SECTION_ID_NEWS, SECTION_ID_HERO, SECTION_ID_GRAND_OPENING,
+// SECTION_ID_TILES and SECTION_TYPE_TILES_PLACE in PageBuilder/SectionBuilder/SectionBuilder.js
 const SECTION_ID_NEWS = 'news';
 const SECTION_ID_HERO = 'hero';
 const SECTION_ID_GRAND_OPENING = 'grand-opening';
+const SECTION_ID_TILES = 'tiles';
+const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
 
@@ -105,16 +107,48 @@ export const withGrandOpeningSection = (pageData, promoIsOn) => {
 };
 
 /**
+ * HeroDrop universe tiles: the home page gets the colored tile row (MARVEL, DC and so on) right
+ * under the grand opening block. Nothing has to be set up in Console for that: the row reads the
+ * universes from the "Universe" listing field.
+ *
+ * The row goes right after the section with the ID "grand-opening". While the offer is off it
+ * goes after "hero", or else after "news", and first on a page that has none of them.
+ * If Console already has a section with the ID "tiles", nothing is added: that section is the
+ * tile row, with its own blocks as tiles.
+ *
+ * @param {Object?} pageData the home page content, with the other HeroDrop places already added
+ * @returns {Object?} the same content, with the tile row's place added when needed
+ */
+export const withTilesSection = pageData => {
+  const sections = pageData?.sections;
+  if (!hasSections(pageData) || sections.some(s => s?.sectionId === SECTION_ID_TILES)) {
+    return pageData;
+  }
+
+  const place = {
+    sectionType: SECTION_TYPE_TILES_PLACE,
+    sectionId: SECTION_ID_TILES,
+    sectionName: 'Universe tiles',
+  };
+  const indexOf = id => sections.findIndex(s => s?.sectionId === id);
+  const after = [SECTION_ID_GRAND_OPENING, SECTION_ID_HERO, SECTION_ID_NEWS]
+    .map(indexOf)
+    .find(index => index >= 0);
+  const at = after >= 0 ? after + 1 : 0;
+  return { ...pageData, sections: [...sections.slice(0, at), place, ...sections.slice(at)] };
+};
+
+/**
  * Everything HeroDrop does to the home page content from Console, in order: the old dark hero
- * is left out, the news slider gets its place at the top, and the grand opening block gets its
- * place while the offer is on.
+ * is left out, the news slider gets its place at the top, the grand opening block gets its
+ * place while the offer is on, and the universe tiles get theirs under it.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
  * @returns {Object?} the content the home page draws
  */
 export const withHomeSections = (pageData, promoIsOn) =>
-  withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn);
+  withTilesSection(withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn));
 
 export const LandingPageComponent = props => {
   const { pageAssetsData, inProgress, error } = props;

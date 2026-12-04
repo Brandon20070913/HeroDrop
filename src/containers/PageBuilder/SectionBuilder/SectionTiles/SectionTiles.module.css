@@ -80,11 +80,17 @@
   font-size: 17px;
 }
 
-/* Tile colors (DESIGN.md section 5) */
+/* Tile colors (the owner's list of 2026-12-04) */
 .red,
 .red:hover {
   background-color: var(--hd-red);
   color: var(--hd-white);
+}
+/* HARRY POTTER: red with yellow letters */
+.redYellow,
+.redYellow:hover {
+  background-color: var(--hd-red);
+  color: var(--hd-yellow);
 }
 .blue,
 .blue:hover {
