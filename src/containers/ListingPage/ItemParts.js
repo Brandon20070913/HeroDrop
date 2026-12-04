@@ -5,6 +5,7 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { displayPrice } from '../../util/configHelpers';
 import { formatMoney, formatMoneyShort } from '../../util/currency';
 import { getPromo, promoPriceInCents } from '../../util/heroDropPromo';
+import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
@@ -111,6 +112,10 @@ export const ItemChips = props => {
  * It follows the order panel's own rule for when a price shows. A price in another currency than
  * the marketplace's is not shown here: the order panel explains that case.
  *
+ * HeroDrop display currency: when the visitor picked another currency, the large price is an
+ * estimate in it, marked "approx.", and the real price is written under it
+ * ("$150 USD at checkout"). The promo note keeps its real US dollar price.
+ *
  * @component
  * @param {Object} props
  * @param {Object?} props.price the listing's price (Money)
@@ -122,6 +127,8 @@ export const ItemChips = props => {
  */
 export const ItemPrice = props => {
   const intl = useIntl();
+  // HeroDrop display currency: gives an estimate when the visitor picked another currency
+  const formatEstimate = useEstimateFormatter(intl);
   const { price, publicData, validListingTypes = [], marketplaceCurrency, showPromoNote } = props;
 
   const listingTypeConfig = validListingTypes.find(
@@ -135,6 +142,7 @@ export const ItemPrice = props => {
     return null;
   }
 
+  const estimate = formatEstimate(price);
   const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
   // No note when the code would take nothing off
   const hasPromoPrice = showPromoNote && promoPrice < price.amount;
@@ -144,7 +152,25 @@ export const ItemPrice = props => {
       <span className={css.priceLabel}>
         <FormattedMessage id="HeroDrop.item.buyNowLabel" />
       </span>
-      <span className={css.price}>{formatMoneyShort(intl, price)}</span>
+      {estimate ? (
+        <>
+          <span className={classNames(css.price, css.priceEstimate)}>
+            {estimate}{' '}
+            <span className={css.priceApprox}>
+              <FormattedMessage id="HeroDrop.currency.approx" />
+            </span>
+          </span>
+          {/* The real price, always in the marketplace's own currency */}
+          <span className={css.realPrice}>
+            <FormattedMessage
+              id="HeroDrop.currency.realPrice"
+              values={{ price: formatMoneyShort(intl, price), currency: price.currency }}
+            />
+          </span>
+        </>
+      ) : (
+        <span className={css.price}>{formatMoneyShort(intl, price)}</span>
+      )}
       {hasPromoPrice ? (
         <span className={css.promoNote}>
           <FormattedMessage

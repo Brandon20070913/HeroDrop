@@ -18,6 +18,7 @@ import {
   ListingCardThumbnail,
 } from '../../components';
 
+import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 import { getListingCardTranslations } from './ListingCard.helpers';
 
 import css from './ListingCard.module.css';
@@ -117,7 +118,9 @@ export const ListingCard = props => {
     lazyLoadImage = true,
   } = props;
 
-  const translations = getListingCardTranslations(listing, config, intl);
+  // HeroDrop display currency: gives an estimate when the visitor picked another currency
+  const formatEstimate = useEstimateFormatter(intl);
+  const translations = getListingCardTranslations(listing, config, intl, formatEstimate);
   const {
     titlePlain,
     titleFormatted,

@@ -8,10 +8,27 @@ import css from './ListingCard.module.css';
 
 const MIN_LENGTH_FOR_LONG_WORDS = 10;
 
-const priceData = (price, currency, intl) => {
+const priceData = (price, currency, intl, formatEstimate) => {
   if (price && price.currency === currency) {
     // HeroDrop: "$149", not "$149.00". A price with cents keeps them.
     const formattedPrice = formatMoneyShort(intl, price);
+    // HeroDrop display currency: the visitor picked another currency, so the card shows an
+    // estimate in it. The real price stays one hover away, and in the card's spoken label.
+    const estimate = formatEstimate ? formatEstimate(price) : null;
+    if (estimate) {
+      return {
+        formattedPrice: estimate,
+        isEstimate: true,
+        priceTooltip: intl.formatMessage(
+          { id: 'HeroDrop.currency.realPriceTooltip' },
+          { price: formattedPrice, currency }
+        ),
+        pricePlain: intl.formatMessage(
+          { id: 'HeroDrop.currency.priceForScreenReader' },
+          { estimate, price: formattedPrice }
+        ),
+      };
+    }
     return { formattedPrice, priceTooltip: formattedPrice };
   } else if (price) {
     return {
@@ -35,6 +52,8 @@ const priceData = (price, currency, intl) => {
  * @param {Object} listing - API entity: listing or ownListing
  * @param {Object} config - app configuration (e.g. from useConfiguration())
  * @param {Object} intl - React Intl instance (e.g. from useIntl())
+ * @param {Function?} formatEstimate - HeroDrop display currency: (price) => "CA$213.90", or
+ *   null while prices show in the marketplace's own currency (see useEstimateFormatter)
  * @returns {Object} translations and derived values:
  *   - titlePlain: raw title string (for aria/alt)
  *   - titleFormatted: React nodes from richText(title) for display
@@ -47,7 +66,7 @@ const priceData = (price, currency, intl) => {
  *   - isNew: true when the listing was posted in the last 7 days
  *   - newTagText: the text of the NEW sticker tag
  */
-export const getListingCardTranslations = (listing, config, intl) => {
+export const getListingCardTranslations = (listing, config, intl, formatEstimate) => {
   const { title = '', price, publicData, createdAt } = listing?.attributes || {};
 
   // HeroDrop: "@name" when the display name has no spaces, the plain name otherwise
@@ -65,7 +84,12 @@ export const getListingCardTranslations = (listing, config, intl) => {
   const listingTypeConfig = validListingTypes.find(conf => conf.listingType === listingType);
 
   const showPrice = displayPrice(listingTypeConfig);
-  const { formattedPrice, priceTooltip } = priceData(price, config.currency, intl);
+  const { formattedPrice, priceTooltip, isEstimate, pricePlain } = priceData(
+    price,
+    config.currency,
+    intl,
+    formatEstimate
+  );
 
   const isPriceVariationsInUse = isPriceVariationsEnabled(publicData, listingTypeConfig);
   const hasMultiplePriceVariants = isPriceVariationsInUse && publicData?.priceVariants?.length > 1;
@@ -80,7 +104,15 @@ export const getListingCardTranslations = (listing, config, intl) => {
     : '';
 
   // Visible price block uses JSX spans for styling; aria-label needs a plain string.
-  const priceValue = <span className={css.priceValue}>{formattedPrice}</span>;
+  // An estimate is marked "approx." right after the amount
+  const priceValue = isEstimate ? (
+    <span className={css.priceValue}>
+      {formattedPrice}{' '}
+      <span className={css.approx}>{intl.formatMessage({ id: 'HeroDrop.currency.approx' })}</span>
+    </span>
+  ) : (
+    <span className={css.priceValue}>{formattedPrice}</span>
+  );
   const pricePerUnit = isBookable ? <span className={css.perUnit}>{perUnitString}</span> : '';
   const priceMessage =
     showPrice && formattedPrice != null
@@ -93,7 +125,7 @@ export const getListingCardTranslations = (listing, config, intl) => {
       ? intl
           .formatMessage(
             { id: priceMessageId },
-            { priceValue: formattedPrice, pricePerUnit: perUnitString }
+            { priceValue: pricePlain || formattedPrice, pricePerUnit: perUnitString }
           )
           .trim()
       : '';

@@ -241,6 +241,31 @@
   color: var(--hd-ink);
 }
 
+/* HeroDrop display currency: an estimate in the visitor's currency. Long amounts
+   ("COP 526,804.50") get smaller on narrow screens and may wrap instead of running off. */
+.priceEstimate {
+  font-size: clamp(30px, 8.5vw, 44px);
+  overflow-wrap: anywhere;
+}
+
+.priceApprox {
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+  white-space: nowrap;
+}
+
+/* The real price under an estimate */
+.realPrice {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: var(--fontWeightSemiBold);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
 /* The grand opening note: the announcement text as it is */
 .promoNote {
   align-self: flex-start;

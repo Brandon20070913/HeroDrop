@@ -4,8 +4,10 @@ import classNames from 'classnames';
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
 import { showCreateListingLinkForUser } from '../../../../util/userHelpers';
+import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import {
   Avatar,
+  CurrencyPicker,
   ExternalLink,
   InlineTextButton,
   LinkedLogo,
@@ -201,6 +203,8 @@ const TopbarDesktop = props => {
     translateLink,
   } = props;
   const [mounted, setMounted] = useState(false);
+  // HeroDrop: is the display currency button shown? It decides how much room the row keeps.
+  const { isOn: showCurrency } = useDisplayCurrency();
 
   useEffect(() => {
     setMounted(true);
@@ -271,8 +275,15 @@ const TopbarDesktop = props => {
         />
         {searchFormMaybe}
 
-        <div className={classNames(css.account, { [css.accountWithTranslate]: !!translateLink })}>
+        <div
+          className={classNames(css.account, {
+            [css.accountWithTranslate]: !!translateLink,
+            [css.accountWithCurrency]: showCurrency,
+          })}
+        >
           <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
+          {/* HeroDrop: the display currency button, right next to "Translate" */}
+          <CurrencyPicker buttonClassName={css.topbarLink} />
           {inboxLinkMaybe}
           {profileMenuMaybe}
           {signupLinkMaybe}

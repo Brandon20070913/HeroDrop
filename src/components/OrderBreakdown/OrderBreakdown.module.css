@@ -148,6 +148,15 @@
   color: var(--hd-text-3);
 }
 
+/* HeroDrop display currency: "You will be charged in US dollars. Other currencies are
+   estimates." Shown to a buyer who picked another display currency. */
+.heroDropUsdNote {
+  composes: marketplaceTinyFontStyles from global;
+  margin: 10px 0 0 0;
+  padding: 0;
+  color: var(--hd-text-3);
+}
+
 .feeInfo {
   composes: marketplaceTinyFontStyles from global;
   flex-shrink: 0;

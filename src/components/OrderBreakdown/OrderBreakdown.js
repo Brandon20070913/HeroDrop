@@ -33,6 +33,8 @@ import LineItemTotalPrice from './LineItemTotalPrice';
 import LineItemUnknownItemsMaybe from './LineItemUnknownItemsMaybe';
 import LineItemGrandOpeningDiscountMaybe from './LineItemGrandOpeningDiscountMaybe';
 import LineItemHeroDropOwedMaybe from './LineItemHeroDropOwedMaybe';
+import { useDisplayCurrency } from '../../context/displayCurrencyContext';
+import { getBaseCurrency } from '../../util/displayCurrency';
 
 import css from './OrderBreakdown.module.css';
 
@@ -51,6 +53,12 @@ export const OrderBreakdownComponent = props => {
 
   const isCustomer = userRole === 'customer';
   const isProvider = userRole === 'provider';
+  // HeroDrop display currency: a buyer who picked another currency sees estimates elsewhere on
+  // the site. Every amount in this box is the real one, so a short note says which currency
+  // they are charged in. Nothing in the box itself changes.
+  const { isOn: displayCurrencyOn, selected: displayCurrency } = useDisplayCurrency();
+  const showChargedInUsdNote =
+    isCustomer && displayCurrencyOn && displayCurrency !== getBaseCurrency();
   const allLineItems = transaction.attributes.lineItems || [];
   // We'll show only line-items that are specific for the current userRole (customer vs provider)
   //
@@ -172,6 +180,12 @@ export const OrderBreakdownComponent = props => {
         <span className={css.feeInfo}>
           <FormattedMessage id="OrderBreakdown.commissionFeeNote" />
         </span>
+      ) : null}
+
+      {showChargedInUsdNote ? (
+        <p className={css.heroDropUsdNote}>
+          <FormattedMessage id="HeroDrop.currency.chargedInUsd" />
+        </p>
       ) : null}
     </div>
   );

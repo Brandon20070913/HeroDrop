@@ -1,0 +1,334 @@
+@import '../../styles/customMediaQueries.css';
+
+/* ================ The button ================ */
+
+/* Only what a <button> needs to look like the link next to it. Size, color and hover come
+   from the class the header or the phone menu passes in. */
+.button {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Flags are 4:3 pictures. A hairline keeps white flags visible on white. */
+.flag {
+  flex-shrink: 0;
+  display: block;
+  width: 28px;
+  height: 21px;
+  border-radius: 3px;
+  outline: 1px solid var(--hd-line);
+  outline-offset: -1px;
+  object-fit: cover;
+  background-color: var(--hd-tile);
+}
+
+.buttonFlag {
+  width: 20px;
+  height: 15px;
+  border-radius: 2px;
+  outline-color: rgba(255, 255, 255, 0.35);
+}
+
+/* ================ The pop-up ================ */
+
+.dialog {
+  /* The browser centers an open dialog by itself. These lines only size and reset it. */
+  width: calc(100vw - 16px);
+  max-width: 920px;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+
+  background-color: var(--hd-white);
+  color: var(--hd-ink);
+
+  @media (--viewportSmall) {
+    width: calc(100vw - 48px);
+    max-height: min(760px, calc(100vh - 48px));
+    max-height: min(760px, calc(100dvh - 48px));
+    border-radius: 24px;
+  }
+}
+
+.dialog::backdrop {
+  background-color: rgba(22, 20, 28, 0.6);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 20px 16px 16px;
+
+  @media (--viewportSmall) {
+    max-height: min(760px, calc(100vh - 48px));
+    max-height: min(760px, calc(100dvh - 48px));
+    padding: 28px 32px 24px;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  padding: 8px 0 0;
+
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.02em;
+  color: var(--hd-ink);
+}
+
+/* Round buttons: close, and clear in the search box */
+.close,
+.clear {
+  appearance: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+  cursor: pointer;
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-line);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Line icons: a site-wide rule would otherwise fill them in */
+.crossIcon,
+.searchIcon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* "Current currency" and its value */
+.current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 12px 0 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.currentLabel {
+  color: var(--hd-text-3);
+}
+
+.currentValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* ================ Search ================ */
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  color: var(--hd-text-3);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 52px 0 42px;
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+
+  background-color: var(--hd-white);
+  font-family: inherit;
+  /* 16px keeps phones from zooming in when the field is tapped */
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--hd-ink);
+
+  &::placeholder {
+    color: var(--hd-text-4);
+  }
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+  &:focus {
+    border-color: var(--hd-ink);
+    outline: 1px solid var(--hd-ink);
+    box-shadow: none;
+  }
+}
+
+/* The clear button sits inside the field. 44px to tap, drawn smaller. */
+.clear {
+  position: absolute;
+  right: 2px;
+  background-color: transparent;
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+}
+
+/* ================ The list ================ */
+
+/* The only part that scrolls */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 16px -4px 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportSmall) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.gridItem {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+.option {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+
+  background-color: var(--hd-tile);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: var(--fontWeightSemiBold);
+  text-align: left;
+  color: var(--hd-ink);
+  cursor: pointer;
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.optionName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.optionCode {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: var(--fontWeightMedium);
+  letter-spacing: 0.02em;
+  color: var(--hd-text-3);
+}
+
+/* The currency in use: ink with white text, like a selected sort pill */
+.optionCurrent {
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+
+  & .optionCode {
+    color: var(--hd-text-on-dark-2);
+  }
+  & .flag {
+    outline-color: rgba(255, 255, 255, 0.35);
+  }
+}
+
+.message {
+  margin: 8px 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+/* Small print under the list */
+.note {
+  margin: 14px 0 0;
+  padding: 0;
+
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--hd-text-3);
+}
+
+/* Read out by screen readers only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

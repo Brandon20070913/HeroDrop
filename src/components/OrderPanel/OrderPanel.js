@@ -23,6 +23,7 @@ import {
   LISTING_STATE_PUBLISHED,
 } from '../../util/types';
 import { formatMoneyShort } from '../../util/currency';
+import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 import { createSlug, parse, stringify } from '../../util/urlHelpers';
 import { userDisplayNameAsString } from '../../util/data';
 import {
@@ -151,6 +152,8 @@ const PriceMaybe = props => {
     showCurrencyMismatch = false,
     className,
   } = props;
+  // HeroDrop display currency: gives an estimate when the visitor picked another currency
+  const formatEstimate = useEstimateFormatter(intl);
   const { listingType, unitType } = publicData || {};
 
   const foundListingTypeConfig = validListingTypes.find(conf => conf.listingType === listingType);
@@ -164,7 +167,19 @@ const PriceMaybe = props => {
 
   // Get formatted price or currency code if the currency does not match with marketplace currency
   const { formattedPrice, priceTitle } = priceData(price, marketplaceCurrency, intl);
-  const priceValue = (
+  // HeroDrop display currency: this headline price becomes an estimate marked "approx.".
+  // The price lines of the order under it always stay in the marketplace's own currency.
+  const estimate = price.currency === marketplaceCurrency ? formatEstimate(price) : null;
+  const approx = estimate ? (
+    <span className={css.perUnit}>
+      <FormattedMessage id="HeroDrop.currency.approx" />
+    </span>
+  ) : null;
+  const priceValue = estimate ? (
+    <span className={css.priceValue}>
+      {estimate} {approx}
+    </span>
+  ) : (
     <span className={css.priceValue}>{formatMoneyIfSupportedCurrency(price, intl)}</span>
   );
   const pricePerUnit = (
@@ -180,10 +195,15 @@ const PriceMaybe = props => {
       <div className={css.priceValueInCTA} title={priceTitle}>
         <FormattedMessage
           id="OrderPanel.priceInMobileCTA"
-          values={{ priceValue: formattedPrice }}
+          values={{ priceValue: estimate || formattedPrice }}
         />
       </div>
       <div className={css.perUnitInCTA}>
+        {estimate ? (
+          <>
+            <FormattedMessage id="HeroDrop.currency.approx" />{' '}
+          </>
+        ) : null}
         <FormattedMessage id="OrderPanel.perUnit" values={{ unitType }} />
       </div>
     </div>

@@ -195,9 +195,13 @@
 
 /* ================ Translate ================ */
 
-/* Pushed to the bottom of the panel, just above the red pill */
+/* Pushed to the bottom of the panel, just above the red pill.
+   "Translate" and the display currency button sit side by side. */
 .translate {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
   margin-top: auto;
   padding-top: 24px;
 }

@@ -17,6 +17,7 @@ const initiatePrivileged = require('./api/initiate-privileged');
 const transitionPrivileged = require('./api/transition-privileged');
 const deleteAccount = require('./api/delete-account');
 const promoCheck = require('./api/promo-check');
+const exchangeRates = require('./api/exchange-rates');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -59,6 +60,8 @@ router.post('/transition-privileged', transitionPrivileged);
 router.post('/delete-account', deleteAccount);
 // HeroDrop grand opening offer: may this buyer use this promo code?
 router.post('/promo-check', promoCheck);
+// HeroDrop display currency: today's exchange rates, for showing price estimates only
+router.get('/exchange-rates', exchangeRates);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed

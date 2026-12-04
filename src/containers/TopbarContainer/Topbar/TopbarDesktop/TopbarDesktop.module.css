@@ -82,6 +82,13 @@
 .accountWithTranslate {
   min-width: 316px;
 }
+/* The same, with the currency button (flag and code, about 56px, plus the 20px gap) */
+.accountWithCurrency {
+  min-width: 286px;
+}
+.accountWithTranslate.accountWithCurrency {
+  min-width: 392px;
+}
 
 /* These is used with Translate, Inbox, Sign up, and Log in */
 .topbarLink {

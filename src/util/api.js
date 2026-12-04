@@ -143,6 +143,19 @@ export const checkPromoCode = body => {
   return post('/api/promo-check', body);
 };
 
+// HeroDrop display currency: today's exchange rates against the marketplace's own currency.
+// The answer is { base, date, rates: { CAD: 1.42, ... } }. It fails when there are no rates.
+//
+// The rates are only used to show price estimates. Checkout never reads them.
+//
+// See `server/api/exchange-rates.js`.
+export const fetchExchangeRates = () => {
+  return request('/api/exchange-rates', {
+    method: methods.GET,
+    headers: { Accept: 'application/json' },
+  });
+};
+
 // Create user with identity provider (e.g. Facebook or Google)
 //
 // If loginWithIdp api call fails and user can't authenticate to Marketplace API with idp

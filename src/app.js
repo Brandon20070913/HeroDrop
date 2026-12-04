@@ -11,6 +11,7 @@ import configureStore from './store';
 // utils
 import { RouteConfigurationProvider } from './context/routeConfigurationContext';
 import { ConfigurationProvider } from './context/configurationContext';
+import { DisplayCurrencyProvider } from './context/displayCurrencyContext';
 import { parse } from './util/urlHelpers';
 import { difference, isEmpty } from './util/common';
 import { IntlProvider } from './util/reactIntl';
@@ -221,9 +222,12 @@ export const ClientApp = props => {
         <Provider store={store}>
           <HelmetProvider>
             <IncludeScripts config={appConfig} initialPathname={window.location.pathname} />
-            <BrowserRouter>
-              <Routes logLoadDataCalls={logLoadDataCalls} />
-            </BrowserRouter>
+            {/* HeroDrop: the visitor's display currency, for price estimates only */}
+            <DisplayCurrencyProvider>
+              <BrowserRouter>
+                <Routes logLoadDataCalls={logLoadDataCalls} />
+              </BrowserRouter>
+            </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>
       </IntlProvider>
@@ -268,9 +272,11 @@ export const ServerApp = props => {
         <Provider store={store}>
           <HelmetProvider context={helmetContext}>
             <IncludeScripts config={appConfig} initialPathname={initialPathname} />
-            <StaticRouter location={url} context={context}>
-              <Routes />
-            </StaticRouter>
+            <DisplayCurrencyProvider>
+              <StaticRouter location={url} context={context}>
+                <Routes />
+              </StaticRouter>
+            </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>
       </IntlProvider>

@@ -8,9 +8,11 @@ import classNames from 'classnames';
 import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { ensureCurrentUser } from '../../../../util/data';
+import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 
 import {
   AvatarLarge,
+  CurrencyPicker,
   ExternalLink,
   InlineTextButton,
   NamedLink,
@@ -38,24 +40,20 @@ const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
       <FormattedMessage id="HeroDrop.topbar.translate" />
     </>
   );
-  return (
-    <div className={css.translate}>
-      {route ? (
-        <NamedLink
-          className={css.translateLink}
-          name={route.name}
-          params={route.params}
-          to={route.to}
-          ariaLabel={ariaLabel}
-        >
-          {content}
-        </NamedLink>
-      ) : (
-        <ExternalLink className={css.translateLink} href={href} aria-label={ariaLabel}>
-          {content}
-        </ExternalLink>
-      )}
-    </div>
+  return route ? (
+    <NamedLink
+      className={css.translateLink}
+      name={route.name}
+      params={route.params}
+      to={route.to}
+      ariaLabel={ariaLabel}
+    >
+      {content}
+    </NamedLink>
+  ) : (
+    <ExternalLink className={css.translateLink} href={href} aria-label={ariaLabel}>
+      {content}
+    </ExternalLink>
   );
 };
 
@@ -129,6 +127,7 @@ const TopbarMobileMenu = props => {
     intl,
   } = props;
 
+  const { isOn: showCurrency } = useDisplayCurrency();
   const user = ensureCurrentUser(currentUser);
 
   const extraLinks = customLinks.map((linkConfig, index) => {
@@ -141,9 +140,14 @@ const TopbarMobileMenu = props => {
     );
   });
 
-  const translateLinkMaybe = (
-    <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
-  );
+  // HeroDrop: "Translate" and the display currency button share one row near the bottom
+  const translateLinkMaybe =
+    translateLink || showCurrency ? (
+      <div className={css.translate}>
+        <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
+        <CurrencyPicker buttonClassName={css.translateLink} />
+      </div>
+    ) : null;
 
   const createListingsLinkMaybe = showCreateListingsLink ? (
     <NamedLink className={css.createNewListingLink} name="NewListingPage">

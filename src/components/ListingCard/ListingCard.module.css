@@ -157,6 +157,17 @@
   color: var(--hd-text-3);
 }
 
+/* HeroDrop display currency: the small "approx." after an estimated price */
+.approx {
+  font-size: 12px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+  white-space: nowrap;
+}
+.price.lightText .approx {
+  color: var(--hd-text-on-dark-2);
+}
+
 /* The seller's name */
 .authorInfo {
   display: flex;

@@ -3,6 +3,7 @@ import React from 'react';
 // utils
 import { SCHEMA_TYPE_ENUM, SCHEMA_TYPE_MULTI_ENUM, SCHEMA_TYPE_LONG } from '../../util/types';
 import { convertCategoriesToSelectTreeOptions, constructQueryParamName } from '../../util/search';
+import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 
 // component imports
 import SelectSingleFilter from './SelectSingleFilter/SelectSingleFilter';
@@ -28,6 +29,8 @@ const FilterComponent = props => {
     intl,
     ...rest
   } = props;
+  // HeroDrop display currency: is the visitor looking at estimates in another currency?
+  const { active: displayCurrency } = useDisplayCurrency();
   // Note: config can be either
   // - listingFields config or
   // - default filter config
@@ -87,10 +90,20 @@ const FilterComponent = props => {
     }
     case 'price': {
       const { min, max, step } = config;
+      // HeroDrop display currency: the filter searches the real prices, so while the cards
+      // show estimates in another currency its title says which currency it is in: "Price (USD)"
+      const priceLabel = intl.formatMessage({ id: 'FilterComponent.priceLabel' });
+      const label =
+        displayCurrency !== marketplaceCurrency
+          ? intl.formatMessage(
+              { id: 'HeroDrop.currency.priceFilterLabel' },
+              { label: priceLabel, currency: marketplaceCurrency }
+            )
+          : priceLabel;
       return (
         <PriceFilter
           name={key}
-          label={intl.formatMessage({ id: 'FilterComponent.priceLabel' })}
+          label={label}
           queryParamNames={[key]}
           initialValues={initialValues([key], liveEdit)}
           onSubmit={getHandleChangedValueFn(useHistoryPush)}
