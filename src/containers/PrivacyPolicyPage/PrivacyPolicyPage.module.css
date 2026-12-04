@@ -1,0 +1,112 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the Privacy Policy page only.
+ *
+ * The wording comes from Console. These rules only change how that text is laid out, so the page
+ * follows the same column, type sizes and spacing as the rest of the site.
+ *
+ * PrivacyPolicyPage.js puts this class on the page's outer element. The rules reach the text
+ * through its elements (main, section, header, ...) and not through the article's own classes:
+ * those live in the page builder's style files, which the Terms of Service and About pages share,
+ * and they are left as they are.
+ *
+ * Inside <main>: section > div (the page column) > header (the title) + div (the text).
+ * The class is doubled up on purpose, so these rules win over the shared ones.
+ */
+
+/* ================ Page column ================ */
+
+/* The same column as every other page: 1240px at most, so the title starts under the logo */
+.privacyPage.privacyPage main > section > div {
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+}
+
+/* The title and the text keep a line length that is easy to read */
+.privacyPage.privacyPage main > section > div > header,
+.privacyPage.privacyPage main > section > div > div {
+  max-width: 720px;
+}
+
+/* ================ Text ================ */
+
+/* Body text: 16px with a 1.5 line height, and no extra space inside each paragraph or list item */
+.privacyPage.privacyPage main section p,
+.privacyPage.privacyPage main section li {
+  padding: 0;
+  line-height: 1.5;
+}
+
+/* Lists: a 20px indent and 8px between items */
+.privacyPage.privacyPage main section ul,
+.privacyPage.privacyPage main section ol {
+  padding-left: 20px;
+}
+
+.privacyPage.privacyPage main section li + li,
+.privacyPage.privacyPage main section li > ul,
+.privacyPage.privacyPage main section li > ol {
+  margin-top: 8px;
+}
+
+/* ================ Headings inside the text ================ */
+
+/**
+ * Each heading level has its own size, one step down from the page title:
+ * "#" in Console is a section heading (24px), "##" a card heading (19px), "###" and below 16px.
+ */
+.privacyPage.privacyPage main section div > div h1 {
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.privacyPage.privacyPage main section div > div h2 {
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.privacyPage.privacyPage main section div > div h3,
+.privacyPage.privacyPage main section div > div h4,
+.privacyPage.privacyPage main section div > div h5,
+.privacyPage.privacyPage main section div > div h6 {
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+/* Space above a heading: 40px above a section, as on the home page, then less for each level */
+.privacyPage.privacyPage main section div > div * + h1 {
+  margin-top: 40px;
+}
+
+.privacyPage.privacyPage main section div > div * + h2 {
+  margin-top: 28px;
+}
+
+.privacyPage.privacyPage main section div > div * + h3,
+.privacyPage.privacyPage main section div > div * + h4,
+.privacyPage.privacyPage main section div > div * + h5,
+.privacyPage.privacyPage main section div > div * + h6 {
+  margin-top: 20px;
+}
+
+/**
+ * Space under a heading. These come after the rules above on purpose: a heading that follows
+ * another heading sits close to it.
+ */
+.privacyPage.privacyPage main section div > div h1 + * {
+  margin-top: 16px;
+}
+
+.privacyPage.privacyPage main section div > div h2 + * {
+  margin-top: 10px;
+}
+
+.privacyPage.privacyPage main section div > div h3 + *,
+.privacyPage.privacyPage main section div > div h4 + *,
+.privacyPage.privacyPage main section div > div h5 + *,
+.privacyPage.privacyPage main section div > div h6 + * {
+  margin-top: 6px;
+}

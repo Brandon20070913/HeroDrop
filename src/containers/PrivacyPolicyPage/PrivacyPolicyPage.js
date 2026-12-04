@@ -16,6 +16,8 @@ import { H1 } from '../PageBuilder/Primitives/Heading';
 import FallbackPage, { fallbackSections } from './FallbackPage';
 import { ASSET_NAME } from './PrivacyPolicyPage.duck';
 
+import css from './PrivacyPolicyPage.module.css';
+
 const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
 );
@@ -64,8 +66,10 @@ const PrivacyPolicyContent = props => {
 const PrivacyPolicyPageComponent = props => {
   const { pageAssetsData, inProgress, error } = props;
 
+  // HeroDrop: the class goes on the page's outer element. It lays out this page's text only.
   return (
     <PageBuilder
+      className={css.privacyPage}
       pageAssetsData={pageAssetsData?.[camelize(ASSET_NAME)]?.data}
       inProgress={inProgress}
       error={error}
