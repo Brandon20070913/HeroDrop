@@ -6,7 +6,18 @@ import { createListing, createUser } from '../../../util/testData';
 
 import SectionBuilder from './SectionBuilder';
 
-const { screen, within } = testingLibrary;
+// The grand opening offer as it is on the site, with a last day far away so these tests
+// do not expire.
+jest.mock('../../../config/heroDropPromo', () => ({
+  on: true,
+  code: 'GRANDOPENING',
+  percentOff: 10,
+  maxDiscountInCents: 2500,
+  endDate: '2999-12-31',
+  timeZone: 'America/Los_Angeles',
+}));
+
+const { screen, within, fireEvent, waitFor } = testingLibrary;
 
 const heroSection = sectionId => ({
   sectionType: 'hero',
@@ -145,24 +156,118 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(screen.queryByText('HeroDrop.home.sellCard.title')).not.toBeInTheDocument();
   });
 
-  it('shows the section with the ID "grand-opening" as the banner with the sticker', () => {
-    render(<SectionBuilder sections={[bannerSection()]} />);
+  describe('the grand opening block (the section with the ID "grand-opening")', () => {
+    const promoSettings = require('../../../config/heroDropPromo');
+    const realWords = {
+      'HeroDrop.promo.home.title': '{percent}% off your first order.',
+      'HeroDrop.promo.home.terms': 'First order only. Max {maxOff} off. Ends {endDate}.',
+    };
 
-    expect(screen.getByText('HeroDrop.announcement.label')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Console banner title' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Console banner text.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Shop the opening' })).toHaveAttribute('href', '/s');
-  });
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
 
-  it('shows no banner when the "grand-opening" section has no title and no description', () => {
-    const { container } = render(
-      <SectionBuilder sections={[bannerSection({ title: {}, description: {} })]} />
-    );
+    it('shows the sticker, the headline, the code with a Copy button, "Shop now" and the terms', () => {
+      render(<SectionBuilder sections={[bannerSection()]} />);
 
-    expect(container.querySelector('section')).toBeNull();
-    expect(screen.queryByText('HeroDrop.announcement.label')).not.toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.announcement.label')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'HeroDrop.promo.home.title' })
+      ).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.promo.home.terms')).toBeInTheDocument();
+      expect(screen.getByText('GRANDOPENING')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'HeroDrop.promo.home.copy' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'HeroDrop.promo.shopNow' })).toHaveAttribute(
+        'href',
+        '/s'
+      );
+    });
+
+    it('writes the percent, the most that comes off and the real last day', () => {
+      render(<SectionBuilder sections={[bannerSection()]} />, { messages: realWords });
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: '10% off your first order.' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('First order only. Max $25 off. Ends December 31, 2999.')
+      ).toBeInTheDocument();
+    });
+
+    it('writes its own words: what Console has for that section is not shown', () => {
+      render(<SectionBuilder sections={[bannerSection()]} />);
+
+      expect(screen.queryByText('Console banner title')).not.toBeInTheDocument();
+      expect(screen.queryByText('Console banner text.')).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Shop the opening' })).not.toBeInTheDocument();
+    });
+
+    it('needs nothing from Console: the place alone is enough', () => {
+      render(
+        <SectionBuilder
+          sections={[{ sectionType: 'heroDropGrandOpening', sectionId: 'grand-opening' }]}
+        />
+      );
+
+      expect(screen.getByText('GRANDOPENING')).toBeInTheDocument();
+    });
+
+    it('Copy puts the code on the clipboard, says so, and remembers it for checkout', async () => {
+      const writeText = jest.fn(() => Promise.resolve());
+      Object.defineProperty(window.navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+      render(<SectionBuilder sections={[bannerSection()]} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'HeroDrop.promo.home.copy' }));
+
+      expect(writeText).toHaveBeenCalledWith('GRANDOPENING');
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'HeroDrop.promo.home.copied' })
+        ).toBeInTheDocument()
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('HeroDrop.promo.home.copiedLong');
+      expect(window.localStorage.getItem('heroDropPromoCode')).toEqual('GRANDOPENING|2999-12-31');
+
+      delete window.navigator.clipboard;
+    });
+
+    it('still remembers the code when the browser will not let the site copy', () => {
+      render(<SectionBuilder sections={[bannerSection()]} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'HeroDrop.promo.home.copy' }));
+
+      expect(window.localStorage.getItem('heroDropPromoCode')).toEqual('GRANDOPENING|2999-12-31');
+      expect(screen.getByRole('button', { name: 'HeroDrop.promo.home.copy' })).toBeInTheDocument();
+    });
+
+    it('"Shop now" remembers the code for checkout', () => {
+      render(<SectionBuilder sections={[bannerSection()]} />);
+
+      fireEvent.click(screen.getByRole('link', { name: 'HeroDrop.promo.shopNow' }));
+
+      expect(window.localStorage.getItem('heroDropPromoCode')).toEqual('GRANDOPENING|2999-12-31');
+    });
+
+    it('draws nothing after the last day', () => {
+      const endDate = promoSettings.endDate;
+      promoSettings.endDate = '2020-01-31';
+      const { container } = render(<SectionBuilder sections={[bannerSection()]} />);
+      promoSettings.endDate = endDate;
+
+      expect(container.querySelector('section')).toBeNull();
+      expect(container.textContent).not.toMatch(/GRANDOPENING/);
+    });
+
+    it('draws nothing while the switch is off', () => {
+      promoSettings.on = false;
+      const { container } = render(<SectionBuilder sections={[bannerSection()]} />);
+      promoSettings.on = true;
+
+      expect(container.querySelector('section')).toBeNull();
+    });
   });
 
   it('gives any other section the heading row and its blocks as cards', () => {

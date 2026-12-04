@@ -2,9 +2,14 @@ import React from 'react';
 import { FormattedMessage, intlShape } from '../../util/reactIntl';
 import { formatMoney } from '../../util/currency';
 import { propTypes } from '../../util/types';
+import { types as sdkTypes } from '../../util/sdkLoader';
 import { resolveLatestProcessName, getProcess } from '../../transactions/transaction';
 
+import { heroDropOwedToSeller } from './LineItemHeroDropOwedMaybe';
+
 import css from './OrderBreakdown.module.css';
+
+const { Money } = sdkTypes;
 
 /**
  * A component that renders the total price as a line item.
@@ -39,9 +44,17 @@ const LineItemTotalPrice = props => {
     <FormattedMessage id="OrderBreakdown.total" />
   );
 
-  const totalPrice = isProvider
-    ? transaction.attributes.payoutTotal
-    : transaction.attributes.payinTotal;
+  // HeroDrop grand opening offer: on an order that used the code, a part of the seller's money
+  // may be sent by HeroDrop outside the payment. The seller's total includes that part, so it
+  // is the same as on a normal sale. LineItemHeroDropOwedMaybe shows the two parts under it.
+  const payoutTotal = transaction.attributes.payoutTotal;
+  const owedToSeller = isProvider ? heroDropOwedToSeller(transaction) : null;
+  const providerTotal =
+    owedToSeller && payoutTotal
+      ? new Money(payoutTotal.amount + owedToSeller.amount, payoutTotal.currency)
+      : payoutTotal;
+
+  const totalPrice = isProvider ? providerTotal : transaction.attributes.payinTotal;
   const formattedTotalPrice = formatMoney(intl, totalPrice);
 
   return (

@@ -3,7 +3,9 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { displayPrice } from '../../util/configHelpers';
-import { formatMoneyShort } from '../../util/currency';
+import { formatMoney, formatMoneyShort } from '../../util/currency';
+import { getPromo, promoPriceInCents } from '../../util/heroDropPromo';
+import { types as sdkTypes } from '../../util/sdkLoader';
 import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
 import { richText } from '../../util/richText';
@@ -12,6 +14,8 @@ import { stringify } from '../../util/urlHelpers';
 import { Avatar, NamedLink, UserDisplayName } from '../../components';
 
 import css from './ItemPage.module.css';
+
+const { Money } = sdkTypes;
 
 const MIN_LENGTH_FOR_LONG_WORDS = 20;
 
@@ -98,8 +102,11 @@ export const ItemChips = props => {
 };
 
 /**
- * The price block: the "Buy Now price" label, the price, and the promo note when the
- * grand opening promo is on. The note is the announcement text as it is: no saving is worked out.
+ * The price block: the "Buy Now price" label, the price, and the promo note while the
+ * grand opening offer is on. The note says what the item costs with the code, for example
+ * "$135.00 with code GRANDOPENING on your first order". That price is worked out with the
+ * same math the server uses at checkout (the offer's percent off the item, up to its cap).
+ * Shipping is not part of it.
  *
  * It follows the order panel's own rule for when a price shows. A price in another currency than
  * the marketplace's is not shown here: the order panel explains that case.
@@ -128,15 +135,29 @@ export const ItemPrice = props => {
     return null;
   }
 
+  const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
+  // No note when the code would take nothing off
+  const hasPromoPrice = showPromoNote && promoPrice < price.amount;
+
   return (
     <div className={css.priceBlock}>
       <span className={css.priceLabel}>
         <FormattedMessage id="HeroDrop.item.buyNowLabel" />
       </span>
       <span className={css.price}>{formatMoneyShort(intl, price)}</span>
-      {showPromoNote ? (
+      {hasPromoPrice ? (
         <span className={css.promoNote}>
-          <FormattedMessage id="HeroDrop.announcement.text" />
+          <FormattedMessage
+            id="HeroDrop.promo.item.withCode"
+            values={{
+              price: (
+                <strong className={css.promoPrice}>
+                  {formatMoney(intl, new Money(promoPrice, price.currency))}
+                </strong>
+              ),
+              code: getPromo().code,
+            }}
+          />
         </span>
       ) : null}
     </div>

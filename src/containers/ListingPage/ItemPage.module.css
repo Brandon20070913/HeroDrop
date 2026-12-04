@@ -252,8 +252,14 @@
 
   font-size: 14px;
   line-height: 1.4;
-  font-weight: var(--fontWeightSemiBold);
+  font-weight: var(--fontWeightMedium);
   color: var(--hd-ink);
+}
+
+/* The price with the code, inside the note */
+.promoPrice {
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ================ Notes and tiles ================ */

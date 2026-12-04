@@ -132,6 +132,17 @@ export const transitionPrivileged = body => {
   return post('/api/transition-privileged', body);
 };
 
+// HeroDrop grand opening offer: ask the server whether the signed-in buyer may use a promo code.
+// The answer is { valid: true } or { valid: false, reason }.
+//
+// This only decides what the checkout page shows. The server checks the code again by itself
+// when it works out the price and when the payment is requested.
+//
+// See `server/api/promo-check.js` to see what data should be sent in the body.
+export const checkPromoCode = body => {
+  return post('/api/promo-check', body);
+};
+
 // Create user with identity provider (e.g. Facebook or Google)
 //
 // If loginWithIdp api call fails and user can't authenticate to Marketplace API with idp

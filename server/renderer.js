@@ -3,7 +3,26 @@ const fs = require('fs');
 const _ = require('lodash');
 const { types } = require('sharetribe-flex-sdk');
 
+const heroDropPromoSettings = require('../src/config/heroDropPromo');
+const heroDropPromoCore = require('../src/util/heroDropPromoCore');
+
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
+
+// HeroDrop grand opening bar: a visitor who closed the bar should not see it flash on the
+// next page load. This tiny script runs before the page is drawn. It only reads the browser's
+// own note that the bar was closed and puts a class on <html>, which the bar's style file
+// hides the bar by. The names must stay the same as in src/util/heroDropPromo.js
+// (PROMO_BAR_STORAGE_KEY and PROMO_BAR_CLOSED_CLASS).
+const heroDropPromoBarScript = nonceMaybe => {
+  if (!heroDropPromoCore.isPromoOn(heroDropPromoSettings, new Date())) {
+    return '';
+  }
+  const key = JSON.stringify(heroDropPromoCore.promoKey(heroDropPromoSettings)).replace(
+    /</g,
+    '\\u003c'
+  );
+  return `<script ${nonceMaybe}>try{if(window.localStorage.getItem('heroDropPromoBarClosed')===${key}){document.documentElement.classList.add('hdPromoBarClosed')}}catch(e){}</script>`;
+};
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 
@@ -137,7 +156,7 @@ exports.render = function(requestUrl, context, data, renderApp, webExtractor, no
       title: head.title.toString(),
       link: head.link.toString(),
       meta: head.meta.toString(),
-      script: head.script.toString(),
+      script: `${heroDropPromoBarScript(nonceMaybe)}${head.script.toString()}`,
       preloadedStateScript,
       ssrStyles: webExtractor.getStyleTags(),
       ssrLinks: webExtractor.getLinkTags(),

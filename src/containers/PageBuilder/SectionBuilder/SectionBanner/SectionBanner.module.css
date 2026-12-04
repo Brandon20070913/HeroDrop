@@ -1,7 +1,7 @@
 @import '../../../../styles/customMediaQueries.css';
 
 /**
- * HeroDrop: the red banner under the hero row.
+ * HeroDrop: the red grand opening block under the hero row.
  */
 .root {
   width: 100%;
@@ -26,7 +26,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px 32px;
+  gap: 20px 32px;
   padding: clamp(20px, 2.6vw, 30px) clamp(22px, 3vw, 36px);
 
   background-color: var(--hd-red);
@@ -35,7 +35,7 @@
 }
 
 .text {
-  flex: 1 1 460px;
+  flex: 1 1 340px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -60,10 +60,10 @@
   transform: rotate(-2deg);
 }
 
-/* The class is doubled up on purpose, so these rules win over the heading's and paragraph's own styles */
-.banner .title {
+.title {
   max-width: none;
   margin: 0;
+  padding: 0;
 
   font-size: clamp(26px, 3vw, 38px);
   line-height: 1.1;
@@ -71,22 +71,103 @@
   font-weight: var(--fontWeightBold);
   color: var(--hd-white);
   text-align: left;
-  text-wrap: wrap;
 }
 
-.banner .description {
+/* One small line: first order only, the most that comes off, the last day */
+.terms {
   max-width: none;
   margin: 0;
   padding: 0;
 
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--hd-white);
   text-align: left;
-  text-wrap: wrap;
 }
 
-/* The section button: a yellow pill, 50px tall */
+/* The code box and the button sit side by side, and stack when the room runs out */
+.actions {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* A white box with a dashed edge, like a coupon: small label, the code, and Copy */
+.codeBox {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 3px 3px 3px 16px;
+
+  background-color: var(--hd-white);
+  border: 1.5px dashed var(--hd-ink);
+  border-radius: 12px;
+  color: var(--hd-ink);
+}
+
+.codeLabel {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+}
+
+.code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0.04em;
+  /* One click or one long press picks up the whole code */
+  user-select: all;
+}
+
+.copy {
+  flex-shrink: 0;
+  /* Wide enough for "Copied", so the box does not change size */
+  min-width: 78px;
+  min-height: 44px;
+  margin-left: 4px;
+  padding: 0 14px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+
+  background-color: var(--hd-tile);
+  border: none;
+  border-radius: 9px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-line);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 1px;
+  }
+}
+
+/* Read out by screen readers only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* "Shop now": a yellow pill, 50px tall */
 .button {
   flex-shrink: 0;
   display: inline-flex;

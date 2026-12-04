@@ -13,17 +13,58 @@ import { ASSET_NAME } from './LandingPage.duck';
 import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
 import { getListingsById } from '../../ducks/marketplaceData.duck';
 import { getFeaturedListingsProps } from '../../util/data';
+import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 
 const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
 );
+
+// Keep these two the same as SECTION_ID_HERO and SECTION_ID_GRAND_OPENING in
+// PageBuilder/SectionBuilder/SectionBuilder.js
+const SECTION_ID_HERO = 'hero';
+const SECTION_ID_GRAND_OPENING = 'grand-opening';
+
+/**
+ * HeroDrop grand opening offer: while the offer is on, the home page gets the grand opening
+ * block near its top. The site draws that block itself from config/heroDropPromo.js, so
+ * nothing has to be set up in Console.
+ *
+ * The block goes right after the section with the ID "hero". Without such a section it goes
+ * after the first section when that one is a "hero" type section, and first otherwise.
+ * If Console already has a section with the ID "grand-opening", the block is drawn in that
+ * section's place instead and nothing is added.
+ *
+ * @param {Object?} pageData the home page content from Console
+ * @param {boolean} promoIsOn true while the offer is on
+ * @returns {Object?} the same content, with the block's place added when needed
+ */
+export const withGrandOpeningSection = (pageData, promoIsOn) => {
+  const sections = pageData?.sections;
+  const hasPlace = sections?.some(s => s.sectionId === SECTION_ID_GRAND_OPENING);
+  if (!promoIsOn || !Array.isArray(sections) || sections.length === 0 || hasPlace) {
+    return pageData;
+  }
+
+  const place = {
+    sectionType: 'heroDropGrandOpening',
+    sectionId: SECTION_ID_GRAND_OPENING,
+    sectionName: 'Grand opening offer',
+  };
+  const heroIndex = sections.findIndex(s => s.sectionId === SECTION_ID_HERO);
+  const firstIsHeroType = sections[0]?.sectionType === 'hero';
+  const at = heroIndex >= 0 ? heroIndex + 1 : firstIsHeroType ? 1 : 0;
+  return { ...pageData, sections: [...sections.slice(0, at), place, ...sections.slice(at)] };
+};
 
 export const LandingPageComponent = props => {
   const { pageAssetsData, inProgress, error } = props;
 
   return (
     <PageBuilder
-      pageAssetsData={pageAssetsData?.[camelize(ASSET_NAME)]?.data}
+      pageAssetsData={withGrandOpeningSection(
+        pageAssetsData?.[camelize(ASSET_NAME)]?.data,
+        isGrandOpeningPromoOn()
+      )}
       inProgress={inProgress}
       error={error}
       fallbackPage={<FallbackPage error={error} />}

@@ -5,6 +5,7 @@ const {
   getProviderCommissionMaybe,
   getCustomerCommissionMaybe,
 } = require('./lineItemHelpers');
+const { promoLineItems } = require('./heroDropPromo');
 const { types } = require('sharetribe-flex-sdk');
 const { Money } = types;
 
@@ -141,9 +142,19 @@ const getDateRangeQuantityAndLineItems = (orderData, code) => {
  * @param {Money} [orderData.offer] - The offer for the offer (if transition intent is "make-offer")
  * @param {Object} providerCommission
  * @param {Object} customerCommission
+ * @param {Object} [options]
+ * @param {boolean} [options.heroDropPromo] - HeroDrop: add the grand opening discount lines.
+ *   Only the server may set this, and only after server/api-util/heroDropPromo.js has checked
+ *   the code, the date and the buyer. It is never read from orderData, which comes from the browser.
  * @returns {Array} lineItems
  */
-exports.transactionLineItems = (listing, orderData, providerCommission, customerCommission) => {
+exports.transactionLineItems = (
+  listing,
+  orderData,
+  providerCommission,
+  customerCommission,
+  options
+) => {
   const publicData = listing.attributes.publicData;
   // Note: the unitType needs to be one of the following:
   // day, night, hour, fixed, or item (these are related to payment processes)
@@ -246,5 +257,9 @@ exports.transactionLineItems = (listing, orderData, providerCommission, customer
     ...getCustomerCommissionMaybe(customerCommission, order, currency),
   ];
 
-  return lineItems;
+  // HeroDrop grand opening offer. Without the option the lines above are returned untouched,
+  // so an order without a code is priced exactly as before.
+  return options?.heroDropPromo === true
+    ? [...lineItems, ...promoLineItems(lineItems, currency)]
+    : lineItems;
 };

@@ -1,0 +1,127 @@
+@import '../../styles/customMediaQueries.css';
+
+/* HeroDrop: the "Promo code" box on the checkout page. Quiet on purpose: a label, one field,
+   one white button, and one line of text under them. */
+.root {
+  margin: 0 0 24px 0;
+  padding: 0;
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.label {
+  display: block;
+  margin: 0 0 6px 0;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The field takes the room that is left. On a very narrow phone the button drops under it. */
+.input {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+  /* 16px keeps phones from zooming in when the field gets focus */
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--colorFail);
+}
+
+.apply {
+  composes: buttonSecondary from global;
+
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 96px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+/* One line under the field. It keeps its height so the page does not jump when a message shows. */
+.message {
+  min-height: 20px;
+  margin: 6px 0 0 0;
+  padding: 0;
+
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+
+  min-height: 48px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.appliedText {
+  flex: 1 1 200px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.check {
+  display: inline-block;
+  margin-right: 8px;
+  font-weight: var(--fontWeightBold);
+  color: var(--colorSuccess);
+}
+
+.code {
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0.02em;
+}
+
+/* A text button with a full 44px tap area */
+.remove {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

@@ -1,63 +1,194 @@
-import configHeroDrop from '../config/configHeroDrop';
-
-// The end date must be typed as 'YYYY-MM-DD', for example '2027-01-15'.
-const END_DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+import promoSettings from '../config/heroDropPromo';
+import * as core from './heroDropPromoCore';
 
 /**
- * The calendar day of a moment in one fixed time zone, as 'YYYY-MM-DD'.
+ * HeroDrop grand opening offer, as the website uses it.
  *
- * The answer does not depend on the clock settings of the machine that asks,
- * so the server and every visitor's browser get the same day.
- *
- * @param {Date} date the moment to look at
- * @param {string?} timeZone a time zone name such as 'America/Los_Angeles'. Defaults to UTC.
- * @returns {string} for example '2027-01-15'
+ * The settings are in config/heroDropPromo.js and the rules and math in heroDropPromoCore.js
+ * (the server reads those two files as well). This file adds what only the browser needs:
+ * remembering that a visitor copied the code or closed the bar.
  */
-export const dayInTimeZone = (date, timeZone) => {
+
+export const dayInTimeZone = core.dayInTimeZone;
+
+/**
+ * Is the grand opening offer showing right now?
+ *
+ * It shows when the switch in config/heroDropPromo.js is on, the settings are complete,
+ * and today is not after the last day. "Today" is the day in the offer's own time zone,
+ * so the server-rendered page and the page in the browser always agree.
+ *
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @param {Date?} now the moment to check. Defaults to the current time
+ * @returns {boolean} true when the bar, the home block, the item page line and the promo code box should show
+ */
+export const isGrandOpeningPromoOn = (settings = promoSettings, now = new Date()) =>
+  core.isPromoOn(settings, now);
+
+/**
+ * Where the offer stands right now.
+ *
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @param {Date?} now the moment to check. Defaults to the current time
+ * @returns {'on'|'ended'|'off'} 'ended' after the last day, 'off' when the switch is off
+ */
+export const getPromoState = (settings = promoSettings, now = new Date()) =>
+  core.promoState(settings, now);
+
+/**
+ * The offer's settings, for the texts that mention them.
+ *
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @returns {{code: string, percentOff: number, maxDiscountInCents: number, endDate: string|null}}
+ */
+export const getPromo = (settings = promoSettings) => ({
+  code: core.normalizeCode(settings?.code),
+  percentOff: settings?.percentOff,
+  maxDiscountInCents: settings?.maxDiscountInCents,
+  endDate: core.readEndDate(settings),
+});
+
+/**
+ * What an item costs with the code, in cents. Shipping is not part of it.
+ * This is only for showing a price: the server works out the real discount by itself.
+ *
+ * @param {number} itemPriceInCents the item price in cents
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @returns {number} the price with the discount taken off, in cents
+ */
+export const promoPriceInCents = (itemPriceInCents, settings = promoSettings) =>
+  itemPriceInCents - core.discountInCents(settings, itemPriceInCents);
+
+/**
+ * The offer's last day as readable text, for example "July 31, 2027".
+ *
+ * @param {Object} intl from useIntl()
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @returns {string|null} null when the settings have no last day
+ */
+export const formatPromoEndDate = (intl, settings = promoSettings) => {
+  const endDate = core.readEndDate(settings);
+  if (!endDate) {
+    return null;
+  }
+  // Noon in UTC, shown in UTC: the text is the typed day on every machine.
+  return intl.formatDate(new Date(`${endDate}T12:00:00Z`), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+};
+
+// ================ Answers from the server ================ //
+
+// The server refuses a promo code with an error whose statusText starts with this.
+// server/api-util/heroDropPromo.js writes the same text: keep them alike.
+const PROMO_ERROR_PREFIX = 'heroDropPromo/';
+
+/**
+ * Why the server refused a promo code, read from a failed price or payment request.
+ *
+ * @param {Object?} error an error from the checkout page's requests
+ * @returns {string|null} 'invalid', 'expired', 'used', 'pending', 'login' or 'notApplicable',
+ *   or null when the error is about something else
+ */
+export const promoErrorReason = error => {
+  const statusText = error?.statusText;
+  return typeof statusText === 'string' && statusText.indexOf(PROMO_ERROR_PREFIX) === 0
+    ? statusText.slice(PROMO_ERROR_PREFIX.length)
+    : null;
+};
+
+// ================ What the browser remembers ================ //
+//
+// Call these only from event handlers and effects: they need the browser.
+
+// Set when the visitor copied the code or clicked a "Shop now" link of the offer.
+const COPIED_CODE_STORAGE_KEY = 'heroDropPromoCode';
+// Set when the visitor closed the bar. server/renderer.js reads the same name: keep them alike.
+export const PROMO_BAR_STORAGE_KEY = 'heroDropPromoBarClosed';
+// Put on the <html> element while the bar is closed. The bar's style file hides the bar by it.
+export const PROMO_BAR_CLOSED_CLASS = 'hdPromoBarClosed';
+
+const browserStorage = () => {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      // Never leave this empty: without a time zone the machine's own clock would be used.
-      timeZone: timeZone || 'UTC',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(date);
-    const part = type => parts.find(p => p.type === type).value;
-    return `${part('year')}-${part('month')}-${part('day')}`;
+    return typeof window !== 'undefined' ? window.localStorage : null;
   } catch (e) {
-    // Unknown time zone name: use the UTC day, which is also the same everywhere.
-    return date.toISOString().slice(0, 10);
+    // Storage can be blocked (private mode, strict settings). The offer still works without it.
+    return null;
+  }
+};
+
+const readStored = key => {
+  try {
+    const storage = browserStorage();
+    return storage ? storage.getItem(key) : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const writeStored = (key, value) => {
+  try {
+    const storage = browserStorage();
+    if (storage && value == null) {
+      storage.removeItem(key);
+    } else if (storage) {
+      storage.setItem(key, value);
+    }
+  } catch (e) {
+    // Nothing to do: the visitor just is not remembered.
   }
 };
 
 /**
- * Is the grand opening promo showing right now?
+ * Remember that this visitor picked up the code, so checkout can fill it in for them.
  *
- * It shows when the switch in configHeroDrop.js is on and today is not after the end date.
- * "Today" is the day in the promo's own time zone, so the server-rendered page
- * and the page in the browser always agree.
- *
- * @param {Object?} config HeroDrop settings. Defaults to configHeroDrop.js
- * @param {Date?} now the moment to check. Defaults to the current time
- * @returns {boolean} true when the announcement bar and promo notes should show
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
  */
-export const isGrandOpeningPromoOn = (config = configHeroDrop, now = new Date()) => {
-  const { grandOpeningPromo, grandOpeningEndDate, grandOpeningTimeZone } = config || {};
+export const rememberPromoCode = (settings = promoSettings) =>
+  writeStored(COPIED_CODE_STORAGE_KEY, core.promoKey(settings));
 
-  if (grandOpeningPromo !== true) {
-    return false;
-  }
+/**
+ * The code to fill in at checkout, if this visitor picked it up and the offer is still on.
+ *
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @param {Date?} now the moment to check. Defaults to the current time
+ * @returns {string|null} the code, or null
+ */
+export const readRememberedPromoCode = (settings = promoSettings, now = new Date()) =>
+  core.isPromoOn(settings, now) && readStored(COPIED_CODE_STORAGE_KEY) === core.promoKey(settings)
+    ? core.normalizeCode(settings.code)
+    : null;
 
-  const endDate = typeof grandOpeningEndDate === 'string' ? grandOpeningEndDate.trim() : '';
-  if (endDate === '') {
-    // No end date: the promo shows until the switch is turned off.
-    return true;
-  }
-  if (!END_DATE_FORMAT.test(endDate)) {
-    // The date cannot be read, so nobody can tell whether the promo is over. Keep it hidden.
-    return false;
-  }
+/** Stop filling the code in at checkout (it was used, or it cannot be used by this buyer). */
+export const forgetPromoCode = () => writeStored(COPIED_CODE_STORAGE_KEY, null);
 
-  // Both are 'YYYY-MM-DD', so comparing the text compares the dates.
-  return dayInTimeZone(now, grandOpeningTimeZone) <= endDate;
+/**
+ * Did this visitor close the bar of this offer?
+ *
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @returns {boolean}
+ */
+export const isPromoBarClosed = (settings = promoSettings) =>
+  readStored(PROMO_BAR_STORAGE_KEY) === core.promoKey(settings);
+
+/**
+ * Hide the bar now (by a class on the <html> element).
+ */
+export const hidePromoBar = () => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add(PROMO_BAR_CLOSED_CLASS);
+  }
+};
+
+/**
+ * Close the bar and remember it in this browser.
+ *
+ * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ */
+export const closePromoBar = (settings = promoSettings) => {
+  writeStored(PROMO_BAR_STORAGE_KEY, core.promoKey(settings));
+  hidePromoBar();
 };

@@ -16,6 +16,17 @@ import {
   TILE_GUARANTEE,
 } from './ItemParts';
 
+// The grand opening offer as it is on the site, with a last day far away so these tests
+// do not expire.
+jest.mock('../../config/heroDropPromo', () => ({
+  on: true,
+  code: 'GRANDOPENING',
+  percentOff: 10,
+  maxDiscountInCents: 2500,
+  endDate: '2999-12-31',
+  timeZone: 'America/Los_Angeles',
+}));
+
 const { screen, within } = testingLibrary;
 const { Money } = sdkTypes;
 
@@ -106,7 +117,8 @@ describe('ItemPrice', () => {
     render(<ItemPrice {...props} />);
     expect(screen.getByText('HeroDrop.item.buyNowLabel')).toBeInTheDocument();
     expect(screen.getByText('$149')).toBeInTheDocument();
-    expect(screen.queryByText('HeroDrop.announcement.text')).not.toBeInTheDocument();
+    expect(screen.queryByText(/HeroDrop\.promo\.item\.withCode/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/GRANDOPENING/)).not.toBeInTheDocument();
   });
 
   it('keeps the cents when the price has them', () => {
@@ -114,11 +126,53 @@ describe('ItemPrice', () => {
     expect(screen.getByText('$149.50')).toBeInTheDocument();
   });
 
-  it('shows the announcement text as the promo note, and never a saving', () => {
-    const { container } = render(<ItemPrice {...props} showPromoNote />);
-    expect(screen.getByText('HeroDrop.announcement.text')).toBeInTheDocument();
-    // Only one amount is on show: the price itself
-    expect(container.textContent.match(/\$/g)).toHaveLength(1);
+  describe('with the grand opening offer on', () => {
+    const withCode = {
+      'HeroDrop.promo.item.withCode': '{price} with code {code} on your first order',
+    };
+    const note = container => container.querySelector('[class*="promoNote"]');
+
+    it('shows what the buyer would pay with the code, under the price', () => {
+      const { container } = render(
+        <ItemPrice {...props} price={new Money(15000, 'USD')} showPromoNote />,
+        { messages: withCode }
+      );
+
+      expect(screen.getByText('$150')).toBeInTheDocument();
+      expect(note(container)).toHaveTextContent(
+        '$135.00 with code GRANDOPENING on your first order'
+      );
+    });
+
+    it('takes 10% off, to the cent', () => {
+      const { container } = render(<ItemPrice {...props} showPromoNote />, { messages: withCode });
+      // $149.00 less $14.90
+      expect(note(container)).toHaveTextContent('$134.10 with code GRANDOPENING');
+    });
+
+    it('never takes more than $25 off', () => {
+      const { container } = render(
+        <ItemPrice {...props} price={new Money(50000, 'USD')} showPromoNote />,
+        { messages: withCode }
+      );
+      expect(note(container)).toHaveTextContent('$475.00 with code GRANDOPENING');
+    });
+
+    it('shows two amounts and nothing else: no crossed-out price, no "you save"', () => {
+      const { container } = render(<ItemPrice {...props} showPromoNote />, { messages: withCode });
+
+      expect(container.textContent.match(/\$/g)).toHaveLength(2);
+      expect(container.querySelector('s, del, strike')).toBeNull();
+    });
+
+    it('shows no line when the code would take nothing off', () => {
+      // 10% of one cent rounds to nothing
+      const { container } = render(
+        <ItemPrice {...props} price={new Money(1, 'USD')} showPromoNote />,
+        { messages: withCode }
+      );
+      expect(note(container)).toBeNull();
+    });
   });
 
   it('shows nothing without a price, in another currency, or when the listing type hides prices', () => {

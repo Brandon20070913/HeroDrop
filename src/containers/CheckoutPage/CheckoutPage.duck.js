@@ -29,15 +29,19 @@ const initiateOrderPayloadCreator = (
     quantity,
     bookingDates,
     expectedPayinTotal,
+    promoCode,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
   const bookingParamsMaybe = bookingDates || {};
 
   // Parameters only for client app's server
+  // HeroDrop: promoCode is the grand opening code the buyer applied, if any. It only asks for
+  // the discount: the server decides by itself whether this buyer gets it.
   const orderData = {
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(expectedPayinTotal ? { expectedPayinTotal } : {}),
+    ...(promoCode ? { promoCode } : {}),
   };
 
   // Parameters for Marketplace API
@@ -308,15 +312,18 @@ const speculateTransactionPayloadCreator = (
     priceVariantName,
     quantity,
     bookingDates,
+    promoCode,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
   const bookingParamsMaybe = bookingDates || {};
 
   // Parameters only for client app's server
+  // HeroDrop: promoCode is the grand opening code the buyer applied, if any (see initiateOrder).
   const orderData = {
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(priceVariantName ? { priceVariantName } : {}),
+    ...(promoCode ? { promoCode } : {}),
   };
 
   // Card pull speculation needs a placeholder cardToken for the Marketplace API.

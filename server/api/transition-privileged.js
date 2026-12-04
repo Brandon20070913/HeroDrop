@@ -19,6 +19,7 @@ const {
   serialize,
   fetchCommission,
 } = require('../api-util/sdk');
+const heroDropPromo = require('../api-util/heroDropPromo');
 
 const { Money } = sharetribeSdk.types;
 
@@ -133,9 +134,20 @@ module.exports = (req, res) => {
   let lineItems = null;
   let metadataMaybe = {};
 
-  Promise.all([transactionPromise(sdk, bodyParams?.id), fetchCommission(sdk)])
+  // HeroDrop grand opening offer: see the same lines in initiate-privileged.js.
+  // The order being paid is left out when the buyer's earlier orders are checked.
+  const promoCode = heroDropPromo.getRequestedPromoCode(orderData);
+  const currentTransactionId = bodyParams?.id?.uuid || bodyParams?.id;
+  const promoPromise = promoCode
+    ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, {
+        transition: transitionName,
+        currentTransactionId,
+      })
+    : Promise.resolve(false);
+
+  Promise.all([transactionPromise(sdk, bodyParams?.id), fetchCommission(sdk), promoPromise])
     .then(responses => {
-      const [showTransactionResponse, fetchAssetsResponse] = responses;
+      const [showTransactionResponse, fetchAssetsResponse, promoAllowed] = responses;
       const transaction = showTransactionResponse.data.data;
       const listing = getListingRelationShip(showTransactionResponse.data);
       const commissionAsset = fetchAssetsResponse.data.data[0];
@@ -158,8 +170,12 @@ module.exports = (req, res) => {
         listing,
         getFullOrderData(orderData, bodyParams, currency, existingOffers),
         providerCommission,
-        customerCommission
+        customerCommission,
+        { heroDropPromo: promoAllowed === true }
       );
+      if (promoCode) {
+        heroDropPromo.assertDiscountLine(lineItems);
+      }
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
       assertExpectedPayinTotal(lineItems, orderData?.expectedPayinTotal);
@@ -184,6 +200,8 @@ module.exports = (req, res) => {
         ...bodyParams,
         params: {
           ...restParams,
+          // HeroDrop: a note about the offer on coupon orders. Nothing changes on other orders.
+          ...heroDropPromo.promoProtectedDataMaybe(restParams.protectedData, lineItems),
           lineItems,
           ...metadataMaybe,
         },
@@ -209,6 +227,7 @@ module.exports = (req, res) => {
         .end();
     })
     .catch(e => {
-      handleError(res, e);
+      // A refused promo code is an answer for the buyer, not a server problem: no error log.
+      handleError(res, e, { skipErrorLogging: heroDropPromo.isPromoError(e) });
     });
 };

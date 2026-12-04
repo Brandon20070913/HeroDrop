@@ -125,6 +125,29 @@
   composes: marketplaceSmallFontStyles from global;
 }
 
+/* HeroDrop grand opening offer: the two parts of the seller's total, and a short note.
+   Shown only to the seller, and only when HeroDrop sends a part of the money separately. */
+.heroDropOwed {
+  margin: 6px 0 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.heroDropOwedLine {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  color: var(--hd-text-2);
+}
+
+.heroDropOwedNote {
+  composes: marketplaceTinyFontStyles from global;
+  margin: 6px 0 0 0;
+  padding: 0;
+  color: var(--hd-text-3);
+}
+
 .feeInfo {
   composes: marketplaceTinyFontStyles from global;
   flex-shrink: 0;

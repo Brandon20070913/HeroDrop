@@ -1,33 +1,46 @@
 .root {
-  /* Layout: label, sentence and link sit in one centered row. On a narrow screen they wrap. */
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 4px 10px;
+  /* The close button is pinned to the right edge of the bar */
+  position: relative;
 
   /* The page is a column of blocks. This one keeps its own height. */
   flex-shrink: 0;
   width: 100%;
-  padding: 8px 16px;
+  /* Room on both sides for the close button, so the sentence stays centered */
+  padding: 8px 48px;
 
   background-color: var(--hd-yellow);
   color: var(--hd-ink);
+}
+
+/* A visitor who closed the bar: the class is put on <html> before the page is drawn
+   (server/renderer.js) and again by the bar itself (util/heroDropPromo.js). */
+:global(.hdPromoBarClosed) .root {
+  display: none;
+}
+
+.text {
+  margin: 0;
+  padding: 0;
 
   font-size: 14px;
   /* 17px lines and 8px above and below: the bar is 33px tall, as in the mockup */
   line-height: 17px;
   font-weight: var(--fontWeightSemiBold);
   text-align: center;
-}
-
-.text {
-  /* A long sentence can break onto a second line instead of pushing the page sideways */
-  min-width: 0;
+  /* A long sentence breaks onto a second line instead of pushing the page sideways */
   overflow-wrap: anywhere;
 }
 
+.code {
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0.02em;
+}
+
 .link {
+  /* Keeps "Shop now" together when the sentence wraps */
+  display: inline-block;
+  margin-left: 6px;
+
   color: var(--hd-ink);
   font-weight: var(--fontWeightBold);
   text-decoration: underline;
@@ -44,4 +57,37 @@
     outline-offset: 2px;
     border-radius: 2px;
   }
+}
+
+/* A 44px tap area around a small cross. It may reach a few pixels past the slim bar. */
+.close {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+
+  &:hover .closeIcon {
+    stroke-width: 2.6px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -6px;
+  }
+}
+
+.closeIcon {
+  stroke: var(--hd-ink);
 }

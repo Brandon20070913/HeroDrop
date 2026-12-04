@@ -408,6 +408,13 @@ export const LINE_ITEM_CUSTOMER_COMMISSION = 'line-item/customer-commission';
 export const LINE_ITEM_PROVIDER_COMMISSION = 'line-item/provider-commission';
 export const LINE_ITEM_SHIPPING_FEE = 'line-item/shipping-fee';
 export const LINE_ITEM_PICKUP_FEE = 'line-item/pickup-fee';
+// HeroDrop grand opening offer. The server adds these two lines to an order that uses the code
+// (server/api-util/heroDropPromo.js keeps the same names).
+// - The discount line lowers what the buyer pays.
+// - The "owes seller" line is the part of the seller's money that could not fit inside the
+//   buyer's payment. HeroDrop sends it to the seller separately.
+export const LINE_ITEM_GRAND_OPENING_DISCOUNT = 'line-item/grand-opening-discount';
+export const LINE_ITEM_HERODROP_OWES_SELLER = 'line-item/herodrop-owes-seller';
 
 export const LINE_ITEMS = [
   LINE_ITEM_NIGHT,
@@ -422,6 +429,8 @@ export const LINE_ITEMS = [
   LINE_ITEM_PROVIDER_COMMISSION,
   LINE_ITEM_SHIPPING_FEE,
   LINE_ITEM_PICKUP_FEE,
+  LINE_ITEM_GRAND_OPENING_DISCOUNT,
+  LINE_ITEM_HERODROP_OWES_SELLER,
 ];
 export const LISTING_UNIT_TYPES = [
   LINE_ITEM_NIGHT,

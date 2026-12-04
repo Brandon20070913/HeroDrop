@@ -12,6 +12,7 @@ import {
   DATE_TYPE_TIME,
   LINE_ITEM_CUSTOMER_COMMISSION,
   LINE_ITEM_FIXED,
+  LINE_ITEM_HERODROP_OWES_SELLER,
   LINE_ITEM_HOUR,
   LINE_ITEM_PROVIDER_COMMISSION,
   LISTING_UNIT_TYPES,
@@ -30,6 +31,8 @@ import LineItemProviderCommissionRefundMaybe from './LineItemProviderCommissionR
 import LineItemRefundMaybe from './LineItemRefundMaybe';
 import LineItemTotalPrice from './LineItemTotalPrice';
 import LineItemUnknownItemsMaybe from './LineItemUnknownItemsMaybe';
+import LineItemGrandOpeningDiscountMaybe from './LineItemGrandOpeningDiscountMaybe';
+import LineItemHeroDropOwedMaybe from './LineItemHeroDropOwedMaybe';
 
 import css from './OrderBreakdown.module.css';
 
@@ -50,7 +53,15 @@ export const OrderBreakdownComponent = props => {
   const isProvider = userRole === 'provider';
   const allLineItems = transaction.attributes.lineItems || [];
   // We'll show only line-items that are specific for the current userRole (customer vs provider)
-  const lineItems = allLineItems.filter(lineItem => lineItem.includeFor.includes(userRole));
+  //
+  // HeroDrop grand opening offer: the seller-only "HeroDrop owes seller" line is left out of
+  // this list. It is not a price of the order. It is the part of the seller's money that
+  // HeroDrop sends separately, and it has its own lines under the total
+  // (LineItemHeroDropOwedMaybe). Left in here, it would wrongly lower the seller's subtotal.
+  const lineItems = allLineItems.filter(
+    lineItem =>
+      lineItem.includeFor.includes(userRole) && lineItem.code !== LINE_ITEM_HERODROP_OWES_SELLER
+  );
   const unitLineItem = lineItems.find(
     item => LISTING_UNIT_TYPES.includes(item.code) && !item.reversal
   );
@@ -116,6 +127,7 @@ export const OrderBreakdownComponent = props => {
       <LineItemBasePriceMaybe lineItems={lineItems} code={lineItemUnitType} intl={intl} />
       <LineItemShippingFeeMaybe lineItems={lineItems} intl={intl} />
       <LineItemPickupFeeMaybe lineItems={lineItems} intl={intl} />
+      <LineItemGrandOpeningDiscountMaybe lineItems={lineItems} intl={intl} />
       <LineItemUnknownItemsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
 
       <LineItemSubTotalMaybe
@@ -154,6 +166,7 @@ export const OrderBreakdownComponent = props => {
       />
 
       <LineItemTotalPrice transaction={transaction} isProvider={isProvider} intl={intl} />
+      <LineItemHeroDropOwedMaybe transaction={transaction} isProvider={isProvider} intl={intl} />
 
       {hasCommissionLineItem ? (
         <span className={css.feeInfo}>

@@ -7,8 +7,19 @@ import {
   isValidCurrencyForTransactionProcess,
   pickTransactionFieldsData,
 } from '../../util/fieldHelpers.js';
-import { propTypes } from '../../util/types';
+import { LINE_ITEM_GRAND_OPENING_DISCOUNT, propTypes } from '../../util/types';
 import { ensureTransaction } from '../../util/data';
+import { formatMoney } from '../../util/currency';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import { checkPromoCode } from '../../util/api';
+import {
+  forgetPromoCode,
+  formatPromoEndDate,
+  getPromo,
+  getPromoState,
+  promoErrorReason,
+  readRememberedPromoCode,
+} from '../../util/heroDropPromo';
 import { createSlug } from '../../util/urlHelpers';
 import {
   isTransactionInitiateListingNotFoundError,
@@ -48,6 +59,7 @@ import StripePaymentForm from './StripePaymentForm/StripePaymentForm';
 import DetailsSideCard from './DetailsSideCard';
 import MobileListingImage from './MobileListingImage';
 import MobileOrderBreakdown from './MobileOrderBreakdown';
+import PromoCodeBox from './PromoCodeBox';
 
 import css from './CheckoutPage.module.css';
 
@@ -74,6 +86,20 @@ const paymentFlow = (cardPaymentMode, saveAfterOnetimePayment) => {
 };
 
 const capitalizeString = s => `${s.charAt(0).toUpperCase()}${s.substr(1)}`;
+
+const { Money } = sdkTypes;
+
+/**
+ * HeroDrop grand opening offer: the discount line of an order, if the order has one.
+ * The server adds that line. The page only reads it.
+ *
+ * @param {Object} tx a transaction (a real one, or the price preview)
+ * @returns {Object|null} the line item, or null
+ */
+const getPromoDiscountLine = tx =>
+  (tx?.attributes?.lineItems || []).find(
+    item => item.code === LINE_ITEM_GRAND_OPENING_DISCOUNT && !item.reversal
+  ) || null;
 
 /**
  * Prefix the properties of the chosen price variant as first level properties for the protected data of the transaction
@@ -287,7 +313,7 @@ export const loadInitialDataForStripePayments = ({
   );
 };
 
-const handleSubmit = (values, process, props, stripe, submitting, setSubmitting) => {
+const handleSubmit = (values, process, props, stripe, submitting, setSubmitting, promoCode) => {
   if (submitting) {
     return;
   }
@@ -422,15 +448,27 @@ const handleSubmit = (values, process, props, stripe, submitting, setSubmitting)
       ? { expectedPayinTotal: { amount: payinTotal.amount, currency: payinTotal.currency } }
       : {};
 
+  // HeroDrop grand opening offer: ask for the discount only when the total on this page already
+  // includes it. The server checks the code again by itself and compares its total with
+  // expectedPayinTotal, so the buyer can never be charged an amount the page did not show.
+  const hasDiscountOnPage = !!getPromoDiscountLine(breakdownTx);
+  const promoCodeMaybe = promoCode && hasDiscountOnPage ? { promoCode } : {};
+
   const orderParams = {
     ...baseOrderParams,
     ...expectedPayinTotalMaybe,
+    ...promoCodeMaybe,
   };
 
   // There are multiple XHR calls that needs to be made against Stripe API and Sharetribe Marketplace API on checkout with payments
   processCheckoutWithPayment(orderParams, requestPaymentParams)
     .then(response => {
       setSubmitting(false);
+
+      // HeroDrop: the code is used now. Stop filling it in at the next checkout.
+      if (hasDiscountOnPage) {
+        forgetPromoCode();
+      }
 
       // Push payments (redirect): an example how to handle redirect return with push payment method.
       // Push/redirect methods never run Marketplace confirm-payment in this submit chain —
@@ -569,11 +607,21 @@ export const CheckoutPageWithPayment = props => {
   const [checkoutPaymentMethod, setCheckoutPaymentMethod] = useState(PAYMENT_METHOD_CARD);
   const prevCheckoutPaymentMethodRef = useRef(checkoutPaymentMethod);
 
+  // HeroDrop grand opening offer: what the promo code box knows.
+  // promoCode is the code the server accepted for this buyer (null when there is none).
+  const [promoCode, setPromoCode] = useState(null);
+  const [promoChecking, setPromoChecking] = useState(false);
+  // Why the last code was refused: { reason, notCharged } or null
+  const [promoProblem, setPromoProblem] = useState(null);
+  // A code the buyer copied earlier, to fill in for them
+  const [promoSuggestion, setPromoSuggestion] = useState(null);
+
   const {
     scrollingDisabled,
-    speculateTransactionError,
+    speculateTransactionError: speculateTransactionErrorFromStore,
+    speculateTransactionInProgress,
     speculatedTransaction: speculatedTransactionMaybe,
-    initiateOrderError,
+    initiateOrderError: initiateOrderErrorFromStore,
     confirmPaymentError,
     intl,
     currentUser,
@@ -599,6 +647,16 @@ export const CheckoutPageWithPayment = props => {
     history,
     setPageData,
   } = props;
+
+  // HeroDrop grand opening offer: when the server refuses a promo code, that is an answer for
+  // the promo code box, not a broken checkout. Such an error is taken out here, so the payment
+  // form stays on the page (with everything the buyer typed) and the box shows the reason.
+  const promoSpeculateReason = promoErrorReason(speculateTransactionErrorFromStore);
+  const promoInitiateReason = promoErrorReason(initiateOrderErrorFromStore);
+  const speculateTransactionError = promoSpeculateReason
+    ? null
+    : speculateTransactionErrorFromStore;
+  const initiateOrderError = promoInitiateReason ? null : initiateOrderErrorFromStore;
 
   // Since the listing data is already given from the ListingPage
   // and stored to handle refreshes, it might not have the possible
@@ -756,12 +814,134 @@ export const CheckoutPageWithPayment = props => {
       checkoutPaymentMethod
     );
     fetchSpeculatedTransactionIfNeeded(
-      orderParams,
+      // HeroDrop: an applied promo code stays applied when the payment method changes
+      promoCode ? { ...orderParams, promoCode } : orderParams,
       pageData,
       fetchSpeculatedTransaction,
       checkoutPaymentMethod
     );
   }, [checkoutPaymentMethod]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ================ HeroDrop grand opening offer: the promo code box ================ //
+
+  // An order that was already requested keeps its prices: the code cannot change any more.
+  const hasRequestedOrder = existingTransaction?.attributes?.lineItems?.length > 0;
+  const promoDiscountLine = getPromoDiscountLine(tx);
+  const previewHasDiscount = !!getPromoDiscountLine(speculatedTransaction);
+  // True while the price on the page does not match the box yet (a new price is on its way).
+  const promoOutOfSync = !hasRequestedOrder && !!promoCode !== previewHasDiscount;
+
+  // Ask the server for the price again, with or without the code.
+  const fetchPriceWithPromo = code => {
+    if (!process) {
+      return;
+    }
+    const orderParams = getOrderParams(
+      pageData,
+      {},
+      {},
+      config,
+      {},
+      undefined,
+      process,
+      checkoutPaymentMethod
+    );
+    fetchSpeculatedTransactionIfNeeded(
+      code ? { ...orderParams, promoCode: code } : orderParams,
+      pageData,
+      fetchSpeculatedTransaction,
+      checkoutPaymentMethod
+    );
+  };
+
+  // "Apply": the server says whether this buyer may use the code. If yes, the effect below
+  // fetches the new price. The server checks the code again each time it works out a price.
+  const applyPromoCode = typedCode => {
+    setPromoChecking(true);
+    setPromoProblem(null);
+    checkPromoCode({ code: typedCode, transactionId: existingTransaction?.id?.uuid })
+      .then(result => {
+        if (result?.valid === true) {
+          setPromoCode(typedCode.trim().toUpperCase());
+        } else {
+          const reason = result?.reason || 'unknown';
+          setPromoProblem({ reason });
+          if (['invalid', 'expired', 'used'].includes(reason)) {
+            // This buyer cannot use it: stop filling it in.
+            forgetPromoCode();
+          }
+        }
+      })
+      .catch(() => {
+        setPromoProblem({ reason: 'unknown' });
+      })
+      .then(() => {
+        setPromoChecking(false);
+      });
+  };
+
+  const removePromoCode = () => {
+    setPromoCode(null);
+    setPromoProblem(null);
+    forgetPromoCode();
+  };
+
+  // On arrival: if the buyer copied the code or came through the grand opening bar,
+  // fill it in and try it for them.
+  useEffect(() => {
+    if (!isPurchase || hasRequestedOrder) {
+      return;
+    }
+    const remembered = readRememberedPromoCode();
+    if (remembered) {
+      setPromoSuggestion(remembered);
+      applyPromoCode(remembered);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the price on the page in step with the box: after "Apply" fetch the price with the
+  // discount, after "Remove" fetch it without. Waits while another price request is running.
+  useEffect(() => {
+    if (promoOutOfSync && !speculateTransactionInProgress && !speculateTransactionErrorFromStore) {
+      fetchPriceWithPromo(promoCode);
+    }
+  }, [promoCode, promoOutOfSync, speculateTransactionInProgress]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The server refused the code while working out the price or while requesting the payment
+  // (for example: the code was used in another tab a moment ago). Take the code off, say why,
+  // and show the full price again. Nothing has been charged at this point.
+  useEffect(() => {
+    const reason = promoSpeculateReason || promoInitiateReason;
+    if (!reason) {
+      return;
+    }
+    setPromoProblem({ reason, notCharged: !!promoInitiateReason });
+    setPromoCode(null);
+    if (['invalid', 'expired', 'used'].includes(reason)) {
+      forgetPromoCode();
+    }
+    fetchPriceWithPromo(null);
+  }, [speculateTransactionErrorFromStore, initiateOrderErrorFromStore]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const promoState = getPromoState();
+  const showPromoBox =
+    isPurchase &&
+    showPaymentForm &&
+    (hasRequestedOrder ? !!promoDiscountLine : promoState !== 'off');
+  const promoBusy = promoChecking || promoOutOfSync;
+  const promoAppliedCode =
+    promoDiscountLine && !promoBusy
+      ? promoCode || tx.attributes.protectedData?.heroDropPromo?.code || getPromo().code
+      : null;
+  const promoSaving = promoDiscountLine
+    ? formatMoney(
+        intl,
+        new Money(
+          Math.abs(promoDiscountLine.lineTotal.amount),
+          promoDiscountLine.lineTotal.currency
+        )
+      )
+    : null;
 
   // Render an error message if the listing is using a non Stripe supported currency
   // and is using a transaction process with Stripe actions (default-booking or default-purchase)
@@ -812,13 +992,29 @@ export const CheckoutPageWithPayment = props => {
             {errorMessages.retrievePaymentIntentErrorMessage}
             {errorMessages.paymentExpiredMessage}
 
+            {showPromoBox ? (
+              <PromoCodeBox
+                appliedCode={promoAppliedCode}
+                saving={promoSaving}
+                checking={promoBusy}
+                errorReason={promoProblem?.reason}
+                notCharged={promoProblem?.notCharged}
+                suggestedCode={promoSuggestion}
+                endDate={formatPromoEndDate(intl)}
+                locked={hasRequestedOrder}
+                onApply={applyPromoCode}
+                onRemove={removePromoCode}
+              />
+            ) : null}
+
             {showPaymentForm ? (
               <StripePaymentForm
                 className={css.paymentForm}
                 onSubmit={values =>
-                  handleSubmit(values, process, props, stripe, submitting, setSubmitting)
+                  handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode)
                 }
-                inProgress={submitting}
+                // HeroDrop: no paying while a promo code is being checked or the price refreshes
+                inProgress={submitting || promoBusy}
                 formId="CheckoutPagePaymentForm"
                 providerDisplayName={providerDisplayName}
                 showInitialMessageInput={showInitialMessageInput}

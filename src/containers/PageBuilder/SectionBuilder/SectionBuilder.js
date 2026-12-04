@@ -63,6 +63,9 @@ const defaultSectionComponents = {
 // A section gets a special look when the owner gives it one of these IDs
 // in Console ("Section ID", also called the anchor link ID). The words in it still come from Console.
 // A section without one of these IDs gets the look of its section type.
+//
+// One exception: "grand-opening" is the grand opening block. The site writes its words itself
+// from config/heroDropPromo.js, and the home page adds its place by itself (LandingPage.js).
 export const SECTION_ID_HERO = 'hero';
 export const SECTION_ID_GRAND_OPENING = 'grand-opening';
 export const SECTION_ID_TILES = 'tiles';
