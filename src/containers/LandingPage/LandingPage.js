@@ -19,10 +19,58 @@ const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
 );
 
-// Keep these two the same as SECTION_ID_HERO and SECTION_ID_GRAND_OPENING in
+// Keep these three the same as SECTION_ID_NEWS, SECTION_ID_HERO and SECTION_ID_GRAND_OPENING in
 // PageBuilder/SectionBuilder/SectionBuilder.js
+const SECTION_ID_NEWS = 'news';
 const SECTION_ID_HERO = 'hero';
 const SECTION_ID_GRAND_OPENING = 'grand-opening';
+
+const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
+
+/**
+ * HeroDrop: the home page no longer draws the template's big dark "Hero" section with its
+ * search box. The news slider has its place.
+ *
+ * A "Hero" type section is only drawn when its Section ID in Console is "hero": that one is
+ * the cream "Suit up your shelf." panel. Any other "Hero" type section is left out.
+ *
+ * @param {Object?} pageData the home page content from Console
+ * @returns {Object?} the same content, without the old hero section
+ */
+export const withoutOldHero = pageData => {
+  if (!hasSections(pageData)) {
+    return pageData;
+  }
+  const kept = pageData.sections.filter(
+    s => !(s?.sectionType === 'hero' && s?.sectionId !== SECTION_ID_HERO)
+  );
+  return kept.length === pageData.sections.length ? pageData : { ...pageData, sections: kept };
+};
+
+/**
+ * HeroDrop news slider: the home page gets the slider as its first section, right under the
+ * Guarantee strip. Nothing has to be set up in Console for that: the slider then shows the
+ * starter slides from config/configHeroDropNews.js.
+ *
+ * If Console has a section with the ID "news", the slider is drawn in that section's place
+ * instead, with that section's blocks as its slides, and nothing is added.
+ *
+ * @param {Object?} pageData the home page content from Console
+ * @returns {Object?} the same content, with the slider's place added when needed
+ */
+export const withNewsSection = pageData => {
+  const sections = pageData?.sections;
+  // An empty list still gets the slider: the home page should never be blank.
+  if (!Array.isArray(sections) || sections.some(s => s?.sectionId === SECTION_ID_NEWS)) {
+    return pageData;
+  }
+  const place = {
+    sectionType: 'heroDropNews',
+    sectionId: SECTION_ID_NEWS,
+    sectionName: 'News slider',
+  };
+  return { ...pageData, sections: [place, ...sections] };
+};
 
 /**
  * HeroDrop grand opening offer: while the offer is on, the home page gets the grand opening
@@ -30,9 +78,9 @@ const SECTION_ID_GRAND_OPENING = 'grand-opening';
  * nothing has to be set up in Console.
  *
  * The block goes right after the section with the ID "hero". Without such a section it goes
- * after the first section when that one is a "hero" type section, and first otherwise.
- * If Console already has a section with the ID "grand-opening", the block is drawn in that
- * section's place instead and nothing is added.
+ * right after the news slider (the section with the ID "news"), and first on a page that has
+ * neither. If Console already has a section with the ID "grand-opening", the block is drawn in
+ * that section's place instead and nothing is added.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the offer is on
@@ -40,8 +88,8 @@ const SECTION_ID_GRAND_OPENING = 'grand-opening';
  */
 export const withGrandOpeningSection = (pageData, promoIsOn) => {
   const sections = pageData?.sections;
-  const hasPlace = sections?.some(s => s.sectionId === SECTION_ID_GRAND_OPENING);
-  if (!promoIsOn || !Array.isArray(sections) || sections.length === 0 || hasPlace) {
+  const hasPlace = sections?.some(s => s?.sectionId === SECTION_ID_GRAND_OPENING);
+  if (!promoIsOn || !hasSections(pageData) || hasPlace) {
     return pageData;
   }
 
@@ -50,18 +98,30 @@ export const withGrandOpeningSection = (pageData, promoIsOn) => {
     sectionId: SECTION_ID_GRAND_OPENING,
     sectionName: 'Grand opening offer',
   };
-  const heroIndex = sections.findIndex(s => s.sectionId === SECTION_ID_HERO);
-  const firstIsHeroType = sections[0]?.sectionType === 'hero';
-  const at = heroIndex >= 0 ? heroIndex + 1 : firstIsHeroType ? 1 : 0;
+  const heroIndex = sections.findIndex(s => s?.sectionId === SECTION_ID_HERO);
+  const newsIndex = sections.findIndex(s => s?.sectionId === SECTION_ID_NEWS);
+  const at = heroIndex >= 0 ? heroIndex + 1 : newsIndex >= 0 ? newsIndex + 1 : 0;
   return { ...pageData, sections: [...sections.slice(0, at), place, ...sections.slice(at)] };
 };
+
+/**
+ * Everything HeroDrop does to the home page content from Console, in order: the old dark hero
+ * is left out, the news slider gets its place at the top, and the grand opening block gets its
+ * place while the offer is on.
+ *
+ * @param {Object?} pageData the home page content from Console
+ * @param {boolean} promoIsOn true while the grand opening offer is on
+ * @returns {Object?} the content the home page draws
+ */
+export const withHomeSections = (pageData, promoIsOn) =>
+  withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn);
 
 export const LandingPageComponent = props => {
   const { pageAssetsData, inProgress, error } = props;
 
   return (
     <PageBuilder
-      pageAssetsData={withGrandOpeningSection(
+      pageAssetsData={withHomeSections(
         pageAssetsData?.[camelize(ASSET_NAME)]?.data,
         isGrandOpeningPromoOn()
       )}

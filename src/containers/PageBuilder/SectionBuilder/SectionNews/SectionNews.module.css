@@ -1,0 +1,453 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the news slider at the top of the home page, as wide as the page.
+ *
+ * The slides lie on top of each other in one grid cell, so the slider is always as tall as its
+ * tallest slide. Nothing on the page moves when a slide changes or a picture arrives.
+ */
+.root {
+  width: 100%;
+
+  &[id] {
+    scroll-margin-top: var(--topbarHeight);
+    @media (--viewportMedium) {
+      scroll-margin-top: var(--topbarHeightDesktop);
+    }
+  }
+}
+
+/* The part with the slides and the two arrow buttons */
+.stage {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--hd-ink);
+  /* Up and down still scrolls the page. Sideways is the slider's own swipe. */
+  touch-action: pan-y;
+}
+
+.track {
+  display: grid;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 460px;
+  overflow: hidden;
+  visibility: hidden;
+
+  @media (--viewportMedium) {
+    min-height: clamp(360px, 36vw, 560px);
+  }
+}
+
+.active {
+  z-index: 2;
+  visibility: visible;
+}
+
+/* ================ Backgrounds without a picture ================ */
+
+/* A HeroDrop color with the dot pattern from DESIGN.md. The dots are drawn bigger and stronger
+   here than on the small photo placeholders, or they could not be seen on the strong colors. */
+.red,
+.yellow,
+.blue,
+.purple,
+.ink {
+  background-image: radial-gradient(var(--hdNewsDot) 2.4px, transparent 3px);
+  background-size: 16px 16px;
+  background-repeat: repeat;
+}
+.red {
+  --hdNewsDot: rgba(22, 20, 28, 0.2);
+  background-color: var(--hd-red);
+}
+.yellow {
+  --hdNewsDot: rgba(22, 20, 28, 0.14);
+  background-color: var(--hd-yellow);
+}
+.blue {
+  --hdNewsDot: rgba(22, 20, 28, 0.22);
+  background-color: var(--hd-blue);
+}
+.purple {
+  --hdNewsDot: rgba(22, 20, 28, 0.22);
+  background-color: var(--hd-purple);
+}
+.ink {
+  --hdNewsDot: rgba(255, 255, 255, 0.1);
+  background-color: var(--hd-ink);
+}
+
+/* ================ Background picture ================ */
+
+.withPicture {
+  background-color: var(--hd-ink);
+}
+
+.picture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ================ The words ================ */
+
+/* The dark fade behind the words. It is nearly solid where the words are, so they can be read
+   on any picture, and it fades out above them. */
+.shade {
+  position: relative;
+  width: 100%;
+  padding: 120px 60px 26px;
+  background-image: linear-gradient(
+    to top,
+    rgba(22, 20, 28, 0.92) 0,
+    rgba(22, 20, 28, 0.86) calc(100% - 120px),
+    rgba(22, 20, 28, 0.62) calc(100% - 78px),
+    rgba(22, 20, 28, 0.28) calc(100% - 36px),
+    rgba(22, 20, 28, 0) 100%
+  );
+
+  @media (--viewportMedium) {
+    padding: 128px 84px 32px;
+    background-image: linear-gradient(
+      to top,
+      rgba(22, 20, 28, 0.92) 0,
+      rgba(22, 20, 28, 0.86) calc(100% - 128px),
+      rgba(22, 20, 28, 0.62) calc(100% - 84px),
+      rgba(22, 20, 28, 0.28) calc(100% - 38px),
+      rgba(22, 20, 28, 0) 100%
+    );
+  }
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+
+  color: var(--hd-white);
+  text-align: center;
+}
+
+/* The tilted yellow sticker above the headline */
+.sticker {
+  padding: 2px 12px 1px;
+
+  font-family: var(--hd-font-comic);
+  font-size: 20px;
+  line-height: normal;
+  letter-spacing: 0.06em;
+  font-weight: var(--fontWeightRegular);
+
+  background-color: var(--hd-yellow);
+  border: 2px solid var(--hd-ink);
+  border-radius: 8px;
+  color: var(--hd-ink);
+  transform: rotate(-2deg);
+}
+
+.title {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  font-size: clamp(26px, 3.2vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+  text-align: center;
+  overflow-wrap: anywhere;
+  /* Lines of about the same length, so no single word is left alone on the last line */
+  text-wrap: balance;
+}
+
+.lines {
+  max-width: 100%;
+
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-white);
+
+  @media (--viewportMedium) {
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  & p,
+  & li {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+
+    font-size: inherit;
+    line-height: inherit;
+    font-weight: var(--fontWeightRegular);
+    color: inherit;
+    text-align: center;
+    overflow-wrap: anywhere;
+    /* No single word left alone on the last line */
+    text-wrap: pretty;
+  }
+  & ul,
+  & ol {
+    margin: 0;
+    padding: 0;
+    list-style-position: inside;
+  }
+  & a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+/* The red pill button */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 12px 28px;
+
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  text-align: center;
+  text-decoration: none;
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+  color: var(--hd-white);
+
+  &:hover {
+    text-decoration: none;
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ Arrow buttons ================ */
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0;
+  padding: 0;
+
+  background-color: var(--hd-white);
+  border: none;
+  border-radius: 12px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+  /* An ink ring with a white ring inside it: it shows on every slide color */
+  &:focus-visible {
+    outline: 3px solid var(--hd-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--hd-white);
+  }
+}
+
+.arrowPrevious {
+  left: 8px;
+  @media (--viewportMedium) {
+    left: 24px;
+  }
+}
+
+.arrowNext {
+  right: 8px;
+  @media (--viewportMedium) {
+    right: 24px;
+  }
+}
+
+/* ================ Dots and the pause button, under the slider ================ */
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px var(--hd-page-gutter) 0;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dotItem {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+/* The button is bigger than the dot drawn in it, so it is easy to hit */
+.dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 44px;
+  padding: 0 5px;
+
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover .dotMark {
+    background-color: var(--hd-text-3);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -4px;
+  }
+}
+
+.dotMark {
+  display: block;
+  width: 10px;
+  height: 10px;
+
+  background-color: var(--hd-field-border);
+  border-radius: 999px;
+  transition: width 200ms ease, background-color 200ms ease;
+}
+
+/* The dot of the slide that is showing: a longer ink pill */
+.dotActive .dotMark,
+.dotActive:hover .dotMark {
+  width: 28px;
+  background-color: var(--hd-ink);
+}
+
+.pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  background: none;
+  border: none;
+  border-radius: 12px;
+  color: var(--hd-text-3);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hd-ink);
+    background-color: var(--hd-tile);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -4px;
+  }
+}
+
+/* ================ Sliding ================ */
+
+@keyframes hdNewsInFromRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes hdNewsInFromLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes hdNewsOutToLeft {
+  from {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  to {
+    transform: translateX(-100%);
+    visibility: hidden;
+  }
+}
+
+@keyframes hdNewsOutToRight {
+  from {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  to {
+    transform: translateX(100%);
+    visibility: hidden;
+  }
+}
+
+/* The slide that goes away stays under the one that comes in */
+.leaving {
+  z-index: 1;
+}
+
+.fromRight .entering {
+  animation: hdNewsInFromRight 450ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.fromRight .leaving {
+  animation: hdNewsOutToLeft 450ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.fromLeft .entering {
+  animation: hdNewsInFromLeft 450ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.fromLeft .leaving {
+  animation: hdNewsOutToRight 450ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Reduced motion: the slide changes at once, with no sliding */
+@media (prefers-reduced-motion: reduce) {
+  .fromRight .entering,
+  .fromRight .leaving,
+  .fromLeft .entering,
+  .fromLeft .leaving {
+    animation: none;
+  }
+  .dotMark {
+    transition: none;
+  }
+}

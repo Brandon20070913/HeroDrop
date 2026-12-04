@@ -3,9 +3,26 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
 
-import { LandingPageComponent, withGrandOpeningSection } from './LandingPage';
+import {
+  LandingPageComponent,
+  withGrandOpeningSection,
+  withHomeSections,
+  withNewsSection,
+  withoutOldHero,
+} from './LandingPage';
 
-const { waitFor } = testingLibrary;
+// The grand opening offer as it is on the site, with a last day far away so these tests
+// do not expire.
+jest.mock('../../config/heroDropPromo', () => ({
+  on: true,
+  code: 'GRANDOPENING',
+  percentOff: 10,
+  maxDiscountInCents: 2500,
+  endDate: '2999-12-31',
+  timeZone: 'America/Los_Angeles',
+}));
+
+const { screen, waitFor } = testingLibrary;
 
 describe('LandingPage', () => {
   it('renders the Fallback page on error', async () => {
@@ -67,6 +84,158 @@ describe('LandingPage', () => {
       expect(getByText('Lorem ipsum')).toBeInTheDocument();
     });
   });
+
+  it('draws the news slider first, and leaves the old dark hero with its search box out', async () => {
+    const data = {
+      sections: [
+        {
+          sectionType: 'hero',
+          sectionId: '',
+          sectionName: 'Marketplace introduction',
+          title: { fieldType: 'heading1', content: 'Find your next heroic haul' },
+          callToAction: { fieldType: 'search' },
+          appearance: { fieldType: 'customAppearance', textColor: 'white' },
+        },
+        {
+          sectionType: 'columns',
+          sectionId: 'why',
+          numColumns: 1,
+          title: { fieldType: 'heading2', content: 'Why choose HeroDrop?' },
+          blocks: [],
+        },
+      ],
+    };
+
+    const { container } = render(
+      <LandingPageComponent
+        pageAssetsData={{ landingPage: { data } }}
+        inProgress={false}
+        error={null}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Why choose HeroDrop?')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Find your next heroic haul')).not.toBeInTheDocument();
+
+    // The slider, then the grand opening block, then the rest of the page from Console
+    const slider = screen.getByRole('region', { name: 'HeroDrop.news.label' });
+    expect(slider).toHaveAttribute('id', 'news');
+    const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
+    expect(sectionIds).toEqual(['news', 'grand-opening', 'why']);
+  });
+});
+
+describe('withoutOldHero(): the old dark hero is left out of the home page', () => {
+  const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
+  const ids = pageData => pageData.sections.map(s => s.sectionId);
+
+  it('leaves out a "Hero" type section that does not have the ID "hero"', () => {
+    const page = {
+      meta: { pageTitle: 'Home' },
+      sections: [section('hero', ''), section('columns', 'a'), section('hero', 'section-9')],
+    };
+    const result = withoutOldHero(page);
+
+    expect(ids(result)).toEqual(['a']);
+    // The rest of the page data is kept, and the page from Console is not changed itself
+    expect(result.meta).toEqual({ pageTitle: 'Home' });
+    expect(page.sections).toHaveLength(3);
+  });
+
+  it('keeps the section with the ID "hero": that one is the cream panel', () => {
+    const page = { sections: [section('hero', 'hero'), section('columns', 'a')] };
+    expect(withoutOldHero(page)).toBe(page);
+  });
+
+  it('keeps every section of another type, whatever its ID', () => {
+    const page = { sections: [section('columns', ''), section('listings', 'new')] };
+    expect(withoutOldHero(page)).toBe(page);
+  });
+
+  it('leaves a page without sections, or no page at all, as it is', () => {
+    const empty = { sections: [] };
+    expect(withoutOldHero(empty)).toBe(empty);
+    expect(withoutOldHero(undefined)).toBe(undefined);
+    expect(withoutOldHero(null)).toBe(null);
+  });
+});
+
+describe('withNewsSection(): where the news slider goes on the home page', () => {
+  const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
+  const ids = pageData => pageData.sections.map(s => s.sectionId);
+
+  it('puts the slider first on the page', () => {
+    const page = {
+      meta: { pageTitle: 'Home' },
+      sections: [section('columns', 'a'), section('listings', 'b')],
+    };
+    const result = withNewsSection(page);
+
+    expect(ids(result)).toEqual(['news', 'a', 'b']);
+    expect(result.sections[0]).toEqual({
+      sectionType: 'heroDropNews',
+      sectionId: 'news',
+      sectionName: 'News slider',
+    });
+    expect(result.meta).toEqual({ pageTitle: 'Home' });
+    expect(ids(page)).toEqual(['a', 'b']);
+  });
+
+  it('adds nothing when Console already has a "news" section: that one is the place', () => {
+    const page = { sections: [section('columns', 'a'), section('columns', 'news')] };
+    expect(withNewsSection(page)).toBe(page);
+  });
+
+  it('still adds the slider to a page with no sections, so the home page is never blank', () => {
+    expect(ids(withNewsSection({ sections: [] }))).toEqual(['news']);
+  });
+
+  it('leaves it alone when there is no page yet', () => {
+    expect(withNewsSection(undefined)).toBe(undefined);
+    expect(withNewsSection(null)).toBe(null);
+    expect(withNewsSection({})).toEqual({});
+  });
+});
+
+describe('withHomeSections(): the home page as HeroDrop draws it', () => {
+  const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
+  const ids = pageData => pageData.sections.map(s => s.sectionId);
+
+  it('today: slider, grand opening block, then the Console sections without the dark hero', () => {
+    const page = {
+      sections: [section('hero', ''), section('columns', 'shop'), section('listings', 'new')],
+    };
+    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'shop', 'new']);
+  });
+
+  it('with the cream panel set up in Console: slider, panel, grand opening block, the rest', () => {
+    const page = { sections: [section('hero', 'hero'), section('columns', 'tiles')] };
+    expect(ids(withHomeSections(page, true))).toEqual(['news', 'hero', 'grand-opening', 'tiles']);
+  });
+
+  it('with a "news" section in Console, the slider stays where Console has it', () => {
+    const page = {
+      sections: [section('carousel', 'news'), section('hero', ''), section('columns', 'shop')],
+    };
+    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'shop']);
+  });
+
+  it('after the offer: no grand opening block', () => {
+    const page = { sections: [section('hero', ''), section('columns', 'shop')] };
+    expect(ids(withHomeSections(page, false))).toEqual(['news', 'shop']);
+  });
+
+  it('a page that only had the dark hero still gets the slider', () => {
+    const page = { sections: [section('hero', '')] };
+    expect(ids(withHomeSections(page, false))).toEqual(['news']);
+  });
+
+  it('leaves it alone when there is no page yet', () => {
+    expect(withHomeSections(undefined, true)).toBe(undefined);
+    expect(withHomeSections(null, true)).toBe(null);
+  });
 });
 
 describe('withGrandOpeningSection(): where the grand opening block goes on the home page', () => {
@@ -91,16 +260,28 @@ describe('withGrandOpeningSection(): where the grand opening block goes on the h
     expect(ids(page)).toEqual(['top', 'hero', 'new']);
   });
 
-  it('puts it after the first section when that one is a hero without the ID', () => {
-    const page = { sections: [section('hero', 'section-1'), section('columns', 'section-2')] };
+  it('puts it right after the news slider when there is no "hero" section', () => {
+    const page = { sections: [section('heroDropNews', 'news'), section('columns', 'section-2')] };
     expect(ids(withGrandOpeningSection(page, true))).toEqual([
-      'section-1',
+      'news',
       'grand-opening',
       'section-2',
     ]);
   });
 
-  it('puts it first on a page that does not start with a hero', () => {
+  it('goes after "hero" when the page has both the slider and the "hero" section', () => {
+    const page = {
+      sections: [section('heroDropNews', 'news'), section('hero', 'hero'), section('columns', 'a')],
+    };
+    expect(ids(withGrandOpeningSection(page, true))).toEqual([
+      'news',
+      'hero',
+      'grand-opening',
+      'a',
+    ]);
+  });
+
+  it('puts it first on a page that has neither', () => {
     const page = { sections: [section('columns', 'a'), section('listings', 'b')] };
     expect(ids(withGrandOpeningSection(page, true))).toEqual(['grand-opening', 'a', 'b']);
   });

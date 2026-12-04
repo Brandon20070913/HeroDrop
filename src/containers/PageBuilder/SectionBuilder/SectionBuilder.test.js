@@ -270,6 +270,58 @@ describe('SectionBuilder, HeroDrop looks', () => {
     });
   });
 
+  describe('the news slider (the section with the ID "news")', () => {
+    const newsSection = blocks => ({
+      sectionType: 'carousel',
+      sectionId: 'news',
+      sectionName: 'News',
+      numColumns: 1,
+      title: { fieldType: 'heading2', content: 'Console news title' },
+      appearance: { fieldType: 'defaultAppearance' },
+      blocks,
+    });
+    const slides = () => [...document.querySelectorAll('[aria-roledescription="slide"]')];
+
+    it('shows each block of the section as one slide', () => {
+      const blocks = [
+        {
+          blockType: 'defaultBlock',
+          blockId: 'drop',
+          title: { fieldType: 'heading3', content: 'Friday drop.' },
+          text: { fieldType: 'markdown', content: 'Fifty new listings at noon.' },
+          callToAction: { fieldType: 'internalButtonLink', content: 'See the drop', href: '/s' },
+        },
+        {
+          blockType: 'defaultBlock',
+          blockId: 'guide',
+          title: { fieldType: 'heading3', content: 'Packing guide.' },
+        },
+      ];
+      render(<SectionBuilder sections={[newsSection(blocks)]} />);
+
+      const slider = screen.getByRole('region', { name: 'HeroDrop.news.label' });
+      expect(slider).toHaveAttribute('id', 'news');
+      expect(slides()).toHaveLength(2);
+      expect(within(slides()[0]).getByText('Friday drop.')).toBeInTheDocument();
+      expect(within(slides()[0]).getByText('Fifty new listings at noon.')).toBeInTheDocument();
+      expect(within(slides()[0]).getByRole('link', { name: 'See the drop' })).toHaveAttribute(
+        'href',
+        '/s'
+      );
+      // The section's own title is not shown: the slides are the content
+      expect(screen.queryByText('Console news title')).not.toBeInTheDocument();
+    });
+
+    it('needs nothing from Console: the place alone shows the starter slides', () => {
+      const place = { sectionType: 'heroDropNews', sectionId: 'news', sectionName: 'News slider' };
+      render(<SectionBuilder sections={[place]} />);
+
+      expect(slides()).toHaveLength(3);
+      expect(screen.getByText('HeroDrop.home.sellCard.title')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.news.guarantee.title')).toBeInTheDocument();
+    });
+  });
+
   it('gives any other section the heading row and its blocks as cards', () => {
     render(<SectionBuilder sections={[columnsSection]} />);
 

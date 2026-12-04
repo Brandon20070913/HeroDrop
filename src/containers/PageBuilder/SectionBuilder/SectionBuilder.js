@@ -17,6 +17,7 @@ import SectionHeroPanel from './SectionHeroPanel';
 import SectionBanner from './SectionBanner';
 import SectionTiles, { getTiles } from './SectionTiles';
 import { SectionSteps, SectionTrust } from './SectionCards';
+import SectionNews from './SectionNews';
 
 // Styles
 // Note: these contain
@@ -64,8 +65,12 @@ const defaultSectionComponents = {
 // in Console ("Section ID", also called the anchor link ID). The words in it still come from Console.
 // A section without one of these IDs gets the look of its section type.
 //
-// One exception: "grand-opening" is the grand opening block. The site writes its words itself
-// from config/heroDropPromo.js, and the home page adds its place by itself (LandingPage.js).
+// Two exceptions, whose places the home page adds by itself (LandingPage.js):
+// - "grand-opening" is the grand opening block. The site writes its words itself
+//   from config/heroDropPromo.js.
+// - "news" is the news slider. Each block of that section is one slide. Without such a section
+//   in Console, the slider shows the starter slides from config/configHeroDropNews.js.
+export const SECTION_ID_NEWS = 'news';
 export const SECTION_ID_HERO = 'hero';
 export const SECTION_ID_GRAND_OPENING = 'grand-opening';
 export const SECTION_ID_TILES = 'tiles';
@@ -74,6 +79,7 @@ export const SECTION_ID_TRUST = 'trust';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
+  [SECTION_ID_NEWS]: { component: SectionNews },
   [SECTION_ID_HERO]: { component: SectionHeroPanel },
   [SECTION_ID_GRAND_OPENING]: { component: SectionBanner },
   [SECTION_ID_TILES]: {

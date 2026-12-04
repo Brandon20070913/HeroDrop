@@ -1,0 +1,544 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import classNames from 'classnames';
+
+import { useConfiguration } from '../../../../context/configurationContext';
+import newsSettings from '../../../../config/configHeroDropNews';
+import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
+import { formatMoneyShort } from '../../../../util/currency';
+import { types as sdkTypes } from '../../../../util/sdkLoader';
+import {
+  formatPromoEndDate,
+  getPromo,
+  isGrandOpeningPromoOn,
+  rememberPromoCode,
+} from '../../../../util/heroDropPromo';
+import { NamedLink, ResponsiveImage } from '../../../../components';
+
+import { pickFieldOptions } from '../../PageBuilder.helpers';
+import Field, { hasDataInFields, validProps } from '../../Field';
+import { Link } from '../../Primitives/Link';
+
+import css from './SectionNews.module.css';
+
+const { Money } = sdkTypes;
+
+// A slide without a picture gets one of these colors, by its place in the row
+const COLORS = ['red', 'yellow', 'blue', 'purple', 'ink'];
+const COLOR_CLASSES = {
+  red: css.red,
+  yellow: css.yellow,
+  blue: css.blue,
+  purple: css.purple,
+  ink: css.ink,
+};
+
+// A Console block with this Block ID is the grand opening slide: the site writes its words
+// itself from config/heroDropPromo.js.
+const OFFER_BLOCK_ID = 'grand-opening';
+
+// A finger has to move this far sideways for a swipe
+const SWIPE_MIN_PX = 40;
+
+const DEFAULT_SECONDS_PER_SLIDE = 3;
+
+/**
+ * The slides a "news" section from Console can show: one for each block that has a title or
+ * a picture. A block with neither is left out. A block with the Block ID "grand-opening" is
+ * the grand opening slide.
+ *
+ * @param {Array<Object>} blocks the section's blocks from Console
+ * @param {Object} fieldOptions field options (e.g. custom fieldComponents)
+ * @returns {Array<Object>} slides in block order
+ */
+export const getConsoleSlides = (blocks = [], fieldOptions) =>
+  (blocks || [])
+    .map((block, index) => {
+      const key = `${block?.blockId || 'slide'}_${index}`;
+      if (block?.blockId === OFFER_BLOCK_ID) {
+        return { key, offer: true };
+      }
+
+      const titleContent = validProps(block?.title, fieldOptions)?.children;
+      const title = typeof titleContent === 'string' ? titleContent.trim() : '';
+      const media =
+        block?.media?.fieldType === 'image' ? validProps(block.media, fieldOptions) : null;
+      const picture = media?.image ? { image: media.image, alt: media.alt } : null;
+      const button = validProps(block?.callToAction, fieldOptions);
+      const hasButton = !!(button?.href && button?.children);
+
+      return title || picture
+        ? {
+            key,
+            title,
+            picture,
+            text: hasDataInFields([block.text], fieldOptions) ? block.text : null,
+            button: hasButton ? { label: button.children, href: button.href } : null,
+          }
+        : null;
+    })
+    .filter(slide => !!slide);
+
+// The chevron on the arrow buttons
+const ArrowIcon = ({ direction }) => (
+  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <path
+      d={direction === 'previous' ? 'M12.5 4l-6 6 6 6' : 'M7.5 4l6 6-6 6'}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const PauseIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor" />
+    <rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" />
+  </svg>
+);
+
+const PlayIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <path
+      d="M4 2.6v10.8a.6.6 0 0 0 .9.5l9-5.4a.6.6 0 0 0 0-1l-9-5.4a.6.6 0 0 0-.9.5z"
+      fill="currentColor"
+    />
+  </svg>
+);
+
+// Is the middle of the slider on the screen?
+const isOnScreen = element => {
+  if (!element) {
+    return false;
+  }
+  const { top, bottom } = element.getBoundingClientRect();
+  const middle = (top + bottom) / 2;
+  return bottom > top && middle > 0 && middle < window.innerHeight;
+};
+
+/**
+ * HeroDrop: the news slider at the top of the home page, as wide as the page.
+ *
+ * Each slide has a background (a picture, or a HeroDrop color with the dot pattern), a headline,
+ * one or two lines of text and one button. The text sits centered near the bottom, on a dark
+ * fade, so it stays readable on any background.
+ *
+ * Where the slides come from: the section whose ID in Console is "news" shows each of its blocks
+ * as one slide (block picture = background, block title = headline, block text = the lines,
+ * block button = the button). Until such a section has a slide, the starter slides from
+ * config/configHeroDropNews.js are shown. The home page adds the slider's place by itself
+ * (LandingPage.js).
+ *
+ * How it moves: by itself to the next slide every few seconds, back to the first after the last.
+ * By hand with the arrow buttons, the dots, a swipe, or the left and right arrow keys. A change
+ * by hand starts the wait over. It waits while the mouse is over it, while one of its controls
+ * is selected with the keyboard, while the page is in a background tab, and after the pause
+ * button. When the visitor's device asks for reduced motion it never moves by itself.
+ *
+ * @component
+ * @param {Object} props
+ * @param {string?} props.className add more style rules in addition to components own css.root
+ * @param {string?} props.rootClassName overwrite components own css.root
+ * @param {string?} props.sectionId id of the section
+ * @param {Array<Object>?} props.blocks the section's blocks from Console: one slide each
+ * @param {Object?} props.options extra options for the section component (e.g. custom fieldComponents)
+ * @param {Object?} props.settings overrides config/configHeroDropNews.js (for the style guide and tests)
+ * @param {boolean?} props.showOffer overrides the offer's own on/off (for the style guide and tests)
+ * @returns {JSX.Element|null} the slider, or nothing when there is no slide to show
+ */
+const SectionNews = props => {
+  const {
+    sectionId,
+    className,
+    rootClassName,
+    blocks,
+    options,
+    settings = newsSettings,
+    showOffer = isGrandOpeningPromoOn(),
+  } = props;
+  const intl = useIntl();
+  const config = useConfiguration();
+  const fieldOptions = pickFieldOptions(options);
+
+  // Slides from Console when it has any, else the starter slides.
+  // The grand opening slide is only there while the offer is on.
+  const withoutEndedOffer = slides => slides.filter(slide => !slide.offer || showOffer);
+  const fromConsole = withoutEndedOffer(getConsoleSlides(blocks, fieldOptions));
+  const starters = withoutEndedOffer(
+    (settings?.starterSlides || []).map(slide => ({ ...slide, key: slide.id, starter: true }))
+  );
+  const slides = fromConsole.length > 0 ? fromConsole : starters;
+  const count = slides.length;
+  const seconds = Number(settings?.secondsPerSlide) > 0 ? Number(settings.secondsPerSlide) : null;
+  const waitMs = (seconds || DEFAULT_SECONDS_PER_SLIDE) * 1000;
+
+  // Which slide is showing, which one it replaced, and which way it came in.
+  // "moves" counts every change, by hand or not, so the wait starts over each time.
+  const [state, setState] = useState({ index: 0, previous: null, direction: 'next', moves: 0 });
+  // null until the browser has said whether the visitor wants reduced motion
+  const [motionIsOk, setMotionIsOk] = useState(null);
+  const [mouseIsOver, setMouseIsOver] = useState(false);
+  const [keyboardIsInside, setKeyboardIsInside] = useState(false);
+  const [pageIsHidden, setPageIsHidden] = useState(false);
+  const [isStopped, setIsStopped] = useState(false);
+
+  const rootRef = useRef(null);
+  const dotRefs = useRef([]);
+  const touchStart = useRef(null);
+  // true when the visitor's last action was a key press, false after a click or touch
+  const lastInputWasKey = useRef(false);
+
+  const index = count > 0 ? Math.min(state.index, count - 1) : 0;
+  const indexRef = useRef(index);
+  indexRef.current = index;
+
+  // Show the slide at "target". "direction" says which side it comes in from.
+  const show = useCallback(
+    (target, direction) => {
+      if (count < 2) {
+        return;
+      }
+      setState(current => {
+        const from = Math.min(current.index, count - 1);
+        const to = ((target % count) + count) % count;
+        return to === from
+          ? { ...current, moves: current.moves + 1 }
+          : { index: to, previous: from, direction, moves: current.moves + 1 };
+      });
+    },
+    [count]
+  );
+  const showNext = useCallback(() => show(indexRef.current + 1, 'next'), [show]);
+  const showPrevious = useCallback(() => show(indexRef.current - 1, 'previous'), [show]);
+
+  // Does the visitor's device ask for reduced motion?
+  useEffect(() => {
+    const query = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const update = () => setMotionIsOk(!query?.matches);
+    update();
+    query?.addEventListener?.('change', update);
+    return () => query?.removeEventListener?.('change', update);
+  }, []);
+
+  // No moving on while the page is in a background tab
+  useEffect(() => {
+    const update = () => setPageIsHidden(document.visibilityState === 'hidden');
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+
+  // The left and right arrow keys. They work while something in the slider is selected, and
+  // also while nothing on the page is selected and the slider is on the screen. They are left
+  // alone everywhere else, so typing in a field is never touched.
+  useEffect(() => {
+    const handleKeyDown = event => {
+      lastInputWasKey.current = true;
+      const isArrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+      const withModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+      if (count < 2 || !isArrow || withModifier || event.defaultPrevented) {
+        return;
+      }
+      const root = rootRef.current;
+      const selected = document.activeElement;
+      const isInside = !!root && root.contains(event.target) && event.target !== document.body;
+      const nothingSelected = !selected || selected === document.body;
+      if (!isInside && !(nothingSelected && isOnScreen(root))) {
+        return;
+      }
+
+      event.preventDefault();
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      // On a dot, the selection moves along to the dot of the new slide
+      if (dotRefs.current.includes(selected)) {
+        dotRefs.current[(indexRef.current + step + count) % count]?.focus();
+      }
+      if (step > 0) {
+        showNext();
+      } else {
+        showPrevious();
+      }
+    };
+    const handlePointer = () => {
+      lastInputWasKey.current = false;
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointer, true);
+    document.addEventListener('mousedown', handlePointer, true);
+    document.addEventListener('touchstart', handlePointer, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointer, true);
+      document.removeEventListener('mousedown', handlePointer, true);
+      document.removeEventListener('touchstart', handlePointer, { capture: true });
+    };
+  }, [count, showNext, showPrevious]);
+
+  // Moving on by itself
+  const movesByItself = count > 1 && motionIsOk === true && !isStopped;
+  const isWaiting = mouseIsOver || keyboardIsInside || pageIsHidden;
+  useEffect(() => {
+    if (!movesByItself || isWaiting) {
+      return undefined;
+    }
+    const timer = window.setTimeout(showNext, waitMs);
+    return () => window.clearTimeout(timer);
+  }, [movesByItself, isWaiting, state.index, state.moves, showNext, waitMs]);
+
+  if (count === 0) {
+    return null;
+  }
+
+  // The mouse only: a finger that taps the slider never "leaves" it again
+  const handlePointerEnter = event => {
+    if (event.pointerType === 'mouse') {
+      setMouseIsOver(true);
+    }
+  };
+  const handlePointerLeave = event => {
+    if (event.pointerType === 'mouse') {
+      setMouseIsOver(false);
+    }
+  };
+
+  const handleFocus = () => setKeyboardIsInside(lastInputWasKey.current);
+  const handleBlur = event => {
+    if (!rootRef.current?.contains(event.relatedTarget)) {
+      setKeyboardIsInside(false);
+    }
+  };
+
+  const handleTouchStart = event => {
+    const touch = event.touches?.length === 1 ? event.touches[0] : null;
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const handleTouchEnd = event => {
+    const start = touchStart.current;
+    const touch = event.changedTouches?.[0];
+    touchStart.current = null;
+    if (!start || !touch) {
+      return;
+    }
+    const sideways = touch.clientX - start.x;
+    const upOrDown = touch.clientY - start.y;
+    // Mostly sideways, and far enough: a swipe. Anything else is a tap or a scroll.
+    if (Math.abs(sideways) >= SWIPE_MIN_PX && Math.abs(sideways) > Math.abs(upOrDown) * 1.5) {
+      if (sideways < 0) {
+        showNext();
+      } else {
+        showPrevious();
+      }
+    }
+  };
+  const handleTouchCancel = () => {
+    touchStart.current = null;
+  };
+
+  // The words of the grand opening slide: the same numbers and date the checkout uses
+  const offerParts = () => {
+    const { code, percentOff, maxDiscountInCents } = getPromo();
+    const maxOff = formatMoneyShort(intl, new Money(maxDiscountInCents, config.currency));
+    const endDate = formatPromoEndDate(intl);
+    return {
+      sticker: <FormattedMessage id="HeroDrop.announcement.label" />,
+      title: intl.formatMessage({ id: 'HeroDrop.promo.home.title' }, { percent: percentOff }),
+      lines: [
+        intl.formatMessage({ id: 'HeroDrop.news.offer.code' }, { code }),
+        intl.formatMessage({ id: 'HeroDrop.promo.home.terms' }, { maxOff, endDate }),
+      ],
+      button: (
+        <NamedLink name="SearchPage" className={css.button} onClick={() => rememberPromoCode()}>
+          <FormattedMessage id="HeroDrop.promo.shopNow" />
+        </NamedLink>
+      ),
+    };
+  };
+
+  // The words of a starter slide, from the keys named in config/configHeroDropNews.js
+  const starterParts = slide => ({
+    title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }) : '',
+    lines: (slide.textKeys || []).map(id => intl.formatMessage({ id })),
+    button:
+      slide.buttonKey && slide.buttonLink ? (
+        <Link rootClassName={css.button} href={slide.buttonLink}>
+          {intl.formatMessage({ id: slide.buttonKey })}
+        </Link>
+      ) : null,
+  });
+
+  // The words of a slide made from a Console block
+  const consoleParts = slide => ({
+    title: slide.title,
+    text: slide.text ? <Field data={slide.text} options={fieldOptions} /> : null,
+    button: slide.button ? (
+      <Link rootClassName={css.button} href={slide.button.href}>
+        {slide.button.label}
+      </Link>
+    ) : null,
+  });
+
+  const classes = classNames(rootClassName || css.root, className);
+  const liveMaybe = movesByItself && !isWaiting ? 'off' : 'polite';
+
+  return (
+    <section
+      id={sectionId}
+      ref={rootRef}
+      className={classes}
+      aria-roledescription="carousel"
+      aria-label={intl.formatMessage({ id: 'HeroDrop.news.label' })}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+    >
+      <div
+        className={css.stage}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
+      >
+        <div
+          className={classNames(css.track, {
+            [css.fromRight]: state.direction === 'next',
+            [css.fromLeft]: state.direction === 'previous',
+          })}
+          aria-live={liveMaybe}
+        >
+          {slides.map((slide, i) => {
+            const isActive = i === index;
+            const isLeaving = !isActive && i === state.previous;
+            const parts = slide.offer
+              ? offerParts()
+              : slide.starter
+              ? starterParts(slide)
+              : consoleParts(slide);
+            const { sticker, title, lines = [], text, button } = parts;
+            const hasWords = !!(sticker || title || lines.length > 0 || text || button);
+            const color = COLORS.includes(slide.color) ? slide.color : COLORS[i % COLORS.length];
+            const picture = slide.picture;
+            const variants = picture ? Object.keys(picture.image?.attributes?.variants || {}) : [];
+            // The words on the slide say what it is about, so the picture only needs a
+            // description when the owner typed one in Console.
+            const alt = picture?.alt && picture.alt !== '🖼️' ? picture.alt : '';
+            const isFirst = i === 0;
+
+            return (
+              <div
+                key={slide.key}
+                className={classNames(css.slide, picture ? css.withPicture : COLOR_CLASSES[color], {
+                  [css.active]: isActive,
+                  [css.entering]: isActive && state.previous !== null,
+                  [css.leaving]: isLeaving,
+                })}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={intl.formatMessage(
+                  { id: 'HeroDrop.news.slideLabel' },
+                  { number: i + 1, total: count }
+                )}
+                // A slide that is not showing is out of reach for the keyboard and screen readers
+                {...(isActive ? {} : { 'aria-hidden': 'true', inert: '' })}
+              >
+                {picture && variants.length > 0 ? (
+                  <ResponsiveImage
+                    rootClassName={css.picture}
+                    alt={alt}
+                    image={picture.image}
+                    variants={variants}
+                    sizes="100vw"
+                    loading={isFirst ? 'eager' : 'lazy'}
+                    {...(isFirst && options?.fetchPriority
+                      ? { fetchpriority: options.fetchPriority }
+                      : {})}
+                  />
+                ) : null}
+                {hasWords ? (
+                  <div className={css.shade}>
+                    <div className={css.words}>
+                      {sticker ? <span className={css.sticker}>{sticker}</span> : null}
+                      {title ? <h2 className={css.title}>{title}</h2> : null}
+                      {lines.length > 0 || text ? (
+                        <div className={css.lines}>
+                          {lines.map(line => (
+                            <p key={line}>{line}</p>
+                          ))}
+                          {text}
+                        </div>
+                      ) : null}
+                      {button}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+
+        {count > 1 ? (
+          <>
+            <button
+              type="button"
+              className={classNames(css.arrow, css.arrowPrevious)}
+              aria-label={intl.formatMessage({ id: 'HeroDrop.news.previous' })}
+              onClick={showPrevious}
+            >
+              <ArrowIcon direction="previous" />
+            </button>
+            <button
+              type="button"
+              className={classNames(css.arrow, css.arrowNext)}
+              aria-label={intl.formatMessage({ id: 'HeroDrop.news.next' })}
+              onClick={showNext}
+            >
+              <ArrowIcon direction="next" />
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      {count > 1 ? (
+        <div className={css.controls}>
+          <ul className={css.dots}>
+            {slides.map((slide, i) => (
+              <li key={slide.key} className={css.dotItem}>
+                <button
+                  type="button"
+                  ref={element => {
+                    dotRefs.current[i] = element;
+                  }}
+                  className={classNames(css.dot, { [css.dotActive]: i === index })}
+                  aria-label={intl.formatMessage(
+                    { id: 'HeroDrop.news.goToSlide' },
+                    { number: i + 1 }
+                  )}
+                  aria-current={i === index ? 'true' : undefined}
+                  onClick={() => show(i, i < index ? 'previous' : 'next')}
+                >
+                  <span className={css.dotMark} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {motionIsOk !== false ? (
+            <button
+              type="button"
+              className={css.pause}
+              aria-label={intl.formatMessage({
+                id: isStopped ? 'HeroDrop.news.play' : 'HeroDrop.news.pause',
+              })}
+              onClick={() => setIsStopped(stopped => !stopped)}
+            >
+              {isStopped ? <PlayIcon /> : <PauseIcon />}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+export default SectionNews;
