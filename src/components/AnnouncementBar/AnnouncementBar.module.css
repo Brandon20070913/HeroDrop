@@ -15,7 +15,8 @@
   color: var(--hd-ink);
 
   font-size: 14px;
-  line-height: 1.3;
+  /* 17px lines and 8px above and below: the bar is 33px tall, as in the mockup */
+  line-height: 17px;
   font-weight: var(--fontWeightSemiBold);
   text-align: center;
 }

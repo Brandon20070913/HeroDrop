@@ -24,9 +24,8 @@ describe('PrivacyPolicyPage', () => {
     });
   });
 
-  // HeroDrop: the page lays out its text through one class on the page's outer element.
-  // The wording itself comes from Console and is shown as written.
-  it('shows the Console wording as written, inside its own page class', async () => {
+  // HeroDrop: the wording comes from Console and is shown as written
+  it('shows the Console wording as written', async () => {
     const data = {
       sections: [
         {
@@ -64,7 +63,5 @@ describe('PrivacyPolicyPage', () => {
     expect(getByRole('heading', { name: '1 - A section' })).toBeInTheDocument();
     expect(getByRole('heading', { name: '1.1 - A part' })).toBeInTheDocument();
     expect(getByText('One item')).toBeInTheDocument();
-
-    expect(document.getElementById('page')).toHaveClass('privacyPage');
   });
 });

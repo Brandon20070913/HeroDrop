@@ -1,14 +1,23 @@
 @import '../../../../styles/customMediaQueries.css';
 
 /**
- * HeroDrop: article sections (About, Terms of Service, Privacy Policy) keep one readable column,
- * 720px wide at most, in the middle of the page. Everything in it starts at the same left edge.
+ * HeroDrop: article sections (About, Terms of Service, Privacy Policy, and the Terms and Privacy
+ * pop-ups on the sign-up page).
+ *
+ * The article sits in the same page column as every other section, so its title starts under the
+ * logo. The title and the text keep one readable column, 720px wide at most, at the left of it.
  */
 
-/* The class is doubled up on purpose, so the width wins over the page column's own width */
+/* The class is doubled up on purpose, so the gap wins over the page column's own gap */
 .articleContent.articleContent {
-  max-width: calc(720px + 2 * var(--hd-page-gutter));
   gap: 24px;
+}
+
+/* The title and the text keep a line length that is easy to read */
+.header,
+.articleMain {
+  width: 100%;
+  max-width: 720px;
 }
 
 .header {
@@ -50,35 +59,18 @@
   gap: 32px;
 }
 
-/* The article's text */
+/* ================ The article's text ================ */
+
 .block {
   color: var(--hd-text-2);
 }
 
-.block h1,
-.block h2 {
-  font-size: 24px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: var(--fontWeightBold);
-  color: var(--hd-ink);
-}
-
-.block h3,
-.block h4,
-.block h5,
-.block h6 {
-  font-size: 19px;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  font-weight: var(--fontWeightBold);
-  color: var(--hd-ink);
-}
-
+/* Body text: 16px with a 1.5 line height, and no extra space inside a paragraph or a list item */
 .block p,
 .block li {
+  padding: 0;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--hd-text-2);
 }
 
@@ -90,26 +82,102 @@
   margin-top: 16px;
 }
 
-.block p + h1,
-.block p + h2,
-.block ul + h1,
-.block ul + h2,
-.block ol + h1,
-.block ol + h2 {
-  margin-top: 32px;
+/* Lists: a 20px indent and 8px between items */
+.block ul,
+.block ol {
+  padding-left: 20px;
 }
 
-.block p + h3,
-.block p + h4,
-.block p + h5,
-.block p + h6,
-.block ul + h3,
-.block ul + h4,
-.block ol + h3,
-.block ol + h4 {
-  margin-top: 24px;
+.block li + li,
+.block li > ul,
+.block li > ol {
+  margin-top: 8px;
 }
 
 .block img {
   border-radius: 16px;
+}
+
+/* ================ Headings inside the text ================ */
+
+/**
+ * Three sizes, one step down from the page title: a section heading (24px), a heading inside a
+ * section (19px) and a small heading (16px).
+ *
+ * Which Console heading gets which size depends on how the text is written:
+ * - a text that uses "#" for its sections: "#" 24px, "##" 19px, "###" and below 16px
+ * - a text that starts at "##": "##" 24px, "###" 19px, "####" and below 16px
+ * "h1 ~ h2" means "a ## heading somewhere after a # heading": that is how the first case is told
+ * from the second.
+ */
+.block h1,
+.block h2,
+.block h3,
+.block h4,
+.block h5,
+.block h6 {
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.block h1,
+.block h2 {
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.block h3,
+.block h1 ~ h2 {
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.block h4,
+.block h5,
+.block h6,
+.block h1 ~ h3 {
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+/* Space above a heading: 40px above a section, as on the home page, then less for each size */
+.articleMain .block * + h1,
+.articleMain .block * + h2 {
+  margin-top: 40px;
+}
+
+.articleMain .block * + h3,
+.articleMain .block h1 ~ h2 {
+  margin-top: 28px;
+}
+
+.articleMain .block * + h4,
+.articleMain .block * + h5,
+.articleMain .block * + h6,
+.articleMain .block h1 ~ h3 {
+  margin-top: 20px;
+}
+
+/**
+ * Space under a heading. The class is doubled up on purpose, so these rules win over the ones
+ * above: a heading that comes right after another heading sits close to it.
+ */
+.articleMain .block.block h1 + *,
+.articleMain .block.block h2 + * {
+  margin-top: 16px;
+}
+
+.articleMain .block.block h3 + *,
+.articleMain .block.block h1 ~ h2 + * {
+  margin-top: 10px;
+}
+
+.articleMain .block.block h4 + *,
+.articleMain .block.block h5 + *,
+.articleMain .block.block h6 + *,
+.articleMain .block.block h1 ~ h3 + * {
+  margin-top: 6px;
 }

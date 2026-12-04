@@ -90,7 +90,8 @@
   color: var(--hd-text-2);
 
   font-size: 13px;
-  line-height: 1.4;
+  /* 16px lines and 8px above and below: the strip is 32px tall, as in the mockup */
+  line-height: 16px;
   font-weight: var(--fontWeightMedium);
   text-align: center;
 }
