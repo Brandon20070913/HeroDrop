@@ -40,24 +40,30 @@
   font-weight: var(--fontWeightBold);
 }
 
-/* Left side: "Follow HeroDrop" and the social tiles */
+/* Left side: "Follow HeroDrop" and the social icons */
 .follow {
   flex: 1 1 320px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
-.tiles {
+/*
+ One white icon per social link, evenly spaced. Each link is a 44px square to tap,
+ with its icon in the middle. The row starts 10px to the left, so the first icon
+ lines up with the heading above it.
+*/
+.socialLinks {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 -10px -10px;
   padding: 0;
   list-style: none;
 
-  /* Each list item is exactly as big as its tile */
+  /* Each list item is exactly as big as its link */
   & > li {
     display: flex;
     margin: 0;
@@ -65,31 +71,54 @@
   }
 }
 
-.tile {
+.socialLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   height: 44px;
-  padding: 0 16px;
 
-  background-color: var(--hd-white);
+  color: var(--hd-white);
   border-radius: 12px;
-
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: var(--fontWeightBold);
-  color: var(--hd-ink);
-  transition: background-color var(--transitionStyleButton);
+  transition: opacity var(--transitionStyleButton);
 
   &:hover {
-    background-color: var(--hd-tint-yellow);
-    color: var(--hd-ink);
+    color: var(--hd-white);
     text-decoration: none;
+    opacity: 0.7;
   }
 
   &:focus-visible {
     outline: 2px solid var(--hd-white);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
+}
+
+/*
+ The template's icons are drawn 13 to 18px tall and cannot be given another size from here,
+ so they are enlarged to about 24px inside a 24px box. They take the color of the link.
+*/
+.socialIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+
+  & svg {
+    display: block;
+    flex: none;
+    fill: currentColor;
+    transform: scale(1.4);
+  }
+}
+
+/* A network without an icon (Reddit) shows as its name */
+.socialName {
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
 }
 
 /* Right side: the newsletter sign-up. It is left out until configHeroDrop.newsletterUrl is set. */

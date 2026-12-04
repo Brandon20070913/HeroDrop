@@ -11,7 +11,7 @@ import { WORDMARK } from '../../../../components/Logo/Logo';
 import Field from '../../Field';
 import { exposeSocialMediaProps } from '../../Field/Field.helpers';
 import BlockBuilder from '../../BlockBuilder';
-import { getPlatformName } from '../../Primitives/Link/SocialMediaLink';
+import { getPlatformIcon, getPlatformName } from '../../Primitives/Link/SocialMediaLink';
 
 import css from './SectionFooter.module.css';
 
@@ -27,17 +27,25 @@ const getOutsideUrl = value => {
   return cleanUrl === 'about:blank' ? null : cleanUrl;
 };
 
-// One text tile per social link from Console, in Console order.
+// One icon link per social link from Console, in Console order, with the template's own icons.
 // A link with a network the site does not know, or without a usable address, is left out.
-const getSocialTiles = (socialMediaLinks, redditUrl) => {
+// Reddit (configHeroDrop.redditUrl) comes last. The template has no icon for it, so it has
+// no Icon here and shows as its name.
+const getSocialLinks = (socialMediaLinks, redditUrl) => {
   const links = Array.isArray(socialMediaLinks) ? socialMediaLinks : [];
-  const tiles = links
+  const fromConsole = links
     .map(sml => exposeSocialMediaProps(sml?.link || {}))
-    .map(({ platform, href }) => ({ name: getPlatformName(platform), href }))
+    .map(({ platform, href }) => ({
+      name: getPlatformName(platform),
+      Icon: getPlatformIcon(platform),
+      href,
+    }))
     .filter(({ name, href }) => name && href && href !== 'about:blank');
 
   const redditHref = getOutsideUrl(redditUrl);
-  return redditHref ? [...tiles, { name: 'Reddit', href: redditHref }] : tiles;
+  return redditHref
+    ? [...fromConsole, { name: 'Reddit', Icon: null, href: redditHref }]
+    : fromConsole;
 };
 
 /**
@@ -63,7 +71,7 @@ const getSocialTiles = (socialMediaLinks, redditUrl) => {
 /**
  * HeroDrop footer. It has two parts:
  *
- * 1. A red band: "Follow HeroDrop" with one white text tile per social link from Console
+ * 1. A red band: "Follow HeroDrop" with one white icon per social link from Console
  *    (and Reddit, when configHeroDrop.redditUrl is set) on the left, and the newsletter sign-up
  *    on the right. The newsletter side shows only when configHeroDrop.newsletterUrl is set.
  * 2. A gray area: the HERODROP wordmark and the Console slogan, the Console footer content blocks
@@ -104,10 +112,10 @@ const SectionFooter = props => {
     redditUrl = configHeroDrop.redditUrl,
   } = props;
 
-  const socialTiles = getSocialTiles(socialMediaLinks, redditUrl);
-  const showSocialTiles = socialTiles.length > 0;
+  const socialLinks = getSocialLinks(socialMediaLinks, redditUrl);
+  const showSocialLinks = socialLinks.length > 0;
   const newsletterHref = getOutsideUrl(newsletterUrl);
-  const showBand = showSocialTiles || !!newsletterHref;
+  const showBand = showSocialLinks || !!newsletterHref;
 
   const termsLink = (
     <NamedLink name="TermsOfServicePage" className={css.smallPrintLink}>
@@ -125,7 +133,7 @@ const SectionFooter = props => {
       {showBand ? (
         <div className={css.band}>
           <div className={css.bandContent}>
-            {showSocialTiles ? (
+            {showSocialLinks ? (
               <nav
                 className={css.follow}
                 aria-label={intl.formatMessage({ id: 'HeroDrop.footer.socialLabel' })}
@@ -133,11 +141,26 @@ const SectionFooter = props => {
                 <span className={css.bandTitle}>
                   <FormattedMessage id="HeroDrop.footer.followTitle" />
                 </span>
-                <ul className={css.tiles}>
-                  {socialTiles.map(({ name, href }, index) => (
+                <ul className={css.socialLinks}>
+                  {socialLinks.map(({ name, Icon, href }, index) => (
                     <li key={`${name}_${index}`}>
-                      <ExternalLink className={css.tile} href={href}>
-                        {name}
+                      {/* An icon has no words to read, so the link says where it goes */}
+                      <ExternalLink
+                        className={css.socialLink}
+                        href={href}
+                        title={name}
+                        aria-label={intl.formatMessage(
+                          { id: 'HeroDrop.footer.socialLinkLabel' },
+                          { platform: name }
+                        )}
+                      >
+                        {Icon ? (
+                          <span className={css.socialIcon} aria-hidden="true">
+                            <Icon />
+                          </span>
+                        ) : (
+                          <span className={css.socialName}>{name}</span>
+                        )}
                       </ExternalLink>
                     </li>
                   ))}
