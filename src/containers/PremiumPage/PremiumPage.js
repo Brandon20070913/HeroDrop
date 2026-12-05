@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 
 import configHeroDropPremium from '../../config/configHeroDropPremium';
+import configHeroDropGold from '../../config/configHeroDropGold';
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
@@ -20,13 +21,17 @@ import {
   hasPremiumJoinLink,
   isPremiumMember,
   isPremiumOn,
+  isPremiumRewardsOn,
 } from '../../util/heroDropPremium';
+import { isGoldOn } from '../../util/heroDropGold';
 
 import { ExternalLink, LayoutSingleColumn, NamedLink, Page, StickerTag } from '../../components';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
+
+import GoldSection from './GoldSection';
 
 import css from './PremiumPage.module.css';
 
@@ -47,6 +52,8 @@ import css from './PremiumPage.module.css';
  * - A visitor who is signed out is asked to create an account first, and comes back here.
  * - A member sees "You're a Premium member" in place of the join buttons.
  * - No card field, no payment code and no Stripe key is on this page.
+ * - While HeroDrop Gold is switched on (config/configHeroDropGold.js), the Gold card sits
+ *   under the Premium price cards. It is its own file, GoldSection.js.
  */
 
 // The terms under "Good to know", in order. "cancel" shows only when the manage link is set.
@@ -72,11 +79,16 @@ const IconMember = () => (
  * @component
  * @param {Object} props
  * @param {Object?} props.premiumConfig the Premium settings. Defaults to configHeroDropPremium.js
+ * @param {Object?} props.goldConfig the Gold settings. Defaults to configHeroDropGold.js
  * @param {Object?} props.staticContext from the server's router, for the "page not found" case
  * @returns {JSX.Element} the page with the site's header and footer
  */
 export const PremiumPageComponent = props => {
-  const { premiumConfig = configHeroDropPremium, staticContext } = props;
+  const {
+    premiumConfig = configHeroDropPremium,
+    goldConfig = configHeroDropGold,
+    staticContext,
+  } = props;
   const intl = useIntl();
   const config = useConfiguration();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
@@ -161,7 +173,15 @@ export const PremiumPageComponent = props => {
               <FormattedMessage id="HeroDrop.premium.page.title" />
             </h1>
             <p className={css.intro}>
-              <FormattedMessage id="HeroDrop.premium.page.intro" values={values} />
+              {/* "One paid membership" is only true while Gold is off */}
+              <FormattedMessage
+                id={
+                  isGoldOn(goldConfig)
+                    ? 'HeroDrop.gold.page.premiumIntro'
+                    : 'HeroDrop.premium.page.intro'
+                }
+                values={values}
+              />
             </p>
           </div>
 
@@ -242,6 +262,17 @@ export const PremiumPageComponent = props => {
               </p>
             ) : null}
           </section>
+
+          {/* HeroDrop Gold: nothing while Gold is switched off */}
+          <GoldSection
+            goldConfig={goldConfig}
+            isAuthenticated={isAuthenticated}
+            currentUser={currentUser}
+            mounted={mounted}
+            pagePath={pagePath}
+            showJoin={showJoin}
+            rewardsOn={isPremiumRewardsOn(premiumConfig)}
+          />
 
           <section className={css.section} aria-labelledby="premium-perks-title">
             <h2 id="premium-perks-title" className={css.sectionTitle}>

@@ -1,0 +1,283 @@
+import React from 'react';
+
+import configHeroDropGold from '../../config/configHeroDropGold';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { formatMoneyShort } from '../../util/currency';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import {
+  GOLD_ANCHOR,
+  getGoldExample,
+  getGoldJoinUrl,
+  getGoldManageUrl,
+  getGoldManageUrlFor,
+  getGoldMinimumFeeInCents,
+  getGoldPercents,
+  getGoldPrices,
+  hasGoldJoinLink,
+  isGoldMember,
+  isGoldOn,
+} from '../../util/heroDropGold';
+
+import { ExternalLink, NamedLink, StickerTag } from '../../components';
+
+import css from './GoldSection.module.css';
+
+const { Money } = sdkTypes;
+
+/**
+ * HeroDrop Gold: the Gold card on the membership page.
+ *
+ * FOR LEGAL REVIEW. Every sentence of this card is a text key that starts with
+ * "HeroDrop.gold.page." in src/translations/en.json. The same sentences are listed for the
+ * owner, with where each one shows, in herodrop-kit/GOLD-REPORT.md.
+ *
+ * What the card does:
+ * - It reads everything from config/configHeroDropGold.js, and shows nothing while Gold is
+ *   switched off there.
+ * - Paying happens on Stripe's own page. The join button is a plain link to the Stripe
+ *   payment link the owner pasted. For a signed-in user the link also carries their HeroDrop
+ *   user ID and email, so the owner can match the payment to the account.
+ * - A button whose link is empty is not shown.
+ * - A visitor who is signed out is asked to create an account first, and comes back here.
+ * - A member sees "You're a Gold member" in place of the join button.
+ * - No card field, no payment code and no Stripe key is on this page.
+ * - The card only SHOWS fees. What a buyer pays is worked out by the server at checkout.
+ */
+
+const IconMember = () => (
+  <svg
+    className={css.memberIcon}
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <circle className={css.memberIconDisc} cx="12" cy="12" r="11" />
+    <path className={css.memberIconCheck} d="M7 12.4l3.3 3.3L17 9" />
+  </svg>
+);
+
+/**
+ * @component
+ * @param {Object} props
+ * @param {Object?} props.goldConfig the Gold settings. Defaults to configHeroDropGold.js
+ * @param {boolean} props.isAuthenticated true when the visitor is signed in
+ * @param {Object?} props.currentUser the signed-in user
+ * @param {boolean} props.mounted true once the page runs in the browser. The server knows
+ *   whether a visitor is signed in, but not who they are
+ * @param {string} props.pagePath the address of the membership page, for example "/premium"
+ * @param {boolean} props.showJoin false hides the join button (the site-wide switch for
+ *   buttons that lead to a payment, in config/configHeroDropPremium.js)
+ * @param {boolean} props.rewardsOn true while the site may talk about HeroDrop Rewards
+ * @returns {JSX.Element|null} the Gold card, or nothing while Gold is switched off
+ */
+const GoldSection = props => {
+  const {
+    goldConfig = configHeroDropGold,
+    isAuthenticated,
+    currentUser,
+    mounted,
+    pagePath,
+    showJoin,
+    rewardsOn,
+  } = props;
+  const intl = useIntl();
+
+  if (!isGoldOn(goldConfig)) {
+    return null;
+  }
+
+  const usd = amountInCents => formatMoneyShort(intl, new Money(amountInCents, 'USD'));
+
+  const { gold: percent, regular } = getGoldPercents(goldConfig);
+  const { yearlyInCents, monthlyInCents } = getGoldPrices(goldConfig);
+  const minimumInCents = getGoldMinimumFeeInCents(goldConfig);
+  const example = getGoldExample(goldConfig);
+
+  const isWaitingForUser = isAuthenticated && !mounted;
+  const isMember = isAuthenticated && mounted && isGoldMember(currentUser, goldConfig);
+  const canJoin = showJoin && hasGoldJoinLink(goldConfig);
+  const manageUrl = mounted
+    ? getGoldManageUrlFor(isAuthenticated ? currentUser : null, goldConfig)
+    : getGoldManageUrl(goldConfig);
+  const hasManageLink = !!getGoldManageUrl(goldConfig);
+
+  const values = {
+    percent,
+    regular,
+    yearly: yearlyInCents ? usd(yearlyInCents) : '',
+    minimum: minimumInCents ? usd(minimumInCents) : '',
+  };
+
+  // What sits under the price: the member line, the join button, or nothing
+  const action = () => {
+    if (isWaitingForUser) {
+      return <span className={css.actionPlaceholder} />;
+    }
+    if (isMember) {
+      return (
+        <p className={css.memberLine}>
+          <IconMember />
+          <FormattedMessage id="HeroDrop.gold.page.member" />
+        </p>
+      );
+    }
+    if (!canJoin) {
+      return null;
+    }
+    if (!isAuthenticated) {
+      return (
+        // The create account page sends the visitor back to this card afterwards
+        <NamedLink
+          className={css.joinButton}
+          name="SignupPage"
+          to={{ state: { from: `${pagePath}#${GOLD_ANCHOR}` } }}
+        >
+          <FormattedMessage id="HeroDrop.gold.page.joinSignedOut" />
+        </NamedLink>
+      );
+    }
+    const joinUrl = getGoldJoinUrl(currentUser, goldConfig);
+    return joinUrl ? (
+      // A plain link to Stripe's own payment page, in this tab
+      <a className={css.joinButton} href={joinUrl}>
+        <FormattedMessage id="HeroDrop.gold.page.join" />
+      </a>
+    ) : null;
+  };
+  const actionElement = action();
+
+  // The small print under the card, in order
+  const notes = [
+    'sellerFee',
+    'start',
+    'separate',
+    ...(rewardsOn ? ['rewards'] : []),
+    'payment',
+    ...(hasManageLink ? ['cancel'] : []),
+  ];
+
+  return (
+    <section id={GOLD_ANCHOR} className={css.root} aria-labelledby="gold-title">
+      <div className={css.card}>
+        <div className={css.main}>
+          <div className={css.head}>
+            <StickerTag size="large" className={css.sticker}>
+              <span aria-hidden="true">
+                <FormattedMessage id="HeroDrop.gold.badge" />
+              </span>
+            </StickerTag>
+            <h2 id="gold-title" className={css.title}>
+              <FormattedMessage id="HeroDrop.gold.page.title" />
+            </h2>
+          </div>
+          <p className={css.intro}>
+            <FormattedMessage id="HeroDrop.gold.page.intro" values={values} />
+          </p>
+
+          {monthlyInCents ? (
+            <>
+              <p className={css.price}>
+                <span className={css.amount}>{usd(monthlyInCents)}</span>{' '}
+                <span className={css.per}>
+                  <FormattedMessage id="HeroDrop.gold.page.perMonth" />
+                </span>
+              </p>
+              <p className={css.yearly}>
+                <FormattedMessage id="HeroDrop.gold.page.yearlyLine" values={values} />
+              </p>
+            </>
+          ) : yearlyInCents ? (
+            <p className={css.price}>
+              <span className={css.amount}>{usd(yearlyInCents)}</span>{' '}
+              <span className={css.per}>
+                <FormattedMessage id="HeroDrop.gold.page.perYear" />
+              </span>
+            </p>
+          ) : null}
+
+          {actionElement ? <div className={css.action}>{actionElement}</div> : null}
+          <p className={css.terms}>
+            <FormattedMessage id="HeroDrop.gold.page.terms" />
+          </p>
+          {!isMember && !isWaitingForUser && showJoin && !canJoin ? (
+            <p className={css.notOpen}>
+              <FormattedMessage id="HeroDrop.gold.page.notOpen" />
+            </p>
+          ) : null}
+          {manageUrl ? (
+            <p className={css.manage}>
+              <ExternalLink className={css.textLink} href={manageUrl}>
+                <FormattedMessage id="HeroDrop.gold.page.manage" />
+              </ExternalLink>
+            </p>
+          ) : null}
+        </div>
+
+        <div className={css.side}>
+          <h3 className={css.feeTitle}>
+            <FormattedMessage id="HeroDrop.gold.page.fee.title" values={values} />
+          </h3>
+          <p className={css.feeText}>
+            <FormattedMessage
+              id={
+                regular !== null
+                  ? 'HeroDrop.gold.page.fee.text'
+                  : 'HeroDrop.gold.page.fee.textNoRegular'
+              }
+              values={values}
+            />
+            {minimumInCents ? (
+              <>
+                {' '}
+                <FormattedMessage id="HeroDrop.gold.page.fee.minimum" values={values} />
+              </>
+            ) : null}
+          </p>
+
+          {example ? (
+            <div className={css.example}>
+              <h3 className={css.exampleTitle}>
+                <FormattedMessage
+                  id="HeroDrop.gold.page.example.title"
+                  values={{ price: usd(example.priceInCents) }}
+                />
+              </h3>
+              <dl className={css.exampleList}>
+                <div className={css.exampleRow}>
+                  <dt>
+                    <FormattedMessage id="HeroDrop.gold.page.example.regular" />
+                  </dt>
+                  <dd>{usd(example.regularFeeInCents)}</dd>
+                </div>
+                <div className={css.exampleRow}>
+                  <dt>
+                    <FormattedMessage id="HeroDrop.gold.page.example.gold" />
+                  </dt>
+                  <dd>{usd(example.goldFeeInCents)}</dd>
+                </div>
+                <div className={css.exampleSaving}>
+                  <dt>
+                    <FormattedMessage id="HeroDrop.gold.page.example.saving" />
+                  </dt>
+                  <dd>{usd(example.savingInCents)}</dd>
+                </div>
+              </dl>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <ul className={css.notes}>
+        {notes.map(name => (
+          <li key={name} className={css.note}>
+            <FormattedMessage id={`HeroDrop.gold.page.note.${name}`} values={values} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+export default GoldSection;

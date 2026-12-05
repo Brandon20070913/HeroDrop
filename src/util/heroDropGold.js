@@ -1,6 +1,6 @@
 import goldSettings from '../config/configHeroDropGold';
 import * as core from './heroDropGoldCore';
-import { emailOf, formatPremiumUsd, getStripeLink, userIdOf, withParams } from './heroDropPremium';
+import { emailOf, getStripeLink, userIdOf, withParams } from './heroDropPremium';
 
 /**
  * HeroDrop Gold, as the website uses it.
@@ -68,26 +68,38 @@ export const getGoldPercents = (settings = goldSettings) => {
 };
 
 /**
- * The price of Gold as the site shows it.
+ * The price of Gold as the site shows it, in cents of a US dollar.
  *
  * Gold is paid once a year. The site also shows the price per month, but only when the yearly
  * price divides into 12 months without a rest of less than a cent, so the sentence stays true
  * if the price is changed.
  *
  * @param {Object?} settings the Gold settings
- * @returns {{ yearly: string, monthly: string|null }} for example { yearly: '$300', monthly: '$25' }
+ * @returns {{ yearlyInCents: number|null, monthlyInCents: number|null }} for example
+ *   { yearlyInCents: 30000, monthlyInCents: 2500 }
  */
 export const getGoldPrices = (settings = goldSettings) => {
   const yearlyUsd = settings?.yearlyPriceUsd;
-  const yearly = formatPremiumUsd(yearlyUsd);
-  if (!yearly || !(yearlyUsd > 0)) {
-    return { yearly, monthly: null };
+  const yearlyInCents = typeof yearlyUsd === 'number' ? Math.round(yearlyUsd * 100) : null;
+  if (!(yearlyInCents > 0)) {
+    return { yearlyInCents: null, monthlyInCents: null };
   }
-  const monthlyInCents = (yearlyUsd * 100) / 12;
+  const monthlyInCents = yearlyInCents / 12;
   return {
-    yearly,
-    monthly: Number.isInteger(monthlyInCents) ? formatPremiumUsd(monthlyInCents / 100) : null,
+    yearlyInCents,
+    monthlyInCents: Number.isInteger(monthlyInCents) ? monthlyInCents : null,
   };
+};
+
+/**
+ * The smallest buyer fee, in cents, for the sentence "The smallest fee stays $2".
+ *
+ * @param {Object?} settings the Gold settings
+ * @returns {number|null} for example 200, or null when there is none
+ */
+export const getGoldMinimumFeeInCents = (settings = goldSettings) => {
+  const minimum = settings?.minimumBuyerFeeInCents;
+  return typeof minimum === 'number' && minimum > 0 ? minimum : null;
 };
 
 /**

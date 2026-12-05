@@ -7,6 +7,7 @@ import {
   getGoldJoinUrl,
   getGoldManageUrl,
   getGoldManageUrlFor,
+  getGoldMinimumFeeInCents,
   getGoldPercents,
   getGoldPrices,
   getGoldSavingInCents,
@@ -117,23 +118,34 @@ describe('heroDropGold', () => {
     });
 
     it('shows $300 a year as $25 a month', () => {
-      expect(getGoldPrices(on)).toEqual({ yearly: '$300', monthly: '$25' });
+      expect(getGoldPrices(on)).toEqual({ yearlyInCents: 30000, monthlyInCents: 2500 });
+      // $270 a year is $22.50 a month
       expect(getGoldPrices({ ...on, yearlyPriceUsd: 270 })).toEqual({
-        yearly: '$270',
-        monthly: '$22.50',
+        yearlyInCents: 27000,
+        monthlyInCents: 2250,
       });
     });
 
     it('names no monthly price that would not be exact', () => {
       // $299 a year is $24.9166... a month
       expect(getGoldPrices({ ...on, yearlyPriceUsd: 299 })).toEqual({
-        yearly: '$299',
-        monthly: null,
+        yearlyInCents: 29900,
+        monthlyInCents: null,
       });
       expect(getGoldPrices({ ...on, yearlyPriceUsd: undefined })).toEqual({
-        yearly: '',
-        monthly: null,
+        yearlyInCents: null,
+        monthlyInCents: null,
       });
+      expect(getGoldPrices({ ...on, yearlyPriceUsd: 0 })).toEqual({
+        yearlyInCents: null,
+        monthlyInCents: null,
+      });
+    });
+
+    it('gives the smallest fee', () => {
+      expect(getGoldMinimumFeeInCents(on)).toBe(200);
+      expect(getGoldMinimumFeeInCents({ ...on, minimumBuyerFeeInCents: 0 })).toBe(null);
+      expect(getGoldMinimumFeeInCents({ ...on, minimumBuyerFeeInCents: undefined })).toBe(null);
     });
 
     it('works out the saving on an item', () => {

@@ -1,0 +1,370 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop Gold: the Gold card on the membership page.
+ * One wide card on the soft yellow tile, under the Premium price cards: the price and the
+ * join button on the left, the fee and an example on the right (one under the other on a
+ * phone). Ink text, an ink pill for the join button, no red.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  /* The site's top bar stays at the top of the screen: leave room when a link jumps here */
+  scroll-margin-top: 96px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px 22px 22px;
+  background-color: var(--hd-tint-yellow);
+  border-radius: 24px;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    padding: 28px 28px 28px;
+  }
+}
+
+/* ================ Left: name, price, button ================ */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.sticker {
+  transform: rotate(-2deg);
+}
+
+.title {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.intro {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  max-width: none;
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 4px 0 0;
+    padding: 0;
+  }
+}
+
+.amount {
+  font-size: 52px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+}
+
+.per {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
+.yearly,
+.terms,
+.notOpen {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* The join button's place keeps its height while the site finds out who is signed in */
+.action {
+  display: flex;
+  align-self: stretch;
+  min-height: 50px;
+  margin-top: 6px;
+}
+
+.actionPlaceholder {
+  display: block;
+  width: 100%;
+  height: 50px;
+}
+
+/* A pill, 50px tall: ink with white text. Red stays with the Premium card above. */
+.joinButton {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 12px 28px;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  text-align: center;
+  text-decoration: none;
+
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+  color: var(--hd-white);
+
+  &:hover {
+    background-color: var(--hd-ink);
+    color: var(--hd-white);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* "You're a Gold member" */
+.memberLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+  min-height: 50px;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.memberIcon {
+  flex-shrink: 0;
+}
+
+.memberIconDisc {
+  fill: var(--hd-ink);
+  stroke: none;
+}
+
+.memberIconCheck {
+  fill: none;
+  stroke: var(--hd-yellow);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.manage {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* A blue text link, tall enough to tap */
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportLarge) {
+    min-height: 32px;
+  }
+}
+
+/* ================ Right: the fee and the example ================ */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.feeTitle,
+.exampleTitle {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
+  line-height: 25px;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.exampleTitle {
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: 0;
+}
+
+.feeText {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* A white box inside the card */
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 18px 20px 14px;
+  background-color: var(--hd-white);
+  border-radius: 16px;
+}
+
+.exampleList {
+  margin: 0;
+  padding: 0;
+}
+
+.exampleRow,
+.exampleSaving {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--hd-line);
+
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+
+  & dt {
+    margin: 0;
+    padding: 0;
+    font-weight: var(--fontWeightRegular);
+  }
+  & dd {
+    margin: 0;
+    padding: 0;
+    font-weight: var(--fontWeightSemiBold);
+    font-variant-numeric: tabular-nums;
+    color: var(--hd-ink);
+    white-space: nowrap;
+  }
+}
+
+.exampleSaving {
+  color: var(--hd-ink);
+
+  & dt,
+  & dd {
+    font-size: 16px;
+    font-weight: var(--fontWeightBold);
+  }
+}
+
+/* ================ The small print under the card ================ */
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+}
+
+.note {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-text-3);
+}

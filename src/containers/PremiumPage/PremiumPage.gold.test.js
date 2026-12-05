@@ -1,0 +1,376 @@
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
+import '@testing-library/jest-dom';
+
+import { createCurrentUser } from '../../util/testData';
+import {
+  renderWithProviders as render,
+  TestProvider,
+  testingLibrary,
+} from '../../util/testHelpers';
+
+import { PremiumPageComponent } from './PremiumPage';
+
+// Premium and Gold are switched on for these tests, whichever way the real switches stand.
+// Each test passes its own settings to the page.
+jest.mock('../../config/configHeroDropPremium', () => ({
+  __esModule: true,
+  default: {
+    premiumOn: true,
+    monthlyJoinUrl: '',
+    yearlyJoinUrl: '',
+    manageUrl: '',
+    monthlyPriceUsd: 10,
+    yearlyPriceUsd: 100,
+    showJoinButtons: true,
+    rewardsOn: false,
+    rewardsRatePercent: { premium: 5, free: 0 },
+    rewardsMonthlyCapUsd: 25,
+    lockEmailAtStripe: true,
+    pagePath: '/premium',
+    welcomePath: '/premium/welcome',
+    memberMetadataKey: 'premium',
+  },
+}));
+jest.mock('../../config/configHeroDropGold', () => ({
+  goldOn: true,
+  goldBuyerFeePercent: 2,
+  joinUrl: '',
+  manageUrl: '',
+  yearlyPriceUsd: 300,
+  regularBuyerFeePercent: 5,
+  minimumBuyerFeeInCents: 200,
+  itemNoteFromPriceUsd: 1000,
+  examplePriceUsd: 5000,
+  memberMetadataKey: 'gold',
+  lockEmailAtStripe: true,
+}));
+
+const { screen, within, act } = testingLibrary;
+
+const JOIN = 'https://buy.stripe.com/test_gold';
+const MANAGE = 'https://billing.stripe.com/p/login/test_gold_manage';
+
+const premium = overrides => ({
+  premiumOn: true,
+  monthlyJoinUrl: '',
+  yearlyJoinUrl: '',
+  manageUrl: '',
+  monthlyPriceUsd: 10,
+  yearlyPriceUsd: 100,
+  showJoinButtons: true,
+  rewardsOn: false,
+  rewardsRatePercent: { premium: 5, free: 0 },
+  rewardsMonthlyCapUsd: 25,
+  lockEmailAtStripe: true,
+  pagePath: '/premium',
+  welcomePath: '/premium/welcome',
+  memberMetadataKey: 'premium',
+  ...overrides,
+});
+
+const gold = overrides => ({
+  goldOn: true,
+  goldBuyerFeePercent: 2,
+  joinUrl: JOIN,
+  manageUrl: MANAGE,
+  yearlyPriceUsd: 300,
+  regularBuyerFeePercent: 5,
+  minimumBuyerFeeInCents: 200,
+  itemNoteFromPriceUsd: 1000,
+  examplePriceUsd: 5000,
+  memberMetadataKey: 'gold',
+  lockEmailAtStripe: true,
+  ...overrides,
+});
+
+const USER_ID = '5a1c7f2e-0000-4000-8000-00000000abcd';
+const USER_EMAIL = 'fan@example.com';
+
+const signedIn = profile => ({
+  auth: { isAuthenticated: true },
+  user: {
+    currentUser: createCurrentUser(USER_ID, {
+      email: USER_EMAIL,
+      profile: {
+        firstName: 'Fan',
+        lastName: 'Example',
+        displayName: 'Fan E',
+        abbreviatedName: 'FE',
+        ...profile,
+      },
+    }),
+  },
+});
+
+// The Gold card's sentences as the site writes them, so the numbers can be read in the tests
+const messages = {
+  'HeroDrop.gold.page.fee.title': '{percent}% buyer fee',
+  'HeroDrop.gold.page.fee.text':
+    'Gold members pay a {percent}% fee on the items they buy, in place of {regular}%.',
+  'HeroDrop.gold.page.fee.minimum': 'The smallest fee stays {minimum}.',
+  'HeroDrop.gold.page.example.title': 'Example: a {price} item',
+  'HeroDrop.gold.page.yearlyLine': '{yearly} a year, paid once a year.',
+  'HeroDrop.gold.page.perMonth': 'a month, billed yearly',
+  'HeroDrop.gold.page.perYear': 'a year',
+  'HeroDrop.gold.page.terms': 'Renews every year until you cancel',
+};
+
+// The header loads parts of itself a moment later, so each render waits for that.
+const renderPage = async (goldConfig, initialState, premiumConfig = premium()) => {
+  let result;
+  await act(async () => {
+    result = render(
+      <PremiumPageComponent premiumConfig={premiumConfig} goldConfig={goldConfig} />,
+      { initialState, messages }
+    );
+  });
+  return result;
+};
+
+const goldCard = container => container.querySelector('#gold');
+
+describe('The membership page and HeroDrop Gold', () => {
+  describe('the Gold card', () => {
+    it('shows the price as $25 a month, billed yearly, and $300 a year', async () => {
+      const { container } = await renderPage(gold());
+      const card = goldCard(container);
+      expect(card).toBeInTheDocument();
+      expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(
+        'HeroDrop.gold.page.title'
+      );
+      expect(within(card).getByText('$25')).toBeInTheDocument();
+      expect(within(card).getByText('a month, billed yearly')).toBeInTheDocument();
+      expect(within(card).getByText('$300 a year, paid once a year.')).toBeInTheDocument();
+    });
+
+    it('names the 2% fee and the $2 minimum', async () => {
+      const { container } = await renderPage(gold());
+      const card = goldCard(container);
+      expect(within(card).getByText('2% buyer fee')).toBeInTheDocument();
+      expect(card).toHaveTextContent(
+        'Gold members pay a 2% fee on the items they buy, in place of 5%. The smallest fee stays $2.'
+      );
+    });
+
+    it('shows the example with a $5,000 item: $250, $100, save $150', async () => {
+      const { container } = await renderPage(gold());
+      const card = goldCard(container);
+      expect(within(card).getByText('Example: a $5,000 item')).toBeInTheDocument();
+      const rows = [...card.querySelectorAll('dl > div')].map(row => row.textContent);
+      expect(rows).toEqual([
+        'HeroDrop.gold.page.example.regular$250',
+        'HeroDrop.gold.page.example.gold$100',
+        'HeroDrop.gold.page.example.saving$150',
+      ]);
+    });
+
+    it('says "Renews every year until you cancel"', async () => {
+      const { container } = await renderPage(gold());
+      expect(
+        within(goldCard(container)).getByText('Renews every year until you cancel')
+      ).toBeInTheDocument();
+    });
+
+    it('sits under the Premium price cards and above the perks', async () => {
+      const { container } = await renderPage(gold());
+      const titles = [...container.querySelectorAll('h2')].map(h => h.textContent);
+      expect(titles).toEqual([
+        'HeroDrop.premium.page.pricesTitle',
+        'HeroDrop.gold.page.title',
+        'HeroDrop.premium.page.perksTitle',
+        'HeroDrop.premium.page.termsTitle',
+      ]);
+    });
+
+    it('shows only the yearly price when it does not divide into whole cents a month', async () => {
+      const { container } = await renderPage(gold({ yearlyPriceUsd: 299 }));
+      const card = goldCard(container);
+      expect(within(card).getByText('$299')).toBeInTheDocument();
+      expect(within(card).getByText('a year')).toBeInTheDocument();
+      expect(within(card).queryByText('a month, billed yearly')).toBeNull();
+    });
+
+    it('no longer calls Premium "one paid membership" in the page\'s first line', async () => {
+      await renderPage(gold());
+      expect(screen.getByText('HeroDrop.gold.page.premiumIntro')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.premium.page.intro')).toBeNull();
+    });
+  });
+
+  describe('for a visitor who is signed out', () => {
+    it('asks them to create an account first, and comes back to the Gold card', async () => {
+      const { container } = await renderPage(gold());
+      const card = goldCard(container);
+      const button = within(card).getByRole('link', { name: 'HeroDrop.gold.page.joinSignedOut' });
+      expect(button).toHaveAttribute('href', '/signup');
+      expect(within(card).queryByRole('link', { name: 'HeroDrop.gold.page.join' })).toBeNull();
+      // No link to Stripe's payment page for somebody without an account
+      expect(card.querySelector(`a[href^="${JOIN}"]`)).toBeNull();
+    });
+
+    it('shows the manage link as the owner pasted it', async () => {
+      const { container } = await renderPage(gold());
+      const link = within(goldCard(container)).getByRole('link', {
+        name: 'HeroDrop.gold.page.manage',
+      });
+      expect(link).toHaveAttribute('href', MANAGE);
+    });
+  });
+
+  describe('for a signed-in user who is not a member', () => {
+    it('links the join button to Stripe with their user ID and email', async () => {
+      const { container } = await renderPage(gold(), signedIn({ metadata: {} }));
+      const button = within(goldCard(container)).getByRole('link', {
+        name: 'HeroDrop.gold.page.join',
+      });
+      const url = new URL(button.getAttribute('href'));
+      expect(url.origin + url.pathname).toBe(JOIN);
+      expect(url.searchParams.get('client_reference_id')).toBe(USER_ID);
+      expect(url.searchParams.get('locked_prefilled_email')).toBe(USER_EMAIL);
+    });
+
+    it('is not a member because of something they can edit themselves', async () => {
+      const { container } = await renderPage(
+        gold(),
+        signedIn({ metadata: {}, publicData: { gold: true }, protectedData: { gold: true } })
+      );
+      const card = goldCard(container);
+      expect(within(card).queryByText('HeroDrop.gold.page.member')).toBeNull();
+      expect(within(card).getByRole('link', { name: 'HeroDrop.gold.page.join' })).toBeVisible();
+    });
+  });
+
+  describe('for a Gold member', () => {
+    it('shows "You\'re a Gold member" in place of the join button', async () => {
+      const { container } = await renderPage(gold(), signedIn({ metadata: { gold: true } }));
+      const card = goldCard(container);
+      expect(within(card).getByText('HeroDrop.gold.page.member')).toBeInTheDocument();
+      expect(within(card).queryByRole('link', { name: 'HeroDrop.gold.page.join' })).toBeNull();
+      expect(within(card).queryByText('HeroDrop.gold.page.notOpen')).toBeNull();
+    });
+
+    it('fills their email in on the manage link', async () => {
+      const { container } = await renderPage(gold(), signedIn({ metadata: { gold: true } }));
+      const link = within(goldCard(container)).getByRole('link', {
+        name: 'HeroDrop.gold.page.manage',
+      });
+      const url = new URL(link.getAttribute('href'));
+      expect(url.origin + url.pathname).toBe(MANAGE);
+      expect(url.searchParams.get('prefilled_email')).toBe(USER_EMAIL);
+    });
+
+    it('is not shown as a Premium member because of Gold', async () => {
+      await renderPage(gold(), signedIn({ metadata: { gold: true } }));
+      expect(screen.queryByText('HeroDrop.premium.panel.member')).toBeNull();
+    });
+  });
+
+  describe('while the Stripe links are empty', () => {
+    it('hides the join button and the manage link, and says joining is not open yet', async () => {
+      const { container } = await renderPage(gold({ joinUrl: '', manageUrl: '' }));
+      const card = goldCard(container);
+      expect(within(card).queryByRole('link')).toBeNull();
+      expect(within(card).getByText('HeroDrop.gold.page.notOpen')).toBeInTheDocument();
+      expect(within(card).queryByText('HeroDrop.gold.page.note.cancel')).toBeNull();
+    });
+
+    it('hides the same for a signed-in user', async () => {
+      const { container } = await renderPage(
+        gold({ joinUrl: '', manageUrl: '' }),
+        signedIn({ metadata: {} })
+      );
+      const card = goldCard(container);
+      expect(within(card).queryByRole('link')).toBeNull();
+      expect(within(card).getByText('HeroDrop.gold.page.notOpen')).toBeInTheDocument();
+    });
+
+    it('hides only the button whose link is empty', async () => {
+      const { container } = await renderPage(gold({ joinUrl: '' }));
+      const card = goldCard(container);
+      expect(
+        within(card).queryByRole('link', { name: 'HeroDrop.gold.page.joinSignedOut' })
+      ).toBeNull();
+      expect(within(card).getByRole('link', { name: 'HeroDrop.gold.page.manage' })).toBeVisible();
+    });
+  });
+
+  describe('the small print', () => {
+    it('says nothing about Rewards while Rewards is switched off', async () => {
+      const { container } = await renderPage(gold());
+      const card = goldCard(container);
+      expect(within(card).queryByText('HeroDrop.gold.page.note.rewards')).toBeNull();
+      expect(within(card).getByText('HeroDrop.gold.page.note.sellerFee')).toBeInTheDocument();
+      expect(within(card).getByText('HeroDrop.gold.page.note.start')).toBeInTheDocument();
+      expect(within(card).getByText('HeroDrop.gold.page.note.cancel')).toBeInTheDocument();
+    });
+
+    it('says Gold members earn no Rewards once Rewards is switched on', async () => {
+      const { container } = await renderPage(gold(), undefined, premium({ rewardsOn: true }));
+      expect(
+        within(goldCard(container)).getByText('HeroDrop.gold.page.note.rewards')
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('the switch for buttons that lead to a payment', () => {
+    it('hides the Gold join button too', async () => {
+      const { container } = await renderPage(
+        gold(),
+        signedIn({ metadata: {} }),
+        premium({ showJoinButtons: false })
+      );
+      const card = goldCard(container);
+      expect(within(card).queryByRole('link', { name: 'HeroDrop.gold.page.join' })).toBeNull();
+      expect(within(card).queryByText('HeroDrop.gold.page.notOpen')).toBeNull();
+    });
+  });
+
+  describe('while Gold is switched off', () => {
+    it('shows no Gold card and keeps the page as it was', async () => {
+      const { container } = await renderPage(gold({ goldOn: false }));
+      expect(goldCard(container)).toBeNull();
+      expect(container.textContent).not.toMatch(/HeroDrop\.gold\./);
+      expect(screen.getByText('HeroDrop.premium.page.intro')).toBeInTheDocument();
+      const titles = [...container.querySelectorAll('h2')].map(h => h.textContent);
+      expect(titles).toEqual([
+        'HeroDrop.premium.page.pricesTitle',
+        'HeroDrop.premium.page.perksTitle',
+        'HeroDrop.premium.page.termsTitle',
+      ]);
+    });
+
+    it('shows no Gold card to a user marked as Gold either', async () => {
+      const { container } = await renderPage(
+        gold({ goldOn: false }),
+        signedIn({ metadata: { gold: true } })
+      );
+      expect(goldCard(container)).toBeNull();
+      expect(container.textContent).not.toMatch(/HeroDrop\.gold\./);
+    });
+  });
+
+  describe('on the server', () => {
+    it('draws the same card for a signed-out visitor as the browser does first', () => {
+      const html = ReactDOMServer.renderToString(
+        <TestProvider>
+          <PremiumPageComponent premiumConfig={premium()} goldConfig={gold()} />
+        </TestProvider>
+      );
+      expect(html).toContain('id="gold"');
+      expect(html).toContain('HeroDrop.gold.page.joinSignedOut');
+    });
+
+    it("keeps the button's place empty for a signed-in visitor until the browser knows who", () => {
+      const html = ReactDOMServer.renderToString(
+        <TestProvider initialState={signedIn({ metadata: { gold: true } })}>
+          <PremiumPageComponent premiumConfig={premium()} goldConfig={gold()} />
+        </TestProvider>
+      );
+      expect(html).toContain('id="gold"');
+      expect(html).not.toContain('HeroDrop.gold.page.member');
+      expect(html).not.toContain('HeroDrop.gold.page.join"');
+      expect(html).not.toContain(JOIN);
+    });
+  });
+});
