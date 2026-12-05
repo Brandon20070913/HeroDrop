@@ -1,6 +1,7 @@
 const { transactionLineItems } = require('../api-util/lineItems');
 const { getSdk, handleError, serialize, fetchCommission } = require('../api-util/sdk');
 const { constructValidLineItems } = require('../api-util/lineItemHelpers');
+const heroDropGold = require('../api-util/heroDropGold');
 
 module.exports = (req, res) => {
   const { isOwnListing, listingId, orderData } = req.body || {};
@@ -10,8 +11,11 @@ module.exports = (req, res) => {
   const listingPromise = () =>
     isOwnListing ? sdk.ownListings.show({ id: listingId }) : sdk.listings.show({ id: listingId });
 
-  Promise.all([listingPromise(), fetchCommission(sdk)])
-    .then(([showListingResponse, fetchAssetsResponse]) => {
+  // HeroDrop Gold: the server asks Sharetribe whether the signed-in visitor is a Gold member.
+  // Nothing from the request body is used for that. While Gold is switched off, this asks
+  // nothing and answers "no".
+  Promise.all([listingPromise(), fetchCommission(sdk), heroDropGold.fetchIsGoldBuyer(sdk)])
+    .then(([showListingResponse, fetchAssetsResponse, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
@@ -22,7 +26,8 @@ module.exports = (req, res) => {
         listing,
         orderData,
         providerCommission,
-        customerCommission
+        // HeroDrop Gold: only the buyer's percent can change here, and only for a Gold member
+        heroDropGold.buyerCommission(customerCommission, isGoldBuyer)
       );
 
       // Because we are using returned lineItems directly in this template we need to use the helper function

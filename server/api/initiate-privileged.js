@@ -12,6 +12,7 @@ const {
 } = require('../api-util/sdk');
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
 const heroDropPromo = require('../api-util/heroDropPromo');
+const heroDropGold = require('../api-util/heroDropGold');
 
 const { Money } = sharetribeSdk.types;
 
@@ -77,12 +78,18 @@ module.exports = (req, res) => {
     ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, { transition: transitionName })
     : Promise.resolve(false);
 
+  // HeroDrop Gold: the server asks Sharetribe whether the buyer is a Gold member. Nothing
+  // from the request body is used for that. While Gold is switched off, this asks nothing
+  // and answers "no".
+  const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
+
   Promise.all([
     listingPromise(sdk, bodyParams?.params?.listingId),
     fetchCommission(sdk),
     promoPromise,
+    goldPromise,
   ])
-    .then(([showListingResponse, fetchAssetsResponse, promoAllowed]) => {
+    .then(([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
@@ -94,7 +101,8 @@ module.exports = (req, res) => {
         listing,
         getFullOrderData(orderData, bodyParams, currency),
         providerCommission,
-        customerCommission,
+        // HeroDrop Gold: only the buyer's percent can change here, and only for a Gold member
+        heroDropGold.buyerCommission(customerCommission, isGoldBuyer),
         { heroDropPromo: promoAllowed === true }
       );
       if (promoCode) {

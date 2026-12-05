@@ -20,6 +20,7 @@ const {
   fetchCommission,
 } = require('../api-util/sdk');
 const heroDropPromo = require('../api-util/heroDropPromo');
+const heroDropGold = require('../api-util/heroDropGold');
 
 const { Money } = sharetribeSdk.types;
 
@@ -145,9 +146,17 @@ module.exports = (req, res) => {
       })
     : Promise.resolve(false);
 
-  Promise.all([transactionPromise(sdk, bodyParams?.id), fetchCommission(sdk), promoPromise])
+  // HeroDrop Gold: see the same lines in initiate-privileged.js.
+  const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
+
+  Promise.all([
+    transactionPromise(sdk, bodyParams?.id),
+    fetchCommission(sdk),
+    promoPromise,
+    goldPromise,
+  ])
     .then(responses => {
-      const [showTransactionResponse, fetchAssetsResponse, promoAllowed] = responses;
+      const [showTransactionResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer] = responses;
       const transaction = showTransactionResponse.data.data;
       const listing = getListingRelationShip(showTransactionResponse.data);
       const commissionAsset = fetchAssetsResponse.data.data[0];
@@ -170,7 +179,8 @@ module.exports = (req, res) => {
         listing,
         getFullOrderData(orderData, bodyParams, currency, existingOffers),
         providerCommission,
-        customerCommission,
+        // HeroDrop Gold: only the buyer's percent can change here, and only for a Gold member
+        heroDropGold.buyerCommission(customerCommission, isGoldBuyer),
         { heroDropPromo: promoAllowed === true }
       );
       if (promoCode) {
