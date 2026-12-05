@@ -1,0 +1,63 @@
+// HeroDrop footer: the link groups in the dark footer at the bottom of every page.
+//
+// The footer has two rows of link groups.
+//
+// Row 1 (About, Help, Sell) is the "starter" list below. It shows until Console has footer
+// content blocks that begin with a heading (Console > Build > Content > Footer). From then on
+// the Console blocks are row 1 and this list is not used. The words to paste are in
+// herodrop-kit/CONSOLE-TODO.md.
+//
+// Row 2 (Universes, Categories, Condition) is not typed in anywhere. The site builds it from the
+// listing settings in Console, so it follows them by itself.
+//
+// The rule for this file: every link opens a page that exists. A page that is not written yet
+// gets no line here.
+const configHeroDropFooter = {
+  // Row 1, group by group. In each link:
+  // - "label" is a text key in src/translations/en.json
+  // - "page" is the page's name in src/routing/routeConfiguration.js
+  // - "params" fills in the changing part of that page's address
+  // - "hash" jumps to a part of the page (a Section ID in Console)
+  starterGroups: [
+    {
+      id: 'about',
+      title: 'HeroDrop.footer.group.about',
+      links: [
+        // the About page from Console > Build > Content > Pages
+        { label: 'HeroDrop.footer.link.about', page: 'CMSPage', params: { pageId: 'about' } },
+        // the "How HeroDrop works" part of the About page
+        {
+          label: 'HeroDrop.footer.link.howItWorks',
+          page: 'CMSPage',
+          params: { pageId: 'about' },
+          hash: 'how-it-works',
+        },
+        // the buyer rules are written in the Terms of Service
+        { label: 'HeroDrop.footer.link.buyerRules', page: 'TermsOfServicePage' },
+      ],
+    },
+    {
+      id: 'help',
+      title: 'HeroDrop.footer.group.help',
+      links: [
+        { label: 'HeroDrop.footer.link.translate', page: 'TranslatePage' },
+        // these two ask a signed-out visitor to sign in first
+        { label: 'HeroDrop.footer.link.favorites', page: 'FavoriteListingsPage' },
+        { label: 'HeroDrop.footer.link.cart', page: 'CartPage' },
+      ],
+    },
+    {
+      id: 'sell',
+      title: 'HeroDrop.footer.group.sell',
+      // asks a signed-out visitor to sign in first
+      links: [{ label: 'HeroDrop.footer.link.startSelling', page: 'NewListingPage' }],
+    },
+  ],
+
+  // Row 2: the IDs of the two listing fields behind "Universes" and "Condition"
+  // (Console > Build > Listings > Listing fields). "Categories" needs no ID.
+  universeFieldKey: 'universe',
+  conditionFieldKey: 'condition',
+};
+
+export default configHeroDropFooter;

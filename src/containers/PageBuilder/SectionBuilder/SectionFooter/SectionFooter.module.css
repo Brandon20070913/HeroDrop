@@ -1,65 +1,278 @@
 @import '../../../../styles/customMediaQueries.css';
 
 /**
- * HeroDrop footer: a red band on top of a gray area.
- * The sizes follow the <footer> in herodrop-kit/reference/home.html.
+ * HeroDrop footer: one dark block.
+ *
+ * Computer (1024px and wider): link groups on the left, three to a row; the brand block
+ * (logo, slogan, social icons, newsletter) on the right; a thin line and the small print below.
+ * Tablet: the brand block first, then the link groups three to a row.
+ * Phone (under 768px): the brand block first, then each link group as a row that opens and
+ * closes, then the small print.
  */
 
 .root {
   width: 100%;
-  background-color: var(--hd-tile);
-  color: var(--hd-text-3);
+  background-color: var(--hd-ink);
+  color: var(--hd-text-on-dark-2);
 }
 
-/* ================ Red band ================ */
-
-.band {
-  background-color: var(--hd-red);
-  color: var(--hd-white);
-}
-
-.bandContent {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px 48px;
-
+.content {
   max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
   margin: 0 auto;
-  padding: 24px var(--hd-page-gutter);
+  padding: 32px var(--hd-page-gutter) 24px;
 
   @media (--viewportMedium) {
-    padding: 28px var(--hd-page-gutter);
+    padding: 48px var(--hd-page-gutter) 28px;
+  }
+
+  @media (--viewportLarge) {
+    padding: 56px var(--hd-page-gutter) 28px;
   }
 }
 
-.bandTitle {
-  font-size: 15px;
-  line-height: 19px;
-  font-weight: var(--fontWeightBold);
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  @media (--viewportMedium) {
+    gap: 40px;
+  }
+
+  @media (--viewportLarge) {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 64px;
+  }
 }
 
-/* Left side: "Follow HeroDrop" and the social icons */
-.follow {
-  flex: 1 1 320px;
+/* ================ Link groups ================ */
+
+/* On a phone the groups are a stack of rows, closed off by a line under the last one */
+.groups {
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border-bottom: 1px solid var(--hd-line-on-dark);
+
+  @media (--viewportMedium) {
+    gap: 40px;
+    border-bottom: 0;
+  }
+}
+
+.groupRow {
+  @media (--viewportMedium) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 32px;
+  }
+}
+
+.group {
+  min-width: 0;
+  border-top: 1px solid var(--hd-line-on-dark);
+
+  @media (--viewportMedium) {
+    border-top: 0;
+  }
+}
+
+.groupHeading {
+  margin: 0;
+  padding: 0;
+}
+
+/* The heading's letters: the comic font, in capitals. Bangers has one weight. */
+.groupTitle,
+.groupToggleText {
+  font-family: var(--hd-font-comic);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hd-white);
+}
+
+/* Tablet and computer: the heading is plain text */
+.groupTitle {
+  display: none;
+
+  @media (--viewportMedium) {
+    display: block;
+    margin-bottom: 10px;
+  }
+}
+
+/* Phone: the heading is a button, as wide as the page, that opens and closes the list */
+.groupToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+  background: none;
+  color: var(--hd-white);
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportMedium) {
+    display: none;
+  }
+}
+
+/* The arrow is drawn with a line only. A site-wide rule would otherwise fill it in. */
+.chevron {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.groupToggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+/* The list is closed on a phone until its row is tapped. From tablet width up it always shows. */
+.links {
+  display: none;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    display: block;
+    padding: 0;
+  }
+}
+
+.linksOpen {
+  display: block;
+}
+
+.linkItem {
+  margin: 0;
+  padding: 0;
+}
+
+/**
+ * One link per line. On a phone the whole line can be tapped and is 44px tall. On a tablet the
+ * line stays 44px tall for fingers. On a computer the lines sit closer together.
+ */
+.link {
+  display: block;
+  padding: 12px 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+  color: var(--hd-text-on-dark-2);
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hd-white);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportMedium) {
+    display: inline-block;
+  }
+
+  @media (--viewportLarge) {
+    padding: 6px 0;
+  }
+}
+
+/* ================ Brand block ================ */
+
+/* First on a phone and a tablet, on the right on a computer */
+.brand {
+  order: -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  @media (--viewportLarge) {
+    order: 0;
+    flex: 0 0 300px;
+  }
+}
+
+/* The yellow HERODROP sticker. It opens the home page, like the one in the header. */
+.logoLink {
+  display: inline-flex;
+  border-radius: 8px;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 4px;
+  }
+}
+
+.logo {
+  display: inline-flex;
+}
+
+/* The classes are doubled up on purpose, so these rules win over the text field's own styles */
+.brand .slogan {
+  display: block;
+  max-width: 300px;
+  margin: 16px 0 0;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-on-dark-2);
+}
+
+.social {
+  margin-top: 16px;
 }
 
 /*
- One white icon per social link, evenly spaced. Each link is a 44px square to tap,
- with its icon in the middle. The row starts 10px to the left, so the first icon
- lines up with the heading above it.
+ One white icon per social link. Each link is a 44px circle to tap, with its icon in the middle.
+ The row starts 10px to the left, so the first icon lines up with the slogan above it.
 */
 .socialLinks {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin: 0 0 -10px -10px;
+  margin: 0 0 0 -10px;
   padding: 0;
   list-style: none;
 
@@ -75,17 +288,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
+  width: 44px;
   height: 44px;
 
   color: var(--hd-white);
-  border-radius: 12px;
-  transition: opacity var(--transitionStyleButton);
+  border-radius: 50%;
+  transition: color var(--transitionStyleButton), background-color var(--transitionStyleButton);
 
   &:hover {
-    color: var(--hd-white);
+    color: var(--hd-yellow);
+    background-color: var(--hd-line-on-dark);
     text-decoration: none;
-    opacity: 0.7;
   }
 
   &:focus-visible {
@@ -95,7 +308,7 @@
 }
 
 /*
- The template's icons are drawn 13 to 18px tall and cannot be given another size from here,
+ The icons are drawn 13 to 18px tall and cannot be given another size from here,
  so they are enlarged to about 24px inside a 24px box. They take the color of the link.
 */
 .socialIcon {
@@ -113,68 +326,41 @@
   }
 }
 
-/* A network without an icon (Reddit) shows as its name */
-.socialName {
-  padding: 0 10px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: var(--fontWeightBold);
-}
-
-/* Right side: the newsletter sign-up. It is left out until configHeroDrop.newsletterUrl is set. */
+/* The newsletter sign-up. It is left out until configHeroDrop.newsletterUrl is set. */
 .newsletter {
-  flex: 1 1 380px;
-  min-width: 0;
-  max-width: 520px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 20px;
 }
 
-.newsletterButton {
-  display: inline-flex;
-  align-items: center;
-  height: 46px;
-  padding: 0 24px;
-
-  background-color: var(--hd-yellow);
-  border-radius: 12px;
-
+.newsletterTitle {
   font-size: 15px;
   line-height: 20px;
   font-weight: var(--fontWeightBold);
-  color: var(--hd-ink);
-  transition: box-shadow var(--transitionStyleButton);
-
-  /* The mockup has no hover state. An ink line inside the button shows it is being pointed at. */
-  &:hover {
-    box-shadow: inset 0 0 0 2px var(--hd-ink);
-    color: var(--hd-ink);
-    text-decoration: none;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--hd-white);
-    outline-offset: 2px;
-  }
-}
-
-.smallPrint {
-  margin: 0;
-  padding: 0;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: var(--fontWeightRegular);
   color: var(--hd-white);
 }
 
-.smallPrintLink {
+/* "Sign up by email": a red pill, 44px tall */
+.newsletterButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
   color: var(--hd-white);
-  font-weight: var(--fontWeightBold);
-  text-decoration: underline;
+  transition: background-color var(--transitionStyleButton);
 
   &:hover {
+    background-color: var(--hd-red-dark);
     color: var(--hd-white);
     text-decoration: none;
   }
@@ -182,81 +368,100 @@
   &:focus-visible {
     outline: 2px solid var(--hd-white);
     outline-offset: 2px;
-    border-radius: 2px;
   }
 }
 
-/* ================ Gray area ================ */
+/* ================ Small print ================ */
 
-.content {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 32px;
-
-  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
-  margin: 0 auto;
-  padding: 32px var(--hd-page-gutter) 24px var(--hd-page-gutter);
+/**
+ * On a phone the line under the last link group is the divider. From tablet width up the small
+ * print gets a thin line of its own.
+ */
+.legal {
+  margin-top: 20px;
 
   @media (--viewportMedium) {
-    padding: 44px var(--hd-page-gutter) 28px var(--hd-page-gutter);
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hd-line-on-dark);
   }
 }
 
-/* Wordmark and slogan */
-.brand {
-  flex: 1 1 260px;
-  min-width: 0;
+.legalRow {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Plain comic letters, without the yellow sticker box of the header logo */
-.wordmark {
-  font-family: var(--hd-font-comic);
-  font-size: 28px;
-  line-height: 30px;
-  font-weight: var(--fontWeightRegular);
-  letter-spacing: 0.05em;
-  color: var(--hd-ink);
+.legalItem {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+/* On a phone the copyright line has a row of its own, and the two links share the next row */
+.legalItem:first-child {
+  flex-basis: 100%;
+
+  @media (--viewportMedium) {
+    flex-basis: auto;
+  }
 }
 
 /* The classes are doubled up on purpose, so these rules win over the text field's own styles */
-.brand .slogan {
-  display: block;
+.legal .copyright,
+.legalLink {
+  display: inline-block;
+  max-width: none;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--hd-text-3);
+  padding: 4px 0;
+
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+  color: var(--hd-text-on-dark-3);
 }
 
-/* One Console footer content block. Its links are styled in BlockFooter.module.css */
-.column {
-  flex: 1 1 160px;
-  min-width: 0;
+/* The two links are 44px tall to tap on a phone and a tablet */
+.legalLink {
+  padding: 12px 0;
+
+  @media (--viewportLarge) {
+    padding: 4px 0;
+  }
 }
 
-/* Under the thin line: the non-affiliation sentence and the copyright line */
-.legal {
-  flex-basis: 100%;
-  padding-top: 20px;
-  border-top: 1px solid var(--hd-line-strong);
+.legalLink {
+  &:hover,
+  &:focus-visible {
+    color: var(--hd-white);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 .disclaimer {
   max-width: none;
-  margin: 0;
+  margin: 4px 0 0;
   padding: 0;
+
   font-size: 12px;
   line-height: 18px;
   font-weight: var(--fontWeightRegular);
-  color: var(--hd-text-3);
-}
+  letter-spacing: 0;
+  color: var(--hd-text-on-dark-3);
 
-.legal .copyright {
-  display: block;
-  margin: 6px 0 0 0;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--hd-text-3);
+  @media (--viewportLarge) {
+    margin-top: 8px;
+  }
 }

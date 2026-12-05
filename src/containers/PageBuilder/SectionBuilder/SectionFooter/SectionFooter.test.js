@@ -1,13 +1,24 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
+import {
+  getHostedConfiguration,
+  renderWithProviders as render,
+  testingLibrary,
+} from '../../../../util/testHelpers';
 
 import SectionFooter from './SectionFooter';
+import {
+  getConsoleGroups,
+  getFilterGroups,
+  getOutsideUrl,
+  getSocialLinks,
+} from './SectionFooter.helpers';
 
-const { screen, within } = testingLibrary;
+const { screen, within, userEvent } = testingLibrary;
 
 // In tests every text is shown as its own key
+const LINKS_LABEL = 'HeroDrop.footer.linksLabel';
 const SOCIAL_LABEL = 'HeroDrop.footer.socialLabel';
 const NEWSLETTER_TITLE = 'HeroDrop.footer.newsletterTitle';
 const NEWSLETTER_BUTTON = 'HeroDrop.footer.newsletterButton';
@@ -18,7 +29,14 @@ const socialLink = (platform, url) => ({
   link: { fieldType: 'socialMediaLink', platform, url },
 });
 
-// The same shape as the footer content saved in Console
+const footerBlock = (blockId, content) => ({
+  blockId,
+  blockType: 'footerBlock',
+  text: { fieldType: 'markdown', content },
+});
+
+// The same shape as the footer content saved in Console today:
+// one block of links that has no heading
 const footerFromConsole = {
   sectionId: 'footer',
   sectionType: 'footer',
@@ -27,151 +45,594 @@ const footerFromConsole = {
   copyright: { fieldType: 'text', content: '© A copyright line from Console.' },
   socialMediaLinks: [
     socialLink('instagram', 'https://www.instagram.com/example/'),
-    socialLink('twitter', 'https://x.com/example'),
+    socialLink('tiktok', 'https://www.tiktok.com/@example'),
     socialLink('youtube', 'https://www.youtube.com/@example'),
   ],
   blocks: [
-    {
-      blockId: 'help',
-      blockType: 'footerBlock',
-      text: {
-        fieldType: 'markdown',
-        content: '**Help**\n\n- [Terms of Service](/terms-of-service)\n- [About](/p/about)',
-      },
-    },
+    footerBlock(
+      'terms-and-privacy',
+      '- [Terms of Service](/terms-of-service)\n- [Privacy Policy](/privacy-policy)'
+    ),
   ],
 };
 
-// The small print holds two links inside one sentence, and a social link's label holds the
-// name of its network, so these two texts are given in full
+// A "select one" listing field that shoppers can filter by
+const filterField = (key, label, options) => ({
+  key,
+  label,
+  scope: 'public',
+  schemaType: 'enum',
+  enumOptions: options.map(([option, optionLabel]) => ({ option, label: optionLabel })),
+  filterConfig: { indexForSearch: true, label, group: 'primary' },
+  showConfig: { label, isDetail: true },
+  saveConfig: { label, isRequired: false },
+});
+
+const universeField = filterField('universe', 'Universe', [
+  ['marvel', 'Marvel'],
+  ['dc', 'DC'],
+  ['star-wars', 'Star Wars'],
+]);
+const conditionField = filterField('condition', 'Condition', [
+  ['new-sealed', 'New or sealed'],
+  ['like-new', 'Like new'],
+]);
+
+// Settings in the shape Console sends them: two categories, the category filter switched on,
+// and the two listing fields the footer reads
+const hostedConfig = (overrides = {}) => {
+  const base = getHostedConfiguration();
+  return {
+    ...base,
+    categories: {
+      categories: [
+        { id: 'comics', name: 'Comics', subcategories: [] },
+        { id: 'action-figures', name: 'Action figures', subcategories: [] },
+      ],
+    },
+    listingFields: { listingFields: [universeField, conditionField] },
+    search: {
+      ...base.search,
+      mainSearch: { searchType: 'keywords' },
+      categoryFilter: { enabled: true, schemaType: 'category' },
+    },
+    ...overrides,
+  };
+};
+
+// A social link's label holds the name of its network, so that text is given in full
 const messages = {
-  'HeroDrop.footer.newsletterSmallPrint': 'You agree to our {termsLink} and {privacyLink}.',
   'HeroDrop.footer.socialLinkLabel': 'HeroDrop on {platform}',
+  'HeroDrop.footer.copyright': '© {year} HeroDrop',
 };
 
 // Addresses are passed in here, so the tests do not depend on what configHeroDrop.js holds today
-const renderFooter = (props = {}) =>
+const renderFooter = (props = {}, config = hostedConfig()) =>
   render(<SectionFooter {...footerFromConsole} newsletterUrl="" redditUrl="" {...props} />, {
     messages,
+    config,
   });
+
+const getLinksNav = () => screen.getByRole('navigation', { name: LINKS_LABEL });
+
+// Each group has one button (its heading on a phone). The group is the box around its heading.
+const getGroupTitles = () =>
+  within(getLinksNav())
+    .getAllByRole('button')
+    .map(button => button.textContent);
+const getGroup = title =>
+  within(getLinksNav())
+    .getByRole('button', { name: title })
+    .closest('h3').parentElement;
+const getGroupLinks = title =>
+  within(getGroup(title))
+    .getAllByRole('link')
+    .map(link => [link.textContent, link.getAttribute('href')]);
 
 describe('SectionFooter', () => {
-  it('shows one icon link per Console social link, in Console order', () => {
-    renderFooter();
+  describe('row 1: About, Help, Sell', () => {
+    it('shows the starter groups while Console has no block that begins with a heading', () => {
+      renderFooter();
 
-    const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
-    const links = within(social).getAllByRole('link');
-    expect(links.map(link => link.getAttribute('title'))).toEqual(['Instagram', 'X', 'YouTube']);
-    expect(links.map(link => link.getAttribute('href'))).toEqual([
-      'https://www.instagram.com/example/',
-      'https://x.com/example',
-      'https://www.youtube.com/@example',
-    ]);
-    expect(links[0]).toHaveAttribute('target', '_blank');
-    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(getGroupTitles().slice(0, 3)).toEqual([
+        'HeroDrop.footer.group.about',
+        'HeroDrop.footer.group.help',
+        'HeroDrop.footer.group.sell',
+      ]);
+      expect(getGroupLinks('HeroDrop.footer.group.about')).toEqual([
+        ['HeroDrop.footer.link.about', '/p/about'],
+        ['HeroDrop.footer.link.howItWorks', '/p/about#how-it-works'],
+        ['HeroDrop.footer.link.buyerRules', '/terms-of-service'],
+      ]);
+      expect(getGroupLinks('HeroDrop.footer.group.help')).toEqual([
+        ['HeroDrop.footer.link.translate', '/translate'],
+        ['HeroDrop.footer.link.favorites', '/favorites'],
+        ['HeroDrop.footer.link.cart', '/cart'],
+      ]);
+      expect(getGroupLinks('HeroDrop.footer.group.sell')).toEqual([
+        ['HeroDrop.footer.link.startSelling', '/l/new'],
+      ]);
+    });
 
-    // Each link is an icon alone: no words to see, one picture
-    links.forEach(link => {
-      expect(link).toHaveTextContent('');
-      expect(link.querySelectorAll('svg')).toHaveLength(1);
+    it('does not show a Console block without a heading as a group', () => {
+      renderFooter();
+
+      // "Terms of Service" and "Privacy Policy" are in the small print, written in code
+      const nav = getLinksNav();
+      expect(within(nav).queryByRole('link', { name: 'Terms of Service' })).toBeNull();
+      expect(within(nav).queryByRole('link', { name: 'Privacy Policy' })).toBeNull();
+    });
+
+    it('leaves out a starter link to a page the site does not have, and a group left empty', () => {
+      renderFooter({
+        starterGroups: [
+          {
+            id: 'about',
+            title: 'HeroDrop.footer.group.about',
+            links: [
+              { label: 'HeroDrop.footer.link.about', page: 'CMSPage', params: { pageId: 'about' } },
+              { label: 'A page that was never built', page: 'NoSuchPage' },
+            ],
+          },
+          {
+            id: 'help',
+            title: 'HeroDrop.footer.group.help',
+            links: [{ label: 'Another page that was never built', page: 'AlsoNoSuchPage' }],
+          },
+        ],
+      });
+
+      expect(getGroupTitles()).not.toContain('HeroDrop.footer.group.help');
+      expect(getGroupLinks('HeroDrop.footer.group.about')).toEqual([
+        ['HeroDrop.footer.link.about', '/p/about'],
+      ]);
+    });
+
+    it('shows the Console groups instead, once Console has blocks that begin with a heading', () => {
+      renderFooter({
+        blocks: [
+          footerBlock(
+            'about',
+            '## About\n\n- [About HeroDrop](/p/about)\n- [Shipping](/p/shipping)\n- [Not a real link](javascript:alert(1))'
+          ),
+          footerBlock('help', '**Help**\n\n- [Contact us](mailto:help@example.com)'),
+          footerBlock('legal', '- [Terms of Service](/terms-of-service)'),
+        ],
+      });
+
+      expect(getGroupTitles().slice(0, 2)).toEqual(['About', 'Help']);
+      expect(getGroupTitles()).not.toContain('HeroDrop.footer.group.sell');
+      expect(getGroupLinks('About')).toEqual([
+        ['About HeroDrop', '/p/about'],
+        ['Shipping', '/p/shipping'],
+      ]);
+      expect(getGroupLinks('Help')).toEqual([['Contact us', 'mailto:help@example.com']]);
     });
   });
 
-  it('gives each icon link a label that says where it goes', () => {
-    renderFooter();
+  describe('row 2: Universes, Categories, Condition', () => {
+    it('builds the three groups from the listing settings, each link with its filter on', () => {
+      renderFooter();
 
-    const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
-    const links = within(social).getAllByRole('link');
-    expect(links.map(link => link.getAttribute('aria-label'))).toEqual([
-      'HeroDrop on Instagram',
-      'HeroDrop on X',
-      'HeroDrop on YouTube',
-    ]);
-    expect(screen.getByRole('link', { name: 'HeroDrop on Instagram' })).toBe(links[0]);
-  });
-
-  it('leaves Reddit out until a Reddit address is set', () => {
-    renderFooter();
-    expect(screen.queryByRole('link', { name: 'HeroDrop on Reddit' })).not.toBeInTheDocument();
-  });
-
-  it('puts Reddit last, as its name, because the template has no icon for it', () => {
-    renderFooter({ redditUrl: 'https://www.reddit.com/r/example/' });
-
-    const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
-    const links = within(social).getAllByRole('link');
-    const reddit = screen.getByRole('link', { name: 'HeroDrop on Reddit' });
-    expect(reddit).toBe(links[links.length - 1]);
-    expect(reddit).toHaveAttribute('href', 'https://www.reddit.com/r/example/');
-    expect(reddit).toHaveTextContent('Reddit');
-    expect(reddit.querySelector('svg')).toBeNull();
-  });
-
-  it('leaves out a social link with an unknown network or an unsafe address', () => {
-    renderFooter({
-      socialMediaLinks: [
-        socialLink('myspace', 'https://myspace.example.com/'),
-        socialLink('facebook', 'javascript:alert(1)'),
-        socialLink('tiktok', 'https://www.tiktok.com/@example'),
-      ],
+      expect(getGroupTitles().slice(3)).toEqual([
+        'HeroDrop.footer.group.universes',
+        'HeroDrop.footer.group.categories',
+        'HeroDrop.footer.group.condition',
+      ]);
+      expect(getGroupLinks('HeroDrop.footer.group.universes')).toEqual([
+        ['Marvel', '/s?pub_universe=marvel'],
+        ['DC', '/s?pub_universe=dc'],
+        ['Star Wars', '/s?pub_universe=star-wars'],
+        ['HeroDrop.footer.link.allUniverses', '/s'],
+      ]);
+      expect(getGroupLinks('HeroDrop.footer.group.categories')).toEqual([
+        ['Comics', '/s?pub_categoryLevel1=comics'],
+        ['Action figures', '/s?pub_categoryLevel1=action-figures'],
+        ['HeroDrop.footer.link.allCategories', '/s'],
+      ]);
+      expect(getGroupLinks('HeroDrop.footer.group.condition')).toEqual([
+        ['New or sealed', '/s?pub_condition=new-sealed'],
+        ['Like new', '/s?pub_condition=like-new'],
+      ]);
     });
 
-    const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
-    const links = within(social).getAllByRole('link');
-    expect(links.map(link => link.getAttribute('title'))).toEqual(['TikTok']);
-    expect(links[0]).toHaveAttribute('href', 'https://www.tiktok.com/@example');
+    it('shows universe names as plain words, never as pictures', () => {
+      renderFooter();
+
+      const group = getGroup('HeroDrop.footer.group.universes');
+      expect(group.querySelectorAll('img')).toHaveLength(0);
+      within(group)
+        .getAllByRole('link')
+        .forEach(link => expect(link.querySelector('svg')).toBeNull());
+    });
+
+    it('leaves out a group whose setting is missing', () => {
+      // No universe field, no condition field, no categories
+      renderFooter({}, getHostedConfiguration());
+
+      expect(getGroupTitles()).toEqual([
+        'HeroDrop.footer.group.about',
+        'HeroDrop.footer.group.help',
+        'HeroDrop.footer.group.sell',
+      ]);
+    });
+
+    it('leaves out the categories when the category filter is switched off', () => {
+      const base = hostedConfig();
+      renderFooter(
+        {},
+        {
+          ...base,
+          search: { ...base.search, categoryFilter: { enabled: false, schemaType: 'category' } },
+        }
+      );
+
+      expect(getGroupTitles().slice(3)).toEqual([
+        'HeroDrop.footer.group.universes',
+        'HeroDrop.footer.group.condition',
+      ]);
+    });
   });
 
-  it('hides the newsletter side until a sign-up address is set', () => {
-    renderFooter();
+  describe('link groups on a phone', () => {
+    it('starts with every group closed, and opens and closes a group when its row is tapped', async () => {
+      const user = userEvent.setup();
+      renderFooter();
 
-    expect(screen.queryByText(NEWSLETTER_TITLE)).not.toBeInTheDocument();
-    expect(screen.queryByText(NEWSLETTER_BUTTON)).not.toBeInTheDocument();
+      const buttons = within(getLinksNav()).getAllByRole('button');
+      expect(buttons).toHaveLength(6);
+      buttons.forEach(button => expect(button).toHaveAttribute('aria-expanded', 'false'));
+
+      const about = screen.getByRole('button', { name: 'HeroDrop.footer.group.about' });
+      const list = document.getElementById(about.getAttribute('aria-controls'));
+      expect(list).toContainElement(screen.getByText('HeroDrop.footer.link.about'));
+      expect(list).not.toHaveClass('linksOpen');
+
+      await user.click(about);
+      expect(about).toHaveAttribute('aria-expanded', 'true');
+      expect(list).toHaveClass('linksOpen');
+
+      // Opening one group leaves the others as they were
+      const help = screen.getByRole('button', { name: 'HeroDrop.footer.group.help' });
+      expect(help).toHaveAttribute('aria-expanded', 'false');
+      await user.click(help);
+      expect(about).toHaveAttribute('aria-expanded', 'true');
+      expect(help).toHaveAttribute('aria-expanded', 'true');
+
+      await user.click(about);
+      expect(about).toHaveAttribute('aria-expanded', 'false');
+      expect(list).not.toHaveClass('linksOpen');
+    });
+
+    it('gives every list its own ID', () => {
+      renderFooter();
+
+      const ids = within(getLinksNav())
+        .getAllByRole('button')
+        .map(button => button.getAttribute('aria-controls'));
+      expect(new Set(ids).size).toBe(ids.length);
+      ids.forEach(id => expect(document.getElementById(id)).not.toBeNull());
+    });
   });
 
-  it('hides the newsletter side when the address is not a full web address', () => {
-    renderFooter({ newsletterUrl: 'example.com/newsletter' });
+  describe('brand block', () => {
+    it('shows the HERODROP sticker as a link to the home page, and the Console slogan', () => {
+      renderFooter();
 
-    expect(screen.queryByText(NEWSLETTER_BUTTON)).not.toBeInTheDocument();
+      const logo = screen.getByText('HERODROP').closest('a');
+      expect(logo).toHaveAttribute('href', '/');
+      expect(screen.getByText('A slogan from Console.')).toBeInTheDocument();
+    });
+
+    it('shows one icon link per Console social link, in Console order', () => {
+      renderFooter();
+
+      const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
+      const links = within(social).getAllByRole('link');
+      expect(links.map(link => link.getAttribute('title'))).toEqual([
+        'Instagram',
+        'TikTok',
+        'YouTube',
+      ]);
+      expect(links.map(link => link.getAttribute('href'))).toEqual([
+        'https://www.instagram.com/example/',
+        'https://www.tiktok.com/@example',
+        'https://www.youtube.com/@example',
+      ]);
+
+      links.forEach(link => {
+        // Each link opens in a new tab
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        // Each link is an icon alone: no words to see, one picture
+        expect(link).toHaveTextContent('');
+        expect(link.querySelectorAll('svg')).toHaveLength(1);
+      });
+    });
+
+    it('gives each icon link a label that says where it goes', () => {
+      renderFooter();
+
+      const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
+      const links = within(social).getAllByRole('link');
+      expect(links.map(link => link.getAttribute('aria-label'))).toEqual([
+        'HeroDrop on Instagram',
+        'HeroDrop on TikTok',
+        'HeroDrop on YouTube',
+      ]);
+      expect(screen.getByRole('link', { name: 'HeroDrop on Instagram' })).toBe(links[0]);
+    });
+
+    it('leaves Reddit out until a Reddit address is set', () => {
+      renderFooter();
+      expect(screen.queryByRole('link', { name: 'HeroDrop on Reddit' })).not.toBeInTheDocument();
+    });
+
+    it('puts Reddit last, as an icon like the others', () => {
+      renderFooter({ redditUrl: 'https://www.reddit.com/r/example/' });
+
+      const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
+      const links = within(social).getAllByRole('link');
+      const reddit = screen.getByRole('link', { name: 'HeroDrop on Reddit' });
+      expect(reddit).toBe(links[links.length - 1]);
+      expect(reddit).toHaveAttribute('href', 'https://www.reddit.com/r/example/');
+      expect(reddit).toHaveAttribute('target', '_blank');
+      expect(reddit).toHaveTextContent('');
+      expect(reddit.querySelectorAll('svg')).toHaveLength(1);
+    });
+
+    it('leaves out a social link with an unknown network or an unsafe address', () => {
+      renderFooter({
+        socialMediaLinks: [
+          socialLink('myspace', 'https://myspace.example.com/'),
+          socialLink('facebook', 'javascript:alert(1)'),
+          socialLink('tiktok', 'https://www.tiktok.com/@example'),
+        ],
+      });
+
+      const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
+      const links = within(social).getAllByRole('link');
+      expect(links.map(link => link.getAttribute('title'))).toEqual(['TikTok']);
+      expect(links[0]).toHaveAttribute('href', 'https://www.tiktok.com/@example');
+    });
+
+    it('leaves the row of icons out when there is no social link', () => {
+      renderFooter({ socialMediaLinks: [] });
+      expect(screen.queryByRole('navigation', { name: SOCIAL_LABEL })).not.toBeInTheDocument();
+    });
+
+    it('hides the newsletter part until a sign-up address is set', () => {
+      renderFooter();
+
+      expect(screen.queryByText(NEWSLETTER_TITLE)).not.toBeInTheDocument();
+      expect(screen.queryByText(NEWSLETTER_BUTTON)).not.toBeInTheDocument();
+    });
+
+    it('hides the newsletter part when the address is not a full web address', () => {
+      renderFooter({ newsletterUrl: 'example.com/newsletter' });
+
+      expect(screen.queryByText(NEWSLETTER_TITLE)).not.toBeInTheDocument();
+      expect(screen.queryByText(NEWSLETTER_BUTTON)).not.toBeInTheDocument();
+    });
+
+    it('shows the newsletter title and button when the address is set', () => {
+      renderFooter({ newsletterUrl: 'https://example.com/newsletter' });
+
+      expect(screen.getByText(NEWSLETTER_TITLE)).toBeInTheDocument();
+      const button = screen.getByText(NEWSLETTER_BUTTON).closest('a');
+      expect(button).toHaveAttribute('href', 'https://example.com/newsletter');
+      expect(button).toHaveAttribute('target', '_blank');
+      expect(button).toHaveAttribute('rel', 'noopener noreferrer');
+    });
   });
 
-  it('shows the newsletter button and the small print links when the address is set', () => {
-    renderFooter({ newsletterUrl: 'https://example.com/newsletter' });
+  describe('small print', () => {
+    it('shows the Console copyright line, the two legal links and the disclaimer', () => {
+      renderFooter();
 
-    expect(screen.getByText(NEWSLETTER_TITLE)).toBeInTheDocument();
-    const button = screen.getByText(NEWSLETTER_BUTTON).closest('a');
-    expect(button).toHaveAttribute('href', 'https://example.com/newsletter');
-    expect(button).toHaveAttribute('target', '_blank');
+      expect(screen.getByText('© A copyright line from Console.')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.footer.privacyLink').closest('a')).toHaveAttribute(
+        'href',
+        '/privacy-policy'
+      );
+      expect(screen.getByText('HeroDrop.footer.termsLink').closest('a')).toHaveAttribute(
+        'href',
+        '/terms-of-service'
+      );
+      expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+    });
 
-    const terms = screen.getByText('HeroDrop.footer.termsLink').closest('a');
-    const privacy = screen.getByText('HeroDrop.footer.privacyLink').closest('a');
-    expect(terms).toHaveAttribute('href', '/terms-of-service');
-    expect(privacy).toHaveAttribute('href', '/privacy-policy');
+    it("writes the copyright line itself, with this year, when Console's is empty", () => {
+      renderFooter({ copyright: { fieldType: 'text', content: '  ' } });
+
+      expect(screen.getByText(`© ${new Date().getFullYear()} HeroDrop`)).toBeInTheDocument();
+    });
+
+    it('holds no badge and no picture besides the icons', () => {
+      const { container } = renderFooter();
+      expect(container.querySelectorAll('img')).toHaveLength(0);
+    });
+  });
+});
+
+describe('SectionFooter helpers', () => {
+  describe('getOutsideUrl', () => {
+    it('takes a full web address only', () => {
+      expect(getOutsideUrl('https://example.com/news')).toBe('https://example.com/news');
+      expect(getOutsideUrl('  http://example.com  ')).toBe('http://example.com');
+      expect(getOutsideUrl('example.com')).toBeNull();
+      expect(getOutsideUrl('/p/newsletter')).toBeNull();
+      expect(getOutsideUrl('javascript:alert(1)')).toBeNull();
+      expect(getOutsideUrl('')).toBeNull();
+      expect(getOutsideUrl(undefined)).toBeNull();
+    });
   });
 
-  it('leaves the red band out when there is nothing to put in it', () => {
-    renderFooter({ socialMediaLinks: [] });
+  describe('getSocialLinks', () => {
+    it('takes nothing as an empty list', () => {
+      expect(getSocialLinks(undefined, '')).toEqual([]);
+      expect(getSocialLinks(null, undefined)).toEqual([]);
+    });
 
-    expect(screen.queryByRole('navigation', { name: SOCIAL_LABEL })).not.toBeInTheDocument();
-    expect(screen.queryByText('HeroDrop.footer.followTitle')).not.toBeInTheDocument();
-    // The gray part is still there
-    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+    it('adds Reddit after the Console links', () => {
+      const links = getSocialLinks(
+        [socialLink('instagram', 'https://www.instagram.com/example/')],
+        'https://www.reddit.com/r/example/'
+      );
+      expect(links.map(link => [link.name, link.href])).toEqual([
+        ['Instagram', 'https://www.instagram.com/example/'],
+        ['Reddit', 'https://www.reddit.com/r/example/'],
+      ]);
+      links.forEach(link => expect(typeof link.Icon).toBe('function'));
+    });
   });
 
-  it('shows the wordmark, the Console texts, the Console links and the disclaimer', () => {
-    renderFooter();
+  describe('getConsoleGroups', () => {
+    it('reads a heading written in any of the usual ways', () => {
+      const groups = getConsoleGroups([
+        footerBlock('a', '## About\n- [One](/one)'),
+        footerBlock('b', '**Help**\n\n- [Two](/two)'),
+        footerBlock('c', '\n\n### **Sell**\n- [Three](/three)'),
+        footerBlock('d', '__Shop__\n[Four](/four)'),
+        footerBlock('e', '# Closed heading #\n* [Five](/five)'),
+      ]);
 
-    expect(screen.getByText('HERODROP')).toBeInTheDocument();
-    expect(screen.getByText('A slogan from Console.')).toBeInTheDocument();
-    expect(screen.getByText('© A copyright line from Console.')).toBeInTheDocument();
-    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+      expect(groups.map(group => group.title)).toEqual([
+        'About',
+        'Help',
+        'Sell',
+        'Shop',
+        'Closed heading',
+      ]);
+      expect(groups.map(group => group.links.map(link => link.href))).toEqual([
+        ['/one'],
+        ['/two'],
+        ['/three'],
+        ['/four'],
+        ['/five'],
+      ]);
+    });
 
-    const column = screen.getByRole('navigation', { name: 'help' });
-    expect(within(column).getByText('Help')).toBeInTheDocument();
-    expect(within(column).getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
-      'href',
-      '/terms-of-service'
-    );
-    expect(within(column).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/p/about');
+    it('gives every group its own ID', () => {
+      const groups = getConsoleGroups([
+        footerBlock('a', '## About\n- [One](/one)'),
+        footerBlock('b', 'No heading\n- [Skipped](/skipped)'),
+        footerBlock('c', '## Help\n- [Two](/two)'),
+      ]);
+      expect(groups.map(group => group.id)).toEqual(['console-0', 'console-2']);
+    });
+
+    it('skips a block without a heading, and a block without a link', () => {
+      expect(
+        getConsoleGroups([
+          footerBlock('a', '- [Terms of Service](/terms-of-service)'),
+          footerBlock('b', 'Just a sentence.\n\n- [One](/one)'),
+          footerBlock('c', '## Heading alone'),
+          footerBlock('d', '## Heading\n\nWords but no link.'),
+          footerBlock('e', ''),
+          { blockId: 'f', blockType: 'footerBlock' },
+        ])
+      ).toEqual([]);
+      expect(getConsoleGroups(undefined)).toEqual([]);
+      expect(getConsoleGroups(null)).toEqual([]);
+    });
+
+    it('keeps links to this site, full web addresses and email addresses, and drops the rest', () => {
+      const [group] = getConsoleGroups([
+        footerBlock(
+          'a',
+          [
+            '## Help',
+            '- [A page](/p/shipping)',
+            '- [A part of a page](/p/about#how-it-works)',
+            '- [Another site](https://example.com/help "Help")',
+            '- [Email](mailto:help@example.com)',
+            '- [**Bold words**](/p/bold)',
+            '- [Script](javascript:alert(1))',
+            '- [Another site in disguise](//example.com)',
+            '- [No address at all](shipping)',
+            '- [Data](data:text/html,hello)',
+          ].join('\n')
+        ),
+      ]);
+
+      expect(group.links.map(link => [link.label, link.href])).toEqual([
+        ['A page', '/p/shipping'],
+        ['A part of a page', '/p/about#how-it-works'],
+        ['Another site', 'https://example.com/help'],
+        ['Email', 'mailto:help@example.com'],
+        ['Bold words', '/p/bold'],
+      ]);
+    });
+  });
+
+  describe('getFilterGroups', () => {
+    // The settings in the shape the site works with, after they are merged
+    const appConfig = {
+      listing: { listingFields: [universeField, conditionField] },
+      categoryConfiguration: {
+        key: 'categoryLevel',
+        scope: 'public',
+        categoryLevelKeys: ['categoryLevel1'],
+        categories: [{ id: 'comics', name: 'Comics', subcategories: [] }],
+      },
+      search: {
+        defaultFilters: [
+          {
+            key: 'categoryLevel',
+            schemaType: 'category',
+            scope: 'public',
+            isNestedEnum: true,
+            nestedParams: ['categoryLevel1'],
+          },
+        ],
+      },
+    };
+
+    it('builds one link per option, with the filter in the address', () => {
+      const groups = getFilterGroups(appConfig);
+
+      expect(groups.map(group => group.id)).toEqual(['universes', 'categories', 'condition']);
+      expect(groups[0].links).toEqual([
+        { key: 'marvel', label: 'Marvel', search: '?pub_universe=marvel' },
+        { key: 'dc', label: 'DC', search: '?pub_universe=dc' },
+        { key: 'star-wars', label: 'Star Wars', search: '?pub_universe=star-wars' },
+      ]);
+      expect(groups[1].links).toEqual([
+        { key: 'comics', label: 'Comics', search: '?pub_categoryLevel1=comics' },
+      ]);
+      expect(groups[2].links.map(link => link.search)).toEqual([
+        '?pub_condition=new-sealed',
+        '?pub_condition=like-new',
+      ]);
+      // "All universes" and "All categories", but no "All" under Condition
+      expect(groups.map(group => !!group.allLabel)).toEqual([true, true, false]);
+    });
+
+    it('leaves out a field that shoppers cannot filter by', () => {
+      const notAFilter = { ...universeField, filterConfig: { indexForSearch: false } };
+      const freeText = { ...conditionField, schemaType: 'text' };
+      const groups = getFilterGroups({
+        ...appConfig,
+        listing: { listingFields: [notAFilter, freeText] },
+      });
+
+      expect(groups.map(group => group.id)).toEqual(['categories']);
+    });
+
+    it('reads other field IDs when they are given', () => {
+      const groups = getFilterGroups(
+        { listing: { listingFields: [{ ...universeField, key: 'franchise' }] } },
+        { universeFieldKey: 'franchise', conditionFieldKey: 'state' }
+      );
+
+      expect(groups.map(group => group.id)).toEqual(['universes']);
+      expect(groups[0].links[0].search).toBe('?pub_franchise=marvel');
+    });
+
+    it('gives nothing when there are no settings', () => {
+      expect(getFilterGroups(undefined)).toEqual([]);
+      expect(getFilterGroups({})).toEqual([]);
+    });
   });
 });

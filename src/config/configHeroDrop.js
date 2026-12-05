@@ -10,8 +10,10 @@ const configHeroDrop = {
   // address of the newsletter sign-up page. Empty hides that block
   newsletterUrl: '',
 
-  // address of the HeroDrop Reddit page. Empty hides that tile
-  redditUrl: '',
+  // address of the HeroDrop Reddit page. Empty hides the Reddit icon in the footer.
+  // This is the profile page every visitor can see. The owner's link ended in "/history/" (a tab
+  // only the signed-in owner can open) and in share-tracking parts; both were left off.
+  redditUrl: 'https://www.reddit.com/user/HeroDrop/',
 
   // where the Translate link goes
   translatePath: '/translate',

@@ -1,0 +1,197 @@
+import configHeroDropFooter from '../../../../config/configHeroDropFooter';
+import { sanitizeUrl } from '../../../../util/sanitize';
+import { constructQueryParamName } from '../../../../util/search';
+
+import { exposeSocialMediaProps } from '../../Field/Field.helpers';
+import { getPlatformIcon, getPlatformName } from '../../Primitives/Link/SocialMediaLink';
+
+import { redditIcon } from './redditIcon';
+
+// ================ Addresses ================ //
+
+/**
+ * An address typed into configHeroDrop counts only when it is a full web address
+ * (it starts with https:// or http://). Anything else is treated as "not set",
+ * so the footer never shows a link that leads nowhere.
+ *
+ * @param {string?} value the address as typed
+ * @returns {string|null} the address, or null
+ */
+export const getOutsideUrl = value => {
+  const url = typeof value === 'string' ? value.trim() : '';
+  if (!/^https?:\/\/\S+$/i.test(url)) {
+    return null;
+  }
+  const cleanUrl = sanitizeUrl(url);
+  return cleanUrl === 'about:blank' ? null : cleanUrl;
+};
+
+// An address in a Console footer block: a page of this site ("/..."), a full web address,
+// or an email address ("mailto:..."). Anything else is not a link the footer can stand behind.
+const getBlockLinkHref = value => {
+  const href = typeof value === 'string' ? value.trim() : '';
+  if (/^\/(?!\/)/.test(href)) {
+    return href;
+  }
+  if (/^(https?:\/\/|mailto:)\S+$/i.test(href)) {
+    const cleanUrl = sanitizeUrl(href);
+    return cleanUrl === 'about:blank' ? null : cleanUrl;
+  }
+  return null;
+};
+
+// ================ Social links ================ //
+
+/**
+ * One icon link per social link from Console, in Console order, with the template's own icons.
+ * A link with a network the site does not know, or without a usable address, is left out.
+ * Reddit (configHeroDrop.redditUrl) comes last: Console has no Reddit choice.
+ *
+ * @param {Array<Object>?} socialMediaLinks the social links saved in Console
+ * @param {string?} redditUrl the address of the Reddit page
+ * @returns {Array<{ name: string, Icon: Function, href: string }>} links in the order shown
+ */
+export const getSocialLinks = (socialMediaLinks, redditUrl) => {
+  const links = Array.isArray(socialMediaLinks) ? socialMediaLinks : [];
+  const fromConsole = links
+    .map(sml => exposeSocialMediaProps(sml?.link || {}))
+    .map(({ platform, href }) => ({
+      name: getPlatformName(platform),
+      Icon: getPlatformIcon(platform),
+      href,
+    }))
+    .filter(({ name, Icon, href }) => name && Icon && href && href !== 'about:blank');
+
+  const redditHref = getOutsideUrl(redditUrl);
+  return redditHref
+    ? [...fromConsole, { name: 'Reddit', Icon: redditIcon, href: redditHref }]
+    : fromConsole;
+};
+
+// ================ Row 1: link groups written in Console ================ //
+
+// "## About", or "**About**" on a line of its own
+const HEADING_LINE = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
+const BOLD_LINE = /^\s*(\*\*|__)\s*(.+?)\s*\1\s*$/;
+// "[Shipping](/p/shipping)"
+const MARKDOWN_LINK = /\[([^\]]+)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
+
+const getHeading = line => {
+  const fromHeading = line.match(HEADING_LINE);
+  const text = fromHeading ? fromHeading[1] : line;
+  const fromBold = text.match(BOLD_LINE);
+  if (!fromHeading && !fromBold) {
+    return null;
+  }
+  const heading = (fromBold ? fromBold[2] : text).trim();
+  return heading.length > 0 ? heading : null;
+};
+
+/**
+ * The link groups the owner wrote in Console > Content > Footer.
+ *
+ * A footer content block becomes a group when its first line is a heading ("## About" or
+ * "**About**") and it has at least one link under it ("- [Shipping](/p/shipping)").
+ * A block without a heading, or without a link, is not a group.
+ *
+ * @param {Array<Object>?} blocks the footer's content blocks from Console
+ * @returns {Array<{ id: string, title: string, links: Array<{ key: string, label: string, href: string }> }>}
+ */
+export const getConsoleGroups = blocks =>
+  (Array.isArray(blocks) ? blocks : [])
+    .map((block, index) => {
+      const content = typeof block?.text?.content === 'string' ? block.text.content : '';
+      const lines = content.split(/\r?\n/);
+      const firstLineIndex = lines.findIndex(line => line.trim().length > 0);
+      const title = firstLineIndex > -1 ? getHeading(lines[firstLineIndex]) : null;
+      if (!title) {
+        return null;
+      }
+
+      const body = lines.slice(firstLineIndex + 1).join('\n');
+      const links = [...body.matchAll(MARKDOWN_LINK)]
+        .map(([, label, address], linkIndex) => ({
+          key: `link-${linkIndex}`,
+          label: label.replace(/\*\*|__/g, '').trim(),
+          href: getBlockLinkHref(address),
+        }))
+        .filter(link => link.label && link.href);
+
+      return links.length > 0 ? { id: `console-${index}`, title, links } : null;
+    })
+    .filter(group => !!group);
+
+// ================ Row 2: link groups built from the listing settings ================ //
+
+// One link per option of a "select one" listing field, when shoppers can filter by that field
+const getFieldLinks = (listingFields, fieldKey) => {
+  const field = (listingFields || []).find(f => f?.key === fieldKey);
+  const canFilter = field?.schemaType === 'enum' && field?.filterConfig?.indexForSearch === true;
+  if (!canFilter) {
+    return [];
+  }
+  const param = constructQueryParamName(field.key, field.scope || 'public');
+  return (field.enumOptions || [])
+    .filter(o => o?.option != null && o?.label)
+    .map(o => ({
+      key: `${o.option}`,
+      label: o.label,
+      search: `?${param}=${encodeURIComponent(o.option)}`,
+    }));
+};
+
+// One link per top category, when the browse page has its category filter switched on
+const getCategoryLinks = config => {
+  const categoryFilter = (config?.search?.defaultFilters || []).find(
+    f => f?.schemaType === 'category'
+  );
+  const levelKey = categoryFilter?.nestedParams?.[0];
+  if (!levelKey) {
+    return [];
+  }
+  const param = constructQueryParamName(levelKey, categoryFilter.scope || 'public');
+  return (config?.categoryConfiguration?.categories || [])
+    .filter(c => c?.id && c?.name)
+    .map(c => ({
+      key: c.id,
+      label: c.name,
+      search: `?${param}=${encodeURIComponent(c.id)}`,
+    }));
+};
+
+/**
+ * The three groups the site builds from the listing settings in Console: Universes, Categories
+ * and Condition. Every link opens the browse page with that one filter on, and the groups follow
+ * the settings by themselves.
+ *
+ * A group whose setting is missing, or is not a filter on the browse page, is left out: its
+ * links would not filter anything. "allLabel" is the text key of a last link that opens the
+ * whole browse page.
+ *
+ * @param {Object} config the app configuration (useConfiguration)
+ * @param {Object?} fieldKeys the IDs of the two listing fields. Defaults to configHeroDropFooter.js
+ * @returns {Array<{ id: string, title: string, allLabel: string?, links: Array<{ key: string, label: string, search: string }> }>}
+ */
+export const getFilterGroups = (config, fieldKeys = configHeroDropFooter) => {
+  const listingFields = config?.listing?.listingFields;
+  const groups = [
+    {
+      id: 'universes',
+      title: 'HeroDrop.footer.group.universes',
+      allLabel: 'HeroDrop.footer.link.allUniverses',
+      links: getFieldLinks(listingFields, fieldKeys.universeFieldKey),
+    },
+    {
+      id: 'categories',
+      title: 'HeroDrop.footer.group.categories',
+      allLabel: 'HeroDrop.footer.link.allCategories',
+      links: getCategoryLinks(config),
+    },
+    {
+      id: 'condition',
+      title: 'HeroDrop.footer.group.condition',
+      links: getFieldLinks(listingFields, fieldKeys.conditionFieldKey),
+    },
+  ];
+  return groups.filter(group => group.links.length > 0);
+};
