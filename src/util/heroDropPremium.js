@@ -138,7 +138,8 @@ export const getPremiumPagePath = (config = configHeroDropPremium) => {
 
 // A link pasted from Stripe counts only when it is a full, safe web address (https://...).
 // Anything else is treated as "not set", so the site never shows a button that leads nowhere.
-const getStripeLink = value => {
+// (Exported because HeroDrop Gold, util/heroDropGold.js, reads its Stripe links the same way.)
+export const getStripeLink = value => {
   const url = typeof value === 'string' ? value.trim() : '';
   if (!/^https:\/\/\S+$/i.test(url)) {
     return null;
@@ -181,12 +182,13 @@ const cleanReference = value =>
 const cleanEmail = value =>
   typeof value === 'string' && /^[^\s@]+@[^\s@]+$/.test(value.trim()) ? value.trim() : null;
 
-const userIdOf = user => cleanReference(user?.id?.uuid);
-const emailOf = user => cleanEmail(user?.attributes?.email);
+// (The next three are exported for HeroDrop Gold, which builds its Stripe links the same way.)
+export const userIdOf = user => cleanReference(user?.id?.uuid);
+export const emailOf = user => cleanEmail(user?.attributes?.email);
 
 // A copy of a Stripe link with more values added to its address. Values already on the link
 // the owner pasted (for example a promo code) are kept.
-const withParams = (link, params) => {
+export const withParams = (link, params) => {
   try {
     const url = new URL(link);
     Object.entries(params).forEach(([name, value]) => {
