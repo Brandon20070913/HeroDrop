@@ -7,7 +7,7 @@
 // button sees them. Never put a Stripe key (sk_..., rk_..., whsec_...) in this file.
 const configHeroDropPremium = {
   // The main switch. false: nobody sees anything about Premium, anywhere on the site.
-  premiumOn: false,
+  premiumOn: true,
 
   // The three links, pasted from Stripe. A button whose link is empty is hidden.
   // While testing, paste Stripe's TEST links here (they contain "test_").
