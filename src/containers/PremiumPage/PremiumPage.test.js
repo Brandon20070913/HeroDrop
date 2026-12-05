@@ -35,6 +35,10 @@ jest.mock('../../config/configHeroDropPremium', () => ({
   },
 }));
 
+// HeroDrop Gold is switched off for these tests, whichever way the real switch stands. The
+// Gold card has its own tests in PremiumPage.gold.test.js.
+jest.mock('../../config/configHeroDropGold', () => ({ goldOn: false }));
+
 const { screen, within, act } = testingLibrary;
 
 const MONTHLY = 'https://buy.stripe.com/test_monthly';
