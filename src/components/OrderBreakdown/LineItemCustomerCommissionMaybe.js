@@ -4,6 +4,7 @@ import { formatMoney } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { LINE_ITEM_CUSTOMER_COMMISSION, propTypes } from '../../util/types';
 import { POLICY_FEES } from '../../util/heroDropPolicy';
+import { getGoldPercents, isGoldFeeLine } from '../../util/heroDropGold';
 
 import PolicyPageLink from '../PolicyPageLink/PolicyPageLink';
 
@@ -69,13 +70,26 @@ const LineItemCustomerCommissionMaybe = props => {
     const commission = customerCommissionLineItem.lineTotal;
     const formattedCommission = commission ? formatMoney(intl, commission) : null;
 
+    // HeroDrop Gold: an order whose fee the server worked out at the Gold percent names it,
+    // "HeroDrop fee (Gold 2%)". This only picks the words. The amount beside it is the
+    // order's own line, as the server wrote it. While Gold is switched off
+    // (config/configHeroDropGold.js) the line always keeps its normal name.
+    const isGoldFee = isGoldFeeLine(customerCommissionLineItem);
+
     commissionItem = (
       <div className={css.lineItem}>
         <span className={css.itemLabel}>
-          <FormattedMessage
-            id="OrderBreakdown.commission"
-            values={{ marketplaceName, role: 'customer' }}
-          />
+          {isGoldFee ? (
+            <FormattedMessage
+              id="HeroDrop.gold.feeLine"
+              values={{ marketplaceName, percent: getGoldPercents().gold }}
+            />
+          ) : (
+            <FormattedMessage
+              id="OrderBreakdown.commission"
+              values={{ marketplaceName, role: 'customer' }}
+            />
+          )}
           <FeeHelpLink intl={intl} />
         </span>
         <span className={css.itemValue}>{formattedCommission}</span>
