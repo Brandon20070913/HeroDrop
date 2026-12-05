@@ -15,6 +15,20 @@ import {
   getSocialLinks,
 } from './SectionFooter.helpers';
 
+// Premium is switched off for these tests, whichever way the real switch stands.
+// SectionFooter.premium.test.js has the footer with Premium switched on.
+jest.mock('../../../../config/configHeroDropPremium', () => ({
+  __esModule: true,
+  default: { premiumOn: false },
+}));
+
+// The links to the policy pages are switched off too. SectionFooter.policy.test.js has the
+// footer with them switched on.
+jest.mock('../../../../config/configHeroDropPolicy', () => ({
+  __esModule: true,
+  default: { linksOn: false, pages: {} },
+}));
+
 const { screen, within, userEvent } = testingLibrary;
 
 // In tests every text is shown as its own key

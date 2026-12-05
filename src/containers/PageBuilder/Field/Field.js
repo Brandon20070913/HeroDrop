@@ -10,6 +10,7 @@ import { P } from '../Primitives/P';
 import { Text } from '../Primitives/Text';
 import { Code, CodeBlock } from '../Primitives/Code';
 import { Link, SocialMediaLink } from '../Primitives/Link';
+import { Table } from '../Primitives/Table';
 import { SearchCTA } from '../Primitives/SearchCTA/SearchCTA';
 import { MarkdownImage, FieldImage } from '../Primitives/Image';
 import { CustomAppearance } from '../Primitives/CustomAppearance';
@@ -111,6 +112,8 @@ const defaultFieldComponents = defaultLink => {
           code: Code,
           pre: CodeBlock,
           a: DefaultLink,
+          // HeroDrop: a table sits in a box that scrolls sideways on a narrow screen
+          table: Table,
         },
       },
     },
@@ -122,6 +125,17 @@ const defaultFieldComponents = defaultLink => {
     openGraphData: { component: null, pickValidProps: exposeOpenGraphData },
   };
 };
+
+/**
+ * HeroDrop: the parts a Console text is drawn with (links, lists, headings, tables and so on).
+ * A section that draws its text in its own way starts from these, so its text looks like
+ * every other Console text.
+ *
+ * @param {string?} defaultLink a class for links, as in the field options
+ * @returns {Object} the parts, by element name
+ */
+export const getMarkdownComponents = defaultLink =>
+  defaultFieldComponents(defaultLink).markdown.options.components;
 
 //////////////////
 // Props picker //

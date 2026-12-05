@@ -36,6 +36,13 @@ import reducer, {
 
 import ActionBar from './Notifications/ActionBar';
 
+// The links to the policy pages are switched off for these tests, whichever way the real
+// switch stands. ItemParts.policy.test.js has the item page's guarantee line with the link.
+jest.mock('../../config/configHeroDropPolicy', () => ({
+  __esModule: true,
+  default: { linksOn: false, pages: {} },
+}));
+
 const { UUID } = sdkTypes;
 const { screen, waitFor, within } = testingLibrary;
 const noop = () => null;

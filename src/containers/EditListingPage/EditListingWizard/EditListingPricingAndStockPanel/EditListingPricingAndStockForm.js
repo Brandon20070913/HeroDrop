@@ -12,6 +12,8 @@ import * as validators from '../../../../util/validators';
 import { formatMoney } from '../../../../util/currency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 
+import { getPolicyLinkProps, POLICY_FEES } from '../../../../util/heroDropPolicy';
+
 // Import shared components
 import {
   Button,
@@ -19,6 +21,7 @@ import {
   FieldCurrencyInput,
   FieldCheckboxGroup,
   FieldTextInput,
+  PolicyPageLink,
 } from '../../../../components';
 
 // Import modules from this directory
@@ -26,6 +29,32 @@ import css from './EditListingPricingAndStockForm.module.css';
 
 const { Money } = sdkTypes;
 const MILLION = 1000000;
+
+/**
+ * HeroDrop: one line under the price field, "HeroDrop takes 5% when your item sells", which
+ * opens the Fees page in a new tab (so a seller in the middle of the form loses nothing).
+ * It is text and a link only: nothing about the form's fields or what it saves changes.
+ *
+ * It shows only while the policy links are switched on (config/configHeroDropPolicy.js).
+ * The "5%" is typed into the text "HeroDrop.sell.feeNote". It is not read from Console: if
+ * the seller fee ever changes there, change the text too.
+ */
+const SellFeeNote = () => {
+  const intl = useIntl();
+  // No line at all while there is no page to open
+  return getPolicyLinkProps(POLICY_FEES) ? (
+    <p className={css.heroDropFeeNote}>
+      <PolicyPageLink
+        page={POLICY_FEES}
+        className={css.heroDropFeeLink}
+        newTab
+        ariaLabel={intl.formatMessage({ id: 'HeroDrop.sell.feeNoteLabel' })}
+      >
+        <FormattedMessage id="HeroDrop.sell.feeNote" />
+      </PolicyPageLink>
+    </p>
+  ) : null;
+};
 
 const getPriceValidators = (listingMinimumPriceSubUnits, marketplaceCurrency, intl) => {
   const priceRequiredMsgId = { id: 'EditListingPricingAndStockForm.priceRequired' };
@@ -195,6 +224,7 @@ export const EditListingPricingAndStockForm = props => (
             currencyConfig={appSettings.getCurrencyFormatting(marketplaceCurrency)}
             validate={priceValidators}
           />
+          <SellFeeNote />
 
           <UpdateStockToInfinityCheckboxMaybe
             formId={formId}

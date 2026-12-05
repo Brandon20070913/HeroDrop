@@ -1,23 +1,23 @@
 @import '../../../styles/customMediaQueries.css';
 
 .root {
-  border-radius: 2px;
+  border-radius: 12px;
 }
 
 .searchInputIcon {
   box-sizing: content-box;
-  padding-left: 24px;
-  margin-top: 2px;
+  /* 44px wide with the drawing, so the button is easy to tap */
+  padding: 0 10px;
 
   display: flex;
   width: 24px;
   align-self: stretch;
-  background-color: var(--colorWhite);
+  background-color: transparent;
 }
 
 .searchInput {
   flex-grow: 1;
-  height: 69px;
+  height: 46px;
   padding-left: 10px;
   margin: 0;
   line-height: unset;
@@ -54,7 +54,7 @@
   width: 100%;
   top: 50px;
   left: 0;
-  background-color: var(--marketplaceColor);
+  background-color: var(--hd-ink);
   border-bottom-left-radius: var(--borderRadius);
   border-bottom-right-radius: var(--borderRadius);
   box-shadow: var(--boxShadowPopup);
@@ -70,15 +70,41 @@
 
 /**
  * Keyword search
+ *
+ * HeroDrop: the box around the magnifier and the typing field is the field: 48px tall, a gray
+ * border that turns ink while you type in it, 12px corners.
  */
 .keywordSearchWrapper {
   position: relative;
   display: flex;
+  align-items: stretch;
+  height: 48px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--hd-text-3);
+  }
+
+  &:focus-within {
+    border-color: var(--hd-ink);
+    box-shadow: 0 0 0 1px var(--hd-ink);
+  }
 }
 
 .keywordInput {
-  height: 69px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px 0 2px;
   border: 0;
+  border-radius: 0 11px 11px 0;
+  background-color: transparent;
+  box-shadow: none;
+  text-align: left;
 
   &:hover,
   &:focus {
@@ -86,11 +112,21 @@
     border: 0;
     box-shadow: none;
   }
+
+  &::placeholder {
+    color: var(--hd-text-4);
+  }
 }
 
+/* The magnifier is the button that starts the search */
 .searchSubmit {
+  flex: none;
+  display: flex;
+  align-items: center;
   border: 0;
   padding: 0;
+  background-color: transparent;
+  border-radius: 11px 0 0 11px;
   cursor: pointer;
 
   &:hover,
@@ -98,8 +134,13 @@
     outline: none;
 
     & .iconSvgGroup {
-      stroke: var(--colorGrey700);
+      stroke: var(--hd-ink);
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -4px;
   }
 }
 
@@ -108,7 +149,7 @@
 }
 
 .iconSvgGroup {
-  stroke: var(--marketplaceColor);
+  stroke: var(--hd-text-3);
   stroke-width: 2.5px;
 
   @media (--viewportMedium) {

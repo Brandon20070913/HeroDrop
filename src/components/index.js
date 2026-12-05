@@ -62,6 +62,7 @@ export { default as NotificationBadge } from './NotificationBadge/NotificationBa
 export { default as ListingCardThumbnail } from './ListingCardThumbnail/ListingCardThumbnail';
 export { default as OutsideClickHandler } from './OutsideClickHandler/OutsideClickHandler';
 export { default as StickerTag } from './StickerTag/StickerTag';
+export { default as UserBadges } from './UserBadges/UserBadges';
 export { default as AnnouncementBar } from './AnnouncementBar/AnnouncementBar';
 export { default as CurrencyPicker } from './CurrencyPicker/CurrencyPicker';
 export { default as ShopMenuBar } from './ShopMenuBar/ShopMenuBar';
@@ -90,6 +91,7 @@ export { default as ImageFromFile } from './ImageFromFile/ImageFromFile';
 export { default as LinkedLogo } from './Logo/LinkedLogo';
 export { default as ListingLink } from './ListingLink/ListingLink';
 export { default as PaginationLinks } from './PaginationLinks/PaginationLinks';
+export { default as PolicyPageLink } from './PolicyPageLink/PolicyPageLink';
 export { default as ReviewRating } from './ReviewRating/ReviewRating';
 
 // Menu

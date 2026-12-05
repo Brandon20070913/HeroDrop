@@ -46,6 +46,7 @@ import {
   TabNav,
   IconSpinner,
   TimeRange,
+  UserBadges,
   UserDisplayName,
   LayoutSideNavigation,
 } from '../../components';
@@ -238,7 +239,11 @@ export const InboxItem = props => {
         </div>
         <div className={css.itemText}>
           <div className={css.itemTitle}>{listing?.attributes?.title}</div>
-          <div className={css.itemUsername}>{otherUserDisplayName}</div>
+          <div className={css.itemUsername}>
+            <span className={css.itemUsernameText}>{otherUserDisplayName}</span>
+            {/* HeroDrop: the Trusted Seller badge, after the name of the seller of an order */}
+            {isCustomer ? <UserBadges user={otherUser} size="inbox" showPremium={false} /> : null}
+          </div>
           <div className={css.itemDetails}>
             {isBooking ? (
               <BookingTimeInfoMaybe transaction={tx} />

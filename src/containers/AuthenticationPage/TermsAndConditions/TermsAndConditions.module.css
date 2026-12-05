@@ -2,10 +2,12 @@
 
 .root {
   composes: marketplaceModalBottomWrapperText from global;
-  padding-bottom: 6px;
+  /* HeroDrop: the tick box sits right above the button */
+  margin-top: 0;
+  padding-bottom: 12px;
 
   @media (--viewportMedium) {
-    padding-bottom: 8px;
+    padding-bottom: 12px;
   }
 }
 
@@ -15,6 +17,12 @@
   color: var(--hd-text-2);
   padding: 3px 0 5px 0;
   text-align: left;
+  font-size: 14px;
+  line-height: 20px;
+
+  @media (--viewportMedium) {
+    line-height: 20px;
+  }
 }
 
 .privacyLink,
@@ -22,6 +30,19 @@
   composes: marketplaceModalHelperLink from global;
   /* HeroDrop: text links are blue */
   color: var(--hd-blue);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+
+  @media (--viewportMedium) {
+    line-height: 20px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 
   &:hover {
     color: var(--hd-blue);

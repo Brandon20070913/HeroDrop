@@ -39,6 +39,40 @@
   @media (--viewportLarge) {
     display: inline-block;
     width: 241px;
-    margin-top: 100px;
+    margin-top: 32px;
+  }
+}
+
+/* HeroDrop: "HeroDrop takes 5% when your item sells", right under the price field.
+   It sits in the space the field leaves under itself, so nothing else moves. */
+.heroDropFeeNote {
+  flex-shrink: 0;
+  margin: -12px 0 24px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: -20px 0 32px;
+  }
+}
+
+.heroDropFeeLink {
+  display: inline-block;
+  margin: -12px 0;
+  padding: 12px 0;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }

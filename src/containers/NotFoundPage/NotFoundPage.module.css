@@ -11,57 +11,72 @@
   align-items: center;
 }
 
+/* HeroDrop: everything is centered in one narrow column */
 .content {
-  max-width: 587px;
-  width: 80%;
-  margin-top: 60px;
-  margin-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: calc(760px + 2 * var(--hd-page-gutter));
+  padding: 0 var(--hd-page-gutter);
+  margin-top: 56px;
+  margin-bottom: 72px;
+  text-align: center;
 
   @media (--viewportMedium) {
-    margin-top: 10vh;
+    margin-top: 88px;
+    margin-bottom: 104px;
   }
 }
 
+/* HeroDrop: "404" is a small yellow sticker tag, like NEW on a listing card */
 .number {
-  composes: marketplaceHeroTitleFontStyles from global;
-  text-align: center;
-  color: var(--marketplaceColor);
-  margin: 1px 0 0 0;
+  display: inline-block;
+  margin: 0;
+  padding: 2px 12px 1px;
 
-  @media (--viewportMedium) {
-    margin: 0;
-  }
+  font-family: var(--hd-font-comic);
+  font-weight: var(--fontWeightRegular);
+  font-size: 20px;
+  line-height: normal;
+  letter-spacing: 0.06em;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-yellow);
+  border: 2px solid var(--hd-ink);
+  border-radius: 8px;
+  transform: rotate(-3deg);
 }
 
 .heading {
   composes: marketplaceModalTitleStyles from global;
-  text-align: center;
-  margin-top: 16px;
+  margin-top: 20px;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--hd-ink);
 
   @media (--viewportMedium) {
-    margin-top: 22px;
+    margin-top: 20px;
+    line-height: 1.1;
   }
 }
 
 .description {
-  text-align: center;
-  margin-bottom: 0;
+  max-width: 520px;
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
 
   @media (--viewportMedium) {
-    margin-top: 24px;
-    margin-bottom: 0;
+    margin: 16px 0 0;
   }
 }
 
+/* HeroDrop: the search box is a normal HeroDrop field with a magnifier in it */
 .searchForm {
-  max-width: 408px;
-  margin: 62px auto 0 auto;
-
-  background-color: var(--colorWhite);
-  border-bottom: 4px solid var(--marketplaceColor);
-  box-shadow: var(--boxShadowNotFoundPageSearch);
-
-  @media (--viewportMedium) {
-    margin-top: 64px;
-  }
+  width: 100%;
+  max-width: 440px;
+  margin: 32px 0 0;
 }

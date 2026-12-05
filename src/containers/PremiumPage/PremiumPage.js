@@ -1,0 +1,297 @@
+import React, { useEffect, useState } from 'react';
+import classNames from 'classnames';
+import { useSelector } from 'react-redux';
+
+import configHeroDropPremium from '../../config/configHeroDropPremium';
+import { useConfiguration } from '../../context/configurationContext';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { isScrollingDisabled } from '../../ducks/ui.duck';
+import {
+  PREMIUM_PLANS,
+  canShowPremiumJoinButtons,
+  getPremiumJoinUrl,
+  getPremiumManageUrl,
+  getPremiumManageUrlFor,
+  getPremiumMonthsFree,
+  getPremiumPagePath,
+  getPremiumPerks,
+  getPremiumPrices,
+  getPremiumRewards,
+  hasPremiumJoinLink,
+  isPremiumMember,
+  isPremiumOn,
+} from '../../util/heroDropPremium';
+
+import { ExternalLink, LayoutSingleColumn, NamedLink, Page, StickerTag } from '../../components';
+
+import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
+import FooterContainer from '../../containers/FooterContainer/FooterContainer';
+import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
+
+import css from './PremiumPage.module.css';
+
+/**
+ * HeroDrop Premium: the page that explains the membership and links to Stripe to join.
+ *
+ * FOR LEGAL REVIEW. Every sentence on this page is a text key that starts with
+ * "HeroDrop.premium.page." (and "HeroDrop.premium.perk." for the perk names) in
+ * src/translations/en.json. The same sentences are listed for the owner's lawyer, with where
+ * each one shows, in herodrop-kit/PREMIUM-WORDING.md. Change wording there and in the text
+ * file together, or in Console > Build > Content > Marketplace texts.
+ *
+ * What the page does:
+ * - It reads everything from config/configHeroDropPremium.js.
+ * - Paying happens on Stripe's own page. A join button is a plain link to the Stripe payment
+ *   link the owner pasted. For a signed-in user the link also carries their HeroDrop user ID
+ *   and email, so the owner can match the payment to the account.
+ * - A visitor who is signed out is asked to create an account first, and comes back here.
+ * - A member sees "You're a Premium member" in place of the join buttons.
+ * - No card field, no payment code and no Stripe key is on this page.
+ */
+
+// The terms under "Good to know", in order. "cancel" shows only when the manage link is set.
+const TERMS = ['price', 'renewal', 'cancel', 'payment', 'badge'];
+
+const IconMember = () => (
+  <svg
+    className={css.memberIcon}
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <circle className={css.memberIconDisc} cx="12" cy="12" r="11" />
+    <path className={css.memberIconCheck} d="M7 12.4l3.3 3.3L17 9" />
+  </svg>
+);
+
+/**
+ * The Premium page.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object?} props.premiumConfig the Premium settings. Defaults to configHeroDropPremium.js
+ * @param {Object?} props.staticContext from the server's router, for the "page not found" case
+ * @returns {JSX.Element} the page with the site's header and footer
+ */
+export const PremiumPageComponent = props => {
+  const { premiumConfig = configHeroDropPremium, staticContext } = props;
+  const intl = useIntl();
+  const config = useConfiguration();
+  const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
+  const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
+  const currentUser = useSelector(state => state.user?.currentUser);
+
+  // The server knows whether a visitor is signed in, but not who they are. What depends on the
+  // user (their own Stripe link, the member line) is drawn once the page runs in the browser.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  // While Premium is switched off there is no Premium page
+  if (!isPremiumOn(premiumConfig)) {
+    return <NotFoundPage staticContext={staticContext} />;
+  }
+
+  const marketplaceName = config.marketplaceName;
+  const prices = getPremiumPrices(premiumConfig);
+  const rewards = getPremiumRewards(premiumConfig);
+  const perks = getPremiumPerks(premiumConfig);
+  const monthsFree = getPremiumMonthsFree(premiumConfig);
+  const pagePath = getPremiumPagePath(premiumConfig);
+  const showJoin = canShowPremiumJoinButtons(premiumConfig);
+  const canJoinSomething = PREMIUM_PLANS.some(plan => hasPremiumJoinLink(plan, premiumConfig));
+
+  const isWaitingForUser = isAuthenticated && !mounted;
+  const isMember = isAuthenticated && mounted && isPremiumMember(currentUser, premiumConfig);
+  const hasManageLink = !!getPremiumManageUrl(premiumConfig);
+  // "Pick how you pay" only fits while there is a join button to press
+  const canPickPlan = showJoin && canJoinSomething && !isMember;
+  const manageUrl = mounted
+    ? getPremiumManageUrlFor(isAuthenticated ? currentUser : null, premiumConfig)
+    : getPremiumManageUrl(premiumConfig);
+
+  const values = { ...prices, percent: rewards.premiumPercent, cap: rewards.monthlyCap };
+  const title = intl.formatMessage(
+    { id: 'HeroDrop.premium.page.schemaTitle' },
+    { marketplaceName }
+  );
+  const description = intl.formatMessage({ id: 'HeroDrop.premium.page.schemaDescription' }, values);
+  const comeBackHere = { state: { from: pagePath } };
+
+  // What sits under the price of one kind of membership
+  const planAction = plan => {
+    if (isWaitingForUser) {
+      return <span className={css.actionPlaceholder} />;
+    }
+    if (isMember || !hasPremiumJoinLink(plan, premiumConfig)) {
+      return null;
+    }
+    if (!isAuthenticated) {
+      return (
+        // The create account page sends the visitor back to this page afterwards
+        <NamedLink className={css.joinButton} name="SignupPage" to={comeBackHere}>
+          <FormattedMessage id="HeroDrop.premium.panel.joinSignedOut" />
+        </NamedLink>
+      );
+    }
+    const joinUrl = getPremiumJoinUrl(plan, currentUser, premiumConfig);
+    return joinUrl ? (
+      // A plain link to Stripe's own payment page, in this tab. Stripe sends the member back
+      // to the welcome page afterwards.
+      <a className={css.joinButton} href={joinUrl}>
+        <FormattedMessage id={`HeroDrop.premium.page.plan.${plan}.join`} />
+      </a>
+    ) : null;
+  };
+
+  const terms = TERMS.filter(name => name !== 'cancel' || hasManageLink);
+
+  return (
+    <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>
+      <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
+        <div className={css.root}>
+          <div className={css.titleBlock}>
+            <StickerTag size="large" className={css.sticker}>
+              <span aria-hidden="true">
+                <FormattedMessage id="HeroDrop.premium.badge" />
+              </span>
+            </StickerTag>
+            <h1 className={css.title}>
+              <FormattedMessage id="HeroDrop.premium.page.title" />
+            </h1>
+            <p className={css.intro}>
+              <FormattedMessage id="HeroDrop.premium.page.intro" values={values} />
+            </p>
+          </div>
+
+          {isMember ? (
+            <div className={css.memberBox}>
+              <p className={css.memberLine}>
+                <IconMember />
+                <FormattedMessage id="HeroDrop.premium.panel.member" />
+              </p>
+              {manageUrl ? (
+                <ExternalLink className={css.textLink} href={manageUrl}>
+                  <FormattedMessage id="HeroDrop.premium.page.manage" />
+                </ExternalLink>
+              ) : null}
+            </div>
+          ) : null}
+
+          <section className={css.section} aria-labelledby="premium-plans-title">
+            <h2 id="premium-plans-title" className={css.sectionTitle}>
+              <FormattedMessage
+                id={
+                  canPickPlan
+                    ? 'HeroDrop.premium.page.plansTitle'
+                    : 'HeroDrop.premium.page.pricesTitle'
+                }
+              />
+            </h2>
+            <ul className={css.plans}>
+              {PREMIUM_PLANS.map(plan => {
+                const action = planAction(plan);
+                return (
+                  <li key={plan} className={classNames(css.plan, css[`plan_${plan}`])}>
+                    <div className={css.planHead}>
+                      <h3 className={css.planName}>
+                        <FormattedMessage id={`HeroDrop.premium.page.plan.${plan}.name`} />
+                      </h3>
+                      {plan === 'yearly' && monthsFree > 0 ? (
+                        <StickerTag className={css.planSticker}>
+                          <FormattedMessage
+                            id="HeroDrop.premium.page.monthsFree"
+                            values={{ count: monthsFree }}
+                          />
+                        </StickerTag>
+                      ) : null}
+                    </div>
+                    <p className={css.planPrice}>
+                      <span className={css.planAmount}>{prices[plan]}</span>{' '}
+                      <span className={css.planPer}>
+                        <FormattedMessage id={`HeroDrop.premium.page.plan.${plan}.per`} />
+                      </span>
+                    </p>
+                    {action ? <div className={css.planAction}>{action}</div> : null}
+                    <p className={css.planTerms}>
+                      <FormattedMessage id={`HeroDrop.premium.page.plan.${plan}.terms`} />
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {!isMember && !isWaitingForUser && showJoin && canJoinSomething ? (
+              <p className={css.underPlans}>
+                <FormattedMessage id="HeroDrop.premium.page.payNote" />
+                {!isAuthenticated ? (
+                  <>
+                    {' '}
+                    <FormattedMessage id="HeroDrop.premium.page.signInQuestion" />{' '}
+                    <NamedLink className={css.textLink} name="LoginPage" to={comeBackHere}>
+                      <FormattedMessage id="HeroDrop.premium.page.signInLink" />
+                    </NamedLink>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+            {!isMember && !isWaitingForUser && showJoin && !canJoinSomething ? (
+              <p className={css.underPlans}>
+                <FormattedMessage id="HeroDrop.premium.page.notOpen" />
+              </p>
+            ) : null}
+          </section>
+
+          <section className={css.section} aria-labelledby="premium-perks-title">
+            <h2 id="premium-perks-title" className={css.sectionTitle}>
+              <FormattedMessage id="HeroDrop.premium.page.perksTitle" />
+            </h2>
+            <ul className={css.perks} data-count={perks.length}>
+              {perks.map(name => (
+                <li key={name} className={css.perk}>
+                  <h3 className={css.perkTitle}>
+                    <FormattedMessage id={`HeroDrop.premium.perk.${name}.title`} values={values} />
+                  </h3>
+                  <p className={css.perkText}>
+                    <FormattedMessage
+                      id={`HeroDrop.premium.page.perk.${name}.text`}
+                      values={values}
+                    />
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={css.section} aria-labelledby="premium-terms-title">
+            <h2 id="premium-terms-title" className={css.sectionTitle}>
+              <FormattedMessage id="HeroDrop.premium.page.termsTitle" />
+            </h2>
+            <ul className={css.terms}>
+              {terms.map(name => (
+                <li key={name} className={css.term}>
+                  <FormattedMessage id={`HeroDrop.premium.page.terms.${name}`} values={values} />
+                </li>
+              ))}
+            </ul>
+            {manageUrl ? (
+              <p className={css.manage}>
+                <ExternalLink className={css.textLink} href={manageUrl}>
+                  <FormattedMessage id="HeroDrop.premium.page.manage" />
+                </ExternalLink>
+                <span className={css.manageNote}>
+                  <FormattedMessage id="HeroDrop.premium.page.manageNote" />
+                </span>
+              </p>
+            ) : null}
+          </section>
+        </div>
+      </LayoutSingleColumn>
+    </Page>
+  );
+};
+
+const PremiumPage = props => <PremiumPageComponent {...props} />;
+
+export default PremiumPage;

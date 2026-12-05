@@ -1,91 +1,100 @@
 @import '../../styles/customMediaQueries.css';
 
-.error {
-  margin-top: 5px;
+/**
+ * HeroDrop: the profile page ("shop" page of a seller).
+ * One column: a header block (big round picture, name with badges, bio), the details tile,
+ * the seller's listings as cards, then the reviews. See reference/collection.html.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 64px;
 
   @media (--viewportMedium) {
-    margin-top: 4px;
-  }
-  @media (--viewportLarge) {
-    margin-top: 3px;
+    gap: 40px;
+    padding: 56px var(--hd-page-gutter) 80px;
   }
 }
 
 .error {
+  margin: 0;
   color: var(--colorFail);
 }
 
-.aside {
-  box-shadow: none;
-}
+/* ================ Header block ================ */
 
-.asideContent {
-  width: 100%;
+.header {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--colorGrey100);
-
-  @media (--viewportLarge) {
-    flex-direction: column;
-    border-bottom: none;
-  }
-}
-
-.avatar {
-  margin: 30px 26px 29px 0;
-  flex-shrink: 0;
-
-  @media (--viewportLarge) {
-    margin: 0 96px 48px 0;
-  }
-}
-.avatarPlaceholder {
-  composes: avatar;
-  width: 96px;
-}
-
-.mobileHeading {
-  flex-shrink: 0;
-  margin: 60px 0 0 0;
+  align-items: center;
+  gap: 16px 20px;
 
   @media (--viewportMedium) {
-    margin: 49px 0 0 0;
-  }
-  @media (--viewportLarge) {
-    display: none;
+    gap: 20px 28px;
   }
 }
 
-.editLinkMobile {
-  margin-top: 17px;
-
-  /* Pull the link to the end of the container */
-  margin-left: auto;
+/* The picture. Two class names, so these sizes win over the avatar's own. */
+.header .avatar {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  margin: 0;
 
   @media (--viewportMedium) {
-    margin-top: 20px;
-  }
-  @media (--viewportLarge) {
-    display: none;
+    width: 120px;
+    height: 120px;
   }
 }
 
-.editLinkDesktop {
-  display: none;
+/* The initials of a user with no picture */
+.header .avatar span {
+  font-size: 30px;
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.02em;
 
-  @media (--viewportLarge) {
-    display: inline;
-    padding: 6px 0 2px 0;
+  @media (--viewportMedium) {
+    font-size: 42px;
   }
 }
 
-.desktopHeading {
-  display: none;
+.headerText {
+  /* Narrow enough to stay beside the picture on a phone */
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-  @media (--viewportLarge) {
-    display: block;
-    margin: 0 0 24px 0;
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.name {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.05;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.03em;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
   }
 }
 
@@ -97,111 +106,139 @@
 .bio {
   /* Preserve newlines, but collapse other whitespace */
   white-space: pre-line;
-  margin: 5px 0 24px 0;
+  margin: 0;
+  padding: 0;
+  max-width: 720px;
+
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
 
   @media (--viewportMedium) {
-    margin: 4px 0 51px 0;
+    margin: 0;
+    padding: 0;
   }
-  @media (--viewportLarge) {
-    margin: 0 0 56px 0;
-    max-width: 600px;
+
+  & a {
+    color: var(--hd-blue);
   }
 }
 
+.headerMeta {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+/* "Edit profile": an outlined pill, only on your own profile */
+.editLink {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: none;
+
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+  transition: background-color var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-tile);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ Under the header ================ */
+
+.mainContent {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+
+  @media (--viewportMedium) {
+    gap: 40px;
+  }
+}
+
+/* The seller's listings, as the same cards and grid as the browse page */
 .listingsContainer {
-  composes: clearfix from global;
-  border-top: 1px solid var(--colorGrey100);
-  padding-bottom: 23px;
-
-  @media (--viewportMedium) {
-    padding-bottom: 22px;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.listingsTitle {
-  color: var(--colorGrey700);
-  margin-bottom: 0;
+.listingsTitle,
+.mobileReviewsTitle {
+  margin: 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.02em;
+  color: var(--hd-ink);
 
   @media (--viewportMedium) {
-    margin-top: 48px;
-    margin-bottom: 8px;
-  }
-  @media (--viewportLarge) {
-    margin-top: 56px;
-    margin-bottom: 8px;
-  }
-}
-
-.withBioMissingAbove {
-  /* Avoid extra borders in mobile when bio is missing */
-  border-top: none;
-
-  @media (--viewportLarge) {
-    border-top: 1px solid var(--colorGrey100);
+    margin: 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
   }
 }
 
 .listings {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+
+  @media (--viewportSmall) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .listing {
-  width: 100%;
-
-  /* Single column in mobile */
-  margin-top: 34px;
-  &:first-of-type {
-    margin-top: 18px;
-  }
-
-  @media (--viewportMedium) {
-    /* Two columns in desktop */
-    width: calc(50% - 12px);
-    margin-bottom: 36px;
-
-    /* Horizontal space */
-    &:nth-of-type(odd) {
-      margin-right: 12px;
-    }
-    &:nth-of-type(even) {
-      margin-left: 12px;
-    }
-
-    /* Vertical space */
-    margin-top: 0;
-    &:nth-of-type(1),
-    &:nth-of-type(2) {
-      margin-top: 20px;
-    }
-  }
+  min-width: 0;
 }
 
-.mobileReviewsTitle {
-  margin: 24px 0 26px 0;
-}
+/* ================ Reviews ================ */
 
 .mobileReviews {
-  border-top: 1px solid var(--colorGrey100);
-  margin-bottom: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .desktopReviews {
-  border-top: 1px solid var(--colorGrey100);
-
-  @media (--viewportMedium) {
-    margin-bottom: 48px;
-  }
-
-  @media (--viewportLarge) {
-    margin-bottom: 0;
-  }
+  min-width: 0;
 }
 
 .desktopReviewsWrapper {
-  max-width: 600px;
-  margin-top: 28px;
+  max-width: 720px;
 }
 
 .desktopReviewsTitle {
@@ -210,7 +247,7 @@
 }
 
 .desktopReviewsTabNav {
-  margin-bottom: 32px;
+  margin-bottom: 24px;
 }
 
 .sectionText {
@@ -325,12 +362,17 @@
   height: 100%;
 }
 
+/* The "Details" block (the profile fields set up in Console): a gray tile */
 .userFieldSection {
-  padding: 0px;
-  margin-bottom: 24px;
+  max-width: 720px;
+  margin: 0;
+  padding: 20px 22px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
 
   @media (--viewportMedium) {
-    padding: 0;
-    margin-bottom: 24px;
+    margin: 0;
+    padding: 22px 24px;
   }
 }

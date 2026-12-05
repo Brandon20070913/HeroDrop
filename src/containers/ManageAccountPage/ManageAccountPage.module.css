@@ -11,6 +11,25 @@
   }
 }
 
+/* HeroDrop: the page's title, as on the sell form */
+.content > h1 {
+  margin: 0 0 16px 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.015em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0 0 20px 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
 .desktopTopbar,
 .mobileTopbar {
   box-shadow: none;

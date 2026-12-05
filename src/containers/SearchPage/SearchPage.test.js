@@ -308,7 +308,13 @@ const getSearchParams = config => {
       'publicData.priceVariationsEnabled',
       'publicData.priceVariants',
     ],
-    'fields.user': ['profile.displayName', 'profile.abbreviatedName'],
+    'fields.user': [
+      'profile.displayName',
+      'profile.abbreviatedName',
+      // HeroDrop: the Trusted Seller badge and the PREMIUM sticker after the seller's name
+      'profile.metadata',
+      'profile.publicData.badgeStyle',
+    ],
     'fields.image': [
       'variants.scaled-small',
       'variants.scaled-medium',

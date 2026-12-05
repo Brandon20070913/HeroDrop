@@ -19,6 +19,7 @@ import SectionTiles, { getTiles } from './SectionTiles';
 import { SectionSteps, SectionTrust } from './SectionCards';
 import SectionNews from './SectionNews';
 import SectionPremium from './SectionPremium';
+import SectionPolicy from './SectionPolicy';
 
 // Styles
 // Note: these contain
@@ -85,6 +86,10 @@ export const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 export const SECTION_ID_HOW_IT_WORKS = 'how-it-works';
 export const SECTION_ID_TRUST = 'trust';
 export const SECTION_ID_PREMIUM = 'premium';
+// A policy page (Fees, Shipping rules, Returns and refunds): an "Article" section with this ID
+// gets the policy look. Its block with the ID "short-version" is the summary box, and the
+// "On this page" list is built from the headings of its text.
+export const SECTION_ID_POLICY = 'policy';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -102,6 +107,11 @@ const sectionComponentsById = {
   [SECTION_ID_HOW_IT_WORKS]: { component: SectionSteps },
   [SECTION_ID_TRUST]: { component: SectionTrust },
   [SECTION_ID_PREMIUM]: { component: SectionPremium },
+  [SECTION_ID_POLICY]: {
+    component: SectionPolicy,
+    // Only an "Article" section: any other section type keeps its own look
+    isFor: section => section.sectionType === 'article',
+  },
 };
 
 //////////////////////

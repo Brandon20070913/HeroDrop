@@ -301,6 +301,10 @@
 }
 
 .itemUsername {
+  /* The name, then the Trusted Seller badge. A long name is cut short, the badge never is. */
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin: 0;
   padding: 0;
 
@@ -311,6 +315,12 @@
 
   white-space: nowrap;
   overflow: hidden;
+}
+
+.itemUsernameText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 

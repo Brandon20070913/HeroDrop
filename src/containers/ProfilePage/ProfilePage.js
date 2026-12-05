@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
-import classNames from 'classnames';
 
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -28,6 +27,8 @@ import {
   isUserAuthorized,
 } from '../../util/userHelpers';
 import { richText } from '../../util/richText';
+import { formatSellerName } from '../../util/heroDropListing';
+import { isTrustedSeller } from '../../util/heroDropBadges';
 
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
@@ -41,9 +42,10 @@ import {
   ListingCard,
   Reviews,
   ButtonTabNavHorizontal,
-  LayoutSideNavigation,
+  LayoutSingleColumn,
   NamedRedirect,
   CustomExtendedDataSection,
+  UserBadges,
 } from '../../components';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
@@ -55,25 +57,61 @@ import css from './ProfilePage.module.css';
 const MAX_MOBILE_SCREEN_WIDTH = 768;
 const MIN_LENGTH_FOR_LONG_WORDS = 20;
 
+// How wide a listing photo is drawn in the grid of the seller's listings
+const LISTING_CARD_SIZES = [
+  '(max-width: 549px) 50vw',
+  '(max-width: 767px) 33vw',
+  '(max-width: 1023px) 25vw',
+  '240px',
+].join(', ');
+
+/**
+ * HeroDrop: the block at the top of the profile page. The user's picture in a big circle,
+ * their name with their badges, their bio, and for the user themselves an "Edit profile" pill.
+ * See the header block of reference/collection.html.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object?} props.user the user whose profile this is
+ * @param {string?} props.displayName their display name
+ * @param {string?} props.bio their bio
+ * @param {boolean?} props.showLinkToProfileSettingsPage true on the signed-in user's own profile
+ * @returns {JSX.Element} the header block
+ */
 export const AsideContent = props => {
-  const { user, displayName, showLinkToProfileSettingsPage } = props;
+  const { user, displayName, bio, showLinkToProfileSettingsPage } = props;
+  // Written the same way as on listing cards: "@name" for a handle, a plain name otherwise
+  const name = formatSellerName(displayName);
+  const bioWithLinks = bio
+    ? richText(bio, {
+        linkify: true,
+        longWordMinLength: MIN_LENGTH_FOR_LONG_WORDS,
+        longWordClass: css.longWord,
+      })
+    : null;
+
   return (
-    <div className={css.asideContent}>
+    <div className={css.header}>
       <AvatarLarge className={css.avatar} user={user} disableProfileLink />
-      <H2 as="h1" className={css.mobileHeading}>
-        {displayName ? (
-          <FormattedMessage id="ProfilePage.mobileHeading" values={{ name: displayName }} />
+      <div className={css.headerText}>
+        <div className={css.nameRow}>
+          <H2 as="h1" className={css.name}>
+            {name}
+          </H2>
+          {/* The Trusted Seller badge and the PREMIUM sticker, when the user has them */}
+          <UserBadges user={user} size="title" />
+        </div>
+        {bioWithLinks ? <p className={css.bio}>{bioWithLinks}</p> : null}
+        {isTrustedSeller(user) ? (
+          <span className={css.headerMeta}>
+            <FormattedMessage id="HeroDrop.badge.trustedSeller" />
+          </span>
         ) : null}
-      </H2>
+      </div>
       {showLinkToProfileSettingsPage ? (
-        <>
-          <NamedLink className={css.editLinkMobile} name="ProfileSettingsPage">
-            <FormattedMessage id="ProfilePage.editProfileLinkMobile" />
-          </NamedLink>
-          <NamedLink className={css.editLinkDesktop} name="ProfileSettingsPage">
-            <FormattedMessage id="ProfilePage.editProfileLinkDesktop" />
-          </NamedLink>
-        </>
+        <NamedLink className={css.editLink} name="ProfileSettingsPage">
+          <FormattedMessage id="HeroDrop.profile.editProfile" />
+        </NamedLink>
       ) : null}
     </div>
   );
@@ -249,7 +287,6 @@ export const MainContent = props => {
 
   const {
     userShowError,
-    bio,
     displayName,
     listings,
     queryListingsError,
@@ -270,17 +307,6 @@ export const MainContent = props => {
       ? window.matchMedia(`(max-width: ${MAX_MOBILE_SCREEN_WIDTH}px)`)?.matches
       : true;
 
-  const hasBio = !!bio;
-  const bioWithLinks = richText(bio, {
-    linkify: true,
-    longWordMinLength: MIN_LENGTH_FOR_LONG_WORDS,
-    longWordClass: css.longWord,
-  });
-
-  const listingsContainerClasses = classNames(css.listingsContainer, {
-    [css.withBioMissingAbove]: !hasBio,
-  });
-
   if (userShowError || queryListingsError) {
     return (
       <p className={css.error}>
@@ -289,12 +315,7 @@ export const MainContent = props => {
     );
   }
   return (
-    <div>
-      <H2 as="h1" className={css.desktopHeading}>
-        <FormattedMessage id="ProfilePage.desktopHeading" values={{ name: displayName }} />
-      </H2>
-      {hasBio ? <p className={css.bio}>{bioWithLinks}</p> : null}
-
+    <div className={css.mainContent}>
       {displayName ? (
         <CustomUserFields
           publicData={publicData}
@@ -305,14 +326,17 @@ export const MainContent = props => {
       ) : null}
 
       {hasListings ? (
-        <div className={listingsContainerClasses}>
+        <div className={css.listingsContainer}>
           <H4 as="h2" className={css.listingsTitle}>
-            <FormattedMessage id="ProfilePage.listingsTitle" values={{ count: listings.length }} />
+            <FormattedMessage
+              id="HeroDrop.profile.listingsTitle"
+              values={{ count: listings.length }}
+            />
           </H4>
           <ul className={css.listings}>
             {listings.map(l => (
               <li className={css.listing} key={l.id.uuid}>
-                <ListingCard listing={l} showAuthorInfo={false} />
+                <ListingCard listing={l} showAuthorInfo={false} renderSizes={LISTING_CARD_SIZES} />
               </li>
             ))}
           </ul>
@@ -464,31 +488,28 @@ export const ProfilePageComponent = props => {
         name: schemaTitle,
       }}
     >
-      <LayoutSideNavigation
-        sideNavClassName={css.aside}
-        topbar={<TopbarContainer />}
-        sideNav={
+      {/* HeroDrop: one column. The header block on top, then the listings and the reviews. */}
+      <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
+        <div className={css.root}>
           <AsideContent
             user={profileUser}
             showLinkToProfileSettingsPage={mounted && isCurrentUser}
             displayName={displayName}
+            bio={bio}
           />
-        }
-        footer={<FooterContainer />}
-      >
-        <MainContent
-          bio={bio}
-          displayName={displayName}
-          userShowError={userShowError}
-          publicData={publicData}
-          metadata={metadata}
-          userFieldConfig={userFields}
-          hideReviews={hasNoViewingRightsOnPrivateMarketplace}
-          intl={intl}
-          userTypeRoles={userTypeRoles}
-          {...rest}
-        />
-      </LayoutSideNavigation>
+          <MainContent
+            displayName={displayName}
+            userShowError={userShowError}
+            publicData={publicData}
+            metadata={metadata}
+            userFieldConfig={userFields}
+            hideReviews={hasNoViewingRightsOnPrivateMarketplace}
+            intl={intl}
+            userTypeRoles={userTypeRoles}
+            {...rest}
+          />
+        </div>
+      </LayoutSingleColumn>
     </Page>
   );
 };

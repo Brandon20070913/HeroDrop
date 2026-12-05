@@ -35,8 +35,14 @@
   composes: marketplaceModalPasswordMargins from global;
 }
 
+/* HeroDrop: the button follows the fields closely, so the card ends where the form ends */
 .bottomWrapper {
   composes: marketplaceModalBottomWrapper from global;
+  margin-top: 32px;
+
+  @media (--viewportMedium) {
+    margin-top: 32px;
+  }
 }
 
 .row,

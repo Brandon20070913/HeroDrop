@@ -38,8 +38,20 @@ const configHeroDropPremium = {
   rewardsRatePercent: { premium: 5, free: 0 },
   rewardsMonthlyCapUsd: 25,
 
+  // When a signed-in user clicks a join button, the site adds their HeroDrop user ID and their
+  // email address to the Stripe link, so you can match the payment to the account.
+  // true: the email is filled in on Stripe's page and cannot be changed there, so the payment
+  //       always carries the same email as the HeroDrop account.
+  // false: the email is filled in, and the buyer may change it on Stripe's page.
+  lockEmailAtStripe: true,
+
   // The address of the Premium page on this site (the part after the site name).
   pagePath: '/premium',
+
+  // The address of the "thank you" page. In Stripe, on each payment link, set "After payment"
+  // to "Don't show confirmation page" and type your site's address followed by this, for
+  // example https://www.your-site.com/premium/welcome
+  welcomePath: '/premium/welcome',
 
   // How the site knows who is Premium: a value with this name on the user's "metadata", which
   // only the marketplace owner can set, in Sharetribe Console. A user cannot change it from

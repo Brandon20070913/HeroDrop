@@ -1,0 +1,82 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: a table typed in Console text.
+ *
+ * The box scrolls sideways when the table is wider than the screen. The table keeps a width
+ * it can be read at, so on a phone it scrolls instead of squeezing its columns.
+ */
+.root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--hd-white);
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--hd-text-2);
+  /* Words break between words here, not in the middle of one */
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/**
+ * A table with four or more columns needs more room to stay readable. 700px still fits the
+ * 720px text column, so on a desktop screen the table does not scroll.
+ */
+.table:has(th:nth-child(4)) {
+  min-width: 700px;
+}
+
+.table th,
+.table td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hd-line);
+}
+
+.table th[align='center'],
+.table td[align='center'] {
+  text-align: center;
+}
+
+.table th[align='right'],
+.table td[align='right'] {
+  text-align: right;
+}
+
+/* The first row: the names of the columns */
+.table th {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-bottom-color: var(--hd-line-strong);
+  white-space: nowrap;
+}
+
+/* The first cell of a row names the row */
+.table td:first-child {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}

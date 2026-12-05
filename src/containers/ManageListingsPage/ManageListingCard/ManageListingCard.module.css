@@ -17,12 +17,11 @@
   display: block;
   width: 100%;
   position: relative;
-  transition: var(--transitionStyleButton);
 
-  &:hover {
-    transform: scale(1.02);
-    box-shadow: var(--boxShadowListingCard);
-  }
+  /* HeroDrop: the round corners of the shop's listing cards, no lift or shadow on hover.
+     (No "overflow: hidden" here: the card's menu opens out of this box.) */
+  border-radius: 16px;
+  background-color: var(--hd-tile);
 }
 
 .clickWrapperClickable {
@@ -46,13 +45,13 @@
   /* Layout */
   flex-shrink: 0;
   margin-bottom: 4px;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
 }
 
 .priceValue {
-  /* Font */
-  font-weight: var(--fontWeightSemiBold);
-  color: var(--marketplaceColor);
+  /* Font: prices are ink and bold, as on the shop's cards */
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
 
   /* Remove default margins from font */
   margin-top: 0;
@@ -67,7 +66,7 @@
 .perUnit {
   /* Font */
   font-weight: var(--fontWeightSemiBold);
-  color: var(--marketplaceColor);
+  color: var(--hd-ink);
 
   /* Remove default margins from font */
   margin-top: 0;
@@ -110,7 +109,7 @@
   font-weight: var(--fontWeightSemiBold);
   line-height: 24px;
 
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
   text-align: left;
 
   padding: 3px 0;
@@ -170,14 +169,23 @@
   }
 }
 
+/* HeroDrop: text links are blue, with a line under them on hover */
 .manageLink {
-  text-decoration: underline;
-  color: var(--colorGrey700);
+  text-decoration: none;
+  color: var(--hd-blue);
+  font-size: 14px;
+  font-weight: var(--fontWeightMedium);
   white-space: pre;
 
   &:hover {
     text-decoration: underline;
-    color: var(--colorBlack);
+    color: var(--hd-blue);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 

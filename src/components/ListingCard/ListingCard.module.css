@@ -220,13 +220,15 @@
 /* The seller's name: always one line, so the heart above it stays on the price row.
    A name too long for the card ends with "…". */
 .authorInfo {
-  display: block;
+  /* The name, then the seller's badges. A long name is cut short, the badges never are. */
+  display: flex;
+  align-items: center;
+  gap: 5px;
   height: var(--hd-card-seller-line);
   margin: 0;
   padding: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
 
   /* Font */
   font-size: 12px;
@@ -242,6 +244,13 @@
   color: var(--hd-white);
 }
 .meta.lightText,
+.authorName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .authorInfo.lightText {
   color: var(--hd-text-on-dark-2);
 }

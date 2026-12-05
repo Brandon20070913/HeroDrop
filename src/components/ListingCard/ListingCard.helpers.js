@@ -1,6 +1,8 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
 import { formatMoneyShort } from '../../util/currency';
 import { formatSellerName, getListingMetaLabels, isNewListing } from '../../util/heroDropListing';
+import { isTrustedSeller } from '../../util/heroDropBadges';
+import { isPremiumMember } from '../../util/heroDropPremium';
 import { richText } from '../../util/richText';
 import { isBookingProcessAlias } from '../../transactions/transaction';
 
@@ -63,7 +65,7 @@ const priceData = (price, currency, intl, formatEstimate) => {
  *   - showPrice: whether to show the price block
  *   - priceTooltip: string for the price element's title attribute (tooltip on hover)
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
- *   - cardAriaLabel: ready-to-use aria-label for the card link (NEW tag, listing title, plain price line, meta line and seller, when shown)
+ *   - cardAriaLabel: ready-to-use aria-label for the card link (NEW tag, listing title, plain price line, meta line, seller and the seller's badges, when shown)
  *   - authorName: "ListingCard.author" string containing the seller's name, or '' when it is not known
  *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
  *   - isNew: true when the listing was posted in the last 7 days
@@ -142,7 +144,17 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
       : title;
   // The whole card is one link, so its label carries everything a sighted visitor can read on it
   const tagText = options.soldText || (isNew ? newTagText : null);
-  const cardAriaLabel = [tagText, titleAndPrice, metaLine, authorName]
+  // The seller's badges are pictures after the name, so the label names them in words
+  const author = listing?.author;
+  const trustedText =
+    authorName && isTrustedSeller(author)
+      ? intl.formatMessage({ id: 'HeroDrop.badge.trustedSeller' })
+      : null;
+  const premiumText =
+    authorName && isPremiumMember(author)
+      ? intl.formatMessage({ id: 'HeroDrop.premium.memberLabel' })
+      : null;
+  const cardAriaLabel = [tagText, titleAndPrice, metaLine, authorName, trustedText, premiumText]
     .filter(part => !!part)
     .join(', ');
 

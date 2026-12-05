@@ -1,0 +1,539 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop Premium: the Premium page and its "thank you" page.
+ * A narrow page like the Translate page: a title block, two price cards (monthly on a gray
+ * tile, yearly on ink with yellow accents), the perks as gray cards, and the terms on cream.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 48px;
+    padding: 56px var(--hd-page-gutter) 80px;
+  }
+}
+
+/* ================ Title block ================ */
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sticker {
+  transform: rotate(-2deg);
+}
+
+.title {
+  max-width: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: clamp(38px, 4.6vw, 60px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 4px 0 0;
+  }
+}
+
+.intro {
+  max-width: 680px;
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ================ "You're a Premium member" ================ */
+
+.memberBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 18px 22px;
+  background-color: var(--hd-tint-yellow);
+  border-radius: 20px;
+}
+
+.memberLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.memberIcon {
+  flex-shrink: 0;
+}
+
+.memberIconDisc {
+  fill: var(--hd-ink);
+  stroke: none;
+}
+
+.memberIconCheck {
+  fill: none;
+  stroke: var(--hd-yellow);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ================ Sections ================ */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionTitle {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* A blue text link, tall enough to tap */
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportLarge) {
+    min-height: 32px;
+  }
+}
+
+/* ================ Price cards ================ */
+
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 24px 22px 22px;
+  border-radius: 24px;
+
+  @media (--viewportMedium) {
+    padding: 28px 28px 26px;
+  }
+}
+
+.plan_monthly {
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+}
+
+.plan_yearly {
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+}
+
+.planHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 28px;
+}
+
+.planName {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: inherit;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* "2 months free" */
+.planSticker {
+  border-color: var(--hd-yellow);
+}
+
+.planPrice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.planAmount {
+  font-size: 52px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: var(--fontWeightBold);
+}
+
+.planPer {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+.plan_yearly .planPer {
+  color: var(--hd-text-on-dark-2);
+}
+
+/* The join button's place keeps its height while the site finds out who is signed in */
+.planAction {
+  display: flex;
+  min-height: 50px;
+  margin-top: 6px;
+}
+
+.actionPlaceholder {
+  display: block;
+  width: 100%;
+  height: 50px;
+}
+
+/* A pill, 50px tall: red on the gray card, yellow on the ink card */
+.joinButton {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 12px 28px;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  text-align: center;
+  text-decoration: none;
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+  color: var(--hd-white);
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.plan_yearly .joinButton {
+  background-color: var(--hd-yellow);
+  color: var(--hd-ink);
+
+  &:hover {
+    background-color: var(--hd-yellow);
+    color: var(--hd-ink);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline-color: var(--hd-white);
+  }
+}
+
+/* "Renews every month until you cancel" */
+.planTerms {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.plan_yearly .planTerms {
+  color: var(--hd-text-on-dark-2);
+}
+
+.underPlans {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.underPlans .textLink {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+}
+
+/* ================ Perks ================ */
+
+.perks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perks[data-count='3'] {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.perks[data-count='4'] {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.perk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 22px;
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.perkTitle {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
+  line-height: 25px;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.perkText {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ================ Good to know ================ */
+
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 22px 24px 22px 44px;
+  list-style: disc;
+  background-color: var(--hd-cream);
+  border-radius: 20px;
+}
+
+.term {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  &::marker {
+    color: var(--hd-red);
+  }
+}
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.manageNote {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+/* ================ The "thank you" page ================ */
+
+.welcomeRoot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 56px var(--hd-page-gutter) 80px;
+
+  @media (--viewportMedium) {
+    padding: 88px var(--hd-page-gutter) 120px;
+  }
+}
+
+.welcomeText {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.welcomeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 10px;
+}
+
+.welcomeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 12px 28px;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  text-decoration: none;
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+  color: var(--hd-white);
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

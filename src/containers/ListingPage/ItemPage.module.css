@@ -360,6 +360,22 @@
   font-weight: var(--fontWeightBold);
 }
 
+/* "Covered by the HeroDrop Guarantee": the link to the Returns and refunds page */
+.guaranteeLink {
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
 /* ================ Seller card ================ */
 
 .sellerCard {
@@ -389,9 +405,22 @@
   gap: 4px;
 }
 
+/* The name, then the seller's badges. They move under a long name on a narrow screen. */
+.sellerNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.sellerStatus {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
 .sellerName,
 .sellerNamePlain {
-  align-self: flex-start;
   max-width: 100%;
   font-size: 16px;
   line-height: 22px;

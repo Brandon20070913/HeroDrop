@@ -126,8 +126,34 @@ describe('ProfilePage', () => {
         config,
       });
     });
-    expect(screen.getByText('ProfilePage.desktopHeading')).toBeInTheDocument();
+    // HeroDrop: the name itself is the page title
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/display name$/);
     expect(screen.getByText('I am a great cook!')).toBeInTheDocument();
+  });
+
+  it('HeroDrop: shows the Trusted Seller badge at 32px beside the name of a trusted seller', async () => {
+    const state = getInitialState();
+    const profile = state.marketplaceData.entities.user.userId.attributes.profile;
+    profile.metadata = { ...profile.metadata, sellerStatus: 'trusted-seller' };
+    profile.publicData = { ...profile.publicData, badgeStyle: 'spark' };
+    await act(async () => {
+      render(<ProfilePage {...props} />, { initialState: state, config });
+    });
+
+    const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });
+    expect(badge).toHaveAttribute('src', 'badge-spark.svg');
+    expect(badge).toHaveAttribute('width', '32');
+    expect(badge.closest('div')).toContainElement(screen.getByRole('heading', { level: 1 }));
+    expect(screen.getByText('HeroDrop.badge.trustedSeller')).toBeInTheDocument();
+  });
+
+  it('HeroDrop: shows no badge for a seller who is not marked', async () => {
+    await act(async () => {
+      render(<ProfilePage {...props} />, { initialState: getInitialState(), config });
+    });
+
+    expect(screen.queryByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' })).toBeNull();
+    expect(screen.queryByText('HeroDrop.badge.trustedSeller')).toBeNull();
   });
 
   it('Check that custom user information is shown correctly', async () => {
@@ -164,7 +190,7 @@ describe('ProfilePage', () => {
       });
     });
 
-    expect(screen.getByText('ProfilePage.listingsTitle')).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.profile.listingsTitle')).toBeInTheDocument();
     expect(screen.getByText('l1 title')).toBeInTheDocument();
     expect(screen.getByText('ListingCard.price')).toBeInTheDocument();
   });

@@ -27,8 +27,9 @@
 
 .thumbnail {
   width: 100%;
-  background-color: var(--colorGrey50);
-  border-radius: var(--borderRadiusMedium);
+  background-color: var(--hd-white);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 /* Sortable needs a real DOM container to attach to, but its children must
@@ -101,24 +102,24 @@
   align-items: center;
   margin-top: 0;
 
-  /* Colors */
-  background-color: var(--colorWhite);
+  /* Colors. HeroDrop: a white box with a dashed outline on the gray tile */
+  background-color: var(--hd-white);
 
   @media (--viewportLarge) {
-    background-color: var(--colorGrey50);
+    background-color: var(--hd-white);
   }
 
   border-style: dashed;
-  border-color: var(--colorGrey100);
-  border-width: 2px;
-  border-radius: var(--borderRadiusMedium);
+  border-color: var(--hd-field-border);
+  border-width: 1.5px;
+  border-radius: 16px;
 
   /* Behaviour */
   cursor: pointer;
   transition: var(--transitionStyleButton);
 
   &:hover {
-    border-color: var(--colorGrey300);
+    border-color: var(--hd-ink);
   }
 }
 
@@ -136,7 +137,7 @@
 
 .chooseImage {
   composes: h4 from global;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
   font-weight: var(--fontWeightSemiBold);
 
   margin-top: 0;
@@ -173,7 +174,11 @@
   white-space: nowrap;
 
   &:focus ~ .addImage {
-    border-color: var(--colorGrey300);
+    border-color: var(--hd-ink);
+  }
+  &:focus-visible ~ .addImage {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
   }
 }
 
@@ -220,7 +225,7 @@
   margin-bottom: 24px;
 
   @media (--viewportLarge) {
-    margin-top: 100px;
+    margin-top: 32px;
   }
 }
 

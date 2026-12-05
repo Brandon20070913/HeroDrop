@@ -67,9 +67,18 @@
 
 .heading {
   margin: 0 24px 24px 24px;
+  padding: 0;
+
+  /* HeroDrop: the page title, as on the browse and cart pages */
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.025em;
+  color: var(--hd-ink);
 
   @media (--viewportMedium) {
     margin: 0 24px 32px 24px;
+    padding: 0;
   }
 
   @media (--viewportLarge) {

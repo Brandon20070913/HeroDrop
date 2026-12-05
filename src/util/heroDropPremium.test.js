@@ -3,11 +3,16 @@ import { createCurrentUser, createUser } from './testData';
 import {
   canShowPremiumJoinButtons,
   formatPremiumUsd,
+  getPremiumJoinUrl,
   getPremiumManageUrl,
+  getPremiumManageUrlFor,
+  getPremiumMonthsFree,
   getPremiumPagePath,
   getPremiumPerks,
   getPremiumPrices,
   getPremiumRewards,
+  getPremiumWelcomePath,
+  hasPremiumJoinLink,
   isPremiumMember,
   isPremiumOn,
   isPremiumRewardsOn,
@@ -228,6 +233,151 @@ describe('addresses', () => {
   it('gives no manage link while Premium is switched off', () => {
     const manageUrl = 'https://billing.stripe.com/p/login/test_example';
     expect(getPremiumManageUrl(settings({ manageUrl, premiumOn: false }))).toBe(null);
+  });
+});
+
+describe('the welcome page address', () => {
+  it('is the address in the settings, or /premium/welcome when that is not an address', () => {
+    expect(getPremiumWelcomePath(settings({ welcomePath: '/premium/welcome' }))).toBe(
+      '/premium/welcome'
+    );
+    expect(getPremiumWelcomePath(settings({ welcomePath: '/thanks' }))).toBe('/thanks');
+    ['', 'welcome', '//evil.example', 'https://evil.example', undefined, null].forEach(
+      welcomePath => {
+        expect(getPremiumWelcomePath(settings({ welcomePath }))).toBe('/premium/welcome');
+      }
+    );
+  });
+});
+
+describe('getPremiumJoinUrl(): the Stripe payment link for one signed-in user', () => {
+  const MONTHLY = 'https://buy.stripe.com/test_monthly';
+  const YEARLY = 'https://buy.stripe.com/test_yearly';
+  const USER_ID = '5a1c7f2e-0000-4000-8000-00000000abcd';
+  const withLinks = overrides =>
+    settings({ monthlyJoinUrl: MONTHLY, yearlyJoinUrl: YEARLY, ...overrides });
+  const fan = (attributes = {}) =>
+    createCurrentUser(USER_ID, { email: 'fan@example.com', ...attributes });
+  const paramsOf = link => Object.fromEntries(new URL(link).searchParams.entries());
+
+  it('adds the HeroDrop user ID and the locked email to the right link', () => {
+    const monthly = getPremiumJoinUrl('monthly', fan(), withLinks());
+    expect(monthly.startsWith(`${MONTHLY}?`)).toBe(true);
+    expect(paramsOf(monthly)).toEqual({
+      client_reference_id: USER_ID,
+      locked_prefilled_email: 'fan@example.com',
+    });
+
+    const yearly = getPremiumJoinUrl('yearly', fan(), withLinks());
+    expect(yearly.startsWith(`${YEARLY}?`)).toBe(true);
+    expect(paramsOf(yearly).client_reference_id).toBe(USER_ID);
+  });
+
+  it('sends the email as changeable when the lock is switched off', () => {
+    const link = getPremiumJoinUrl('monthly', fan(), withLinks({ lockEmailAtStripe: false }));
+    expect(paramsOf(link)).toEqual({
+      client_reference_id: USER_ID,
+      prefilled_email: 'fan@example.com',
+    });
+  });
+
+  it('writes an email with a plus sign so that it arrives whole', () => {
+    const link = getPremiumJoinUrl('monthly', fan({ email: 'fan+drops@example.com' }), withLinks());
+    expect(link).toContain('locked_prefilled_email=fan%2Bdrops%40example.com');
+    expect(paramsOf(link).locked_prefilled_email).toBe('fan+drops@example.com');
+  });
+
+  it('keeps what the owner already had on the link, such as a promo code', () => {
+    const link = getPremiumJoinUrl(
+      'monthly',
+      fan(),
+      withLinks({ monthlyJoinUrl: `${MONTHLY}?prefilled_promo_code=HERO` })
+    );
+    expect(paramsOf(link)).toEqual({
+      prefilled_promo_code: 'HERO',
+      client_reference_id: USER_ID,
+      locked_prefilled_email: 'fan@example.com',
+    });
+  });
+
+  it('still gives the link, with the user ID, when the account has no usable email', () => {
+    [undefined, '', 'not an email', 'two words@example.com'].forEach(email => {
+      const link = getPremiumJoinUrl('monthly', fan({ email }), withLinks());
+      expect(paramsOf(link)).toEqual({ client_reference_id: USER_ID });
+    });
+  });
+
+  it('gives no link when nobody is signed in: the payment could not be matched', () => {
+    expect(getPremiumJoinUrl('monthly', null, withLinks())).toBe(null);
+    expect(getPremiumJoinUrl('monthly', undefined, withLinks())).toBe(null);
+    expect(getPremiumJoinUrl('monthly', {}, withLinks())).toBe(null);
+  });
+
+  it('gives no link when the user ID is not something Stripe would keep', () => {
+    const odd = createCurrentUser('an id with spaces', { email: 'fan@example.com' });
+    expect(getPremiumJoinUrl('monthly', odd, withLinks())).toBe(null);
+  });
+
+  it('gives no link for an empty or unsafe link, an unknown kind, or with a switch off', () => {
+    expect(getPremiumJoinUrl('monthly', fan(), withLinks({ monthlyJoinUrl: '' }))).toBe(null);
+    expect(
+      getPremiumJoinUrl('yearly', fan(), withLinks({ yearlyJoinUrl: 'javascript:alert(1)' }))
+    ).toBe(null);
+    expect(
+      getPremiumJoinUrl('yearly', fan(), withLinks({ yearlyJoinUrl: 'http://buy.stripe.com/x' }))
+    ).toBe(null);
+    expect(getPremiumJoinUrl('weekly', fan(), withLinks())).toBe(null);
+    expect(getPremiumJoinUrl('monthly', fan(), withLinks({ showJoinButtons: false }))).toBe(null);
+    expect(getPremiumJoinUrl('monthly', fan(), withLinks({ premiumOn: false }))).toBe(null);
+  });
+
+  it('hasPremiumJoinLink() says whether a kind can be joined, whoever is looking', () => {
+    expect(hasPremiumJoinLink('monthly', withLinks())).toBe(true);
+    expect(hasPremiumJoinLink('yearly', withLinks())).toBe(true);
+    expect(hasPremiumJoinLink('yearly', withLinks({ yearlyJoinUrl: '' }))).toBe(false);
+    expect(hasPremiumJoinLink('monthly', withLinks({ showJoinButtons: false }))).toBe(false);
+    expect(hasPremiumJoinLink('monthly', withLinks({ premiumOn: false }))).toBe(false);
+  });
+});
+
+describe('getPremiumManageUrlFor(): the manage link for one user', () => {
+  const MANAGE = 'https://billing.stripe.com/p/login/test_example';
+
+  it("fills in the signed-in user's email", () => {
+    const user = createCurrentUser('some-user', { email: 'fan@example.com' });
+    const link = getPremiumManageUrlFor(user, settings({ manageUrl: MANAGE }));
+    expect(link).toBe(`${MANAGE}?prefilled_email=fan%40example.com`);
+  });
+
+  it('is the plain link when nobody is signed in', () => {
+    expect(getPremiumManageUrlFor(null, settings({ manageUrl: MANAGE }))).toBe(MANAGE);
+  });
+
+  it('is null when the link is not set or Premium is off', () => {
+    const user = createCurrentUser('some-user', { email: 'fan@example.com' });
+    expect(getPremiumManageUrlFor(user, settings({ manageUrl: '' }))).toBe(null);
+    expect(getPremiumManageUrlFor(user, settings({ manageUrl: MANAGE, premiumOn: false }))).toBe(
+      null
+    );
+  });
+});
+
+describe('getPremiumMonthsFree(): what "2 months free" is worked out from', () => {
+  it('is 2 for $10 a month and $100 a year', () => {
+    expect(getPremiumMonthsFree(settings())).toBe(2);
+  });
+
+  it('follows the prices', () => {
+    expect(getPremiumMonthsFree(settings({ monthlyPriceUsd: 10, yearlyPriceUsd: 90 }))).toBe(3);
+    expect(getPremiumMonthsFree(settings({ monthlyPriceUsd: 8, yearlyPriceUsd: 88 }))).toBe(1);
+  });
+
+  it('is 0 when there is no saving, no whole number, or a price is missing', () => {
+    expect(getPremiumMonthsFree(settings({ yearlyPriceUsd: 120 }))).toBe(0);
+    expect(getPremiumMonthsFree(settings({ yearlyPriceUsd: 130 }))).toBe(0);
+    expect(getPremiumMonthsFree(settings({ yearlyPriceUsd: 95 }))).toBe(0);
+    expect(getPremiumMonthsFree(settings({ monthlyPriceUsd: 0 }))).toBe(0);
+    expect(getPremiumMonthsFree(settings({ yearlyPriceUsd: undefined }))).toBe(0);
   });
 });
 

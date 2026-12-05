@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
 import { showCreateListingLinkForUser } from '../../../../util/userHelpers';
+import { isPremiumOn } from '../../../../util/heroDropPremium';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import {
   Avatar,
@@ -141,6 +142,18 @@ const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLin
             >
               <span className={css.menuItemBorder} />
               <FormattedMessage id="TopbarDesktop.yourListingsLink" />
+            </NamedLink>
+          </MenuItem>
+        ) : null}
+        {/* HeroDrop Premium: the membership page, only while Premium is switched on */}
+        {isPremiumOn() ? (
+          <MenuItem key="PremiumPage">
+            <NamedLink
+              className={classNames(css.menuLink, currentPageClass('PremiumPage'))}
+              name="PremiumPage"
+            >
+              <span className={css.menuItemBorder} />
+              <FormattedMessage id="HeroDrop.premium.link" />
             </NamedLink>
           </MenuItem>
         ) : null}

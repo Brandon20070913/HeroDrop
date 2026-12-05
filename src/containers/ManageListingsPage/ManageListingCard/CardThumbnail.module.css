@@ -28,8 +28,8 @@
 .rootForImage {
   composes: coverEverything;
   width: 100%;
-  border: solid 1px var(--colorGrey100);
-  border-radius: var(--borderRadiusMedium);
+  border: none;
+  border-radius: 16px;
 }
 
 .menuOverlayWrapper {

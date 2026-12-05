@@ -13,10 +13,11 @@
   justify-content: center;
 
   /* fill */
-  background-color: var(--colorWhite);
+  background-color: var(--hd-white);
 
-  /* shadows */
-  box-shadow: var(--boxShadow);
+  /* HeroDrop: a hairline under the bar, no shadow */
+  box-shadow: none;
+  border-bottom: 1px solid var(--hd-line);
 
   @media (--viewportMedium) {
     height: var(--topbarHeightDesktop);
@@ -76,7 +77,7 @@
   width: 100%;
 
   @media (--viewportLarge) {
-    border-radius: 2px 2px 0 0;
+    border-radius: 0;
   }
 }
 
@@ -132,11 +133,20 @@
   /* Layout */
   width: 100%;
   margin-top: 0;
-  margin-bottom: 7px;
+  margin-bottom: 12px;
+  padding: 0;
+
+  /* HeroDrop: the page title, as on the browse and cart pages */
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.025em;
+  color: var(--hd-ink);
 
   @media (--viewportMedium) {
     margin-top: 0;
-    margin-bottom: 8px;
+    margin-bottom: 16px;
+    padding: 0;
   }
 }
 
@@ -198,7 +208,7 @@
 
 .priceBreakdownTitle {
   /* Font */
-  color: var(--colorGrey300);
+  color: var(--hd-text-3);
 
   margin-top: 0;
   margin-bottom: 14px;
@@ -273,20 +283,26 @@
     /* Position */
     margin: 56px 0 24px 0;
 
-    /* Coloring */
-    background-color: var(--colorWhite);
-    border: 1px solid var(--colorGrey100);
-    border-radius: 2px;
+    /* HeroDrop: the same card as the order page shows after paying */
+    overflow: hidden;
+    background-color: var(--hd-white);
+    border: 1px solid var(--hd-line);
+    border-radius: 24px;
   }
 }
 
 .detailsAspectWrapper {
   position: relative;
-  background-color: var(--colorGrey100); /* Loading BG color */
+  background-color: var(--hd-tile); /* Loading BG color */
 }
 
 .detailsHeadings {
   display: none;
+
+  /* HeroDrop: the item's name in ink, as on the order page (it is still a link) */
+  & a {
+    color: var(--hd-ink);
+  }
 
   @media (--viewportLarge) {
     display: block;
@@ -319,7 +335,8 @@
 .orderBreakdownTitle {
   /* Font */
   letter-spacing: 1px;
-  font-weight: var(--fontWeightMedium);
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
 
   /* Layout spacing */
   margin: 5px 24px 25px 24px;
@@ -337,7 +354,7 @@
   margin: 12px 0 5px 0;
 
   border: none;
-  background-color: var(--colorGrey100);
+  background-color: var(--hd-line);
 
   @media (--viewportMedium) {
     margin: 7px 0 0 0;

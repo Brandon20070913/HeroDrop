@@ -64,6 +64,7 @@ import {
   ItemBreadcrumb,
   ItemChips,
   ItemDetails,
+  ItemGuaranteeText,
   ItemInfoTile,
   ItemPrice,
   ItemSellerCard,
@@ -387,7 +388,7 @@ export const ListingPageComponent = props => {
                 </NamedLink>
               </p>
               <ItemInfoTile icon={TILE_GUARANTEE}>
-                <FormattedMessage id="HeroDrop.item.guarantee" values={{ b: boldText }} />
+                <ItemGuaranteeText />
               </ItemInfoTile>
               <ItemSellerCard author={currentListing.author} />
               <ItemInfoTile icon={TILE_CHAT}>

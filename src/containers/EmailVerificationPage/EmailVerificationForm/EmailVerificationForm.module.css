@@ -10,8 +10,14 @@
   }
 }
 
+/* HeroDrop: the button follows the text closely, so the card ends where its content ends */
 .bottomWrapper {
   composes: marketplaceModalBottomWrapper from global;
+  margin-top: 32px;
+
+  @media (--viewportMedium) {
+    margin-top: 32px;
+  }
 }
 
 /* ================ Typography ================ */
@@ -19,21 +25,72 @@
 /* Title of the modal */
 .modalTitle {
   composes: marketplaceModalTitleStyles from global;
+  font-size: 28px;
+  line-height: 32px;
+  letter-spacing: -0.025em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    line-height: 32px;
+  }
 }
 
 /* Paragraph for the Modal */
 .modalMessage {
   composes: marketplaceModalParagraphStyles from global;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+
+  & strong {
+    font-weight: var(--fontWeightSemiBold);
+    color: var(--hd-ink);
+    overflow-wrap: anywhere;
+  }
+
+  @media (--viewportMedium) {
+    margin-top: 12px;
+  }
 }
 
+/* HeroDrop: a soft red note with ink text */
 .error {
   composes: marketplaceModalPasswordMargins from global;
+  margin-top: 24px;
+  margin-bottom: 0;
+  padding: 12px 16px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-red);
+  border-radius: 12px;
+
+  @media (--viewportMedium) {
+    margin-top: 24px;
+  }
 }
 
 .submitButton {
   composes: buttonPrimary from global;
 }
 
+/* HeroDrop: the envelope is in ink. It is the last two lines of the drawing; the round mark
+   beside it keeps its own color. */
 .modalIcon {
   composes: marketplaceModalIconStyles from global;
+  height: 44px;
+  margin-bottom: 16px;
+
+  & path:nth-last-of-type(-n + 2) {
+    stroke: var(--hd-ink);
+  }
+
+  @media (--viewportMedium) {
+    height: 44px;
+    margin-bottom: 16px;
+  }
 }

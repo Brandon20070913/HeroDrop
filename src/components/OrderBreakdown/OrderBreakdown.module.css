@@ -170,3 +170,28 @@
     padding-bottom: 21px;
   }
 }
+
+/* HeroDrop: "What is this fee?" beside the buyer's fee. A small blue text link; its tap area
+   is 44px tall, taller than its text, without changing the height of the row. */
+.heroDropFeeLink {
+  display: inline-block;
+  margin: -13px 0 -13px 8px;
+  padding: 13px 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

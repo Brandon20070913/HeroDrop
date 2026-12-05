@@ -1,0 +1,70 @@
+/**
+ * HeroDrop: the Trusted Seller badge and the PREMIUM sticker after a user's name.
+ * The parent puts this right after the name, in the same row.
+ */
+.root {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+.badge {
+  display: block;
+  flex: none;
+}
+
+/* The sticker is sized to the line of text it sits in */
+.premium {
+  display: block;
+}
+
+/* Listing card: next to 12px text in an 18px line */
+.card {
+  gap: 4px;
+
+  & .premium {
+    font-size: 10px;
+    line-height: 12px;
+    padding: 1px 5px 0;
+    border-width: 1.5px;
+    border-radius: 4px;
+  }
+}
+
+/* Inbox and order page */
+.inbox {
+  gap: 4px;
+
+  & .premium {
+    font-size: 10px;
+    line-height: 12px;
+    padding: 1px 5px 0;
+    border-width: 1.5px;
+    border-radius: 4px;
+  }
+}
+
+/* Item page seller card: next to a 16px name */
+.item {
+  gap: 6px;
+
+  & .premium {
+    font-size: 12px;
+    line-height: 14px;
+    padding: 1px 7px 0;
+    border-radius: 5px;
+  }
+}
+
+/* Profile page: beside the big title */
+.title {
+  gap: 10px;
+
+  & .premium {
+    font-size: 18px;
+    line-height: 22px;
+    padding: 2px 11px 1px;
+  }
+}

@@ -1,0 +1,400 @@
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
+import '@testing-library/jest-dom';
+
+import { createCurrentUser } from '../../util/testData';
+import {
+  getRouteConfiguration,
+  renderWithProviders as render,
+  TestProvider,
+  testingLibrary,
+} from '../../util/testHelpers';
+
+import { PremiumPageComponent } from './PremiumPage';
+import { PremiumWelcomePageComponent } from './PremiumWelcomePage';
+
+// Premium is switched on for these tests, whichever way the real switch stands, so the two
+// Premium addresses exist. Each test passes its own settings to the page.
+jest.mock('../../config/configHeroDropPremium', () => ({
+  __esModule: true,
+  default: {
+    premiumOn: true,
+    monthlyJoinUrl: '',
+    yearlyJoinUrl: '',
+    manageUrl: '',
+    monthlyPriceUsd: 10,
+    yearlyPriceUsd: 100,
+    showJoinButtons: true,
+    rewardsOn: false,
+    rewardsRatePercent: { premium: 5, free: 0 },
+    rewardsMonthlyCapUsd: 25,
+    lockEmailAtStripe: true,
+    pagePath: '/premium',
+    welcomePath: '/premium/welcome',
+    memberMetadataKey: 'premium',
+  },
+}));
+
+const { screen, within, act } = testingLibrary;
+
+const MONTHLY = 'https://buy.stripe.com/test_monthly';
+const YEARLY = 'https://buy.stripe.com/test_yearly';
+const MANAGE = 'https://billing.stripe.com/p/login/test_manage';
+
+const settings = overrides => ({
+  premiumOn: true,
+  monthlyJoinUrl: MONTHLY,
+  yearlyJoinUrl: YEARLY,
+  manageUrl: MANAGE,
+  monthlyPriceUsd: 10,
+  yearlyPriceUsd: 100,
+  showJoinButtons: true,
+  rewardsOn: false,
+  rewardsRatePercent: { premium: 5, free: 0 },
+  rewardsMonthlyCapUsd: 25,
+  lockEmailAtStripe: true,
+  pagePath: '/premium',
+  welcomePath: '/premium/welcome',
+  memberMetadataKey: 'premium',
+  ...overrides,
+});
+
+const USER_ID = '5a1c7f2e-0000-4000-8000-00000000abcd';
+const USER_EMAIL = 'fan@example.com';
+
+const signedIn = profile => ({
+  auth: { isAuthenticated: true },
+  user: {
+    currentUser: createCurrentUser(USER_ID, {
+      email: USER_EMAIL,
+      profile: {
+        firstName: 'Fan',
+        lastName: 'Example',
+        displayName: 'Fan E',
+        abbreviatedName: 'FE',
+        ...profile,
+      },
+    }),
+  },
+});
+
+// The header loads parts of itself a moment later, so each render waits for that.
+const renderPage = async (premiumConfig, initialState) => {
+  let result;
+  await act(async () => {
+    result = render(<PremiumPageComponent premiumConfig={premiumConfig} />, { initialState });
+  });
+  return result;
+};
+
+const renderWelcome = async (premiumConfig, initialState) => {
+  let result;
+  await act(async () => {
+    result = render(<PremiumWelcomePageComponent premiumConfig={premiumConfig} />, {
+      initialState,
+    });
+  });
+  return result;
+};
+
+const getPlans = () => {
+  const list = screen
+    .getByRole('heading', { level: 3, name: 'HeroDrop.premium.page.plan.monthly.name' })
+    .closest('ul');
+  return within(list).getAllByRole('listitem');
+};
+
+const linkTo = href =>
+  screen.queryAllByRole('link').filter(link => (link.getAttribute('href') || '').startsWith(href));
+
+// In tests every text is shown as its own key
+describe('PremiumPage', () => {
+  describe('for every visitor', () => {
+    it('has the title, two price cards with their renewal terms, the perks and the notes', async () => {
+      await renderPage(settings());
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'HeroDrop.premium.page.title' })
+      ).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.premium.page.intro')).toBeInTheDocument();
+
+      const [monthly, yearly] = getPlans();
+      expect(within(monthly).getByText('$10')).toBeInTheDocument();
+      expect(within(monthly).getByText('HeroDrop.premium.page.plan.monthly.per')).toBeVisible();
+      expect(within(monthly).getByText('HeroDrop.premium.page.plan.monthly.terms')).toBeVisible();
+      expect(within(yearly).getByText('$100')).toBeInTheDocument();
+      expect(within(yearly).getByText('HeroDrop.premium.page.plan.yearly.per')).toBeVisible();
+      expect(within(yearly).getByText('HeroDrop.premium.page.plan.yearly.terms')).toBeVisible();
+
+      // "2 months free" only on the yearly card
+      expect(within(yearly).getByText('HeroDrop.premium.page.monthsFree')).toBeInTheDocument();
+      expect(within(monthly).queryByText('HeroDrop.premium.page.monthsFree')).toBeNull();
+
+      ['firstLook', 'badge', 'featured'].forEach(perk => {
+        expect(
+          screen.getByRole('heading', { level: 3, name: `HeroDrop.premium.perk.${perk}.title` })
+        ).toBeInTheDocument();
+        expect(screen.getByText(`HeroDrop.premium.page.perk.${perk}.text`)).toBeInTheDocument();
+      });
+
+      ['price', 'renewal', 'cancel', 'payment', 'badge'].forEach(term => {
+        expect(screen.getByText(`HeroDrop.premium.page.terms.${term}`)).toBeInTheDocument();
+      });
+    });
+
+    it('says nothing about rewards while the Rewards switch is off', async () => {
+      const { container } = await renderPage(settings({ rewardsOn: false }));
+
+      expect(container.textContent).not.toMatch(/rewards/i);
+    });
+
+    it('names the rewards perk once the Rewards switch is on', async () => {
+      await renderPage(settings({ rewardsOn: true }));
+
+      expect(screen.getByText('HeroDrop.premium.page.perk.rewards.text')).toBeInTheDocument();
+    });
+
+    it('leaves the "months free" tag out when the yearly price is not a saving', async () => {
+      await renderPage(settings({ yearlyPriceUsd: 120 }));
+
+      expect(screen.queryByText('HeroDrop.premium.page.monthsFree')).toBeNull();
+    });
+
+    it('fills the real prices into the sentences', async () => {
+      const messages = {
+        'HeroDrop.premium.page.intro': 'Intro: {monthly} a month or {yearly} a year.',
+        'HeroDrop.premium.page.monthsFree': '{count} months free',
+      };
+      let result;
+      await act(async () => {
+        result = render(<PremiumPageComponent premiumConfig={settings()} />, { messages });
+      });
+
+      expect(screen.getByText('Intro: $10 a month or $100 a year.')).toBeInTheDocument();
+      expect(screen.getByText('2 months free')).toBeInTheDocument();
+      expect(result.container.textContent).not.toMatch(/\{monthly\}|\{yearly\}/);
+    });
+
+    it('is not there at all while Premium is switched off', async () => {
+      await renderPage(settings({ premiumOn: false }));
+
+      expect(screen.queryByText('HeroDrop.premium.page.title')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.plansTitle')).toBeNull();
+      expect(linkTo('https://buy.stripe.com')).toHaveLength(0);
+      expect(screen.getByText('NotFoundPage.heading')).toBeInTheDocument();
+    });
+  });
+
+  describe('for a visitor who is not signed in', () => {
+    it('asks them to create an account first, and never links to Stripe', async () => {
+      await renderPage(settings());
+
+      const [monthly, yearly] = getPlans();
+      [monthly, yearly].forEach(plan => {
+        const button = within(plan).getByRole('link', {
+          name: 'HeroDrop.premium.panel.joinSignedOut',
+        });
+        expect(button).toHaveAttribute('href', '/signup');
+      });
+      expect(linkTo('https://buy.stripe.com')).toHaveLength(0);
+      expect(
+        screen.getByRole('link', { name: 'HeroDrop.premium.page.signInLink' })
+      ).toHaveAttribute('href', '/login');
+    });
+
+    it("shows the manage link without anybody's email in it", async () => {
+      await renderPage(settings());
+
+      const manage = screen.getByRole('link', { name: /HeroDrop\.premium\.page\.manage/ });
+      expect(manage.getAttribute('href')).toBe(MANAGE);
+    });
+  });
+
+  describe('for a signed-in user who is not a member', () => {
+    it('links each join button to its Stripe link with the user ID and the locked email', async () => {
+      await renderPage(settings(), signedIn());
+
+      const [monthly, yearly] = getPlans();
+      const monthlyLink = within(monthly).getByRole('link', {
+        name: 'HeroDrop.premium.page.plan.monthly.join',
+      });
+      const yearlyLink = within(yearly).getByRole('link', {
+        name: 'HeroDrop.premium.page.plan.yearly.join',
+      });
+
+      const monthlyUrl = new URL(monthlyLink.getAttribute('href'));
+      expect(monthlyUrl.origin + monthlyUrl.pathname).toBe(MONTHLY);
+      expect(monthlyUrl.searchParams.get('client_reference_id')).toBe(USER_ID);
+      expect(monthlyUrl.searchParams.get('locked_prefilled_email')).toBe(USER_EMAIL);
+      expect(monthlyUrl.searchParams.get('prefilled_email')).toBeNull();
+
+      const yearlyUrl = new URL(yearlyLink.getAttribute('href'));
+      expect(yearlyUrl.origin + yearlyUrl.pathname).toBe(YEARLY);
+      expect(yearlyUrl.searchParams.get('client_reference_id')).toBe(USER_ID);
+      expect(yearlyUrl.searchParams.get('locked_prefilled_email')).toBe(USER_EMAIL);
+
+      // Stripe's page opens in the same tab, so Stripe can send the member back afterwards
+      expect(monthlyLink).not.toHaveAttribute('target');
+      expect(screen.queryByText('HeroDrop.premium.panel.joinSignedOut')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.signInLink')).toBeNull();
+    });
+
+    it('lets the buyer change the email on Stripe when the lock is switched off', async () => {
+      await renderPage(settings({ lockEmailAtStripe: false }), signedIn());
+
+      const link = screen.getByRole('link', { name: 'HeroDrop.premium.page.plan.monthly.join' });
+      const url = new URL(link.getAttribute('href'));
+      expect(url.searchParams.get('prefilled_email')).toBe(USER_EMAIL);
+      expect(url.searchParams.get('locked_prefilled_email')).toBeNull();
+    });
+
+    it('hides a join button whose link is empty', async () => {
+      await renderPage(settings({ yearlyJoinUrl: '' }), signedIn());
+
+      const [monthly, yearly] = getPlans();
+      expect(within(monthly).getAllByRole('link')).toHaveLength(1);
+      expect(within(yearly).queryByRole('link')).toBeNull();
+      // The yearly price and its renewal terms are still shown
+      expect(within(yearly).getByText('$100')).toBeInTheDocument();
+    });
+
+    it('says joining is not open while both links are empty', async () => {
+      await renderPage(settings({ monthlyJoinUrl: '', yearlyJoinUrl: '' }), signedIn());
+
+      expect(linkTo('https://buy.stripe.com')).toHaveLength(0);
+      expect(screen.getByText('HeroDrop.premium.page.notOpen')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.premium.page.pricesTitle')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.premium.page.plansTitle')).toBeNull();
+    });
+
+    it('hides every join button with the one switch, and keeps the rest of the page', async () => {
+      await renderPage(settings({ showJoinButtons: false }), signedIn());
+
+      expect(linkTo('https://buy.stripe.com')).toHaveLength(0);
+      expect(screen.queryByText('HeroDrop.premium.page.plan.monthly.join')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.notOpen')).toBeNull();
+      expect(screen.getByText('HeroDrop.premium.page.perksTitle')).toBeInTheDocument();
+      expect(screen.getByText('$10')).toBeInTheDocument();
+    });
+
+    it('never links to an address that is not a web address', async () => {
+      await renderPage(
+        settings({ monthlyJoinUrl: 'javascript:alert(1)', yearlyJoinUrl: 'not a link' }),
+        signedIn()
+      );
+
+      const [monthly, yearly] = getPlans();
+      expect(within(monthly).queryByRole('link')).toBeNull();
+      expect(within(yearly).queryByRole('link')).toBeNull();
+    });
+
+    it('puts the email into the manage link, and hides the link and its note when it is empty', async () => {
+      await renderPage(settings(), signedIn());
+      const manage = screen.getByRole('link', { name: /HeroDrop\.premium\.page\.manage/ });
+      const url = new URL(manage.getAttribute('href'));
+      expect(url.origin + url.pathname).toBe(MANAGE);
+      expect(url.searchParams.get('prefilled_email')).toBe(USER_EMAIL);
+      expect(manage).toHaveAttribute('target', '_blank');
+    });
+
+    it('hides the manage link and the sentence about it when that link is empty', async () => {
+      await renderPage(settings({ manageUrl: '' }), signedIn());
+
+      expect(screen.queryByText('HeroDrop.premium.page.manage')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.manageNote')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.terms.cancel')).toBeNull();
+    });
+  });
+
+  describe('for a member', () => {
+    it('says so, offers the manage link, and shows no join button', async () => {
+      await renderPage(settings(), signedIn({ metadata: { premium: true } }));
+
+      expect(screen.getByText('HeroDrop.premium.panel.member')).toBeInTheDocument();
+      expect(linkTo('https://buy.stripe.com')).toHaveLength(0);
+      expect(screen.queryByText('HeroDrop.premium.page.plan.monthly.join')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.payNote')).toBeNull();
+      expect(screen.getByText('HeroDrop.premium.page.pricesTitle')).toBeInTheDocument();
+      expect(linkTo(MANAGE).length).toBeGreaterThan(0);
+    });
+
+    it('does not take the word of anything a user can write themselves', async () => {
+      await renderPage(
+        settings(),
+        signedIn({
+          publicData: { premium: true },
+          protectedData: { premium: true },
+          privateData: { premium: true },
+        })
+      );
+
+      expect(screen.queryByText('HeroDrop.premium.panel.member')).toBeNull();
+      expect(linkTo('https://buy.stripe.com')).toHaveLength(2);
+    });
+  });
+
+  describe('the ways to the page', () => {
+    // The footer link and the phone menu link have their own tests, next to those parts
+    it('is linked from the profile menu', async () => {
+      await renderPage(settings(), signedIn());
+
+      const links = screen.getAllByText('HeroDrop.premium.link').map(text => text.closest('a'));
+      expect(links.length).toBeGreaterThan(0);
+      links.forEach(link => expect(link).toHaveAttribute('href', '/premium'));
+    });
+  });
+
+  describe('on the server, where nobody is known yet', () => {
+    it('draws no Stripe join link, no email and no member line for a signed-in visitor', () => {
+      const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const html = ReactDOMServer.renderToString(
+        <TestProvider
+          initialState={signedIn({ metadata: { premium: true } })}
+          routeConfiguration={getRouteConfiguration()}
+        >
+          <PremiumPageComponent premiumConfig={settings()} />
+        </TestProvider>
+      );
+      spy.mockRestore();
+
+      expect(html).toContain('HeroDrop.premium.page.title');
+      expect(html).not.toContain('buy.stripe.com');
+      expect(html).not.toContain(USER_EMAIL);
+      expect(html).not.toContain(USER_ID);
+      expect(html).not.toContain('HeroDrop.premium.panel.member');
+    });
+  });
+});
+
+describe('PremiumWelcomePage', () => {
+  it('thanks the new member and says when the badge shows', async () => {
+    await renderWelcome(settings());
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'HeroDrop.premium.welcome.title' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.premium.welcome.text')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'HeroDrop.premium.welcome.home' })).toHaveAttribute(
+      'href',
+      '/'
+    );
+    expect(screen.getByRole('link', { name: 'HeroDrop.premium.welcome.premium' })).toHaveAttribute(
+      'href',
+      '/premium'
+    );
+    expect(linkTo(MANAGE)).toHaveLength(1);
+  });
+
+  it('leaves the manage link out when it is empty', async () => {
+    await renderWelcome(settings({ manageUrl: '' }));
+
+    expect(screen.queryByText('HeroDrop.premium.page.manage')).toBeNull();
+  });
+
+  it('is not there at all while Premium is switched off', async () => {
+    await renderWelcome(settings({ premiumOn: false }));
+
+    expect(screen.queryByText('HeroDrop.premium.welcome.title')).toBeNull();
+    expect(screen.getByText('NotFoundPage.heading')).toBeInTheDocument();
+  });
+});

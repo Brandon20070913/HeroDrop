@@ -17,6 +17,7 @@ import {
   NamedLink,
   ResponsiveImage,
   ListingCardThumbnail,
+  UserBadges,
 } from '../../components';
 
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
@@ -228,7 +229,9 @@ export const ListingCard = props => {
           ) : null}
           {hasAuthorLine ? (
             <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              {authorName}
+              <span className={css.authorName}>{authorName}</span>
+              {/* HeroDrop: the Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
+              <UserBadges user={listing?.author} size="card" />
             </div>
           ) : null}
         </div>

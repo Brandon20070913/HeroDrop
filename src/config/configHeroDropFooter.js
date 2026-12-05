@@ -18,6 +18,9 @@ const configHeroDropFooter = {
   // - "page" is the page's name in src/routing/routeConfiguration.js
   // - "params" fills in the changing part of that page's address
   // - "hash" jumps to a part of the page (a Section ID in Console)
+  // - "policy" (in place of "page") is one of the policy pages from configHeroDropPolicy.js:
+  //   'fees', 'shipping' or 'returns'. These links show only while the links are switched on
+  //   in that file.
   starterGroups: [
     {
       id: 'about',
@@ -34,12 +37,19 @@ const configHeroDropFooter = {
         },
         // the buyer rules are written in the Terms of Service
         { label: 'HeroDrop.footer.link.buyerRules', page: 'TermsOfServicePage' },
+        // the Premium membership page. It exists only while Premium is switched on in
+        // configHeroDropPremium.js, and a link to a page that does not exist is left out.
+        { label: 'HeroDrop.footer.link.premium', page: 'PremiumPage' },
       ],
     },
     {
       id: 'help',
       title: 'HeroDrop.footer.group.help',
       links: [
+        // the three policy pages from Console > Build > Content > Pages
+        { label: 'HeroDrop.footer.link.fees', policy: 'fees' },
+        { label: 'HeroDrop.footer.link.shippingRules', policy: 'shipping' },
+        { label: 'HeroDrop.footer.link.returns', policy: 'returns' },
         { label: 'HeroDrop.footer.link.translate', page: 'TranslatePage' },
         // these two ask a signed-out visitor to sign in first
         { label: 'HeroDrop.footer.link.favorites', page: 'FavoriteListingsPage' },

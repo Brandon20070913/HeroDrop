@@ -7,7 +7,7 @@ import configHeroDropPremium from '../../../../config/configHeroDropPremium';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import {
   canShowPremiumJoinButtons,
-  getPremiumManageUrl,
+  getPremiumManageUrlFor,
   getPremiumPagePath,
   getPremiumPerks,
   getPremiumPrices,
@@ -122,11 +122,13 @@ const SectionPremium = props => {
   const rewards = getPremiumRewards(premiumConfig);
   const perks = getPremiumPerks(premiumConfig);
   const pagePath = getPremiumPagePath(premiumConfig);
-  const manageUrl = getPremiumManageUrl(premiumConfig);
   const showJoin = canShowPremiumJoinButtons(premiumConfig);
 
   const isWaitingForUser = isAuthenticated && !mounted;
   const isMember = isAuthenticated && mounted && isPremiumMember(currentUser, premiumConfig);
+  // Only a member sees this link. Their email is filled in, so Stripe's page knows who to
+  // send the sign-in link to.
+  const manageUrl = isMember ? getPremiumManageUrlFor(currentUser, premiumConfig) : null;
 
   const perkValues = { percent: rewards.premiumPercent, cap: rewards.monthlyCap };
 

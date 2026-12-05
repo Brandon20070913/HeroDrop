@@ -11,6 +11,7 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { ensureCurrentUser } from '../../../../util/data';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import { selectCartCount } from '../../../../ducks/cart.duck';
+import { isPremiumOn } from '../../../../util/heroDropPremium';
 
 import {
   AvatarLarge,
@@ -159,6 +160,20 @@ const TopbarMobileMenu = props => {
     </NamedLink>
   ) : null;
 
+  // HeroDrop Premium: a link to the membership page, only while Premium is switched on.
+  // Signed-out visitors get it too: the page tells them to create an account to join.
+  const premiumLinkMaybe = isPremiumOn() ? (
+    <li
+      className={classNames(css.navigationLink, {
+        [css.currentPage]: currentPage === 'PremiumPage',
+      })}
+    >
+      <NamedLink name="PremiumPage">
+        <FormattedMessage id="HeroDrop.premium.link" />
+      </NamedLink>
+    </li>
+  ) : null;
+
   if (!isAuthenticated) {
     const signup = (
       <NamedLink name="SignupPage" className={css.signupLink}>
@@ -190,7 +205,10 @@ const TopbarMobileMenu = props => {
             />
           </div>
 
-          <ul className={css.customLinksWrapper}>{extraLinks}</ul>
+          <ul className={css.customLinksWrapper}>
+            {premiumLinkMaybe}
+            {extraLinks}
+          </ul>
           {translateLinkMaybe}
 
           <div className={css.spacer} />
@@ -259,6 +277,7 @@ const TopbarMobileMenu = props => {
             </NamedLink>
           </li>
           {manageListingsLinkMaybe}
+          {premiumLinkMaybe}
           <li className={classNames(css.navigationLink, currentPageClass('ProfileSettingsPage'))}>
             <NamedLink name="ProfileSettingsPage">
               <FormattedMessage id="TopbarMobileMenu.profileSettingsLink" />

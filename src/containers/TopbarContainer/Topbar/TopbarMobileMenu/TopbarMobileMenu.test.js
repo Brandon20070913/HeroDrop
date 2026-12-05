@@ -6,6 +6,13 @@ import { renderWithProviders as render, testingLibrary } from '../../../../util/
 
 import TopbarMobileMenu from './TopbarMobileMenu';
 
+// Premium is switched off for these tests, whichever way the real switch stands.
+// TopbarMobileMenu.premium.test.js has the menu with Premium switched on.
+jest.mock('../../../../config/configHeroDropPremium', () => ({
+  __esModule: true,
+  default: { premiumOn: false },
+}));
+
 const { screen } = testingLibrary;
 
 // In tests every text is shown as its own key
@@ -43,6 +50,12 @@ describe('TopbarMobileMenu', () => {
       'https://blog.example.com'
     );
     expect(screen.getByText(SELL_TEXT).closest('a')).toHaveAttribute('href', '/l/new');
+  });
+
+  it('has no Premium link while Premium is switched off', () => {
+    render(<TopbarMobileMenu {...signedOutProps} />);
+
+    expect(screen.queryByText('HeroDrop.premium.link')).not.toBeInTheDocument();
   });
 
   it('leaves "Translate" out when its page does not exist yet', () => {

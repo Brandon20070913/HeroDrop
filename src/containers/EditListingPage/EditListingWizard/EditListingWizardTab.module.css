@@ -1,16 +1,45 @@
 @import '../../../styles/customMediaQueries.css';
 
-.panel {
-  flex-grow: 1;
-  padding: 11px 24px 0 24px;
+/* HeroDrop: each step of the sell form is one gray tile on a white page
+   (see reference/sell.html). The step panel itself is the tile: it draws a <main> with
+   its title and its form inside. "main.panel" is used so these rules win over the
+   panel's own ".root" rules, whichever order the style files load in. */
+main.panel {
+  flex-grow: 0;
+  width: auto;
+  min-width: 0;
+  margin: 16px var(--hd-page-gutter) 32px;
+  padding: 22px 18px 24px;
 
-  @media (--viewportLarge) {
-    padding: 48px 36px 82px 59px;
-    border-left: 1px solid var(--colorGrey100);
-    background-color: var(--colorWhite);
+  background-color: var(--hd-tile);
+  border-radius: 24px;
+
+  @media (--viewportMedium) {
+    padding: 28px;
   }
 
-  @media (--viewportLargeWithPaddings) {
-    padding: 48px calc((100% - 1056px) / 2) 82px 59px;
+  @media (--viewportLarge) {
+    flex: 0 1 808px;
+    align-self: flex-start;
+    margin: 48px 36px 82px 48px;
+  }
+}
+
+/* The step's title */
+main.panel > h1 {
+  margin: 0 0 20px 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.015em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0 0 24px 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
   }
 }

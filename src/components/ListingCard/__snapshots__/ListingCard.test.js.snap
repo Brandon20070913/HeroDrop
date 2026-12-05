@@ -42,7 +42,11 @@ exports[`ListingCard matches snapshot 1`] = `
       <div
         class="authorInfo"
       >
-        ListingCard.author
+        <span
+          class="authorName"
+        >
+          ListingCard.author
+        </span>
       </div>
     </div>
   </a>
@@ -109,7 +113,11 @@ exports[`ListingCard matches snapshot without price 1`] = `
       <div
         class="authorInfo"
       >
-        ListingCard.author
+        <span
+          class="authorName"
+        >
+          ListingCard.author
+        </span>
       </div>
     </div>
   </a>

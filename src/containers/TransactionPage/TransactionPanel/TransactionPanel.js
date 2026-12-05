@@ -7,7 +7,7 @@ import { userDisplayNameAsString } from '../../../util/data';
 import { createSlug } from '../../../util/urlHelpers';
 import { displayPrice } from '../../../util/configHelpers';
 
-import { AvatarLarge, NamedLink, UserDisplayName } from '../../../components';
+import { AvatarLarge, NamedLink, UserBadges, UserDisplayName } from '../../../components';
 
 import { stateDataShape } from '../TransactionPage.stateData';
 // These are internal components that make this file more readable.
@@ -219,7 +219,18 @@ export class TransactionPanelComponent extends Component {
               deliveryMethod={deliveryMethod}
               isPendingPayment={!!stateData.isPendingPayment}
               transactionRole={transactionRole}
-              providerName={authorDisplayName}
+              providerName={
+                // HeroDrop: the Trusted Seller badge right after the seller's name
+                <>
+                  {authorDisplayName}
+                  <UserBadges
+                    className={css.sellerBadge}
+                    user={provider}
+                    size="inbox"
+                    showPremium={false}
+                  />
+                </>
+              }
               customerName={customerDisplayName}
               marketplaceName={marketplaceName}
               listingId={listing?.id?.uuid}

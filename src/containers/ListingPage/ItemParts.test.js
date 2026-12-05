@@ -244,6 +244,30 @@ describe('ItemSellerCard', () => {
     const { container } = render(<ItemSellerCard author={null} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('shows the Trusted Seller badge at 20px after the name of a seller the owner marked', () => {
+    const author = createUser('seller-4');
+    author.attributes.profile.displayName = 'vaultkid';
+    author.attributes.profile.metadata = { sellerStatus: 'trusted-seller' };
+    author.attributes.profile.publicData = { badgeStyle: 'jet' };
+    render(<ItemSellerCard author={author} />);
+
+    const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });
+    expect(badge).toHaveAttribute('src', 'badge-jet.svg');
+    expect(badge).toHaveAttribute('width', '20');
+    expect(screen.getByText('HeroDrop.badge.trustedSeller')).toBeInTheDocument();
+    // The badge comes right after the name, in the same row
+    expect(badge.closest('div').textContent).toBe('@vaultkid');
+  });
+
+  it('shows no badge and no "Trusted Seller" line for a seller who is not marked', () => {
+    const author = createUser('seller-5');
+    author.attributes.profile.publicData = { sellerStatus: 'trusted-seller' };
+    render(<ItemSellerCard author={author} />);
+
+    expect(screen.queryByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' })).toBeNull();
+    expect(screen.queryByText('HeroDrop.badge.trustedSeller')).toBeNull();
+  });
 });
 
 describe('ItemDetails', () => {

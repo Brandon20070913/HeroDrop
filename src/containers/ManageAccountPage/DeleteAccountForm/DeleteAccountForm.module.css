@@ -58,10 +58,11 @@
 }
 
 .bottomWrapper {
-  margin-top: 46px;
+  /* HeroDrop: the button sits close under the form */
+  margin-top: 32px;
 
   @media (--viewportMedium) {
-    margin-top: 96px;
+    margin-top: 32px;
   }
 }
 

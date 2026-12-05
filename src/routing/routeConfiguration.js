@@ -2,6 +2,11 @@ import React from 'react';
 import loadable from '@loadable/component';
 
 import configHeroDrop from '../config/configHeroDrop';
+import {
+  getPremiumPagePath,
+  getPremiumWelcomePath,
+  isPremiumOn,
+} from '../util/heroDropPremium';
 import getPageDataLoadingAPI from '../containers/pageDataLoadingAPI';
 import NotFoundPage from '../containers/NotFoundPage/NotFoundPage';
 import PreviewResolverPage from '../containers/PreviewResolverPage/PreviewResolverPage';
@@ -32,6 +37,8 @@ const PasswordChangePage = loadable(() => import(/* webpackChunkName: "PasswordC
 const PasswordRecoveryPage = loadable(() => import(/* webpackChunkName: "PasswordRecoveryPage" */ '../containers/PasswordRecoveryPage/PasswordRecoveryPage'));
 const PasswordResetPage = loadable(() => import(/* webpackChunkName: "PasswordResetPage" */ '../containers/PasswordResetPage/PasswordResetPage'));
 const PaymentMethodsPage = loadable(() => import(/* webpackChunkName: "PaymentMethodsPage" */ '../containers/PaymentMethodsPage/PaymentMethodsPage'));
+const PremiumPage = loadable(() => import(/* webpackChunkName: "PremiumPage" */ '../containers/PremiumPage/PremiumPage'));
+const PremiumWelcomePage = loadable(() => import(/* webpackChunkName: "PremiumWelcomePage" */ '../containers/PremiumPage/PremiumWelcomePage'));
 const PrivacyPolicyPage = loadable(() => import(/* webpackChunkName: "PrivacyPolicyPage" */ '../containers/PrivacyPolicyPage/PrivacyPolicyPage'));
 const ProfilePage = loadable(() => import(/* webpackChunkName: "ProfilePage" */ '../containers/ProfilePage/ProfilePage'));
 const ProfileSettingsPage = loadable(() => import(/* webpackChunkName: "ProfileSettingsPage" */ '../containers/ProfileSettingsPage/ProfileSettingsPage'));
@@ -446,6 +453,24 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       name: 'TranslatePage',
       component: TranslatePage,
     },
+    // HeroDrop Premium: the membership page, and the "thank you" page Stripe sends a new member
+    // back to. Both exist only while Premium is switched on in config/configHeroDropPremium.js.
+    // While it is off their addresses give the normal "page not found" page, and every link
+    // to them is left out.
+    ...(isPremiumOn()
+      ? [
+          {
+            path: getPremiumPagePath(),
+            name: 'PremiumPage',
+            component: PremiumPage,
+          },
+          {
+            path: getPremiumWelcomePath(),
+            name: 'PremiumWelcomePage',
+            component: PremiumWelcomePage,
+          },
+        ]
+      : []),
     {
       path: '/styleguide',
       name: 'Styleguide',

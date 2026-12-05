@@ -9,10 +9,12 @@ import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
+import { isTrustedSeller } from '../../util/heroDropBadges';
+import { getPolicyLinkProps, POLICY_RETURNS } from '../../util/heroDropPolicy';
 import { richText } from '../../util/richText';
 import { stringify } from '../../util/urlHelpers';
 
-import { Avatar, NamedLink, UserDisplayName } from '../../components';
+import { Avatar, NamedLink, UserBadges, UserDisplayName } from '../../components';
 
 import css from './ItemPage.module.css';
 
@@ -247,7 +249,39 @@ export const ItemInfoTile = props => {
 };
 
 /**
- * The seller card: the seller's picture, their name and a "View shop" pill to their profile page.
+ * The words of the guarantee tile.
+ *
+ * While the policy links are switched on (config/configHeroDropPolicy.js), "Covered by the
+ * HeroDrop Guarantee" opens the Returns and refunds page. Until then the tile keeps its plain
+ * sentence, so no link ever opens a page that is not there.
+ *
+ * @component
+ * @returns {JSX.Element} the sentence
+ */
+export const ItemGuaranteeText = () => {
+  const linkProps = getPolicyLinkProps(POLICY_RETURNS);
+  return linkProps ? (
+    <FormattedMessage
+      id="HeroDrop.item.guaranteeLinked"
+      values={{
+        link: chunks => (
+          <NamedLink {...linkProps} className={css.guaranteeLink}>
+            {chunks}
+          </NamedLink>
+        ),
+      }}
+    />
+  ) : (
+    <FormattedMessage
+      id="HeroDrop.item.guarantee"
+      values={{ b: chunks => <strong>{chunks}</strong> }}
+    />
+  );
+};
+
+/**
+ * The seller card: the seller's picture, their name with their badges, and a "View shop" pill
+ * to their profile page.
  * There is no way to contact the seller here: chat opens after a purchase.
  *
  * @component
@@ -276,13 +310,22 @@ export const ItemSellerCard = props => {
       {/* The name next to the picture is the link, so the picture itself is not a second one */}
       <Avatar className={css.sellerAvatar} user={author} renderSizes="56px" disableProfileLink />
       <div className={css.sellerInfo}>
-        {profileLinkProps && sellerName ? (
-          <NamedLink className={css.sellerName} {...profileLinkProps}>
-            {sellerName}
-          </NamedLink>
-        ) : (
-          <UserDisplayName rootClassName={css.sellerNamePlain} user={user} intl={intl} />
-        )}
+        <div className={css.sellerNameRow}>
+          {profileLinkProps && sellerName ? (
+            <NamedLink className={css.sellerName} {...profileLinkProps}>
+              {sellerName}
+            </NamedLink>
+          ) : (
+            <UserDisplayName rootClassName={css.sellerNamePlain} user={user} intl={intl} />
+          )}
+          {/* The Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
+          <UserBadges user={author} size="item" />
+        </div>
+        {isTrustedSeller(author) ? (
+          <span className={css.sellerStatus}>
+            <FormattedMessage id="HeroDrop.badge.trustedSeller" />
+          </span>
+        ) : null}
       </div>
       {profileLinkProps ? (
         <NamedLink className={css.viewShop} {...profileLinkProps}>

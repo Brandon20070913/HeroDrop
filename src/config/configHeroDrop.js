@@ -40,5 +40,32 @@ const configHeroDrop = {
 
   // How many items one person can keep in the shopping cart. Do not go above 100.
   maxCartItems: 50,
+
+  // The Trusted Seller badge. A seller gets it when you set their "Seller status" to
+  // "Trusted Seller" in Console (Manage > Users). Only you can set that.
+  //
+  // The badge is one of six HeroDrop drawings: cape, jet, ace, bot, spark, ninja.
+  // The seller picks a "Badge style" on their profile. This table says which drawing each
+  // style shows: on the left the option's ID in Console (Build > Users > User fields >
+  // Badge style), on the right one of the six drawings. A style that is not in the table, and
+  // a seller with no style, get the cape drawing.
+  badgeDrawings: {
+    cape: 'cape',
+    jet: 'jet',
+    ace: 'ace',
+    bot: 'bot',
+    spark: 'spark',
+    ninja: 'ninja',
+
+    // The option IDs that are in Console today
+    superman: 'cape',
+    'spider-man': 'jet',
+    'captain-america': 'ace',
+    'iron-man': 'bot',
+    thor: 'spark',
+    hulk: 'spark',
+    batman: 'ninja',
+    'black-panther': 'ninja',
+  },
 };
 export default configHeroDrop;

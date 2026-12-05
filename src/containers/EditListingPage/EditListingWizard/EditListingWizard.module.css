@@ -22,7 +22,8 @@
 
   @media (--viewportLarge) {
     flex-direction: row;
-    justify-content: center;
+    /* HeroDrop: the steps on the left, the step's tile right next to them */
+    justify-content: flex-start;
   }
 }
 
@@ -32,22 +33,25 @@
   flex-direction: row;
   padding: 0;
   flex-shrink: 0;
-  background-color: var(--colorWhite);
-  box-shadow: var(--boxShadowLight);
-  border-top: 1px solid var(--colorGrey100);
-  overflow-x: scroll;
+  /* HeroDrop: a white page. On a phone the steps are one row with a hairline under it;
+     on a wide screen they are a column on the left, with no gray band behind it. */
+  background-color: var(--hd-white);
+  box-shadow: none;
+  border-top: none;
+  border-bottom: 1px solid var(--hd-line);
+  overflow-x: auto;
 
   @media (--viewportLarge) {
-    padding: 72px 0 82px 36px;
+    padding: 56px 0 82px 36px;
     flex-direction: column;
     overflow-x: auto;
-    background-color: var(--colorGrey50);
+    background-color: var(--hd-white);
     box-shadow: none;
-    border-top: none;
+    border-bottom: none;
   }
 
   @media (--viewportLargeWithPaddings) {
-    padding: 72px 0 82px calc((100% - 1056px) / 2);
+    padding: 56px 0 82px calc((100% - 1056px) / 2);
   }
 }
 

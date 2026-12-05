@@ -3,6 +3,9 @@ import { FormattedMessage, intlShape } from '../../util/reactIntl';
 import { formatMoney } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { LINE_ITEM_CUSTOMER_COMMISSION, propTypes } from '../../util/types';
+import { POLICY_FEES } from '../../util/heroDropPolicy';
+
+import PolicyPageLink from '../PolicyPageLink/PolicyPageLink';
 
 import css from './OrderBreakdown.module.css';
 
@@ -17,6 +20,24 @@ const isValidCommission = commissionLineItem => {
     commissionLineItem.lineTotal.amount >= 0
   );
 };
+
+/**
+ * HeroDrop: "What is this fee?" beside the buyer's fee. It opens the Fees page in a new tab,
+ * so a buyer in the middle of checkout does not lose what they typed. It is a link and
+ * nothing else: the amounts on this line are not touched.
+ *
+ * It shows only while the policy links are switched on (config/configHeroDropPolicy.js).
+ */
+const FeeHelpLink = ({ intl }) => (
+  <PolicyPageLink
+    page={POLICY_FEES}
+    className={css.heroDropFeeLink}
+    newTab
+    ariaLabel={intl.formatMessage({ id: 'HeroDrop.fees.whatIsThisFeeLabel' })}
+  >
+    <FormattedMessage id="HeroDrop.fees.whatIsThisFee" />
+  </PolicyPageLink>
+);
 
 /**
  * A component that renders the customer commission as a line item.
@@ -55,6 +76,7 @@ const LineItemCustomerCommissionMaybe = props => {
             id="OrderBreakdown.commission"
             values={{ marketplaceName, role: 'customer' }}
           />
+          <FeeHelpLink intl={intl} />
         </span>
         <span className={css.itemValue}>{formattedCommission}</span>
       </div>

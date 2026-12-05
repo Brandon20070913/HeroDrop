@@ -6,6 +6,7 @@ import configHeroDropFooter from '../../../../config/configHeroDropFooter';
 import { useConfiguration } from '../../../../context/configurationContext';
 import { useRouteConfiguration } from '../../../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
+import { getPolicyLinkProps } from '../../../../util/heroDropPolicy';
 
 import { ExternalLink, LinkedLogo, NamedLink } from '../../../../components';
 
@@ -164,8 +165,20 @@ const SectionFooter = props => {
   // A starter link to a page the site does not have is left out, and so is a group left empty.
   const consoleGroups = getConsoleGroups(blocks);
   const hasPage = name => (routeConfiguration || []).some(route => route.name === name);
+  // A link to a policy page (Fees, Shipping rules, Returns and refunds) gets its page from the
+  // policy settings, and is left out while those links are switched off.
+  const withPolicyPage = link => {
+    if (!link.policy) {
+      return link;
+    }
+    const linkProps = getPolicyLinkProps(link.policy);
+    return linkProps ? { ...link, page: linkProps.name, params: linkProps.params } : null;
+  };
   const starterGroupsWithPages = (starterGroups || [])
-    .map(group => ({ ...group, links: (group.links || []).filter(link => hasPage(link.page)) }))
+    .map(group => ({
+      ...group,
+      links: (group.links || []).map(withPolicyPage).filter(link => link && hasPage(link.page)),
+    }))
     .filter(group => group.links.length > 0);
 
   // Row 2: built from the listing settings

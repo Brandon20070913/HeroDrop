@@ -239,9 +239,10 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       expect(screen.queryByRole('link', { name: 'Join Premium' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Create account to join' })).toBeNull();
 
-      // The link leaves the site for Stripe, so it opens in a new tab
+      // The link leaves the site for Stripe, so it opens in a new tab. The member's own email
+      // is filled in for Stripe's sign-in page.
       const manage = within(panel()).getByRole('link', { name: 'Manage membership' });
-      expect(manage).toHaveAttribute('href', manageUrl);
+      expect(manage).toHaveAttribute('href', `${manageUrl}?prefilled_email=member%40example.com`);
       expect(manage).toHaveAttribute('target', '_blank');
       expect(manage).toHaveAttribute('rel', 'noopener noreferrer');
     });

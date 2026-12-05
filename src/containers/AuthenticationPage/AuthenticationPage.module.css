@@ -7,25 +7,36 @@
   flex-grow: 1;
 }
 
-.contentContainer {
-  composes: marketplaceModalRootStyles from global;
-  min-height: calc(100vh - 60px);
-  height: auto;
-
-  @media (--viewportMedium) {
-    height: unset;
-    min-height: unset;
-  }
+/* HeroDrop: a plain white page. The template draws the picture from Console's branding, with a
+   dark layer over it, behind the card. Neither is shown here. */
+.root.root {
+  background-color: var(--hd-white);
 }
 
+.root > div:not(.contentContainer) {
+  display: none;
+}
+
+.contentContainer {
+  composes: marketplaceModalRootStyles from global;
+  height: auto;
+}
+
+/* HeroDrop: on a phone the form sits straight on the white page. From tablet width up it is
+   a white card with a hairline border and round corners. */
 .content {
   composes: marketplaceModalBaseStyles from global;
-  padding-top: 29px;
+  padding: 28px var(--hd-page-gutter) 48px;
+  border-radius: 0;
 
   @media (--viewportMedium) {
-    margin-top: 5vh;
-    margin-bottom: 7.5vh;
-    min-height: 700px;
+    flex-basis: 480px;
+    min-height: 0;
+    margin-top: 56px;
+    margin-bottom: 80px;
+    padding: 40px;
+    border: 1px solid var(--hd-line);
+    border-radius: 24px;
   }
 }
 
@@ -38,94 +49,81 @@
 
 /* ================ Tabs & Form ================ */
 
+/* HeroDrop: the two tabs are headings side by side. The page you are on is in ink with an ink
+   underline; the other one is gray and turns ink when pointed at. */
 .tabs {
-  @media (--viewportMedium) {
-    margin-top: 6px;
+  flex-wrap: wrap;
+  overflow: visible;
+
+  & > div + div {
+    margin-left: 28px;
+  }
+
+  & a {
+    height: auto;
+    padding: 0;
+    border-bottom: 0;
+    border-radius: 4px;
+  }
+
+  & a:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 4px;
+  }
+
+  & a:hover .tab {
+    color: var(--hd-ink);
   }
 }
 
 .tab {
   composes: marketplaceModalTitleStyles from global;
-  padding: 0;
-  margin-top: 0;
-  margin-bottom: 0;
+  margin: 0;
+  /* 45px tall with its underline, so it is easy to tap */
+  padding: 7px 0;
+  white-space: nowrap;
 
-  /* Break long words into multiple lines to avoid overflow */
-  word-break: break-word;
-  hyphens: auto;
-  font-size: 20px;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  color: var(--hd-text-4);
+  border-bottom: 3px solid transparent;
+  transition: color 0.15s ease;
 
   @media (min-width: 375px) {
     font-size: 24px;
   }
 
-  @media (min-width: 450px) {
-    font-size: 30px;
-  }
-
   @media (--viewportMedium) {
-    word-break: unset;
-    hyphens: unset;
-    padding: 0;
-    margin-top: 0;
-
-    /* HeroDrop: the longer tab name "Create account" has to stay on one line beside the
-       sign-in tab. At 30px the two tabs were a pixel or two wider than the card. */
-    font-size: 28px;
-    white-space: nowrap;
+    line-height: 28px;
   }
 }
 
-.form {
-  margin-top: 24px;
-
-  @media (--viewportMedium) {
-    margin-top: 30px;
-    padding-top: 2px;
-  }
+/* The tab of the page you are on is the page's main heading */
+h1.tab {
+  color: var(--hd-ink);
+  border-bottom-color: var(--hd-ink);
 }
 
-.loginForm {
-  margin-top: 24px;
-
-  /* We don't want the form to take the whole space so that on mobile view
-  the social login buttons will be after the sign up button
-  and not in the bottom of the page.
-  We also need to add flex-basis value so that Safari will show the
-  whole form correctly.  */
-  flex-grow: 0;
-  flex-basis: 260px;
-
-  @media (--viewportMedium) {
-    flex-basis: 330px;
-    margin-top: 30px;
-    padding-top: 2px;
-  }
-}
-
+/* The form ends where its button ends, so the card is as tall as what is in it */
+.form,
+.loginForm,
 .signupForm {
-  margin-top: 24px;
-
-  /* We don't want the form to take the whole space so that on mobile view
-  the social login buttons will be after the sign up button
-  and not in the bottom of the page.
-  We also need to add flex-basis value so that Safari will show the
-  whole form correctly.  */
   flex-grow: 0;
-  flex-basis: 340px;
-
-  @media (--viewportMedium) {
-    flex-basis: 410px;
-    margin-top: 30px;
-    padding-top: 2px;
-  }
+  flex-basis: auto;
+  margin-top: 28px;
 }
 
 .bottomWrapper {
   composes: marketplaceModalBottomWrapper from global;
+  margin-top: 28px;
 
   /* Align the helper links to the left since there isn't a Primary Button anymore */
   text-align: left;
+
+  @media (--viewportMedium) {
+    margin-top: 28px;
+  }
 }
 
 /* Terms of Service modal*/
@@ -196,16 +194,34 @@
 /* Title of the modal */
 .modalTitle {
   composes: marketplaceModalTitleStyles from global;
+  font-size: 28px;
+  line-height: 32px;
+  letter-spacing: -0.025em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    line-height: 32px;
+  }
 }
 
 /* Paragraph for the Modal */
 .modalMessage {
   composes: marketplaceModalParagraphStyles from global;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin-top: 12px;
+  }
 }
 
 /* Make the email pop */
 .email {
-  font-weight: var(--fontWeightHighlightEmail);
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
 
   /* fallback option */
   word-break: break-all;
@@ -218,28 +234,75 @@
 .modalHelperLink {
   composes: a from global;
   composes: marketplaceModalHelperLink from global;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @media (--viewportMedium) {
+    line-height: 20px;
+  }
 }
 
 /* Helper texts for the links, not the actual links */
 .modalHelperText {
   composes: marketplaceModalHelperText from global;
-}
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
 
-.modalIcon {
-  composes: marketplaceModalIconStyles from global;
-
-  /* Align the icon and rest of the content in the modal. Sign & Login doesn't use an icon, maybe we should add one? */
-  margin-top: 47px;
+  & + & {
+    margin-top: 8px;
+  }
 
   @media (--viewportMedium) {
+    line-height: 20px;
+  }
+}
+
+/* HeroDrop: the drawing is in ink. Red is kept for the one main button. */
+.modalIcon {
+  composes: marketplaceModalIconStyles from global;
+  align-self: flex-start;
+  height: 44px;
+  /* On a phone the "Close" link sits above the drawing */
+  margin-top: 47px;
+  margin-bottom: 16px;
+  stroke: var(--hd-ink);
+
+  & g {
+    stroke: var(--hd-ink);
+  }
+
+  @media (--viewportMedium) {
+    height: 44px;
     margin-top: 0;
+    margin-bottom: 16px;
   }
 }
 
 /* ================ Errors ================ */
 
+/* HeroDrop: a soft red note with ink text */
 .error {
   composes: marketplaceModalPasswordMargins from global;
+  margin-top: 24px;
+  margin-bottom: 0;
+  padding: 12px 16px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-red);
+  border-radius: 12px;
+
+  @media (--viewportMedium) {
+    margin-top: 24px;
+  }
 }
 
 /* ================ Social logins & SSO ================ */
@@ -248,14 +311,22 @@
   composes: marketplaceModalTitleStyles from global;
   margin-top: 0;
   margin-bottom: 0;
-  padding-top: 16px;
-  color: var(--colorBlack);
+  padding: 0;
+  font-size: 28px;
+  line-height: 32px;
+  letter-spacing: -0.025em;
+  color: var(--hd-ink);
 
   @media (--viewportMedium) {
     padding: 0;
-    margin-top: 6px;
+    margin-top: 0;
+    line-height: 32px;
   }
 }
 
 .confirmInfoText {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
 }

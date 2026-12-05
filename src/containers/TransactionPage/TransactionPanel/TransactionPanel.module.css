@@ -553,3 +553,9 @@
     margin-top: 16px;
   }
 }
+
+/* HeroDrop: the Trusted Seller badge right after the seller's name in the heading */
+.sellerBadge {
+  margin-left: 6px;
+  vertical-align: -2px;
+}

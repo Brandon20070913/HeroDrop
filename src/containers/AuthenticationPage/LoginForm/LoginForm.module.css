@@ -14,19 +14,59 @@
   composes: marketplaceModalPasswordMargins from global;
 }
 
+/* HeroDrop: the button follows the fields closely, so the card ends where the form ends */
 .bottomWrapper {
   composes: marketplaceModalBottomWrapper from global;
+  margin-top: 32px;
+
+  @media (--viewportMedium) {
+    margin-top: 32px;
+  }
 }
 
 /* Adjust the bottomWrapper's margin to match modals without the helper text */
 .bottomWrapperText {
   composes: marketplaceModalBottomWrapperText from global;
+  margin: 0 0 16px;
+  padding: 0;
+  text-align: left;
+
+  @media (--viewportMedium) {
+    padding: 0;
+  }
 }
 
+/* HeroDrop: a blue text link. It is tall enough to tap on a phone. */
 .recoveryLink {
   composes: marketplaceModalHelperLink from global;
+  display: inline-block;
+  padding: 12px 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportMedium) {
+    line-height: 20px;
+  }
 }
 
 .recoveryLinkInfo {
   composes: marketplaceModalHelperText from global;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    line-height: 20px;
+  }
 }

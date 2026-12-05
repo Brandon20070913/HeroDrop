@@ -18,13 +18,14 @@
   composes: coverEverything;
 
   /* Overlay background style */
-  background-color: var(--colorWhite);
+  background-color: var(--hd-white);
   opacity: 0.9;
+  border-radius: 16px;
 }
 
 .overlayContent {
   composes: h4 from global;
-  color: var(--colorGrey700);
+  color: var(--hd-ink);
 
   /* Positioning */
   composes: coverEverything;

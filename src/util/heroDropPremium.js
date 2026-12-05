@@ -155,3 +155,121 @@ const getStripeLink = value => {
  */
 export const getPremiumManageUrl = (config = configHeroDropPremium) =>
   isPremiumOn(config) ? getStripeLink(config?.manageUrl) : null;
+
+/**
+ * The address of the "thank you" page Stripe sends a new member back to.
+ *
+ * @param {Object?} config the Premium settings
+ * @returns {string} a path that starts with one "/"
+ */
+export const getPremiumWelcomePath = (config = configHeroDropPremium) => {
+  const path = typeof config?.welcomePath === 'string' ? config.welcomePath.trim() : '';
+  return /^\/(?!\/)\S*$/.test(path) ? path : '/premium/welcome';
+};
+
+// ================ Links to Stripe for one user ================ //
+
+// The two kinds of membership, in the order the page shows them
+export const PREMIUM_PLANS = ['monthly', 'yearly'];
+
+// Stripe takes a reference of letters, numbers, dashes and underscores, at most 200 long.
+// It drops anything else without a word, so a value that does not fit is not sent at all.
+const cleanReference = value =>
+  typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value) ? value : null;
+
+// An email address as far as a link needs to know: one "@", no spaces
+const cleanEmail = value =>
+  typeof value === 'string' && /^[^\s@]+@[^\s@]+$/.test(value.trim()) ? value.trim() : null;
+
+const userIdOf = user => cleanReference(user?.id?.uuid);
+const emailOf = user => cleanEmail(user?.attributes?.email);
+
+// A copy of a Stripe link with more values added to its address. Values already on the link
+// the owner pasted (for example a promo code) are kept.
+const withParams = (link, params) => {
+  try {
+    const url = new URL(link);
+    Object.entries(params).forEach(([name, value]) => {
+      if (value) {
+        url.searchParams.set(name, value);
+      }
+    });
+    return url.toString();
+  } catch (e) {
+    return link;
+  }
+};
+
+/**
+ * The Stripe payment link of one kind of membership, made ready for the signed-in user.
+ *
+ * Two things are added to the link the owner pasted, so he can match the payment to the
+ * HeroDrop account: the user's HeroDrop ID (Stripe calls it "client_reference_id") and the
+ * user's email address. Both belong to the user who clicks, and they go to Stripe only.
+ *
+ * There is no link when Premium is off, when the join buttons are hidden, when the owner has
+ * not pasted that link, or when nobody is signed in: a payment without an account could not
+ * be matched to anyone.
+ *
+ * @param {'monthly'|'yearly'} plan the kind of membership
+ * @param {Object?} currentUser the signed-in user
+ * @param {Object?} config the Premium settings
+ * @returns {string|null} the address to open, or null
+ */
+export const getPremiumJoinUrl = (plan, currentUser, config = configHeroDropPremium) => {
+  if (!canShowPremiumJoinButtons(config) || !PREMIUM_PLANS.includes(plan)) {
+    return null;
+  }
+  const link = getStripeLink(plan === 'yearly' ? config?.yearlyJoinUrl : config?.monthlyJoinUrl);
+  const userId = userIdOf(currentUser);
+  if (!link || !userId) {
+    return null;
+  }
+  const emailName =
+    config?.lockEmailAtStripe === false ? 'prefilled_email' : 'locked_prefilled_email';
+  return withParams(link, { client_reference_id: userId, [emailName]: emailOf(currentUser) });
+};
+
+/**
+ * Has the owner pasted the Stripe payment link of this kind of membership, and may it show?
+ * This does not depend on who is looking, so the server and the browser agree on it.
+ *
+ * @param {'monthly'|'yearly'} plan the kind of membership
+ * @param {Object?} config the Premium settings
+ * @returns {boolean} true when that kind can be joined
+ */
+export const hasPremiumJoinLink = (plan, config = configHeroDropPremium) =>
+  canShowPremiumJoinButtons(config) &&
+  !!getStripeLink(plan === 'yearly' ? config?.yearlyJoinUrl : config?.monthlyJoinUrl);
+
+/**
+ * The "manage or cancel membership" link for the signed-in user: the owner's link with the
+ * user's email address filled in, so Stripe can send them their sign-in link right away.
+ *
+ * @param {Object?} currentUser the signed-in user, if any
+ * @param {Object?} config the Premium settings
+ * @returns {string|null} the address, or null when the link is not set
+ */
+export const getPremiumManageUrlFor = (currentUser, config = configHeroDropPremium) => {
+  const link = getPremiumManageUrl(config);
+  return link ? withParams(link, { prefilled_email: emailOf(currentUser) }) : null;
+};
+
+/**
+ * How many months the yearly price saves against paying monthly for a year: 12 minus the
+ * number of monthly payments the yearly price equals. With $10 and $100 that is 2.
+ * The site says "2 months free" only when this comes out as a whole number of 1 or more, so
+ * the sentence stays true if a price is changed.
+ *
+ * @param {Object?} config the Premium settings
+ * @returns {number} whole months, or 0 when there is nothing true to say
+ */
+export const getPremiumMonthsFree = (config = configHeroDropPremium) => {
+  const monthly = cleanAmount(config?.monthlyPriceUsd);
+  const yearly = cleanAmount(config?.yearlyPriceUsd);
+  if (!monthly || !yearly) {
+    return 0;
+  }
+  const months = 12 - yearly / monthly;
+  return Number.isInteger(months) && months >= 1 ? months : 0;
+};

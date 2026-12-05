@@ -29,6 +29,8 @@ const SECTION_ID_GRAND_OPENING = 'grand-opening';
 const SECTION_ID_TILES = 'tiles';
 const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 const SECTION_ID_PREMIUM = 'premium';
+// The "Premium picks" shelf: a "Listings" section the owner adds in Console with this Section ID
+const SECTION_ID_PREMIUM_PICKS = 'premium-picks';
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
 
@@ -169,7 +171,8 @@ export const withPremiumSection = (pageData, premiumIsOn) => {
     sectionId: SECTION_ID_PREMIUM,
     sectionName: 'HeroDrop Premium',
   };
-  const isShelf = s => s?.sectionType === 'listings';
+  // The "Premium picks" shelf is not counted: it follows the panel, not the other way round
+  const isShelf = s => s?.sectionType === 'listings' && s?.sectionId !== SECTION_ID_PREMIUM_PICKS;
   const indexOf = id => sections.findIndex(s => s?.sectionId === id);
   const after = [
     sections.findIndex(s => isShelf(s) && s.listingSelection === 'newest'),
@@ -181,10 +184,47 @@ export const withPremiumSection = (pageData, premiumIsOn) => {
 };
 
 /**
+ * HeroDrop Premium: the "Premium picks" shelf. The owner adds it in Console as a "Listings"
+ * section with the Section ID "premium-picks", showing the listings he picked by hand.
+ * Wherever it sits in Console, the site draws it right under the Premium panel. While Premium
+ * is switched off the shelf is left out, like everything else about Premium.
+ * It is an ordinary "Listings" section, so it looks like the other shelves, and it hides itself
+ * while it has no listings.
+ *
+ * @param {Object?} pageData the home page content, with the Premium panel's place already added
+ * @param {boolean} premiumIsOn true while Premium is switched on
+ * @returns {Object?} the same content, with the shelf moved or left out
+ */
+export const withPremiumPicksSection = (pageData, premiumIsOn) => {
+  const sections = pageData?.sections;
+  const isPicks = s => s?.sectionId === SECTION_ID_PREMIUM_PICKS;
+  if (!Array.isArray(sections) || !sections.some(isPicks)) {
+    return pageData;
+  }
+
+  const picks = sections.find(isPicks);
+  const others = sections.filter(s => !isPicks(s));
+  if (!premiumIsOn) {
+    return { ...pageData, sections: others };
+  }
+
+  const panelAt = others.findIndex(s => s?.sectionId === SECTION_ID_PREMIUM);
+  if (panelAt < 0) {
+    // No panel on this page: the shelf stays where Console has it
+    return pageData;
+  }
+  return {
+    ...pageData,
+    sections: [...others.slice(0, panelAt + 1), picks, ...others.slice(panelAt + 1)],
+  };
+};
+
+/**
  * Everything HeroDrop does to the home page content from Console, in order: the old dark hero
  * is left out, the news slider gets its place at the top, the grand opening block gets its
- * place while the offer is on, the universe tiles get theirs under it, and the Premium panel
- * gets its place under the New listings shelf while Premium is on.
+ * place while the offer is on, the universe tiles get theirs under it, the Premium panel gets
+ * its place under the New listings shelf while Premium is on, and the "Premium picks" shelf
+ * goes right under the panel.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
@@ -192,8 +232,13 @@ export const withPremiumSection = (pageData, premiumIsOn) => {
  * @returns {Object?} the content the home page draws
  */
 export const withHomeSections = (pageData, promoIsOn, premiumIsOn = false) =>
-  withPremiumSection(
-    withTilesSection(withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn)),
+  withPremiumPicksSection(
+    withPremiumSection(
+      withTilesSection(
+        withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn)
+      ),
+      premiumIsOn
+    ),
     premiumIsOn
   );
 
