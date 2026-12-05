@@ -3,15 +3,33 @@
 /**
  * HeroDrop listing card (DESIGN.md section 7).
  * A square photo with round corners, then the title, "Universe · Condition", the price and the
- * seller's name. No border, no shadow, no background. The whole card is one link.
+ * seller's name. No border, no shadow, no background.
+ *
+ * The card is a box that holds two things: the link to the listing (the photo and all the
+ * texts) and the heart that saves the listing, at the right end of the price row. The heart is
+ * placed on top of the card, so it does not change how tall the card is.
  *
  * ⚠️ The home page shelf (SectionListings.js) works out how tall a card is from the sizes below.
  * If you change them, change estimateCarouselHeight() there too.
+ * ⚠️ The heart finds the price row from the sizes below too (see .heart).
  */
 
 .root {
   /* Layout */
   position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  /* Sizes the heart needs to find the price row */
+  --hd-card-price-line: 21px;
+  --hd-card-seller-line: 18px;
+  --hd-card-line-gap: 3px;
+}
+
+/* The link to the listing: everything on the card but the heart */
+.link {
+  /* Layout */
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -38,6 +56,23 @@
     outline-offset: 4px;
     border-radius: 16px;
   }
+}
+
+/**
+ * The heart: a 44px tap area with its middle on the middle of the price row, and the heart
+ * itself ending where the texts end on the right.
+ */
+.heart {
+  position: absolute;
+  right: -10px;
+  bottom: calc((var(--hd-card-price-line) - 44px) / 2);
+  z-index: 1;
+}
+/* With the seller's name under the price, the price row is one line higher up */
+.heartAboveSeller {
+  bottom: calc(
+    var(--hd-card-seller-line) + var(--hd-card-line-gap) + (var(--hd-card-price-line) - 44px) / 2
+  );
 }
 
 /* The photo and the NEW tag that is pinned to its corner */
@@ -99,12 +134,24 @@
   color: var(--hd-ink);
 }
 
+/* The dark SOLD sticker, on a saved listing that has sold (Favorites page) */
+.soldTag {
+  composes: newTag;
+  background-color: var(--hd-ink);
+  border-color: var(--hd-ink);
+  color: var(--hd-white);
+}
+
 .info {
   /* Layout */
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--hd-card-line-gap);
   padding: 0 2px;
+}
+/* A card with no price: the texts leave room for the heart */
+.infoWithoutPrice {
+  padding-right: 36px;
 }
 
 .title {
@@ -137,6 +184,8 @@
   /* Layout */
   flex-shrink: 0;
   margin: 0;
+  /* room for the heart at the right end of this row */
+  padding-right: 34px;
 
   /* Font */
   font-size: 18px;
@@ -168,18 +217,20 @@
   color: var(--hd-text-on-dark-2);
 }
 
-/* The seller's name */
+/* The seller's name: always one line, so the heart above it stays on the price row.
+   A name too long for the card ends with "…". */
 .authorInfo {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 18px;
+  display: block;
+  height: var(--hd-card-seller-line);
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 
   /* Font */
   font-size: 12px;
-  line-height: 15px;
+  line-height: var(--hd-card-seller-line);
   font-weight: var(--fontWeightRegular);
   letter-spacing: 0;
   color: var(--hd-text-3);

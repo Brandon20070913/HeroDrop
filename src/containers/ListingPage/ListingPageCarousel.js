@@ -4,7 +4,12 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 
 // Utils
 import { FormattedMessage } from '../../util/reactIntl';
-import { LISTING_STATE_CLOSED, propTypes } from '../../util/types';
+import {
+  LISTING_STATE_CLOSED,
+  LISTING_STATE_DRAFT,
+  LISTING_STATE_PENDING_APPROVAL,
+  propTypes,
+} from '../../util/types';
 import { OFFER, REQUEST } from '../../transactions/transaction';
 import {
   LISTING_FIELD_CONDITION,
@@ -23,7 +28,7 @@ import { manageDisableScrolling, isScrollingDisabled } from '../../ducks/ui.duck
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 
 // Shared components
-import { Page, NamedLink, OrderPanel, LayoutSingleColumn } from '../../components';
+import { FavoriteButton, Page, NamedLink, OrderPanel, LayoutSingleColumn } from '../../components';
 
 // Related components and modules
 import TopbarContainer from '../TopbarContainer/TopbarContainer';
@@ -215,6 +220,12 @@ export const ListingPageComponent = props => {
     }),
   ];
   const isNew = isNewListing(currentListing.attributes.createdAt);
+  // A listing that is not published yet (a draft, or one waiting for approval) cannot be saved
+  const canBeSaved =
+    !!currentListing.id &&
+    ![LISTING_STATE_DRAFT, LISTING_STATE_PENDING_APPROVAL].includes(
+      currentListing.attributes.state
+    );
 
   const handleOrderSubmit = values => {
     const isCurrentlyClosed = currentListing.attributes.state === LISTING_STATE_CLOSED;
@@ -307,9 +318,20 @@ export const ListingPageComponent = props => {
 
             <div className={itemCss.infoColumn}>
               <ItemChips chips={chips} />
-              <h1 className={itemCss.title}>
-                <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-              </h1>
+              {/* The title, with the heart that saves the listing at its right */}
+              <div className={itemCss.titleRow}>
+                <h1 className={itemCss.title}>
+                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
+                </h1>
+                {canBeSaved ? (
+                  <FavoriteButton
+                    className={itemCss.favorite}
+                    listingId={currentListing.id.uuid}
+                    listingTitle={title}
+                    variant="round"
+                  />
+                ) : null}
+              </div>
               <ItemPrice
                 price={price}
                 publicData={publicData}

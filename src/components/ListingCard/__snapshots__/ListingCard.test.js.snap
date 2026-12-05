@@ -1,85 +1,141 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`ListingCard matches snapshot 1`] = `
-<a
-  aria-label="ListingCard.screenreader.label, ListingCard.author"
+<div
   class="root"
-  href="/l/listing1-title/listing1"
 >
-  <div
-    class="photo"
+  <a
+    aria-label="ListingCard.screenreader.label, ListingCard.author"
+    class="link"
+    href="/l/listing1-title/listing1"
   >
     <div
-      class="root aspectRatioWrapper tintPurple"
+      class="photo"
     >
       <div
-        class="aspectPadding"
-        style="padding-bottom: 100%;"
+        class="root aspectRatioWrapper tintPurple"
       >
         <div
-          class="aspectBox"
-        />
+          class="aspectPadding"
+          style="padding-bottom: 100%;"
+        >
+          <div
+            class="aspectBox"
+          />
+        </div>
       </div>
     </div>
-  </div>
-  <div
-    class="info"
+    <div
+      class="info"
+    >
+      <div
+        class="title"
+      >
+        listing1 title
+      </div>
+      <div
+        class="price"
+        title="55"
+      >
+        ListingCard.price
+      </div>
+      <div
+        class="authorInfo"
+      >
+        ListingCard.author
+      </div>
+    </div>
+  </a>
+  <span
+    class="root heart heartAboveSeller"
   >
-    <div
-      class="title"
+    <button
+      aria-label="HeroDrop.favorites.save"
+      class="button"
+      data-saved="false"
+      title="HeroDrop.favorites.save"
+      type="button"
     >
-      listing1 title
-    </div>
-    <div
-      class="price"
-      title="55"
-    >
-      ListingCard.price
-    </div>
-    <div
-      class="authorInfo"
-    >
-      ListingCard.author
-    </div>
-  </div>
-</a>
+      <svg
+        aria-hidden="true"
+        class="icon"
+        focusable="false"
+        height="20"
+        viewBox="0 0 24 24"
+        width="20"
+      >
+        <path
+          d="M12 20.5 4.3 12.9a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.7.7.7-.7a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z"
+        />
+      </svg>
+    </button>
+  </span>
+</div>
 `;
 
 exports[`ListingCard matches snapshot without price 1`] = `
-<a
-  aria-label="listing1 title, ListingCard.author"
+<div
   class="root"
-  href="/l/listing1-title/listing1"
 >
-  <div
-    class="photo"
+  <a
+    aria-label="listing1 title, ListingCard.author"
+    class="link"
+    href="/l/listing1-title/listing1"
   >
     <div
-      class="root aspectRatioWrapper tintPurple"
+      class="photo"
     >
       <div
-        class="aspectPadding"
-        style="padding-bottom: 100%;"
+        class="root aspectRatioWrapper tintPurple"
       >
         <div
-          class="aspectBox"
-        />
+          class="aspectPadding"
+          style="padding-bottom: 100%;"
+        >
+          <div
+            class="aspectBox"
+          />
+        </div>
       </div>
     </div>
-  </div>
-  <div
-    class="info"
+    <div
+      class="info infoWithoutPrice"
+    >
+      <div
+        class="title"
+      >
+        listing1 title
+      </div>
+      <div
+        class="authorInfo"
+      >
+        ListingCard.author
+      </div>
+    </div>
+  </a>
+  <span
+    class="root heart heartAboveSeller"
   >
-    <div
-      class="title"
+    <button
+      aria-label="HeroDrop.favorites.save"
+      class="button"
+      data-saved="false"
+      title="HeroDrop.favorites.save"
+      type="button"
     >
-      listing1 title
-    </div>
-    <div
-      class="authorInfo"
-    >
-      ListingCard.author
-    </div>
-  </div>
-</a>
+      <svg
+        aria-hidden="true"
+        class="icon"
+        focusable="false"
+        height="20"
+        viewBox="0 0 24 24"
+        width="20"
+      >
+        <path
+          d="M12 20.5 4.3 12.9a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.7.7.7-.7a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z"
+        />
+      </svg>
+    </button>
+  </span>
+</div>
 `;

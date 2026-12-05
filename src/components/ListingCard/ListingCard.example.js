@@ -18,3 +18,12 @@ export const ListingCardWrapped = {
     listing,
   },
 };
+
+// HeroDrop: a saved listing that has sold, as the Favorites page shows it
+export const ListingCardSold = {
+  component: ListingCardWrapper,
+  props: {
+    listing,
+    isSold: true,
+  },
+};

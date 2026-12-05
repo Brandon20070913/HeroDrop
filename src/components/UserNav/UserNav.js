@@ -34,6 +34,15 @@ const UserNav = props => {
     : [];
 
   const tabs = [
+    // HeroDrop: the listings saved with the heart
+    {
+      text: <FormattedMessage id="HeroDrop.favorites.link" />,
+      selected: currentPage === 'FavoriteListingsPage',
+      disabled: false,
+      linkProps: {
+        name: 'FavoriteListingsPage',
+      },
+    },
     ...manageListingsTabMaybe,
     {
       text: <FormattedMessage id="UserNav.profileSettings" />,

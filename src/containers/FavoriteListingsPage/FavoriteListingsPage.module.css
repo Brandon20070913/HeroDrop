@@ -1,0 +1,165 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop: the Favorites page. The same page width, title size and card grid as the browse page.
+ */
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.status,
+.error {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-3);
+}
+.error {
+  color: var(--colorFail);
+}
+
+/* The grid of cards: as many across as fit, none narrower than 190px */
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 24px 16px;
+  width: 100%;
+}
+
+.cardItem {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.card {
+  width: 100%;
+}
+
+/* The friendly message when nothing is saved yet: a gray tile, like "no results" on browse */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 26px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.emptyTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.emptyText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2, var(--hd-ink));
+}
+
+/* "Shop all": a red pill */
+.emptyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 10px 22px;
+
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* The note about saved listings that are no longer on the site */
+.gone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 18px;
+
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+.goneText {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.goneButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

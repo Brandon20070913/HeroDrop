@@ -235,6 +235,12 @@ const TopbarMobileMenu = props => {
               {notificationCountBadge}
             </NamedLink>
           </li>
+          {/* HeroDrop: the listings saved with the heart */}
+          <li className={classNames(css.navigationLink, currentPageClass('FavoriteListingsPage'))}>
+            <NamedLink name="FavoriteListingsPage">
+              <FormattedMessage id="HeroDrop.favorites.link" />
+            </NamedLink>
+          </li>
           {manageListingsLinkMaybe}
           <li className={classNames(css.navigationLink, currentPageClass('ProfileSettingsPage'))}>
             <NamedLink name="ProfileSettingsPage">

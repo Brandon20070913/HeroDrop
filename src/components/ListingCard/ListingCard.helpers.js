@@ -54,6 +54,9 @@ const priceData = (price, currency, intl, formatEstimate) => {
  * @param {Object} intl - React Intl instance (e.g. from useIntl())
  * @param {Function?} formatEstimate - HeroDrop display currency: (price) => "CA$213.90", or
  *   null while prices show in the marketplace's own currency (see useEstimateFormatter)
+ * @param {Object?} options
+ * @param {string?} options.soldText - HeroDrop: the text of the "Sold" sticker when the card
+ *   shows one. It takes the place of the NEW tag in the card's label.
  * @returns {Object} translations and derived values:
  *   - titlePlain: raw title string (for aria/alt)
  *   - titleFormatted: React nodes from richText(title) for display
@@ -66,7 +69,7 @@ const priceData = (price, currency, intl, formatEstimate) => {
  *   - isNew: true when the listing was posted in the last 7 days
  *   - newTagText: the text of the NEW sticker tag
  */
-export const getListingCardTranslations = (listing, config, intl, formatEstimate) => {
+export const getListingCardTranslations = (listing, config, intl, formatEstimate, options = {}) => {
   const { title = '', price, publicData, createdAt } = listing?.attributes || {};
 
   // HeroDrop: "@name" when the display name has no spaces, the plain name otherwise
@@ -138,7 +141,8 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
         )
       : title;
   // The whole card is one link, so its label carries everything a sighted visitor can read on it
-  const cardAriaLabel = [isNew ? newTagText : null, titleAndPrice, metaLine, authorName]
+  const tagText = options.soldText || (isNew ? newTagText : null);
+  const cardAriaLabel = [tagText, titleAndPrice, metaLine, authorName]
     .filter(part => !!part)
     .join(', ');
 

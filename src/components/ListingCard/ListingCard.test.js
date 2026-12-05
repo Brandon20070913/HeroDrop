@@ -104,6 +104,65 @@ describe('ListingCard', () => {
     expect(container.querySelector('.newTag')).toBeNull();
   });
 
+  it('has a heart next to the link, not inside it', () => {
+    const listing = createListing(
+      '11111111-1111-4111-8111-111111111111',
+      { title: 'Red cape' },
+      { author: createUser('user1') }
+    );
+    const { getByRole, getAllByRole } = render(<ListingCard listing={listing} intl={fakeIntl} />, {
+      config: getHeroDropConfig(),
+      messages: { 'HeroDrop.favorites.save': 'Save {title} to favorites' },
+    });
+
+    const heart = getByRole('button', { name: 'Save Red cape to favorites' });
+    const link = getByRole('link');
+    // A button inside a link is not allowed, and a click on it would open the listing
+    expect(link).not.toContainElement(heart);
+    expect(getAllByRole('link')).toHaveLength(1);
+    // The photo and all the texts are still inside the link
+    expect(link.querySelector('.photo')).not.toBeNull();
+    expect(link.querySelector('.price')).not.toBeNull();
+    expect(link.querySelector('.authorInfo')).not.toBeNull();
+    // With the seller's name under the price, the heart is lifted to the price row
+    expect(heart.parentElement).toHaveClass('heart', 'heartAboveSeller');
+  });
+
+  it('keeps the heart on the price row when the seller is not shown', () => {
+    const listing = createListing(
+      '11111111-1111-4111-8111-111111111111',
+      {},
+      { author: createUser('user1') }
+    );
+    const { getByRole } = render(
+      <ListingCard listing={listing} intl={fakeIntl} showAuthorInfo={false} />,
+      { config: getHeroDropConfig() }
+    );
+
+    const heart = getByRole('button');
+    expect(heart.parentElement).toHaveClass('heart');
+    expect(heart.parentElement).not.toHaveClass('heartAboveSeller');
+  });
+
+  it('shows a SOLD sticker in place of the NEW tag when told the listing sold', () => {
+    const listing = createListing(
+      '11111111-1111-4111-8111-111111111111',
+      { createdAt: new Date(), publicData: { universe: 'marvel', condition: 'like-new' } },
+      { author: createUser('user1') }
+    );
+    const { getByText, queryByText, getByRole } = render(
+      <ListingCard listing={listing} intl={fakeIntl} isSold />,
+      { config: getHeroDropConfig() }
+    );
+
+    expect(getByText('HeroDrop.favorites.soldTag')).toHaveClass('soldTag');
+    expect(queryByText('HeroDrop.listingCard.newTag')).not.toBeInTheDocument();
+    expect(getByRole('link')).toHaveAttribute(
+      'aria-label',
+      'HeroDrop.favorites.soldTag, ListingCard.screenreader.label, Marvel · Like new, ListingCard.author'
+    );
+  });
+
   it('matches snapshot', () => {
     // This is quite small component what comes to rendered HTML
     // For now, we rely on snapshot-testing.

@@ -13,6 +13,7 @@ import { getPlaceholderTintIndex } from '../../util/heroDropListing';
 
 import {
   AspectRatioWrapper,
+  FavoriteButton,
   NamedLink,
   ResponsiveImage,
   ListingCardThumbnail,
@@ -100,6 +101,7 @@ const ListingCardImage = props => {
  * @param {string?} props.renderSizes for img/srcset
  * @param {Function?} props.setActiveListing
  * @param {boolean?} props.showAuthorInfo
+ * @param {boolean?} props.isSold HeroDrop: true puts a "Sold" sticker on the photo (Favorites page)
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -116,11 +118,15 @@ export const ListingCard = props => {
     setActiveListing,
     showAuthorInfo = true,
     lazyLoadImage = true,
+    isSold = false,
   } = props;
 
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
   const formatEstimate = useEstimateFormatter(intl);
-  const translations = getListingCardTranslations(listing, config, intl, formatEstimate);
+  const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
+  const translations = getListingCardTranslations(listing, config, intl, formatEstimate, {
+    soldText,
+  });
   const {
     titlePlain,
     titleFormatted,
@@ -160,63 +166,81 @@ export const ListingCard = props => {
       }
     : null;
 
+  const hasAuthorLine = showAuthorInfo && !!authorName;
+  const hasPriceLine = showPrice && !!priceMessage;
+
+  // HeroDrop: the card is a box that holds two things side by side: the link to the listing
+  // (the photo and all the texts) and the heart. A button cannot sit inside a link.
   return (
-    <NamedLink
-      className={classes}
-      name="ListingPage"
-      params={{ id, slug }}
-      ariaLabel={cardAriaLabel}
-    >
-      <div className={css.photo}>
-        {showListingImage ? (
-          <ListingCardImage
-            renderSizes={renderSizes}
-            title={titlePlain}
-            listing={listing}
-            setActivePropsMaybe={setActivePropsMaybe}
-            aspectWidth={aspectWidth}
-            aspectHeight={aspectHeight}
-            variantPrefix={variantPrefix}
-            aspectRatioClassName={aspectRatioClassName}
-            lazyLoadImage={lazyLoadImage}
-          />
-        ) : (
-          <ListingCardThumbnail
-            style={cardStyle}
-            listingTitle={title}
-            className={aspectRatioClassName}
-            width={aspectWidth}
-            height={aspectHeight}
-            setActivePropsMaybe={setActivePropsMaybe}
-          />
-        )}
-        {isNew ? <span className={css.newTag}>{newTagText}</span> : null}
-      </div>
-      {/* HeroDrop order: title, "Universe · Condition", price, seller */}
-      <div className={css.info}>
-        {showListingImage && (
-          <div className={classNames(css.title, { [css.lightText]: darkMode })}>
-            {titleFormatted}
-          </div>
-        )}
-        {metaLine ? (
-          <div className={classNames(css.meta, { [css.lightText]: darkMode })}>{metaLine}</div>
-        ) : null}
-        {showPrice ? (
-          <div
-            className={classNames(css.price, { [css.lightText]: darkMode })}
-            title={priceTooltip}
-          >
-            {priceMessage}
-          </div>
-        ) : null}
-        {showAuthorInfo && authorName ? (
-          <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-            {authorName}
-          </div>
-        ) : null}
-      </div>
-    </NamedLink>
+    <div className={classes}>
+      <NamedLink
+        className={css.link}
+        name="ListingPage"
+        params={{ id, slug }}
+        ariaLabel={cardAriaLabel}
+      >
+        <div className={css.photo}>
+          {showListingImage ? (
+            <ListingCardImage
+              renderSizes={renderSizes}
+              title={titlePlain}
+              listing={listing}
+              setActivePropsMaybe={setActivePropsMaybe}
+              aspectWidth={aspectWidth}
+              aspectHeight={aspectHeight}
+              variantPrefix={variantPrefix}
+              aspectRatioClassName={aspectRatioClassName}
+              lazyLoadImage={lazyLoadImage}
+            />
+          ) : (
+            <ListingCardThumbnail
+              style={cardStyle}
+              listingTitle={title}
+              className={aspectRatioClassName}
+              width={aspectWidth}
+              height={aspectHeight}
+              setActivePropsMaybe={setActivePropsMaybe}
+            />
+          )}
+          {soldText ? (
+            <span className={css.soldTag}>{soldText}</span>
+          ) : isNew ? (
+            <span className={css.newTag}>{newTagText}</span>
+          ) : null}
+        </div>
+        {/* HeroDrop order: title, "Universe · Condition", price, seller */}
+        <div className={classNames(css.info, { [css.infoWithoutPrice]: !hasPriceLine })}>
+          {showListingImage && (
+            <div className={classNames(css.title, { [css.lightText]: darkMode })}>
+              {titleFormatted}
+            </div>
+          )}
+          {metaLine ? (
+            <div className={classNames(css.meta, { [css.lightText]: darkMode })}>{metaLine}</div>
+          ) : null}
+          {showPrice ? (
+            <div
+              className={classNames(css.price, { [css.lightText]: darkMode })}
+              title={priceTooltip}
+            >
+              {priceMessage}
+            </div>
+          ) : null}
+          {hasAuthorLine ? (
+            <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
+              {authorName}
+            </div>
+          ) : null}
+        </div>
+      </NamedLink>
+      {/* The heart sits at the right end of the price row. It is not part of the link. */}
+      <FavoriteButton
+        className={classNames(css.heart, { [css.heartAboveSeller]: hasAuthorLine })}
+        listingId={id}
+        listingTitle={titlePlain}
+        onDark={darkMode}
+      />
+    </div>
   );
 };
 

@@ -31,5 +31,9 @@ const configHeroDrop = {
     'harry-potter',
     'star-wars',
   ],
+
+  // How many listings one person can save with the heart. Sharetribe hands back at most 100
+  // listings for one list of IDs, so do not go above 100.
+  maxFavorites: 100,
 };
 export default configHeroDrop;

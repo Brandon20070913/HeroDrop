@@ -204,7 +204,21 @@
   color: var(--hd-white);
 }
 
+/* The title and, at its right, the heart that saves the listing */
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.favorite {
+  flex-shrink: 0;
+}
+
 .title {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 0;
 
