@@ -1,0 +1,108 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+
+import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+
+import { LandingPageComponent } from './LandingPage';
+
+// The home page with Premium switched on, whichever way the real switch stands.
+// LandingPage.test.js has the home page with Premium off.
+jest.mock('../../config/configHeroDropPremium', () => ({
+  __esModule: true,
+  default: {
+    premiumOn: true,
+    monthlyJoinUrl: '',
+    yearlyJoinUrl: '',
+    manageUrl: '',
+    monthlyPriceUsd: 10,
+    yearlyPriceUsd: 100,
+    showJoinButtons: true,
+    rewardsOn: false,
+    rewardsRatePercent: { premium: 5, free: 0 },
+    rewardsMonthlyCapUsd: 25,
+    pagePath: '/premium',
+    memberMetadataKey: 'premium',
+  },
+}));
+
+// The grand opening offer is over in these tests, so the page is only what Console has plus
+// the places HeroDrop adds by itself.
+jest.mock('../../config/heroDropPromo', () => ({
+  on: false,
+  code: 'GRANDOPENING',
+  percentOff: 10,
+  maxDiscountInCents: 2500,
+  endDate: '2999-12-31',
+  timeZone: 'America/Los_Angeles',
+}));
+
+const { screen, within, waitFor } = testingLibrary;
+
+const columns = (sectionId, title) => ({
+  sectionType: 'columns',
+  sectionId,
+  numColumns: 1,
+  title: { fieldType: 'heading2', content: title },
+  blocks: [],
+});
+
+describe('LandingPage with Premium switched on', () => {
+  it('draws the Premium panel on the home page, with nothing set up in Console for it', async () => {
+    const data = { sections: [columns('shop', 'Shop by category'), columns('why', 'Why us')] };
+
+    const { container } = render(
+      <LandingPageComponent
+        pageAssetsData={{ landingPage: { data } }}
+        inProgress={false}
+        error={null}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Why us')).toBeInTheDocument();
+    });
+
+    const panel = screen.getByRole('region', { name: 'HeroDrop.premium.panel.title' });
+    expect(panel).toHaveAttribute('id', 'premium');
+
+    // In tests every text is shown as its own key. A visitor who is signed out gets the
+    // "Create account to join" button.
+    expect(within(panel).getByText('HeroDrop.premium.panel.priceLine')).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('link', { name: 'HeroDrop.premium.panel.joinSignedOut' })
+    ).toHaveAttribute('href', '/signup');
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(3);
+
+    // This page has no shelf, so the panel sits right under the slider
+    const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
+    expect(sectionIds).toEqual(['news', 'premium', 'shop', 'why']);
+  });
+
+  it('uses a section with the ID "premium" from Console as the place, and writes its own words', async () => {
+    const data = {
+      sections: [
+        columns('shop', 'Shop by category'),
+        columns('premium', 'A Console title that is not shown'),
+      ],
+    };
+
+    const { container } = render(
+      <LandingPageComponent
+        pageAssetsData={{ landingPage: { data } }}
+        inProgress={false}
+        error={null}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Shop by category')).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole('region', { name: 'HeroDrop.premium.panel.title' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('A Console title that is not shown')).not.toBeInTheDocument();
+    const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
+    expect(sectionIds).toEqual(['news', 'shop', 'premium']);
+  });
+});

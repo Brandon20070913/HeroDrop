@@ -1,0 +1,299 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * HeroDrop Premium: the dark panel on the home page, under the New listings shelf.
+ *
+ * Top row: the sticker, the heading and the price line on the left, the button on the right.
+ * Under it: the perk cards, side by side on a computer and one under the other on a phone.
+ */
+.root {
+  width: 100%;
+
+  &[id] {
+    scroll-margin-top: var(--topbarHeight);
+    @media (--viewportMedium) {
+      scroll-margin-top: var(--topbarHeightDesktop);
+    }
+  }
+}
+
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 40px var(--hd-page-gutter) 0;
+}
+
+.panel {
+  padding: 26px 20px 20px;
+
+  background-color: var(--hd-ink);
+  border-radius: 24px;
+  color: var(--hd-white);
+
+  @media (--viewportMedium) {
+    padding: 34px 36px 36px;
+  }
+}
+
+/* ================ Top row ================ */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px 32px;
+}
+
+.intro {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* The tilted yellow sticker above the heading */
+.sticker {
+  transform: rotate(-2deg);
+}
+
+.title {
+  max-width: none;
+  margin: 2px 0 0;
+  padding: 0;
+
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+  text-align: left;
+}
+
+/* "$10 a month or $100 a year" */
+.price {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-yellow);
+  text-align: left;
+}
+
+/*
+ The button's place. It keeps its height while the site still finds out who is signed in,
+ so nothing jumps when the button comes. On a phone it is as wide as the panel.
+*/
+.action {
+  flex: 0 1 100%;
+  min-width: 0;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+
+  @media (--viewportMedium) {
+    flex-basis: auto;
+  }
+}
+
+/* "Join Premium": a yellow pill, 50px tall, like "Shop now" in the grand opening block */
+.button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 12px 28px;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  text-align: center;
+  text-decoration: none;
+
+  background-color: var(--hd-yellow);
+  border-radius: 999px;
+  color: var(--hd-ink);
+
+  &:hover {
+    text-decoration: underline;
+    color: var(--hd-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ Already a member ================ */
+
+.member {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+
+  @media (--viewportMedium) {
+    align-items: flex-end;
+  }
+}
+
+.memberLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+}
+
+.memberIcon {
+  flex-shrink: 0;
+}
+
+.memberIconDisc {
+  fill: var(--hd-yellow);
+  stroke: none;
+}
+
+.memberIconCheck {
+  fill: none;
+  stroke: var(--hd-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* "Manage membership": a text link, tall enough to tap */
+.manage {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-yellow);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-white);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportLarge) {
+    min-height: 32px;
+  }
+}
+
+/* ================ Perk cards ================ */
+
+/* One under the other on a phone */
+.perks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    gap: 14px;
+    margin-top: 28px;
+  }
+}
+
+/* Three perks: side by side from tablet width. Four: two by two on a tablet, then four in a row. */
+.perks[data-count='3'] {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.perks[data-count='4'] {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A card: the drawing beside the words on a phone, above them from tablet width */
+.perk {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+
+  background-color: var(--hd-tile-on-dark);
+  border: 1px solid var(--hd-line-on-dark);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 22px 22px;
+  }
+}
+
+/* The drawings are lines only. A site-wide rule would otherwise fill them in. */
+.perkIcon {
+  flex-shrink: 0;
+  margin-top: 1px;
+
+  fill: none;
+  stroke: var(--hd-yellow);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.perkWords {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.perkTitle {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.005em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+}
+
+.perkText {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-on-dark-2);
+}

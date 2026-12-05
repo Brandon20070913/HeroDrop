@@ -18,6 +18,7 @@ import SectionBanner from './SectionBanner';
 import SectionTiles, { getTiles } from './SectionTiles';
 import { SectionSteps, SectionTrust } from './SectionCards';
 import SectionNews from './SectionNews';
+import SectionPremium from './SectionPremium';
 
 // Styles
 // Note: these contain
@@ -72,6 +73,8 @@ const defaultSectionComponents = {
 //   in Console, the slider shows the starter slides from config/configHeroDropNews.js.
 // And "tiles": without such a section in Console, the home page adds the tile row's place and
 // the row shows the universe tiles (config/configHeroDrop.js).
+// - "premium" is the HeroDrop Premium panel. The site writes its words itself from
+//   config/configHeroDropPremium.js, and draws nothing while Premium is switched off there.
 export const SECTION_ID_NEWS = 'news';
 export const SECTION_ID_HERO = 'hero';
 export const SECTION_ID_GRAND_OPENING = 'grand-opening';
@@ -81,6 +84,7 @@ export const SECTION_ID_TILES = 'tiles';
 export const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 export const SECTION_ID_HOW_IT_WORKS = 'how-it-works';
 export const SECTION_ID_TRUST = 'trust';
+export const SECTION_ID_PREMIUM = 'premium';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -97,6 +101,7 @@ const sectionComponentsById = {
   },
   [SECTION_ID_HOW_IT_WORKS]: { component: SectionSteps },
   [SECTION_ID_TRUST]: { component: SectionTrust },
+  [SECTION_ID_PREMIUM]: { component: SectionPremium },
 };
 
 //////////////////////

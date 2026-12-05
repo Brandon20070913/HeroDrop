@@ -14,18 +14,21 @@ import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
 import { getListingsById } from '../../ducks/marketplaceData.duck';
 import { getFeaturedListingsProps } from '../../util/data';
 import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
+import { isPremiumOn } from '../../util/heroDropPremium';
 
 const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
 );
 
 // Keep these the same as SECTION_ID_NEWS, SECTION_ID_HERO, SECTION_ID_GRAND_OPENING,
-// SECTION_ID_TILES and SECTION_TYPE_TILES_PLACE in PageBuilder/SectionBuilder/SectionBuilder.js
+// SECTION_ID_TILES, SECTION_TYPE_TILES_PLACE and SECTION_ID_PREMIUM in
+// PageBuilder/SectionBuilder/SectionBuilder.js
 const SECTION_ID_NEWS = 'news';
 const SECTION_ID_HERO = 'hero';
 const SECTION_ID_GRAND_OPENING = 'grand-opening';
 const SECTION_ID_TILES = 'tiles';
 const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
+const SECTION_ID_PREMIUM = 'premium';
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
 
@@ -139,16 +142,60 @@ export const withTilesSection = pageData => {
 };
 
 /**
+ * HeroDrop Premium: while Premium is switched on, the home page gets the dark Premium panel
+ * directly under the New listings shelf. The site writes the panel itself from
+ * config/configHeroDropPremium.js, so nothing has to be set up in Console for it.
+ *
+ * The New listings shelf is the first "Listings" section that shows the newest listings. If the
+ * page has none, the panel goes under the first "Listings" section of any kind, or else under
+ * the universe tiles (then the grand opening block, the cream panel, the slider), and last on a
+ * page that has none of those.
+ * If Console already has a section with the ID "premium", nothing is added: that section is the
+ * panel's place.
+ *
+ * @param {Object?} pageData the home page content, with the other HeroDrop places already added
+ * @param {boolean} premiumIsOn true while Premium is switched on
+ * @returns {Object?} the same content, with the panel's place added when needed
+ */
+export const withPremiumSection = (pageData, premiumIsOn) => {
+  const sections = pageData?.sections;
+  const hasPlace = sections?.some(s => s?.sectionId === SECTION_ID_PREMIUM);
+  if (!premiumIsOn || !hasSections(pageData) || hasPlace) {
+    return pageData;
+  }
+
+  const place = {
+    sectionType: 'heroDropPremium',
+    sectionId: SECTION_ID_PREMIUM,
+    sectionName: 'HeroDrop Premium',
+  };
+  const isShelf = s => s?.sectionType === 'listings';
+  const indexOf = id => sections.findIndex(s => s?.sectionId === id);
+  const after = [
+    sections.findIndex(s => isShelf(s) && s.listingSelection === 'newest'),
+    sections.findIndex(isShelf),
+    ...[SECTION_ID_TILES, SECTION_ID_GRAND_OPENING, SECTION_ID_HERO, SECTION_ID_NEWS].map(indexOf),
+  ].find(index => index >= 0);
+  const at = after >= 0 ? after + 1 : sections.length;
+  return { ...pageData, sections: [...sections.slice(0, at), place, ...sections.slice(at)] };
+};
+
+/**
  * Everything HeroDrop does to the home page content from Console, in order: the old dark hero
  * is left out, the news slider gets its place at the top, the grand opening block gets its
- * place while the offer is on, and the universe tiles get theirs under it.
+ * place while the offer is on, the universe tiles get theirs under it, and the Premium panel
+ * gets its place under the New listings shelf while Premium is on.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
+ * @param {boolean?} premiumIsOn true while Premium is switched on
  * @returns {Object?} the content the home page draws
  */
-export const withHomeSections = (pageData, promoIsOn) =>
-  withTilesSection(withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn));
+export const withHomeSections = (pageData, promoIsOn, premiumIsOn = false) =>
+  withPremiumSection(
+    withTilesSection(withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn)),
+    premiumIsOn
+  );
 
 export const LandingPageComponent = props => {
   const { pageAssetsData, inProgress, error } = props;
@@ -157,7 +204,8 @@ export const LandingPageComponent = props => {
     <PageBuilder
       pageAssetsData={withHomeSections(
         pageAssetsData?.[camelize(ASSET_NAME)]?.data,
-        isGrandOpeningPromoOn()
+        isGrandOpeningPromoOn(),
+        isPremiumOn()
       )}
       inProgress={inProgress}
       error={error}
