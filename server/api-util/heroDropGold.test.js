@@ -2,6 +2,7 @@ const { types } = require('sharetribe-flex-sdk');
 const { transactionLineItems } = require('./lineItems');
 const { constructValidLineItems } = require('./lineItemHelpers');
 const gold = require('./heroDropGold');
+const promo = require('./heroDropPromo');
 const core = require('../../src/util/heroDropGoldCore');
 
 const { Money } = types;
@@ -331,6 +332,53 @@ describe('HeroDrop Gold: the buyer fee', () => {
     it('a Gold member saves $150 on a $5,000 item', () => {
       expect(core.goldSavingInCents(goldOn, 500000)).toBe(15000);
       expect(core.goldSavingInCents(goldOff, 500000)).toBe(0);
+    });
+  });
+
+  describe('a Gold buyer who also uses the grand opening code', () => {
+    // The offer as it stands today: 10% off the item, $25 at most
+    const offer = { on: true, code: 'GRANDOPENING', percentOff: 10, maxDiscountInCents: 2500 };
+    const linesWithCode = async (priceInCents, user) => {
+      const isGoldBuyer = await gold.fetchIsGoldBuyer(sdkFor(user), { goldSettings: goldOn });
+      const lines = transactionLineItems(
+        listingFor(priceInCents),
+        orderData,
+        sellerCommission,
+        gold.buyerCommission(buyerCommissionFromConsole, isGoldBuyer, goldOn)
+      );
+      return constructValidLineItems([...lines, ...promo.promoLineItems(lines, 'USD', offer)]);
+    };
+    const owedToSeller = lines => Math.abs(amountOf(lines, promo.LINE_ITEM_OWED_TO_SELLER) || 0);
+
+    it('gets both on a $5,000 item: the 2% fee and $25 off', async () => {
+      const lines = await linesWithCode(500000, goldUser);
+      expect(buyerFee(lines)).toBe(10000);
+      expect(amountOf(lines, promo.LINE_ITEM_DISCOUNT)).toBe(-2500);
+      // $5,000 + $50 shipping + $100 fee - $25
+      expect(buyerTotal(lines)).toBe(512500);
+      // The seller gets what a normal sale gives: $5,000 - $250 + $50
+      expect(sellerFee(lines)).toBe(-25000);
+      expect(sellerTotal(lines)).toBe(480000);
+      expect(owedToSeller(lines)).toBe(0);
+    });
+
+    it('leaves the seller with the same money on a small order too', async () => {
+      // $100 item, $50 shipping. A normal sale pays the seller $100 - $5 + $50.
+      const normalPayout = 14500;
+
+      const regular = await linesWithCode(10000, regularUser);
+      expect(buyerTotal(regular)).toBe(14500);
+      expect(sellerTotal(regular) + owedToSeller(regular)).toBe(normalPayout);
+      expect(owedToSeller(regular)).toBe(0);
+
+      // The Gold buyer pays $3 less fee, so the payment holds $3 less than the seller is due.
+      // The code's own rule covers it: HeroDrop owes the seller the $3 by hand.
+      const withGold = await linesWithCode(10000, goldUser);
+      expect(buyerFee(withGold)).toBe(200);
+      expect(buyerTotal(withGold)).toBe(14200);
+      expect(sellerTotal(withGold)).toBe(14200);
+      expect(owedToSeller(withGold)).toBe(300);
+      expect(sellerTotal(withGold) + owedToSeller(withGold)).toBe(normalPayout);
     });
   });
 
