@@ -612,7 +612,7 @@
   "HeroDrop.payment.securityCode": "Security code",
   "HeroDrop.promo.bar.close": "Close the grand opening bar",
   "HeroDrop.promo.bar.label": "Grand opening offer",
-  "HeroDrop.promo.bar.text": "Grand opening: {percent}% off your first order with code {code}",
+  "HeroDrop.promo.bar.text": "{percent}% off your first order with code {code}",
   "HeroDrop.promo.box.applied": "{code} applied. You save {amount}.",
   "HeroDrop.promo.box.apply": "Apply",
   "HeroDrop.promo.box.checking": "Checking…",

@@ -26,16 +26,19 @@ describe('AnnouncementBar', () => {
     document.documentElement.classList.remove('hdPromoBarClosed');
   });
 
-  it('shows the sentence with the percent and the code, and a "Shop now" link', () => {
+  it('shows the sticker, the sentence with the percent and the code, and a "Shop now" link', () => {
     render(<AnnouncementBar />, {
       messages: {
-        'HeroDrop.promo.bar.text':
-          'Grand opening: {percent}% off your first order with code {code}',
+        'HeroDrop.announcement.label': 'GRAND OPENING',
+        'HeroDrop.promo.bar.text': '{percent}% off your first order with code {code}',
       },
     });
 
     const bar = screen.getByRole('complementary', { name: 'HeroDrop.promo.bar.label' });
-    expect(bar).toHaveTextContent('Grand opening: 10% off your first order with code GRANDOPENING');
+    expect(bar).toHaveTextContent(
+      /^GRAND OPENING\s*10% off your first order with code GRANDOPENING/
+    );
+    expect(screen.getByText('GRAND OPENING')).toHaveClass('ink', 'flat');
     expect(screen.getByRole('link', { name: 'HeroDrop.promo.shopNow' })).toHaveAttribute(
       'href',
       '/s'

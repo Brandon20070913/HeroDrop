@@ -11,12 +11,14 @@ import {
 } from '../../util/heroDropPromo';
 
 import NamedLink from '../NamedLink/NamedLink';
+import StickerTag from '../StickerTag/StickerTag';
 
 import css from './AnnouncementBar.module.css';
 
 /**
  * HeroDrop announcement bar: the slim yellow grand opening bar above the header.
- * It has one sentence with the code, a "Shop now" link, and a button to close it.
+ * It has the black GRAND OPENING sticker from the mockup, one sentence with the code, a
+ * "Shop now" link, and a button to close it.
  *
  * - The percent and the code come from config/heroDropPromo.js.
  * - "Shop now" opens the search page and remembers the code, so checkout can fill it in.
@@ -50,6 +52,9 @@ const AnnouncementBar = props => {
   return (
     <aside className={classes} aria-label={intl.formatMessage({ id: 'HeroDrop.promo.bar.label' })}>
       <p className={css.text}>
+        <StickerTag tone="ink" tilted={false} className={css.sticker}>
+          {intl.formatMessage({ id: 'HeroDrop.announcement.label' })}
+        </StickerTag>
         <FormattedMessage
           id="HeroDrop.promo.bar.text"
           values={{ percent: percentOff, code: <strong className={css.code}>{code}</strong> }}

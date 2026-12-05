@@ -26,9 +26,22 @@
   /* 17px lines and 8px above and below: the bar is 33px tall, as in the mockup */
   line-height: 17px;
   font-weight: var(--fontWeightSemiBold);
+  /* Ink, as in the mockup. Without this line the sentence takes the site's softer paragraph color. */
+  color: var(--hd-ink);
   text-align: center;
   /* A long sentence breaks onto a second line instead of pushing the page sideways */
   overflow-wrap: anywhere;
+}
+
+/**
+ * The black GRAND OPENING sticker in front of the sentence. It is part of the line of text, so
+ * on a phone the bar stays two lines. It is 17px tall, like the line it sits in, which keeps the
+ * bar at its 33px.
+ */
+.sticker {
+  margin-right: 10px;
+  line-height: 16px;
+  vertical-align: top;
 }
 
 .code {
