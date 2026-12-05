@@ -68,6 +68,11 @@
     hyphens: unset;
     padding: 0;
     margin-top: 0;
+
+    /* HeroDrop: the longer tab name "Create account" has to stay on one line beside the
+       sign-in tab. At 30px the two tabs were a pixel or two wider than the card. */
+    font-size: 28px;
+    white-space: nowrap;
   }
 }
 

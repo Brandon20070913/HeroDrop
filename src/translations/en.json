@@ -618,7 +618,7 @@
   "HeroDrop.promo.box.checking": "Checking…",
   "HeroDrop.promo.box.error.expired": "This code expired on {endDate}.",
   "HeroDrop.promo.box.error.invalid": "That code is not valid. Check the spelling and try again.",
-  "HeroDrop.promo.box.error.login": "Log in to use a promo code.",
+  "HeroDrop.promo.box.error.login": "Sign in to use a promo code.",
   "HeroDrop.promo.box.error.notApplicable": "This code can't be used on this order.",
   "HeroDrop.promo.box.error.pending": "You already have a checkout open with this code. Finish that payment, or wait 15 minutes and try again.",
   "HeroDrop.promo.box.error.unknown": "We couldn't check the code right now. Please try again.",
