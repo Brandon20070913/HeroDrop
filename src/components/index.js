@@ -55,6 +55,8 @@ export { default as KeyboardListener } from './KeyboardListener/KeyboardListener
 export { default as LimitedAccessBanner } from './LimitedAccessBanner/LimitedAccessBanner';
 export { default as Logo } from './Logo/Logo';
 export { default as NamedLink } from './NamedLink/NamedLink';
+export { default as CartLink } from './CartLink/CartLink';
+export { default as AddToCartButton } from './AddToCartButton/AddToCartButton';
 export { default as NamedRedirect } from './NamedRedirect/NamedRedirect';
 export { default as NotificationBadge } from './NotificationBadge/NotificationBadge';
 export { default as ListingCardThumbnail } from './ListingCardThumbnail/ListingCardThumbnail';

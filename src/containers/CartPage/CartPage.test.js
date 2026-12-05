@@ -1,0 +1,397 @@
+import React, { act } from 'react';
+import '@testing-library/jest-dom';
+import { useLocation } from 'react-router-dom';
+
+import configureStore from '../../store';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import { createCurrentUser, createListing, createStock, createUser } from '../../util/testData';
+import {
+  getHostedConfiguration,
+  getRouteConfiguration,
+  renderWithProviders as render,
+  testingLibrary,
+} from '../../util/testHelpers';
+import messages from '../../translations/en.json';
+import { removeFromCart } from '../../ducks/cart.duck';
+
+import CartPage from './CartPage';
+import { loadData } from './CartPage.duck';
+
+// The page's "Remove" links are checked here. The saving itself has its own tests in
+// src/ducks/cart.duck.test.js.
+jest.mock('../../ducks/cart.duck', () => {
+  const actual = jest.requireActual('../../ducks/cart.duck');
+  return {
+    __esModule: true,
+    ...actual,
+    default: actual.default,
+    removeFromCart: jest.fn(() => ({ type: 'test/removeFromCart' })),
+  };
+});
+
+const { screen, userEvent, within } = testingLibrary;
+const { UUID } = sdkTypes;
+
+const SHIELD = '11111111-1111-4111-8111-111111111111';
+const HELMET = '22222222-2222-4222-8222-222222222222';
+const CLOSED = '33333333-3333-4333-8333-333333333333';
+const CAPE = '44444444-4444-4444-8444-444444444444';
+const DELETED = '55555555-5555-4555-8555-555555555555';
+const BOTH_WAYS = '66666666-6666-4666-8666-666666666666';
+const OWN = '77777777-7777-4777-8777-777777777777';
+
+// The cart's own texts, and the listing card's price text that the rows share
+const cartMessages = Object.fromEntries(
+  Object.entries(messages).filter(
+    ([key]) => key.startsWith('HeroDrop.cart.') || key.startsWith('ListingCard.')
+  )
+);
+
+// The Console listing fields the cart reads for "Universe · Condition"
+const getCartConfig = () => {
+  const hostedConfig = getHostedConfiguration();
+  const enumField = (key, enumOptions) => ({
+    key,
+    label: key,
+    scope: 'public',
+    schemaType: 'enum',
+    enumOptions,
+    filterConfig: { indexForSearch: true },
+    saveConfig: { required: false },
+  });
+  return {
+    ...hostedConfig,
+    listingFields: {
+      listingFields: [
+        enumField('universe', [{ option: 'marvel', label: 'Marvel' }]),
+        enumField('condition', [{ option: 'like-new', label: 'Like new' }]),
+      ],
+    },
+  };
+};
+const config = getCartConfig();
+const loadConfig = { layout: { listingImage: { aspectWidth: 1, aspectHeight: 1 } } };
+
+const userWith = cart => {
+  const user = createCurrentUser('buyer-1');
+  return {
+    ...user,
+    attributes: {
+      ...user.attributes,
+      profile: { ...user.attributes.profile, privateData: { cart } },
+    },
+  };
+};
+
+// A "Buy now" listing the way Sharetribe hands it over: its seller and its stock are separate
+// records
+const apiListing = (
+  id,
+  title,
+  { seller = 'comicfan', stock = 1, publicData = {}, ...rest } = {}
+) => {
+  const listing = createListing(id, {
+    title,
+    publicData: {
+      listingType: 'product-selling',
+      transactionProcessAlias: 'default-purchase/release-1',
+      unitType: 'item',
+      shippingEnabled: true,
+      universe: 'marvel',
+      condition: 'like-new',
+      ...publicData,
+    },
+    ...rest,
+  });
+  return {
+    ...listing,
+    relationships: {
+      author: { data: { id: new UUID(seller), type: 'user' } },
+      currentStock: { data: { id: new UUID(`stock-${id}`), type: 'stock' } },
+    },
+    seller,
+    stock: createStock(`stock-${id}`, { quantity: stock }),
+  };
+};
+
+const sellers = {
+  comicfan: createUser('comicfan', { profile: { displayName: 'comicfan', abbreviatedName: 'C' } }),
+  capes: createUser('capes', { profile: { displayName: 'Cape Town', abbreviatedName: 'CT' } }),
+  'buyer-1': createUser('buyer-1', { profile: { displayName: 'me', abbreviatedName: 'M' } }),
+};
+
+const answerWith = found => ({
+  data: {
+    data: found.map(({ stock, seller, ...listing }) => listing),
+    included: [...new Set(found.map(l => l.seller))]
+      .map(name => sellers[name])
+      .concat(found.map(l => l.stock)),
+  },
+});
+
+// A stand-in for Sharetribe: the account holds "cart", and "onSite" are the listings that can
+// still be read. The list call hands back the published ones only. A closed one can be read
+// one at a time. A deleted one cannot be read at all.
+const makeSdk = ({ cart, onSite, failQuery = false }) => ({
+  currentUser: {
+    show: jest.fn(() => Promise.resolve({ data: { data: userWith(cart), included: [] } })),
+  },
+  listings: {
+    query: jest.fn(params => {
+      if (failQuery) {
+        return Promise.reject(new Error('The query failed'));
+      }
+      const found = onSite.filter(
+        l => params.ids.includes(l.id.uuid) && l.attributes.state === 'published'
+      );
+      return Promise.resolve(answerWith(found));
+    }),
+    show: jest.fn(params => {
+      const found = onSite.find(l => l.id.uuid === params.id.uuid);
+      if (!found) {
+        return Promise.reject(new Error('Not found'));
+      }
+      const answer = answerWith([found]);
+      return Promise.resolve({ data: { ...answer.data, data: answer.data.data[0] } });
+    }),
+  },
+  // The sign-in check that rides along with reading the account
+  authInfo: jest.fn(() => Promise.resolve({ isAnonymous: false, scopes: ['user'] })),
+});
+
+// Runs the page's loader against the stand-in and hands back the state the page then shows
+const loadPageState = async ({ cart, onSite, failQuery }) => {
+  const sdk = makeSdk({ cart, onSite, failQuery });
+  const base = configureStore({}).getState();
+  const store = configureStore({
+    initialState: { ...base, auth: { ...base.auth, isAuthenticated: true } },
+    sdk,
+  });
+  await store.dispatch(loadData({}, '', loadConfig));
+  return { sdk, state: store.getState() };
+};
+
+const onSite = [
+  apiListing(SHIELD, 'Blue shield'),
+  apiListing(HELMET, 'Silver helmet', { stock: 0 }),
+  apiListing(CLOSED, 'Old mask', { state: 'closed' }),
+  apiListing(CAPE, 'Red cape', { seller: 'capes' }),
+  apiListing(BOTH_WAYS, 'Gold ring', {
+    seller: 'capes',
+    publicData: { shippingEnabled: true, pickupEnabled: true },
+  }),
+  apiListing(OWN, 'My own poster', { seller: 'buyer-1' }),
+];
+
+// Shows where the visitor is
+const WhereAmI = () => {
+  const location = useLocation();
+  return <p data-testid="where">{location.pathname}</p>;
+};
+
+// The page, with a stand-in for the step that hands the item over to checkout
+const renderPage = async state => {
+  const setInitialValues = jest.fn(() => ({ type: 'test/checkoutInitialValues' }));
+  const routeConfiguration = getRouteConfiguration().map(route =>
+    route.name === 'CheckoutPage' ? { ...route, setInitialValues } : route
+  );
+  await act(async () => {
+    render(
+      <>
+        <CartPage />
+        <WhereAmI />
+      </>,
+      { initialState: state, config, messages: cartMessages, routeConfiguration }
+    );
+  });
+  return { setInitialValues };
+};
+
+const rowOf = title =>
+  screen.getAllByTestId('cart-row').find(row => within(row).queryByText(title) !== null);
+
+describe('CartPage', () => {
+  beforeEach(() => {
+    // (The test runner clears stand-ins between tests, so this one is set up each time)
+    removeFromCart.mockImplementation(() => ({ type: 'test/removeFromCart' }));
+  });
+
+  it('asks Sharetribe once for the whole cart, then reads a closed listing by itself', async () => {
+    const cart = [SHIELD, HELMET, CLOSED, CAPE, DELETED];
+    const { sdk, state } = await loadPageState({ cart, onSite });
+
+    expect(sdk.currentUser.show).toHaveBeenCalledTimes(1);
+    expect(sdk.listings.query).toHaveBeenCalledTimes(1);
+    const [params] = sdk.listings.query.mock.calls[0];
+    expect(params.ids).toEqual(cart);
+    expect(params.include).toEqual(['author', 'author.profileImage', 'images', 'currentStock']);
+    expect(params.perPage).toEqual(100);
+
+    // The two that did not come back are read one at a time: the closed one is found, the
+    // deleted one is not
+    expect(sdk.listings.show).toHaveBeenCalledTimes(2);
+    expect(sdk.listings.show.mock.calls.map(([p]) => p.id.uuid)).toEqual([CLOSED, DELETED]);
+    expect([...state.CartPage.listingIds].sort()).toEqual([SHIELD, HELMET, CLOSED, CAPE].sort());
+    expect(state.CartPage.askedIds).toEqual(cart);
+    expect(state.CartPage.loadError).toBeNull();
+  });
+
+  it('does not ask for listings when the cart is empty', async () => {
+    const { sdk, state } = await loadPageState({ cart: [], onSite });
+    expect(sdk.listings.query).not.toHaveBeenCalled();
+    expect(sdk.listings.show).not.toHaveBeenCalled();
+    expect(state.CartPage.loaded).toBe(true);
+  });
+
+  it('shows the note, and one row per item in groups by seller, newest first', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD, CAPE, HELMET], onSite });
+    await renderPage(state);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Your cart' })).toBeInTheDocument();
+    expect(screen.getByText('3 items')).toBeInTheDocument();
+    expect(
+      screen.getByText('Items are paid for one at a time and are not reserved until you buy them.')
+    ).toBeInTheDocument();
+
+    // The helmet was added last, so its seller comes first
+    const groups = screen.getAllByTestId('cart-group');
+    expect(groups).toHaveLength(2);
+    expect(within(groups[0]).getByRole('heading', { level: 2 })).toHaveTextContent(
+      'From @comicfan'
+    );
+    expect(within(groups[1]).getByRole('heading', { level: 2 })).toHaveTextContent(
+      'From Cape Town'
+    );
+    const titlesIn = group =>
+      within(group)
+        .getAllByTestId('cart-row')
+        .map(row => row.querySelector('.rowTitle').textContent);
+    expect(titlesIn(groups[0])).toEqual(['Silver helmet', 'Blue shield']);
+    expect(titlesIn(groups[1])).toEqual(['Red cape']);
+  });
+
+  it('shows the title, universe and condition, price, seller, "Buy now" and "Remove"', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    await renderPage(state);
+
+    const row = rowOf('Blue shield');
+    expect(within(row).getByRole('link', { name: 'Blue shield' })).toHaveAttribute(
+      'href',
+      `/l/blue-shield/${SHIELD}`
+    );
+    expect(within(row).getByText('Marvel · Like new')).toBeInTheDocument();
+    expect(within(row).getByText('@comicfan')).toBeInTheDocument();
+    expect(row.querySelector('.rowPrice')).toHaveTextContent('$55');
+    expect(within(row).getByRole('button', { name: 'Buy Blue shield now' })).toHaveTextContent(
+      'Buy now'
+    );
+    expect(
+      within(row).getByRole('button', { name: 'Remove Blue shield from your cart' })
+    ).toHaveTextContent('Remove');
+  });
+
+  it('"Buy now" hands the item to the normal checkout, like the item page does', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    const { setInitialValues } = await renderPage(state);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Buy Blue shield now' }));
+
+    // What checkout is given: the listing, one item, shipping. Saved for a page reload too.
+    expect(setInitialValues).toHaveBeenCalledTimes(1);
+    const [initialValues, saveToSessionStorage] = setInitialValues.mock.calls[0];
+    expect(initialValues.listing.id.uuid).toEqual(SHIELD);
+    expect(initialValues.listing.author.id.uuid).toEqual('comicfan');
+    expect(initialValues.orderData).toEqual({ quantity: 1, deliveryMethod: 'shipping' });
+    expect(initialValues.confirmPaymentError).toBeNull();
+    expect(saveToSessionStorage).toBe(true);
+
+    // The buyer is on the checkout page of that one item
+    expect(screen.getByTestId('where')).toHaveTextContent(`/l/blue-shield/${SHIELD}/checkout`);
+    // Buying does not touch the cart here
+    expect(removeFromCart).not.toHaveBeenCalled();
+  });
+
+  it('shows a sold item and a closed item as "Sold", with no "Buy now"', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD, HELMET, CLOSED], onSite });
+    await renderPage(state);
+
+    [rowOf('Silver helmet'), rowOf('Old mask')].forEach(row => {
+      expect(within(row).getByTestId('cart-sold')).toHaveTextContent('Sold');
+      expect(within(row).queryByRole('button', { name: /^Buy/ })).not.toBeInTheDocument();
+      expect(within(row).getByRole('button', { name: /^Remove/ })).toBeInTheDocument();
+    });
+    // The one that can still be bought keeps its button
+    expect(within(rowOf('Blue shield')).queryByTestId('cart-sold')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Buy/ })).toHaveLength(1);
+  });
+
+  it('sends the buyer to the item page when there is something to choose first', async () => {
+    const { state } = await loadPageState({ cart: [BOTH_WAYS], onSite });
+    const { setInitialValues } = await renderPage(state);
+
+    const row = rowOf('Gold ring');
+    expect(within(row).queryByRole('button', { name: /^Buy/ })).not.toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Choose options for Gold ring' })).toHaveAttribute(
+      'href',
+      `/l/gold-ring/${BOTH_WAYS}`
+    );
+    expect(setInitialValues).not.toHaveBeenCalled();
+  });
+
+  it('offers no "Buy now" for the user’s own listing', async () => {
+    const { state } = await loadPageState({ cart: [OWN], onSite });
+    await renderPage(state);
+
+    const row = rowOf('My own poster');
+    expect(within(row).getByText('Your own listing')).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /^Buy/ })).not.toBeInTheDocument();
+  });
+
+  it('"Remove" takes that one item out of the cart', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD, CAPE], onSite });
+    await renderPage(state);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Remove Red cape from your cart' }));
+    expect(removeFromCart).toHaveBeenCalledTimes(1);
+    expect(removeFromCart).toHaveBeenCalledWith([CAPE]);
+  });
+
+  it('says how many items are gone for good and offers to take them out', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD, DELETED], onSite });
+    await renderPage(state);
+
+    expect(screen.getAllByTestId('cart-row')).toHaveLength(1);
+    expect(screen.getByText('1 item in your cart is no longer available.')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Remove it from my cart' }));
+    expect(removeFromCart).toHaveBeenCalledWith([DELETED]);
+  });
+
+  it('shows a friendly message when the cart is empty', async () => {
+    const { state } = await loadPageState({ cart: [], onSite });
+    await renderPage(state);
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Your cart is empty' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Shop all' })).toHaveAttribute('href', '/s');
+    expect(screen.queryByTestId('cart-row')).not.toBeInTheDocument();
+    // The note about paying one at a time is always there
+    expect(
+      screen.getByText('Items are paid for one at a time and are not reserved until you buy them.')
+    ).toBeInTheDocument();
+  });
+
+  it('says so when the cart could not be loaded', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite, failQuery: true });
+    await renderPage(state);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We could not load your cart. Refresh the page to try again.'
+    );
+    expect(screen.queryByText('Your cart is empty')).not.toBeInTheDocument();
+  });
+});

@@ -28,7 +28,14 @@ import { manageDisableScrolling, isScrollingDisabled } from '../../ducks/ui.duck
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 
 // Shared components
-import { FavoriteButton, Page, NamedLink, OrderPanel, LayoutSingleColumn } from '../../components';
+import {
+  AddToCartButton,
+  FavoriteButton,
+  Page,
+  NamedLink,
+  OrderPanel,
+  LayoutSingleColumn,
+} from '../../components';
 
 // Related components and modules
 import TopbarContainer from '../TopbarContainer/TopbarContainer';
@@ -368,6 +375,10 @@ export const ListingPageComponent = props => {
                 marketplaceName={config.marketplaceName}
                 showListingImage
               />
+
+              {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
+                  is still paid for one at a time through the checkout above. */}
+              <AddToCartButton listing={currentListing} />
 
               <p className={itemCss.buyerNote}>
                 <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}

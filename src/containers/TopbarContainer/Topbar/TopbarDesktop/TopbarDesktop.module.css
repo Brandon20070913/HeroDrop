@@ -27,6 +27,11 @@
   max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
   margin: 0 auto;
   padding: 12px var(--hd-page-gutter);
+
+  /* A narrow laptop screen: smaller gaps, so the whole row stays inside the page */
+  @media (max-width: 1127px) {
+    gap: 16px;
+  }
 }
 
 /* logo */
@@ -62,7 +67,7 @@
   min-width: 0;
 }
 
-/* Account links on the right: Translate, inbox or sign-up and log-in, avatar, red pill */
+/* Account links on the right: Translate, inbox or sign-up and log-in, avatar, cart, red pill */
 .account {
   display: flex;
   flex-direction: row;
@@ -71,23 +76,29 @@
   justify-content: flex-end;
   gap: 20px;
 
+  /* A narrow laptop screen: see .content */
+  @media (max-width: 1127px) {
+    gap: 12px;
+  }
+
   /**
    * The sign-up, log-in and inbox links and the avatar are added a moment after the page loads.
    * This keeps room for them, so the search field does not jump when they show up.
-   * 210px is the width of the usual set: Sign up, Sign in and the red pill.
+   * 274px is the width of the usual set: Sign up, Sign in, the cart button (44px, plus the 20px
+   * gap) and the red pill.
    */
-  min-width: 210px;
+  min-width: 274px;
 }
 /* The same, with "Translate" in the row */
 .accountWithTranslate {
-  min-width: 316px;
+  min-width: 380px;
 }
 /* The same, with the currency button (flag and code, about 56px, plus the 20px gap) */
 .accountWithCurrency {
-  min-width: 286px;
+  min-width: 350px;
 }
 .accountWithTranslate.accountWithCurrency {
-  min-width: 392px;
+  min-width: 456px;
 }
 
 /* These is used with Translate, Inbox, Sign up, and Log in */

@@ -7,6 +7,7 @@ import { showCreateListingLinkForUser } from '../../../../util/userHelpers';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import {
   Avatar,
+  CartLink,
   CurrencyPicker,
   ExternalLink,
   InlineTextButton,
@@ -298,6 +299,8 @@ const TopbarDesktop = props => {
           {profileMenuMaybe}
           {signupLinkMaybe}
           {loginLinkMaybe}
+          {/* HeroDrop: the shopping cart, just before the red pill */}
+          <CartLink id="cart-link" />
           {createListingLinkMaybe}
         </div>
       </div>

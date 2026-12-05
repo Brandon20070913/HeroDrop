@@ -3,12 +3,14 @@
  * shows login actions for those who are not authenticated.
  */
 import React from 'react';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { ensureCurrentUser } from '../../../../util/data';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
+import { selectCartCount } from '../../../../ducks/cart.duck';
 
 import {
   AvatarLarge,
@@ -128,6 +130,8 @@ const TopbarMobileMenu = props => {
   } = props;
 
   const { isOn: showCurrency } = useDisplayCurrency();
+  // HeroDrop: how many items are in the cart. Read from the user data that is loaded already.
+  const cartCount = useSelector(selectCartCount);
   const user = ensureCurrentUser(currentUser);
 
   const extraLinks = customLinks.map((linkConfig, index) => {
@@ -239,6 +243,19 @@ const TopbarMobileMenu = props => {
           <li className={classNames(css.navigationLink, currentPageClass('FavoriteListingsPage'))}>
             <NamedLink name="FavoriteListingsPage">
               <FormattedMessage id="HeroDrop.favorites.link" />
+            </NamedLink>
+          </li>
+          {/* HeroDrop: the shopping cart */}
+          <li className={classNames(css.navigationLink, currentPageClass('CartPage'))}>
+            <NamedLink name="CartPage">
+              {cartCount > 0 ? (
+                <FormattedMessage
+                  id="HeroDrop.cart.menuLinkWithCount"
+                  values={{ count: cartCount }}
+                />
+              ) : (
+                <FormattedMessage id="HeroDrop.cart.menuLink" />
+              )}
             </NamedLink>
           </li>
           {manageListingsLinkMaybe}

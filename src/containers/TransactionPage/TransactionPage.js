@@ -40,6 +40,7 @@ import {
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
+import { removeBoughtItemFromCart } from '../../ducks/cart.duck';
 
 import {
   H4,
@@ -1186,6 +1187,22 @@ const TransactionPage = props => {
   });
 
   const fileUploads = useSelector(selectFileUploads, shallowEqual);
+
+  // HeroDrop shopping cart: when the buyer lands here right after paying, the item they bought
+  // is taken out of their cart. This only reads the order. It changes nothing about the order,
+  // the payment or the checkout. (See removeBoughtItemFromCart in src/ducks/cart.duck.js.)
+  const orderId = transaction?.id?.uuid;
+  const orderListingId = transaction?.listing?.id?.uuid;
+  const orderCustomerId = transaction?.customer?.id?.uuid;
+  const orderLastTransition = transaction?.attributes?.lastTransition;
+  const currentUserId = currentUser?.id?.uuid;
+  useEffect(() => {
+    if (orderId && orderListingId && orderCustomerId && currentUserId) {
+      dispatch(removeBoughtItemFromCart(transaction));
+    }
+    // "transaction" is left out on purpose: the IDs and the last step say when it has changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, orderId, orderListingId, orderCustomerId, orderLastTransition, currentUserId]);
 
   // Dispatch callbacks
   const onTransition = useCallback(

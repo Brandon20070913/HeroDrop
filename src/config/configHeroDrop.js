@@ -35,5 +35,8 @@ const configHeroDrop = {
   // How many listings one person can save with the heart. Sharetribe hands back at most 100
   // listings for one list of IDs, so do not go above 100.
   maxFavorites: 100,
+
+  // How many items one person can keep in the shopping cart. Do not go above 100.
+  maxCartItems: 50,
 };
 export default configHeroDrop;

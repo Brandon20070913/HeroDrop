@@ -14,6 +14,7 @@ import { createResourceLocatorString, matchPathname, pathByRouteName } from '../
 import { getResolvedCustomLinks } from '../../../util/customLinks';
 import {
   Button,
+  CartLink,
   IconArrowHead,
   LimitedAccessBanner,
   LinkedLogo,
@@ -341,18 +342,21 @@ const TopbarComponent = props => {
         currentPage={resolvedCurrentPage}
       />
       <nav className={classNames(mobileRootClassName || css.container, mobileClassName)}>
-        <Button
-          id={MOBILE_MENU_BUTTON_ID}
-          rootClassName={css.menu}
-          onClick={() => redirectToURLWithModalState(history, location, 'mobilemenu')}
-          title={intl.formatMessage({ id: 'Topbar.menuIcon' })}
-        >
-          <MenuIcon
-            className={css.menuIcon}
-            ariaLabel={intl.formatMessage({ id: 'Topbar.menuIcon' })}
-          />
-          {notificationDot}
-        </Button>
+        {/* HeroDrop: the two sides are equally wide, so the logo stays in the middle of the bar */}
+        <div className={css.mobileSide}>
+          <Button
+            id={MOBILE_MENU_BUTTON_ID}
+            rootClassName={css.menu}
+            onClick={() => redirectToURLWithModalState(history, location, 'mobilemenu')}
+            title={intl.formatMessage({ id: 'Topbar.menuIcon' })}
+          >
+            <MenuIcon
+              className={css.menuIcon}
+              ariaLabel={intl.formatMessage({ id: 'Topbar.menuIcon' })}
+            />
+            {notificationDot}
+          </Button>
+        </div>
         <LinkedLogo
           id="logo-topbar-mobile"
           className={css.mobileLogoLink}
@@ -360,7 +364,11 @@ const TopbarComponent = props => {
           alt={intl.formatMessage({ id: 'Topbar.logoIcon' })}
           linkToExternalSite={config?.topbar?.logoLink}
         />
-        {mobileSearchButtonMaybe}
+        <div className={classNames(css.mobileSide, css.mobileSideEnd)}>
+          {mobileSearchButtonMaybe}
+          {/* HeroDrop: the shopping cart, at the right end of the bar */}
+          <CartLink id="cart-link-mobile" className={css.mobileCart} />
+        </div>
       </nav>
       <div className={css.desktop}>
         <TopbarDesktop

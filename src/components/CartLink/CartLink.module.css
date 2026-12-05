@@ -1,0 +1,79 @@
+/**
+ * HeroDrop: the cart button in the dark header (DESIGN.md section 6).
+ * A 44px circle, a white cart drawn with lines, and the number of items in a small yellow
+ * circle at its top right.
+ */
+
+.root {
+  /* Layout */
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: var(--hd-white);
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-yellow);
+    outline-offset: 2px;
+  }
+
+  /* Only where there is a real pointer: on a phone a tap would leave the hover look behind */
+  @media (hover: hover) {
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.24);
+    }
+  }
+}
+
+/* The cart is drawn with lines only. A site-wide rule would otherwise fill it in. */
+.icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* How many items are in the cart */
+.count {
+  /* Position: on the top right of the circle */
+  position: absolute;
+  top: -4px;
+  right: -4px;
+
+  /* Layout */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+
+  border-radius: 10px;
+  background-color: var(--hd-yellow);
+  /* A thin ring in the header's color, so the number stands clear of the circle under it */
+  box-shadow: 0 0 0 2px var(--hd-ink);
+
+  /* Font */
+  font-size: 12px;
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}

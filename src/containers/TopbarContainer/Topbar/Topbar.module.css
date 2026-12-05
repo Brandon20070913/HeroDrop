@@ -40,7 +40,8 @@
 
 /**
  * HeroDrop: the top bar on phones and tablets. Dark like the desktop header:
- * menu button on the left, logo sticker in the middle, search button on the right.
+ * menu button on the left, logo sticker in the middle, search button and cart button on the
+ * right.
  */
 .container {
   /* Size */
@@ -123,6 +124,42 @@
 
   @media (--viewportMedium) {
     padding: 17px var(--hd-page-gutter);
+  }
+}
+
+/**
+ * The two sides of the bar: the menu button on the left, the search and cart buttons on the
+ * right. Both sides get the same share of the room the logo leaves, so the logo stays in the
+ * middle.
+ */
+.mobileSide {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: center;
+}
+.mobileSideEnd {
+  justify-content: flex-end;
+}
+
+/* Next to the cart button, the search button is a 44px square with its icon in the middle */
+.mobileSideEnd .searchMenu {
+  width: 44px;
+  padding-left: 13px;
+  padding-right: 13px;
+}
+
+/* The cart button ends where the page content ends on the right */
+.mobileCart {
+  margin-right: var(--hd-page-gutter);
+
+  /* On the narrowest phones a little less, so the logo can stay in the middle */
+  @media (max-width: 359px) {
+    margin-right: 10px;
+  }
+
+  @media (--viewportMedium) {
+    margin-left: 12px;
   }
 }
 

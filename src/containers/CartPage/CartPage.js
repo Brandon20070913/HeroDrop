@@ -1,0 +1,384 @@
+import React, { useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, useHistory } from 'react-router-dom';
+import classNames from 'classnames';
+
+import { useConfiguration } from '../../context/configurationContext';
+import { useRouteConfiguration } from '../../context/routeConfigurationContext';
+import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { pathByRouteName } from '../../util/routes';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import { createSlug } from '../../util/urlHelpers';
+import { formatSellerName, getPlaceholderTintIndex } from '../../util/heroDropListing';
+import { getDirectBuyValues, groupCartBySeller, isListingGone } from '../../util/heroDropCart';
+import { isScrollingDisabled } from '../../ducks/ui.duck';
+import { getListingsById } from '../../ducks/marketplaceData.duck';
+import { initializeCardPaymentData } from '../../ducks/stripe.duck';
+import {
+  clearCartError,
+  removeFromCart,
+  selectCartError,
+  selectCartIds,
+} from '../../ducks/cart.duck';
+
+import {
+  AspectRatioWrapper,
+  LayoutSingleColumn,
+  NamedLink,
+  Page,
+  ResponsiveImage,
+} from '../../components';
+import { getListingCardTranslations } from '../../components/ListingCard/ListingCard.helpers';
+
+import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
+import FooterContainer from '../../containers/FooterContainer/FooterContainer';
+// The item page's own "Buy now" handler. The cart uses the very same one.
+import { handleSubmit as startCheckout } from '../ListingPage/ListingPage.shared';
+
+import css from './CartPage.module.css';
+
+const { UUID } = sdkTypes;
+
+// How long a "could not update" note stays on the page
+const ERROR_SHOWN_MS = 8000;
+
+/**
+ * One item in the cart: photo, title, "Universe · Condition", the seller's name, the price,
+ * "Buy now" and "Remove".
+ */
+const CartRow = props => {
+  const {
+    listing,
+    isOwnListing,
+    onBuyNow,
+    onRemove,
+    config,
+    routeConfiguration,
+    intl,
+    formatEstimate,
+  } = props;
+
+  // The same texts and the same price display as on a listing card
+  const {
+    titlePlain,
+    titleFormatted,
+    showPrice,
+    priceTooltip,
+    priceMessage,
+    metaLine,
+  } = getListingCardTranslations(listing, config, intl, formatEstimate);
+  const sellerName = formatSellerName(listing.author?.attributes?.profile?.displayName);
+
+  const id = listing.id.uuid;
+  const linkParams = { id, slug: createSlug(titlePlain) };
+  const isGone = isListingGone(listing);
+  // What the item page's "Buy now" would send to checkout, or null when the buyer has to
+  // choose something on the item page first
+  const buyValues = isGone || isOwnListing ? null : getDirectBuyValues(listing, config);
+
+  const {
+    aspectWidth = 1,
+    aspectHeight = 1,
+    variantPrefix = 'listing-card',
+  } = config.layout.listingImage;
+  const firstImage = listing.images?.[0] || null;
+  const variants = firstImage
+    ? Object.keys(firstImage.attributes?.variants || {}).filter(k => k.startsWith(variantPrefix))
+    : [];
+  const tintClasses = [css.tintBlue, css.tintRed, css.tintYellow, css.tintPurple];
+  const tintClass = tintClasses[getPlaceholderTintIndex(id)];
+
+  return (
+    <li className={classNames(css.row, { [css.rowGone]: isGone })} data-testid="cart-row">
+      {/* The photo opens the listing on a click. The title next to it is the link that
+          keyboards and screen readers use, so the same link is not read out twice. */}
+      <Link
+        className={css.photoLink}
+        to={pathByRouteName('ListingPage', routeConfiguration, linkParams)}
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        <AspectRatioWrapper
+          className={classNames(css.photoBox, tintClass)}
+          width={aspectWidth}
+          height={aspectHeight}
+        >
+          {firstImage ? (
+            <ResponsiveImage
+              rootClassName={css.photo}
+              alt=""
+              image={firstImage}
+              variants={variants}
+              sizes="96px"
+            />
+          ) : null}
+        </AspectRatioWrapper>
+      </Link>
+
+      <div className={css.rowInfo}>
+        <NamedLink className={css.rowTitle} name="ListingPage" params={linkParams}>
+          {titleFormatted}
+        </NamedLink>
+        {metaLine ? <p className={css.rowMeta}>{metaLine}</p> : null}
+        {sellerName ? <p className={css.rowSeller}>{sellerName}</p> : null}
+      </div>
+
+      {showPrice && priceMessage ? (
+        <p className={css.rowPrice} title={priceTooltip}>
+          {priceMessage}
+        </p>
+      ) : (
+        <span className={css.rowPrice} />
+      )}
+
+      <div className={css.rowActions}>
+        {isGone ? (
+          <span className={css.sold} data-testid="cart-sold">
+            <FormattedMessage id="HeroDrop.cart.page.sold" />
+          </span>
+        ) : isOwnListing ? (
+          <span className={css.rowNote}>
+            <FormattedMessage id="HeroDrop.cart.page.ownListing" />
+          </span>
+        ) : buyValues ? (
+          <button
+            type="button"
+            className={css.buyNow}
+            onClick={() => onBuyNow(listing, buyValues)}
+            aria-label={intl.formatMessage(
+              { id: 'HeroDrop.cart.page.buyNowLabel' },
+              { title: titlePlain }
+            )}
+          >
+            <FormattedMessage id="HeroDrop.cart.page.buyNow" />
+          </button>
+        ) : (
+          <NamedLink
+            className={css.buyNow}
+            name="ListingPage"
+            params={linkParams}
+            ariaLabel={intl.formatMessage(
+              { id: 'HeroDrop.cart.page.chooseOptionsLabel' },
+              { title: titlePlain }
+            )}
+          >
+            <FormattedMessage id="HeroDrop.cart.page.chooseOptions" />
+          </NamedLink>
+        )}
+        <button
+          type="button"
+          className={css.remove}
+          onClick={() => onRemove(id)}
+          aria-label={intl.formatMessage(
+            { id: 'HeroDrop.cart.page.removeLabel' },
+            { title: titlePlain }
+          )}
+        >
+          <FormattedMessage id="HeroDrop.cart.page.remove" />
+        </button>
+      </div>
+    </li>
+  );
+};
+
+/**
+ * HeroDrop: the cart page. A list of the items the signed-in user plans to buy, in groups by
+ * seller, the item added last first.
+ *
+ * The cart is only a list. Every item has its own "Buy now" button, which starts the normal
+ * checkout for that one item, the very same way the item page's "Buy now" button does. Nothing
+ * is paid for together and nothing is reserved.
+ *
+ * - An item that sold, or that its seller closed, stays in the list as "Sold" with no "Buy now".
+ * - An item that was deleted cannot be shown. A note says how many are missing and offers to
+ *   take them out of the cart.
+ *
+ * @component
+ * @returns {JSX.Element} the page
+ */
+export const CartPage = () => {
+  const config = useConfiguration();
+  const routeConfiguration = useRouteConfiguration();
+  const intl = useIntl();
+  const dispatch = useDispatch();
+  const history = useHistory();
+  // HeroDrop display currency: gives an estimate when the visitor picked another currency
+  const formatEstimate = useEstimateFormatter(intl);
+
+  const scrollingDisabled = useSelector(isScrollingDisabled);
+  const currentUserId = useSelector(state => state.user.currentUser?.id?.uuid);
+  const cartIds = useSelector(selectCartIds);
+  const cartError = useSelector(selectCartError);
+  const { loadInProgress, loadError, loaded, askedIds, listingIds } = useSelector(
+    state => state.CartPage
+  );
+  // The listings with their seller, photo and stock put back together. Done only when the
+  // loaded data changes, not on every redraw.
+  const entities = useSelector(state => state.marketplaceData.entities);
+  const listings = useMemo(
+    () => getListingsById({ marketplaceData: { entities } }, listingIds.map(id => new UUID(id))),
+    [entities, listingIds]
+  );
+
+  useEffect(() => {
+    if (!cartError) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => dispatch(clearCartError()), ERROR_SHOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [cartError, dispatch]);
+
+  const isReady = loaded && !loadError;
+  // An item leaves the page the moment "Remove" is clicked: only what is in the cart is shown
+  const groups = groupCartBySeller(cartIds, listings);
+  const shownCount = groups.reduce((sum, g) => sum + g.listings.length, 0);
+  // In the cart, asked for, and not readable: deleted since it was added
+  const goneIds = askedIds.filter(id => cartIds.includes(id) && !listingIds.includes(id));
+  const isEmpty = isReady && !loadInProgress && shownCount === 0 && goneIds.length === 0;
+
+  const onBuyNow = (listing, values) => {
+    const submit = startCheckout({
+      history,
+      params: { id: listing.id.uuid },
+      getListing: () => listing,
+      callSetInitialValues: (setInitialValuesFn, initialValues, saveToSessionStorage) =>
+        dispatch(setInitialValuesFn(initialValues, saveToSessionStorage)),
+      onInitializeCardPaymentData: () => dispatch(initializeCardPaymentData()),
+      routes: routeConfiguration,
+    });
+    submit(values);
+  };
+  const onRemove = id => dispatch(removeFromCart([id]));
+
+  const title = intl.formatMessage({ id: 'HeroDrop.cart.page.title' });
+  const schemaTitle = intl.formatMessage(
+    { id: 'HeroDrop.cart.page.schemaTitle' },
+    { marketplaceName: config.marketplaceName }
+  );
+
+  return (
+    <Page title={schemaTitle} scrollingDisabled={scrollingDisabled}>
+      <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
+        <div className={css.content}>
+          <div className={css.heading}>
+            <h1 className={css.title}>{title}</h1>
+            {isReady && shownCount > 0 ? (
+              <p className={css.count}>
+                <FormattedMessage id="HeroDrop.cart.page.count" values={{ count: shownCount }} />
+              </p>
+            ) : null}
+          </div>
+
+          <p className={css.note}>
+            <svg
+              className={css.noteIcon}
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5.5M12 7.6v.4" />
+            </svg>
+            <span>
+              <FormattedMessage id="HeroDrop.cart.page.note" />
+            </span>
+          </p>
+
+          {loadInProgress && !loaded ? (
+            <p className={css.status} role="status">
+              <FormattedMessage id="HeroDrop.cart.page.loading" />
+            </p>
+          ) : null}
+
+          {loadError ? (
+            <p className={css.error} role="alert">
+              <FormattedMessage id="HeroDrop.cart.page.error" />
+            </p>
+          ) : null}
+
+          {cartError ? (
+            <p className={css.error} role="alert">
+              <FormattedMessage id="HeroDrop.cart.error.save" />
+            </p>
+          ) : null}
+
+          {isReady && goneIds.length > 0 ? (
+            <div className={css.gone}>
+              <p className={css.goneText}>
+                <FormattedMessage id="HeroDrop.cart.page.gone" values={{ count: goneIds.length }} />
+              </p>
+              <button
+                type="button"
+                className={css.goneButton}
+                onClick={() => dispatch(removeFromCart(goneIds))}
+              >
+                <FormattedMessage
+                  id="HeroDrop.cart.page.goneClear"
+                  values={{ count: goneIds.length }}
+                />
+              </button>
+            </div>
+          ) : null}
+
+          {isEmpty ? (
+            <div className={css.empty}>
+              <h2 className={css.emptyTitle}>
+                <FormattedMessage id="HeroDrop.cart.page.empty.title" />
+              </h2>
+              <p className={css.emptyText}>
+                <FormattedMessage id="HeroDrop.cart.page.empty.text" />
+              </p>
+              <NamedLink className={css.emptyButton} name="SearchPage">
+                <FormattedMessage id="HeroDrop.cart.page.empty.button" />
+              </NamedLink>
+            </div>
+          ) : null}
+
+          {isReady
+            ? groups.map(group => {
+                const sellerName = formatSellerName(group.seller?.attributes?.profile?.displayName);
+                return (
+                  <section
+                    key={group.sellerId || 'unknown-seller'}
+                    className={css.group}
+                    data-testid="cart-group"
+                  >
+                    <h2 className={css.groupTitle}>
+                      {sellerName ? (
+                        <FormattedMessage
+                          id="HeroDrop.cart.page.sellerHeading"
+                          values={{ seller: sellerName }}
+                        />
+                      ) : (
+                        <FormattedMessage id="HeroDrop.cart.page.sellerUnknown" />
+                      )}
+                    </h2>
+                    <ul className={css.rows}>
+                      {group.listings.map(l => (
+                        <CartRow
+                          key={l.id.uuid}
+                          listing={l}
+                          isOwnListing={!!currentUserId && l.author?.id?.uuid === currentUserId}
+                          onBuyNow={onBuyNow}
+                          onRemove={onRemove}
+                          config={config}
+                          routeConfiguration={routeConfiguration}
+                          intl={intl}
+                          formatEstimate={formatEstimate}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })
+            : null}
+        </div>
+      </LayoutSingleColumn>
+    </Page>
+  );
+};
+
+export default CartPage;
