@@ -11,10 +11,17 @@ import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
 import { isTrustedSeller } from '../../util/heroDropBadges';
 import { getPolicyLinkProps, POLICY_RETURNS } from '../../util/heroDropPolicy';
+import {
+  GOLD_ANCHOR,
+  getGoldPercents,
+  getGoldSavingInCents,
+  showsGoldItemNote,
+} from '../../util/heroDropGold';
+import { getPremiumPagePath, isPremiumOn } from '../../util/heroDropPremium';
 import { richText } from '../../util/richText';
 import { stringify } from '../../util/urlHelpers';
 
-import { Avatar, NamedLink, UserBadges, UserDisplayName } from '../../components';
+import { Avatar, NamedLink, StickerTag, UserBadges, UserDisplayName } from '../../components';
 
 import css from './ItemPage.module.css';
 
@@ -105,6 +112,75 @@ export const ItemChips = props => {
 };
 
 /**
+ * HeroDrop Gold: the sentence under the price of an expensive item, "Gold members pay a 2% fee
+ * on this item and save $150.", with a link to the membership page.
+ *
+ * It shows only while Gold is switched on (config/configHeroDropGold.js) and only from the
+ * price set there ($1,000). The saving is the normal buyer fee minus the Gold fee on the item
+ * price, worked out with the same math the server uses. It is a sentence and a link: it does
+ * not change what anyone pays.
+ *
+ * The link opens the Gold card on the membership page. A visitor who is signed out goes to
+ * the create account page first and is sent on to the Gold card from there. While the
+ * membership page does not exist (Premium switched off), the sentence shows without a link.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object?} props.price the listing's price (Money)
+ * @param {boolean?} props.isAuthenticated true when the visitor is signed in
+ * @returns {JSX.Element|null} the note, or nothing
+ */
+export const ItemGoldNote = props => {
+  const intl = useIntl();
+  const { price, isAuthenticated } = props;
+
+  // Gold's numbers are in US dollars
+  if (!price || price.currency !== 'USD' || !showsGoldItemNote(price.amount)) {
+    return null;
+  }
+
+  const saving = new Money(getGoldSavingInCents(price.amount), price.currency);
+  const hasMembershipPage = isPremiumOn();
+  const link = !hasMembershipPage ? null : isAuthenticated ? (
+    <NamedLink name="PremiumPage" to={{ hash: `#${GOLD_ANCHOR}` }} className={css.goldNoteLink}>
+      <FormattedMessage id="HeroDrop.gold.item.link" />
+    </NamedLink>
+  ) : (
+    // The create account page sends the visitor on to the Gold card afterwards
+    <NamedLink
+      name="SignupPage"
+      to={{ state: { from: `${getPremiumPagePath()}#${GOLD_ANCHOR}` } }}
+      className={css.goldNoteLink}
+    >
+      <FormattedMessage id="HeroDrop.gold.item.linkSignedOut" />
+    </NamedLink>
+  );
+
+  return (
+    <p className={css.goldNote}>
+      {/* The sentence itself starts with "Gold", so the sticker is only decoration */}
+      <StickerTag className={css.goldNoteTag} tilted={false}>
+        <span aria-hidden="true">
+          <FormattedMessage id="HeroDrop.gold.badge" />
+        </span>
+      </StickerTag>
+      <span className={css.goldNoteText}>
+        <FormattedMessage
+          id="HeroDrop.gold.item.note"
+          values={{
+            percent: getGoldPercents().gold,
+            saving: (
+              <strong className={css.goldNoteSaving}>{formatMoneyShort(intl, saving)}</strong>
+            ),
+          }}
+        />
+        {link ? <> {link}</> : null}
+      </span>
+    </p>
+  );
+};
+
+/**
  * The price block: the "Buy Now price" label, the price, and the promo note while the
  * grand opening offer is on. The note says what the item costs with the code, for example
  * "$135.00 with code GRANDOPENING on your first order". That price is worked out with the
@@ -125,13 +201,22 @@ export const ItemChips = props => {
  * @param {Array<Object>} props.validListingTypes config.listing.listingTypes
  * @param {string} props.marketplaceCurrency config.currency
  * @param {boolean?} props.showPromoNote true when the grand opening promo is on
+ * @param {boolean?} props.isAuthenticated true when the visitor is signed in (HeroDrop Gold's
+ *   sentence links a signed-out visitor to the create account page)
  * @returns {JSX.Element|null} the price block
  */
 export const ItemPrice = props => {
   const intl = useIntl();
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
   const formatEstimate = useEstimateFormatter(intl);
-  const { price, publicData, validListingTypes = [], marketplaceCurrency, showPromoNote } = props;
+  const {
+    price,
+    publicData,
+    validListingTypes = [],
+    marketplaceCurrency,
+    showPromoNote,
+    isAuthenticated,
+  } = props;
 
   const listingTypeConfig = validListingTypes.find(
     conf => conf.listingType === publicData?.listingType
@@ -188,6 +273,8 @@ export const ItemPrice = props => {
           />
         </span>
       ) : null}
+      {/* HeroDrop Gold: nothing while Gold is switched off or the item costs less than $1,000 */}
+      <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />
     </div>
   );
 };

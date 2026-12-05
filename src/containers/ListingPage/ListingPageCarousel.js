@@ -346,6 +346,7 @@ export const ListingPageComponent = props => {
                 validListingTypes={config.listing.listingTypes}
                 marketplaceCurrency={config.currency}
                 showPromoNote={isGrandOpeningPromoOn()}
+                isAuthenticated={isAuthenticated}
               />
 
               {/*
