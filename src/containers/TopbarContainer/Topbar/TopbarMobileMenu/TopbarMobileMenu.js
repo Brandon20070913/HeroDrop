@@ -174,6 +174,19 @@ const TopbarMobileMenu = props => {
     </li>
   ) : null;
 
+  // HeroDrop: "Help" opens the Customer Service page, signed in or not
+  const helpLink = (
+    <li
+      className={classNames(css.navigationLink, {
+        [css.currentPage]: currentPage === 'CustomerServicePage',
+      })}
+    >
+      <NamedLink name="CustomerServicePage">
+        <FormattedMessage id="HeroDrop.topbar.help" />
+      </NamedLink>
+    </li>
+  );
+
   if (!isAuthenticated) {
     const signup = (
       <NamedLink name="SignupPage" className={css.signupLink}>
@@ -207,6 +220,7 @@ const TopbarMobileMenu = props => {
 
           <ul className={css.customLinksWrapper}>
             {premiumLinkMaybe}
+            {helpLink}
             {extraLinks}
           </ul>
           {translateLinkMaybe}
@@ -289,7 +303,10 @@ const TopbarMobileMenu = props => {
             </NamedLink>
           </li>
         </ul>
-        <ul className={css.customLinksWrapper}>{extraLinks}</ul>
+        <ul className={css.customLinksWrapper}>
+          {helpLink}
+          {extraLinks}
+        </ul>
         {translateLinkMaybe}
         <div className={css.spacer} />
       </div>

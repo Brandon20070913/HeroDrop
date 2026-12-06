@@ -1,0 +1,372 @@
+// HeroDrop: the questions and answers of the Customer Service page (/customer-service).
+//
+// HOW TO EDIT
+// - Change a question or an answer: edit its words between the quotes, save the file.
+//   On your own computer the page updates by itself. The online site needs a new deploy.
+// - An answer is a list of lines. Each line in quotes is a paragraph. A line written as a list
+//   of lines in square brackets ([ ... ]) shows as bullet points.
+// - A link inside an answer is written [the words](where). "where" is one of:
+//     #reset-password   another question on this page (its "id")
+//     email             an email to HeroDrop's support address (set in configHeroDrop.js)
+//     fees, orders ...  one of the pages listed under "links" at the bottom of this file
+//   A link that cannot be made shows its words as plain text, so it never points at nothing.
+// - "id" is the question's own address: /customer-service#reset-password opens that question.
+//   Use small letters and dashes, and do not use the same id twice.
+// - Each topic should keep 3 to 5 questions.
+// - "check" is a note for the owner only, never shown on the page: an answer that should be
+//   checked before the page goes online. Delete the line once the answer is right.
+// - The topic names, the headings and the buttons are not here: they are text keys starting
+//   with "HeroDrop.customerService." in src/translations/en.json (or Console > Content >
+//   Marketplace texts).
+//
+// WHERE THE ANSWERS COME FROM
+// - Fees, shipping, returns and refunds: only what the Fees, Shipping rules and Returns and
+//   refunds pages say (herodrop-kit/policy-pages/). Change those pages and these answers together.
+// - Buying, selling and account: how the site works today, read from the site's code and the
+//   button words set in Console.
+
+const configHeroDropHelp = {
+  // The six topics, in the order they show. The id names the topic's icon, color and name.
+  topics: [
+    {
+      id: 'buying',
+      questions: [
+        {
+          id: 'how-to-buy',
+          question: 'How do I buy an item?',
+          answer: [
+            'Open the item and click Buy now. If you are not signed in yet, we ask you to sign in or create a free account first.',
+            'On the next page you add your shipping address and your card, and you see the full price: the item, shipping and the service fee. Click "Confirm and pay" to place the order. Your card details are handled by Stripe.',
+            'After you pay, you see your order page. You can find it again any time under [Messages](orders).',
+          ],
+        },
+        {
+          id: 'cart',
+          question: 'What does "Add to cart" do?',
+          answer: [
+            'It keeps an item in your [cart](cart) so you can come back to it. Items in the cart are paid for one at a time with their own "Buy now" button, and they are not reserved until you buy them.',
+          ],
+        },
+        {
+          id: 'find-orders',
+          question: 'Where can I see my orders?',
+          answer: [
+            'Click Messages at the top of the page, then "As a customer". Each order has its own page with its status and a chat with the seller. [See your orders](orders).',
+          ],
+        },
+        {
+          id: 'message-seller',
+          question: 'Can I message the seller before I buy?',
+          answer: [
+            'No. The chat with the seller opens after you buy, on your order page. Keep every deal and payment on HeroDrop: the [HeroDrop Guarantee](returns) does not cover items paid for outside HeroDrop.',
+          ],
+        },
+        {
+          id: 'after-paying',
+          question: 'What happens after I pay?',
+          answer: [
+            'The seller ships within 3 business days and sends you the tracking number in the order chat. When the item arrives, check it, then click "I\'ve received my order" on your order page.',
+            'If something is wrong, report it before you click that button. See [How do I report a fake or damaged item?](#report-problem)',
+            'After you mark the order received, you and the seller can each leave a review on the order page.',
+          ],
+          check:
+            'Reviews: the site lets both sides review after "received" in its built-in order steps. If you changed the order steps in Console, check this.',
+        },
+      ],
+    },
+    {
+      id: 'selling',
+      questions: [
+        {
+          id: 'how-to-sell',
+          question: 'How do I list an item?',
+          answer: [
+            'Click [Sell](sell) at the top of the page. You go through four steps and click Next after each:',
+            [
+              'Details: the title, the description and the item details, such as its universe and category.',
+              'Pricing & stock: the price.',
+              'Delivery: your shipping price.',
+              'Photos: at least one photo of the item.',
+            ],
+            'Then click "Publish listing". Listing an item is free. See [How do HeroDrop fees work?](#how-fees-work)',
+          ],
+          check:
+            'The steps and the fields come from your listing settings in Console. If you add or remove fields there, check this answer.',
+        },
+        {
+          id: 'get-paid',
+          question: 'How do I get paid?',
+          answer: [
+            'Payments are handled by Stripe. Before your first listing goes live, add your [payout details](payouts): choose your account type and country, click "Save details", then finish on Stripe\'s own page, where you verify your identity and add your bank account.',
+            "HeroDrop holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. The payout is then sent to your bank account, minus the 5% HeroDrop fee.",
+          ],
+        },
+        {
+          id: 'item-sold',
+          question: 'What do I do when my item sells?',
+          answer: [
+            'You get an email, and the sale shows under Messages, "As a provider". [See your sales](sales).',
+            [
+              'Pack the item by the packing rules and ship it within 3 business days of the order being paid.',
+              'Send the tracking number in the order chat the day it ships. An order with no tracking number counts as not shipped.',
+              'Click "I\'ve shipped this order" on the sale page.',
+            ],
+            'An item over $500 ships with signature confirmation and insurance for the full price. See the [Shipping rules](shipping).',
+          ],
+        },
+        {
+          id: 'edit-listing',
+          question: 'How do I edit or close a listing?',
+          answer: [
+            'Open your profile menu at the top of the page and choose [Your listings](listings). Each listing has "Edit listing", and its menu has "Close listing". A closed listing is hidden from the shop until you click "Open listing".',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'account',
+      questions: [
+        {
+          id: 'create-account',
+          question: 'How do I create a HeroDrop account?',
+          answer: [
+            'Click [Create account](signup) at the top of the page (on a phone, open the menu). Fill in your email, your name and a password of at least 8 characters, accept the Terms of Service and the Privacy Policy, and click "Create account". An account is free.',
+            'You can also create it when you buy: click Buy now on an item and we ask for your details before payment.',
+            'We then email you a link to confirm your email address. See [How do I confirm my email address?](#confirm-email)',
+          ],
+          check:
+            'The sign-up form can show more fields set in Console (today it also asks for a display name and a badge style). Check that "your email, your name and a password" still describes it well enough.',
+        },
+        {
+          id: 'reset-password',
+          question: 'I forgot my password. How do I reset it?',
+          answer: [
+            'Go to the [Sign in](login) page and click "Reset password", or open the [password reset page](recoverPassword) directly. Enter the email of your account and click "Send instructions".',
+            'Open the email we send you, click the link and choose a new password. If the email does not come, check your spam folder.',
+          ],
+        },
+        {
+          id: 'confirm-email',
+          question: 'How do I confirm my email address?',
+          answer: [
+            'After you create your account we email you a link. Click it to confirm your address. Until you do, we cannot email you about your orders, and those emails are not sent later.',
+            'No email? Check your spam folder, or go to [Contact details](contactDetails) and click "Resend verification email". You can fix a typo in your address there too.',
+          ],
+        },
+        {
+          id: 'change-details',
+          question: 'How do I change my email, password or profile?',
+          answer: [
+            'Open your profile menu at the top of the page.',
+            [
+              '[Profile settings](profileSettings): your name, display name, profile picture and bio.',
+              'Account settings: your email ([Contact details](contactDetails)), your [Password](password), your [Payout details](payouts) and your saved [Payment methods](paymentMethods).',
+            ],
+            'To change your email, you also type your current password.',
+          ],
+        },
+        {
+          id: 'delete-account',
+          question: 'How do I delete my account?',
+          answer: [
+            'Go to Account settings, then [Manage account](manageAccount), and follow the steps under "Delete your account". You type your current password to confirm.',
+            'An account cannot be deleted while it still has an open order. Finish those first, or [email us](email).',
+          ],
+          check:
+            'This describes the delete feature that is switched on in the site today. Check you want buyers and sellers to delete their own accounts.',
+        },
+      ],
+    },
+    {
+      id: 'returns',
+      rules: 'returns',
+      questions: [
+        {
+          id: 'guarantee',
+          question: 'What does the HeroDrop Guarantee cover?',
+          answer: [
+            'You get a full refund if:',
+            [
+              'the item never arrived,',
+              'the item is fake or a bootleg,',
+              'the item is not what the listing said (wrong item, damage that was not shown, or missing parts), or',
+              'the item arrived broken.',
+            ],
+            'Every other sale is final, unless the seller accepts returns.',
+          ],
+        },
+        {
+          id: 'report-problem',
+          question: 'How do I report a fake or damaged item?',
+          answer: [
+            'Report it within 3 days of delivery, and always before you mark the order received. On your order page, click "Dispute order", explain what is wrong and send it.',
+            'Then [email us](email) the photos: the item, the box and the shipping label. For a fake, add what shows it is fake. For an item that is not as described, add photos of it next to the listing photos.',
+            'See [How does a claim work?](#claim-steps)',
+          ],
+          check:
+            'The Returns page says to report "from the order page, with photos". The order page has a text box only, with no way to add photos, so this answer asks buyers to email the photos. Check that this is how you want to receive them.',
+        },
+        {
+          id: 'claim-steps',
+          question: 'How does a claim work?',
+          answer: [
+            [
+              'You report it within 3 days of delivery, with photos of the item, the box and the shipping label. When an item never arrived, you send the tracking instead of photos.',
+              'The seller has 2 days to answer with their side and their photos.',
+              'HeroDrop decides within 2 days by comparing the photos with the listing.',
+              'You send the item back within 5 days of the decision, with tracking, in the condition it arrived. When the seller pays the return shipping, they send you a prepaid return label. Nothing is sent back when an item never arrived.',
+              'When tracking shows the return is on its way, HeroDrop cancels the order and your refund is sent.',
+            ],
+            'If HeroDrop decides for the seller, the order is marked received and the seller is paid.',
+          ],
+        },
+        {
+          id: 'change-of-mind',
+          question: 'Can I return an item if I change my mind?',
+          answer: [
+            'Not under the Guarantee: if nothing is wrong with the item, the sale is final.',
+            'Some sellers accept returns and say so on the listing. Ask the seller before you mark the order received. You pay the return shipping and send the item back in the same condition, and HeroDrop then cancels the order and refunds you.',
+            'HeroDrop does not do exchanges, because every item is one of a kind.',
+          ],
+        },
+        {
+          id: 'refund-amount',
+          question: 'What does a full refund include?',
+          answer: [
+            'The item price, the shipping you paid and the [service fee](fees). HeroDrop refunds an order in full or not at all: there are no partial refunds.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'shipping',
+      rules: 'shipping',
+      questions: [
+        {
+          id: 'how-shipping-works',
+          question: 'How does shipping work?',
+          answer: [
+            'Sellers ship every order. The shipping price is shown on every listing, and you pay it at checkout with the item.',
+            'The seller ships within 3 business days of the order being paid, with tracking on every package. Any order with an item price over $500 ships with signature confirmation and insurance for the full price.',
+          ],
+        },
+        {
+          id: 'track-order',
+          question: 'How do I track my order?',
+          answer: [
+            'The seller sends the tracking number in the order chat on the day it ships. Open your order under [Messages](orders) to find it.',
+            'When your item arrives, check it, then mark the order received.',
+          ],
+        },
+        {
+          id: 'item-not-arrived',
+          question: 'My item has not arrived. What can I do?',
+          answer: [
+            'If your order has not shipped after 3 business days, you can [ask HeroDrop](email) to cancel it for a full refund.',
+            'If tracking shows no delivery 10 days after it shipped, report it from your order page: click "Dispute order" and explain what happened. Do this before the order completes, 14 days after the seller marks it shipped. You get a full refund under the [HeroDrop Guarantee](returns).',
+          ],
+        },
+        {
+          id: 'international',
+          question: 'Do sellers ship outside the United States?',
+          answer: [
+            "That is each seller's choice, and they say so on the listing. On international orders, the buyer pays any customs fees.",
+          ],
+        },
+        {
+          id: 'packing',
+          question: 'How should I pack an item I sold?',
+          answer: [
+            [
+              'Comics: in a bag and board, between two pieces of cardboard.',
+              'Graded slabs: in bubble wrap, inside a box.',
+              'Statues: double boxed.',
+            ],
+            "You are responsible for the item until the carrier delivers it to the buyer's address.",
+          ],
+        },
+      ],
+    },
+    {
+      id: 'fees',
+      rules: 'fees',
+      questions: [
+        {
+          id: 'how-fees-work',
+          question: 'How do HeroDrop fees work?',
+          answer: [
+            'Listing on HeroDrop is free. Sellers pay 5% when an item sells. Buyers pay a 5% service fee at checkout.',
+          ],
+        },
+        {
+          id: 'buyer-fees',
+          question: 'What do I pay as a buyer?',
+          answer: [
+            'The item price, the shipping price, and a service fee of 5% of the item price, with a $2 minimum. You always see the fee before you pay. It helps cover payment processing and the [HeroDrop Guarantee](returns).',
+            'For example, a $100 item with $10 shipping costs $115 in all: $100 + $10 + a $5 fee.',
+          ],
+        },
+        {
+          id: 'seller-fees',
+          question: 'What do I pay as a seller?',
+          answer: [
+            'Nothing to list, and no monthly fee. When your item sells, HeroDrop keeps 5% of the item price. There is no fee on the shipping amount you charge. The fee comes out of your payout automatically.',
+            'For example, on a $100 item with $10 shipping, you receive $105: $100 - $5 fee + $10 shipping.',
+            'When you get paid: see [How do I get paid?](#get-paid)',
+          ],
+        },
+        {
+          id: 'how-to-pay',
+          question: 'How do I pay for an order?',
+          answer: [
+            'With a card, on the checkout page. Your card details are handled by Stripe. You can tick "Save card details for future orders" to use the card again next time, and remove it later under [Payment methods](paymentMethods).',
+          ],
+        },
+        {
+          id: 'fee-refund',
+          question: 'Do I get the fee back if my order is refunded?',
+          answer: [
+            'Yes. On a full refund the buyer gets the service fee back, and the seller pays no fee.',
+          ],
+        },
+      ],
+    },
+  ],
+
+  // "Suggestions for you": the six popular links, in order. The first three show in the middle
+  // column, the next three in the right column. "label" is a text key in en.json; "question"
+  // is the id of the question the link opens.
+  popular: [
+    { label: 'HeroDrop.customerService.popular.itemNotArrived', question: 'item-not-arrived' },
+    { label: 'HeroDrop.customerService.popular.fakeOrDamaged', question: 'report-problem' },
+    { label: 'HeroDrop.customerService.popular.fees', question: 'how-fees-work' },
+    { label: 'HeroDrop.customerService.popular.shipping', question: 'how-shipping-works' },
+    { label: 'HeroDrop.customerService.popular.createAccount', question: 'create-account' },
+    { label: 'HeroDrop.customerService.popular.resetPassword', question: 'reset-password' },
+  ],
+
+  // The pages an answer can link to, by name. "page" is the page's name in
+  // src/routing/routeConfiguration.js; "policy" is one of the three policy pages. Pages that
+  // need an account ask a signed-out visitor to sign in first, then open.
+  links: {
+    fees: { policy: 'fees' },
+    shipping: { policy: 'shipping' },
+    returns: { policy: 'returns' },
+    login: { page: 'LoginPage' },
+    signup: { page: 'SignupPage' },
+    recoverPassword: { page: 'PasswordRecoveryPage' },
+    orders: { page: 'InboxPage', params: { tab: 'orders' } },
+    sales: { page: 'InboxPage', params: { tab: 'sales' } },
+    cart: { page: 'CartPage' },
+    sell: { page: 'NewListingPage' },
+    listings: { page: 'ManageListingsPage' },
+    payouts: { page: 'StripePayoutPage' },
+    paymentMethods: { page: 'PaymentMethodsPage' },
+    contactDetails: { page: 'ContactDetailsPage' },
+    password: { page: 'PasswordChangePage' },
+    profileSettings: { page: 'ProfileSettingsPage' },
+    manageAccount: { page: 'ManageAccountPage' },
+  },
+};
+
+export default configHeroDropHelp;

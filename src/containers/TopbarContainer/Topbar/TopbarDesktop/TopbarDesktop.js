@@ -45,6 +45,21 @@ const LoginLink = () => {
   );
 };
 
+// HeroDrop: "Help" opens the Customer Service page. It shows only on wide screens, where the
+// search box keeps enough room (see .helpLink in TopbarDesktop.module.css). On a phone the
+// menu has it.
+const HelpLink = ({ isCurrentPage }) => (
+  <NamedLink
+    id="help-link"
+    className={classNames(css.topbarLink, css.helpLink, {
+      [css.topbarLinkCurrent]: isCurrentPage,
+    })}
+    name="CustomerServicePage"
+  >
+    <FormattedMessage id="HeroDrop.topbar.help" />
+  </NamedLink>
+);
+
 const InboxLink = ({ notificationCount, inboxTab, isCurrentPage }) => {
   const notificationDot = notificationCount > 0 ? <div className={css.notificationDot} /> : null;
   return (
@@ -305,6 +320,7 @@ const TopbarDesktop = props => {
             [css.accountWithCurrency]: showCurrency,
           })}
         >
+          <HelpLink isCurrentPage={currentPage === 'CustomerServicePage'} />
           <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
           {/* HeroDrop: the display currency button, right next to "Translate" */}
           <CurrencyPicker buttonClassName={css.topbarLink} />

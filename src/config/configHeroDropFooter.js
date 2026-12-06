@@ -46,6 +46,8 @@ const configHeroDropFooter = {
       id: 'help',
       title: 'HeroDrop.footer.group.help',
       links: [
+        // the Customer Service page: questions and answers, and how to contact HeroDrop
+        { label: 'HeroDrop.footer.link.customerService', page: 'CustomerServicePage' },
         // the three policy pages from Console > Build > Content > Pages
         { label: 'HeroDrop.footer.link.fees', policy: 'fees' },
         { label: 'HeroDrop.footer.link.shippingRules', policy: 'shipping' },

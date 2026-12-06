@@ -18,6 +18,10 @@ const configHeroDrop = {
   // where the Translate link goes
   translatePath: '/translate',
 
+  // HeroDrop's support email. The Customer Service page's "Contact us" button and its
+  // "No results" line write to this address.
+  supportEmail: 'herodropofficial@gmail.com',
+
   // The universe tiles on the home page, in order. Each name is the ID of an option of the
   // "Universe" listing field in Console (Build > Listings > Listing fields). The tile shows that
   // option's label and opens the browse page filtered to it. A name that is not an option in

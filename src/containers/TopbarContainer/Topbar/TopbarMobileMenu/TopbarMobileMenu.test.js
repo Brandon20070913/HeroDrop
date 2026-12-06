@@ -1,7 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { fakeIntl } from '../../../../util/testData';
+import { createCurrentUser, fakeIntl } from '../../../../util/testData';
 import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
 
 import TopbarMobileMenu from './TopbarMobileMenu';
@@ -83,5 +83,29 @@ describe('TopbarMobileMenu', () => {
       'href',
       'https://translate.example.com'
     );
+  });
+
+  it('has "Help", which opens the Customer Service page, for a signed-out visitor', () => {
+    render(<TopbarMobileMenu {...signedOutProps} />);
+
+    const link = screen.getByRole('link', { name: 'HeroDrop.topbar.help' });
+    expect(link).toHaveAttribute('href', '/customer-service');
+    expect(link.closest('li').className).not.toMatch(/currentPage/);
+  });
+
+  it('has "Help" for a signed-in user too, and marks it on the Customer Service page', () => {
+    render(
+      <TopbarMobileMenu
+        {...signedOutProps}
+        isAuthenticated
+        currentUser={createCurrentUser('some-user')}
+        inboxTab="orders"
+        currentPage="CustomerServicePage"
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'HeroDrop.topbar.help' });
+    expect(link).toHaveAttribute('href', '/customer-service');
+    expect(link.closest('li').className).toMatch(/currentPage/);
   });
 });

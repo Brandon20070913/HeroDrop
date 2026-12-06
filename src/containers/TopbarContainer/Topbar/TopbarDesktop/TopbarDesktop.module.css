@@ -131,6 +131,16 @@
   }
 }
 
+/* HeroDrop: "Help" shows only from 1200px wide. Below that, the search box would get too
+   narrow; the Customer Service page is still in the footer there. */
+.helpLink {
+  display: none;
+
+  @media (min-width: 1200px) {
+    display: inline-flex;
+  }
+}
+
 /* The link of the page the user is on */
 .topbarLinkCurrent {
   color: var(--hd-yellow);

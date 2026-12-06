@@ -52,6 +52,8 @@ const TransactionPage = loadable(() => import(/* webpackChunkName: "TransactionP
 const NoAccessPage = loadable(() => import(/* webpackChunkName: "NoAccessPage" */ '../containers/NoAccessPage/NoAccessPage'));
 // HeroDrop: the Translate page (herodrop-kit/STEPS.md step 12)
 const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage" */ '../containers/TranslatePage/TranslatePage'));
+// HeroDrop: the Customer Service page (questions and answers in config/configHeroDropHelp.js)
+const CustomerServicePage = loadable(() => import(/* webpackChunkName: "CustomerServicePage" */ '../containers/CustomerServicePage/CustomerServicePage'));
 
 // Styleguide helps you to review current components and develop new ones
 const StyleguidePage = loadable(() => import(/* webpackChunkName: "StyleguidePage" */ '../containers/StyleguidePage/StyleguidePage'));
@@ -461,6 +463,11 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: translatePagePath,
       name: 'TranslatePage',
       component: TranslatePage,
+    },
+    {
+      path: '/customer-service',
+      name: 'CustomerServicePage',
+      component: CustomerServicePage,
     },
     // HeroDrop Premium: the membership page, and the "thank you" page Stripe sends a new member
     // back to. Both exist only while Premium is switched on in config/configHeroDropPremium.js.

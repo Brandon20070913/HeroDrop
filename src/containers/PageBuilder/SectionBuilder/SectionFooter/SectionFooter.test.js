@@ -159,6 +159,7 @@ describe('SectionFooter', () => {
         ['HeroDrop.footer.link.buyerRules', '/terms-of-service'],
       ]);
       expect(getGroupLinks('HeroDrop.footer.group.help')).toEqual([
+        ['HeroDrop.footer.link.customerService', '/customer-service'],
         ['HeroDrop.footer.link.translate', '/translate'],
         ['HeroDrop.footer.link.favorites', '/favorites'],
         ['HeroDrop.footer.link.cart', '/cart'],

@@ -52,9 +52,10 @@ describe('SectionFooter and the policy pages', () => {
     configHeroDropPolicy.linksOn = true;
   });
 
-  it('starts the Help group with Fees, Shipping rules, and Returns and refunds', () => {
+  it('starts the Help group with Customer Service, then Fees, Shipping rules, and Returns and refunds', () => {
     renderFooter();
-    expect(helpLinks().slice(0, 3)).toEqual([
+    expect(helpLinks().slice(0, 4)).toEqual([
+      ['HeroDrop.footer.link.customerService', '/customer-service'],
       ['HeroDrop.footer.link.fees', '/p/fees'],
       ['HeroDrop.footer.link.shippingRules', '/p/shipping'],
       ['HeroDrop.footer.link.returns', '/p/returns-and-refunds'],
