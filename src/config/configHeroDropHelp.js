@@ -69,8 +69,6 @@ const configHeroDropHelp = {
             'If something is wrong, report it before you click that button. See [How do I report a fake or damaged item?](#report-problem)',
             'After you mark the order received, you and the seller can each leave a review on the order page.',
           ],
-          check:
-            'Reviews: the site lets both sides review after "received" in its built-in order steps. If you changed the order steps in Console, check this.',
         },
       ],
     },
@@ -90,8 +88,6 @@ const configHeroDropHelp = {
             ],
             'Then click "Publish listing". Listing an item is free. See [How do HeroDrop fees work?](#how-fees-work)',
           ],
-          check:
-            'The steps and the fields come from your listing settings in Console. If you add or remove fields there, check this answer.',
         },
         {
           id: 'get-paid',
@@ -134,8 +130,6 @@ const configHeroDropHelp = {
             'You can also create it when you buy: click Buy now on an item and we ask for your details before payment.',
             'We then email you a link to confirm your email address. See [How do I confirm my email address?](#confirm-email)',
           ],
-          check:
-            'The sign-up form can show more fields set in Console (today it also asks for a display name and a badge style). Check that "your email, your name and a password" still describes it well enough.',
         },
         {
           id: 'reset-password',
@@ -172,8 +166,6 @@ const configHeroDropHelp = {
             'Go to Account settings, then [Manage account](manageAccount), and follow the steps under "Delete your account". You type your current password to confirm.',
             'An account cannot be deleted while it still has an open order. Finish those first, or [email us](email).',
           ],
-          check:
-            'This describes the delete feature that is switched on in the site today. Check you want buyers and sellers to delete their own accounts.',
         },
       ],
     },
@@ -203,8 +195,6 @@ const configHeroDropHelp = {
             'Then [email us](email) the photos: the item, the box and the shipping label. For a fake, add what shows it is fake. For an item that is not as described, add photos of it next to the listing photos.',
             'See [How does a claim work?](#claim-steps)',
           ],
-          check:
-            'The Returns page says to report "from the order page, with photos". The order page has a text box only, with no way to add photos, so this answer asks buyers to email the photos. Check that this is how you want to receive them.',
         },
         {
           id: 'claim-steps',
