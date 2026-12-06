@@ -21,6 +21,7 @@ const pageDataLoadingAPI = getPageDataLoadingAPI();
 const AuthenticationPage = loadable(() => import(/* webpackChunkName: "AuthenticationPage" */ '../containers/AuthenticationPage/AuthenticationPage'));
 const CartPage = loadable(() => import(/* webpackChunkName: "CartPage" */ '../containers/CartPage/CartPage'));
 const CheckoutPage = loadable(() => import(/* webpackChunkName: "CheckoutPage" */ '../containers/CheckoutPage/CheckoutPage'));
+const CheckoutDetailsPage = loadable(() => import(/* webpackChunkName: "CheckoutDetailsPage" */ '../containers/CheckoutDetailsPage/CheckoutDetailsPage'));
 const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../containers/CMSPage/CMSPage'));
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
@@ -164,11 +165,20 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/l/:slug/:id/checkout',
       name: 'CheckoutPage',
       auth: true,
+      // HeroDrop: a visitor who is not signed in gets the short "Your details" step first
+      authPage: 'CheckoutDetailsPage',
       component: CheckoutPage,
       setInitialValues: pageDataLoadingAPI.CheckoutPage.setInitialValues,
       prioritizeLibraryLoading: {
         stripe: true,
       },
+    },
+    // HeroDrop: "Your details", the first step of checkout for a visitor who is not signed in.
+    // The account is made (or the visitor logs in) here, then checkout goes on to payment.
+    {
+      path: '/checkout/your-details',
+      name: 'CheckoutDetailsPage',
+      component: CheckoutDetailsPage,
     },
     // Push payments (redirect): an example how to handle redirect return with push payment methods. Unused by default.
     {
