@@ -41,10 +41,12 @@ describe('Application - node environment', () => {
   it('server renders redirects for pages that require authentication', () => {
     const loginPath = '/login';
     const signupPath = '/signup';
+    // HeroDrop: checkout starts with the short "Your details" step for a signed-out visitor
+    const checkoutDetailsPath = '/checkout/your-details';
     const urlRedirects = {
       '/l/new': signupPath,
       '/l/listing-title-slug/1234/new/description': signupPath,
-      '/l/listing-title-slug/1234/checkout': signupPath,
+      '/l/listing-title-slug/1234/checkout': checkoutDetailsPath,
       '/profile-settings': loginPath,
       '/inbox': loginPath,
       '/inbox/orders': loginPath,
