@@ -171,7 +171,9 @@ describe('CustomerServicePage', () => {
       name: 'HeroDrop.customerService.contact.buttonLabel',
     });
     expect(button).toHaveAttribute('href', `mailto:${EMAIL}`);
-    expect(EMAIL).toEqual('herodropofficial@gmail.com');
+    // The address itself lives in one place, configHeroDrop.supportEmail. The test only checks
+    // that it is a whole email address, so changing it stays a one-line edit.
+    expect(EMAIL).toMatch(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i);
   });
 
   it('sends claims and missing items to the orders page, and links the returns rules', async () => {
@@ -348,6 +350,17 @@ describe('the questions and answers file', () => {
       const words = `${q.question} ${[q.answer].flat(2).join(' ')}`;
       expect(words).not.toMatch(/\bguests?\b|\brewards?\b|\bpremium\b|\bgold\b/i);
     });
+  });
+
+  it('never types an email address: email links read the one setting', () => {
+    const typedEmail = /[^\s@()[\]]+@[^\s@()[\]]+\.[a-z]{2,}|mailto:/i;
+    allQuestions.forEach(q => {
+      expect(`${q.question} ${[q.answer].flat(2).join(' ')}`).not.toMatch(typedEmail);
+    });
+    expect(JSON.stringify(links)).not.toMatch(typedEmail);
+    Object.keys(enMessages)
+      .filter(id => id.startsWith('HeroDrop.'))
+      .forEach(id => expect(enMessages[id]).not.toMatch(typedEmail));
   });
 
   it('has a text in en.json for every heading, button and label, and none left unused', () => {
