@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Form as FinalForm } from 'react-final-form';
 import arrayMutators from 'final-form-arrays';
 
@@ -55,6 +55,8 @@ const isPasswordUsedMoreThanOnce = values => {
 export const YourDetailsForm = props => {
   const { onSubmit, inProgress, initialValues, termsHref, privacyHref, notice } = props;
   const intl = useIntl();
+  // Taken once: what the visitor typed stays in the form after an answer comes back
+  const [startValues] = useState(initialValues);
   const emailValidators = useEmailValidators(intl);
   const passwordValidators = validators.composeValidators(
     validators.requiredStringNoTrim(intl.formatMessage({ id: 'SignupForm.passwordRequired' })),
@@ -95,7 +97,7 @@ export const YourDetailsForm = props => {
   return (
     <FinalForm
       onSubmit={onSubmit}
-      initialValues={initialValues}
+      initialValues={startValues}
       mutators={{ ...arrayMutators }}
       render={({ handleSubmit, invalid, values }) => {
         const passwordRepeated = isPasswordUsedMoreThanOnce(values);
@@ -206,6 +208,8 @@ export const YourDetailsForm = props => {
 export const LogInForm = props => {
   const { onSubmit, inProgress, initialValues, forgotPasswordHref, notice } = props;
   const intl = useIntl();
+  // Taken once: what the visitor typed stays in the form after an answer comes back
+  const [startValues] = useState(initialValues);
   const emailValidators = useEmailValidators(intl);
   const passwordRequired = validators.requiredStringNoTrim(
     intl.formatMessage({ id: 'LoginForm.passwordRequired' })
@@ -214,7 +218,7 @@ export const LogInForm = props => {
   return (
     <FinalForm
       onSubmit={onSubmit}
-      initialValues={initialValues}
+      initialValues={startValues}
       render={({ handleSubmit, invalid }) => (
         <Form className={css.form} onSubmit={handleSubmit} data-testid="log-in-form">
           <FieldTextInput

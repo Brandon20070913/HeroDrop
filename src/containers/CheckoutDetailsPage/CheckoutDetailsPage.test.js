@@ -352,6 +352,10 @@ describe('CheckoutDetailsPage', () => {
     const forgot = within(note).getByRole('link', { name: /Forgot password/ });
     expect(forgot).toHaveAttribute('href', '/recover-password');
     expect(forgot).toHaveAttribute('target', '_blank');
+    // What the visitor typed is still there
+    expect(screen.getByLabelText('First name')).toHaveValue('Sam');
+    expect(screen.getByLabelText('Password')).toHaveValue('superhero1');
+    expect(screen.getByRole('checkbox')).toBeChecked();
     // The visitor is still in checkout, and no email is put in any address
     expect(screen.queryByTestId('payment')).not.toBeInTheDocument();
     expect(screen.getByTestId('where')).not.toHaveTextContent('@');
@@ -392,6 +396,7 @@ describe('CheckoutDetailsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The email or password is not right.'
     );
+    expect(screen.getByLabelText('Email')).toHaveValue('sam@example.com');
     expect(screen.queryByTestId('payment')).not.toBeInTheDocument();
   });
 
