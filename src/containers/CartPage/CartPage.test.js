@@ -12,6 +12,7 @@ import {
   testingLibrary,
 } from '../../util/testHelpers';
 import messages from '../../translations/en.json';
+import { writeGuestCart } from '../../util/heroDropGuestCart';
 import { removeFromCart } from '../../ducks/cart.duck';
 
 import CartPage from './CartPage';
@@ -159,12 +160,13 @@ const makeSdk = ({ cart, onSite, failQuery = false }) => ({
   authInfo: jest.fn(() => Promise.resolve({ isAnonymous: false, scopes: ['user'] })),
 });
 
-// Runs the page's loader against the stand-in and hands back the state the page then shows
-const loadPageState = async ({ cart, onSite, failQuery }) => {
+// Runs the page's loader against the stand-in and hands back the state the page then shows.
+// "signedIn: false" is a visitor who is not signed in: their cart is the one in the browser.
+const loadPageState = async ({ cart, onSite, failQuery, signedIn = true }) => {
   const sdk = makeSdk({ cart, onSite, failQuery });
   const base = configureStore({}).getState();
   const store = configureStore({
-    initialState: { ...base, auth: { ...base.auth, isAuthenticated: true } },
+    initialState: { ...base, auth: { ...base.auth, isAuthenticated: signedIn } },
     sdk,
   });
   await store.dispatch(loadData({}, '', loadConfig));
@@ -210,8 +212,12 @@ const renderPage = async state => {
 const rowOf = title =>
   screen.getAllByTestId('cart-row').find(row => within(row).queryByText(title) !== null);
 
+const GUEST_NOTE =
+  'Your cart is kept in this browser. When you log in or create an account, it moves to your account.';
+
 describe('CartPage', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     // (The test runner clears stand-ins between tests, so this one is set up each time)
     removeFromCart.mockImplementation(() => ({ type: 'test/removeFromCart' }));
   });
@@ -393,5 +399,67 @@ describe('CartPage', () => {
       'We could not load your cart. Refresh the page to try again.'
     );
     expect(screen.queryByText('Your cart is empty')).not.toBeInTheDocument();
+  });
+  describe('for a visitor who is not signed in', () => {
+    it('loads the cart kept in this browser, without reading any account', async () => {
+      writeGuestCart([SHIELD, CAPE]);
+      const { sdk, state } = await loadPageState({ cart: [], onSite, signedIn: false });
+
+      expect(sdk.currentUser.show).not.toHaveBeenCalled();
+      expect(sdk.listings.query).toHaveBeenCalledTimes(1);
+      expect(sdk.listings.query.mock.calls[0][0].ids).toEqual([SHIELD, CAPE]);
+      expect(state.CartPage.askedIds).toEqual([SHIELD, CAPE]);
+    });
+
+    it('shows the items with "Buy now", and a line saying the cart is kept in this browser', async () => {
+      writeGuestCart([SHIELD, CAPE]);
+      const { state } = await loadPageState({ cart: [], onSite, signedIn: false });
+      await renderPage(state);
+
+      expect(screen.getByText('2 items')).toBeInTheDocument();
+      expect(screen.getAllByTestId('cart-row')).toHaveLength(2);
+      expect(
+        within(rowOf('Blue shield')).getByRole('button', { name: 'Buy Blue shield now' })
+      ).toBeInTheDocument();
+      expect(screen.getByText(GUEST_NOTE)).toBeInTheDocument();
+    });
+
+    it('"Buy now" starts the same checkout as for a signed-in buyer', async () => {
+      writeGuestCart([SHIELD]);
+      const { state } = await loadPageState({ cart: [], onSite, signedIn: false });
+      const { setInitialValues } = await renderPage(state);
+      const user = userEvent.setup();
+      await user.click(
+        within(rowOf('Blue shield')).getByRole('button', { name: 'Buy Blue shield now' })
+      );
+
+      expect(setInitialValues).toHaveBeenCalledTimes(1);
+      expect(setInitialValues.mock.calls[0][0].listing.id.uuid).toEqual(SHIELD);
+      expect(screen.getByTestId('where')).toHaveTextContent(`/l/blue-shield/${SHIELD}/checkout`);
+    });
+
+    it('shows "Loading your cart", not "empty", until the browser’s cart is read', async () => {
+      // What the server sends: it cannot see the browser's cart
+      const { state } = await loadPageState({ cart: [], onSite, signedIn: false });
+      const serverState = { ...state, guestCart: { ids: [], loaded: false } };
+      await renderPage(serverState);
+
+      expect(screen.getByRole('status')).toHaveTextContent('Loading your cart');
+      expect(screen.queryByText('Your cart is empty')).not.toBeInTheDocument();
+    });
+
+    it('shows the empty cart when the browser holds nothing', async () => {
+      const { state } = await loadPageState({ cart: [], onSite, signedIn: false });
+      await renderPage(state);
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Your cart is empty' })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('does not show the browser line to a signed-in buyer', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    await renderPage(state);
+    expect(screen.queryByText(GUEST_NOTE)).not.toBeInTheDocument();
   });
 });

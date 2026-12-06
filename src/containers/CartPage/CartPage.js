@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useHistory } from 'react-router-dom';
 import classNames from 'classnames';
@@ -21,6 +21,7 @@ import {
   selectCartError,
   selectCartIds,
 } from '../../ducks/cart.duck';
+import { selectGuestCartLoaded } from '../../ducks/guestCart.duck';
 
 import {
   AspectRatioWrapper,
@@ -36,6 +37,7 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 // The item page's own "Buy now" handler. The cart uses the very same one.
 import { handleSubmit as startCheckout } from '../ListingPage/ListingPage.shared';
 
+import { loadCartListingsThunk } from './CartPage.duck';
 import css from './CartPage.module.css';
 
 const { UUID } = sdkTypes;
@@ -183,8 +185,9 @@ const CartRow = props => {
 };
 
 /**
- * HeroDrop: the cart page. A list of the items the signed-in user plans to buy, in groups by
- * seller, the item added last first.
+ * HeroDrop: the cart page. A list of the items the visitor plans to buy, in groups by seller, the
+ * item added last first. It is open to everyone: for a visitor who is not signed in, it shows the
+ * cart kept in this browser, with a line saying so.
  *
  * The cart is only a list. Every item has its own "Buy now" button, which starts the normal
  * checkout for that one item, the very same way the item page's "Buy now" button does. Nothing
@@ -208,6 +211,9 @@ export const CartPage = () => {
 
   const scrollingDisabled = useSelector(isScrollingDisabled);
   const currentUserId = useSelector(state => state.user.currentUser?.id?.uuid);
+  const isAuthenticated = useSelector(state => state.auth.isAuthenticated);
+  const isGuest = !isAuthenticated && !currentUserId;
+  const guestCartLoaded = useSelector(selectGuestCartLoaded);
   const cartIds = useSelector(selectCartIds);
   const cartError = useSelector(selectCartError);
   const { loadInProgress, loadError, loaded, askedIds, listingIds } = useSelector(
@@ -229,13 +235,34 @@ export const CartPage = () => {
     return () => window.clearTimeout(timer);
   }, [cartError, dispatch]);
 
+  // Items that came into the cart after it was loaded: a signed-out visitor's cart, which the
+  // server cannot see, or items moved into the account just after logging in
+  const newIds = cartIds.filter(id => !askedIds.includes(id));
+  const newKey = newIds.join(',');
+  const isFirstRun = useRef(true);
+  useEffect(() => {
+    // The page's own data loading handles the first load
+    if (isFirstRun.current) {
+      isFirstRun.current = false;
+      return;
+    }
+    if (newKey && loaded && !loadInProgress && !loadError) {
+      dispatch(loadCartListingsThunk({ ids: cartIds, config }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newKey, loaded, loadInProgress, loadError]);
+
+  // The browser's cart is not read yet, or new items are on their way
+  const isWaiting = !loadError && ((isGuest && !guestCartLoaded) || newIds.length > 0);
   const isReady = loaded && !loadError;
   // An item leaves the page the moment "Remove" is clicked: only what is in the cart is shown
   const groups = groupCartBySeller(cartIds, listings);
   const shownCount = groups.reduce((sum, g) => sum + g.listings.length, 0);
   // In the cart, asked for, and not readable: deleted since it was added
   const goneIds = askedIds.filter(id => cartIds.includes(id) && !listingIds.includes(id));
-  const isEmpty = isReady && !loadInProgress && shownCount === 0 && goneIds.length === 0;
+  const isEmpty =
+    isReady && !loadInProgress && !isWaiting && shownCount === 0 && goneIds.length === 0;
+  const showLoading = (loadInProgress && !loaded) || (isWaiting && shownCount === 0);
 
   const onBuyNow = (listing, values) => {
     const submit = startCheckout({
@@ -284,10 +311,16 @@ export const CartPage = () => {
             </svg>
             <span>
               <FormattedMessage id="HeroDrop.cart.page.note" />
+              {isGuest ? (
+                <>
+                  {' '}
+                  <FormattedMessage id="HeroDrop.cart.page.guestNote" />
+                </>
+              ) : null}
             </span>
           </p>
 
-          {loadInProgress && !loaded ? (
+          {showLoading ? (
             <p className={css.status} role="status">
               <FormattedMessage id="HeroDrop.cart.page.loading" />
             </p>

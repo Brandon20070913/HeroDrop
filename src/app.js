@@ -24,6 +24,7 @@ import { includeCSSProperties } from './util/style';
 import { IncludeScripts } from './util/includeScripts';
 
 import { MaintenanceMode } from './components';
+import GuestCartKeeper from './components/GuestCartKeeper/GuestCartKeeper';
 
 // routing
 import routeConfiguration from './routing/routeConfiguration';
@@ -227,6 +228,8 @@ export const ClientApp = props => {
               <BrowserRouter>
                 <Routes logLoadDataCalls={logLoadDataCalls} />
               </BrowserRouter>
+              {/* HeroDrop: keeps a signed-out visitor's cart and moves it to their account */}
+              <GuestCartKeeper />
             </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>

@@ -526,6 +526,7 @@
   "HeroDrop.cart.page.error": "We could not load your cart. Refresh the page to try again.",
   "HeroDrop.cart.page.gone": "{count, plural, one {1 item in your cart is no longer available.} other {# items in your cart are no longer available.}}",
   "HeroDrop.cart.page.goneClear": "Remove {count, plural, one {it} other {them}} from my cart",
+  "HeroDrop.cart.page.guestNote": "Your cart is kept in this browser. When you log in or create an account, it moves to your account.",
   "HeroDrop.cart.page.loading": "Loading your cart",
   "HeroDrop.cart.page.note": "Items are paid for one at a time and are not reserved until you buy them.",
   "HeroDrop.cart.page.ownListing": "Your own listing",

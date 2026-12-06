@@ -8,6 +8,7 @@ import {
   createUser,
 } from '../util/testData';
 import { MAX_CART_ITEMS } from '../util/heroDropCart';
+import { readGuestCart, writeGuestCart } from '../util/heroDropGuestCart';
 import { transitions } from '../transactions/transactionProcessPurchase';
 
 import { clearCurrentUser } from './user.duck';
@@ -16,6 +17,7 @@ import {
   CART_ERROR_LIMIT,
   CART_ERROR_SAVE,
   addToCart,
+  mergeGuestCart,
   removeBoughtItemFromCart,
   removeFromCart,
   selectCartCount,
@@ -106,6 +108,10 @@ const setup = ({ inStore = [], onAccount = inStore, otherPrivateData = {} } = {}
 };
 
 describe('cart duck', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('shows the item in the cart at once, then saves the list on the account', async () => {
     const { store, sdk, account } = setup();
     const saving = store.dispatch(addToCart(listing(A)));
@@ -163,7 +169,7 @@ describe('cart duck', () => {
     expect(selectCartIds(store.getState())).toEqual([]);
   });
 
-  it('does nothing for a signed-out visitor', async () => {
+  it('does nothing while the signed-in user’s data is still on its way', async () => {
     const { store, sdk } = setup();
     store.dispatch(clearCurrentUser());
     await store.dispatch(addToCart(listing(A)));
@@ -315,6 +321,141 @@ describe('cart duck', () => {
       await store.dispatch(removeBoughtItemFromCart(order({ id: 'order-not-in-cart' })));
       expect(sdk.calls).toEqual([]);
       expect(selectCartIds(store.getState())).toEqual([B]);
+    });
+  });
+  describe('a visitor who is not signed in', () => {
+    const setupGuest = () => {
+      const sdk = makeSdk({ privateData: {} });
+      const base = configureStore({}).getState();
+      const store = configureStore({
+        initialState: {
+          ...base,
+          auth: { ...base.auth, isAuthenticated: false },
+          user: { ...base.user, currentUser: null },
+        },
+        sdk,
+      });
+      return { store, sdk };
+    };
+
+    it('keeps an added item in this browser and makes no call', async () => {
+      const { store, sdk } = setupGuest();
+      await store.dispatch(addToCart(listing(A)));
+      await store.dispatch(addToCart(listing(B)));
+
+      expect(readGuestCart()).toEqual([A, B]);
+      expect(selectCartIds(store.getState())).toEqual([A, B]);
+      expect(selectCartCount(store.getState())).toEqual(2);
+      expect(selectIsInCart(store.getState(), A)).toBe(true);
+      expect(selectIsInCart(store.getState(), C)).toBe(false);
+      expect(sdk.calls).toEqual([]);
+    });
+
+    it('does not add the same item twice, or one that sold', async () => {
+      const { store } = setupGuest();
+      await store.dispatch(addToCart(listing(A)));
+      await store.dispatch(addToCart(listing(A)));
+      await store.dispatch(addToCart(listing(B, { stock: 0 })));
+      expect(readGuestCart()).toEqual([A]);
+    });
+
+    it('holds 50 items at most and says so', async () => {
+      writeGuestCart(manyIds(MAX_CART_ITEMS));
+      const { store } = setupGuest();
+      await store.dispatch(addToCart(listing(A)));
+
+      expect(readGuestCart()).toHaveLength(MAX_CART_ITEMS);
+      expect(readGuestCart()).not.toContain(A);
+      expect(selectCartError(store.getState())).toEqual({ listingId: A, type: CART_ERROR_LIMIT });
+    });
+
+    it('takes items out of the browser’s cart', async () => {
+      writeGuestCart([A, B, C]);
+      const { store, sdk } = setupGuest();
+      await store.dispatch(removeFromCart([B]));
+      expect(readGuestCart()).toEqual([A, C]);
+      expect(selectCartIds(store.getState())).toEqual([A, C]);
+      expect(sdk.calls).toEqual([]);
+    });
+
+    it('ignores anything in the browser that is not a listing ID', () => {
+      window.localStorage.setItem('herodrop.guestCart', JSON.stringify([A, 'not-an-id', 7, A]));
+      expect(readGuestCart()).toEqual([A]);
+      window.localStorage.setItem('herodrop.guestCart', '{broken');
+      expect(readGuestCart()).toEqual([]);
+    });
+  });
+
+  describe('mergeGuestCart: logging in or signing up with items in the browser’s cart', () => {
+    it('moves both items into the account’s cart and empties the browser’s cart', async () => {
+      writeGuestCart([A, B]);
+      const { store, account } = setup({ inStore: [] });
+      await store.dispatch(mergeGuestCart());
+
+      expect(account.privateData.cart).toEqual([A, B]);
+      expect(selectCartIds(store.getState())).toEqual([A, B]);
+      expect(readGuestCart()).toEqual([]);
+    });
+
+    it('keeps what the account had, and an item that is in both carts only once', async () => {
+      writeGuestCart([A, B]);
+      const { store, account } = setup({ inStore: [C, A] });
+      await store.dispatch(mergeGuestCart());
+
+      expect(account.privateData.cart).toEqual([C, A, B]);
+      expect(readGuestCart()).toEqual([]);
+    });
+
+    it('writes only the "cart" key and leaves the favorites alone', async () => {
+      writeGuestCart([A]);
+      const { store, sdk } = setup({ otherPrivateData: { favorites: [C] } });
+      await store.dispatch(mergeGuestCart());
+
+      sdk.currentUser.updateProfile.mock.calls.forEach(([body]) => {
+        expect(Object.keys(body.privateData)).toEqual(['cart']);
+      });
+    });
+
+    it('keeps the items in the browser when the save fails, to move them next time', async () => {
+      writeGuestCart([A, B]);
+      const { store, account } = setup({ inStore: [] });
+      account.failNextSave = true;
+      await store.dispatch(mergeGuestCart());
+
+      expect(readGuestCart()).toEqual([A, B]);
+      expect(selectCartError(store.getState())?.type).toEqual(CART_ERROR_SAVE);
+
+      account.failNextSave = false;
+      await store.dispatch(mergeGuestCart());
+      expect(account.privateData.cart).toEqual([A, B]);
+      expect(readGuestCart()).toEqual([]);
+    });
+
+    it('drops what does not fit in a full account cart, without an error', async () => {
+      writeGuestCart([A]);
+      const full = manyIds(MAX_CART_ITEMS);
+      const { store, sdk } = setup({ inStore: full });
+      await store.dispatch(mergeGuestCart());
+
+      expect(sdk.calls).toEqual([]);
+      expect(readGuestCart()).toEqual([]);
+      expect(selectCartError(store.getState())).toBeNull();
+    });
+
+    it('makes no call when the browser’s cart is empty: a signed-in buyer sees no change', async () => {
+      const { store, sdk } = setup({ inStore: [A] });
+      await store.dispatch(mergeGuestCart());
+      expect(sdk.calls).toEqual([]);
+      expect(selectCartIds(store.getState())).toEqual([A]);
+    });
+
+    it('does nothing while nobody is signed in', async () => {
+      writeGuestCart([A]);
+      const { store, sdk } = setup();
+      store.dispatch(clearCurrentUser());
+      await store.dispatch(mergeGuestCart());
+      expect(sdk.calls).toEqual([]);
+      expect(readGuestCart()).toEqual([A]);
     });
   });
 });

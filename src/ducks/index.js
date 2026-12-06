@@ -8,6 +8,7 @@ import auth from './auth.duck';
 import cart from './cart.duck';
 import emailVerification from './emailVerification.duck';
 import favorites from './favorites.duck';
+import guestCart from './guestCart.duck';
 import routing from './routing.duck';
 import ui from './ui.duck';
 import hostedAssets from './hostedAssets.duck';
@@ -23,6 +24,7 @@ export {
   cart,
   emailVerification,
   favorites,
+  guestCart,
   routing,
   ui,
   hostedAssets,

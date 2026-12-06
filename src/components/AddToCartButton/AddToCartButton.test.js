@@ -9,8 +9,10 @@ import { types as sdkTypes } from '../../util/sdkLoader';
 import { createListing, createStock, createUser } from '../../util/testData';
 import { getRouteConfiguration, testingLibrary } from '../../util/testHelpers';
 import { RouteConfigurationProvider } from '../../context/routeConfigurationContext';
+import { readGuestCart, writeGuestCart } from '../../util/heroDropGuestCart';
 import messages from '../../translations/en.json';
 
+import GuestCartKeeper from '../GuestCartKeeper/GuestCartKeeper';
 import AddToCartButton from './AddToCartButton';
 
 // A failed save is written to the log. Keep the test output clean.
@@ -98,6 +100,7 @@ const setup = ({ signedIn = true, cart = [], fail = false, item = listing() } = 
             <AddToCartButton listing={item} />
             <WhereAmI />
           </MemoryRouter>
+          <GuestCartKeeper />
         </Provider>
       </IntlProvider>
     </RouteConfigurationProvider>
@@ -106,6 +109,10 @@ const setup = ({ signedIn = true, cart = [], fail = false, item = listing() } = 
 };
 
 describe('AddToCartButton', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('is a button that says "Add to cart"', () => {
     setup();
     expect(screen.getByRole('button', { name: 'Add to cart' })).toHaveAttribute('type', 'button');
@@ -146,14 +153,25 @@ describe('AddToCartButton', () => {
     expect(screen.getByTestId('in-cart')).toBeInTheDocument();
   });
 
-  it('sends a signed-out visitor to the sign-in page, with the way back', async () => {
+  it('keeps the item in this browser for a signed-out visitor, who stays on the page', async () => {
     const { sdk } = setup({ signedIn: false });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add to cart' }));
 
-    expect(screen.getByTestId('where')).toHaveTextContent(`/login from ${PAGE}`);
+    expect(screen.getByTestId('in-cart')).toHaveTextContent('In cart');
+    expect(screen.getByRole('link', { name: 'View cart ›' })).toHaveAttribute('href', '/cart');
+    expect(readGuestCart()).toEqual([A]);
+    expect(screen.getByTestId('where')).toHaveTextContent(PAGE);
+    expect(screen.getByTestId('where')).not.toHaveTextContent('/login');
+    // Nothing is sent anywhere
     expect(sdk.currentUser.show).not.toHaveBeenCalled();
     expect(sdk.currentUser.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('says "In cart" to a signed-out visitor who added the item earlier', () => {
+    writeGuestCart([A]);
+    setup({ signedIn: false });
+    expect(screen.getByTestId('in-cart')).toHaveTextContent('In cart');
   });
 
   it('is left out for the visitor’s own listing', () => {
@@ -187,6 +205,19 @@ describe('AddToCartButton', () => {
     );
     expect(sdk.currentUser.updateProfile).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeInTheDocument();
+  });
+
+  it('says so when a signed-out visitor’s cart is full', async () => {
+    writeGuestCart(manyIds(50));
+    setup({ signedIn: false });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add to cart' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your cart is full. It holds up to 50 items.'
+    );
+    expect(readGuestCart()).toHaveLength(50);
+    expect(readGuestCart()).not.toContain(A);
   });
 
   it('goes back to "Add to cart" and says so when the save fails', async () => {

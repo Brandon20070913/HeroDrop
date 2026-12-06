@@ -14,8 +14,8 @@ import css from './CartLink.module.css';
  * When the cart has items, a small yellow circle at its top right shows how many.
  *
  * The number comes from the user data the site has loaded already, so the button makes no
- * server call of its own. A signed-out visitor who clicks it is sent to the sign-in page by the
- * cart page itself, and comes back to the cart after.
+ * server call of its own. For a visitor who is not signed in, it is the cart kept in this
+ * browser.
  *
  * @component
  * @param {Object} props

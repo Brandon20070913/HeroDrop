@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useHistory, useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 
-import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
-import { createResourceLocatorString } from '../../util/routes';
 import { MAX_CART_ITEMS, canBeAddedToCart } from '../../util/heroDropCart';
 import {
   CART_ERROR_LIMIT,
@@ -30,8 +27,9 @@ const ERROR_SHOWN_MS = 8000;
  * reserves nothing.
  *
  * The button is left out for the visitor's own listing and for a listing that cannot be bought
- * (sold, closed, or without a "Buy now" button). A signed-out visitor who clicks it is sent to
- * the sign-in page and comes back to the same page after.
+ * (sold, closed, or without a "Buy now" button). It works the same for a visitor who is not
+ * signed in: their cart is kept in this browser and moves to their account when they log in or
+ * sign up.
  *
  * @component
  * @param {Object} props
@@ -44,9 +42,6 @@ export const AddToCartButton = props => {
 
   const intl = useIntl();
   const dispatch = useDispatch();
-  const history = useHistory();
-  const location = useLocation();
-  const routeConfiguration = useRouteConfiguration();
 
   const listingId = listing?.id?.uuid;
   const isAuthenticated = useSelector(state => state.auth.isAuthenticated);
@@ -72,7 +67,6 @@ export const AddToCartButton = props => {
 
   const authorId = listing?.author?.id?.uuid;
   const isOwnListing = !!currentUserId && currentUserId === authorId;
-  const isSignedIn = isAuthenticated && !!currentUserId;
   // Signed in, but the user data is still on its way: wait, so the owner is not offered the button
   const isUserPending = isAuthenticated && !currentUserId;
 
@@ -82,7 +76,7 @@ export const AddToCartButton = props => {
 
   const classes = classNames(css.root, className);
 
-  if (isSignedIn && isInCart) {
+  if (isInCart) {
     return (
       <div className={classes}>
         <div className={css.inCart} data-testid="in-cart">
@@ -112,11 +106,6 @@ export const AddToCartButton = props => {
   }
 
   const onClick = () => {
-    if (!isSignedIn) {
-      const from = `${location.pathname}${location.search}${location.hash}`;
-      history.push(createResourceLocatorString('LoginPage', routeConfiguration, {}, {}), { from });
-      return;
-    }
     dispatch(addToCart(listing));
   };
 

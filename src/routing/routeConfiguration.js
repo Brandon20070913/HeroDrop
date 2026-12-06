@@ -364,13 +364,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       component: FavoriteListingsPage,
       loadData: pageDataLoadingAPI.FavoriteListingsPage.loadData,
     },
-    // HeroDrop: the shopping cart. A list of items the signed-in user plans to buy.
+    // HeroDrop: the shopping cart. A list of items the visitor plans to buy. It is open to
+    // everyone: a visitor who is not signed in has a cart kept in their browser.
     // Every item is still paid for one at a time through the normal checkout.
     {
       path: '/cart',
       name: 'CartPage',
-      auth: true,
-      authPage: 'LoginPage',
       component: CartPage,
       loadData: pageDataLoadingAPI.CartPage.loadData,
     },

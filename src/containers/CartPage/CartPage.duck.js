@@ -1,4 +1,5 @@
-// HeroDrop: the cart page. Loads the listings in the signed-in user's cart.
+// HeroDrop: the cart page. Loads the listings in the cart: the signed-in user's, or the one kept
+// in this browser for a visitor who is not signed in.
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { createImageVariantConfig, types as sdkTypes } from '../../util/sdkLoader';
@@ -6,6 +7,7 @@ import { storableError } from '../../util/errors';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { fetchCurrentUser } from '../../ducks/user.duck';
 import { selectCartIds } from '../../ducks/cart.duck';
+import { ensureGuestCartLoaded } from '../../ducks/guestCart.duck';
 
 const { UUID } = sdkTypes;
 
@@ -129,9 +131,12 @@ const { loadStarted, loadFailed } = cartPageSlice.actions;
 export const loadData = (params, search, config) => (dispatch, getState) => {
   // The cart lives on the user's account, so the account is read first.
   // (The two extra checks that usually ride along are not needed for this page.)
+  // Nobody signed in: the cart is the one in this browser. On the server it is not known, so the
+  // page loads its items in the browser.
   dispatch(loadStarted());
   return dispatch(fetchCurrentUser({ updateHasListings: false, updateNotifications: false }))
     .then(() => {
+      dispatch(ensureGuestCartLoaded());
       const ids = selectCartIds(getState());
       return dispatch(loadCartListingsThunk({ ids, config }));
     })
