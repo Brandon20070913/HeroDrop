@@ -6,7 +6,7 @@ import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage } from '../../util/reactIntl';
 import { ensureCurrentUser } from '../../util/data';
 import { isUserAuthorized } from '../../util/userHelpers';
-import { pathByRouteName } from '../../util/routes';
+import { matchPathname, pathByRouteName } from '../../util/routes';
 
 import { Modal } from '../../components';
 
@@ -21,6 +21,10 @@ const MISSING_INFORMATION_MODAL_WHITELIST = [
   'PasswordResetPage',
   'StripePayoutPage',
 ];
+
+// HeroDrop: pages that carry their own, softer note about confirming the email address
+// (see VerifyEmailReminder), so the pop-up is not shown on them as well
+const SOFT_REMINDER_PAGES = ['OrderDetailsPage'];
 
 const EMAIL_VERIFICATION = 'EMAIL_VERIFICATION';
 
@@ -58,7 +62,10 @@ class ModalMissingInformation extends Component {
     );
 
     // Is the current page whitelisted?
-    const isPageWhitelisted = whitelistedPaths.includes(newLocation.pathname);
+    const hasSoftReminder = matchPathname(newLocation.pathname, routes).some(m =>
+      SOFT_REMINDER_PAGES.includes(m.route?.name)
+    );
+    const isPageWhitelisted = whitelistedPaths.includes(newLocation.pathname) || hasSoftReminder;
 
     // Track if path changes inside Page level component
     const pathChanged = newLocation.pathname !== this.props.location.pathname;

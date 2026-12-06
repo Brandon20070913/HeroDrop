@@ -6,6 +6,21 @@
   flex: 1;
 }
 
+/* HeroDrop: the "confirm your email" note, lined up with the order panel under it */
+.verifyEmailReminder {
+  margin: 16px 16px 0;
+
+  @media (--viewportMedium) {
+    margin: 24px 24px 0;
+  }
+
+  @media (--viewportLarge) {
+    width: calc(100% - 72px);
+    max-width: var(--contentMaxWidth);
+    margin: 32px auto 0;
+  }
+}
+
 .loading {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,141 @@
+@import '../../styles/customMediaQueries.css';
+
+/* HeroDrop: a soft note on cream, never an error and never a pop-up */
+.root {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+
+  color: var(--hd-ink);
+  background-color: var(--hd-cream);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    gap: 14px;
+    padding: 18px 22px;
+  }
+}
+
+/* The envelope is drawn with lines only. A site-wide rule would otherwise fill it in. */
+.icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.body {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0;
+  color: var(--hd-ink);
+}
+
+.text {
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+/* A long email address breaks rather than pushing the page sideways */
+.email {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+/* The secondary pill: white, ink text, ink border */
+.resend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 22px;
+
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+  cursor: pointer;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--hd-text-3);
+    border-color: var(--hd-field-border);
+    background-color: var(--hd-white);
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.status {
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+/* Something went wrong: soft red fill, ink text */
+.statusError {
+  display: inline-block;
+  padding: 8px 12px;
+  background-color: var(--hd-tint-red);
+  border-radius: 10px;
+}

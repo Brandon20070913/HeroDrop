@@ -56,6 +56,7 @@ import {
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
+import VerifyEmailReminder from '../../components/VerifyEmailReminder/VerifyEmailReminder';
 
 import { getStateData } from './TransactionPage.stateData';
 import ActionButtons, {
@@ -594,6 +595,12 @@ export const TransactionPageComponent = props => {
   const isOwnSale = isDataAvailable && isProviderRole && currentUser.id.uuid === provider?.id?.uuid;
   const isOwnOrder =
     isDataAvailable && isCustomerRole && currentUser.id.uuid === customer?.id?.uuid;
+  // HeroDrop: the buyer can pay before confirming their email, but gets no emails about the
+  // order until they do. Their own order page says so, softly.
+  const showVerifyEmailReminder =
+    isOwnOrder &&
+    currentUser.attributes?.emailVerified === false &&
+    !!currentUser.attributes?.email;
 
   const {
     customer: isCustomerUserTypeRole,
@@ -1039,7 +1046,16 @@ export const TransactionPageComponent = props => {
       scrollingDisabled={scrollingDisabled}
     >
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
-        <div className={css.root}>{panel}</div>
+        <div className={css.root}>
+          {/* HeroDrop: a soft note for a buyer whose email is not confirmed yet */}
+          {showVerifyEmailReminder ? (
+            <VerifyEmailReminder
+              className={css.verifyEmailReminder}
+              email={currentUser.attributes.email}
+            />
+          ) : null}
+          {panel}
+        </div>
         <ReviewModal
           id="ReviewOrderModal"
           isOpen={isReviewModalOpen}

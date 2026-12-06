@@ -401,6 +401,32 @@ describe('TransactionPage', () => {
       // HeroDrop: the reminder under the composer
       expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
     });
+
+    // HeroDrop: the soft note for a buyer who has not confirmed their email yet
+    const paid = purchases.find(p => p.tr === purchaseTransitions.CONFIRM_PAYMENT);
+    const renderOrderFor = async emailVerified => {
+      const props = {
+        ...panelBaseProps,
+        currentUser: createCurrentUser(customerId, { emailVerified }),
+        transaction: paid.tx,
+        transactionRole: TX_TRANSITION_ACTOR_CUSTOMER,
+        params: { id: paid.tx.id?.uuid },
+      };
+      await act(async () => {
+        render(<TransactionPageComponent {...props} />);
+      });
+    };
+
+    it('shows the "confirm your email" note to a buyer whose email is not confirmed', async () => {
+      await renderOrderFor(false);
+      expect(screen.getByTestId('verify-email-reminder')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.verifyEmailReminder.title')).toBeInTheDocument();
+    });
+
+    it('shows no such note to a buyer whose email is confirmed', async () => {
+      await renderOrderFor(true);
+      expect(screen.queryByTestId('verify-email-reminder')).not.toBeInTheDocument();
+    });
   });
 
   // BOOKING SALE
