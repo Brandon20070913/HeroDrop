@@ -1,0 +1,44 @@
+/* CapeSwap Sell another one: a blue text link on the listing cards, a pill on the listing page */
+.root {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.link {
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  white-space: pre;
+
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+
+.error {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-red);
+}

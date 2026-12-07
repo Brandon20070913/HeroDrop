@@ -20,6 +20,9 @@ import {
 import { isBookingProcessAlias, isPurchaseProcessAlias } from '../../../transactions/transaction';
 
 import { NamedLink, IconSpinner } from '../../../components';
+import SellAnotherButton from '../../../components/CapeSwapSellAnother/SellAnotherButton';
+import { useAiFeatures } from '../../../util/capeswapAi';
+import { canSellAnother } from '../../../util/capeswapSellAnother';
 
 import CardMenu from './CardMenu';
 import CardThumbnail from './CardThumbnail';
@@ -190,6 +193,7 @@ export const ManageListingCard = props => {
     onDiscardDraft,
     onToggleMenu,
   } = props;
+  const aiFeatures = useAiFeatures();
   const classes = classNames(rootClassName || css.root, className);
   const currentListing = ensureOwnListing(listing);
   const id = currentListing.id.uuid;
@@ -271,6 +275,13 @@ export const ManageListingCard = props => {
             listing={currentListing}
             listingTypeConfig={listingTypeConfig}
           />
+
+          {aiFeatures.sellAnother && canSellAnother(currentListing) ? (
+            <>
+              <span className={css.manageLinksSeparator}>{' • '}</span>
+              <SellAnotherButton listing={currentListing} />
+            </>
+          ) : null}
         </div>
       </div>
     </div>

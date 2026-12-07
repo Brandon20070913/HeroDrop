@@ -149,3 +149,8 @@
   font-weight: var(--fontWeightBold);
   text-decoration: underline;
 }
+
+/* Sell another one, for the seller only */
+.sellAnother {
+  margin-top: 12px;
+}

@@ -9,6 +9,8 @@ import { LISTING_STATE_PUBLISHED, LISTING_STATE_CLOSED } from '../../../util/typ
 import { NamedLink } from '../../../components';
 import PhotoProof from '../../../components/CapeSwapPhotoProof/PhotoProof';
 import { StatusLine } from '../../../components/CapeSwapOneTap/CapeSwapOneTap';
+import SellAnotherButton from '../../../components/CapeSwapSellAnother/SellAnotherButton';
+import { canSellAnother } from '../../../util/capeswapSellAnother';
 import { showListing } from '../ListingPage.duck';
 
 import css from './ItemFacts.module.css';
@@ -18,6 +20,7 @@ import css from './ItemFacts.module.css';
  *   - "We're checking your listing" while the CapeSwap team looks at it (Knockoff word check).
  *     Opening the page also runs the listing checks once, right after the seller published.
  *   - Add photo proof, on a published listing with photos.
+ *   - Sell another one: copy this listing into a new draft (live or sold listings).
  * Nothing shows to anyone else.
  *
  * @param {Object} props
@@ -61,7 +64,9 @@ const OwnListingTools = ({ listing, config }) => {
   const hasPhotos = (listing?.images || []).length > 0;
   const showProof = aiFeatures.photoProof && isLive && hasPhotos && !underReview;
 
-  if (!underReview && !showProof) {
+  const showSellAnother = aiFeatures.sellAnother && canSellAnother(listing);
+
+  if (!underReview && !showProof && !showSellAnother) {
     return null;
   }
   return (
@@ -81,6 +86,11 @@ const OwnListingTools = ({ listing, config }) => {
           listing={listing}
           onDone={() => dispatch(showListing(listing.id, config, true))}
         />
+      ) : null}
+      {showSellAnother ? (
+        <div className={css.sellAnother}>
+          <SellAnotherButton listing={listing} pill />
+        </div>
       ) : null}
     </div>
   );

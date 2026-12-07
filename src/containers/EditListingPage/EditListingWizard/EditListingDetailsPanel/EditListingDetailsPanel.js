@@ -32,6 +32,8 @@ import ListingBetter from '../CapeSwapAi/ListingBetter';
 import ConditionTaps from '../CapeSwapAi/ConditionTaps';
 import BoxContents from '../CapeSwapAi/BoxContents';
 import CategoryPicker from '../CapeSwapAi/CategoryPicker';
+import { StatusLine } from '../../../../components/CapeSwapOneTap/CapeSwapOneTap';
+import { SELL_ANOTHER_PARAM, isSellAnotherCopy } from '../../../../util/capeswapSellAnother';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 
 /**
@@ -421,7 +423,9 @@ const EditListingDetailsPanel = props => {
   const existingAiMeta = listing?.attributes?.privateData?.capeswapAi;
   const hasPhotos = (listing?.images || []).length > 0;
   const showSnap = aiFeatures.snap && !isPublished && !hasPhotos && !!onImageUpload;
-  const snapMode = existingAiMeta?.source === 'ebay' ? 'gaps' : 'new';
+  // A copy made with Sell another one keeps what it copied too
+  const isCopy = isSellAnotherCopy(listing) || !!locationSearch?.[SELL_ANOTHER_PARAM];
+  const snapMode = existingAiMeta?.source === 'ebay' || isCopy ? 'gaps' : 'new';
   // "Bring my eBay store" is offered when a seller starts a new listing
   const showImportLink = aiFeatures.import && !listing?.id && !!canShowEditListingDetailsForm;
 
@@ -520,6 +524,15 @@ const EditListingDetailsPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+
+      {isCopy && !isPublished && !hasPhotos ? (
+        // Sell another one: a copy has no photos, condition or quantity of its own yet
+        <div className={css.copyNote} role="status">
+          <StatusLine>
+            <FormattedMessage id="HeroDrop.sellAnother.copyNote" />
+          </StatusLine>
+        </div>
+      ) : null}
 
       {canShowEditListingDetailsForm && showSnap ? (
         <SnapAndList

@@ -19,3 +19,11 @@
   gap: 16px;
   margin: 0 0 24px 0;
 }
+
+/* Sell another one: the note on a copied draft */
+.copyNote {
+  margin: 0 0 24px 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-yellow);
+}
