@@ -14,7 +14,7 @@ const configHeroDropGold = {
   // The main switch. false: Gold does not exist. Nobody sees anything about it, the server
   // asks Sharetribe nothing extra, and every buyer pays the normal fee, exactly as before
   // Gold was built. true: a Gold member pays the lower fee below, and the Gold texts show.
-  goldOn: false,
+  goldOn: true,
 
   // The buyer fee of a Gold member, in percent of the item price. Shipping is never part of
   // it. The smallest fee you set in Console (today $2) stays the same for Gold members, and
@@ -26,7 +26,7 @@ const configHeroDropGold = {
   //
   //   joinUrl     the payment link of the yearly Gold membership
   //   manageUrl   the customer portal link, where a member changes or cancels
-  joinUrl: '',
+  joinUrl: 'https://buy.stripe.com/test_fZudR8eOF7GFdpl6V03VC02',
   manageUrl: '',
 
   // ---------------------------------------------------------------------------------------

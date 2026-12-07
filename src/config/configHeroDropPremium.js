@@ -15,8 +15,8 @@ const configHeroDropPremium = {
   //   monthlyJoinUrl   the payment link of the monthly membership
   //   yearlyJoinUrl    the payment link of the yearly membership
   //   manageUrl        the customer portal link, where a member changes or cancels
-  monthlyJoinUrl: '',
-  yearlyJoinUrl: '',
+  monthlyJoinUrl: 'https://buy.stripe.com/test_28E9ASfSJgdb5WT1AG3VC00',
+  yearlyJoinUrl: 'https://buy.stripe.com/test_eVq6oG9ulbWV1GD2EK3VC01',
   manageUrl: '',
 
   // The prices the site SHOWS, in US dollars. What a member really pays is set in Stripe,
