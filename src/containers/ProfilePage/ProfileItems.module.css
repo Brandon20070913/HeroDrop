@@ -151,7 +151,78 @@
   color: var(--hd-text-3);
 }
 
-/* Owner only: Edit and Sell this */
+/* "approx." after a value shown in another currency */
+.approx {
+  font-size: 12px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+/* "Your estimate", "CapeSwap value" or "Owner's estimate" next to the value */
+.source {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  text-align: right;
+  color: var(--hd-text-3);
+}
+
+/* A CapeSwap value the owner can use: "CapeSwap value $1,300 · Based on 3 CapeSwap sales" */
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-top: 4px;
+  padding: 10px 12px 2px;
+  background-color: var(--hd-tint-blue);
+  border-radius: 14px;
+
+  & .linkButton {
+    min-height: 36px;
+  }
+}
+
+.suggestionText {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.suggestionSource {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+}
+
+/* Gain or loss against what the owner paid: blue up, #A33E0C down */
+.gainUp {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+}
+
+.gainDown {
+  font-weight: var(--fontWeightSemiBold);
+  color: #a33e0c;
+}
+
+.gainFlat {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+}
+
+/* Owner only: Edit value, Edit and Sell this */
 .ownerActions {
   display: flex;
   flex-wrap: wrap;

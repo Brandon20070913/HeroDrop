@@ -10,14 +10,18 @@ import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { setCurrentUser } from '../../ducks/user.duck';
 import { denormalisedResponseEntities } from '../../util/data';
 import * as log from '../../util/log';
+import { refreshCollectionValues as askServerToRefresh } from '../../util/api';
 import {
   COLLECTION_KEYS,
   COLLECTION_LISTING_TYPE,
+  COLLECTION_PRIVATE_KEYS,
   HISTORY_KEY,
   collectionItemParams,
-  historyWithThisWeek,
+  historyWithSnapshot,
+  itemValueParams,
   saleDraftParams,
   shownValueChanges,
+  snapshotOf,
 } from '../../util/capeswapCollection';
 import { showsValuesToVisitors } from '../../util/capeswapProfileView';
 import { WISHLIST_KEY } from '../../util/capeswapWishlist';
@@ -27,6 +31,7 @@ import {
   collectionImageParams,
   ownCollectionItemAdded,
   ownCollectionItemRemoved,
+  queryOwnCollection,
   showUser,
 } from './ProfilePage.duck';
 
@@ -163,7 +168,19 @@ export const updateCollectionItem = ({ item, values, keptImageIds = [], files = 
  */
 export const removeCollectionItem = item => (dispatch, getState, sdk) =>
   sdk.ownListings
-    .close({ id: item.id }, { expand: true })
+    .update(
+      {
+        id: item.id,
+        publicData: {
+          [COLLECTION_KEYS.shownValue]: null,
+          [COLLECTION_KEYS.shownValueSource]: null,
+        },
+        privateData: { [COLLECTION_PRIVATE_KEYS.removedAt]: new Date().toISOString().slice(0, 10) },
+      },
+      { expand: true }
+    )
+    .catch(() => null)
+    .then(() => sdk.ownListings.close({ id: item.id }, { expand: true }))
     .then(response => {
       dispatch(addMarketplaceEntities(response));
       dispatch(ownCollectionItemRemoved(item.id.uuid));
@@ -188,10 +205,7 @@ export const syncShownValues = (items, showValues) => (dispatch, getState, sdk) 
       (chain, change) =>
         chain.then(() =>
           sdk.ownListings
-            .update(
-              { id: change.id, publicData: { [COLLECTION_KEYS.shownValue]: change.shownValue } },
-              { expand: true }
-            )
+            .update({ id: change.id, publicData: change.publicData }, { expand: true })
             .then(response => dispatch(addMarketplaceEntities(response)))
         ),
       Promise.resolve()
@@ -220,18 +234,51 @@ export const syncShownValuesForOwnCollection = showValues => (dispatch, getState
       return 0;
     });
 
+// ================ An item's value ================ //
+
+/**
+ * The owner sets an item's value: a new estimate, "Use this value" (the CapeSwap value), "Use my
+ * estimate", or "Keep this item updated with CapeSwap value". The estimate is never changed
+ * unless the owner typed a new one. Visitors' copy of the value follows the "Show values"
+ * switch.
+ *
+ * @param {Object} params
+ * @param {Object} params.item the item (with private data)
+ * @param {Object} params.choice { estimate?, source?, keepUpdated? } (see itemValueParams)
+ */
+export const saveItemValue = ({ item, choice }) => (dispatch, getState, sdk) => {
+  const showValues = showsValuesToVisitors(getState().user.currentUser);
+  const change = itemValueParams(item, choice, { showValues, now: new Date() });
+  return sdk.ownListings
+    .update(
+      { id: item.id, publicData: change.publicData, privateData: change.privateData },
+      { expand: true }
+    )
+    .then(response => {
+      dispatch(addMarketplaceEntities(response));
+      return response.data.data;
+    })
+    .catch(e => {
+      log.error(e, 'capeswap-collection-value-failed');
+      throw e;
+    });
+};
+
 // ================ The weekly value snapshot ================ //
 
 /**
- * Save this week's total in the owner's private history, when it is new or changed.
+ * Save this week's snapshot (total and price-change part) in the owner's private history, with
+ * missed weeks carried forward. Used only when the server part is off; otherwise the server
+ * saves it.
  *
- * @param {number} total cents
+ * @param {Array<Object>} items all the owner's items, also removed ones
  * @returns {Promise<boolean>} true when something was saved
  */
-export const saveValueSnapshot = total => (dispatch, getState) => {
+export const saveValueSnapshot = items => (dispatch, getState) => {
   const currentUser = getState().user.currentUser;
   const history = currentUser?.attributes?.profile?.privateData?.[HISTORY_KEY];
-  const next = historyWithThisWeek(history, total, new Date());
+  const now = new Date();
+  const next = historyWithSnapshot(history, snapshotOf(items, now), now);
   if (!next) {
     return Promise.resolve(false);
   }
@@ -244,6 +291,50 @@ export const saveValueSnapshot = total => (dispatch, getState) => {
     .then(() => true)
     .catch(() => false);
 };
+
+// Read the owner's weekly history again after the server saved it
+const reloadOwnHistory = () => (dispatch, getState, sdk) =>
+  sdk.currentUser.show().then(response => {
+    const [freshUser] = denormalisedResponseEntities(response);
+    const history = freshUser?.attributes?.profile?.privateData?.[HISTORY_KEY];
+    const nextUser = storeUserWith(getState, freshUser, {
+      privateData: { [HISTORY_KEY]: history ?? null },
+    });
+    if (nextUser) {
+      dispatch(setCurrentUser(nextUser));
+    }
+  });
+
+/**
+ * On the owner's visit: ask the server to bring the collection up to date (CapeSwap values,
+ * items that sold, this week's snapshot), then read the owner's items and history again when
+ * something changed. When the server part is off or does not answer, the page saves this week's
+ * snapshot itself.
+ *
+ * @param {Object} config the marketplace config
+ * @param {Array<Object>} items all the owner's items, also removed ones
+ * @returns {Promise<string>} 'server', 'page' or 'none'
+ */
+export const refreshCollectionValues = (config, items) => dispatch =>
+  askServerToRefresh()
+    .then(answer => {
+      if (answer?.on !== true) {
+        throw new Error('server-part-off');
+      }
+      if (answer.changed > 0) {
+        return Promise.all([
+          dispatch(queryOwnCollection(config)),
+          dispatch(reloadOwnHistory()).catch(() => null),
+        ]).then(() => 'server');
+      }
+      return 'server';
+    })
+    .catch(e => {
+      if (e?.error === 'login') {
+        return 'none';
+      }
+      return dispatch(saveValueSnapshot(items)).then(saved => (saved ? 'page' : 'none'));
+    });
 
 // ================ Wishlist and badge style ================ //
 

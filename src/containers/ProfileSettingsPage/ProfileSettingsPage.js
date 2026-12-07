@@ -15,7 +15,7 @@ import {
 } from '../../util/userHelpers';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { BADGE_STYLE_KEY } from '../../util/heroDropBadges';
-import { SHOW_VALUES_KEY } from '../../util/capeswapCollection';
+import { KEEP_ALL_UPDATED_KEY, SHOW_VALUES_KEY } from '../../util/capeswapCollection';
 import { syncShownValuesForOwnCollection } from '../ProfilePage/ProfileCollection.duck';
 
 import { H3, Page, UserNav, NamedLink, LayoutSingleColumn } from '../../components';
@@ -95,9 +95,20 @@ export const ProfileSettingsPageComponent = props => {
   const publicUserFields = userFields.filter(uf => uf.scope === 'public');
 
   const handleSubmit = (values, userType) => {
-    const { firstName, lastName, displayName, bio: rawBio, showCollectionValues, ...rest } = values;
-    // CapeSwap: "Show values on my shared collection", off unless switched on
+    const {
+      firstName,
+      lastName,
+      displayName,
+      bio: rawBio,
+      showCollectionValues,
+      keepCapeswapValues,
+      ...rest
+    } = values;
+    // CapeSwap, the two Values switches, both off unless switched on:
+    // "Show values on my shared collection" (public data, so visitors' pages know it) and
+    // "Keep all items updated with CapeSwap value when available" (private data)
     const showValues = showCollectionValues === true;
+    const keepAllUpdated = keepCapeswapValues === true;
     const savedShowValues =
       currentUser?.attributes?.profile?.publicData?.[SHOW_VALUES_KEY] === true;
     const showValuesChanged = showValues !== savedShowValues;
@@ -118,6 +129,9 @@ export const ProfileSettingsPageComponent = props => {
         ...pickUserFieldsData(rest, 'public', userType, userFields),
         [SHOW_VALUES_KEY]: showValues,
       },
+      privateData: {
+        [KEEP_ALL_UPDATED_KEY]: keepAllUpdated,
+      },
     };
     const uploadedImage = props.image;
 
@@ -137,7 +151,8 @@ export const ProfileSettingsPageComponent = props => {
   };
 
   const user = ensureCurrentUser(currentUser);
-  const { firstName, lastName, displayName, bio, publicData } = user?.attributes.profile;
+  const { firstName, lastName, displayName, bio, publicData, privateData } =
+    user?.attributes.profile || {};
   // I.e. the status is active, not pending-approval or banned
   const isUnauthorizedUser = currentUser && !isUserAuthorized(currentUser);
 
@@ -161,6 +176,7 @@ export const ProfileSettingsPageComponent = props => {
         profileImage: user.profileImage,
         ...initialValuesForUserFields(publicData, 'public', userType, userFields),
         showCollectionValues: publicData?.[SHOW_VALUES_KEY] === true,
+        keepCapeswapValues: privateData?.[KEEP_ALL_UPDATED_KEY] === true,
       }}
       profileImage={profileImage}
       onImageUpload={e => onImageUploadHandler(e, onImageUpload)}

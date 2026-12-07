@@ -11,6 +11,7 @@ const settings = require('./settings');
 const { createIntegrationClient } = require('./integrationClient');
 const { recountSeller } = require('./recountSeller');
 const { createEventPoller } = require('./eventPoller');
+const { startCollectionValues } = require('../capeswapCollectionValues');
 
 const logLine = entry => {
   console.log(`[capeswap-seller-stats] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
@@ -29,9 +30,17 @@ const startSellerStats = (env = process.env) => {
   }
 
   const client = createIntegrationClient(settings.credentials(env));
+  // CapeSwap collection values run with this job, on the same client (one pace for both)
+  const collectionValues = startCollectionValues({ client, env });
   const poller = createEventPoller({
     client,
-    recount: sellerId => recountSeller(client, sellerId),
+    recount: async sellerId => {
+      const result = await recountSeller(client, sellerId);
+      if (collectionValues) {
+        await collectionValues.sellerChanged(sellerId);
+      }
+      return result;
+    },
     lookbackMs: settings.lookbackMs(env),
     log: logLine,
   });

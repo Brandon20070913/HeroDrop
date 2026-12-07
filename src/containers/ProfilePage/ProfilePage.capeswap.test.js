@@ -48,20 +48,38 @@ const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle } = {}) =>
   },
 });
 
-const collectionItem = (id, { owner, shownValue } = {}) => {
+const usd = amount => ({ amount, currency: 'USD' });
+const daysAgo = n => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+const collectionItem = (
+  id,
+  {
+    owner,
+    shownValue,
+    category = 'comics',
+    estimate = 125000,
+    paid = 40000,
+    history,
+    state = 'published',
+    sold = false,
+  } = {}
+) => {
   const attributes = {
     title: `${id} title`,
-    state: 'published',
+    state,
     publicData: {
       listingType: COLLECTION,
-      collectionCategory: 'comics',
-      ...(shownValue ? { shownValue: { amount: 125000, currency: 'USD' } } : {}),
+      collectionCategory: category,
+      ...(shownValue ? { shownValue: usd(estimate), shownValueSource: 'estimate' } : {}),
+      ...(sold ? { collectionState: 'sold' } : {}),
     },
     ...(owner
       ? {
           privateData: {
-            paidPrice: { amount: 40000, currency: 'USD' },
-            estimatedValue: { amount: 125000, currency: 'USD' },
+            ...(paid != null ? { paidPrice: usd(paid) } : {}),
+            ...(estimate != null ? { estimatedValue: usd(estimate) } : {}),
+            ...(history ? { valueHistory: history } : {}),
+            ...(sold ? { soldAt: daysAgo(1) } : {}),
           },
         }
       : {}),
@@ -75,17 +93,29 @@ const collectionItem = (id, { owner, shownValue } = {}) => {
  * @param {Object} options
  * @param {'owner'|'visitor'|'loggedOut'} options.viewer
  */
-const stateFor = ({ viewer, profile = {}, reviews = [], showValues = false } = {}) => {
+const stateFor = ({
+  viewer,
+  profile = {},
+  reviews = [],
+  showValues = false,
+  ownItems,
+  history,
+} = {}) => {
   const profileAttributes = sellerProfile({ ...profile, showValues });
   const seller = createUser(SELLER_ID, { profile: profileAttributes });
   const forSale = createListing('sale1');
   const publicItem = collectionItem('item1', { shownValue: showValues });
-  const ownItem = collectionItem('item1', { owner: true, shownValue: showValues });
+  const owned = ownItems || [collectionItem('item1', { owner: true, shownValue: showValues })];
 
   const currentUser =
     viewer === 'owner'
       ? createCurrentUser(SELLER_ID, {
-          profile: { ...profileAttributes, firstName: 'V', lastName: 'K', privateData: {} },
+          profile: {
+            ...profileAttributes,
+            firstName: 'V',
+            lastName: 'K',
+            privateData: history ? { collectionHistory: history } : {},
+          },
         })
       : viewer === 'visitor'
       ? createCurrentUser('visitor1')
@@ -104,7 +134,8 @@ const stateFor = ({ viewer, profile = {}, reviews = [], showValues = false } = {
       collectionCount: 1,
       collectionLoaded: true,
       queryCollectionError: null,
-      ownCollectionRefs: viewer === 'owner' ? [{ id: ownItem.id, type: 'ownListing' }] : [],
+      ownCollectionRefs:
+        viewer === 'owner' ? owned.map(item => ({ id: item.id, type: 'ownListing' })) : [],
       ownCollectionLoaded: false,
     },
     user: {
@@ -119,7 +150,7 @@ const stateFor = ({ viewer, profile = {}, reviews = [], showValues = false } = {
           sale1: { ...forSale, relationships: { author: seller } },
           item1: publicItem,
         },
-        ownListing: { item1: ownItem },
+        ownListing: owned.reduce((all, item) => ({ ...all, [item.id.uuid]: item }), {}),
       },
     },
   };
@@ -221,14 +252,178 @@ describe('CapeSwap profile: collection values', () => {
     expect(screen.queryByText(/You paid/)).toBeNull();
   });
 
-  it('the owner sees the value and what they paid, with Edit and Sell this', async () => {
+  it('the owner sees the value, its source, what they paid and the gain, with Edit value, Edit and Sell this', async () => {
     await renderProfile(stateFor({ viewer: 'owner' }), '?tab=collection');
 
     expect(screen.getByRole('button', { name: 'Add an item' })).toBeInTheDocument();
     expect(screen.getAllByText('$1,250').length).toBeGreaterThan(0);
-    expect(screen.getByText('You paid $400')).toBeInTheDocument();
+    expect(screen.getByText('Your estimate')).toBeInTheDocument();
+    expect(screen.getByText(/You paid \$400/)).toBeInTheDocument();
+    expect(screen.getByText('Up $850 (213%)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit value' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sell this' })).toBeInTheDocument();
+  });
+
+  it('a visitor sees each value with its source, and never the total, the chart or what was paid', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor', showValues: true }), '?tab=collection');
+
+    expect(screen.getByText('$1,250')).toBeInTheDocument();
+    expect(screen.getByText("Owner's estimate")).toBeInTheDocument();
+    expect(screen.queryByText('Your collection is worth')).toBeNull();
+    expect(screen.queryByText('Where the value is')).toBeNull();
+    expect(screen.queryByRole('img', { name: /Line chart/ })).toBeNull();
+    expect(screen.queryByText(/this year|since you started/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit value' })).toBeNull();
+  });
+});
+
+describe('CapeSwap profile: the two value cards', () => {
+  it('match the mockup: total, chart, "12 months ago" line, small print and the breakdown', async () => {
+    const ownItems = [
+      collectionItem('c1', { owner: true, category: 'comics', estimate: 690000 }),
+      collectionItem('f1', { owner: true, category: 'action-figures', estimate: 260000 }),
+      collectionItem('s1', { owner: true, category: 'statues', estimate: 190000 }),
+      collectionItem('t1', { owner: true, category: 'trading-cards', estimate: 108000 }),
+    ];
+    await renderProfile(stateFor({ viewer: 'owner', ownItems }));
+
+    expect(screen.getByText('$12,480')).toBeInTheDocument();
+    expect(screen.getByText('Estimates, not appraisals.')).toBeInTheDocument();
+    expect(screen.getByText('Today · only you can see your value')).toBeInTheDocument();
+    // Too few weekly points yet: a flat line
+    expect(screen.getByText('Your chart fills in week by week.')).toBeInTheDocument();
+    const rows = screen
+      .getAllByRole('button', { name: /of your collection value/ })
+      .map(b => b.getAttribute('aria-label'));
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toMatch(/\$6,900, 55% of your collection value/);
+    expect(rows[3]).toMatch(/\$1,080, 9% of your collection value/);
+  });
+
+  it('with no items: the empty card with Add to collection, no chip and no breakdown', async () => {
+    await renderProfile(stateFor({ viewer: 'owner', ownItems: [] }));
+
+    expect(
+      screen.getByText('Add your first item to see what your collection is worth')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to collection' })).toBeInTheDocument();
+    expect(screen.queryByText('Where the value is')).toBeNull();
+    expect(screen.queryByText(/this year|since you started/)).toBeNull();
+  });
+
+  it('items without a value count as $0, say "Add a value", and are counted above the total', async () => {
+    const ownItems = [
+      collectionItem('v1', { owner: true, estimate: 50000 }),
+      collectionItem('n1', { owner: true, estimate: null, paid: null }),
+    ];
+    await renderProfile(stateFor({ viewer: 'owner', ownItems }), '?tab=collection');
+
+    expect(screen.getByText('1 item has no value yet.')).toBeInTheDocument();
+    expect(screen.getAllByText('$500').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Add a value' })).toBeInTheDocument();
+  });
+
+  it('one category gives one full bar', async () => {
+    await renderProfile(stateFor({ viewer: 'owner' }));
+    const rows = screen.getAllByRole('button', { name: /of your collection value/ });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].getAttribute('aria-label')).toMatch(/100% of your collection value/);
+  });
+
+  it('a collection under 12 months old shows the change "since you started"', async () => {
+    const ownItems = [
+      collectionItem('g1', {
+        owner: true,
+        estimate: 125000,
+        history: [{ d: daysAgo(60), v: 100000 }, { d: daysAgo(10), v: 125000 }],
+      }),
+    ];
+    await renderProfile(stateFor({ viewer: 'owner', ownItems }));
+    expect(screen.getByText('Up $250 since you started')).toBeInTheDocument();
+  });
+
+  it('a dropping item: "Down" in the darker orange chip', async () => {
+    const ownItems = [
+      collectionItem('d1', {
+        owner: true,
+        estimate: 90000,
+        history: [{ d: daysAgo(60), v: 100000 }, { d: daysAgo(5), v: 90000 }],
+      }),
+    ];
+    await renderProfile(stateFor({ viewer: 'owner', ownItems }));
+    const chip = screen.getByText('Down $100 since you started');
+    expect(chip.className).toMatch(/chipDown/);
+  });
+
+  it('a sold item has left the collection: not in the tab, not in the total', async () => {
+    const ownItems = [
+      collectionItem('k1', { owner: true, estimate: 50000 }),
+      collectionItem('s1', { owner: true, estimate: 70000, state: 'closed', sold: true }),
+    ];
+    await renderProfile(stateFor({ viewer: 'owner', ownItems }), '?tab=collection');
+
+    expect(screen.getByRole('button', { name: 'Collection (1)' })).toBeInTheDocument();
+    expect(screen.queryByText('s1 title')).toBeNull();
+    expect(screen.getAllByText('$500').length).toBeGreaterThan(0);
+    expect(screen.queryByText('$1,200')).toBeNull();
+  });
+
+  it('a row of "Where the value is" shows only that category in the Collection tab', async () => {
+    const ownItems = [
+      collectionItem('c1', { owner: true, category: 'comics', estimate: 50000 }),
+      collectionItem('s1', { owner: true, category: 'statues', estimate: 30000 }),
+    ];
+    await renderProfile(
+      stateFor({ viewer: 'owner', ownItems }),
+      '?tab=collection&category=statues'
+    );
+
+    expect(screen.getByText('s1 title')).toBeInTheDocument();
+    expect(screen.queryByText('c1 title')).toBeNull();
+    expect(screen.getByText(/^Showing .+ \(1\)$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show all' })).toBeInTheDocument();
+  });
+
+  it('fits a total of a million dollars and more', async () => {
+    const ownItems = [collectionItem('m1', { owner: true, estimate: 123456700 })];
+    await renderProfile(stateFor({ viewer: 'owner', ownItems }));
+    const total = screen.getAllByText('$1,234,567').find(el => el.className === 'total');
+    // The letters get smaller with the number of characters (CollectionValue.module.css)
+    expect(total.style.getPropertyValue('--hdValueChars')).toBe('10');
+  });
+});
+
+describe('CapeSwap profile: values stay private', () => {
+  const secretTexts = ['$400', 'paidPrice', 'estimatedValue', 'collectionHistory', 'valueHistory'];
+
+  ['visitor', 'loggedOut'].forEach(viewer => {
+    it(`a ${viewer} gets no value, paid price or snapshot in the page`, async () => {
+      await renderProfile(stateFor({ viewer }), '?tab=collection');
+      const html = document.documentElement.innerHTML;
+      secretTexts.forEach(text => expect(html).not.toContain(text));
+      expect(html).not.toContain('1,250');
+      expect(screen.queryByText('Your collection is worth')).toBeNull();
+    });
+
+    it(`a ${viewer} sees per-item values only once Show values is on, and still no paid price`, async () => {
+      await renderProfile(stateFor({ viewer, showValues: true }), '?tab=collection');
+      const html = document.documentElement.innerHTML;
+      expect(screen.getByText('$1,250')).toBeInTheDocument();
+      secretTexts.forEach(text => expect(html).not.toContain(text));
+      expect(screen.queryByText('Your collection is worth')).toBeNull();
+    });
+  });
+
+  it('the link preview never has a value, even with Show values on', async () => {
+    await renderProfile(stateFor({ viewer: 'loggedOut', showValues: true }));
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    const preview = Array.from(document.head.querySelectorAll('meta'))
+      .map(m => m.getAttribute('content') || '')
+      .join(' ');
+    expect(preview).not.toMatch(/\$|1,250|1250/);
   });
 });
 

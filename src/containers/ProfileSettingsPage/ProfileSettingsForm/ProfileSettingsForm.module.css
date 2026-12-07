@@ -289,6 +289,10 @@
   gap: 12px;
   padding: 0;
   cursor: pointer;
+
+  & + & {
+    margin-top: 18px;
+  }
 }
 
 .switchInput {

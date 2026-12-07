@@ -17,6 +17,8 @@ export const TAB_WISHLIST = 'wishlist';
 export const TAB_REVIEWS = 'reviews';
 
 export const TAB_QUERY_PARAM = 'tab';
+// The Collection tab shown for one category ("Where the value is" rows link to it)
+export const CATEGORY_QUERY_PARAM = 'category';
 
 /**
  * Has the owner switched on "Show values on my shared collection"?
@@ -64,4 +66,15 @@ export const profileView = ({ isOwner, user }) => {
 export const tabFromSearch = (search, tabs) => {
   const wanted = new URLSearchParams(search || '').get(TAB_QUERY_PARAM);
   return tabs.includes(wanted) ? wanted : TAB_FOR_SALE;
+};
+
+/**
+ * The category the Collection tab is narrowed to (?category=comics), or null for all.
+ *
+ * @param {string?} search location.search
+ * @returns {string|null}
+ */
+export const categoryFromSearch = search => {
+  const wanted = new URLSearchParams(search || '').get(CATEGORY_QUERY_PARAM);
+  return typeof wanted === 'string' && /^[a-z0-9-]{1,64}$/.test(wanted) ? wanted : null;
 };

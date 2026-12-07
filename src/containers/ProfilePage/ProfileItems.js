@@ -4,12 +4,15 @@ import classNames from 'classnames';
 import { useIntl } from '../../util/reactIntl';
 import { formatMoneyShort } from '../../util/currency';
 import {
+  CAPESWAP_SOURCE,
   COLLECTION_KEYS,
   COLLECTION_PRIVATE_KEYS,
   STICKER_FOR_SALE,
   STICKER_WANTED,
+  capeswapSuggestionOf,
+  formatValueAmount,
+  gainVsPaid,
   itemTrend,
-  ownerValueOf,
   toMoney,
   valueForViewer,
 } from '../../util/capeswapCollection';
@@ -63,6 +66,52 @@ export const TrendText = props => {
 };
 
 /**
+ * Where a CapeSwap value comes from: "Based on 3 CapeSwap sales · updated Dec 7".
+ *
+ * @param {Object} intl
+ * @param {{sales: number, updatedAt: string}} value
+ * @returns {string}
+ */
+export const capeswapSourceText = (intl, value) => {
+  const day = typeof value?.updatedAt === 'string' ? value.updatedAt.slice(0, 10) : null;
+  const date = day
+    ? intl.formatDate(new Date(`${day}T12:00:00Z`), {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      })
+    : null;
+  return intl.formatMessage(
+    {
+      id: date
+        ? 'HeroDrop.profile.value.basedOnSales'
+        : 'HeroDrop.profile.value.basedOnSalesNoDate',
+    },
+    { count: value?.sales || 0, date }
+  );
+};
+
+/**
+ * A value as text in the currency picked in the header, with "approx." when converted.
+ */
+const ValueText = props => {
+  const { amount, display, className } = props;
+  const intl = useIntl();
+  const { text, converted } = formatValueAmount(intl, amount, { display });
+  return (
+    <span className={className}>
+      {text}
+      {converted ? (
+        <span className={css.approx}>
+          {' '}
+          {intl.formatMessage({ id: 'HeroDrop.currency.approx' })}
+        </span>
+      ) : null}
+    </span>
+  );
+};
+
+/**
  * The photo square: the item's first photo, or a pastel dotted tile with a word in it.
  */
 const ItemPhoto = props => {
@@ -88,8 +137,13 @@ const ItemPhoto = props => {
 
 /**
  * CapeSwap: a card in the Collection tab. Square photo with 22px corners, a FOR SALE sticker
- * when the owner is selling it, the title, "Category · Condition", and the value with its trend
- * when this viewer may see values. Never a link to buy, never a way to message.
+ * when the owner is selling it, the title, "Category · Condition", and the value when this
+ * viewer may see values. Never a link to buy, never a way to message.
+ *
+ * The owner also sees where the value comes from ("Your estimate", or the CapeSwap value with
+ * how many sales it is based on), a CapeSwap value to use when there is one, what they paid
+ * and the gain or loss against it. Visitors see a value only while the owner shows values, and
+ * then only the value and its source.
  *
  * @component
  * @param {Object} props
@@ -98,9 +152,14 @@ const ItemPhoto = props => {
  * @param {string?} props.sticker
  * @param {Function?} props.categoryName (id) => label
  * @param {Function?} props.conditionName (id) => label
+ * @param {Object?} props.display { code, rate } from the currency picker, or null
  * @param {Function?} props.onEdit owner only
+ * @param {Function?} props.onEditValue owner only: opens "Edit value"
+ * @param {Function?} props.onUseValue owner only: "Use this value"
  * @param {Function?} props.onSell owner only
  * @param {boolean?} props.sellInProgress
+ * @param {boolean?} props.valueInProgress
+ * @param {Date?} props.now
  * @returns {JSX.Element}
  */
 export const CollectionItemCard = props => {
@@ -110,26 +169,46 @@ export const CollectionItemCard = props => {
     sticker,
     categoryName,
     conditionName,
+    display = null,
     onEdit,
+    onEditValue,
+    onUseValue,
     onSell,
     sellInProgress,
+    valueInProgress,
     now,
   } = props;
   const intl = useIntl();
   const { title, publicData = {}, privateData = {} } = item.attributes || {};
+  const isOwner = !!view.isOwner;
   const value = valueForViewer(item, view);
-  const money = toMoney(value);
-  // Trends need the value history, which only the owner's own copy has
-  const trend = view.isOwner
-    ? itemTrend(privateData[COLLECTION_PRIVATE_KEYS.valueHistory], ownerValueOf(item)?.amount, now)
-    : null;
+  const isCapeswap = value?.source === CAPESWAP_SOURCE;
+  // Trends need the CapeSwap value history, which only the owner's own copy has
+  const trend = isOwner ? itemTrend(item, now) : null;
+  const suggestion = isOwner ? capeswapSuggestionOf(item) : null;
+  const showSuggestion =
+    !!suggestion && !isCapeswap && (!value || value.amount !== suggestion.amount);
   const paid = view.canSeePaidPrice
     ? toMoney(privateData[COLLECTION_PRIVATE_KEYS.paidPrice])
     : null;
+  const gain = view.canSeePaidPrice && paid ? gainVsPaid(item) : null;
   const category = categoryName(publicData[COLLECTION_KEYS.category]);
   const condition = conditionName(publicData[COLLECTION_KEYS.condition]);
   const meta = [category, condition].filter(Boolean).join(' · ');
   const isForSale = sticker === STICKER_FOR_SALE;
+  const t = (id, values) => intl.formatMessage({ id: `HeroDrop.profile.item.${id}` }, values);
+
+  // Next to the value: the trend for an item on CapeSwap value, otherwise where it comes from
+  const sourceLabel = isOwner
+    ? t(isCapeswap ? 'sourceCapeswap' : 'sourceEstimate')
+    : t(isCapeswap ? 'sourceCapeswap' : 'sourceOwner');
+
+  const gainText = gain
+    ? t(gain.amount > 0 ? 'gain' : gain.amount < 0 ? 'loss' : 'even', {
+        amount: formatValueAmount(intl, Math.abs(gain.amount), { display }).text,
+        percent: gain.percent == null ? '' : ` (${Math.abs(gain.percent)}%)`,
+      })
+    : null;
 
   return (
     <article className={css.card}>
@@ -143,23 +222,72 @@ export const CollectionItemCard = props => {
       <div className={css.info}>
         <h3 className={css.title}>{title}</h3>
         {meta ? <p className={css.meta}>{meta}</p> : null}
-        {money ? (
+        {value ? (
           <div className={css.valueRow}>
-            <span className={css.value}>{formatMoneyShort(intl, money)}</span>
-            <TrendText trend={trend} />
+            <ValueText amount={value.amount} display={display} className={css.value} />
+            {trend ? (
+              <TrendText trend={trend} />
+            ) : (
+              <span className={css.source}>{sourceLabel}</span>
+            )}
+          </div>
+        ) : isOwner ? (
+          <div className={css.valueRow}>
+            <button type="button" className={css.linkButton} onClick={() => onEditValue(item)}>
+              {t('addValue')}
+            </button>
+          </div>
+        ) : null}
+        {isOwner && isCapeswap ? (
+          <p className={css.meta}>
+            {trend ? `${t('sourceCapeswap')} · ` : ''}
+            {capeswapSourceText(intl, value)}
+          </p>
+        ) : null}
+        {showSuggestion ? (
+          <div className={css.suggestion}>
+            <p className={css.suggestionText}>
+              {t('suggestion', {
+                amount: formatValueAmount(intl, suggestion.amount, { display }).text,
+              })}
+              <span className={css.suggestionSource}>{capeswapSourceText(intl, suggestion)}</span>
+            </p>
+            <button
+              type="button"
+              className={css.linkButton}
+              onClick={() => onUseValue(item)}
+              disabled={valueInProgress}
+            >
+              {t('useValue')}
+            </button>
           </div>
         ) : null}
         {paid ? (
           <p className={css.meta}>
             {intl.formatMessage(
               { id: 'HeroDrop.profile.collection.paid' },
-              { amount: formatMoneyShort(intl, paid) }
+              { amount: formatValueAmount(intl, paid.amount, { display }).text }
             )}
+            {gainText ? (
+              <>
+                {' · '}
+                <span
+                  className={
+                    gain.amount > 0 ? css.gainUp : gain.amount < 0 ? css.gainDown : css.gainFlat
+                  }
+                >
+                  {gainText}
+                </span>
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>
       {view.canEditCollection ? (
         <div className={css.ownerActions}>
+          <button type="button" className={css.quietPill} onClick={() => onEditValue(item)}>
+            {t('editValue')}
+          </button>
           <button type="button" className={css.quietPill} onClick={() => onEdit(item)}>
             {intl.formatMessage({ id: 'HeroDrop.profile.collection.edit' })}
           </button>

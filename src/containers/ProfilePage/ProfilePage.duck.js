@@ -6,7 +6,11 @@ import { PROFILE_PAGE_PENDING_APPROVAL_VARIANT } from '../../util/urlHelpers';
 import { denormalisedResponseEntities } from '../../util/data';
 import { storableError } from '../../util/errors';
 import { hasPermissionToViewData, isUserAuthorized } from '../../util/userHelpers';
-import { COLLECTION_LISTING_TYPE, validListingTypeParams } from '../../util/capeswapCollection';
+import {
+  COLLECTION_LISTING_TYPE,
+  isActiveItem,
+  validListingTypeParams,
+} from '../../util/capeswapCollection';
 
 const { UUID } = sdkTypes;
 
@@ -176,9 +180,14 @@ const queryCollectionPayloadCreator = (
     })
     .then(response => {
       dispatch(addMarketplaceEntities(response));
-      const refs = response.data.data.map(({ id, type }) => ({ id, type }));
+      const inCollection = response.data.data.filter(isActiveItem);
+      const refs = inCollection.map(({ id, type }) => ({ id, type }));
       const totalItems = response.data.meta?.totalItems;
-      return { refs, count: Number.isInteger(totalItems) ? totalItems : refs.length };
+      const leftOut = response.data.data.length - inCollection.length;
+      return {
+        refs,
+        count: Number.isInteger(totalItems) ? Math.max(0, totalItems - leftOut) : refs.length,
+      };
     })
     .catch(e => rejectWithValue(storableError(e)));
 
@@ -190,11 +199,13 @@ export const queryCollectionThunk = createAsyncThunk(
 export const queryCollection = (userId, config) => dispatch =>
   dispatch(queryCollectionThunk({ userId, config }));
 
-// The owner only: their own items with what they paid and what they are worth (private data)
+// The owner only: their own items with what they paid and what they are worth (private data).
+// Removed and sold items (closed) come too: the chip keeps their past price changes. The page
+// shows only the items in the collection now.
 const queryOwnCollectionPayloadCreator = ({ config }, { dispatch, rejectWithValue, extra: sdk }) =>
   sdk.ownListings
     .query({
-      states: ['published'],
+      states: ['published', 'closed'],
       pub_listingType: COLLECTION_LISTING_TYPE,
       include: ['images'],
       perPage: COLLECTION_PAGE_SIZE,
@@ -256,9 +267,10 @@ const profilePageSlice = createSlice({
       ];
       state.collectionCount = state.collectionRefs.length;
     },
+    // The owner's own list keeps the removed (closed) item: the chip keeps its past price
+    // changes. The page shows only items in the collection now.
     ownCollectionItemRemoved: (state, action) => {
       const uuid = action.payload;
-      state.ownCollectionRefs = state.ownCollectionRefs.filter(r => r.id.uuid !== uuid);
       state.collectionRefs = state.collectionRefs.filter(r => r.id.uuid !== uuid);
       state.collectionCount = state.collectionRefs.length;
     },

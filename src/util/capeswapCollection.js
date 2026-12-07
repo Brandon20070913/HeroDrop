@@ -11,46 +11,66 @@
  * - Every listing search on the site asks only for the Console listing types
  *   (validListingTypeParams), so collection items never show in search, Browse, the home page
  *   shelves or "For sale". A listing card that is handed one anyway draws nothing.
- * - What the owner paid and what they think it is worth are in the listing's private data,
- *   which only the owner can read. A visitor sees an item's value only when the owner switched
- *   on "Show values on my shared collection": then the site copies the estimate into the
- *   item's public data as `shownValue`, and takes it out again when the switch goes off.
+ * - What the owner paid, what it is worth, where that value comes from and how it changed are
+ *   in the listing's private data, which only the owner (and the marketplace's own server) can
+ *   read. A visitor sees an item's value only when the owner switched on "Show values on my
+ *   shared collection": then the item's current value and its source are copied into its
+ *   public data, and taken out again when the switch goes off.
  *
- * The owner's total over time (for the 12-month chart) is a short list in their own private
- * data: one point per week.
+ * The rules for values (total, "Where the value is", the chip, the chart, CapeSwap value) are in
+ * capeswapValueCore.js, shared with the server.
  */
 import { types as sdkTypes } from './sdkLoader';
+import * as core from './capeswapValueCore';
 
 const { Money } = sdkTypes;
 
+export const {
+  VALUE_CURRENCY,
+  ESTIMATE_SOURCE,
+  CAPESWAP_SOURCE,
+  CAPESWAP_VALUE_RULES,
+  OTHER_CATEGORY,
+  ITEM_STATE_SOLD,
+  IDENTITY_KEYS,
+  weekStart,
+  cleanHistory,
+  itemHistoryWithValue,
+  valueSourceOf,
+  currentValueOf,
+  capeswapSuggestionOf,
+  isSoldItem,
+  isActiveItem,
+  collectionTotal,
+  itemsWithoutValue,
+  valueByCategory,
+  priceChangeOnDay,
+  chipChange,
+  snapshotOf,
+  historyWithSnapshot,
+  chartLine,
+  identityOf,
+  itemTrend,
+  gainVsPaid,
+  itemValueParams,
+} = core;
+
 // The listing type of a collection item. Never add a listing type with this ID in Console.
-export const COLLECTION_LISTING_TYPE = 'capeswap-collection';
+export const COLLECTION_LISTING_TYPE = core.COLLECTION_LISTING_TYPE;
 
 // Public data keys of a collection item
-export const COLLECTION_KEYS = {
-  category: 'collectionCategory',
-  condition: 'collectionCondition',
-  shownValue: 'shownValue',
-  saleListingId: 'saleListingId',
-};
+export const COLLECTION_KEYS = core.ITEM_PUBLIC_KEYS;
 
 // Private data keys of a collection item (only the owner can read them)
-export const COLLECTION_PRIVATE_KEYS = {
-  paidPrice: 'paidPrice',
-  estimatedValue: 'estimatedValue',
-  valueHistory: 'valueHistory',
-};
+export const COLLECTION_PRIVATE_KEYS = core.ITEM_PRIVATE_KEYS;
 
 // The owner's settings and history (user's public and private data)
-export const SHOW_VALUES_KEY = 'showCollectionValues';
-export const HISTORY_KEY = 'collectionHistory';
+export const SHOW_VALUES_KEY = core.OWNER_KEYS.showValues;
+export const KEEP_ALL_UPDATED_KEY = core.OWNER_KEYS.keepAllUpdated;
+export const HISTORY_KEY = core.OWNER_KEYS.history;
 
 // Limits
 export const MAX_COLLECTION_PHOTOS = 8;
-export const MAX_HISTORY_POINTS = 60; // a bit more than a year of weekly points
-export const MAX_ITEM_VALUE_POINTS = 24;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // ================ Which listings are collection items ================ //
 
@@ -78,45 +98,38 @@ export const validListingTypeParams = listingTypes => {
 // ================ Values ================ //
 
 const isAmount = v =>
-  Number.isInteger(v?.amount) && v.amount >= 0 && typeof v.currency === 'string';
+  !!v && Number.isInteger(v.amount) && v.amount >= 0 && typeof v.currency === 'string';
 
 /**
- * What the item is worth, for the owner. Today this is the owner's own estimate.
- *
- * PRICE GUIDE: once CapeSwap has a price guide, look the item up here and use what similar
- * items really sold for on CapeSwap (for example the middle of the last 10 sales), and keep the
- * owner's own estimate as the fallback. Everything else on the page (total, chart, "Where the
- * value is", trends) is worked out from this one function.
- *
- * @param {Object} item a collection item with its private data (the owner's own listing)
- * @returns {{amount: number, currency: string}|null}
- */
-export const ownerValueOf = item => {
-  const estimate = item?.attributes?.privateData?.[COLLECTION_PRIVATE_KEYS.estimatedValue];
-  return isAmount(estimate) ? estimate : null;
-};
-
-/**
- * What a visitor may see: only the value the owner chose to show.
+ * What a visitor may see: only the value the owner chose to show, with its source.
  *
  * @param {Object} item a collection item as anyone can read it
- * @returns {{amount: number, currency: string}|null}
+ * @returns {{amount: number, currency: string, source: string}|null}
  */
 export const shownValueOf = item => {
-  const shown = item?.attributes?.publicData?.[COLLECTION_KEYS.shownValue];
-  return isAmount(shown) ? shown : null;
+  const publicData = item?.attributes?.publicData || {};
+  const shown = publicData[COLLECTION_KEYS.shownValue];
+  const source = publicData[COLLECTION_KEYS.shownValueSource];
+  return isAmount(shown)
+    ? {
+        amount: shown.amount,
+        currency: shown.currency,
+        source: source === CAPESWAP_SOURCE ? CAPESWAP_SOURCE : ESTIMATE_SOURCE,
+      }
+    : null;
 };
 
 /**
- * The value to draw on an item card.
+ * The value to draw on an item card: the owner sees the current value; a visitor sees the
+ * shown value only while the owner shows values.
  *
  * @param {Object} item
  * @param {Object} view from profileView()
- * @returns {{amount: number, currency: string}|null}
+ * @returns {{amount: number, currency: string, source: string}|null}
  */
 export const valueForViewer = (item, view) => {
   if (view?.isOwner) {
-    return ownerValueOf(item);
+    return currentValueOf(item);
   }
   return view?.canSeeItemValues ? shownValueOf(item) : null;
 };
@@ -124,207 +137,56 @@ export const valueForViewer = (item, view) => {
 export const toMoney = value => (isAmount(value) ? new Money(value.amount, value.currency) : null);
 
 /**
- * The owner's total, in the marketplace currency. Items in another currency are left out.
+ * A value as text, in the currency the visitor picked in the header (converted from US
+ * dollars, and marked as converted), or in US dollars.
  *
- * @param {Array<Object>} items the owner's collection items
- * @param {string} currency
- * @returns {number} in cents
+ * @param {Object} intl React Intl
+ * @param {number} cents US dollars, in cents
+ * @param {Object?} options
+ * @param {Object?} options.display { code, rate } from the currency picker, or null
+ * @param {boolean?} options.whole whole units only ("$12,480"); otherwise cents only when there
+ *   are some ("$12.50", "$12")
+ * @returns {{text: string, converted: boolean}}
  */
-export const collectionTotal = (items, currency) =>
-  (items || []).reduce((sum, item) => {
-    const value = ownerValueOf(item);
-    return value && value.currency === currency ? sum + value.amount : sum;
-  }, 0);
-
-/**
- * "Where the value is": the total of each category, biggest first.
- *
- * @param {Array<Object>} items the owner's collection items
- * @param {string} currency
- * @returns {Array<{category: string|null, amount: number}>}
- */
-export const valueByCategory = (items, currency) => {
-  const byCategory = (items || []).reduce((acc, item) => {
-    const value = ownerValueOf(item);
-    if (!value || value.currency !== currency || value.amount === 0) {
-      return acc;
+export const formatValueAmount = (intl, cents, options = {}) => {
+  const { display = null, whole = false } = options;
+  const amount = Number.isFinite(cents) ? cents : 0;
+  const rate = display?.rate;
+  const code = display?.code;
+  const canConvert =
+    typeof code === 'string' &&
+    /^[A-Z]{3}$/.test(code) &&
+    code !== VALUE_CURRENCY &&
+    typeof rate === 'number' &&
+    Number.isFinite(rate) &&
+    rate > 0;
+  try {
+    if (canConvert) {
+      return {
+        text: intl.formatNumber(Math.round((amount / 100) * rate), {
+          style: 'currency',
+          currency: code,
+          currencyDisplay: 'symbol',
+          maximumFractionDigits: 0,
+          minimumFractionDigits: 0,
+        }),
+        converted: true,
+      };
     }
-    const category = item?.attributes?.publicData?.[COLLECTION_KEYS.category] || null;
-    const key = category || '';
-    return { ...acc, [key]: (acc[key] || 0) + value.amount };
-  }, {});
-  return Object.entries(byCategory)
-    .map(([category, amount]) => ({ category: category || null, amount }))
-    .sort((a, b) => b.amount - a.amount);
-};
-
-// ================ History: one point a week ================ //
-
-const toDay = date => new Date(date).toISOString().slice(0, 10);
-
-/**
- * The Monday of the date's week, as YYYY-MM-DD (UTC).
- */
-export const weekStart = date => {
-  const d = new Date(date);
-  const utc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  const weekday = (new Date(utc).getUTCDay() + 6) % 7; // Monday 0 ... Sunday 6
-  return toDay(utc - weekday * DAY_MS);
-};
-
-const cleanPoints = points =>
-  (Array.isArray(points) ? points : [])
-    .filter(p => typeof p?.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.d))
-    .filter(p => Number.isInteger(p?.v) && p.v >= 0)
-    .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-
-/**
- * The owner's history with this week's total in it. A week has one point: a later total in
- * the same week replaces it. Returns null when nothing needs saving.
- *
- * @param {Array<Object>?} history [{ d: 'YYYY-MM-DD' (Monday), v: cents }]
- * @param {number} total cents
- * @param {Date} now
- * @returns {Array<Object>|null}
- */
-export const historyWithThisWeek = (history, total, now = new Date()) => {
-  const points = cleanPoints(history);
-  const week = weekStart(now);
-  const current = points.find(p => p.d === week);
-  if (current && current.v === total) {
-    return null;
+  } catch (e) {
+    // An unknown currency: US dollars below
   }
-  const others = points.filter(p => p.d !== week);
-  return [...others, { d: week, v: total }].slice(-MAX_HISTORY_POINTS);
-};
-
-/**
- * An item's own value history, with a new estimate in it (one point a day).
- */
-export const itemHistoryWithValue = (valueHistory, amount, now = new Date()) => {
-  const points = cleanPoints(valueHistory);
-  const today = toDay(now);
-  const last = points[points.length - 1];
-  if (!Number.isInteger(amount) || amount < 0 || (last && last.v === amount)) {
-    return points;
-  }
-  return [...points.filter(p => p.d !== today), { d: today, v: amount }].slice(
-    -MAX_ITEM_VALUE_POINTS
-  );
-};
-
-// A trend is shown only with at least this much history
-export const MIN_TREND_DAYS = 28;
-
-// The periods a trend can cover, longest first
-const TREND_PERIODS = [
-  { id: '1y', days: 365 },
-  { id: '6m', days: 182 },
-  { id: '3m', days: 91 },
-  { id: '1m', days: 30 },
-];
-
-const ageInDays = (day, now) => (now.getTime() - Date.parse(`${day}T00:00:00Z`)) / DAY_MS;
-
-/**
- * An item's trend, like "+8% 1y": the change since the value that period ago. Null when there
- * is not enough history (less than 4 weeks) or nothing to compare with.
- *
- * @param {Array<Object>?} valueHistory [{ d, v }]
- * @param {number?} currentAmount cents
- * @param {Date} now
- * @returns {{percent: number, period: string}|null}
- */
-export const itemTrend = (valueHistory, currentAmount, now = new Date()) => {
-  const points = cleanPoints(valueHistory);
-  if (!Number.isInteger(currentAmount) || points.length === 0) {
-    return null;
-  }
-  // The longest period that the history covers (90% of it is enough)
-  const period = TREND_PERIODS.find(p =>
-    points.some(point => ageInDays(point.d, now) >= p.days * 0.9)
-  );
-  if (!period) {
-    return null;
-  }
-  // The point closest to the start of that period, on or before it if there is one
-  const startAge = period.days;
-  const before = points.filter(p => ageInDays(p.d, now) >= startAge * 0.9);
-  const base = before[before.length - 1];
-  if (!base || base.v === 0) {
-    return null;
-  }
-  const percent = Math.round(((currentAmount - base.v) / base.v) * 100);
-  return { percent, period: period.id };
-};
-
-/**
- * The change of the owner's total, for the chip "Up $730 this year". Compared with the point
- * from a year ago, or with the oldest point when the history is shorter. Null with less than
- * 4 weeks of history.
- *
- * @param {Array<Object>?} history [{ d, v }]
- * @param {number} currentTotal cents
- * @param {Date} now
- * @returns {{change: number, isYear: boolean, since: string}|null}
- */
-export const totalTrend = (history, currentTotal, now = new Date()) => {
-  const points = cleanPoints(history).filter(p => ageInDays(p.d, now) <= 400);
-  const old = points.filter(p => ageInDays(p.d, now) >= MIN_TREND_DAYS);
-  if (old.length === 0 || !Number.isInteger(currentTotal)) {
-    return null;
-  }
-  const yearAgo = old.filter(p => ageInDays(p.d, now) >= 365 * 0.9);
-  // The weekly point closest to exactly a year ago
-  const closestToYear = (best, p) =>
-    Math.abs(ageInDays(p.d, now) - 365) < Math.abs(ageInDays(best.d, now) - 365) ? p : best;
-  const base = yearAgo.length > 0 ? yearAgo.reduce(closestToYear) : old[0];
-  return { change: currentTotal - base.v, isYear: yearAgo.length > 0, since: base.d };
-};
-
-/**
- * The line of the 12-month chart: the weekly points of the last year and today's total, as
- * x (0 to width) and y (top to bottom). Null with fewer than 3 points or less than 3 weeks.
- *
- * @param {Array<Object>?} history [{ d, v }]
- * @param {number} currentTotal cents
- * @param {Date} now
- * @param {{width: number, top: number, bottom: number}} box
- * @returns {{points: Array<{x: number, y: number}>, fullYear: boolean, from: string}|null}
- */
-export const chartLine = (
-  history,
-  currentTotal,
-  now = new Date(),
-  box = { width: 800, top: 40, bottom: 168 }
-) => {
-  const inYear = cleanPoints(history).filter(p => ageInDays(p.d, now) <= 366);
-  const today = toDay(now);
-  const series = [
-    ...inYear.filter(p => p.d !== weekStart(now) && p.d < today),
-    { d: today, v: currentTotal },
-  ];
-  const first = series[0];
-  if (series.length < 3 || ageInDays(first.d, now) < 21) {
-    return null;
-  }
-  const fullYear = ageInDays(first.d, now) >= 330;
-  const startTime = fullYear ? now.getTime() - 365 * DAY_MS : Date.parse(`${first.d}T00:00:00Z`);
-  const span = now.getTime() - startTime;
-  const values = series.map(p => p.v);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min;
-  const points = series.map(p => {
-    const t = p.d === today ? now.getTime() : Date.parse(`${p.d}T00:00:00Z`);
-    const x = Math.max(0, Math.min(box.width, ((t - startTime) / span) * box.width));
-    const y =
-      range === 0
-        ? (box.top + box.bottom) / 2
-        : box.bottom - ((p.v - min) / range) * (box.bottom - box.top);
-    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
-  });
-  return { points, fullYear, from: first.d };
+  const hasCents = !whole && amount % 100 !== 0;
+  return {
+    text: intl.formatNumber(whole ? Math.round(amount / 100) : amount / 100, {
+      style: 'currency',
+      currency: VALUE_CURRENCY,
+      currencyDisplay: 'symbol',
+      maximumFractionDigits: hasCents ? 2 : 0,
+      minimumFractionDigits: hasCents ? 2 : 0,
+    }),
+    converted: false,
+  };
 };
 
 // ================ Stickers ================ //
@@ -351,11 +213,17 @@ export const collectionItemSticker = (item, openSaleListingIds = []) => {
 const amountOrNull = (amount, currency) =>
   Number.isInteger(amount) && amount >= 0 ? { amount, currency } : null;
 
+const cleanIdentity = identity =>
+  IDENTITY_KEYS.reduce((acc, key) => {
+    const value = typeof identity?.[key] === 'string' ? identity[key].trim().slice(0, 80) : '';
+    return value ? { ...acc, [key]: value } : acc;
+  }, {});
+
 /**
  * What to send to Sharetribe for a new or changed collection item.
  *
- * @param {Object} values from the form: title, category, condition, paidAmount, valueAmount
- *   (cents)
+ * @param {Object} values from the form: title, category, condition, grade, identity
+ *   ({ brand, line, itemNumber, edition }), paidAmount and valueAmount (cents)
  * @param {Object} options
  * @param {string} options.currency the marketplace currency
  * @param {boolean} options.showValues the owner's "Show values" switch
@@ -365,47 +233,61 @@ const amountOrNull = (amount, currency) =>
  */
 export const collectionItemParams = (values, options) => {
   const { currency, showValues = false, existing = null, now = new Date() } = options;
-  const { title, category, condition, paidAmount, valueAmount } = values || {};
-  const estimate = amountOrNull(valueAmount, currency);
-  const oldHistory = existing?.attributes?.privateData?.[COLLECTION_PRIVATE_KEYS.valueHistory];
+  const { title, category, condition, grade, identity, paidAmount, valueAmount } = values || {};
+  const oldEstimate = existing?.attributes?.privateData?.[COLLECTION_PRIVATE_KEYS.estimatedValue];
+  const newEstimate = Number.isInteger(valueAmount) && valueAmount >= 0 ? valueAmount : null;
+  const estimateChanged = (oldEstimate?.amount ?? null) !== newEstimate;
+  // A new estimate typed in the form becomes the item's value; otherwise the source stays
+  const valueChange = itemValueParams(
+    existing || {},
+    estimateChanged && existing
+      ? { estimate: newEstimate, source: ESTIMATE_SOURCE, keepUpdated: false }
+      : { estimate: newEstimate },
+    { showValues, now }
+  );
+  const cleanedIdentity = cleanIdentity(identity);
   return {
     title: (title || '').trim(),
     publicData: {
       listingType: COLLECTION_LISTING_TYPE,
       [COLLECTION_KEYS.category]: category || null,
       [COLLECTION_KEYS.condition]: condition || null,
-      [COLLECTION_KEYS.shownValue]: showValues && estimate ? estimate : null,
+      [COLLECTION_KEYS.grade]: condition === 'graded' && grade ? grade : null,
+      ...valueChange.publicData,
     },
     privateData: {
+      ...valueChange.privateData,
       [COLLECTION_PRIVATE_KEYS.paidPrice]: amountOrNull(paidAmount, currency),
-      [COLLECTION_PRIVATE_KEYS.estimatedValue]: estimate,
-      [COLLECTION_PRIVATE_KEYS.valueHistory]: estimate
-        ? itemHistoryWithValue(oldHistory, estimate.amount, now)
-        : cleanPoints(oldHistory),
+      [COLLECTION_PRIVATE_KEYS.itemIdentity]:
+        Object.keys(cleanedIdentity).length > 0 ? cleanedIdentity : null,
     },
   };
 };
 
 /**
- * Which items need their public `shownValue` changed so it matches the owner's switch:
- * on, every estimate is shown; off, none is.
+ * Which items need their public value changed so it matches the owner's switch: on, every
+ * current value is shown with its source; off, none is.
  *
  * @param {Array<Object>} items the owner's collection items (with private data)
  * @param {boolean} showValues
- * @returns {Array<{id: Object, shownValue: Object|null}>}
+ * @returns {Array<{id: Object, publicData: Object}>}
  */
 export const shownValueChanges = (items, showValues) =>
   (items || [])
+    .filter(isActiveItem)
     .map(item => {
-      const wanted = showValues ? ownerValueOf(item) : null;
-      const now = shownValueOf(item);
-      const same = JSON.stringify(wanted) === JSON.stringify(now);
-      return same ? null : { id: item.id, shownValue: wanted };
+      const wanted = core.shownValueParams(currentValueOf(item), showValues);
+      const publicData = item?.attributes?.publicData || {};
+      const same = Object.keys(wanted).every(
+        key => JSON.stringify(wanted[key]) === JSON.stringify(publicData[key] ?? null)
+      );
+      return same ? null : { id: item.id, publicData: wanted };
     })
     .filter(Boolean);
 
 /**
- * The listing draft that "Sell this" starts: the same title, category and condition.
+ * The listing draft that "Sell this" starts: the same title, category, condition and item
+ * details (brand, line, number, edition), so the sale can later count towards CapeSwap value.
  * Price, description and the rest are filled in by the seller (or by Snap and list).
  *
  * @param {Object} item the collection item
@@ -413,10 +295,12 @@ export const shownValueChanges = (items, showValues) =>
  * @returns {Object} params for sdk.ownListings.createDraft
  */
 export const saleDraftParams = (item, listingType) => {
-  const { title, publicData = {} } = item?.attributes || {};
+  const { title, publicData = {}, privateData = {} } = item?.attributes || {};
   const { listingType: typeId, transactionType = {} } = listingType || {};
   const category = publicData[COLLECTION_KEYS.category];
   const condition = publicData[COLLECTION_KEYS.condition];
+  const grade = publicData[COLLECTION_KEYS.grade];
+  const identity = cleanIdentity(privateData[COLLECTION_PRIVATE_KEYS.itemIdentity]);
   return {
     title,
     publicData: {
@@ -425,8 +309,14 @@ export const saleDraftParams = (item, listingType) => {
       unitType: transactionType.unitType,
       ...(category ? { categoryLevel1: category } : {}),
       ...(condition ? { condition } : {}),
+      ...(condition === 'graded' && grade ? { grade } : {}),
     },
-    privateData: { capeswapFromCollectionItem: item?.id?.uuid || null },
+    privateData: {
+      capeswapFromCollectionItem: item?.id?.uuid || null,
+      ...(Object.keys(identity).length > 0
+        ? { [COLLECTION_PRIVATE_KEYS.itemIdentity]: identity }
+        : {}),
+    },
   };
 };
 

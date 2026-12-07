@@ -34,6 +34,56 @@
   flex-direction: column;
   gap: 22px;
   min-width: 0;
+  /* A row of "Where the value is" scrolls here; leave room for the sticky header */
+  scroll-margin-top: 96px;
+}
+
+/* "Showing Comics (4) · Show all" above the cards when a category is picked */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 6px 6px 16px;
+
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tile);
+  border-radius: 999px;
+}
+
+.filterText {
+  font-weight: var(--fontWeightSemiBold);
+  min-width: 0;
+}
+
+.filterClear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0 0 0 auto;
+  padding: 0 14px;
+
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-white);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hd-blue);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
 }
 
 .tabs {

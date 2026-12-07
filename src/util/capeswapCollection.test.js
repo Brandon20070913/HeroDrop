@@ -6,19 +6,23 @@ import {
   collectionItemParams,
   collectionItemSticker,
   collectionTotal,
-  historyWithThisWeek,
+  formatValueAmount,
   isCollectionItem,
-  itemTrend,
   parseAmount,
   saleDraftParams,
   shownValueChanges,
-  totalTrend,
   validListingTypeParams,
   valueByCategory,
   valueForViewer,
   weekStart,
 } from './capeswapCollection';
 import { profileView } from './capeswapProfileView';
+
+// A real React Intl in English, as the site uses
+const fakeIntl = () => {
+  const { createIntl, createIntlCache } = require('react-intl');
+  return createIntl({ locale: 'en-US', messages: {} }, createIntlCache());
+};
 
 const usd = amount => ({ amount, currency: 'USD' });
 
@@ -77,7 +81,9 @@ describe('collection items are never for sale', () => {
       listingType: COLLECTION_LISTING_TYPE,
       collectionCategory: 'comics',
       collectionCondition: 'graded',
+      collectionGrade: null,
       shownValue: null,
+      shownValueSource: null,
     });
     expect(params.publicData).not.toHaveProperty('transactionProcessAlias');
     expect(params.publicData).not.toHaveProperty('unitType');
@@ -85,6 +91,23 @@ describe('collection items are never for sale', () => {
     expect(params.privateData.paidPrice).toEqual(usd(40000));
     expect(params.privateData.estimatedValue).toEqual(usd(125000));
     expect(params.privateData.valueHistory).toEqual([{ d: '2026-12-07', v: 125000 }]);
+    expect(params.privateData.valueSource).toBe('estimate');
+  });
+
+  it('keeps the item details private, for matching CapeSwap sales', () => {
+    const params = collectionItemParams(
+      {
+        title: 'Figure',
+        identity: { brand: ' Hasbro ', line: 'Marvel Legends', itemNumber: 'F0185', edition: '' },
+      },
+      { currency: 'USD' }
+    );
+    expect(params.privateData.itemIdentity).toEqual({
+      brand: 'Hasbro',
+      line: 'Marvel Legends',
+      itemNumber: 'F0185',
+    });
+    expect(JSON.stringify(params.publicData)).not.toContain('Hasbro');
   });
 
   it('copies the estimate to public data only when Show values is on', () => {
@@ -93,6 +116,7 @@ describe('collection items are never for sale', () => {
       { currency: 'USD', showValues: true }
     );
     expect(params.publicData.shownValue).toEqual(usd(125000));
+    expect(params.publicData.shownValueSource).toBe('estimate');
     // Never what was paid
     expect(JSON.stringify(params.publicData)).not.toContain('40000');
   });
@@ -112,6 +136,15 @@ describe('collection items are never for sale', () => {
     });
     expect(draft).not.toHaveProperty('price');
     expect(draft).not.toHaveProperty('images');
+    expect(draft.privateData).toEqual({ capeswapFromCollectionItem: 'i9' });
+  });
+
+  it('Sell this carries the item details over, so the sale can count towards CapeSwap value', () => {
+    const withDetails = item({ id: 'i8' });
+    withDetails.attributes.privateData.itemIdentity = { brand: 'LEGO', itemNumber: '75192' };
+    const draft = saleDraftParams(withDetails, { listingType: 'sell-new-products' });
+    expect(draft.privateData.itemIdentity).toEqual({ brand: 'LEGO', itemNumber: '75192' });
+    expect(draft.publicData).not.toHaveProperty('itemIdentity');
   });
 
   it('shows FOR SALE only while the sale listing is open', () => {
@@ -130,8 +163,11 @@ describe('who sees which value', () => {
     user: { attributes: { profile: { publicData: { showCollectionValues: true } } } },
   });
 
-  it('the owner sees their own estimate', () => {
-    expect(valueForViewer(item({ estimate: 125000 }), owner)).toEqual(usd(125000));
+  it('the owner sees their own estimate, with its source', () => {
+    expect(valueForViewer(item({ estimate: 125000 }), owner)).toEqual({
+      ...usd(125000),
+      source: 'estimate',
+    });
   });
 
   it('a visitor sees no value by default, even if one was left in public data', () => {
@@ -139,13 +175,21 @@ describe('who sees which value', () => {
   });
 
   it('a visitor sees the shown value when the owner switched values on', () => {
-    expect(valueForViewer(item({ shown: 125000 }), visitorWithValues)).toEqual(usd(125000));
+    expect(valueForViewer(item({ shown: 125000 }), visitorWithValues)).toEqual({
+      ...usd(125000),
+      source: 'estimate',
+    });
   });
 
   it('works out which items need their shown value changed', () => {
     const items = [item({ id: 'a', estimate: 100 }), item({ id: 'b', estimate: 200, shown: 200 })];
-    expect(shownValueChanges(items, true)).toEqual([{ id: { uuid: 'a' }, shownValue: usd(100) }]);
-    expect(shownValueChanges(items, false)).toEqual([{ id: { uuid: 'b' }, shownValue: null }]);
+    expect(shownValueChanges(items, true)).toEqual([
+      { id: { uuid: 'a' }, publicData: { shownValue: usd(100), shownValueSource: 'estimate' } },
+      { id: { uuid: 'b' }, publicData: { shownValue: usd(200), shownValueSource: 'estimate' } },
+    ]);
+    expect(shownValueChanges(items, false)).toEqual([
+      { id: { uuid: 'b' }, publicData: { shownValue: null, shownValueSource: null } },
+    ]);
   });
 });
 
@@ -158,67 +202,74 @@ describe('the owner’s total', () => {
   ];
 
   it('adds the owner’s estimates', () => {
-    expect(collectionTotal(items, 'USD')).toBe(1058000);
-    expect(collectionTotal([], 'USD')).toBe(0);
+    expect(collectionTotal(items)).toBe(1058000);
+    expect(collectionTotal([])).toBe(0);
   });
 
   it('splits the total by category, biggest first', () => {
-    expect(valueByCategory(items, 'USD')).toEqual([
-      { category: 'comics', amount: 798000 },
-      { category: 'statues', amount: 260000 },
+    expect(valueByCategory(items).map(r => [r.category, r.amount, r.share])).toEqual([
+      ['comics', 798000, 75],
+      ['statues', 260000, 25],
     ]);
   });
 });
 
-describe('history and trends', () => {
-  const now = new Date('2026-12-07T10:00:00Z'); // a Monday
-
-  it('keeps one point a week', () => {
+describe('history', () => {
+  it('keeps one point a week, on the Monday', () => {
     expect(weekStart(new Date('2026-12-09T10:00:00Z'))).toBe('2026-12-07');
-    const first = historyWithThisWeek([], 1000, now);
-    expect(first).toEqual([{ d: '2026-12-07', v: 1000 }]);
-    expect(historyWithThisWeek(first, 1000, now)).toBeNull();
-    expect(historyWithThisWeek(first, 1200, now)).toEqual([{ d: '2026-12-07', v: 1200 }]);
+    expect(weekStart(new Date('2026-12-13T23:00:00Z'))).toBe('2026-12-07');
   });
 
-  it('shows no item trend without 4 weeks of history', () => {
-    expect(itemTrend([{ d: '2026-11-30', v: 1000 }], 1100, now)).toBeNull();
-    expect(itemTrend([], 1100, now)).toBeNull();
-  });
-
-  it('shows "+8% 1y" with a year of history', () => {
-    expect(itemTrend([{ d: '2025-12-01', v: 100000 }], 108000, now)).toEqual({
-      percent: 8,
-      period: '1y',
-    });
-  });
-
-  it('says "Up $730 this year" from the point a year ago', () => {
-    const history = [{ d: '2025-12-08', v: 1175000 }, { d: '2026-06-01', v: 1200000 }];
-    expect(totalTrend(history, 1248000, now)).toEqual({
-      change: 73000,
-      isYear: true,
-      since: '2025-12-08',
-    });
-    expect(totalTrend([{ d: '2026-11-30', v: 100 }], 200, now)).toBeNull();
-    // With a point every week, the one nearest a year ago, not the newest past 11 months
-    const weekly = [
-      { d: '2025-12-01', v: 1170000 },
-      { d: '2025-12-08', v: 1175000 },
-      { d: '2025-12-15', v: 1180000 },
-      { d: '2026-01-05', v: 1190000 },
-    ];
-    expect(totalTrend(weekly, 1248000, now).change).toBe(73000);
-  });
-
-  it('draws the chart only with enough history', () => {
-    expect(chartLine([{ d: '2026-11-30', v: 100 }], 200, now)).toBeNull();
+  it('draws a flat chart until there are 2 points', () => {
+    const now = new Date('2026-12-07T10:00:00Z');
+    expect(chartLine([], 200, now).flat).toBe(true);
     const line = chartLine([{ d: '2026-10-05', v: 100 }, { d: '2026-11-02', v: 150 }], 200, now);
     expect(line.points).toHaveLength(3);
     expect(line.points[0].x).toBe(0);
     expect(line.points[2].x).toBe(800);
     // Higher values are higher up
     expect(line.points[2].y).toBeLessThan(line.points[0].y);
+  });
+});
+
+describe('values in the currency the visitor picked', () => {
+  const intl = fakeIntl();
+
+  it('shows whole US dollars when no other currency is picked', () => {
+    expect(formatValueAmount(intl, 1248000, { whole: true })).toEqual({
+      text: '$12,480',
+      converted: false,
+    });
+    expect(formatValueAmount(intl, 1248050, { whole: true }).text).toBe('$12,481');
+    expect(formatValueAmount(intl, 1250, {}).text).toBe('$12.50');
+    expect(formatValueAmount(intl, 1200, {}).text).toBe('$12');
+  });
+
+  it('converts with today’s rate and marks the amount as converted', () => {
+    expect(
+      formatValueAmount(intl, 1248000, { display: { code: 'CAD', rate: 1.4 }, whole: true })
+    ).toEqual({
+      text: 'CA$17,472',
+      converted: true,
+    });
+    expect(formatValueAmount(intl, 100000, { display: { code: 'JPY', rate: 150.5 } })).toEqual({
+      text: '¥150,500',
+      converted: true,
+    });
+  });
+
+  it('stays in US dollars without a usable rate', () => {
+    expect(formatValueAmount(intl, 1000, { display: { code: 'CAD', rate: null } })).toEqual({
+      text: '$10',
+      converted: false,
+    });
+    expect(formatValueAmount(intl, 1000, { display: { code: 'USD', rate: 1 } }).converted).toBe(
+      false
+    );
+  });
+
+  it('fits a total of a million dollars or more in one short text', () => {
+    expect(formatValueAmount(intl, 123456789, { whole: true }).text).toBe('$1,234,568');
   });
 });
 

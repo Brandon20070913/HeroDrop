@@ -155,6 +155,27 @@
   border-radius: 12px;
 }
 
+/* Brand, line, item or set number, edition */
+.details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.smallLabel {
+  display: block;
+  padding: 0;
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
 .row {
   display: grid;
   grid-template-columns: 1fr;
@@ -332,4 +353,66 @@
   min-height: 44px;
   padding: 0 20px;
   font-size: 15px;
+}
+
+/* "Edit value" (ItemValueForm.js) */
+.headingGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.choice,
+.switchRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.choiceText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.choiceTitle {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.radio,
+.checkbox {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--hd-ink);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.choices .moneyInput {
+  margin-left: 32px;
 }

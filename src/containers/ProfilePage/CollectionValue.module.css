@@ -2,7 +2,8 @@
 
 /**
  * CapeSwap value cards (reference/collection.html, third section): two light gray cards with
- * 26px corners side by side, one under the other on a phone.
+ * 26px corners side by side, one under the other on a phone. 32px inside from tablet width up,
+ * a little less on a phone so a big total still fits.
  */
 .root {
   display: flex;
@@ -22,9 +23,18 @@
   background-color: var(--hd-tile);
   border-radius: 26px;
 
+  /* The total's letters are sized from the card's width (see .total) */
+  container-type: inline-size;
+
   @media (--viewportMedium) {
     padding: 32px;
   }
+}
+
+/* With no items there is no breakdown card, so the one card takes the whole row */
+.worthCardAlone {
+  composes: worthCard;
+  flex-basis: 100%;
 }
 
 .worthTop {
@@ -40,6 +50,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .worthTitle {
@@ -57,17 +68,48 @@
   }
 }
 
+/* "3 items have no value yet." above the total */
+.noValueNote {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+/**
+ * The total: 64px, bold, tight, with even-width numbers. A long total ($1,000,000 and up)
+ * gets smaller letters when the card is narrow, so it always fits on one line. --hdValueChars
+ * is the number of characters of the total, set by CollectionValue.js.
+ */
 .total {
-  font-size: clamp(44px, 6vw, 64px);
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+
+  font-size: 44px;
+  font-size: min(64px, calc(100cqi / (var(--hdValueChars, 7) * 0.6)));
   line-height: 1;
   font-weight: var(--fontWeightBold);
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--hd-ink);
-  overflow-wrap: anywhere;
 }
 
-/* "Up $730 this year": a blue pill. Down is #A33E0C, the same as a falling trend. */
+/* "approx." after a total shown in another currency */
+.approx {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  color: var(--hd-text-3);
+}
+
+/* "Up $730 this year": a blue pill. Down is #A33E0C, the same as a falling trend. No change is
+   gray. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -90,37 +132,30 @@
 
 .chipSame {
   composes: chip;
-  color: var(--hd-ink);
-  background-color: var(--hd-white);
+  background-color: var(--hd-text-3);
+}
+
+.chartBox {
+  position: relative;
 }
 
 .chart {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 1;
 }
 
-.chartEmpty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 120px;
-  margin: 0;
-  padding: 16px;
-
-  font-size: 15px;
-  line-height: 1.5;
-  text-align: center;
-  color: var(--hd-text-3);
-
-  background-color: var(--hd-white);
-  border: 1.5px dashed var(--hd-line-strong);
-  border-radius: 18px;
-
-  @media (--viewportMedium) {
-    margin: 0;
-  }
+/* Today's point: a blue dot with a white ring (r 7, ring 3 in the mockup) */
+.todayDot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background-color: var(--hd-blue);
+  border: 3px solid var(--hd-white);
+  border-radius: 50%;
+  box-sizing: content-box;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .chartFoot {
@@ -133,6 +168,67 @@
   line-height: 18px;
   font-weight: var(--fontWeightMedium);
   color: var(--hd-text-3);
+}
+
+/* "Your chart fills in week by week." under a flat line */
+.chartNote {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
+/* "Estimates, not appraisals." */
+.smallPrint {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hd-text-3);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.emptyText {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+/* "Add to collection": the red primary pill */
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  background-color: var(--hd-red);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-blue);
+    outline-offset: 3px;
+  }
 }
 
 .whereCard {
@@ -182,16 +278,43 @@
   list-style: none;
 }
 
+.barItem {
+  margin: 0;
+  padding: 0;
+}
+
+/* A row is a button: it opens the Collection tab for that category */
 .barRow {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover .barName {
+    color: var(--hd-blue);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-blue);
+    outline-offset: 4px;
+  }
 }
 
 .barText {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  width: 100%;
   font-size: 15px;
   line-height: 20px;
   color: var(--hd-ink);
@@ -210,6 +333,8 @@
 }
 
 .track {
+  display: block;
+  width: 100%;
   height: 10px;
   background-color: var(--hd-white);
   border-radius: 999px;
@@ -217,6 +342,7 @@
 }
 
 .fill {
+  display: block;
   height: 10px;
   border-radius: 999px;
 }

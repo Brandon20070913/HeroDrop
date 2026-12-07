@@ -4,6 +4,7 @@ import { useIntl } from '../../util/reactIntl';
 import {
   COLLECTION_KEYS,
   COLLECTION_PRIVATE_KEYS,
+  IDENTITY_KEYS,
   MAX_COLLECTION_PHOTOS,
   amountToText,
   parseAmount,
@@ -14,16 +15,22 @@ import { ResponsiveImage } from '../../components';
 import css from './CollectionItemForm.module.css';
 
 const MAX_TITLE = 120;
+const MAX_DETAIL = 80;
+// The Console condition option that asks for a grade
+const GRADED = 'graded';
 
 /**
- * CapeSwap: add or change a collection item. Photos, title, category, condition, what the owner
- * paid and what they think it is worth. The last two are private: only the owner sees them.
+ * CapeSwap: add or change a collection item. Photos, title, category, condition (and grade),
+ * the item details that find its CapeSwap value (brand, line, item or set number, edition),
+ * what the owner paid and their estimate of what it is worth. The details, what was paid and
+ * the estimate are private: only the owner sees them.
  *
  * @component
  * @param {Object} props
  * @param {Object?} props.item the item to change; nothing for a new item
  * @param {Array<Object>} props.categories Console categories ({ id, name })
  * @param {Array<Object>} props.conditions the Console "Condition" options ({ option, label })
+ * @param {Array<Object>?} props.grades the Console "Grade" options ({ option, label })
  * @param {boolean} props.showsValues the owner's "Show values" switch
  * @param {Function} props.onSave ({ values, keptImageIds, files }) => Promise
  * @param {Function} props.onRemove (item) => Promise
@@ -31,7 +38,16 @@ const MAX_TITLE = 120;
  * @returns {JSX.Element}
  */
 const CollectionItemForm = props => {
-  const { item, categories, conditions, showsValues, onSave, onRemove, onCancel } = props;
+  const {
+    item,
+    categories,
+    conditions,
+    grades = [],
+    showsValues,
+    onSave,
+    onRemove,
+    onCancel,
+  } = props;
   const intl = useIntl();
   const t = (id, values) => intl.formatMessage({ id: `HeroDrop.profile.form.${id}` }, values);
 
@@ -43,6 +59,11 @@ const CollectionItemForm = props => {
   const [title, setTitle] = useState(attributes.title || '');
   const [category, setCategory] = useState(publicData[COLLECTION_KEYS.category] || '');
   const [condition, setCondition] = useState(publicData[COLLECTION_KEYS.condition] || '');
+  const [grade, setGrade] = useState(publicData[COLLECTION_KEYS.grade] || '');
+  const [identity, setIdentity] = useState(() => {
+    const saved = privateData[COLLECTION_PRIVATE_KEYS.itemIdentity] || {};
+    return IDENTITY_KEYS.reduce((o, key) => ({ ...o, [key]: saved[key] || '' }), {});
+  });
   const [paid, setPaid] = useState(amountToText(privateData[COLLECTION_PRIVATE_KEYS.paidPrice]));
   const [worth, setWorth] = useState(
     amountToText(privateData[COLLECTION_PRIVATE_KEYS.estimatedValue])
@@ -86,6 +107,8 @@ const CollectionItemForm = props => {
         title: title.slice(0, MAX_TITLE),
         category: category || null,
         condition: condition || null,
+        grade: condition === GRADED ? grade || null : null,
+        identity,
         paidAmount: paidAmount.cents,
         valueAmount: worthAmount.cents,
       },
@@ -215,6 +238,42 @@ const CollectionItemForm = props => {
           </select>
         </label>
       </div>
+
+      {condition === GRADED && grades.length > 0 ? (
+        <div className={css.row}>
+          <label className={css.field}>
+            <span className={css.label}>{t('grade')}</span>
+            <select className={css.input} value={grade} onChange={e => setGrade(e.target.value)}>
+              <option value="">{t('choose')}</option>
+              {grades.map(g => (
+                <option key={g.option} value={g.option}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
+
+      <fieldset className={css.details}>
+        <legend className={css.label}>{t('details')}</legend>
+        <p className={css.help}>{t('detailsHelp')}</p>
+        <div className={css.row}>
+          {IDENTITY_KEYS.map(key => (
+            <label className={css.field} key={key}>
+              <span className={css.smallLabel}>{t(`detail.${key}`)}</span>
+              <input
+                className={css.input}
+                type="text"
+                value={identity[key]}
+                maxLength={MAX_DETAIL}
+                onChange={e => setIdentity({ ...identity, [key]: e.target.value })}
+                placeholder={t(`detail.${key}Placeholder`)}
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className={css.row}>
         <label className={css.field}>

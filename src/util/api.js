@@ -156,6 +156,19 @@ export const fetchExchangeRates = () => {
   });
 };
 
+// CapeSwap collection values: bring the signed-in owner's own collection up to date (CapeSwap
+// values, sold items, this week's snapshot). The answer holds counts only, never a value:
+// { on: false } when the server part is off, or { on: true, changed, sold }.
+//
+// See `server/api/capeswap-collection.js`.
+export const refreshCollectionValues = () => {
+  return request('/api/capeswap/collection/refresh', {
+    method: methods.POST,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+};
+
 // Create user with identity provider (e.g. Facebook or Google)
 //
 // If loginWithIdp api call fails and user can't authenticate to Marketplace API with idp

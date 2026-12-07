@@ -27,22 +27,33 @@ import EditListingDetailsForm from './EditListingDetailsForm';
 import css from './EditListingDetailsPanel.module.css';
 // CapeSwap AI: "Snap and list"
 import SnapAndList, { EbayImportLink } from '../CapeSwapAi/SnapAndList';
+import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 
 /**
  * CapeSwap AI: what is saved in the listing's private data (only the seller and the
  * marketplace owner, in Console, can see it) after the AI filled in fields:
  * where the draft came from, which fields the AI filled, any knockoff signs it saw,
  * and that the seller still has to check condition, flaws and price before publishing.
+ *
+ * It also keeps what the photos surely show of the item (brand, line, item or set number,
+ * edition; only what the AI was sure of), so that once this listing sells, the sale can count
+ * towards the CapeSwap value of the same item in people's collections.
  */
 const aiPrivateData = (existing, aiFill) => {
   const { notes = {}, suggestion = {} } = aiFill || {};
   const signs = suggestion.knockoffSigns || [];
+  const identity = IDENTITY_KEYS.reduce((found, key) => {
+    const guess = suggestion.identified?.[key];
+    const value = typeof guess?.value === 'string' ? guess.value.trim().slice(0, 80) : '';
+    return guess?.confidence === 'high' && value ? { ...found, [key]: value } : found;
+  }, {});
   return {
     ...(existing || {}),
     source: existing?.source || 'snap',
     snapUsed: true,
     aiFilledFields: Object.keys(notes),
     ...(signs.length > 0 ? { knockoffSigns: signs } : {}),
+    ...(Object.keys(identity).length > 0 ? { identity } : {}),
     needsReview: true,
   };
 };

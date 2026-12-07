@@ -19,6 +19,7 @@ const deleteAccount = require('./api/delete-account');
 const promoCheck = require('./api/promo-check');
 const exchangeRates = require('./api/exchange-rates');
 const capeswapAi = require('./api/capeswap-ai');
+const capeswapCollection = require('./api/capeswap-collection');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -71,6 +72,8 @@ router.post('/ai/import/map', bodyParser.json({ limit: '10kb' }), capeswapAi.imp
 router.post('/ai/ask', bodyParser.json({ limit: '10kb' }), capeswapAi.askAboutItem);
 router.post('/ai/photos/start', bodyParser.json({ limit: '10kb' }), capeswapAi.photosStart);
 router.post('/ai/photos/match', bodyParser.json({ limit: '2mb' }), capeswapAi.photosMatch);
+// CapeSwap collection values: the owner's own collection, brought up to date (no body)
+router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed
