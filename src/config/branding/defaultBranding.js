@@ -1,8 +1,9 @@
 import logoImageDesktop from '../../assets/biketribe-logo-desktop.png';
 import logoImageMobile from '../../assets/biketribe-logo-mobile.png';
 import brandImage from '../../assets/biketribe-brandImage-1500.jpg';
-import facebookImage from '../../assets/biketribe-facebook-sharing-1200x630.jpg';
-import twitterImage from '../../assets/biketribe-twitter-sharing-600x314.jpg';
+// CapeSwap's link preview picture (herodrop-kit/brand/og-image.png). Shown only when Console has none.
+import facebookImage from '../../assets/capeswap-sharing-1200x630.png';
+import twitterImage from '../../assets/capeswap-sharing-600x315.png';
 
 /////////////////////////////////////////////////////////
 // This file contains configs that affect branding     //

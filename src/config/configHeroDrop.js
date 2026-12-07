@@ -24,7 +24,7 @@ const configHeroDrop = {
   // address, change it here only.
   // Not covered: text typed in Console (the Fees, Shipping rules, Returns and refunds, Terms of
   // Service and Privacy policy pages). Change those in Console too.
-  supportEmail: 'support@theherodrop.com',
+  supportEmail: 'support@capeswap.com',
 
   // The universe tiles on the home page, in order. Each name is the ID of an option of the
   // "Universe" listing field in Console (Build > Listings > Listing fields). The tile shows that

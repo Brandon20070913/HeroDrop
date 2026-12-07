@@ -52,7 +52,7 @@ const setPageHidden = hidden => {
 
 const wait = ms => act(() => jest.advanceTimersByTime(ms));
 
-const slider = () => screen.getByRole('region', { name: 'HeroDrop news' });
+const slider = () => screen.getByRole('region', { name: 'CapeSwap news' });
 // The slide on show is the only one screen readers can reach. Its name is "2 of 3".
 const showing = () =>
   within(slider())
@@ -149,7 +149,7 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(within(sell).getByRole('link', { hidden: true })).toHaveAttribute('href', '/l/new');
 
       expect(within(guarantee).getByRole('heading', { level: 2, hidden: true })).toHaveTextContent(
-        'The HeroDrop Guarantee.'
+        'The CapeSwap Guarantee.'
       );
       expect(
         within(guarantee).getByText('Get what you ordered or get your money back.')
@@ -617,7 +617,7 @@ describe('SectionNews: the news slider on the home page', () => {
   it('draws nothing when there is no slide at all', () => {
     renderNews({ settings: { starterSlides: [] } });
 
-    expect(screen.queryByRole('region', { name: 'HeroDrop news' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'CapeSwap news' })).not.toBeInTheDocument();
   });
 
   it('has the section ID on it, and says it is a carousel', () => {

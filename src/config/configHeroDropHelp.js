@@ -58,7 +58,7 @@ const configHeroDropHelp = {
           id: 'message-seller',
           question: 'Can I message the seller before I buy?',
           answer: [
-            'No. The chat with the seller opens after you buy, on your order page. Keep every deal and payment on HeroDrop: the [HeroDrop Guarantee](returns) does not cover items paid for outside HeroDrop.',
+            'No. The chat with the seller opens after you buy, on your order page. Keep every deal and payment on CapeSwap: the [CapeSwap Guarantee](returns) does not cover items paid for outside CapeSwap.',
           ],
         },
         {
@@ -86,7 +86,7 @@ const configHeroDropHelp = {
               'Delivery: your shipping price.',
               'Photos: at least one photo of the item.',
             ],
-            'Then click "Publish listing". Listing an item is free. See [How do HeroDrop fees work?](#how-fees-work)',
+            'Then click "Publish listing". Listing an item is free. See [How do CapeSwap fees work?](#how-fees-work)',
           ],
         },
         {
@@ -94,7 +94,7 @@ const configHeroDropHelp = {
           question: 'How do I get paid?',
           answer: [
             'Payments are handled by Stripe. Before your first listing goes live, add your [payout details](payouts): choose your account type and country, click "Save details", then finish on Stripe\'s own page, where you verify your identity and add your bank account.',
-            "HeroDrop holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. The payout is then sent to your bank account, minus the 5% HeroDrop fee.",
+            "CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. The payout is then sent to your bank account, minus the 5% CapeSwap fee.",
           ],
         },
         {
@@ -124,7 +124,7 @@ const configHeroDropHelp = {
       questions: [
         {
           id: 'create-account',
-          question: 'How do I create a HeroDrop account?',
+          question: 'How do I create a CapeSwap account?',
           answer: [
             'Click [Create account](signup) at the top of the page (on a phone, open the menu). Fill in your email, your name and a password of at least 8 characters, accept the Terms of Service and the Privacy Policy, and click "Create account". An account is free.',
             'You can also create it when you buy: click Buy now on an item and we ask for your details before payment.',
@@ -175,7 +175,7 @@ const configHeroDropHelp = {
       questions: [
         {
           id: 'guarantee',
-          question: 'What does the HeroDrop Guarantee cover?',
+          question: 'What does the CapeSwap Guarantee cover?',
           answer: [
             'You get a full refund if:',
             [
@@ -203,11 +203,11 @@ const configHeroDropHelp = {
             [
               'You report it within 3 days of delivery, with photos of the item, the box and the shipping label. When an item never arrived, you send the tracking instead of photos.',
               'The seller has 2 days to answer with their side and their photos.',
-              'HeroDrop decides within 2 days by comparing the photos with the listing.',
+              'CapeSwap decides within 2 days by comparing the photos with the listing.',
               'You send the item back within 5 days of the decision, with tracking, in the condition it arrived. When the seller pays the return shipping, they send you a prepaid return label. Nothing is sent back when an item never arrived.',
-              'When tracking shows the return is on its way, HeroDrop cancels the order and your refund is sent.',
+              'When tracking shows the return is on its way, CapeSwap cancels the order and your refund is sent.',
             ],
-            'If HeroDrop decides for the seller, the order is marked received and the seller is paid.',
+            'If CapeSwap decides for the seller, the order is marked received and the seller is paid.',
           ],
         },
         {
@@ -215,15 +215,15 @@ const configHeroDropHelp = {
           question: 'Can I return an item if I change my mind?',
           answer: [
             'Not under the Guarantee: if nothing is wrong with the item, the sale is final.',
-            'Some sellers accept returns and say so on the listing. Ask the seller before you mark the order received. You pay the return shipping and send the item back in the same condition, and HeroDrop then cancels the order and refunds you.',
-            'HeroDrop does not do exchanges, because every item is one of a kind.',
+            'Some sellers accept returns and say so on the listing. Ask the seller before you mark the order received. You pay the return shipping and send the item back in the same condition, and CapeSwap then cancels the order and refunds you.',
+            'CapeSwap does not do exchanges, because every item is one of a kind.',
           ],
         },
         {
           id: 'refund-amount',
           question: 'What does a full refund include?',
           answer: [
-            'The item price, the shipping you paid and the [service fee](fees). HeroDrop refunds an order in full or not at all: there are no partial refunds.',
+            'The item price, the shipping you paid and the [service fee](fees). CapeSwap refunds an order in full or not at all: there are no partial refunds.',
           ],
         },
       ],
@@ -252,8 +252,8 @@ const configHeroDropHelp = {
           id: 'item-not-arrived',
           question: 'My item has not arrived. What can I do?',
           answer: [
-            'If your order has not shipped after 3 business days, you can [ask HeroDrop](email) to cancel it for a full refund.',
-            'If tracking shows no delivery 10 days after it shipped, report it from your order page: click "Dispute order" and explain what happened. Do this before the order completes, 14 days after the seller marks it shipped. You get a full refund under the [HeroDrop Guarantee](returns).',
+            'If your order has not shipped after 3 business days, you can [ask CapeSwap](email) to cancel it for a full refund.',
+            'If tracking shows no delivery 10 days after it shipped, report it from your order page: click "Dispute order" and explain what happened. Do this before the order completes, 14 days after the seller marks it shipped. You get a full refund under the [CapeSwap Guarantee](returns).',
           ],
         },
         {
@@ -283,16 +283,16 @@ const configHeroDropHelp = {
       questions: [
         {
           id: 'how-fees-work',
-          question: 'How do HeroDrop fees work?',
+          question: 'How do CapeSwap fees work?',
           answer: [
-            'Listing on HeroDrop is free. Sellers pay 5% when an item sells. Buyers pay a 5% service fee at checkout.',
+            'Listing on CapeSwap is free. Sellers pay 5% when an item sells. Buyers pay a 5% service fee at checkout.',
           ],
         },
         {
           id: 'buyer-fees',
           question: 'What do I pay as a buyer?',
           answer: [
-            'The item price, the shipping price, and a service fee of 5% of the item price, with a $2 minimum. You always see the fee before you pay. It helps cover payment processing and the [HeroDrop Guarantee](returns).',
+            'The item price, the shipping price, and a service fee of 5% of the item price, with a $2 minimum. You always see the fee before you pay. It helps cover payment processing and the [CapeSwap Guarantee](returns).',
             'For example, a $100 item with $10 shipping costs $115 in all: $100 + $10 + a $5 fee.',
           ],
         },
@@ -300,7 +300,7 @@ const configHeroDropHelp = {
           id: 'seller-fees',
           question: 'What do I pay as a seller?',
           answer: [
-            'Nothing to list, and no monthly fee. When your item sells, HeroDrop keeps 5% of the item price. There is no fee on the shipping amount you charge. The fee comes out of your payout automatically.',
+            'Nothing to list, and no monthly fee. When your item sells, CapeSwap keeps 5% of the item price. There is no fee on the shipping amount you charge. The fee comes out of your payout automatically.',
             'For example, on a $100 item with $10 shipping, you receive $105: $100 - $5 fee + $10 shipping.',
             'When you get paid: see [How do I get paid?](#get-paid)',
           ],

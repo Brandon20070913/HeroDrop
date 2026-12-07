@@ -6,7 +6,7 @@ import css from './Logo.module.css';
 
 // The wordmark is part of the logo artwork, so it is not a translated text.
 // The footer shows the same letters as plain text, without the sticker box.
-export const WORDMARK = 'HERODROP';
+export const WORDMARK = 'CAPESWAP';
 
 /**
  * HeroDrop logo: the yellow HERODROP sticker.

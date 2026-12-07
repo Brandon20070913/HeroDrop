@@ -65,7 +65,7 @@ const renderPanel = ({ premiumConfig = settings(), state = signedOut } = {}) =>
     { initialState: state, messages: premiumWords }
   );
 
-const panel = () => screen.getByRole('region', { name: 'HeroDrop Premium' });
+const panel = () => screen.getByRole('region', { name: 'CapeSwap Premium' });
 const perkTitles = () =>
   within(screen.getByRole('list', { name: 'What Premium members get' }))
     .getAllByRole('heading', { level: 3 })
@@ -87,11 +87,11 @@ describe('SectionPremium: the Premium panel on the home page', () => {
   });
 
   describe('what everyone sees', () => {
-    it('is one section with the heading "HeroDrop Premium" and the ID it was given', () => {
+    it('is one section with the heading "CapeSwap Premium" and the ID it was given', () => {
       renderPanel();
       expect(panel()).toHaveAttribute('id', 'premium');
       expect(
-        within(panel()).getByRole('heading', { level: 2, name: 'HeroDrop Premium' })
+        within(panel()).getByRole('heading', { level: 2, name: 'CapeSwap Premium' })
       ).toBeInTheDocument();
     });
 
@@ -125,7 +125,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     it('once Rewards is on, shows the rewards card first, with the rate and cap from the settings', () => {
       renderPanel({ premiumConfig: settings({ rewardsOn: true }) });
       expect(perkTitles()).toEqual([
-        '5% back in HeroDrop Rewards',
+        '5% back in CapeSwap Rewards',
         'First look at new listings',
         'Premium badge',
         'Featured listings',
@@ -318,7 +318,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     it('for a signed-in visitor: the place of the button, with nothing in it yet', () => {
       [signedInAs(freeUser), signedInAs(member), signedInAs(null)].forEach(state => {
         const html = serverHtml(state);
-        expect(html).toContain('HeroDrop Premium');
+        expect(html).toContain('CapeSwap Premium');
         expect(html).toContain('<div class="action"></div>');
         expect(html).not.toContain('Join Premium');
         expect(html).not.toContain('Create account to join');

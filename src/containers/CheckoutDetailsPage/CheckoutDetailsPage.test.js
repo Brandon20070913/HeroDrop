@@ -224,7 +224,7 @@ const fillDetails = async (user, { email = 'sam@example.com', tick = true } = {}
 };
 
 const INTRO =
-  'This sets up your free HeroDrop account so you can track your order and get help if something goes wrong.';
+  'This sets up your free CapeSwap account so you can track your order and get help if something goes wrong.';
 
 describe('CheckoutDetailsPage', () => {
   beforeAll(() => {
@@ -345,7 +345,7 @@ describe('CheckoutDetailsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continue to payment' }));
 
     const note = await screen.findByTestId('email-taken');
-    expect(note).toHaveTextContent('You already have a HeroDrop account');
+    expect(note).toHaveTextContent('You already have a CapeSwap account');
     expect(note).toHaveTextContent('This email already has an account.');
     const logIn = within(note).getByRole('link', { name: 'Log in' });
     expect(logIn).toHaveAttribute('href', '/checkout/your-details?mode=login');
@@ -371,7 +371,7 @@ describe('CheckoutDetailsPage', () => {
     const { sdk } = setup({ search: '?mode=login' });
     const user = userEvent.setup();
     expect(
-      screen.getByText('Log in to your HeroDrop account to go on to payment.')
+      screen.getByText('Log in to your CapeSwap account to go on to payment.')
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create your free account' })).toHaveAttribute(
       'href',

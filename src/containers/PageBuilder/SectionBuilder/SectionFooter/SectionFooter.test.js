@@ -331,10 +331,10 @@ describe('SectionFooter', () => {
   });
 
   describe('brand block', () => {
-    it('shows the HERODROP sticker as a link to the home page, and the Console slogan', () => {
+    it('shows the CAPESWAP sticker as a link to the home page, and the Console slogan', () => {
       renderFooter();
 
-      const logo = screen.getByText('HERODROP').closest('a');
+      const logo = screen.getByText('CAPESWAP').closest('a');
       expect(logo).toHaveAttribute('href', '/');
       expect(screen.getByText('A slogan from Console.')).toBeInTheDocument();
     });
