@@ -16,6 +16,15 @@ import { parse } from '../../util/urlHelpers';
 import { getReferralParams } from '../../util/webStorageHelpers';
 
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+import {
+  ITEM_NUMBER_FIELD,
+  hasItemNumberField,
+  itemNumberVariants,
+  normalizeItemNumber,
+} from '../../util/capeswapExactItemCore';
+
+// CapeSwap Exactly this item: the exact search keeps to the item number, not the words
+const omitKeywords = ({ keywords, ...rest }) => rest;
 
 // Pagination page size might need to be dynamic on responsive page layouts
 // Current design has max 3 columns 12 is divisible by 2 and 3
@@ -273,6 +282,7 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
     mapSearch,
     listingTypePathParam,
     isListingTypeVariant,
+    exactItem,
     ...restOfParams
   } = searchParams;
   // The params related to default filters are prepared one-by-one
@@ -324,8 +334,27 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
     perPage,
   };
 
-  return sdk.listings
-    .query(params)
+  // CapeSwap Exactly this item: only listings whose item number field is the searched number
+  // (any of the ways a seller may have typed it), whatever other words the search had. Should
+  // the field not be searchable yet (CONSOLE-TODO.md), the search runs again as a plain one.
+  const exactVariants = exactItem ? itemNumberVariants(exactItem.number) : [];
+  const exactParams =
+    exactVariants.length > 0
+      ? {
+          ...omitKeywords(params),
+          [`pub_${ITEM_NUMBER_FIELD}`]: exactVariants.join(','),
+        }
+      : null;
+  const query = exactParams
+    ? sdk.listings.query(exactParams).catch(e => {
+        if (e?.status === 400) {
+          return sdk.listings.query(params);
+        }
+        throw e;
+      })
+    : sdk.listings.query(params);
+
+  return query
     .then(response => {
       const listingFields = config?.listing?.listingFields;
       const sanitizeConfig = { listingFields };
@@ -412,7 +441,13 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
   });
 
   // CapeSwap Say-it search: sayit and said only mark where the filters came from
-  const { page = 1, address, origin, sayit, said, ...rest } = queryParams;
+  const { page = 1, address, origin, sayit, said, exact, ...rest } = queryParams;
+  // CapeSwap Exactly this item: "exact" is the item number to keep to, when the marketplace has
+  // the item number field
+  const exactNumber = hasItemNumberField(config.listing?.listingFields)
+    ? normalizeItemNumber(exact)
+    : '';
+  const exactItemMaybe = exactNumber ? { exactItem: { number: exactNumber } } : {};
   const originMaybe = isOriginInUse(config) && origin ? { origin } : {};
 
   const listingTypeVariantMaybe = listingTypePathParam
@@ -431,6 +466,7 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
       ...rest,
       ...originMaybe,
       ...listingTypeVariantMaybe,
+      ...exactItemMaybe,
       page,
       perPage: RESULT_PAGE_SIZE,
       include: ['author', 'images'],
@@ -449,6 +485,8 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.universe',
         'publicData.condition',
         'publicData.grade',
+        // CapeSwap Exactly this item: the "Exact match" label
+        `publicData.${ITEM_NUMBER_FIELD}`,
         // These help rendering of 'purchase' listings,
         // when transitioning from search page to listing page
         'publicData.pickupEnabled',

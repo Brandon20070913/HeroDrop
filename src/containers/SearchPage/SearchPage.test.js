@@ -301,6 +301,8 @@ const getSearchParams = config => {
       'publicData.universe',
       'publicData.condition',
       'publicData.grade',
+      // CapeSwap Exactly this item: the "Exact match" label
+      'publicData.itemNumber',
       // These help rendering of 'purchase' listings,
       // when transitioning from search page to listing page
       'publicData.pickupEnabled',
@@ -746,6 +748,72 @@ describe('Duck', () => {
     // update this test accordingly!
     return loadData(null, null, config)(dispatch, getState, sdk).then(data => {
       expect(dispatchedActions(dispatch)).toEqual([]);
+    });
+  });
+
+  describe('CapeSwap Exactly this item', () => {
+    const withItemNumber = {
+      ...config,
+      accessControl: { marketplace: { private: false } },
+      listing: {
+        ...config.listing,
+        listingFields: [
+          ...(config.listing.listingFields || []),
+          { key: 'itemNumber', scope: 'public', schemaType: 'text', filterConfig: {} },
+        ],
+      },
+    };
+    const getState = () => ({ ...initialState, user: { currentUser: null } });
+
+    it('keeps to the item number, in any way a seller may have typed it, not the words', () => {
+      const query = jest.fn(() => Promise.resolve(fakeResponse([l1])));
+      const sdk = { listings: { query } };
+      const dispatch = createFakeDispatch(getState, sdk);
+      return loadData(null, '?keywords=lego%2075192&exact=75192', withItemNumber)(
+        dispatch,
+        getState,
+        sdk
+      ).then(() => {
+        expect(query).toHaveBeenCalledTimes(1);
+        const params = query.mock.calls[0][0];
+        expect(params.pub_itemNumber).toBe('75192,#75192,75192-1');
+        expect(params.keywords).toBeUndefined();
+        expect(params.exact).toBeUndefined();
+      });
+    });
+
+    it('searches as usual when the item number field is not searchable yet', () => {
+      const query = jest.fn(params =>
+        params.pub_itemNumber
+          ? Promise.reject({ status: 400 })
+          : Promise.resolve(fakeResponse([l1, l2]))
+      );
+      const sdk = { listings: { query } };
+      const dispatch = createFakeDispatch(getState, sdk);
+      return loadData(null, '?keywords=lego%2075192&exact=75192', withItemNumber)(
+        dispatch,
+        getState,
+        sdk
+      ).then(() => {
+        expect(query).toHaveBeenCalledTimes(2);
+        expect(query.mock.calls[1][0].keywords).toBe('lego 75192');
+        expect(dispatchedActions(dispatch)[2].type).toBe('SearchPage/searchListings/fulfilled');
+      });
+    });
+
+    it('ignores the exact parameter when the marketplace has no item number field', () => {
+      const query = jest.fn(() => Promise.resolve(fakeResponse([l1])));
+      const sdk = { listings: { query } };
+      const dispatch = createFakeDispatch(getState, sdk);
+      const noField = { ...withItemNumber, listing: config.listing };
+      return loadData(null, '?keywords=lego%2075192&exact=75192', noField)(
+        dispatch,
+        getState,
+        sdk
+      ).then(() => {
+        expect(query.mock.calls[0][0].pub_itemNumber).toBeUndefined();
+        expect(query.mock.calls[0][0].keywords).toBe('lego 75192');
+      });
     });
   });
 });

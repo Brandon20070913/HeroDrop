@@ -82,6 +82,7 @@ router.post('/ai/photos/match', bodyParser.json({ limit: '2mb' }), capeswapAi.ph
 
 // CapeSwap one-tap AI features (server/api/capeswapOneTap/)
 router.post('/ai/search', bodyParser.json({ limit: '5kb' }), oneTapSearch.search);
+router.post('/ai/exact-item', bodyParser.json({ limit: '2kb' }), oneTapSearch.exactItem);
 router.post(
   '/ai/listing-better',
   bodyParser.json({ limit: '40kb' }),

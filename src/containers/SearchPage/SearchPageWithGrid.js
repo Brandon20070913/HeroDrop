@@ -29,6 +29,7 @@ import NoSearchResultsMaybe from './NoSearchResultsMaybe/NoSearchResultsMaybe';
 import SearchPageAccessWrapper from './SearchPageAccessWrapper';
 import SearchErrors from './SearchErrors';
 import SayItChips from './SayItChips/SayItChips';
+import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
 
 import css from './SearchPage.module.css';
 
@@ -302,6 +303,13 @@ export class SearchPageComponent extends Component {
                 routeConfiguration={routeConfiguration}
                 intl={intl}
               />
+              {/* CapeSwap Exactly this item: "Only this exact item" when the search has a number */}
+              <ExactItemToggle
+                location={location}
+                history={this.props.history}
+                config={config}
+                routeConfiguration={routeConfiguration}
+              />
               <SearchFiltersMobile
                 className={css.searchFiltersMobileList}
                 urlQueryParams={validQueryParams}
@@ -363,6 +371,7 @@ export class SearchPageComponent extends Component {
                   isMapVariant={false}
                   listingTypeParam={listingTypePathParam}
                   intl={intl}
+                  exactItemNumber={exactNumberOf(location.search, config)}
                 />
               </div>
             </div>

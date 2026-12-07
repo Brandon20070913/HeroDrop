@@ -142,6 +142,13 @@
   color: var(--hd-white);
 }
 
+/* CapeSwap Exactly this item: the "Exact match" sticker, white with an ink border */
+.exactTag {
+  composes: newTag;
+  background-color: var(--hd-white);
+  text-transform: uppercase;
+}
+
 .info {
   /* Layout */
   display: flex;

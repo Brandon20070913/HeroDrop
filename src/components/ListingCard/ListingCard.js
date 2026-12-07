@@ -106,6 +106,7 @@ const ListingCardImage = props => {
  * @param {boolean?} props.showAuthorInfo
  * @param {boolean?} props.isSold HeroDrop: true puts a "Sold" sticker on the photo (Favorites page)
  * @param {('profile')?} props.variant CapeSwap: 'profile' draws the bigger card of the profile page
+ * @param {boolean?} props.isExactMatch CapeSwap Exactly this item: an "Exact match" sticker
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -124,6 +125,7 @@ export const ListingCard = props => {
     lazyLoadImage = true,
     isSold = false,
     variant,
+    isExactMatch = false,
   } = props;
 
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
@@ -217,6 +219,10 @@ export const ListingCard = props => {
           )}
           {soldText ? (
             <span className={css.soldTag}>{soldText}</span>
+          ) : isExactMatch ? (
+            <span className={css.exactTag}>
+              {intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' })}
+            </span>
           ) : isNew ? (
             <span className={css.newTag}>{newTagText}</span>
           ) : null}

@@ -3,6 +3,8 @@ import classNames from 'classnames';
 
 import { propTypes } from '../../../util/types';
 import { ListingCard, PaginationLinks } from '../../../components';
+import { useAiFeatures } from '../../../util/capeswapAi';
+import { ITEM_NUMBER_FIELD, isExactMatch } from '../../../util/capeswapExactItemCore';
 
 import css from './SearchResultsPanel.module.css';
 
@@ -18,6 +20,7 @@ import css from './SearchResultsPanel.module.css';
  * @param {Object} props.search - The search
  * @param {Function} props.setActiveListing - The function to handle the active listing
  * @param {boolean} [props.isMapVariant] - Whether the map variant is enabled
+ * @param {string} [props.exactItemNumber] - CapeSwap Exactly this item: the searched item number
  * @returns {JSX.Element}
  */
 const SearchResultsPanel = props => {
@@ -31,7 +34,11 @@ const SearchResultsPanel = props => {
     isMapVariant = true,
     listingTypeParam,
     intl,
+    exactItemNumber,
   } = props;
+  // CapeSwap Exactly this item: the "Exact match" sticker, while the feature is on
+  const features = useAiFeatures();
+  const exactNumber = features.exactItem ? exactItemNumber : null;
   const classes = classNames(rootClassName || css.root, className);
   const pageName = listingTypeParam ? 'SearchPageWithListingType' : 'SearchPage';
 
@@ -80,6 +87,10 @@ const SearchResultsPanel = props => {
               listing={l}
               renderSizes={cardRenderSizes(isMapVariant)}
               setActiveListing={setActiveListing}
+              isExactMatch={
+                !!exactNumber &&
+                isExactMatch(l.attributes?.publicData?.[ITEM_NUMBER_FIELD], exactNumber)
+              }
             />
           </li>
         ))}
