@@ -24,6 +24,8 @@ import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 import { getListingCardTranslations } from './ListingCard.helpers';
 
 import { isCollectionItem } from '../../util/capeswapCollection';
+// CapeSwap Photo descriptions: the first photo's description is its alt text
+import { altTextFor } from '../../util/capeswapAltTextCore';
 
 import css from './ListingCard.module.css';
 
@@ -82,7 +84,7 @@ const ListingCardImage = props => {
       {firstImage ? (
         <ImageComponent
           rootClassName={css.rootForImage}
-          alt={title}
+          alt={altTextFor(listing, firstImage) || title}
           image={firstImage}
           variants={variants}
           sizes={renderSizes}

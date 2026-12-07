@@ -165,6 +165,7 @@ const getFirstImageAspectRatio = (firstImage, scaledVariant) => {
  * @param {Array<string>} props.thumbnailVariants - The thumbnail variants
  * @param {number} [props.aspectWidth] - Hosted listing-image crop aspect width (for thumbnails)
  * @param {number} [props.aspectHeight] - Hosted listing-image crop aspect height (for thumbnails)
+ * @param {Object} [props.altTexts] - CapeSwap Photo descriptions: { imageId: text }
  * @returns {JSX.Element} listing image gallery component
  */
 const ListingImageGallery = props => {
@@ -178,6 +179,7 @@ const ListingImageGallery = props => {
     thumbnailVariants,
     aspectWidth: listingImageAspectWidth = 1,
     aspectHeight: listingImageAspectHeight = 1,
+    altTexts = {},
   } = props;
   const thumbVariants = thumbnailVariants || imageVariants;
   // imageVariants are scaled variants (main slide uses natural image aspect, capped).
@@ -199,6 +201,7 @@ const ListingImageGallery = props => {
     })
     .join('|');
   const thumbVariantsKey = thumbVariants.join(',');
+  const altTextsKey = JSON.stringify(altTexts);
   const items = useMemo(
     () =>
       images.map((img, i) => {
@@ -211,10 +214,13 @@ const ListingImageGallery = props => {
           // We will only use the image resource, but react-image-gallery
           // requires the `original` key from each item.
           original: '',
-          alt: intl.formatMessage(
-            { id: 'ListingImageGallery.imageAltText' },
-            { index: i + 1, count: images.length }
-          ),
+          // CapeSwap Photo descriptions: the photo's own description, when it has one
+          alt:
+            altTexts[(img.id?.uuid)] ||
+            intl.formatMessage(
+              { id: 'ListingImageGallery.imageAltText' },
+              { index: i + 1, count: images.length }
+            ),
           thumbAlt: intl.formatMessage(
             { id: 'ListingImageGallery.imageThumbnailAltText' },
             { index: i + 1, count: images.length }
@@ -225,7 +231,7 @@ const ListingImageGallery = props => {
       }),
     // images / thumbVariants are read from the render that changed these keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by gallery composition
-    [imagesKey, thumbVariantsKey, intl]
+    [imagesKey, thumbVariantsKey, altTextsKey, intl]
   );
   // HeroDrop: match the item page's photo column. One column with 16px gutters below 768px;
   // one column, at most 720px wide, until the two columns fit side by side at 1072px;

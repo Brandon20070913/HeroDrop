@@ -113,6 +113,9 @@ const LIMITS = {
   // Sold out? Closest matches (no AI): new lookups per visitor per day. A listing's matches
   // are kept for an hour and shared by everyone, and those don't count.
   closestMatchesPerVisitorPerDay: 200,
+  // Photo descriptions: AI runs per seller per day. A run describes up to 8 new photos; photos
+  // already described are never sent again.
+  altTextRunsPerSellerPerDay: 40,
   // A short burst limit for every one-tap feature: uses per person in any 60 seconds
   perMinute: 10,
   visitorAddressFactor: 3,
@@ -210,6 +213,12 @@ const featureSwitches = (env = process.env, { budgetReached = false } = {}) => {
  */
 const canUseAi = (feature, env = process.env) => isTrue(env[SWITCH_NAMES[feature]]) && hasKey(env);
 
+/**
+ * Is this feature's switch on? (Whether or not the AI can be used right now.) For the parts of
+ * a feature that need no AI, such as saving the seller's own changes.
+ */
+const isSwitchOn = (feature, env = process.env) => isTrue(env[SWITCH_NAMES[feature]]);
+
 const isFeatureOn = (feature, env = process.env) => {
   // Read here, not at the top: budget.js reads this file too
   const budget = require('./budget');
@@ -241,6 +250,7 @@ module.exports = {
   ASK_ANSWER_CACHE_HOURS,
   featureSwitches,
   isFeatureOn,
+  isSwitchOn,
   hasKey,
   model,
   siteCallsPerDay,

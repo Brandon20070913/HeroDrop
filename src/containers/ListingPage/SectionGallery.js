@@ -1,5 +1,6 @@
 import React from 'react';
 import ListingImageGallery from './ListingImageGallery/ListingImageGallery';
+import { savedAltTexts } from '../../util/capeswapAltTextCore';
 
 import css from './ListingPage.module.css';
 
@@ -18,6 +19,7 @@ const SectionGallery = props => {
         thumbnailVariants={thumbnailVariants}
         aspectWidth={aspectWidth}
         aspectHeight={aspectHeight}
+        altTexts={savedAltTexts(listing.attributes?.publicData)}
       />
     </section>
   );

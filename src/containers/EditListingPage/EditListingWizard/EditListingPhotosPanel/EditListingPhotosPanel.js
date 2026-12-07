@@ -20,6 +20,8 @@ import { useConfiguration } from '../../../../context/configurationContext';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import PhotoProof from '../../../../components/CapeSwapPhotoProof/PhotoProof';
 import { requestShowListing } from '../../EditListingPage.duck';
+// CapeSwap Photo descriptions: the alt text of each photo
+import PhotoDescriptions from './PhotoDescriptions';
 
 const getInitialValues = params => {
   const { images = [] } = params;
@@ -68,6 +70,7 @@ const EditListingPhotosPanel = props => {
     allFilesUploadedAndVerified,
     filesTabParams,
     filesRequired,
+    params = {},
   } = props;
 
   // CapeSwap AI: a draft the AI helped fill in can't be published until the seller ticks that
@@ -155,6 +158,17 @@ const EditListingPhotosPanel = props => {
         filesTabParams={filesTabParams}
         filesRequired={filesRequired}
       />
+
+      {aiFeatures.altText && listing?.id ? (
+        <PhotoDescriptions
+          listing={listing}
+          // A new listing's photos are described right after they are saved (the editor moves
+          // on to the next step); a listing being edited gets them here
+          writeMissing={!['new', 'draft'].includes(params.type)}
+          variantPrefix={listingImageConfig?.variantPrefix}
+          onSaved={() => dispatch(requestShowListing({ id: listing.id }, config))}
+        />
+      ) : null}
 
       {showPhotoProof ? (
         <div className={css.photoProof}>

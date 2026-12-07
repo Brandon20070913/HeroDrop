@@ -171,6 +171,15 @@ const EditListingWizardTab = props => {
         // We don't redirect provider immediately after plan is set
         if (isNewListingFlow && tab !== AVAILABILITY) {
           const listingId = r.data.data.id;
+          // CapeSwap Photo descriptions: the AI describes the photos just saved. Nothing here
+          // waits for it; the seller can check and change them in the photos step.
+          if (tab === PHOTOS && listingId?.uuid) {
+            fetchAiFeatures().then(features => {
+              if (features.altText) {
+                postJson('/api/ai/alt-text', { listingId: listingId.uuid });
+              }
+            });
+          }
           automaticRedirectsForNewListingFlow(tab, listingId);
         } else if (currentListing.id) {
           // CapeSwap: a saved change to a live listing gets the listing checks (Knockoff word
