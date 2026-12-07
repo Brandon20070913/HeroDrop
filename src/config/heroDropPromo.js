@@ -18,8 +18,8 @@ const heroDropPromo = {
   // percent taken off the item price. Shipping is never discounted.
   percentOff: 10,
 
-  // the most one order can save, in cents. 2500 is $25.00.
-  maxDiscountInCents: 2500,
+  // the most one order can save, in cents. 4000 is $40.00.
+  maxDiscountInCents: 4000,
 
   // last day of the offer as 'YYYY-MM-DD', for example '2027-07-31'.
   // The code works all through this day and stops when the day is over.

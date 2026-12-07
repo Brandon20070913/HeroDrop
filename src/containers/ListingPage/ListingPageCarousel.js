@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
+import classNames from 'classnames';
 
 // Utils
 import { FormattedMessage } from '../../util/reactIntl';
@@ -310,7 +311,7 @@ export const ListingPageComponent = props => {
           />
           <ItemBreadcrumb categoryPath={categoryPath} universe={universeCrumb} title={title} />
 
-          <div className={itemCss.top}>
+          <div className={classNames(itemCss.top, { [itemCss.topWithPhotos]: showListingImage })}>
             {showListingImage ? (
               <div className={itemCss.photoColumn}>
                 <SectionGallery
@@ -400,6 +401,16 @@ export const ListingPageComponent = props => {
                 <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
               </ItemInfoTile>
             </div>
+
+            {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
+                seller's own listing, and only on a published one. Hidden while it's off.
+                With two columns it sits in the photo column, under the photos; when the
+                columns stack it comes after the buy column, right before Details. */}
+            <AskThisItem
+              className={itemCss.ask}
+              listingId={currentListing.id?.uuid}
+              show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
+            />
           </div>
 
           <div className={itemCss.below}>
@@ -407,12 +418,6 @@ export const ListingPageComponent = props => {
               heading={<FormattedMessage id="ListingPage.detailsTitle" />}
               description={showDescription ? description : null}
               details={details}
-            />
-            {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
-                seller's own listing, and only on a published one. Hidden while it's off. */}
-            <AskThisItem
-              listingId={currentListing.id?.uuid}
-              show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
             />
             {/* Console fields that are not part of the list above: long texts, option lists, videos */}
             <CustomListingFields

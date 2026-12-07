@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { postAi, aiErrorMessageId, useAiFeatures } from '../../../util/capeswapAi';
@@ -38,9 +39,10 @@ const AnswerItem = props => {
  * @param {Function} props.onAsk (question) => Promise<{ ok, answer, kind } | { ok: false, error }>
  * @param {Array?} props.initialAnswers [{ question, answer, kind }], newest first (style guide)
  * @param {string?} props.initialError a failure code (style guide)
+ * @param {string?} props.className where the page places the box (its look stays the same)
  */
 export const AskThisItemBox = props => {
-  const { onAsk, initialAnswers = [], initialError = null } = props;
+  const { onAsk, initialAnswers = [], initialError = null, className } = props;
   const intl = useIntl();
   const [question, setQuestion] = useState('');
   const [answers, setAnswers] = useState(initialAnswers);
@@ -71,7 +73,7 @@ export const AskThisItemBox = props => {
   const ready = question.trim().length >= 2 && !busy;
 
   return (
-    <section className={css.root} aria-labelledby="ask-this-item-title">
+    <section className={classNames(css.root, className)} aria-labelledby="ask-this-item-title">
       <h2 id="ask-this-item-title" className={css.title}>
         <FormattedMessage id="HeroDrop.ai.ask.title" />
       </h2>
@@ -164,9 +166,10 @@ export const AskThisItemBox = props => {
  * @param {Object} props
  * @param {string} props.listingId the listing's ID
  * @param {boolean} props.show false on the seller's own listing and on one that isn't published
+ * @param {string?} props.className where the page places the box
  */
 const AskThisItem = props => {
-  const { listingId, show } = props;
+  const { listingId, show, className } = props;
   const features = useAiFeatures();
   if (!show || !features.ask || !listingId) {
     return null;
@@ -174,6 +177,7 @@ const AskThisItem = props => {
   return (
     <AskThisItemBox
       key={listingId}
+      className={className}
       onAsk={question => postAi('/api/ai/ask', { listingId, question })}
     />
   );

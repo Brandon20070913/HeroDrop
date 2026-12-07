@@ -7,10 +7,13 @@
  * - Breadcrumb line on top.
  * - Two columns: the photo box with its thumbnails on the left; chips, title, price,
  *   the order form with the red "Buy now" pill, notes, tiles and the seller card on the right.
+ *   "Ask about this item" (CapeSwap AI) sits in the left column, under the photos.
  * - Below them: the "Item details" card, then reviews.
  *
  * On a phone the columns stack, and the "Buy now" button is the template's bar
- * fixed to the bottom of the screen.
+ * fixed to the bottom of the screen. The columns also stack on a tablet and up to 1071px,
+ * where the two do not fit side by side. While they are stacked, "Ask about this item" comes
+ * after the buy column, right before the "Item details" card.
  */
 
 /* Room for the phone's fixed "Buy now" bar, so it never covers the end of the page */
@@ -132,6 +135,54 @@
 
 .gallery {
   min-width: 0;
+}
+
+/*
+ CapeSwap AI: the "Ask about this item" box. While the columns stack it takes a row of its own
+ after the buy column, right before the "Item details" card.
+ */
+.ask {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/*
+ Two columns side by side, from the width where both fit in one row: 540px + 48px + 420px of
+ content, which is 1072px with the 32px page gutters. Here the top part becomes a grid, so the
+ Ask box can sit in the photo column, under the thumbnails, while the buy column runs down the
+ right.
+
+ The columns keep the widths the flex row gives them: each gets half of the room left over
+ after 540px and 420px, so the photo column is half the row plus 36px and the buy column half
+ the row minus 84px (with the 48px gap). The first row is as tall as the photos; the second
+ row takes whatever more the buy column needs, so the Ask box always starts right under the
+ thumbnails and the buy column never overlaps it.
+ */
+@media (min-width: 1072px) {
+  .topWithPhotos {
+    display: grid;
+    grid-template-columns: calc(50% + 36px) calc(50% - 84px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'photo info'
+      'ask info';
+    column-gap: 48px;
+    row-gap: 0;
+    align-items: start;
+  }
+
+  .topWithPhotos .photoColumn {
+    grid-area: photo;
+  }
+
+  .topWithPhotos .infoColumn {
+    grid-area: info;
+  }
+
+  .topWithPhotos .ask {
+    grid-area: ask;
+    margin-top: 24px;
+  }
 }
 
 /*

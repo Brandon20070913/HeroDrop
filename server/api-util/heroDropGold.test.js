@@ -336,8 +336,8 @@ describe('HeroDrop Gold: the buyer fee', () => {
   });
 
   describe('a Gold buyer who also uses the grand opening code', () => {
-    // The offer as it stands today: 10% off the item, $25 at most
-    const offer = { on: true, code: 'GRANDOPENING', percentOff: 10, maxDiscountInCents: 2500 };
+    // The offer as it stands today: 10% off the item, $40 at most (it was $25 until 2026-12-06)
+    const offer = { on: true, code: 'GRANDOPENING', percentOff: 10, maxDiscountInCents: 4000 };
     const linesWithCode = async (priceInCents, user) => {
       const isGoldBuyer = await gold.fetchIsGoldBuyer(sdkFor(user), { goldSettings: goldOn });
       const lines = transactionLineItems(
@@ -350,12 +350,12 @@ describe('HeroDrop Gold: the buyer fee', () => {
     };
     const owedToSeller = lines => Math.abs(amountOf(lines, promo.LINE_ITEM_OWED_TO_SELLER) || 0);
 
-    it('gets both on a $5,000 item: the 2% fee and $25 off', async () => {
+    it('gets both on a $5,000 item: the 2% fee and $40 off', async () => {
       const lines = await linesWithCode(500000, goldUser);
       expect(buyerFee(lines)).toBe(10000);
-      expect(amountOf(lines, promo.LINE_ITEM_DISCOUNT)).toBe(-2500);
-      // $5,000 + $50 shipping + $100 fee - $25
-      expect(buyerTotal(lines)).toBe(512500);
+      expect(amountOf(lines, promo.LINE_ITEM_DISCOUNT)).toBe(-4000);
+      // $5,000 + $50 shipping + $100 fee - $40
+      expect(buyerTotal(lines)).toBe(511000);
       // The seller gets what a normal sale gives: $5,000 - $250 + $50
       expect(sellerFee(lines)).toBe(-25000);
       expect(sellerTotal(lines)).toBe(480000);
@@ -379,6 +379,22 @@ describe('HeroDrop Gold: the buyer fee', () => {
       expect(sellerTotal(withGold)).toBe(14200);
       expect(owedToSeller(withGold)).toBe(300);
       expect(sellerTotal(withGold) + owedToSeller(withGold)).toBe(normalPayout);
+    });
+
+    it('owes the seller by hand at most $12, on a $400 item bought by a Gold buyer', async () => {
+      // A regular buyer's 5% fee and the seller's 5% always cover the 10% discount: nothing owed
+      expect(owedToSeller(await linesWithCode(40000, regularUser))).toBe(0);
+      expect(owedToSeller(await linesWithCode(100000, regularUser))).toBe(0);
+
+      // Gold: $400 + $50 shipping + $8 fee - $40 = $418 paid; the seller is due $400 - $20 + $50
+      const withGold = await linesWithCode(40000, goldUser);
+      expect(amountOf(withGold, promo.LINE_ITEM_DISCOUNT)).toBe(-4000);
+      expect(buyerTotal(withGold)).toBe(41800);
+      expect(owedToSeller(withGold)).toBe(1200);
+      expect(sellerTotal(withGold) + owedToSeller(withGold)).toBe(43000);
+
+      // From about $572 up the fees cover the $40 again
+      expect(owedToSeller(await linesWithCode(57200, goldUser))).toBe(0);
     });
   });
 

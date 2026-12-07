@@ -29,12 +29,13 @@ import {
 jest.unmock('../config/heroDropPromo');
 
 const pacific = 'America/Los_Angeles';
-// The offer as the owner described it: 10% off the item, at most $25, ends with July 31, 2027.
+// The offer as the owner described it: 10% off the item, at most $40 (it was $25 until
+// 2026-12-06), ends with July 31, 2027.
 const offer = {
   on: true,
   code: 'GRANDOPENING',
   percentOff: 10,
-  maxDiscountInCents: 2500,
+  maxDiscountInCents: 4000,
   endDate: '2027-07-31',
   timeZone: pacific,
 };
@@ -136,15 +137,17 @@ describe('heroDropPromo', () => {
       expect(discountInCents(offer, 4250)).toEqual(425);
     });
 
-    it('never takes more than $25 off', () => {
-      // $250.00 is the last price where 10% fits under the cap
-      expect(discountInCents(offer, 25000)).toEqual(2500);
-      // $250.01 and up: capped
-      expect(discountInCents(offer, 25001)).toEqual(2500);
+    it('never takes more than $40 off', () => {
+      // $400.00 is the last price where 10% fits under the cap
+      expect(discountInCents(offer, 40000)).toEqual(4000);
+      // $400.01 and up: capped
+      expect(discountInCents(offer, 40001)).toEqual(4000);
       // $500.00: 10% would be $50.00
-      expect(discountInCents(offer, 50000)).toEqual(2500);
+      expect(discountInCents(offer, 50000)).toEqual(4000);
+      // $5,000.00: $4,960.00 with the code
+      expect(discountInCents(offer, 500000)).toEqual(4000);
       // $12,000.00
-      expect(discountInCents(offer, 1200000)).toEqual(2500);
+      expect(discountInCents(offer, 1200000)).toEqual(4000);
     });
 
     it('rounds to the nearest cent, half a cent up', () => {
@@ -158,14 +161,14 @@ describe('heroDropPromo', () => {
       expect(discountInCents(offer, 4)).toEqual(0);
     });
 
-    it('gives whole cents for every price from $0.01 to $300.00, never above the cap', () => {
-      for (let price = 1; price <= 30000; price++) {
+    it('gives whole cents for every price from $0.01 to $500.00, never above the cap', () => {
+      for (let price = 1; price <= 50000; price++) {
         const discount = discountInCents(offer, price);
         expect(Number.isInteger(discount)).toBe(true);
         expect(discount).toBeGreaterThanOrEqual(0);
-        expect(discount).toBeLessThanOrEqual(2500);
+        expect(discount).toBeLessThanOrEqual(4000);
         // Never further than half a cent from the exact 10%, unless the cap applies
-        if (discount < 2500) {
+        if (discount < 4000) {
           expect(Math.abs(discount - price / 10)).toBeLessThanOrEqual(0.5);
         }
       }
@@ -190,10 +193,10 @@ describe('heroDropPromo', () => {
       expect(discountInCents({ ...offer, maxDiscountInCents: undefined }, 15000)).toEqual(0);
     });
 
-    it('follows other settings: 20% off, at most $40', () => {
-      const other = { ...offer, percentOff: 20, maxDiscountInCents: 4000 };
+    it('follows other settings: 20% off, at most $60', () => {
+      const other = { ...offer, percentOff: 20, maxDiscountInCents: 6000 };
       expect(discountInCents(other, 15000)).toEqual(3000);
-      expect(discountInCents(other, 50000)).toEqual(4000);
+      expect(discountInCents(other, 50000)).toEqual(6000);
     });
 
     it('never takes off more than the item costs', () => {
@@ -206,8 +209,10 @@ describe('heroDropPromo', () => {
     it('promoPriceInCents() is the item price with the discount taken off', () => {
       // $150.00 with the code: $135.00
       expect(promoPriceInCents(15000, offer)).toEqual(13500);
-      // $500.00 with the code: $475.00
-      expect(promoPriceInCents(50000, offer)).toEqual(47500);
+      // $500.00 with the code: $460.00
+      expect(promoPriceInCents(50000, offer)).toEqual(46000);
+      // $5,000.00 with the code: $4,960.00
+      expect(promoPriceInCents(500000, offer)).toEqual(496000);
       expect(promoPriceInCents(500, offer)).toEqual(450);
     });
 
@@ -215,7 +220,7 @@ describe('heroDropPromo', () => {
       expect(getPromo({ ...offer, code: ' grandopening ' })).toEqual({
         code: 'GRANDOPENING',
         percentOff: 10,
-        maxDiscountInCents: 2500,
+        maxDiscountInCents: 4000,
         endDate: '2027-07-31',
       });
       expect(getPromo({ ...offer, endDate: 'soon' }).endDate).toBe(null);

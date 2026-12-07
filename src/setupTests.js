@@ -11,7 +11,7 @@ jest.mock('./config/heroDropPromo', () => ({
   on: false,
   code: 'GRANDOPENING',
   percentOff: 10,
-  maxDiscountInCents: 2500,
+  maxDiscountInCents: 4000,
   endDate: '',
   timeZone: 'America/Los_Angeles',
 }));
