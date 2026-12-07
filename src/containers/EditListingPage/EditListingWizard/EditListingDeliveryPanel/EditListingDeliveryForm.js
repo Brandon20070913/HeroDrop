@@ -75,6 +75,10 @@ export const EditListingDeliveryForm = props => (
         values,
       } = formRenderProps;
       const intl = useIntl();
+      // CapeSwap Shipping price helper: the panel reads the values typed so far through this
+      if (props.formApiRef) {
+        props.formApiRef.current = form;
+      }
 
       // This is a bug fix for Final Form.
       // Without this, React will return a warning:

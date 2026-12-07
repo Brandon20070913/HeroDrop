@@ -6,6 +6,7 @@
  * POST /api/ai/box-contents     feature 6, What's in the box
  * POST /api/ai/category         feature 3, Smart category picker
  * POST /api/ai/shop-setup       feature 17, Shop set up in 1 minute (the bio)
+ * POST /api/ai/shipping-helper  feature 10, Shipping price helper
  *
  * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
  * fails, the editor simply stays as it is: the seller fills things in by hand.
@@ -16,6 +17,7 @@ const conditionLine = require('../../api-util/capeswapAi/conditionLine');
 const boxContents = require('../../api-util/capeswapAi/boxContents');
 const categoryPicker = require('../../api-util/capeswapAi/categoryPicker');
 const shopSetup = require('../../api-util/capeswapAi/shopSetup');
+const shippingHelper = require('../../api-util/capeswapAi/shippingHelper');
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { createAnswerCache, cacheKey, DAY_MS } = require('../../api-util/capeswapAi/answerCache');
 const { readFormValues, ownListingPhotos } = require('../../api-util/capeswapAi/listingTools');
@@ -31,7 +33,11 @@ const limiters = {
   boxContents: perSeller(LIMITS.boxContentsPerSellerPerDay),
   categoryPicker: perSeller(LIMITS.categoryPickerPerSellerPerDay),
   shopSetup: perSeller(LIMITS.shopSetupPerSellerPerDay),
+  shippingHelper: perSeller(LIMITS.shippingHelperPerSellerPerDay),
 };
+
+// The same kind of item gets the same box: kept a week
+const shippingAnswers = createAnswerCache({ ttlMs: 7 * DAY_MS });
 
 // The same title gets the same categories: kept a week
 const categoryAnswers = createAnswerCache({ ttlMs: 7 * DAY_MS });
@@ -232,7 +238,50 @@ const draftShopBio = async (req, res) => {
   return sendOk(res, { bio: result.value, left: result.left });
 };
 
+/**
+ * POST /api/ai/shipping-helper with { listingId }
+ * Answers { ok, box, weightPounds, why, estimate: { cents, signatureAndInsurance }, left }
+ */
+const suggestShipping = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'shippingHelper');
+  if (!ctx) {
+    return;
+  }
+  const { found, photoUrls, listing } = await ownListingPhotos(ctx.sdk, req.body?.listingId, 1);
+  if (!found || !listing) {
+    return sendError(res, 'not-found');
+  }
+  const about = shippingHelper.describeListing(listing, ctx.setup);
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.shippingHelper,
+    cache: shippingAnswers,
+    feature: 'shippingHelper',
+    key: cacheKey(
+      'shippingHelper',
+      about.title.toLowerCase(),
+      about.category || '',
+      JSON.stringify(about.details)
+    ),
+    compute: () => shippingHelper.suggestBox({ listing, setup: ctx.setup, photoUrls }),
+  });
+  if (!result) {
+    return;
+  }
+  const { box, weightPounds, why } = result.value;
+  const estimate = shippingHelper.estimateFor({
+    box,
+    weightPounds,
+    price: listing.attributes?.price,
+  });
+  return sendOk(res, { box, weightPounds, why, estimate, left: result.left });
+};
+
 module.exports = {
+  suggestShipping,
+  shippingAnswers,
   draftShopBio,
   pickCategory,
   categoryAnswers,

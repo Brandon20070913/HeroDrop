@@ -1,0 +1,46 @@
+// CapeSwap shipping: the rate table for the Shipping price helper (AI feature 10) and the
+// shipping rules the packing steps (feature 11) and "Shipping and returns at a glance"
+// (feature 14) follow. Every number is in this file, so you can change them without code.
+//
+// These are rough estimates for the seller, never a carrier's exact price. The site always
+// labels the result "Estimate". Check them against your carrier's prices now and then.
+//
+// After changing a value, save the file. On your own computer the page updates by itself.
+// The online site needs a new deploy.
+//
+// (The file ends with "module.exports" on purpose: that is the form the server can read.
+// Keep it a plain list of settings.)
+const configCapeSwapShipping = {
+  // The box sizes the helper can suggest. "inches" is shown to the seller as a guide.
+  boxes: [
+    { id: 'mailer', label: 'Comic or card mailer', inches: '12 x 9 x 2' },
+    { id: 'small', label: 'Small box', inches: '9 x 6 x 4' },
+    { id: 'medium', label: 'Medium box', inches: '12 x 10 x 8' },
+    { id: 'large', label: 'Large box', inches: '18 x 14 x 12' },
+    { id: 'xl', label: 'Extra-large box', inches: '24 x 18 x 18' },
+  ],
+
+  // US dollars for each box: the price up to 1 pound, plus this much for each pound over that.
+  rates: {
+    mailer: { firstPound: 6, eachExtraPound: 1 },
+    small: { firstPound: 9, eachExtraPound: 1.5 },
+    medium: { firstPound: 14, eachExtraPound: 2 },
+    large: { firstPound: 22, eachExtraPound: 2.5 },
+    xl: { firstPound: 35, eachExtraPound: 3 },
+  },
+
+  // The heaviest weight, in pounds, the helper will price.
+  maxWeightPounds: 70,
+
+  // Over this item price (US dollars), CapeSwap's rules require signature confirmation and
+  // insurance. The helper reminds the seller and adds both to the estimate.
+  signatureAndInsuranceOverUSD: 500,
+  signatureFeeUSD: 3.5,
+  insurancePer100USD: 1,
+
+  // How fast a seller ships when they never said (in business days). Their own answer from
+  // "Set up your shop" wins.
+  defaultShipDays: 3,
+};
+
+module.exports = configCapeSwapShipping;

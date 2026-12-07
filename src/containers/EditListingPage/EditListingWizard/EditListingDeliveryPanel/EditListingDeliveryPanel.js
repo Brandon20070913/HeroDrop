@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import classNames from 'classnames';
 
 // Import configs and util modules
@@ -14,6 +14,9 @@ import { types as sdkTypes } from '../../../../util/sdkLoader';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
+
+import { useAiFeatures } from '../../../../util/capeswapAi';
+import ShippingHelper from '../CapeSwapAi/ShippingHelper';
 
 // Import modules from this directory
 import EditListingDeliveryForm from './EditListingDeliveryForm';
@@ -99,6 +102,11 @@ const EditListingDeliveryPanel = props => {
   // State is needed since LocationAutocompleteInput doesn't have internal state
   // and therefore re-rendering would overwrite the values during XHR call.
   const [state, setState] = useState({ initialValues: getInitialValues(props) });
+  // CapeSwap Shipping price helper: the form starts again (keeping what was typed) when the
+  // seller uses the suggested price, because the price box only reads its value at the start
+  const aiFeatures = useAiFeatures();
+  const formApiRef = useRef(null);
+  const [formVersion, setFormVersion] = useState(0);
 
   const {
     className,
@@ -149,8 +157,30 @@ const EditListingDeliveryPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+      {priceCurrencyValid &&
+      aiFeatures.shippingHelper &&
+      marketplaceCurrency === 'USD' &&
+      displayDeliveryShipping(listingTypeConfig) ? (
+        <ShippingHelper
+          listing={listing}
+          onApply={cents => {
+            const current = formApiRef.current?.getState()?.values || state.initialValues;
+            const deliveryOptions = [...new Set([...(current.deliveryOptions || []), 'shipping'])];
+            setState({
+              initialValues: {
+                ...current,
+                deliveryOptions,
+                shippingPriceInSubunitsOneItem: new Money(cents, marketplaceCurrency),
+              },
+            });
+            setFormVersion(v => v + 1);
+          }}
+        />
+      ) : null}
       {priceCurrencyValid ? (
         <EditListingDeliveryForm
+          key={`delivery-${formVersion}`}
+          formApiRef={formApiRef}
           className={css.form}
           initialValues={state.initialValues}
           onSubmit={values => {
