@@ -83,6 +83,8 @@ import itemCss from './ItemPage.module.css';
 // in the style guide, so the build doesn't warn about the order of style files.
 import AskThisItem from './AskThisItem/AskThisItem';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
+import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
+import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -364,6 +366,8 @@ export const ListingPageComponent = props => {
                   />
                 ) : null}
               </div>
+              {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
+              <PhotoProofBadge listing={currentListing} />
               <ItemPrice
                 price={price}
                 publicData={publicData}
@@ -419,6 +423,8 @@ export const ListingPageComponent = props => {
               <ItemInfoTile icon={TILE_CHAT}>
                 <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
               </ItemInfoTile>
+              {/* CapeSwap: Add photo proof, for the seller on their own live listing */}
+              {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
             </div>
 
             {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the

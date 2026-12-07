@@ -14,6 +14,12 @@ import EditListingPhotosForm from './EditListingPhotosForm';
 import css from './EditListingPhotosPanel.module.css';
 // CapeSwap AI: the seller checks what the AI filled in before publishing
 import AiReviewBox, { isReviewDone, needsAiReview } from '../CapeSwapAi/AiReviewBox';
+// CapeSwap Photo proof: a photo of the item with a one-time code
+import { useDispatch } from 'react-redux';
+import { useConfiguration } from '../../../../context/configurationContext';
+import { useAiFeatures } from '../../../../util/capeswapAi';
+import PhotoProof from '../../../../components/CapeSwapPhotoProof/PhotoProof';
+import { requestShowListing } from '../../EditListingPage.duck';
 
 const getInitialValues = params => {
   const { images = [] } = params;
@@ -67,6 +73,12 @@ const EditListingPhotosPanel = props => {
   // CapeSwap AI: a draft the AI helped fill in can't be published until the seller ticks that
   // they checked the condition, the flaws and the price.
   const [aiChecks, setAiChecks] = useState({});
+  const aiFeatures = useAiFeatures();
+  const dispatch = useDispatch();
+  const config = useConfiguration();
+  // Photo proof needs the listing saved with at least one photo to compare with
+  const showPhotoProof =
+    aiFeatures.photoProof && !!listing?.id && (listing?.images || []).length > 0;
   const showAiReview = needsAiReview(listing);
   const aiReviewMissing = showAiReview && !isReviewDone(aiChecks);
   const aiMeta = listing?.attributes?.privateData?.capeswapAi;
@@ -143,6 +155,15 @@ const EditListingPhotosPanel = props => {
         filesTabParams={filesTabParams}
         filesRequired={filesRequired}
       />
+
+      {showPhotoProof ? (
+        <div className={css.photoProof}>
+          <PhotoProof
+            listing={listing}
+            onDone={() => dispatch(requestShowListing({ id: listing.id }, config))}
+          />
+        </div>
+      ) : null}
     </main>
   );
 };

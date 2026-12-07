@@ -21,6 +21,7 @@ const exchangeRates = require('./api/exchange-rates');
 const capeswapAi = require('./api/capeswap-ai');
 const oneTapSearch = require('./api/capeswapOneTap/search');
 const oneTapEditor = require('./api/capeswapOneTap/editor');
+const oneTapPhotoProof = require('./api/capeswapOneTap/photoProof');
 const capeswapCollection = require('./api/capeswap-collection');
 const capeswapReview = require('./api/capeswap-review');
 
@@ -85,6 +86,9 @@ router.post(
 );
 router.post('/ai/condition', bodyParser.json({ limit: '8mb' }), oneTapEditor.conditionTaps);
 router.post('/ai/box-contents', bodyParser.json({ limit: '5kb' }), oneTapEditor.whatsInTheBox);
+router.post('/ai/photo-proof/start', bodyParser.json({ limit: '5kb' }), oneTapPhotoProof.start);
+router.post('/ai/photo-proof/check', bodyParser.json({ limit: '8mb' }), oneTapPhotoProof.check);
+router.post('/ai/photo-proof/confirm', bodyParser.json({ limit: '5kb' }), oneTapPhotoProof.confirm);
 // CapeSwap collection values: the owner's own collection, brought up to date (no body)
 router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there

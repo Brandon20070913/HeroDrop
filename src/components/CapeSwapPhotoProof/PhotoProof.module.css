@@ -1,0 +1,90 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap Photo proof (DESIGN.md): the code card, the steps, and the badge on the listing */
+.codeBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 4px 0 12px 0;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-yellow);
+}
+
+.code {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0.18em;
+  color: var(--hd-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.handle {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  margin: 0 0 12px 0;
+  padding: 0 0 0 20px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+
+  & li {
+    margin-bottom: 4px;
+  }
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0 0;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+  background-color: var(--hd-white);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.badgePhotoLink {
+  flex: 0 0 auto;
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.badgePhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.badgeText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.badgeLabel {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.badgeNote {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hd-text-2);
+}

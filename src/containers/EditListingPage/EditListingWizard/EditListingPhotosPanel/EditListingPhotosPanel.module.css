@@ -37,3 +37,8 @@
 .modalMessage {
   composes: marketplaceModalParagraphStyles from global;
 }
+
+/* CapeSwap Photo proof, under the photos */
+.photoProof {
+  margin-top: 32px;
+}

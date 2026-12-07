@@ -177,10 +177,18 @@ const dailyBudgetUsd = (env = process.env) => {
  *   features that need the AI are off until midnight Pacific
  * @returns {Object<string, boolean>} feature => on
  */
+// Features that write to listings the seller can't change themselves (the photo proof badge,
+// review flags), through the Integration API. They stay off until its keys are set
+// (SHARETRIBE_INTEGRATION_CLIENT_ID and SHARETRIBE_INTEGRATION_CLIENT_SECRET).
+const NEEDS_INTEGRATION = ['photoProof', 'photoReuse', 'knockoffCheck'];
+
 const featureSwitches = (env = process.env, { budgetReached = false } = {}) => {
   const aiAvailable = hasKey(env) && !budgetReached;
+  // Read here, not at the top, to keep this file free of other server files
+  const { hasIntegrationKeys } = require('../capeswapIntegration');
+  const integration = hasIntegrationKeys(env);
   return Object.entries(SWITCH_NAMES).reduce((switches, [feature, variable]) => {
-    const switchOn = isTrue(env[variable]);
+    const switchOn = isTrue(env[variable]) && (integration || !NEEDS_INTEGRATION.includes(feature));
     const on = switchOn && (WORKS_WITHOUT_AI.includes(feature) || aiAvailable);
     return { ...switches, [feature]: on };
   }, {});
@@ -209,6 +217,7 @@ const siteCallsPerDay = (env = process.env) => {
 };
 
 module.exports = {
+  NEEDS_INTEGRATION,
   DEFAULT_MODEL,
   SWITCH_NAMES,
   WORKS_WITHOUT_AI,

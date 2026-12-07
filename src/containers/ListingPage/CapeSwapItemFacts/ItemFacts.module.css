@@ -129,3 +129,9 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* The seller's own tools on their live listing (Photo proof) */
+.ownTools {
+  margin-top: 16px;
+  min-width: 0;
+}
