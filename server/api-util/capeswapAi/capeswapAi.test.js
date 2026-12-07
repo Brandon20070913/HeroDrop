@@ -410,3 +410,14 @@ describe('Snap and list', () => {
     expect(sent.system[0].text).toContain('universe ("Universe")');
   });
 });
+
+describe('a whole number field', () => {
+  const { cleanFieldValue } = require('./marketplaceSetup');
+  const field = { key: 'pieces', schemaType: 'long', enumOptions: [] };
+  it('takes only a plain number', () => {
+    expect(cleanFieldValue(field, '7,541')).toBe(7541);
+    expect(cleanFieldValue(field, '12')).toBe(12);
+    expect(cleanFieldValue(field, 'about 12')).toBe(null);
+    expect(cleanFieldValue(field, '1.5')).toBe(null);
+  });
+});

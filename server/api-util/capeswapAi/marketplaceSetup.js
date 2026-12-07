@@ -62,8 +62,8 @@ const toField = field => {
   };
 };
 
-// Fields the AI may fill. Long text, numbers and yes/no are fine; ids, links and dates are left
-// to the seller.
+// Fields the AI may fill: options, text, whole numbers ('long') and yes/no. Video links and
+// other types are left to the seller.
 const FILLABLE_TYPES = ['enum', 'multi-enum', 'text', 'shortText', 'long', 'boolean'];
 
 /**
@@ -202,6 +202,13 @@ const cleanFieldValue = (field, value) => {
         .filter(Boolean);
       const unique = [...new Set(picked)];
       return unique.length > 0 ? unique : null;
+    }
+    case 'long': {
+      // A whole number field: only a plain number fits
+      const number = /^-?\d{1,15}$/.test(text.replace(/,/g, ''))
+        ? Number(text.replace(/,/g, ''))
+        : NaN;
+      return Number.isSafeInteger(number) ? number : null;
     }
     case 'boolean':
       if (/^(true|yes)$/i.test(text)) {
