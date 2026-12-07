@@ -255,7 +255,64 @@ export const aiErrorMessageId = (error, feature = 'snap') => {
       return 'HeroDrop.ai.error.timeout';
     case 'off':
       return 'HeroDrop.ai.error.off';
+    case 'bad-file':
+      return 'HeroDrop.ai.error.badFile';
+    case 'empty-file':
+      return 'HeroDrop.ai.error.emptyFile';
+    case 'expired':
+      return 'HeroDrop.ai.error.expired';
     default:
       return 'HeroDrop.ai.error.failed';
   }
 };
+
+const isBlank = value =>
+  value == null ||
+  (typeof value === 'string' && !value.trim()) ||
+  (Array.isArray(value) && value.length === 0);
+
+/**
+ * What an imported eBay draft still needs, worked out from the draft as it is now (so a step
+ * the seller has done drops off the list). Pure, so it can be tested.
+ *
+ * @param {Object} listing an own listing with its images (from denormalisedResponseEntities)
+ * @param {string} categoryKey e.g. 'categoryLevel'
+ * @returns {Array<string>} in order: 'photos', 'condition', 'setPrice' or 'price', 'category',
+ *   'description', and 'field:<key>' for each required item detail still empty
+ */
+export const ebayDraftToFix = (listing, categoryKey = 'categoryLevel') => {
+  const { description, price, publicData = {}, privateData = {} } = listing?.attributes || {};
+  const ai = privateData?.capeswapAi || {};
+  const reviewed = ai.needsReview === false;
+  const stored = Array.isArray(ai.toFix) ? ai.toFix : [];
+  const toFix = [];
+  if (!(listing?.images || []).length) {
+    toFix.push('photos');
+  }
+  if (!reviewed) {
+    toFix.push('condition');
+  }
+  if (!price) {
+    toFix.push('setPrice');
+  } else if (!reviewed) {
+    toFix.push('price');
+  }
+  if (isBlank(publicData[`${categoryKey}1`])) {
+    toFix.push('category');
+  }
+  if (isBlank(description)) {
+    toFix.push('description');
+  }
+  stored
+    .filter(item => typeof item === 'string' && item.startsWith('field:'))
+    .filter(item => isBlank(publicData[item.slice('field:'.length)]))
+    .forEach(item => toFix.push(item));
+  return toFix;
+};
+
+/**
+ * Is this own listing a draft made from the seller's eBay file?
+ */
+export const isEbayDraft = listing =>
+  listing?.attributes?.state === 'draft' &&
+  listing?.attributes?.privateData?.capeswapAi?.source === 'ebay';

@@ -135,6 +135,7 @@ import * as PasswordRecoveryForm from './containers/PasswordRecoveryPage/Passwor
 import * as PasswordResetForm from './containers/PasswordResetPage/PasswordResetForm/PasswordResetForm.example';
 import * as ManageListingCard from './containers/ManageListingsPage/ManageListingCard/ManageListingCard.example';
 import * as InboxPage from './containers/InboxPage/InboxPage.example';
+import * as EbayImportView from './containers/CapeSwapEbayImportPage/EbayImportView.example';
 
 // containers
 import * as Colors from './containers/StyleguidePage/Colors.example';
@@ -160,6 +161,7 @@ export {
   DatePicker,
   EditListingAvailabilityPlanForm,
   EditListingAvailabilityExceptionForm,
+  EbayImportView,
   EditListingDetailsForm,
   SnapAndList,
   EditListingDeliveryForm,

@@ -6,6 +6,7 @@ const { buildSetup } = require('./marketplaceSetup');
 
 // The listing setup as it is in Console today (December 2026), trimmed
 const SETUP = buildSetup({
+  localizationData: { currency: 'USD' },
   fieldsData: {
     listingFields: [
       {

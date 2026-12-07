@@ -152,3 +152,199 @@ describe('CapeSwap AI addresses', () => {
     expect(capeswapAi.errorFor(new Error('anything'))).toBe('failed');
   });
 });
+
+describe('Bring my eBay store addresses', () => {
+  const env = process.env;
+
+  // Two LEGO rows and one Pokémon row; an extra buyer column that must never be read
+  const csv = [
+    'Item number,Title,Buy It Now price,Condition,Available quantity,Buyer name',
+    '1001,LEGO Star Wars Millennium Falcon 75192,799.99,New,1,Jane Example',
+    '1002,LEGO Harry Potter Hogwarts Castle 71043,429.99,Used,2,Jane Example',
+    '1003,Pokemon Charizard card,99.00,Used,1,Jane Example',
+  ].join('\n');
+
+  const mappedRow = (row, overrides) => ({
+    row,
+    isCollectible: true,
+    franchise: 'star-wars',
+    isLego: true,
+    categoryId: 'lego-sets',
+    title: 'LEGO set',
+    description: 'A LEGO set.',
+    fields: [{ key: 'universe', value: 'star-wars', confidence: 'high' }],
+    ...overrides,
+  });
+
+  const importAnswer = {
+    rows: [
+      mappedRow(0, { title: 'LEGO Star Wars Millennium Falcon 75192' }),
+      mappedRow(1, {
+        franchise: 'harry-potter',
+        title: 'LEGO Harry Potter Hogwarts Castle 71043',
+        fields: [{ key: 'universe', value: 'harry-potter', confidence: 'high' }],
+      }),
+      mappedRow(2, { franchise: 'other', isLego: false, title: 'Pokemon Charizard card' }),
+    ],
+  };
+
+  const sellerSdk = (userId, createDraft) => ({
+    ...fakeSdk(userId),
+    ownListings: { createDraft },
+  });
+
+  beforeEach(() => {
+    process.env = { ...env, ANTHROPIC_API_KEY: KEY, AI_IMPORT_ENABLED: 'true' };
+    claudeClient.resetSiteCounterForTests();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(marketplaceSetup, 'loadSetup').mockResolvedValue(SETUP);
+    capeswapAi.importSessionsForTests.clear();
+  });
+
+  afterEach(() => {
+    process.env = env;
+    claudeClient.setTransportForTests(null);
+    jest.restoreAllMocks();
+  });
+
+  it('do nothing when the import is off', async () => {
+    process.env.AI_IMPORT_ENABLED = 'false';
+    const res = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, res);
+    expect(res.statusCode).toBe(404);
+    expect(res.body.error).toBe('off');
+  });
+
+  it('ask a visitor to log in', async () => {
+    getSdk.mockReturnValue(fakeSdk(null));
+    const res = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, res);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('refuse a file that is not an eBay listings file, without counting it', async () => {
+    getSdk.mockReturnValue(fakeSdk('seller-10'));
+    for (let i = 0; i < 4; i += 1) {
+      const res = mockRes();
+      await capeswapAi.importRead({ body: { csv: 'Name,Amount\nA,1' } }, res);
+      expect(res.body.error).toBe('bad-file');
+    }
+    const empty = mockRes();
+    await capeswapAi.importRead({ body: { csv: 'Title,Price\n' } }, empty);
+    expect(empty.body.error).toBe('empty-file');
+    // Still three files left today
+    const res = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, res);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.left).toBe(2);
+  });
+
+  it('take 3 files per seller per day', async () => {
+    getSdk.mockReturnValue(fakeSdk('seller-11'));
+    for (let i = 0; i < 3; i += 1) {
+      const res = mockRes();
+      await capeswapAi.importRead({ body: { csv } }, res);
+      expect(res.body.ok).toBe(true);
+    }
+    const res = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, res);
+    expect(res.statusCode).toBe(429);
+    expect(res.body.error).toBe('limit-day');
+  });
+
+  it('drop the file from the request and keep no buyer details', async () => {
+    getSdk.mockReturnValue(fakeSdk('seller-12'));
+    const req = { body: { csv } };
+    const res = mockRes();
+    await capeswapAi.importRead(req, res);
+    expect(req.body.csv).toBe(null);
+    expect(res.body).toMatchObject({ ok: true, rows: 3, rowsInFile: 3, truncated: false });
+    const kept = JSON.stringify([...capeswapAi.importSessionsForTests.values()]);
+    expect(kept).not.toContain('Jane');
+  });
+
+  it('make drafts, skip items CapeSwap does not take, and forget the rows at the end', async () => {
+    const createDraft = jest.fn((draft, params) =>
+      Promise.resolve({ data: { data: { id: { uuid: `draft-${draft.title.length}` } } } })
+    );
+    getSdk.mockReturnValue(sellerSdk('seller-13', createDraft));
+    const fake = fakeClaude(importAnswer);
+    claudeClient.setTransportForTests(fake.transport);
+
+    const read = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, read);
+    const { importId } = read.body;
+
+    const res = mockRes();
+    await capeswapAi.importMap({ body: { importId, offset: 0 } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.created).toHaveLength(2);
+    expect(res.body.created[1]).toMatchObject({
+      row: 1,
+      title: 'LEGO Harry Potter Hogwarts Castle 71043',
+      ebayQuantity: 2,
+      toFix: ['photos', 'condition', 'price', 'field:condition'],
+    });
+    expect(res.body.skipped).toEqual([
+      { row: 2, title: 'Pokemon Charizard card', reason: 'not-allowed' },
+    ]);
+    expect(res.body.next).toBe(null);
+
+    // Drafts only, never published, and the buyer column never reached Claude
+    expect(createDraft).toHaveBeenCalledTimes(2);
+    createDraft.mock.calls.forEach(([draft]) => expect(draft.state).toBeUndefined());
+    expect(JSON.stringify(fake.calls[0].body)).not.toContain('Jane');
+
+    // The rows are gone once the last group is done
+    expect(capeswapAi.importSessionsForTests.size).toBe(0);
+    const again = mockRes();
+    await capeswapAi.importMap({ body: { importId, offset: 0 } }, again);
+    expect(again.statusCode).toBe(410);
+    expect(again.body.error).toBe('expired');
+  });
+
+  it("never let a seller use another seller's import", async () => {
+    getSdk.mockReturnValue(fakeSdk('seller-14'));
+    const read = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, read);
+
+    getSdk.mockReturnValue(sellerSdk('seller-15', jest.fn()));
+    const res = mockRes();
+    await capeswapAi.importMap({ body: { importId: read.body.importId, offset: 0 } }, res);
+    expect(res.body.error).toBe('expired');
+  });
+
+  it('report a draft that could not be saved, and a failed AI call, without stopping', async () => {
+    const createDraft = jest.fn(() => Promise.reject(new Error('network')));
+    getSdk.mockReturnValue(sellerSdk('seller-16', createDraft));
+
+    const read = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, read);
+    const { importId } = read.body;
+
+    // Anthropic fails: the seller is told, and the same group can be tried again
+    claudeClient.setTransportForTests(fakeClaude('x', { status: 500 }).transport);
+    const failed = mockRes();
+    await capeswapAi.importMap({ body: { importId, offset: 0 } }, failed);
+    expect(failed.body.error).toBe('failed');
+
+    claudeClient.setTransportForTests(fakeClaude(importAnswer).transport);
+    const res = mockRes();
+    await capeswapAi.importMap({ body: { importId, offset: 0 } }, res);
+    expect(res.body.created).toEqual([]);
+    expect(res.body.skipped.map(s => s.reason)).toEqual([
+      'save-failed',
+      'save-failed',
+      'not-allowed',
+    ]);
+  });
+
+  it('refuse a group that does not exist', async () => {
+    getSdk.mockReturnValue(fakeSdk('seller-17'));
+    const read = mockRes();
+    await capeswapAi.importRead({ body: { csv } }, read);
+    const res = mockRes();
+    await capeswapAi.importMap({ body: { importId: read.body.importId, offset: 7 } }, res);
+    expect(res.body.error).toBe('bad-request');
+  });
+});

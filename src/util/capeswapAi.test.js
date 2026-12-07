@@ -4,6 +4,8 @@ import {
   aiErrorMessageId,
   fetchAiFeatures,
   resetAiFeaturesForTests,
+  ebayDraftToFix,
+  isEbayDraft,
 } from './capeswapAi';
 
 const categories = [
@@ -108,6 +110,68 @@ describe('AI marks and messages', () => {
     expect(aiErrorMessageId('timeout')).toBe('HeroDrop.ai.error.timeout');
     expect(aiErrorMessageId('busy')).toBe('HeroDrop.ai.error.failed');
     expect(aiErrorMessageId(undefined)).toBe('HeroDrop.ai.error.failed');
+    expect(aiErrorMessageId('bad-file', 'import')).toBe('HeroDrop.ai.error.badFile');
+    expect(aiErrorMessageId('expired', 'import')).toBe('HeroDrop.ai.error.expired');
+  });
+});
+
+describe('an imported eBay draft', () => {
+  const draft = overrides => ({
+    attributes: {
+      state: 'draft',
+      title: 'LEGO Star Wars Millennium Falcon 75192',
+      description: '',
+      price: null,
+      publicData: { universe: 'star-wars' },
+      privateData: {
+        capeswapAi: {
+          source: 'ebay',
+          needsReview: true,
+          toFix: [
+            'photos',
+            'condition',
+            'setPrice',
+            'category',
+            'field:universe',
+            'field:condition',
+          ],
+        },
+      },
+      ...overrides,
+    },
+    images: [],
+  });
+
+  it('lists what it still needs, as it is now', () => {
+    expect(ebayDraftToFix(draft())).toEqual([
+      'photos',
+      'condition',
+      'setPrice',
+      'category',
+      'description',
+      'field:condition',
+    ]);
+  });
+
+  it('drops each step the seller has done', () => {
+    const done = {
+      ...draft({
+        description: 'Sealed box.',
+        price: { amount: 79999, currency: 'USD' },
+        publicData: { universe: 'star-wars', condition: 'new-sealed', categoryLevel1: 'lego-sets' },
+      }),
+      images: [{ id: { uuid: 'img-1' } }],
+    };
+    expect(ebayDraftToFix(done)).toEqual(['condition', 'price']);
+    done.attributes.privateData.capeswapAi.needsReview = false;
+    expect(ebayDraftToFix(done)).toEqual([]);
+  });
+
+  it('is told apart from other drafts', () => {
+    expect(isEbayDraft(draft())).toBe(true);
+    expect(isEbayDraft(draft({ state: 'published' }))).toBe(false);
+    expect(isEbayDraft(draft({ privateData: { capeswapAi: { source: 'snap' } } }))).toBe(false);
+    expect(isEbayDraft(draft({ privateData: {} }))).toBe(false);
   });
 });
 

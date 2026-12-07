@@ -59,6 +59,21 @@ const PhotoThumb = props => {
   );
 };
 
+/**
+ * "Selling on eBay already? Bring my eBay store ›": under Snap and list, or on its own when
+ * Snap and list is off.
+ */
+export const EbayImportLink = ({ standalone }) => (
+  <p className={classNames(css.importRow, { [css.importRowStandalone]: standalone })}>
+    <span className={css.importText}>
+      <FormattedMessage id="HeroDrop.ai.import.prompt" />
+    </span>
+    <NamedLink name="CapeSwapEbayImportPage" className={css.importLink}>
+      <FormattedMessage id="HeroDrop.ai.import.link" />
+    </NamedLink>
+  </p>
+);
+
 export const SnapSummary = props => {
   const { suggestion, filledCount } = props;
   const { status, identified = {}, flaws = [], missing = [], knockoffSigns = [] } = suggestion;
@@ -411,16 +426,7 @@ const SnapAndList = props => {
         </p>
       ) : null}
 
-      {showImportLink ? (
-        <p className={css.importRow}>
-          <span className={css.importText}>
-            <FormattedMessage id="HeroDrop.ai.import.prompt" />
-          </span>
-          <NamedLink name="CapeSwapEbayImportPage" className={css.importLink}>
-            <FormattedMessage id="HeroDrop.ai.import.link" />
-          </NamedLink>
-        </p>
-      ) : null}
+      {showImportLink ? <EbayImportLink /> : null}
     </section>
   );
 };

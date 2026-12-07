@@ -3,7 +3,7 @@
  */
 import React from 'react';
 
-import SnapAndList, { SnapSummary } from './SnapAndList';
+import SnapAndList, { SnapSummary, EbayImportLink } from './SnapAndList';
 import snapCss from './SnapAndList.module.css';
 
 // Pretends to upload a photo, the way the sell form's upload does
@@ -26,10 +26,11 @@ const Tile = ({ children }) => (
   </div>
 );
 
-const SnapStart = ({ mode }) => (
+const SnapStart = ({ mode, showImportLink }) => (
   <Tile>
     <SnapAndList
       mode={mode}
+      showImportLink={showImportLink}
       onImageUpload={fakeUpload}
       listingImageConfig={{}}
       onFill={() => 0}
@@ -40,7 +41,20 @@ const SnapStart = ({ mode }) => (
 
 export const SnapAndListStart = {
   component: SnapStart,
-  props: { mode: 'new' },
+  props: { mode: 'new', showImportLink: true },
+  group: 'CapeSwap AI',
+};
+
+// "Bring my eBay store" on its own, when Snap and list is off
+const ImportLinkOnly = () => (
+  <Tile>
+    <EbayImportLink standalone />
+  </Tile>
+);
+
+export const EbayImportLinkAlone = {
+  component: ImportLinkOnly,
+  props: {},
   group: 'CapeSwap AI',
 };
 

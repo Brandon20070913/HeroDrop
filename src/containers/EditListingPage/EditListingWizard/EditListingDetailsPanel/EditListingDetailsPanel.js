@@ -26,7 +26,7 @@ import ErrorMessage from './ErrorMessage';
 import EditListingDetailsForm from './EditListingDetailsForm';
 import css from './EditListingDetailsPanel.module.css';
 // CapeSwap AI: "Snap and list"
-import SnapAndList from '../CapeSwapAi/SnapAndList';
+import SnapAndList, { EbayImportLink } from '../CapeSwapAi/SnapAndList';
 
 /**
  * CapeSwap AI: what is saved in the listing's private data (only the seller and the
@@ -393,6 +393,8 @@ const EditListingDetailsPanel = props => {
   const hasPhotos = (listing?.images || []).length > 0;
   const showSnap = aiFeatures.snap && !isPublished && !hasPhotos && !!onImageUpload;
   const snapMode = existingAiMeta?.source === 'ebay' ? 'gaps' : 'new';
+  // "Bring my eBay store" is offered when a seller starts a new listing
+  const showImportLink = aiFeatures.import && !listing?.id && !!canShowEditListingDetailsForm;
 
   const handleAiFill = suggestion => {
     const { values, notes } = buildAiFormValues({
@@ -438,6 +440,7 @@ const EditListingDetailsPanel = props => {
       {canShowEditListingDetailsForm && showSnap ? (
         <SnapAndList
           mode={snapMode}
+          showImportLink={showImportLink}
           onImageUpload={onImageUpload}
           listingImageConfig={listingImageConfig}
           onFill={handleAiFill}
@@ -446,6 +449,8 @@ const EditListingDetailsPanel = props => {
             setSnapUploading(uploading);
           }}
         />
+      ) : showImportLink ? (
+        <EbayImportLink standalone />
       ) : null}
 
       {canShowEditListingDetailsForm ? (

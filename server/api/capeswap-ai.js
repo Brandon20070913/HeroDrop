@@ -1,22 +1,30 @@
 /**
  * CapeSwap AI features: the server addresses the site calls.
  *
- *   GET  /api/ai/features  which features are on: { snap, import, ask }
- *   POST /api/ai/snap      Snap and list: photos in, suggested listing out
+ *   GET  /api/ai/features     which features are on: { snap, import, ask }
+ *   POST /api/ai/snap         Snap and list: photos in, suggested listing out
+ *   POST /api/ai/import/read  Bring my eBay store: reads the seller's eBay file
+ *   POST /api/ai/import/map   Bring my eBay store: turns the next 20 rows into drafts
  *
  * Every answer is JSON. A failure is { ok: false, error } with one of these error codes, which
  * the site turns into a friendly message (and the seller can always fill in by hand):
- *   off, login, bad-request, limit-day, limit-minute, busy, timeout, refused, failed
+ *   off, login, bad-request, bad-file, empty-file, expired, limit-day, limit-minute, busy,
+ *   timeout, refused, failed
  */
+const crypto = require('crypto');
+
 const { getSdk } = require('../api-util/sdk');
 const settings = require('../api-util/capeswapAi/settings');
 const { AiError } = require('../api-util/capeswapAi/claudeClient');
 const { createLimiter } = require('../api-util/capeswapAi/limits');
 const marketplaceSetup = require('../api-util/capeswapAi/marketplaceSetup');
 const { snapAndList, checkPhotos } = require('../api-util/capeswapAi/snap');
+const { readEbayCsv } = require('../api-util/capeswapAi/ebayCsv');
+const { mapRowsWithAi, buildDraft } = require('../api-util/capeswapAi/ebayImport');
 
 const limiters = {
   snap: createLimiter({ perDay: settings.LIMITS.snapPerSellerPerDay }),
+  importFiles: createLimiter({ perDay: settings.LIMITS.importFilesPerSellerPerDay }),
 };
 
 // Error code => HTTP status
@@ -24,6 +32,9 @@ const STATUSES = {
   off: 404,
   login: 401,
   'bad-request': 400,
+  'bad-file': 400,
+  'empty-file': 400,
+  expired: 410,
   'limit-day': 429,
   'limit-minute': 429,
   busy: 503,
@@ -146,4 +157,214 @@ const snap = async (req, res) => {
   }
 };
 
-module.exports = { features, snap, limiters, errorFor, signedInUserId, logForReview, sendError };
+// ================ Bring my eBay store ================ //
+
+// The rows read from a seller's file wait here (in memory only) while they are turned into
+// drafts, then are deleted: after the last group, or after 30 minutes. The file itself is
+// never kept: it is read from the request and dropped.
+const IMPORT_SESSION_MS = 30 * 60 * 1000;
+const MAX_FILE_CHARACTERS = 5 * 1024 * 1024;
+const importSessions = new Map(); // importId => { userId, rows, createdAt, mapCalls }
+
+const forgetOldImports = () => {
+  const now = Date.now();
+  importSessions.forEach((session, id) => {
+    if (now - session.createdAt > IMPORT_SESSION_MS) {
+      importSessions.delete(id);
+    }
+  });
+};
+
+const requireSeller = async (req, res, feature) => {
+  if (!settings.isFeatureOn(feature)) {
+    sendError(res, 'off');
+    return null;
+  }
+  const sdk = getSdk(req, res);
+  let userId;
+  try {
+    userId = await signedInUserId(sdk);
+  } catch (e) {
+    sendError(res, 'failed');
+    return null;
+  }
+  if (!userId) {
+    sendError(res, 'login');
+    return null;
+  }
+  return { sdk, userId };
+};
+
+/**
+ * POST /api/ai/import/read with { csv: "the file's text" }
+ * Answers { ok: true, importId, rows, rowsInFile, truncated, left }.
+ */
+const importRead = async (req, res) => {
+  const csv = req.body?.csv;
+  if (req.body) {
+    // Drop the file's text from the request as soon as it is read
+    req.body.csv = null;
+  }
+  if (!settings.isFeatureOn('import')) {
+    return sendError(res, 'off');
+  }
+  if (typeof csv !== 'string' || csv.length === 0 || csv.length > MAX_FILE_CHARACTERS) {
+    return sendError(res, 'bad-file');
+  }
+  const seller = await requireSeller(req, res, 'import');
+  if (!seller) {
+    return null;
+  }
+  const who = `user:${seller.userId}`;
+  const allowed = limiters.importFiles.take(who);
+  if (!allowed.ok) {
+    return sendError(res, `limit-${allowed.reason}`, {
+      retryAfterSeconds: allowed.retryAfterSeconds,
+    });
+  }
+
+  let read;
+  try {
+    read = readEbayCsv(csv, { maxRows: settings.LIMITS.importRowsPerFile });
+  } catch (e) {
+    limiters.importFiles.refund(who);
+    return sendError(res, 'bad-file');
+  }
+  if (read.rows.length === 0) {
+    limiters.importFiles.refund(who);
+    return sendError(res, 'empty-file');
+  }
+
+  forgetOldImports();
+  // One import at a time per seller
+  importSessions.forEach((session, id) => {
+    if (session.userId === seller.userId) {
+      importSessions.delete(id);
+    }
+  });
+  const importId = crypto.randomUUID();
+  importSessions.set(importId, {
+    userId: seller.userId,
+    rows: read.rows,
+    createdAt: Date.now(),
+    mapCalls: 0,
+  });
+
+  return res
+    .status(200)
+    .json({
+      ok: true,
+      importId,
+      rows: read.rows.length,
+      rowsInFile: read.totalRows,
+      truncated: read.truncated,
+      batchSize: settings.IMPORT_ROWS_PER_CALL,
+      left: limiters.importFiles.left(who),
+    })
+    .end();
+};
+
+// Runs the jobs a few at a time
+const inGroups = async (items, size, job) => {
+  const results = [];
+  for (let i = 0; i < items.length; i += size) {
+    const group = await Promise.all(items.slice(i, i + size).map(job));
+    results.push(...group);
+  }
+  return results;
+};
+
+/**
+ * POST /api/ai/import/map with { importId, offset }
+ * Turns the next group of rows into drafts.
+ * Answers { ok: true, created: [...], skipped: [...], next } (next: null after the last group).
+ */
+const importMap = async (req, res) => {
+  const { importId, offset } = req.body || {};
+  const seller = await requireSeller(req, res, 'import');
+  if (!seller) {
+    return null;
+  }
+  forgetOldImports();
+  const session = typeof importId === 'string' ? importSessions.get(importId) : null;
+  if (!session || session.userId !== seller.userId) {
+    return sendError(res, 'expired');
+  }
+  const batchSize = settings.IMPORT_ROWS_PER_CALL;
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset >= session.rows.length ||
+    offset % batchSize
+  ) {
+    return sendError(res, 'bad-request');
+  }
+  // Each group may be tried twice at most
+  const batches = Math.ceil(session.rows.length / batchSize);
+  session.mapCalls += 1;
+  if (session.mapCalls > batches * 2) {
+    importSessions.delete(importId);
+    return sendError(res, 'limit-day');
+  }
+
+  const rows = session.rows.slice(offset, offset + batchSize);
+  let setup;
+  let mapped;
+  try {
+    setup = await marketplaceSetup.loadSetup(seller.sdk);
+    mapped = await mapRowsWithAi({ rows, setup });
+  } catch (e) {
+    return sendError(res, errorFor(e));
+  }
+
+  const results = await inGroups(rows, 4, async row => {
+    const built = buildDraft({ row, mapped: mapped.get(row.row), setup });
+    if (built.skip) {
+      return { skipped: { row: row.row, title: row.title, reason: built.skip } };
+    }
+    try {
+      const response = await seller.sdk.ownListings.createDraft(built.draft, { expand: false });
+      return {
+        created: {
+          row: row.row,
+          id: response?.data?.data?.id?.uuid,
+          title: built.summary.title,
+          price: built.summary.price,
+          ebayPrice: built.summary.ebayPrice,
+          ebayQuantity: row.quantity && row.quantity > 1 ? row.quantity : null,
+          toFix: built.toFix,
+        },
+      };
+    } catch (e) {
+      return { skipped: { row: row.row, title: row.title, reason: 'save-failed' } };
+    }
+  });
+
+  const next = offset + batchSize < session.rows.length ? offset + batchSize : null;
+  if (next === null) {
+    importSessions.delete(importId);
+  }
+
+  return res
+    .status(200)
+    .json({
+      ok: true,
+      created: results.filter(r => r.created).map(r => r.created),
+      skipped: results.filter(r => r.skipped).map(r => r.skipped),
+      next,
+    })
+    .end();
+};
+
+module.exports = {
+  features,
+  snap,
+  importRead,
+  importMap,
+  limiters,
+  errorFor,
+  signedInUserId,
+  logForReview,
+  sendError,
+  importSessionsForTests: importSessions,
+};

@@ -487,3 +487,17 @@
     text-decoration: underline;
   }
 }
+
+/* The same line on its own, when Snap and list is off */
+.importRowStandalone {
+  margin: 0 0 20px 0;
+  padding: 0 16px;
+  border-top: none;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 0 24px;
+  }
+}

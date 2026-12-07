@@ -10,6 +10,7 @@ const PATHS = [
   'listings/listing-fields.json',
   'listings/listing-categories.json',
   'listings/listing-types.json',
+  'general/localization.json',
 ];
 
 let cached = null; // { at, setup }
@@ -68,7 +69,12 @@ const FILLABLE_TYPES = ['enum', 'multi-enum', 'text', 'shortText', 'long', 'bool
 /**
  * Turns the three Console files into the plain setup the AI features use.
  */
-const buildSetup = ({ fieldsData = {}, categoriesData = {}, typesData = {} }) => {
+const buildSetup = ({
+  fieldsData = {},
+  categoriesData = {},
+  typesData = {},
+  localizationData = {},
+}) => {
   const fields = (fieldsData.listingFields || [])
     .filter(f => f && f.key && FILLABLE_TYPES.includes(f.schemaType))
     // Only fields everyone can see on the listing page are filled. Private and protected
@@ -87,14 +93,18 @@ const buildSetup = ({ fieldsData = {}, categoriesData = {}, typesData = {} }) =>
       unitType: t.unitType,
     }));
 
-  return { fields, categories, listingTypes };
+  // The marketplace's currency, e.g. "USD": eBay prices in another currency are not used
+  const currency =
+    typeof localizationData.currency === 'string' ? localizationData.currency.toUpperCase() : null;
+
+  return { fields, categories, listingTypes, currency };
 };
 
 /**
  * The listing setup, from Console, kept for ten minutes.
  *
  * @param {Object} sdk a Sharetribe SDK instance (any; these files are public)
- * @returns {Promise<{ fields, categories, listingTypes }>}
+ * @returns {Promise<{ fields, categories, listingTypes, currency }>}
  */
 const loadSetup = async sdk => {
   if (cached && Date.now() - cached.at < CACHE_MS) {
@@ -105,6 +115,7 @@ const loadSetup = async sdk => {
     fieldsData: assetData(response, PATHS[0]),
     categoriesData: assetData(response, PATHS[1]),
     typesData: assetData(response, PATHS[2]),
+    localizationData: assetData(response, PATHS[3]),
   });
   cached = { at: Date.now(), setup };
   return setup;

@@ -1,0 +1,682 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap AI: Bring my eBay store. The page width and title size of the cart page. The upload
+ * card uses the sell form's white card (1px --hd-line border, 20px corners) and the photo
+ * step's dashed box; the side notes sit on gray and cream tiles; the drafts are rows in one
+ * white box, like the cart.
+ */
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.header {
+  max-width: 720px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+/* Steps and upload on the left, what happens to the file on the right. One column on a phone,
+   in the order: steps, upload, privacy. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+
+  @media (--viewportLarge) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-areas:
+      'steps privacy'
+      'action privacy';
+    grid-template-rows: auto 1fr;
+    column-gap: 40px;
+    row-gap: 20px;
+  }
+}
+
+.stepsArea {
+  min-width: 0;
+  @media (--viewportLarge) {
+    grid-area: steps;
+  }
+}
+
+.actionArea {
+  min-width: 0;
+  @media (--viewportLarge) {
+    grid-area: action;
+  }
+}
+
+.privacyArea {
+  min-width: 0;
+  @media (--viewportLarge) {
+    grid-area: privacy;
+    align-self: start;
+  }
+}
+
+/* ---------- Side notes ---------- */
+
+.stepsBox {
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+  background-color: var(--hd-tile);
+
+  @media (--viewportMedium) {
+    padding: 20px 24px 18px;
+  }
+}
+
+.privacy {
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+  background-color: var(--hd-cream);
+
+  @media (--viewportMedium) {
+    padding: 20px 24px 18px;
+  }
+}
+
+.boxTitle {
+  margin: 0 0 10px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.stepNumber {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: -1px;
+
+  font-size: 13px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+}
+
+.list {
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+
+  & li {
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--hd-ink);
+  }
+  & li + li {
+    margin-top: 6px;
+  }
+}
+
+.limits {
+  margin: 12px 0 0 0;
+  padding: 12px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
+/* ---------- The upload card ---------- */
+
+.uploadCard {
+  padding: 18px 16px 16px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 22px 24px 20px;
+  }
+}
+
+.dropBox {
+  position: relative;
+  margin: 0 0 16px 0;
+}
+
+/* The real file input stays in the page for keyboards and screen readers, out of sight */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+.dropLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 148px;
+  padding: 16px;
+
+  text-align: center;
+  cursor: pointer;
+  background-color: var(--hd-white);
+  border: 1.5px dashed var(--hd-field-border);
+  border-radius: 16px;
+  transition: background-color var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+}
+
+.fileInput:focus-visible + .dropLabel {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+.plus {
+  font-size: 26px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.fileIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 28px;
+  margin-bottom: 6px;
+  padding: 0 8px;
+
+  font-size: 12px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0.04em;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 6px;
+}
+
+.dropText,
+.fileName {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.dropHint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.pickError {
+  margin: -6px 0 14px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.startButton {
+  composes: buttonPrimary from global;
+
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+
+  @media (--viewportMedium) {
+    display: inline-block;
+    width: auto;
+    min-width: 240px;
+  }
+}
+
+.footnote {
+  margin: 12px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+/* ---------- Working ---------- */
+
+.working {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+.spinner {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--hd-line);
+  border-top-color: var(--hd-ink);
+  border-radius: 999px;
+  animation: spin 0.9s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--hd-tile);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  min-width: 8px;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+  transition: width 0.4s ease;
+}
+
+/* ---------- After a file ---------- */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 16px 18px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 22px 24px 22px;
+  }
+
+  & > * {
+    align-self: stretch;
+  }
+  & > .secondaryButton {
+    align-self: flex-start;
+  }
+}
+
+.done {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.doneTick {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-yellow);
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+}
+
+.notice {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tile);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.noticeText {
+  margin: 0;
+  padding: 0;
+}
+
+/* A failure: soft red fill, ink text (as on the sign-in pages) */
+.errorBox {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-red);
+}
+
+.errorText {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--hd-ink);
+
+  & + & {
+    margin-top: 4px;
+  }
+}
+
+.secondaryButton {
+  composes: buttonSecondary from global;
+
+  display: inline-block;
+  width: auto;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0 20px;
+  font-size: 15px;
+  background-color: var(--hd-white);
+}
+
+.errorBox .secondaryButton {
+  margin-top: 12px;
+}
+
+.skipped {
+  padding: 14px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.skippedList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skippedRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 0;
+
+  & + & {
+    border-top: 1px solid var(--hd-line);
+  }
+}
+
+.skippedTitle {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.skippedReason {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* ---------- The drafts list ---------- */
+
+.drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.draftsHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.skipped .sectionTitle {
+  margin-bottom: 4px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.count {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-3);
+}
+
+.sectionIntro {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.draftBox {
+  margin: 6px 0 0 0;
+  padding: 0 16px;
+  list-style: none;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 0 24px;
+  }
+}
+
+.draftRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 0;
+
+  & + & {
+    border-top: 1px solid var(--hd-line);
+  }
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+}
+
+.draftText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.draftTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.draftMeta {
+  margin: 2px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--hd-text-3);
+}
+
+.dot {
+  margin: 0 6px;
+}
+
+.fixList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* What the draft still needs: small yellow labels */
+.fixChip {
+  margin: 0;
+  padding: 3px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 999px;
+}
+
+.readyText {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.openButton {
+  composes: buttonSecondary from global;
+
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 20px;
+  font-size: 15px;
+  background-color: var(--hd-white);
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  @media (--viewportMedium) {
+    width: auto;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+.draftsFooter {
+  margin: 4px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.moreText {
+  display: inline;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
