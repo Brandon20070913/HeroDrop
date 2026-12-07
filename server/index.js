@@ -47,6 +47,7 @@ const { generateCSPNonce, csp } = require('./csp');
 const sdkUtils = require('./api-util/sdk');
 const { getSDKProxy } = require('./api-util/sdkCacheProxy');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
+const { startListingWatcher } = require('./api-util/capeswapReview/listingWatcher');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -358,6 +359,10 @@ const server = app.listen(PORT, () => {
   // CapeSwap: keep sellers' sales count, Trusted Seller badge, rating and shipping time up to
   // date. Off unless its switch and keys are set (server/api-util/capeswapSellerStats/settings.js).
   startSellerStats();
+  // CapeSwap: check listings when they are published or edited (the knockoff word check, and
+  // keeping a listing under review closed). Off unless its switch and the Integration API keys
+  // are set (server/api-util/capeswapReview/listingWatcher.js).
+  startListingWatcher();
 });
 
 // Graceful shutdown:

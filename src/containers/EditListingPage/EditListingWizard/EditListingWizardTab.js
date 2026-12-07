@@ -8,6 +8,8 @@ import {
 } from '../../../util/urlHelpers';
 import { ensureListing } from '../../../util/data';
 import { createResourceLocatorString } from '../../../util/routes';
+import { fetchAiFeatures } from '../../../util/capeswapAi';
+import { postJson } from '../../../util/capeswapOneTap';
 
 // Import modules from this directory
 import EditListingAvailabilityPanel from './EditListingAvailabilityPanel/EditListingAvailabilityPanel';
@@ -170,6 +172,14 @@ const EditListingWizardTab = props => {
         if (isNewListingFlow && tab !== AVAILABILITY) {
           const listingId = r.data.data.id;
           automaticRedirectsForNewListingFlow(tab, listingId);
+        } else if (currentListing.id) {
+          // CapeSwap: a saved change to a live listing gets the listing checks (Knockoff word
+          // check). The answer shows on the listing page; nothing here waits for it.
+          fetchAiFeatures().then(features => {
+            if (features.knockoffCheck) {
+              postJson('/api/ai/check-listing', { listingId: currentListing.id.uuid });
+            }
+          });
         }
       })
       .catch(e => {

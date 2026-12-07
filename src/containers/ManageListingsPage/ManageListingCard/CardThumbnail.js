@@ -29,6 +29,7 @@ import {
 } from '../../../components';
 
 import Overlay from './Overlay';
+import { isClosedForReview } from '../../../util/capeswapReview';
 import css from './CardThumbnail.module.css';
 
 /**
@@ -153,7 +154,18 @@ const DraftOverlay = props => {
 };
 
 const ClosedOverlay = props => {
-  const { title, listingId, intl, inProgressListingId, onOpenListing } = props;
+  const { title, listingId, intl, inProgressListingId, onOpenListing, closedForReview } = props;
+  // CapeSwap: a listing a check closed stays closed until the CapeSwap team has looked at it
+  if (closedForReview) {
+    return (
+      <Overlay
+        message={intl.formatMessage(
+          { id: 'HeroDrop.review.seller.closedCard' },
+          { listingTitle: title }
+        )}
+      />
+    );
+  }
   return (
     <Overlay
       message={intl.formatMessage(
@@ -370,6 +382,7 @@ const CardThumbnail = props => {
     onOpenListing,
     onCloseListing,
     hasStockManagementInUse,
+    closedForReview: isClosedForReview(listing.attributes?.metadata),
   };
 
   return (

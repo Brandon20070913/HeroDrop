@@ -135,3 +135,17 @@
   margin-top: 16px;
   min-width: 0;
 }
+
+/* "We're checking your listing", for the seller only */
+.reviewNote {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-yellow);
+}
+
+.reviewLink {
+  color: var(--hd-ink);
+  font-weight: var(--fontWeightBold);
+  text-decoration: underline;
+}

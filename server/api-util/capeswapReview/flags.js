@@ -104,6 +104,10 @@ const withFlag = (review, flag, { closed = false, at = new Date().toISOString() 
     flags,
     closedByReview: (review.state === STATE_OPEN && review.closedByReview) || closed,
     openedAt: review.state === STATE_OPEN && review.openedAt ? review.openedAt : at,
+    // Earlier false alarms stay known, so the same words don't flag this listing again
+    ...(Array.isArray(review.approvedFlags) && review.approvedFlags.length > 0
+      ? { approvedFlags: review.approvedFlags }
+      : {}),
   };
 };
 
@@ -117,9 +121,12 @@ const approvedReview = (review, { at = new Date().toISOString() } = {}) => ({
   decidedAt: at,
   decidedKinds: [...new Set(review.flags.map(f => f.kind))],
   // Kept, so the list of false alarms (approved knockoff words) can be read back later
-  approvedFlags: review.flags
-    .filter(f => f.kind === 'knockoff' || f.kind === 'snap-knockoff')
-    .map(f => ({ kind: f.kind, words: f.words || [], at: f.at })),
+  approvedFlags: [
+    ...(Array.isArray(review.approvedFlags) ? review.approvedFlags : []),
+    ...review.flags
+      .filter(f => f.kind === 'knockoff' || f.kind === 'snap-knockoff')
+      .map(f => ({ kind: f.kind, words: f.words || [], at: f.at })),
+  ].slice(-20),
 });
 
 /**
