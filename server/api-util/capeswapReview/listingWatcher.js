@@ -20,7 +20,7 @@ const LOOKBACK_MS = 10 * 60 * 1000;
 const PER_PAGE = 100;
 const MAX_PAGES = 10;
 // The checks this watcher runs. Each is also switched on and off on its own.
-const WATCHED_FEATURES = ['knockoffCheck'];
+const WATCHED_FEATURES = ['knockoffCheck', 'photoReuse'];
 
 const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid : ref) || null;
 

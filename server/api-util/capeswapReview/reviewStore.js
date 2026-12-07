@@ -106,14 +106,16 @@ const listForReview = async (client, { fresh = false } = {}) => {
           .map(f => summary(byId.get(f.otherListingId), lookup)),
       });
     }
-    (review.approvedFlags || []).forEach(f => {
-      falseAlarms.push({
-        listingId: idOf(listing.id),
-        title: listing.attributes?.title || '',
-        words: f.words || [],
-        decidedAt: review.decidedAt,
+    (review.approvedFlags || [])
+      .filter(f => f.kind === 'knockoff' || f.kind === 'snap-knockoff')
+      .forEach(f => {
+        falseAlarms.push({
+          listingId: idOf(listing.id),
+          title: listing.attributes?.title || '',
+          words: f.words || [],
+          decidedAt: review.decidedAt,
+        });
       });
-    });
   });
   items.sort((a, b) => (a.newestAt < b.newestAt ? 1 : -1));
   falseAlarms.sort((a, b) => ((a.decidedAt || '') < (b.decidedAt || '') ? 1 : -1));

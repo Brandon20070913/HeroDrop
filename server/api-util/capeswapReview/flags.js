@@ -120,12 +120,16 @@ const approvedReview = (review, { at = new Date().toISOString() } = {}) => ({
   closedByReview: false,
   decidedAt: at,
   decidedKinds: [...new Set(review.flags.map(f => f.kind))],
-  // Kept, so the list of false alarms (approved knockoff words) can be read back later
+  // Kept, so the list of false alarms (approved knockoff words) can be read back later, and
+  // an approved pair of listings with the same photos is not flagged again
   approvedFlags: [
     ...(Array.isArray(review.approvedFlags) ? review.approvedFlags : []),
     ...review.flags
       .filter(f => f.kind === 'knockoff' || f.kind === 'snap-knockoff')
       .map(f => ({ kind: f.kind, words: f.words || [], at: f.at })),
+    ...review.flags
+      .filter(f => f.kind === 'photo-reuse' && f.otherListingId)
+      .map(f => ({ kind: f.kind, otherListingId: f.otherListingId, at: f.at })),
   ].slice(-20),
 });
 

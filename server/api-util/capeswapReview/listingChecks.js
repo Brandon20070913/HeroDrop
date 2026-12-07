@@ -5,6 +5,8 @@
  *     (a seller who opens it again sees it closed again)
  *   - 9. Knockoff word check (knockoffCheck.js), and the knockoff signs Snap and list saw in
  *     the photos (flagged for the team, the listing stays open)
+ *   - 8. Reused photo catcher (photoReuse.js): a photo that looks the same as one in another
+ *     seller's listing is flagged for the team; the listing stays open
  *
  * They run from two places: the browser asks right after the seller saves (so the seller sees
  * the result at once), and the listing watcher (listingWatcher.js) reads Sharetribe's listing
@@ -20,6 +22,7 @@ const budget = require('../capeswapAi/budget');
 const flags = require('./flags');
 const reviewStore = require('./reviewStore');
 const knockoffCheck = require('./knockoffCheck');
+const { checkPhotoReuse } = require('./photoReuse');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
 const CHECKED_MS = 60 * 60 * 1000;
@@ -133,6 +136,17 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
       close: false,
     });
     result.snapKnockoff = 'flag';
+  }
+
+  // 8. Reused photo catcher. A photo that can't be read or a slow image service never stops
+  // the other checks.
+  if (settings.isFeatureOn('photoReuse') && LIVE_STATES.includes(state) && !result.reclosed) {
+    try {
+      const reuse = await checkPhotoReuse({ client, listingId, now });
+      result.photoReuse = reuse.matched;
+    } catch (e) {
+      log({ action: 'photo-reuse-failed', listingId, from });
+    }
   }
 
   // What the seller is told: under review while a review is open

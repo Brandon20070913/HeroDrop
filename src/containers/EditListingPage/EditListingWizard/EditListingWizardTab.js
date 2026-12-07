@@ -190,9 +190,10 @@ const EditListingWizardTab = props => {
           automaticRedirectsForNewListingFlow(tab, listingId);
         } else if (currentListing.id) {
           // CapeSwap: a saved change to a live listing gets the listing checks (Knockoff word
-          // check). The answer shows on the listing page; nothing here waits for it.
+          // check, Reused photo catcher). The answer shows on the listing page; nothing here
+          // waits for it.
           fetchAiFeatures().then(features => {
-            if (features.knockoffCheck) {
+            if (features.knockoffCheck || features.photoReuse) {
               postJson('/api/ai/check-listing', { listingId: currentListing.id.uuid });
             }
             // CapeSwap Get found on Google: new words when the title, description or fields
