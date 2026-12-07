@@ -116,6 +116,9 @@ const LIMITS = {
   // Photo descriptions: AI runs per seller per day. A run describes up to 8 new photos; photos
   // already described are never sent again.
   altTextRunsPerSellerPerDay: 40,
+  // Get found on Google: new page titles and descriptions per seller per day. A listing whose
+  // words haven't changed is not written again and does not count.
+  seoRunsPerSellerPerDay: 60,
   // A short burst limit for every one-tap feature: uses per person in any 60 seconds
   perMinute: 10,
   visitorAddressFactor: 3,

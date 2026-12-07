@@ -170,6 +170,9 @@ export const ListingPageComponent = props => {
     schemaImages,
     productURL,
     availabilityMaybe,
+    headTitle,
+    headDescription,
+    itemConditionMaybe,
     noIndexMaybe,
     hasInvalidListingData,
   } = derivedData;
@@ -294,10 +297,10 @@ export const ListingPageComponent = props => {
 
   return (
     <Page
-      title={schemaTitle}
+      title={headTitle}
       scrollingDisabled={scrollingDisabled}
       author={authorDisplayName}
-      description={description}
+      description={headDescription}
       facebookImages={facebookImages}
       twitterImages={twitterImages}
       {...noIndexMaybe}
@@ -312,6 +315,7 @@ export const ListingPageComponent = props => {
           url: productURL,
           ...priceForSchemaMaybe(price),
           ...availabilityMaybe,
+          ...itemConditionMaybe,
         },
       }}
     >

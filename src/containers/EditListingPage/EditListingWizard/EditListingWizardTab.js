@@ -173,10 +173,17 @@ const EditListingWizardTab = props => {
           const listingId = r.data.data.id;
           // CapeSwap Photo descriptions: the AI describes the photos just saved. Nothing here
           // waits for it; the seller can check and change them in the photos step.
-          if (tab === PHOTOS && listingId?.uuid) {
+          // CapeSwap Get found on Google: the page title and preview description are written
+          // as the listing is published (the last step)
+          const isPhotos = tab === PHOTOS;
+          const isPublishing = tab === marketplaceTabs[marketplaceTabs.length - 1];
+          if ((isPhotos || isPublishing) && listingId?.uuid) {
             fetchAiFeatures().then(features => {
-              if (features.altText) {
+              if (isPhotos && features.altText) {
                 postJson('/api/ai/alt-text', { listingId: listingId.uuid });
+              }
+              if (isPublishing && features.seo) {
+                postJson('/api/ai/seo', { listingId: listingId.uuid });
               }
             });
           }
@@ -187,6 +194,11 @@ const EditListingWizardTab = props => {
           fetchAiFeatures().then(features => {
             if (features.knockoffCheck) {
               postJson('/api/ai/check-listing', { listingId: currentListing.id.uuid });
+            }
+            // CapeSwap Get found on Google: new words when the title, description or fields
+            // changed (the server checks, so an unchanged listing costs nothing)
+            if (features.seo) {
+              postJson('/api/ai/seo', { listingId: currentListing.id.uuid });
             }
           });
         }

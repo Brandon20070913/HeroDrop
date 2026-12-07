@@ -32,6 +32,9 @@ import {
   resolveLatestProcessName,
 } from '../../transactions/transaction';
 
+// CapeSwap Get found on Google
+import { schemaCondition, seoHeadFor } from '../../util/capeswapSeoCore';
+
 import { Page, LayoutSingleColumn, NamedLink } from '../../components';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
@@ -248,6 +251,13 @@ export const getDerivedRenderData = ({
     : 'https://schema.org/OutOfStock';
 
   const availabilityMaybe = schemaAvailability ? { availability: schemaAvailability } : {};
+  // CapeSwap Get found on Google: the page title and preview description written for this
+  // version of the listing, when there are any, and the item's condition for search engines
+  const seoHead = seoHeadFor(currentListing, marketplaceName);
+  const headTitle = seoHead ? seoHead.title : schemaTitle;
+  const headDescription = seoHead ? seoHead.description : description;
+  const itemCondition = schemaCondition(publicData);
+  const itemConditionMaybe = itemCondition ? { itemCondition } : {};
   const noIndexMaybe =
     currentListing.attributes.state === LISTING_STATE_CLOSED ? { noIndex: true } : {};
 
@@ -281,6 +291,9 @@ export const getDerivedRenderData = ({
     schemaImages,
     productURL,
     availabilityMaybe,
+    headTitle,
+    headDescription,
+    itemConditionMaybe,
     noIndexMaybe,
     hasInvalidListingData,
   };
