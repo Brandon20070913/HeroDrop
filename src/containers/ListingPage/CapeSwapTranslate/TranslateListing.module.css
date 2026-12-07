@@ -1,0 +1,53 @@
+/* CapeSwap Translate this listing: the button, and the translation on a cream tile */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  padding: 0;
+}
+
+.translation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.condition {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.text {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--hd-text-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

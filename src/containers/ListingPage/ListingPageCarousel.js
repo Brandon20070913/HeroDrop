@@ -83,6 +83,7 @@ import AskThisItem from './AskThisItem/AskThisItem';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 import AtAGlance from './CapeSwapItemFacts/AtAGlance';
 import ClosestMatches, { ClosestMatchesLink } from './CapeSwapClosestMatches/ClosestMatches';
+import TranslateListing from './CapeSwapTranslate/TranslateListing';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 
@@ -442,6 +443,11 @@ export const ListingPageComponent = props => {
 
           <div className={itemCss.below}>
             <ClosestMatches listing={currentListing} isOwnListing={isOwnListing} config={config} />
+            {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
+            <TranslateListing
+              listing={currentListing}
+              show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
+            />
             <ItemDetails
               heading={<FormattedMessage id="ListingPage.detailsTitle" />}
               description={showDescription ? description : null}
