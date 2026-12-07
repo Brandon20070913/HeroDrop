@@ -105,6 +105,10 @@ import * as EditListingAvailabilityPlanForm from './containers/EditListingPage/E
 import * as EditListingAvailabilityExceptionForm from './containers/EditListingPage/EditListingWizard/EditListingAvailabilityPanel/EditListingAvailabilityExceptionForm/EditListingAvailabilityExceptionForm.example';
 import * as EditListingDetailsForm from './containers/EditListingPage/EditListingWizard/EditListingDetailsPanel/EditListingDetailsForm.example';
 import * as SnapAndList from './containers/EditListingPage/EditListingWizard/CapeSwapAi/SnapAndList.example';
+// CapeSwap: the one-tap styles load here, in the same order as in the listing editor (right
+// after Snap and list, before the other editor forms). A different order makes the CSS
+// bundler warn, and the build on Render stops on warnings.
+import './components/CapeSwapOneTap/CapeSwapOneTap';
 import * as EditListingDeliveryForm from './containers/EditListingPage/EditListingWizard/EditListingDeliveryPanel/EditListingDeliveryForm.example';
 import * as EditListingLocationForm from './containers/EditListingPage/EditListingWizard/EditListingLocationPanel/EditListingLocationForm.example';
 import * as EditListingPhotosForm from './containers/EditListingPage/EditListingWizard/EditListingPhotosPanel/EditListingPhotosForm.example';
