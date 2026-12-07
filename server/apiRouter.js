@@ -24,6 +24,7 @@ const oneTapEditor = require('./api/capeswapOneTap/editor');
 const oneTapBulkEdit = require('./api/capeswapOneTap/bulkEdit');
 const oneTapPhotoProof = require('./api/capeswapOneTap/photoProof');
 const oneTapAtAGlance = require('./api/capeswapOneTap/atAGlance');
+const oneTapClosestMatches = require('./api/capeswapOneTap/closestMatches');
 const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
 const capeswapReview = require('./api/capeswap-review');
@@ -95,6 +96,7 @@ router.post('/ai/shop-setup', bodyParser.json({ limit: '5kb' }), oneTapEditor.dr
 router.post('/ai/shipping-helper', bodyParser.json({ limit: '5kb' }), oneTapEditor.suggestShipping);
 router.post('/ai/packing-tips', bodyParser.json({ limit: '5kb' }), oneTapEditor.packingTips);
 router.post('/ai/at-a-glance', bodyParser.json({ limit: '2kb' }), oneTapAtAGlance.wording);
+router.get('/ai/closest-matches', oneTapClosestMatches.closest);
 router.post('/ai/bulk-edit/preview', bodyParser.json({ limit: '5kb' }), oneTapBulkEdit.preview);
 router.post('/ai/bulk-edit/apply', bodyParser.json({ limit: '40kb' }), oneTapBulkEdit.apply);
 router.post('/ai/bulk-edit/undo', bodyParser.json({ limit: '2kb' }), oneTapBulkEdit.undo);

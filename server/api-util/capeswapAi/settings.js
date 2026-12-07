@@ -110,6 +110,9 @@ const LIMITS = {
   translatePerVisitorPerDay: 30,
   helpQuestionsPerVisitorPerDay: 20,
   exactItemAiPerVisitorPerDay: 30,
+  // Sold out? Closest matches (no AI): new lookups per visitor per day. A listing's matches
+  // are kept for an hour and shared by everyone, and those don't count.
+  closestMatchesPerVisitorPerDay: 200,
   // A short burst limit for every one-tap feature: uses per person in any 60 seconds
   perMinute: 10,
   visitorAddressFactor: 3,

@@ -82,6 +82,7 @@ import itemCss from './ItemPage.module.css';
 import AskThisItem from './AskThisItem/AskThisItem';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 import AtAGlance from './CapeSwapItemFacts/AtAGlance';
+import ClosestMatches, { ClosestMatchesLink } from './CapeSwapClosestMatches/ClosestMatches';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 
@@ -408,6 +409,8 @@ export const ListingPageComponent = props => {
               {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
                   is still paid for one at a time through the checkout above. */}
               <AddToCartButton listing={currentListing} />
+              {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
+              <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
 
               <p className={itemCss.buyerNote}>
                 <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}
@@ -438,6 +441,7 @@ export const ListingPageComponent = props => {
           </div>
 
           <div className={itemCss.below}>
+            <ClosestMatches listing={currentListing} isOwnListing={isOwnListing} config={config} />
             <ItemDetails
               heading={<FormattedMessage id="ListingPage.detailsTitle" />}
               description={showDescription ? description : null}
