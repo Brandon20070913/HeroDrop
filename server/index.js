@@ -112,10 +112,15 @@ if (cspEnabled) {
 
   // When a CSP directive is violated, the browser posts a JSON body
   // to the defined report URL and we need to parse this body.
-  app.use(
-    bodyParser.json({
-      type: ['json', 'application/csp-report'],
-    })
+  //
+  // CapeSwap AI: requests to /api/ai/ are skipped here. They carry photos, which are bigger than
+  // this parser's 100 KB limit, and they have their own parser with its own limit
+  // (server/api/capeswap-ai.js). Every other request is parsed exactly as before.
+  const cspReportBodyParser = bodyParser.json({
+    type: ['json', 'application/csp-report'],
+  });
+  app.use((req, res, next) =>
+    req.path.startsWith('/api/ai/') ? next() : cspReportBodyParser(req, res, next)
   );
 
   // CSP can be turned on in report or block mode. In report mode, the

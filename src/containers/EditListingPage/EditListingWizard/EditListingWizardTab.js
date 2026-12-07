@@ -219,6 +219,9 @@ const EditListingWizardTab = props => {
           {...panelProps(DETAILS)}
           onListingTypeChange={onListingTypeChange}
           config={config}
+          // CapeSwap AI: Snap and list uploads its photos like the photos step does
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
         />
       );
     }

@@ -18,6 +18,7 @@ const transitionPrivileged = require('./api/transition-privileged');
 const deleteAccount = require('./api/delete-account');
 const promoCheck = require('./api/promo-check');
 const exchangeRates = require('./api/exchange-rates');
+const capeswapAi = require('./api/capeswap-ai');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -62,6 +63,9 @@ router.post('/delete-account', deleteAccount);
 router.post('/promo-check', promoCheck);
 // HeroDrop display currency: today's exchange rates, for showing price estimates only
 router.get('/exchange-rates', exchangeRates);
+// CapeSwap AI features (server/api/capeswap-ai.js). Each has its own JSON size limit.
+router.get('/ai/features', capeswapAi.features);
+router.post('/ai/snap', bodyParser.json({ limit: '12mb' }), capeswapAi.snap);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed

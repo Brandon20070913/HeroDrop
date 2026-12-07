@@ -1,0 +1,33 @@
+/* CapeSwap AI: "AI suggestion · High confidence" after a field's label.
+   A small yellow-tinted label (the note color of the design guide), ink text. */
+.mark {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 1px 8px;
+
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 6px;
+}
+
+.level {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hd-text-3);
+}

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 // Import util modules
@@ -16,6 +16,7 @@ import {
   pickCategoryFields,
 } from '../../../../util/fieldHelpers';
 import { isBookingProcessAlias } from '../../../../transactions/transaction';
+import { useAiFeatures, buildAiFormValues } from '../../../../util/capeswapAi';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -24,6 +25,27 @@ import { H3, ListingLink } from '../../../../components';
 import ErrorMessage from './ErrorMessage';
 import EditListingDetailsForm from './EditListingDetailsForm';
 import css from './EditListingDetailsPanel.module.css';
+// CapeSwap AI: "Snap and list"
+import SnapAndList from '../CapeSwapAi/SnapAndList';
+
+/**
+ * CapeSwap AI: what is saved in the listing's private data (only the seller and the
+ * marketplace owner, in Console, can see it) after the AI filled in fields:
+ * where the draft came from, which fields the AI filled, any knockoff signs it saw,
+ * and that the seller still has to check condition, flaws and price before publishing.
+ */
+const aiPrivateData = (existing, aiFill) => {
+  const { notes = {}, suggestion = {} } = aiFill || {};
+  const signs = suggestion.knockoffSigns || [];
+  return {
+    ...(existing || {}),
+    source: existing?.source || 'snap',
+    snapUsed: true,
+    aiFilledFields: Object.keys(notes),
+    ...(signs.length > 0 ? { knockoffSigns: signs } : {}),
+    needsReview: true,
+  };
+};
 
 /**
  * Get listing configuration. For existing listings, it is stored to publicData.
@@ -309,7 +331,16 @@ const EditListingDetailsPanel = props => {
     config,
     updatePageTitle: UpdatePageTitle,
     intl,
+    onImageUpload,
+    listingImageConfig,
   } = props;
+
+  // CapeSwap AI: Snap and list
+  const aiFeatures = useAiFeatures();
+  const [aiFill, setAiFill] = useState(null); // { values, notes, suggestion, version }
+  const [snapImages, setSnapImages] = useState([]);
+  const [snapUploading, setSnapUploading] = useState(false);
+  const latestValues = useRef(null);
 
   const classes = classNames(rootClassName || css.root, className);
   const { publicData, state } = listing?.attributes || {};
@@ -356,6 +387,30 @@ const EditListingDetailsPanel = props => {
     hasListingTypesSet && (!hasExistingListingType || hasValidExistingListingType);
   const isPublished = listing?.id && state !== LISTING_STATE_DRAFT;
 
+  // CapeSwap AI: Snap and list shows on a listing that isn't published and has no photos yet.
+  // On a draft from the eBay import it only fills what is still empty ("gaps").
+  const existingAiMeta = listing?.attributes?.privateData?.capeswapAi;
+  const hasPhotos = (listing?.images || []).length > 0;
+  const showSnap = aiFeatures.snap && !isPublished && !hasPhotos && !!onImageUpload;
+  const snapMode = existingAiMeta?.source === 'ebay' ? 'gaps' : 'new';
+
+  const handleAiFill = suggestion => {
+    const { values, notes } = buildAiFormValues({
+      suggestion,
+      currentValues: latestValues.current || initialValues,
+      categoryKey,
+      categories: listingCategories,
+      listingFields,
+    });
+    setAiFill(prev => ({
+      values,
+      notes: { ...(prev?.notes || {}), ...notes },
+      suggestion,
+      version: (prev?.version || 0) + 1,
+    }));
+    return Object.keys(notes).length;
+  };
+
   const panelHeadingProps = isPublished
     ? {
         id: 'EditListingDetailsPanel.title',
@@ -380,10 +435,29 @@ const EditListingDetailsPanel = props => {
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
 
+      {canShowEditListingDetailsForm && showSnap ? (
+        <SnapAndList
+          mode={snapMode}
+          onImageUpload={onImageUpload}
+          listingImageConfig={listingImageConfig}
+          onFill={handleAiFill}
+          onPhotosChange={(images, uploading) => {
+            setSnapImages(images);
+            setSnapUploading(uploading);
+          }}
+        />
+      ) : null}
+
       {canShowEditListingDetailsForm ? (
         <EditListingDetailsForm
+          // A new key after the AI fills in fields, so the form starts again from those values
+          key={aiFill ? `ai-${aiFill.version}` : 'form'}
           className={css.form}
-          initialValues={initialValues}
+          initialValues={aiFill ? aiFill.values : initialValues}
+          aiNotes={aiFill?.notes}
+          onValuesChange={values => {
+            latestValues.current = values;
+          }}
           saveActionMsg={submitButtonText}
           onSubmit={values => {
             const {
@@ -415,6 +489,13 @@ const EditListingDetailsPanel = props => {
               nestedCategories,
               listingFields
             );
+            // CapeSwap AI: attach the Snap and list photos, and note what the AI filled in
+            const aiImagesMaybe =
+              snapImages.length > 0 ? { images: [...(listing?.images || []), ...snapImages] } : {};
+            const aiPrivateDataMaybe = aiFill
+              ? { capeswapAi: aiPrivateData(existingAiMeta, aiFill) }
+              : {};
+
             // New values for listing attributes
             const updateValues = {
               title: title.trim(),
@@ -426,8 +507,9 @@ const EditListingDetailsPanel = props => {
                 ...cleanedNestedCategories,
                 ...publicListingFields,
               },
-              privateData: privateListingFields,
+              privateData: { ...privateListingFields, ...aiPrivateDataMaybe },
               ...setNoAvailabilityForUnbookableListings(transactionProcessAlias),
+              ...aiImagesMaybe,
             };
 
             onSubmit(updateValues);
@@ -450,7 +532,8 @@ const EditListingDetailsPanel = props => {
           listingCurrency={listing?.attributes?.price?.currency}
           marketplaceCurrency={config.currency}
           marketplaceName={config.marketplaceName}
-          disabled={disabled}
+          // Wait for the Snap and list photos to finish uploading before saving
+          disabled={disabled || snapUploading}
           ready={ready}
           updated={panelUpdated}
           updateInProgress={updateInProgress}

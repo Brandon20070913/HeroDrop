@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Field, Form as FinalForm } from 'react-final-form';
+import { Field, Form as FinalForm, FormSpy } from 'react-final-form';
 import arrayMutators from 'final-form-arrays';
 import classNames from 'classnames';
 
@@ -26,6 +26,8 @@ import {
 } from '../../../../components';
 // Import modules from this directory
 import css from './EditListingDetailsForm.module.css';
+// CapeSwap AI: marks fields the AI filled in
+import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
 
 const TITLE_MAX_LENGTH = 60;
 
@@ -145,7 +147,15 @@ const findCategoryConfig = (categories, categoryIdToFind) => {
  * The select field is used for choosing a category or subcategory.
  */
 const CategoryField = props => {
-  const { currentCategoryOptions, level, values, prefix, handleCategoryChange, intl } = props;
+  const {
+    currentCategoryOptions,
+    level,
+    values,
+    prefix,
+    handleCategoryChange,
+    intl,
+    labelFor = label => label,
+  } = props;
 
   const currentCategoryKey = `${prefix}${level}`;
 
@@ -160,9 +170,12 @@ const CategoryField = props => {
           name={currentCategoryKey}
           className={css.listingTypeSelect}
           onChange={event => handleCategoryChange(event, level, currentCategoryOptions)}
-          label={intl.formatMessage(
-            { id: 'EditListingDetailsForm.categoryLabel' },
-            { categoryLevel: currentCategoryKey }
+          label={labelFor(
+            intl.formatMessage(
+              { id: 'EditListingDetailsForm.categoryLabel' },
+              { categoryLevel: currentCategoryKey }
+            ),
+            currentCategoryKey
           )}
           validate={required(
             intl.formatMessage(
@@ -194,6 +207,7 @@ const CategoryField = props => {
           prefix={prefix}
           handleCategoryChange={handleCategoryChange}
           intl={intl}
+          labelFor={labelFor}
         />
       ) : null}
     </>
@@ -205,7 +219,15 @@ const FieldSelectCategory = props => {
     checkIfInitialValuesExist();
   }, []);
 
-  const { prefix, listingCategories, formApi, intl, setAllCategoriesChosen, values } = props;
+  const {
+    prefix,
+    listingCategories,
+    formApi,
+    intl,
+    setAllCategoriesChosen,
+    values,
+    labelFor,
+  } = props;
 
   // Counts the number of selected categories in the form values based on the given prefix.
   const countSelectedCategories = () => {
@@ -239,13 +261,21 @@ const FieldSelectCategory = props => {
       prefix={prefix}
       handleCategoryChange={handleCategoryChange}
       intl={intl}
+      labelFor={labelFor}
     />
   );
 };
 
 // Add collect data for listing fields (both publicData and privateData) based on configuration
 const AddListingFields = props => {
-  const { listingType, listingFieldsConfig, selectedCategories, formId, intl } = props;
+  const {
+    listingType,
+    listingFieldsConfig,
+    selectedCategories,
+    formId,
+    intl,
+    labelFor = label => label,
+  } = props;
   const targetCategoryIds = Object.values(selectedCategories);
 
   const fields = listingFieldsConfig.reduce((pickedFields, fieldConfig) => {
@@ -263,7 +293,10 @@ const AddListingFields = props => {
           <CustomExtendedDataField
             key={namespacedKey}
             name={namespacedKey}
-            fieldConfig={fieldConfig}
+            fieldConfig={withLabel(
+              fieldConfig,
+              labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
+            )}
             defaultRequiredMessage={intl.formatMessage({
               id: 'EditListingDetailsForm.defaultRequiredMessage',
             })}
@@ -275,6 +308,12 @@ const AddListingFields = props => {
 
   return <>{fields}</>;
 };
+
+// CapeSwap AI: the field's config with another label (the same label plus the AI mark)
+const withLabel = (fieldConfig, label) =>
+  label === (fieldConfig?.saveConfig?.label || fieldConfig?.label)
+    ? fieldConfig
+    : { ...fieldConfig, saveConfig: { ...fieldConfig?.saveConfig, label } };
 
 // Return configuration for given listingType
 const getListingTypeConfig = (config, listingType) => {
@@ -338,6 +377,8 @@ const EditListingDetailsForm = props => (
         listingFieldsConfig = [],
         listingCurrency,
         values,
+        aiNotes,
+        onValuesChange,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -383,6 +424,9 @@ const EditListingDetailsForm = props => (
 
       const showListingFields = hasCategories ? allCategoriesChosen : listingType;
 
+      // CapeSwap AI: adds "AI suggestion" to the label of each field the AI filled in
+      const labelFor = aiLabel(aiNotes, values);
+
       const classes = classNames(css.root, className);
       const submitReady = (updated && pristine) || ready;
       const submitInProgress = updateInProgress;
@@ -397,6 +441,13 @@ const EditListingDetailsForm = props => (
       return (
         <Form className={classes} onSubmit={handleSubmit}>
           <ErrorMessage fetchErrors={fetchErrors} />
+
+          {onValuesChange ? (
+            <FormSpy
+              subscription={{ values: true }}
+              onChange={state => onValuesChange(state.values)}
+            />
+          ) : null}
 
           <FieldSelectListingType
             name="listingType"
@@ -417,6 +468,7 @@ const EditListingDetailsForm = props => (
               intl={intl}
               allCategoriesChosen={allCategoriesChosen}
               setAllCategoriesChosen={setAllCategoriesChosen}
+              labelFor={labelFor}
             />
           )}
 
@@ -426,7 +478,7 @@ const EditListingDetailsForm = props => (
               name="title"
               className={css.title}
               type="text"
-              label={intl.formatMessage({ id: 'EditListingDetailsForm.title' })}
+              label={labelFor(intl.formatMessage({ id: 'EditListingDetailsForm.title' }), 'title')}
               placeholder={intl.formatMessage({
                 id: 'EditListingDetailsForm.titlePlaceholder',
               })}
@@ -442,7 +494,10 @@ const EditListingDetailsForm = props => (
               name="description"
               className={css.description}
               type="textarea"
-              label={intl.formatMessage({ id: 'EditListingDetailsForm.description' })}
+              label={labelFor(
+                intl.formatMessage({ id: 'EditListingDetailsForm.description' }),
+                'description'
+              )}
               placeholder={intl.formatMessage({
                 id: 'EditListingDetailsForm.descriptionPlaceholder',
               })}
@@ -461,6 +516,7 @@ const EditListingDetailsForm = props => (
               selectedCategories={pickSelectedCategories(values)}
               formId={formId}
               intl={intl}
+              labelFor={labelFor}
             />
           )}
 

@@ -1,0 +1,132 @@
+import {
+  buildAiFormValues,
+  isStillAiValue,
+  aiErrorMessageId,
+  fetchAiFeatures,
+  resetAiFeaturesForTests,
+} from './capeswapAi';
+
+const categories = [
+  { id: 'comics', name: 'Comics' },
+  {
+    id: 'action-figures',
+    name: 'Action figures',
+    subcategories: [{ id: 'legends', name: 'Legends' }],
+  },
+];
+
+const listingFields = [
+  {
+    key: 'universe',
+    scope: 'public',
+    schemaType: 'enum',
+    enumOptions: [{ option: 'marvel', label: 'Marvel' }, { option: 'dc', label: 'DC' }],
+  },
+  {
+    key: 'condition',
+    scope: 'public',
+    schemaType: 'enum',
+    enumOptions: [{ option: 'like-new', label: 'Like new' }],
+  },
+];
+
+const suggestion = {
+  status: 'allowed',
+  title: { value: 'Marvel Legends Spider-Man', confidence: 'high' },
+  description: { value: 'A figure on its card.', confidence: 'medium' },
+  category: { path: ['action-figures', 'legends'], confidence: 'high' },
+  fields: {
+    universe: { value: 'marvel', confidence: 'high' },
+    condition: { value: 'mint', confidence: 'low' },
+    unknownField: { value: 'x', confidence: 'low' },
+  },
+};
+
+describe('buildAiFormValues', () => {
+  it('fills empty fields and notes which ones the AI filled', () => {
+    const { values, notes } = buildAiFormValues({
+      suggestion,
+      currentValues: { listingType: 'sell-new-products' },
+      categoryKey: 'categoryLevel',
+      categories,
+      listingFields,
+    });
+    expect(values).toEqual({
+      listingType: 'sell-new-products',
+      title: 'Marvel Legends Spider-Man',
+      description: 'A figure on its card.',
+      categoryLevel1: 'action-figures',
+      categoryLevel2: 'legends',
+      pub_universe: 'marvel',
+    });
+    // "mint" is not a condition option, and unknownField is not a field: both left out
+    expect(Object.keys(notes).sort()).toEqual(
+      ['categoryLevel1', 'categoryLevel2', 'description', 'pub_universe', 'title'].sort()
+    );
+    expect(notes.title).toEqual({ value: 'Marvel Legends Spider-Man', confidence: 'high' });
+  });
+
+  it('never changes what the seller already filled in', () => {
+    const { values, notes } = buildAiFormValues({
+      suggestion,
+      currentValues: { title: 'My own title', categoryLevel1: 'comics', pub_universe: 'dc' },
+      categoryKey: 'categoryLevel',
+      categories,
+      listingFields,
+    });
+    expect(values.title).toBe('My own title');
+    expect(values.categoryLevel1).toBe('comics');
+    expect(values.categoryLevel2).toBeUndefined();
+    expect(values.pub_universe).toBe('dc');
+    expect(notes.title).toBeUndefined();
+  });
+
+  it('ignores a category the site does not have', () => {
+    const { values } = buildAiFormValues({
+      suggestion: { ...suggestion, category: { path: ['posters'], confidence: 'high' } },
+      currentValues: {},
+      categoryKey: 'categoryLevel',
+      categories,
+      listingFields,
+    });
+    expect(values.categoryLevel1).toBeUndefined();
+  });
+});
+
+describe('AI marks and messages', () => {
+  it('show the mark only while the value is the AI one', () => {
+    const note = { value: 'marvel', confidence: 'high' };
+    expect(isStillAiValue(note, 'marvel')).toBe(true);
+    expect(isStillAiValue(note, 'dc')).toBe(false);
+    expect(isStillAiValue({ value: ['a', 'b'] }, ['b', 'a'])).toBe(true);
+    expect(isStillAiValue(undefined, 'x')).toBe(false);
+  });
+
+  it('have a friendly message for every failure', () => {
+    expect(aiErrorMessageId('limit-day', 'snap')).toBe('HeroDrop.ai.error.limitDay.snap');
+    expect(aiErrorMessageId('bad-request', 'import')).toBe('HeroDrop.ai.error.badRequest.import');
+    expect(aiErrorMessageId('timeout')).toBe('HeroDrop.ai.error.timeout');
+    expect(aiErrorMessageId('busy')).toBe('HeroDrop.ai.error.failed');
+    expect(aiErrorMessageId(undefined)).toBe('HeroDrop.ai.error.failed');
+  });
+});
+
+describe('fetchAiFeatures', () => {
+  const realFetch = window.fetch;
+  afterEach(() => {
+    window.fetch = realFetch;
+    resetAiFeaturesForTests();
+  });
+
+  it('treats everything as off when the server cannot be reached', async () => {
+    window.fetch = jest.fn(() => Promise.reject(new Error('offline')));
+    await expect(fetchAiFeatures()).resolves.toEqual({ snap: false, import: false, ask: false });
+  });
+
+  it('reads the switches from the server', async () => {
+    window.fetch = jest.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ snap: true, ask: 'yes' }) })
+    );
+    await expect(fetchAiFeatures()).resolves.toEqual({ snap: true, import: false, ask: false });
+  });
+});

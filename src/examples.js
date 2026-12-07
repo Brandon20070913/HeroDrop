@@ -104,9 +104,11 @@ import * as FieldTimeZoneSelect from './containers/EditListingPage/EditListingWi
 import * as EditListingAvailabilityPlanForm from './containers/EditListingPage/EditListingWizard/EditListingAvailabilityPanel/EditListingAvailabilityPlanForm/EditListingAvailabilityPlanForm.example';
 import * as EditListingAvailabilityExceptionForm from './containers/EditListingPage/EditListingWizard/EditListingAvailabilityPanel/EditListingAvailabilityExceptionForm/EditListingAvailabilityExceptionForm.example';
 import * as EditListingDetailsForm from './containers/EditListingPage/EditListingWizard/EditListingDetailsPanel/EditListingDetailsForm.example';
+import * as SnapAndList from './containers/EditListingPage/EditListingWizard/CapeSwapAi/SnapAndList.example';
 import * as EditListingDeliveryForm from './containers/EditListingPage/EditListingWizard/EditListingDeliveryPanel/EditListingDeliveryForm.example';
 import * as EditListingLocationForm from './containers/EditListingPage/EditListingWizard/EditListingLocationPanel/EditListingLocationForm.example';
 import * as EditListingPhotosForm from './containers/EditListingPage/EditListingWizard/EditListingPhotosPanel/EditListingPhotosForm.example';
+import * as AiReviewBox from './containers/EditListingPage/EditListingWizard/CapeSwapAi/AiReviewBox.example';
 import * as EditListingPricingForm from './containers/EditListingPage/EditListingWizard/EditListingPricingPanel/EditListingPricingForm.example';
 import * as EditListingPricingAndStockForm from './containers/EditListingPage/EditListingWizard/EditListingPricingAndStockPanel/EditListingPricingAndStockForm.example';
 import * as ActivityFeed from './containers/TransactionPage/ActivityFeed/ActivityFeed.example';
@@ -159,9 +161,11 @@ export {
   EditListingAvailabilityPlanForm,
   EditListingAvailabilityExceptionForm,
   EditListingDetailsForm,
+  SnapAndList,
   EditListingDeliveryForm,
   EditListingLocationForm,
   EditListingPhotosForm,
+  AiReviewBox,
   EditListingPricingForm,
   EditListingPricingAndStockForm,
   EmailVerificationForm,

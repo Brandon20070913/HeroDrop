@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import classNames from 'classnames';
 
 // Import configs and util modules
@@ -12,6 +12,8 @@ import { H3, ListingLink } from '../../../../components';
 // Import modules from this directory
 import EditListingPhotosForm from './EditListingPhotosForm';
 import css from './EditListingPhotosPanel.module.css';
+// CapeSwap AI: the seller checks what the AI filled in before publishing
+import AiReviewBox, { isReviewDone, needsAiReview } from '../CapeSwapAi/AiReviewBox';
 
 const getInitialValues = params => {
   const { images = [] } = params;
@@ -62,6 +64,13 @@ const EditListingPhotosPanel = props => {
     filesRequired,
   } = props;
 
+  // CapeSwap AI: a draft the AI helped fill in can't be published until the seller ticks that
+  // they checked the condition, the flaws and the price.
+  const [aiChecks, setAiChecks] = useState({});
+  const showAiReview = needsAiReview(listing);
+  const aiReviewMissing = showAiReview && !isReviewDone(aiChecks);
+  const aiMeta = listing?.attributes?.privateData?.capeswapAi;
+
   const rootClass = rootClassName || css.root;
   const classes = classNames(rootClass, className);
   const isPublished = listing?.id && listing?.attributes?.state !== LISTING_STATE_DRAFT;
@@ -93,16 +102,36 @@ const EditListingPhotosPanel = props => {
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
 
+      {showAiReview ? (
+        <AiReviewBox
+          meta={aiMeta}
+          checks={aiChecks}
+          onChange={(item, checked) => setAiChecks(current => ({ ...current, [item]: checked }))}
+        />
+      ) : null}
+
       <EditListingPhotosForm
         className={css.form}
-        disabled={disabled}
+        disabled={disabled || aiReviewMissing}
         ready={ready}
         fetchErrors={errors}
         initialValues={getInitialValues(props)}
         onImageUpload={onImageUpload}
         onSubmit={values => {
           const { addImage, ...updateValues } = values;
-          onSubmit(updateValues);
+          // CapeSwap AI: record that the seller checked the AI's suggestions
+          const aiReviewedMaybe = showAiReview
+            ? {
+                privateData: {
+                  capeswapAi: {
+                    ...aiMeta,
+                    needsReview: false,
+                    reviewedAt: new Date().toISOString(),
+                  },
+                },
+              }
+            : {};
+          onSubmit({ ...updateValues, ...aiReviewedMaybe });
         }}
         onRemoveImage={onRemoveImage}
         saveActionMsg={submitButtonText}
