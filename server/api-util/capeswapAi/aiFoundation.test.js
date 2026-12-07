@@ -60,7 +60,7 @@ describe('the 20 switches', () => {
     expect(settings.featureSwitches({ ...env, ANTHROPIC_API_KEY: KEY }).sayItSearch).toBe(true);
   });
 
-  it('turns the AI features off when the day\'s budget is used up', () => {
+  it("turns the AI features off when the day's budget is used up", () => {
     const env = {
       ANTHROPIC_API_KEY: KEY,
       AI_SAY_IT_SEARCH_ENABLED: 'true',

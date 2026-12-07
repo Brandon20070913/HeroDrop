@@ -58,7 +58,10 @@ const cleanFlag = (flag, at) => {
     at: flag.at || at,
   };
   if (Array.isArray(flag.words) && flag.words.length > 0) {
-    clean.words = flag.words.map(w => cleanText(w, 40)).filter(Boolean).slice(0, 10);
+    clean.words = flag.words
+      .map(w => cleanText(w, 40))
+      .filter(Boolean)
+      .slice(0, 10);
   }
   if (typeof flag.otherListingId === 'string') {
     clean.otherListingId = flag.otherListingId;

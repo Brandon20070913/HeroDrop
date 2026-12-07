@@ -57,9 +57,7 @@ const fakeIntegration = (listings = [], { users = [], included = [] } = {}) => {
       }
       if (path === 'listings/query') {
         const states = query.states ? `${query.states}`.split(',') : null;
-        let data = [...store.values()].filter(
-          l => !states || states.includes(l.attributes.state)
-        );
+        let data = [...store.values()].filter(l => !states || states.includes(l.attributes.state));
         Object.keys(query)
           .filter(k => k.startsWith('pub_'))
           .forEach(k => {

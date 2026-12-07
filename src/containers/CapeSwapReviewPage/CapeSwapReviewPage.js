@@ -52,11 +52,7 @@ const Photos = ({ photos, title }) =>
 const ListingBlock = ({ listing, label }) => (
   <div className={css.listingBlock}>
     {label ? <p className={css.blockLabel}>{label}</p> : null}
-    <NamedLink
-      className={css.listingTitle}
-      name="ListingPageCanonical"
-      params={{ id: listing.id }}
-    >
+    <NamedLink className={css.listingTitle} name="ListingPageCanonical" params={{ id: listing.id }}>
       {listing.title || listing.id}
     </NamedLink>
     <p className={css.meta}>

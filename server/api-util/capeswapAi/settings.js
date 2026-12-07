@@ -173,8 +173,7 @@ const featureSwitches = (env = process.env, { budgetReached = false } = {}) => {
  * May this feature use the AI right now? (Its switch is on, the key is set; the budget is
  * checked again on every call in claudeClient.js.)
  */
-const canUseAi = (feature, env = process.env) =>
-  isTrue(env[SWITCH_NAMES[feature]]) && hasKey(env);
+const canUseAi = (feature, env = process.env) => isTrue(env[SWITCH_NAMES[feature]]) && hasKey(env);
 
 const isFeatureOn = (feature, env = process.env) => {
   // Read here, not at the top: budget.js reads this file too
