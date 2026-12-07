@@ -132,6 +132,26 @@ describe('text checks', () => {
     expect(textGuards.mentionsContactOrOffPlatform('Call +1 (555) 123-4567')).toBe(true);
   });
 
+  it('drop sentences that invite buyers to get in touch, and keep the rest', () => {
+    // From the real run: the AI's description ended with this sentence
+    const snap =
+      'Heroes Reborn: Doomsday #1 in a clear bag.\n\nPlease check the photos closely and ask if you would like more views of the back or spine.';
+    expect(textGuards.cleanDescription(snap)).toBe('Heroes Reborn: Doomsday #1 in a clear bag.');
+    [
+      'Message me with any questions.',
+      'Feel free to reach out.',
+      'Happy to send more pictures.',
+      'Extra photos available on request.',
+      'Let me know if you need anything.',
+    ].forEach(sentence => expect(textGuards.invitesContact(sentence)).toBe(true));
+    [
+      'Small dent on the back cover from contact with the box.',
+      'Comes with the original mailer box.',
+      'The photos show the front and back.',
+      'LEGO Ideas 21309 with all minifigures.',
+    ].forEach(sentence => expect(textGuards.invitesContact(sentence)).toBe(false));
+  });
+
   it('keep titles to 60 characters, without authenticity words or a dangling word', () => {
     const title = textGuards.cleanTitle(
       'Hasbro Marvel Legends Spider-Man Retro Card 100% authentic genuine figure in box'

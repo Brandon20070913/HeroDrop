@@ -104,6 +104,24 @@ describe('Ask about this item', () => {
       "The listing doesn't say. There is no word on the minifigures. Check the photos for a closer look."
     );
     expect(ask.checkAnswer({ answer: '', listingSays: false }).answer).toBe(ask.ANSWERS.notStated);
+    // An answer that already says so in its own words gets no second "doesn't say"
+    expect(
+      ask.checkAnswer({
+        answer: "I can't answer as the seller. The listing doesn't mention returns. The photos show a bagged comic.",
+        listingSays: false,
+      }).answer
+    ).toBe(
+      "I can't answer as the seller. The listing doesn't mention returns. The photos show a bagged comic."
+    );
+  });
+
+  it('never tells the shopper to ask or message the seller', () => {
+    expect(
+      ask.checkAnswer({
+        answer: 'The photos show the front only. Ask the seller if you would like more photos.',
+        listingSays: true,
+      }).answer
+    ).toBe('The photos show the front only.');
   });
 
   it('keeps answers to 80 words, plain and calm', () => {
