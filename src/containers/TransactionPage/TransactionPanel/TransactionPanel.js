@@ -19,6 +19,7 @@ import BookingLocationMaybe from './BookingLocationMaybe';
 import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
+import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 
 import css from './TransactionPanel.module.css';
 
@@ -287,6 +288,13 @@ export class TransactionPanelComponent extends Component {
                   showBookingLocation={showBookingLocation}
                 />
               </div>
+            ) : null}
+            {isProvider &&
+            stateData.processState === 'purchased' &&
+            deliveryMethod === 'shipping' &&
+            !listingDeleted ? (
+              // CapeSwap How to pack this: "Ready to ship?" for the seller after a sale
+              <PackingGuide listing={listing} variant="card" />
             ) : null}
             <FeedSection
               rootClassName={css.feedContainer}

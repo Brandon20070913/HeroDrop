@@ -91,6 +91,7 @@ router.post('/ai/box-contents', bodyParser.json({ limit: '5kb' }), oneTapEditor.
 router.post('/ai/category', bodyParser.json({ limit: '5kb' }), oneTapEditor.pickCategory);
 router.post('/ai/shop-setup', bodyParser.json({ limit: '5kb' }), oneTapEditor.draftShopBio);
 router.post('/ai/shipping-helper', bodyParser.json({ limit: '5kb' }), oneTapEditor.suggestShipping);
+router.post('/ai/packing-tips', bodyParser.json({ limit: '5kb' }), oneTapEditor.packingTips);
 router.post('/ai/bulk-edit/preview', bodyParser.json({ limit: '5kb' }), oneTapBulkEdit.preview);
 router.post('/ai/bulk-edit/apply', bodyParser.json({ limit: '40kb' }), oneTapBulkEdit.apply);
 router.post('/ai/bulk-edit/undo', bodyParser.json({ limit: '2kb' }), oneTapBulkEdit.undo);

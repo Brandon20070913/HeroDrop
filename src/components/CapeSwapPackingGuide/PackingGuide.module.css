@@ -1,0 +1,85 @@
+/* CapeSwap How to pack this: numbered steps, a small "CapeSwap rule" tag on the steps from the
+   shipping rules, and the AI tips below. A cream card on the order page, a gray tile under a
+   link in the editor. */
+.card {
+  margin: 0 0 24px 0;
+}
+
+.linkWrap {
+  margin: 0 0 24px 0;
+}
+
+.panel {
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tile);
+}
+
+.steps {
+  min-width: 0;
+}
+
+.list {
+  margin: 8px 0 0 0;
+  padding: 0 0 0 20px;
+}
+
+.step {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.ruleTag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
+.tips {
+  margin-top: 12px;
+}
+
+.tipsTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.tipList {
+  margin: 6px 0 0 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+
+  & li {
+    margin-bottom: 4px;
+  }
+}
+
+.rulesLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+}

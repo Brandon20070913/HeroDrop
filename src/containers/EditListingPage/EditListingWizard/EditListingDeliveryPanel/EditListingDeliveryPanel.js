@@ -17,6 +17,7 @@ import { H3, ListingLink } from '../../../../components';
 
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import ShippingHelper from '../CapeSwapAi/ShippingHelper';
+import PackingGuide from '../../../../components/CapeSwapPackingGuide/PackingGuide';
 
 // Import modules from this directory
 import EditListingDeliveryForm from './EditListingDeliveryForm';
@@ -177,6 +178,7 @@ const EditListingDeliveryPanel = props => {
           }}
         />
       ) : null}
+      {displayDeliveryShipping(listingTypeConfig) ? <PackingGuide listing={listing} /> : null}
       {priceCurrencyValid ? (
         <EditListingDeliveryForm
           key={`delivery-${formVersion}`}
