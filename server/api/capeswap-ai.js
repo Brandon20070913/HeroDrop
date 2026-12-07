@@ -346,6 +346,11 @@ const importMap = async (req, res) => {
           ebayPrice: built.summary.ebayPrice,
           ebayQuantity: row.quantity && row.quantity > 1 ? row.quantity : null,
           toFix: built.toFix,
+          // For Add all your photos at once, before Sharetribe's search shows the new draft
+          listingType: built.draft.publicData?.listingType || null,
+          photoCount: 0,
+          itemNumber: row.itemNumber || null,
+          customLabel: row.customLabel || null,
         },
       };
     } catch (e) {

@@ -119,7 +119,11 @@ export const CapeSwapEbayImportPageComponent = () => {
     dispatch(fetchEbayDrafts(categoryKey))
       .then(found => {
         if (mountedRef.current) {
-          setDrafts(found);
+          // Sharetribe's search can take a few seconds to show a new draft: until it does, the
+          // drafts made on this visit are shown from the import's own answer
+          const foundIds = new Set(found.map(d => d.id));
+          const notYetFound = createdRef.current.filter(d => d.id && !foundIds.has(d.id));
+          setDrafts([...notYetFound, ...found]);
         }
       })
       .catch(() => {

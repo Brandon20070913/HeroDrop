@@ -284,6 +284,11 @@ describe('Bring my eBay store addresses', () => {
       title: 'LEGO Harry Potter Hogwarts Castle 71043',
       ebayQuantity: 2,
       toFix: ['photos', 'condition', 'price', 'field:condition'],
+      // What Add all your photos at once needs before Sharetribe's search shows the draft
+      listingType: 'sell-new-products',
+      photoCount: 0,
+      itemNumber: '1002',
+      customLabel: null,
     });
     expect(res.body.skipped).toEqual([
       { row: 2, title: 'Pokemon Charizard card', reason: 'not-allowed' },
