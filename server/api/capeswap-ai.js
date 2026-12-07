@@ -5,13 +5,15 @@
  *   POST /api/ai/snap         Snap and list: photos in, suggested listing out
  *   POST /api/ai/import/read  Bring my eBay store: reads the seller's eBay file
  *   POST /api/ai/import/map   Bring my eBay store: turns the next 20 rows into drafts
+ *   POST /api/ai/ask          Ask about this item: a shopper's question, answered from the listing
  *
  * Every answer is JSON. A failure is { ok: false, error } with one of these error codes, which
  * the site turns into a friendly message (and the seller can always fill in by hand):
- *   off, login, bad-request, bad-file, empty-file, expired, limit-day, limit-minute, busy,
- *   timeout, refused, failed
+ *   off, login, bad-request, not-found, bad-file, empty-file, expired, limit-day, limit-minute,
+ *   busy, timeout, refused, failed
  */
 const crypto = require('crypto');
+const { types } = require('sharetribe-flex-sdk');
 
 const { getSdk } = require('../api-util/sdk');
 const settings = require('../api-util/capeswapAi/settings');
@@ -21,10 +23,16 @@ const marketplaceSetup = require('../api-util/capeswapAi/marketplaceSetup');
 const { snapAndList, checkPhotos } = require('../api-util/capeswapAi/snap');
 const { readEbayCsv } = require('../api-util/capeswapAi/ebayCsv');
 const { mapRowsWithAi, buildDraft } = require('../api-util/capeswapAi/ebayImport');
+const ask = require('../api-util/capeswapAi/ask');
+const { visitorKey } = require('../api-util/capeswapAi/limits');
 
 const limiters = {
   snap: createLimiter({ perDay: settings.LIMITS.snapPerSellerPerDay }),
   importFiles: createLimiter({ perDay: settings.LIMITS.importFilesPerSellerPerDay }),
+  ask: createLimiter({
+    perDay: settings.LIMITS.askPerVisitorPerDay,
+    perMinute: settings.LIMITS.askPerVisitorPerMinute,
+  }),
 };
 
 // Error code => HTTP status
@@ -32,6 +40,7 @@ const STATUSES = {
   off: 404,
   login: 401,
   'bad-request': 400,
+  'not-found': 404,
   'bad-file': 400,
   'empty-file': 400,
   expired: 410,
@@ -356,8 +365,115 @@ const importMap = async (req, res) => {
     .end();
 };
 
+// ================ Ask about this item ================ //
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const sendAnswer = (res, result, extra = {}) =>
+  res
+    .status(200)
+    .json({ ok: true, answer: result.answer, kind: result.kind, ...extra })
+    .end();
+
+/**
+ * POST /api/ai/ask with { listingId, question }
+ * Answers { ok: true, answer, kind: 'ai'|'fixed', saved?, left? }.
+ *
+ * The listing is read here, from Sharetribe, never taken from the browser. A question asked
+ * before about the same listing (unchanged) gets the saved answer, which doesn't use up one
+ * of the day's questions.
+ */
+const askAboutItem = async (req, res) => {
+  if (!settings.isFeatureOn('ask')) {
+    return sendError(res, 'off');
+  }
+  const { listingId } = req.body || {};
+  const question = ask.cleanQuestion(req.body?.question);
+  if (!question || typeof listingId !== 'string' || !UUID_PATTERN.test(listingId)) {
+    return sendError(res, 'bad-request');
+  }
+
+  const sdk = getSdk(req, res);
+  let userId;
+  try {
+    userId = await signedInUserId(sdk);
+  } catch (e) {
+    userId = null;
+  }
+  const who = visitorKey(req, userId);
+
+  // Authenticity, contact details or outside deals: the same fixed answer, no AI
+  const fixed = ask.fixedAnswerFor(question);
+  if (fixed) {
+    const allowed = limiters.ask.take(who, { countForDay: false });
+    if (!allowed.ok) {
+      return sendError(res, `limit-${allowed.reason}`, {
+        retryAfterSeconds: allowed.retryAfterSeconds,
+      });
+    }
+    return sendAnswer(res, fixed);
+  }
+
+  let setup;
+  let read;
+  try {
+    setup = await marketplaceSetup.loadSetup(sdk);
+    const response = await sdk.listings.show({
+      id: new types.UUID(listingId),
+      include: ['images', 'currentStock'],
+      'fields.image': [`variants.${ask.PHOTO_VARIANT}`],
+      'limit.images': ask.MAX_PHOTOS,
+    });
+    read = ask.listingFromResponse(response, setup);
+  } catch (e) {
+    return sendError(res, e && e.status === 404 ? 'not-found' : 'failed');
+  }
+  if (read.state !== 'published') {
+    return sendError(res, 'not-found');
+  }
+
+  const key = ask.savedKey(
+    ask.listingFingerprint(listingId, read.listing, read.photoUrls),
+    question
+  );
+  const savedAnswer = ask.getSaved(key);
+  if (savedAnswer) {
+    const allowed = limiters.ask.take(who, { countForDay: false });
+    if (!allowed.ok) {
+      return sendError(res, `limit-${allowed.reason}`, {
+        retryAfterSeconds: allowed.retryAfterSeconds,
+      });
+    }
+    return sendAnswer(res, savedAnswer, { saved: true });
+  }
+
+  const allowed = limiters.ask.take(who);
+  if (!allowed.ok) {
+    return sendError(res, `limit-${allowed.reason}`, {
+      retryAfterSeconds: allowed.retryAfterSeconds,
+    });
+  }
+
+  try {
+    const result = await ask.askAboutListing({
+      listing: read.listing,
+      photoUrls: read.photoUrls,
+      question,
+    });
+    ask.save(key, result);
+    return sendAnswer(res, result, { left: limiters.ask.left(who) });
+  } catch (e) {
+    const error = errorFor(e);
+    if (shouldRefund(error)) {
+      limiters.ask.refund(who);
+    }
+    return sendError(res, error);
+  }
+};
+
 module.exports = {
   features,
+  askAboutItem,
   snap,
   importRead,
   importMap,

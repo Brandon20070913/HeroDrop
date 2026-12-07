@@ -1,0 +1,182 @@
+import React, { useRef, useState } from 'react';
+
+import { FormattedMessage, useIntl } from '../../../util/reactIntl';
+import { postAi, aiErrorMessageId, useAiFeatures } from '../../../util/capeswapAi';
+
+import css from './AskThisItem.module.css';
+
+const MAX_QUESTION = 300;
+const SUGGESTIONS = [1, 2, 3];
+
+/**
+ * One question and its answer.
+ */
+const AnswerItem = props => {
+  const { item } = props;
+  return (
+    <li className={css.answerItem}>
+      <p className={css.question}>
+        <span className={css.questionLabel}>
+          <FormattedMessage id="HeroDrop.ai.ask.youAsked" />
+        </span>{' '}
+        {item.question}
+      </p>
+      <p className={css.answer}>{item.answer}</p>
+      <p className={css.answerLabel}>
+        <FormattedMessage
+          id={item.kind === 'fixed' ? 'HeroDrop.ai.ask.fixedLabel' : 'HeroDrop.ai.ask.aiLabel'}
+        />
+      </p>
+    </li>
+  );
+};
+
+/**
+ * The box itself, without the on/off check, so the style guide can show it.
+ *
+ * @param {Object} props
+ * @param {Function} props.onAsk (question) => Promise<{ ok, answer, kind } | { ok: false, error }>
+ * @param {Array?} props.initialAnswers [{ question, answer, kind }], newest first (style guide)
+ * @param {string?} props.initialError a failure code (style guide)
+ */
+export const AskThisItemBox = props => {
+  const { onAsk, initialAnswers = [], initialError = null } = props;
+  const intl = useIntl();
+  const [question, setQuestion] = useState('');
+  const [answers, setAnswers] = useState(initialAnswers);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(initialError);
+  const [asking, setAsking] = useState(null);
+  const inputRef = useRef(null);
+
+  const send = async text => {
+    const value = `${text || ''}`.replace(/\s+/g, ' ').trim();
+    if (value.length < 2 || busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setAsking(value);
+    const answer = await onAsk(value);
+    setBusy(false);
+    setAsking(null);
+    if (answer && answer.ok) {
+      setAnswers(prev => [{ question: value, answer: answer.answer, kind: answer.kind }, ...prev]);
+      setQuestion('');
+    } else {
+      setError(answer?.error || 'failed');
+    }
+  };
+
+  const ready = question.trim().length >= 2 && !busy;
+
+  return (
+    <section className={css.root} aria-labelledby="ask-this-item-title">
+      <h2 id="ask-this-item-title" className={css.title}>
+        <FormattedMessage id="HeroDrop.ai.ask.title" />
+      </h2>
+      <p className={css.intro}>
+        <FormattedMessage id="HeroDrop.ai.ask.intro" />
+      </p>
+
+      <form
+        className={css.form}
+        onSubmit={e => {
+          e.preventDefault();
+          send(question);
+        }}
+      >
+        <label htmlFor="ask-this-item-question" className={css.srOnly}>
+          <FormattedMessage id="HeroDrop.ai.ask.label" />
+        </label>
+        <input
+          id="ask-this-item-question"
+          ref={inputRef}
+          className={css.input}
+          type="text"
+          value={question}
+          maxLength={MAX_QUESTION}
+          autoComplete="off"
+          placeholder={intl.formatMessage({ id: 'HeroDrop.ai.ask.placeholder' })}
+          onChange={e => setQuestion(e.target.value)}
+        />
+        <button type="submit" className={css.askButton} disabled={!ready}>
+          <FormattedMessage id="HeroDrop.ai.ask.submit" />
+        </button>
+      </form>
+
+      <div className={css.suggestions}>
+        <span className={css.suggestionsLabel}>
+          <FormattedMessage id="HeroDrop.ai.ask.suggestionsLabel" />
+        </span>
+        {SUGGESTIONS.map(n => {
+          const text = intl.formatMessage({ id: `HeroDrop.ai.ask.suggestion${n}` });
+          return (
+            <button
+              key={n}
+              type="button"
+              className={css.suggestion}
+              disabled={busy}
+              onClick={() => send(text)}
+            >
+              {text}
+            </button>
+          );
+        })}
+      </div>
+
+      <div aria-live="polite">
+        {busy ? (
+          <p className={css.working}>
+            <span className={css.spinner} aria-hidden="true" />
+            <span>
+              <FormattedMessage id="HeroDrop.ai.ask.working" values={{ question: asking }} />
+            </span>
+          </p>
+        ) : null}
+        {error ? (
+          <p className={css.error} role="alert">
+            <FormattedMessage id={aiErrorMessageId(error, 'ask')} />
+          </p>
+        ) : null}
+      </div>
+
+      {answers.length > 0 ? (
+        <ul className={css.answers}>
+          {answers.map((item, i) => (
+            <AnswerItem key={`${answers.length - i}`} item={item} />
+          ))}
+        </ul>
+      ) : null}
+
+      <p className={css.footnote}>
+        <FormattedMessage id="HeroDrop.ai.ask.footnote" />
+      </p>
+    </section>
+  );
+};
+
+/**
+ * CapeSwap AI: "Ask about this item", under the item details. A shopper asks a question and
+ * gets a short answer from what the listing says (server/api-util/capeswapAi/ask.js). It is not
+ * a message to the seller. Shows only while AI_ASK_ENABLED is on (the server says so).
+ *
+ * @param {Object} props
+ * @param {string} props.listingId the listing's ID
+ * @param {boolean} props.show false on the seller's own listing and on one that isn't published
+ */
+const AskThisItem = props => {
+  const { listingId, show } = props;
+  const features = useAiFeatures();
+  if (!show || !features.ask || !listingId) {
+    return null;
+  }
+  return (
+    <AskThisItemBox
+      key={listingId}
+      onAsk={question => postAi('/api/ai/ask', { listingId, question })}
+    />
+  );
+};
+
+export default AskThisItem;

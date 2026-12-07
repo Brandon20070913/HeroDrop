@@ -8,6 +8,7 @@ import {
   LISTING_STATE_CLOSED,
   LISTING_STATE_DRAFT,
   LISTING_STATE_PENDING_APPROVAL,
+  LISTING_STATE_PUBLISHED,
   propTypes,
 } from '../../util/types';
 import { OFFER, REQUEST } from '../../transactions/transaction';
@@ -74,6 +75,9 @@ import {
 
 import css from './ListingPage.module.css';
 import itemCss from './ItemPage.module.css';
+// CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
+// in the style guide, so the build doesn't warn about the order of style files.
+import AskThisItem from './AskThisItem/AskThisItem';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -403,6 +407,12 @@ export const ListingPageComponent = props => {
               heading={<FormattedMessage id="ListingPage.detailsTitle" />}
               description={showDescription ? description : null}
               details={details}
+            />
+            {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
+                seller's own listing, and only on a published one. Hidden while it's off. */}
+            <AskThisItem
+              listingId={currentListing.id?.uuid}
+              show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
             />
             {/* Console fields that are not part of the list above: long texts, option lists, videos */}
             <CustomListingFields

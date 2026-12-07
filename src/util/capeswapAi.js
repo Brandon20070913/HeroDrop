@@ -261,6 +261,8 @@ export const aiErrorMessageId = (error, feature = 'snap') => {
       return 'HeroDrop.ai.error.emptyFile';
     case 'expired':
       return 'HeroDrop.ai.error.expired';
+    case 'not-found':
+      return 'HeroDrop.ai.error.notFound';
     default:
       return 'HeroDrop.ai.error.failed';
   }

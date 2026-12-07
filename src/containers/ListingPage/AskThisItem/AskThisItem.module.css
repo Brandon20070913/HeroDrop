@@ -1,0 +1,260 @@
+@import '../../../styles/customMediaQueries.css';
+
+/* CapeSwap AI: "Ask about this item", under the item details card. A white card (1px
+   --hd-line border, the details card's 26px corners), a 48px field with a red "Ask" pill,
+   quiet pills for suggestions, and each answer on a gray tile. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 26px;
+
+  @media (--viewportMedium) {
+    padding: 28px 32px;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  max-width: 720px;
+  margin: -6px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 16px;
+
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+
+  &::placeholder {
+    color: var(--hd-text-3);
+  }
+
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--hd-ink);
+    box-shadow: 0 0 0 1px var(--hd-ink);
+  }
+}
+
+.askButton {
+  composes: buttonPrimary from global;
+
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 28px;
+  font-size: 16px;
+
+  @media (--viewportMedium) {
+    width: auto;
+    min-width: 112px;
+  }
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.suggestionsLabel {
+  margin-right: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+/* Quiet pill */
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  text-align: left;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--transitionStyleButton);
+
+  &:hover {
+    background-color: var(--hd-line);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--hd-text-3);
+  }
+}
+
+.working {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--hd-line);
+  border-top-color: var(--hd-ink);
+  border-radius: 999px;
+  animation: spin 0.9s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A failure: soft red box, ink text */
+.error {
+  max-width: 720px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-red);
+  border-radius: 12px;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answerItem {
+  margin: 0;
+  padding: 14px 16px;
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    padding: 16px 20px;
+  }
+}
+
+.question {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.questionLabel {
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+}
+
+.answer {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.answerLabel {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.footnote {
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  white-space: nowrap;
+}

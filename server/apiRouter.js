@@ -68,6 +68,7 @@ router.get('/ai/features', capeswapAi.features);
 router.post('/ai/snap', bodyParser.json({ limit: '12mb' }), capeswapAi.snap);
 router.post('/ai/import/read', bodyParser.json({ limit: '6mb' }), capeswapAi.importRead);
 router.post('/ai/import/map', bodyParser.json({ limit: '10kb' }), capeswapAi.importMap);
+router.post('/ai/ask', bodyParser.json({ limit: '10kb' }), capeswapAi.askAboutItem);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed

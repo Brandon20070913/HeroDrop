@@ -131,6 +131,7 @@ import * as UserCard from './containers/ListingPage/UserCard/UserCard.example';
 // ListingPageCoverPhoto.js. With another order the build warns about "Conflicting order"
 // of style files, and a build with warnings fails on the hosting service.
 import * as InquiryForm from './containers/ListingPage/InquiryForm/InquiryForm.example';
+import * as AskThisItem from './containers/ListingPage/AskThisItem/AskThisItem.example';
 import * as PasswordRecoveryForm from './containers/PasswordRecoveryPage/PasswordRecoveryForm/PasswordRecoveryForm.example';
 import * as PasswordResetForm from './containers/PasswordResetPage/PasswordResetForm/PasswordResetForm.example';
 import * as ManageListingCard from './containers/ManageListingsPage/ManageListingCard/ManageListingCard.example';
@@ -148,6 +149,7 @@ import * as LandingPage from './containers/LandingPage/LandingPage.example';
 export {
   ActivityFeed,
   AnnouncementBar,
+  AskThisItem,
   Avatar,
   BookingDateRangeFilter,
   BookingDatesForm,
