@@ -20,6 +20,7 @@ const promoCheck = require('./api/promo-check');
 const exchangeRates = require('./api/exchange-rates');
 const capeswapAi = require('./api/capeswap-ai');
 const capeswapCollection = require('./api/capeswap-collection');
+const capeswapReview = require('./api/capeswap-review');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -74,6 +75,14 @@ router.post('/ai/photos/start', bodyParser.json({ limit: '10kb' }), capeswapAi.p
 router.post('/ai/photos/match', bodyParser.json({ limit: '2mb' }), capeswapAi.photosMatch);
 // CapeSwap collection values: the owner's own collection, brought up to date (no body)
 router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
+// CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
+router.get('/capeswap/review', capeswapReview.list);
+router.post('/capeswap/review/approve', bodyParser.json({ limit: '5kb' }), capeswapReview.approve);
+router.post(
+  '/capeswap/review/keep-closed',
+  bodyParser.json({ limit: '5kb' }),
+  capeswapReview.keepClosed
+);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed

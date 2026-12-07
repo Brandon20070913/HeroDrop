@@ -73,6 +73,7 @@ const errorFor = e => {
     case 'not-configured':
       return 'off';
     case 'site-limit':
+    case 'budget':
       return 'busy';
     case 'bad-request':
     case 'timeout':

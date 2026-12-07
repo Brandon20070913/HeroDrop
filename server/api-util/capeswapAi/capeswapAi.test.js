@@ -25,7 +25,7 @@ describe('on/off switches', () => {
       AI_ASK_ENABLED: 'true',
       AI_PHOTO_MATCH_ENABLED: 'true',
     };
-    expect(settings.featureSwitches(env)).toEqual({
+    expect(settings.featureSwitches(env)).toMatchObject({
       snap: false,
       import: false,
       ask: false,
@@ -41,7 +41,7 @@ describe('on/off switches', () => {
       AI_ASK_ENABLED: '',
       AI_PHOTO_MATCH_ENABLED: 'true',
     };
-    expect(settings.featureSwitches(env)).toEqual({
+    expect(settings.featureSwitches(env)).toMatchObject({
       snap: true,
       import: false,
       ask: false,
@@ -52,12 +52,9 @@ describe('on/off switches', () => {
   });
 
   it('are off when the variables are missing', () => {
-    expect(settings.featureSwitches({ ANTHROPIC_API_KEY: KEY })).toEqual({
-      snap: false,
-      import: false,
-      ask: false,
-      photoMatch: false,
-    });
+    const switches = settings.featureSwitches({ ANTHROPIC_API_KEY: KEY });
+    expect(Object.keys(switches)).toHaveLength(24);
+    expect(Object.values(switches).every(on => on === false)).toBe(true);
   });
 
   it('use one model setting, which AI_MODEL can change', () => {

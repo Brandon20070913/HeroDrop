@@ -1,0 +1,330 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap AI one-tap features: the shared look (DESIGN.md). A white card with a 1px hairline
+ * and 20px corners, or a cream or gray tile; pill buttons (red primary, white secondary with an
+ * ink border, gray quiet pill); chips; a small "AI" label. Flat, no shadows.
+ */
+.card {
+  margin: 0;
+  padding: 18px 16px 16px;
+  min-width: 0;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 22px 24px 20px;
+  }
+}
+
+.cream {
+  background-color: var(--hd-cream);
+  border-color: transparent;
+}
+
+.tile {
+  background-color: var(--hd-tile);
+  border-color: transparent;
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.cardIntro {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.cardBody {
+  margin-top: 14px;
+}
+
+/* Pill buttons: 44px tall, weight 600 */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 20px;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.primary {
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+  }
+}
+
+.secondary {
+  background-color: var(--hd-white);
+  border-color: var(--hd-ink);
+  color: var(--hd-ink);
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-tile);
+    color: var(--hd-ink);
+  }
+}
+
+.quiet {
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-line);
+    color: var(--hd-ink);
+  }
+}
+
+.quietSelected {
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-ink);
+    color: var(--hd-white);
+  }
+}
+
+.small {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* A row of buttons that wraps */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* A plain blue text button, like a link */
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-align: left;
+
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* Removable chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 4px 0 14px;
+
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tile);
+  border-radius: 999px;
+}
+
+.chipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--hd-text-3);
+
+  background: none;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hd-ink);
+    background-color: var(--hd-line);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 0;
+  }
+}
+
+/* The small label on everything the AI wrote */
+.aiLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 10px;
+
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tint-yellow);
+  border-radius: 999px;
+}
+
+.status {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.statusError {
+  color: var(--hd-ink);
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.small_text {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+/* A 3-choice row of quiet pills that act as radio buttons */
+.choiceGroup {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.choiceLegend {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.textInput {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--hd-ink);
+  }
+}
+
+.fieldLabel {
+  display: block;
+  margin: 12px 0 6px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}

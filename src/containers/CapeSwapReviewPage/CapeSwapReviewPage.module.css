@@ -1,0 +1,195 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap review page: the page width and title of the other CapeSwap pages, a list of white
+   cards, the flagged listing's photos in a row, and two listings side by side for reused
+   photos (stacked on a phone). */
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.header {
+  max-width: 760px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+.spend {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.item {
+  list-style: none;
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kind {
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 999px;
+}
+
+.date {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.reasons {
+  margin: 12px 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.words {
+  color: var(--hd-text-3);
+}
+
+.sideBySide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.listingBlock {
+  min-width: 0;
+}
+
+.blockLabel {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hd-text-3);
+}
+
+.listingTitle {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--hd-blue);
+  }
+}
+
+.meta {
+  margin: 4px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo {
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.help {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+.notAllowed {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.falseAlarms {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}

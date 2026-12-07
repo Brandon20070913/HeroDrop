@@ -19,6 +19,7 @@ import { NamedRedirect } from '../components';
 const pageDataLoadingAPI = getPageDataLoadingAPI();
 
 const AuthenticationPage = loadable(() => import(/* webpackChunkName: "AuthenticationPage" */ '../containers/AuthenticationPage/AuthenticationPage'));
+const CapeSwapReviewPage = loadable(() => import(/* webpackChunkName: "CapeSwapReviewPage" */ '../containers/CapeSwapReviewPage/CapeSwapReviewPage'));
 const CartPage = loadable(() => import(/* webpackChunkName: "CartPage" */ '../containers/CartPage/CartPage'));
 const CheckoutPage = loadable(() => import(/* webpackChunkName: "CheckoutPage" */ '../containers/CheckoutPage/CheckoutPage'));
 const CheckoutDetailsPage = loadable(() => import(/* webpackChunkName: "CheckoutDetailsPage" */ '../containers/CheckoutDetailsPage/CheckoutDetailsPage'));
@@ -375,6 +376,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapEbayImportPage,
+    },
+    // CapeSwap review page: flagged listings for the owner. The server lets only the emails in
+    // ADMIN_EMAILS see anything on it.
+    {
+      path: '/admin/review',
+      name: 'CapeSwapReviewPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapReviewPage,
     },
     // HeroDrop: the listings a signed-in user saved with the heart
     {

@@ -17,8 +17,9 @@ const {
 // read photos. The environment variable AI_MODEL wins over this line, if it is set.
 const DEFAULT_MODEL = 'claude-opus-5-5';
 
-// The switches. A feature is on only when its variable says "true" and a key is set.
-// Off, or no key: its button is not shown and the site works as before.
+// The switches. A feature is on only when its variable says "true" (and, for a feature that
+// needs the AI, an ANTHROPIC_API_KEY is set). Off, or no key: its button is not shown and the
+// site works as before. Every switch is off until it is set.
 // photoMatch is the AI part of "Add all your photos at once" on the eBay import page: when it is
 // off, the photo area still works (photos named for a draft still find it), and the seller sorts
 // the rest by hand.
@@ -27,7 +28,49 @@ const SWITCH_NAMES = {
   import: 'AI_IMPORT_ENABLED',
   ask: 'AI_ASK_ENABLED',
   photoMatch: 'AI_PHOTO_MATCH_ENABLED',
+  // The 20 one-tap features (AI-20-SPEC.md). The number is the feature's number in that plan.
+  sayItSearch: 'AI_SAY_IT_SEARCH_ENABLED', // 1. Say-it search
+  exactItem: 'EXACT_ITEM_ENABLED', // 2. Exactly this item
+  categoryPicker: 'AI_CATEGORY_PICKER_ENABLED', // 3. Smart category picker
+  listingBetter: 'AI_LISTING_BETTER_ENABLED', // 4. Make my listing better
+  condition: 'AI_CONDITION_ENABLED', // 5. Condition in 3 taps
+  boxContents: 'AI_BOX_CONTENTS_ENABLED', // 6. What's in the box
+  photoProof: 'AI_PHOTO_PROOF_ENABLED', // 7. Photo proof
+  photoReuse: 'PHOTO_REUSE_CHECK_ENABLED', // 8. Reused photo catcher
+  knockoffCheck: 'KNOCKOFF_CHECK_ENABLED', // 9. Knockoff word check
+  shippingHelper: 'AI_SHIPPING_HELPER_ENABLED', // 10. Shipping price helper
+  packingGuide: 'AI_PACKING_GUIDE_ENABLED', // 11. How to pack this
+  sellAnother: 'SELL_ANOTHER_ENABLED', // 12. Sell another one
+  bulkEdit: 'AI_BULK_EDIT_ENABLED', // 13. Bulk edit by sentence
+  atAGlance: 'AI_AT_A_GLANCE_ENABLED', // 14. Shipping and returns at a glance
+  translate: 'AI_TRANSLATE_ENABLED', // 15. Translate this listing
+  helpAssistant: 'AI_HELP_ASSISTANT_ENABLED', // 16. Ask CapeSwap
+  shopSetup: 'AI_SHOP_SETUP_ENABLED', // 17. Shop set up in 1 minute
+  altText: 'AI_ALT_TEXT_ENABLED', // 18. Photo descriptions
+  seo: 'AI_SEO_ENABLED', // 19. Get found on Google
+  closestMatches: 'CLOSEST_MATCHES_ENABLED', // 20. Sold out? Closest matches
 };
+
+// Features that still work without the AI: no AI at all (Sell another one, Reused photo catcher,
+// Closest matches), or the AI only adds to what the code does (Exactly this item reads numbers
+// with patterns; the Knockoff word check is a free word list; At a glance and How to pack this
+// are written from the rules). These are on with their switch alone. Their AI part runs only
+// when the key is set and today's AI budget is not used up.
+const WORKS_WITHOUT_AI = [
+  'exactItem',
+  'photoReuse',
+  'knockoffCheck',
+  'sellAnother',
+  'closestMatches',
+  'atAGlance',
+  'packingGuide',
+];
+
+// The most the AI may cost in one day (midnight to midnight, Pacific time), in US dollars, all
+// features together. It is an estimate made from Anthropic's prices (claudeClient.js). When it
+// is reached, every AI feature falls back to its plain, non-AI way until midnight Pacific.
+// Override with the environment variable AI_DAILY_BUDGET_USD.
+const DEFAULT_DAILY_BUDGET_USD = 5;
 
 // How much each person may use, per day (days start at midnight UTC) and per minute.
 const LIMITS = {
@@ -44,6 +87,26 @@ const LIMITS = {
   photosPerBatch: PHOTOS_PER_BATCH,
   photoBatchesPerSellerPerDay: 3,
   photoMatchCallsPerBatch: 100,
+  // The 20 one-tap features (AI-20-SPEC.md): uses per person per day. A visitor who is not
+  // signed in is counted by a short-lived browser id, and their internet address may use
+  // visitorAddressFactor times as many (people at one address, such as a school, share it).
+  sayItSearchPerVisitorPerDay: 30,
+  listingBetterPerSellerPerDay: 20,
+  conditionPerSellerPerDay: 50,
+  boxContentsPerSellerPerDay: 30,
+  photoProofPerSellerPerDay: 5,
+  categoryPickerPerSellerPerDay: 50,
+  bulkEditRunsPerSellerPerDay: 10,
+  bulkEditMaxListings: 200,
+  shopSetupPerSellerPerDay: 10,
+  shippingHelperPerSellerPerDay: 50,
+  packingGuidePerSellerPerDay: 30,
+  translatePerVisitorPerDay: 30,
+  helpQuestionsPerVisitorPerDay: 20,
+  exactItemAiPerVisitorPerDay: 30,
+  // A short burst limit for every one-tap feature: uses per person in any 60 seconds
+  perMinute: 10,
+  visitorAddressFactor: 3,
   // A safety net for the whole site: calls to Claude per day, all features together.
   // Override with the environment variable AI_SITE_DAILY_LIMIT.
   siteCallsPerDay: 1000,
@@ -83,24 +146,41 @@ const isTrue = value => typeof value === 'string' && value.trim().toLowerCase() 
 const hasKey = (env = process.env) =>
   typeof env.ANTHROPIC_API_KEY === 'string' && env.ANTHROPIC_API_KEY.trim().length > 0;
 
+const dailyBudgetUsd = (env = process.env) => {
+  const n = parseFloat(env.AI_DAILY_BUDGET_USD);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_BUDGET_USD;
+};
+
 /**
  * Which features are on.
  *
  * @param {Object?} env defaults to process.env
- * @returns {{ snap: boolean, import: boolean, ask: boolean, photoMatch: boolean }}
+ * @param {Object?} options
+ * @param {boolean?} options.budgetReached true when today's AI budget is used up: then the
+ *   features that need the AI are off until midnight Pacific
+ * @returns {Object<string, boolean>} feature => on
  */
-const featureSwitches = (env = process.env) => {
-  const keySet = hasKey(env);
-  return Object.entries(SWITCH_NAMES).reduce(
-    (switches, [feature, variable]) => ({
-      ...switches,
-      [feature]: keySet && isTrue(env[variable]),
-    }),
-    {}
-  );
+const featureSwitches = (env = process.env, { budgetReached = false } = {}) => {
+  const aiAvailable = hasKey(env) && !budgetReached;
+  return Object.entries(SWITCH_NAMES).reduce((switches, [feature, variable]) => {
+    const switchOn = isTrue(env[variable]);
+    const on = switchOn && (WORKS_WITHOUT_AI.includes(feature) || aiAvailable);
+    return { ...switches, [feature]: on };
+  }, {});
 };
 
-const isFeatureOn = (feature, env = process.env) => !!featureSwitches(env)[feature];
+/**
+ * May this feature use the AI right now? (Its switch is on, the key is set; the budget is
+ * checked again on every call in claudeClient.js.)
+ */
+const canUseAi = (feature, env = process.env) =>
+  isTrue(env[SWITCH_NAMES[feature]]) && hasKey(env);
+
+const isFeatureOn = (feature, env = process.env) => {
+  // Read here, not at the top: budget.js reads this file too
+  const budget = require('./budget');
+  return !!featureSwitches(env, { budgetReached: budget.isReached(env) })[feature];
+};
 
 const model = (env = process.env) => {
   const fromEnv = typeof env.AI_MODEL === 'string' ? env.AI_MODEL.trim() : '';
@@ -115,6 +195,10 @@ const siteCallsPerDay = (env = process.env) => {
 module.exports = {
   DEFAULT_MODEL,
   SWITCH_NAMES,
+  WORKS_WITHOUT_AI,
+  DEFAULT_DAILY_BUDGET_USD,
+  dailyBudgetUsd,
+  canUseAi,
   LIMITS,
   PHOTOS,
   TIMEOUTS_MS,

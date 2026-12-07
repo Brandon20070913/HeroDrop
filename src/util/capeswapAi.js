@@ -7,7 +7,39 @@
 import { useEffect, useState } from 'react';
 import { apiBaseUrl } from './api';
 
-const OFF = { snap: false, import: false, ask: false, photoMatch: false };
+// Every AI feature the server may switch on (server/api-util/capeswapAi/settings.js). The 20
+// one-tap features of AI-20-SPEC.md come after the first four.
+export const AI_FEATURES = [
+  'snap',
+  'import',
+  'ask',
+  'photoMatch',
+  'sayItSearch',
+  'exactItem',
+  'categoryPicker',
+  'listingBetter',
+  'condition',
+  'boxContents',
+  'photoProof',
+  'photoReuse',
+  'knockoffCheck',
+  'shippingHelper',
+  'packingGuide',
+  'sellAnother',
+  'bulkEdit',
+  'atAGlance',
+  'translate',
+  'helpAssistant',
+  'shopSetup',
+  'altText',
+  'seo',
+  'closestMatches',
+];
+
+const readSwitches = data =>
+  AI_FEATURES.reduce((all, name) => ({ ...all, [name]: data?.[name] === true }), {});
+
+const OFF = readSwitches({});
 
 // The on/off answer is asked once per page load and shared.
 let featuresPromise = null;
@@ -16,7 +48,7 @@ let featuresPromise = null;
  * Which AI features are on. Everything is off until the server says otherwise, and stays off
  * if the server can't be reached, so the site works as before.
  *
- * @returns {Promise<{ snap: boolean, import: boolean, ask: boolean, photoMatch: boolean }>}
+ * @returns {Promise<Object<string, boolean>>} one entry for each name in AI_FEATURES
  */
 export const fetchAiFeatures = () => {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') {
@@ -29,12 +61,7 @@ export const fetchAiFeatures = () => {
         headers: { Accept: 'application/json' },
       })
       .then(res => (res.ok ? res.json() : OFF))
-      .then(data => ({
-        snap: data?.snap === true,
-        import: data?.import === true,
-        ask: data?.ask === true,
-        photoMatch: data?.photoMatch === true,
-      }))
+      .then(readSwitches)
       .catch(() => OFF);
   }
   return featuresPromise;

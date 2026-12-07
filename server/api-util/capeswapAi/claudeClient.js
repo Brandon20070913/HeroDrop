@@ -11,6 +11,7 @@
  * the photos, a name, an email or anything else about a person.
  */
 const settings = require('./settings');
+const budget = require('./budget');
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2026-10-21';
@@ -20,19 +21,23 @@ const API_VERSION = '2026-10-21';
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const MODELS_WITH_FALLBACKS = /^claude-(opus-5-5|opus-5|sonnet-5-5|fable-5-1|fable-5-2|fable-5)$/;
 
-// US dollars per million tokens, for the estimate in the log only. Nothing is charged from it.
+// US dollars per million tokens, for the estimate in the log and the daily budget only.
+// Nothing is charged from it. A model not listed here is counted at the price of the most
+// expensive one listed, so the daily budget still holds.
 const PRICES = {
+  'claude-fable-5-2': { input: 8, output: 40, cacheRead: 0.2 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01 },
 };
+const UNKNOWN_MODEL_PRICE = PRICES['claude-fable-5-2'];
 
 const RETRYABLE_STATUSES = [408, 409, 429, 500, 502, 503, 504, 529];
 
 class AiError extends Error {
   /**
-   * @param {string} code one of 'not-configured', 'site-limit', 'timeout', 'refused',
-   *   'failed', 'bad-output'
+   * @param {string} code one of 'not-configured', 'site-limit', 'budget', 'timeout',
+   *   'refused', 'failed', 'bad-output'
    * @param {string?} message
    * @param {number?} status the HTTP status from Anthropic, when there is one
    */
@@ -78,10 +83,7 @@ const resetSiteCounterForTests = () => {
 };
 
 const estimateCostUsd = (model, usage = {}) => {
-  const price = PRICES[model];
-  if (!price) {
-    return null;
-  }
+  const price = PRICES[model] || UNKNOWN_MODEL_PRICE;
   const input = usage.input_tokens || 0;
   const cacheWrite = usage.cache_creation_input_tokens || 0;
   const cacheRead = usage.cache_read_input_tokens || 0;
@@ -98,6 +100,16 @@ const estimateCostUsd = (model, usage = {}) => {
 const logCall = entry => {
   // One line per call, easy to find in Render's log with the word "capeswap-ai"
   console.log(`[capeswap-ai] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
+/**
+ * A saved answer was used, so the AI was not called and nothing was spent. One log line, so
+ * the log shows how often saved answers save money.
+ *
+ * @param {string} feature
+ */
+const logCacheHit = feature => {
+  logCall({ feature, cache: 'hit', estCostUsd: 0, result: 'ok' });
 };
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -132,8 +144,12 @@ const callClaude = async params => {
   if (!settings.hasKey(env)) {
     throw new AiError('not-configured');
   }
+  if (budget.isReached(env)) {
+    logCall({ feature, cache: 'miss', result: 'budget-reached' });
+    throw new AiError('budget');
+  }
   if (!takeSiteCall()) {
-    logCall({ feature, result: 'site-limit' });
+    logCall({ feature, cache: 'miss', result: 'site-limit' });
     throw new AiError('site-limit');
   }
 
@@ -161,6 +177,7 @@ const callClaude = async params => {
   const startedAt = Date.now();
   const logBase = {
     feature,
+    cache: 'miss',
     model,
     images: imageCount,
     requestKB: Math.round(Buffer.byteLength(json) / 1024),
@@ -207,6 +224,8 @@ const callClaude = async params => {
     }
     const usage = data.usage || {};
     const answeredBy = data.model || model;
+    const estCostUsd = estimateCostUsd(answeredBy, usage);
+    budget.addCost(estCostUsd, env);
     logCall({
       ...logBase,
       answeredBy: answeredBy !== model ? answeredBy : undefined,
@@ -214,7 +233,7 @@ const callClaude = async params => {
       cacheReadTokens: usage.cache_read_input_tokens,
       cacheWriteTokens: usage.cache_creation_input_tokens,
       outputTokens: usage.output_tokens,
-      estCostUsd: estimateCostUsd(answeredBy, usage),
+      estCostUsd,
       ms: Date.now() - startedAt,
       result: data.stop_reason === 'refusal' ? 'refused' : 'ok',
     });
@@ -254,6 +273,7 @@ const callClaude = async params => {
 module.exports = {
   callClaude,
   AiError,
+  logCacheHit,
   estimateCostUsd,
   setTransportForTests,
   resetSiteCounterForTests,
