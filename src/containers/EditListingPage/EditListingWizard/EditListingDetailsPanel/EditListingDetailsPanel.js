@@ -32,6 +32,7 @@ import ListingBetter from '../CapeSwapAi/ListingBetter';
 import ConditionTaps from '../CapeSwapAi/ConditionTaps';
 import BoxContents from '../CapeSwapAi/BoxContents';
 import CategoryPicker from '../CapeSwapAi/CategoryPicker';
+import ShopSetupBanner from '../../../../components/CapeSwapShopSetup/ShopSetupBanner';
 import { StatusLine } from '../../../../components/CapeSwapOneTap/CapeSwapOneTap';
 import { SELL_ANOTHER_PARAM, isSellAnotherCopy } from '../../../../util/capeswapSellAnother';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
@@ -524,6 +525,11 @@ const EditListingDetailsPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+
+      {!listing?.id ? (
+        // Shop set up in 1 minute, before a new seller's first listing (skippable)
+        <ShopSetupBanner />
+      ) : null}
 
       {isCopy && !isPublished && !hasPhotos ? (
         // Sell another one: a copy has no photos, condition or quantity of its own yet

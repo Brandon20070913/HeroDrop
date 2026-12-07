@@ -1,0 +1,125 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap Shop set up in 1 minute: the page width and title of the other CapeSwap pages, a
+   narrower column for the questions, and the white cards of the one-tap features. */
+.content {
+  width: 100%;
+  max-width: calc(760px + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.header {
+  max-width: 760px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+.step {
+  margin: 20px 0 4px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.bio {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  margin: 0;
+  padding: 12px 14px;
+  resize: vertical;
+
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--hd-ink);
+    box-shadow: 0 0 0 1px var(--hd-ink);
+  }
+}
+
+.count {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+  text-align: right;
+}
+
+.defaults {
+  margin: 12px 0 0 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+
+  & li {
+    margin-bottom: 4px;
+  }
+}
+
+.payoutNote {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.payoutLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+}
+
+.chipGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}

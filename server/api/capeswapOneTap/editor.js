@@ -5,6 +5,7 @@
  * POST /api/ai/condition        feature 5, Condition in 3 taps
  * POST /api/ai/box-contents     feature 6, What's in the box
  * POST /api/ai/category         feature 3, Smart category picker
+ * POST /api/ai/shop-setup       feature 17, Shop set up in 1 minute (the bio)
  *
  * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
  * fails, the editor simply stays as it is: the seller fills things in by hand.
@@ -14,6 +15,7 @@ const listingBetter = require('../../api-util/capeswapAi/listingBetter');
 const conditionLine = require('../../api-util/capeswapAi/conditionLine');
 const boxContents = require('../../api-util/capeswapAi/boxContents');
 const categoryPicker = require('../../api-util/capeswapAi/categoryPicker');
+const shopSetup = require('../../api-util/capeswapAi/shopSetup');
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { createAnswerCache, cacheKey, DAY_MS } = require('../../api-util/capeswapAi/answerCache');
 const { readFormValues, ownListingPhotos } = require('../../api-util/capeswapAi/listingTools');
@@ -28,6 +30,7 @@ const limiters = {
   condition: perSeller(LIMITS.conditionPerSellerPerDay),
   boxContents: perSeller(LIMITS.boxContentsPerSellerPerDay),
   categoryPicker: perSeller(LIMITS.categoryPickerPerSellerPerDay),
+  shopSetup: perSeller(LIMITS.shopSetupPerSellerPerDay),
 };
 
 // The same title gets the same categories: kept a week
@@ -202,7 +205,35 @@ const pickCategory = async (req, res) => {
   return sendOk(res, { ...result.value, left: result.left });
 };
 
+/**
+ * POST /api/ai/shop-setup with { answers: { universes, categories, shipDays, returns, sentence } }
+ * Answers { ok, bio, left }. The page saves nothing itself: the seller confirms first.
+ */
+const draftShopBio = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'shopSetup');
+  if (!ctx) {
+    return;
+  }
+  const answers = shopSetup.readAnswers(req.body?.answers, ctx.setup);
+  if (!answers) {
+    return sendError(res, 'bad-request');
+  }
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.shopSetup,
+    feature: 'shopSetup',
+    compute: () => shopSetup.draftBio(answers),
+  });
+  if (!result) {
+    return;
+  }
+  return sendOk(res, { bio: result.value, left: result.left });
+};
+
 module.exports = {
+  draftShopBio,
   pickCategory,
   categoryAnswers,
   makeListingBetter,

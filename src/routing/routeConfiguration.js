@@ -35,6 +35,7 @@ const ListingPageCoverPhoto = loadable(() => import(/* webpackChunkName: "Listin
 const ListingPageCarousel = loadable(() => import(/* webpackChunkName: "ListingPageCarousel" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCarousel'));
 const ManageListingsPage = loadable(() => import(/* webpackChunkName: "ManageListingsPage" */ '../containers/ManageListingsPage/ManageListingsPage'));
 const CapeSwapBulkEditPage = loadable(() => import(/* webpackChunkName: "CapeSwapBulkEditPage" */ '../containers/CapeSwapBulkEditPage/CapeSwapBulkEditPage'));
+const CapeSwapShopSetupPage = loadable(() => import(/* webpackChunkName: "CapeSwapShopSetupPage" */ '../containers/CapeSwapShopSetupPage/CapeSwapShopSetupPage'));
 const CapeSwapEbayImportPage = loadable(() => import(/* webpackChunkName: "CapeSwapEbayImportPage" */ '../containers/CapeSwapEbayImportPage/CapeSwapEbayImportPage'));
 const ManageAccountPage = loadable(() => import(/* webpackChunkName: "ManageAccountPage" */ '../containers/ManageAccountPage/ManageAccountPage'));
 const PasswordChangePage = loadable(() => import(/* webpackChunkName: "PasswordChangePage" */ '../containers/PasswordChangePage/PasswordChangePage'));
@@ -378,6 +379,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapBulkEditPage,
+    },
+    // CapeSwap AI: Shop set up in 1 minute. The questions show only while AI_SHOP_SETUP_ENABLED
+    // is on.
+    {
+      path: '/shop-setup',
+      name: 'CapeSwapShopSetupPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapShopSetupPage,
     },
     // CapeSwap AI: Bring my eBay store. Shows only while AI_IMPORT_ENABLED is on.
     {
