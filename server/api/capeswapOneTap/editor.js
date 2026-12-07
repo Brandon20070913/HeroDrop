@@ -1,0 +1,78 @@
+/**
+ * CapeSwap one-tap seller tools in the listing editor.
+ *
+ * POST /api/ai/listing-better   feature 4, Make my listing better
+ *
+ * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
+ * fails, the editor simply stays as it is: the seller fills things in by hand.
+ */
+const marketplaceSetup = require('../../api-util/capeswapAi/marketplaceSetup');
+const listingBetter = require('../../api-util/capeswapAi/listingBetter');
+const { readFormValues, ownListingPhotos } = require('../../api-util/capeswapAi/listingTools');
+const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
+const { getSdk, settings, sendError, sendOk, userIdOrNull, runLimited } = require('./common');
+
+const { LIMITS } = settings;
+const perSeller = perDay => createVisitorLimiter({ perDay, perMinute: LIMITS.perMinute });
+
+const limiters = {
+  listingBetter: perSeller(LIMITS.listingBetterPerSellerPerDay),
+};
+
+/**
+ * Checks the switch and that a seller is signed in, and loads the listing setup.
+ *
+ * @returns {Promise<{ sdk, userId, setup }|null>} null when an error was already sent
+ */
+const startSellerTool = async (req, res, feature) => {
+  if (!settings.isFeatureOn(feature)) {
+    sendError(res, 'off');
+    return null;
+  }
+  const sdk = getSdk(req, res);
+  const userId = await userIdOrNull(sdk);
+  if (!userId) {
+    sendError(res, 'login');
+    return null;
+  }
+  try {
+    const setup = await marketplaceSetup.loadSetup(sdk);
+    return { sdk, userId, setup };
+  } catch (e) {
+    sendError(res, 'failed');
+    return null;
+  }
+};
+
+/**
+ * POST /api/ai/listing-better with { listingId?, values }
+ * Answers { ok, suggestion: { title, description, fields }, left }
+ */
+const makeListingBetter = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'listingBetter');
+  if (!ctx) {
+    return;
+  }
+  const values = readFormValues(req.body?.values, ctx.setup);
+  if (!values.title.trim() && !values.description.trim()) {
+    return sendError(res, 'bad-request');
+  }
+  const photos = await ownListingPhotos(ctx.sdk, req.body?.listingId, 4);
+  if (!photos.found) {
+    return sendError(res, 'not-found');
+  }
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.listingBetter,
+    feature: 'listingBetter',
+    compute: () => listingBetter.suggest({ values, photoUrls: photos.photoUrls, setup: ctx.setup }),
+  });
+  if (!result) {
+    return;
+  }
+  return sendOk(res, { suggestion: result.value, left: result.left });
+};
+
+module.exports = { makeListingBetter, startSellerTool, limiters };

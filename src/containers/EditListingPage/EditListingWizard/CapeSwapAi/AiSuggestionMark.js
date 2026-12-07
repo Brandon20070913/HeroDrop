@@ -11,14 +11,21 @@ import css from './AiSuggestionMark.module.css';
  *
  * @param {Object} props
  * @param {'high'|'medium'|'low'} props.confidence
+ * @param {boolean} props.fromPhotos the AI read it from the photos (Make my listing better)
  */
-export const AiSuggestionMark = ({ confidence }) => (
+export const AiSuggestionMark = ({ confidence, fromPhotos = false }) => (
   <span className={css.mark}>
     <span className={css.chip}>
       <FormattedMessage id="HeroDrop.ai.mark.suggestion" />
     </span>
     <span className={css.level}>
-      <FormattedMessage id={`HeroDrop.ai.confidence.${confidence || 'low'}`} />
+      <FormattedMessage
+        id={
+          fromPhotos
+            ? 'HeroDrop.ai.mark.fromPhotos'
+            : `HeroDrop.ai.confidence.${confidence || 'low'}`
+        }
+      />
     </span>
   </span>
 );
@@ -39,7 +46,7 @@ export const aiLabel = (notes, values) => (label, name) => {
   return (
     <>
       {label}
-      <AiSuggestionMark confidence={note.confidence} />
+      <AiSuggestionMark confidence={note.confidence} fromPhotos={!!note.fromPhotos} />
     </>
   );
 };

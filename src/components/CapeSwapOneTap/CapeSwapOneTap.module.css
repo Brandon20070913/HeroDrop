@@ -328,3 +328,98 @@
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-ink);
 }
+
+/* Before and after rows (Make my listing better, and other suggestions the seller accepts) */
+.compare {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.compareRow {
+  padding: 14px 14px 12px;
+  border: 1px solid var(--hd-line);
+  border-radius: 14px;
+  background-color: var(--hd-white);
+  min-width: 0;
+}
+
+.compareLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.compareGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+
+.before,
+.after {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.before {
+  background-color: var(--hd-tile);
+  color: var(--hd-text-2);
+}
+
+.after {
+  background-color: var(--hd-tint-yellow);
+  color: var(--hd-ink);
+}
+
+.compareTag {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightBold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--hd-text-2);
+}
+
+.compareReason {
+  margin: 8px 0 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+.compareActions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.done {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}

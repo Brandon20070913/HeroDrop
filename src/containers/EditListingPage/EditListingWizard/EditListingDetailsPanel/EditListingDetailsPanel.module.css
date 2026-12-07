@@ -11,3 +11,11 @@
 .form {
   flex-grow: 1;
 }
+
+/* CapeSwap one-tap tools (Make my listing better and others), above the form */
+.oneTapTools {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 24px 0;
+}

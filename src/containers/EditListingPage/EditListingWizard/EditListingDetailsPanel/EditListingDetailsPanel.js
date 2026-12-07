@@ -27,6 +27,8 @@ import EditListingDetailsForm from './EditListingDetailsForm';
 import css from './EditListingDetailsPanel.module.css';
 // CapeSwap AI: "Snap and list"
 import SnapAndList, { EbayImportLink } from '../CapeSwapAi/SnapAndList';
+// CapeSwap one-tap tools in the editor
+import ListingBetter from '../CapeSwapAi/ListingBetter';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 
 /**
@@ -40,7 +42,16 @@ import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
  * towards the CapeSwap value of the same item in people's collections.
  */
 const aiPrivateData = (existing, aiFill) => {
-  const { notes = {}, suggestion = {} } = aiFill || {};
+  const { notes = {}, suggestion, oneTap = [] } = aiFill || {};
+  // CapeSwap one-tap tools (Make my listing better and others) only note what they filled
+  const oneTapUsed = [...new Set([...(existing?.oneTapUsed || []), ...oneTap])];
+  if (!suggestion) {
+    return {
+      ...(existing || {}),
+      aiFilledFields: [...new Set([...(existing?.aiFilledFields || []), ...Object.keys(notes)])],
+      ...(oneTapUsed.length > 0 ? { oneTapUsed } : {}),
+    };
+  }
   const signs = suggestion.knockoffSigns || [];
   const identity = IDENTITY_KEYS.reduce((found, key) => {
     const guess = suggestion.identified?.[key];
@@ -54,6 +65,7 @@ const aiPrivateData = (existing, aiFill) => {
     aiFilledFields: Object.keys(notes),
     ...(signs.length > 0 ? { knockoffSigns: signs } : {}),
     ...(Object.keys(identity).length > 0 ? { identity } : {}),
+    ...(oneTapUsed.length > 0 ? { oneTapUsed } : {}),
     needsReview: true,
   };
 };
@@ -424,6 +436,37 @@ const EditListingDetailsPanel = props => {
     return Object.keys(notes).length;
   };
 
+  // CapeSwap one-tap tools: what the form holds now, and a way to fill some of it in. The form
+  // starts again from the new values (like Snap and list), and filled fields get the AI mark.
+  const currentFormValues = () => latestValues.current || (aiFill ? aiFill.values : initialValues);
+  const formValuesForAi = () => {
+    const v = currentFormValues() || {};
+    const fields = (listingFields || [])
+      .filter(f => (f.scope || 'public') === 'public')
+      .reduce((all, f) => {
+        const value = v[`pub_${f.key}`];
+        return value == null || value === '' ? all : { ...all, [f.key]: value };
+      }, {});
+    return {
+      title: v.title || '',
+      description: v.description || '',
+      listingType: v.listingType || null,
+      categories: [1, 2, 3].map(i => v[`${categoryKey}${i}`]).filter(Boolean),
+      fields,
+    };
+  };
+  const applyOneTap = feature => (changes, notes = {}) => {
+    const values = { ...currentFormValues(), ...changes };
+    latestValues.current = values;
+    setAiFill(prev => ({
+      values,
+      notes: { ...(prev?.notes || {}), ...notes },
+      suggestion: prev?.suggestion,
+      oneTap: [...new Set([...(prev?.oneTap || []), feature])],
+      version: (prev?.version || 0) + 1,
+    }));
+  };
+
   const panelHeadingProps = isPublished
     ? {
         id: 'EditListingDetailsPanel.title',
@@ -462,6 +505,17 @@ const EditListingDetailsPanel = props => {
         />
       ) : showImportLink ? (
         <EbayImportLink standalone />
+      ) : null}
+
+      {canShowEditListingDetailsForm && aiFeatures.listingBetter ? (
+        <div className={css.oneTapTools}>
+          <ListingBetter
+            listingId={listing?.id?.uuid}
+            getValues={formValuesForAi}
+            onApply={applyOneTap('listingBetter')}
+            listingFields={listingFields}
+          />
+        </div>
       ) : null}
 
       {canShowEditListingDetailsForm ? (
