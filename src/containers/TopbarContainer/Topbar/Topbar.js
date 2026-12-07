@@ -166,10 +166,16 @@ const TopbarComponent = props => {
         bounds,
       };
     };
-    const searchParams = {
-      ...currentSearchParams,
-      ...topbarSearchParams(),
-    };
+    // CapeSwap Say-it search: a sentence of three or more words starts a fresh search that the
+    // search page reads into filters (SayItChips). Shorter searches work as before.
+    const sentence = isMainSearchTypeKeywords(config) ? `${values?.keywords || ''}`.trim() : '';
+    const searchParams =
+      sentence.split(/\s+/).filter(Boolean).length >= 3
+        ? { keywords: sentence, sayit: 1 }
+        : {
+            ...currentSearchParams,
+            ...topbarSearchParams(),
+          };
 
     const { routeName, pathParams } = getSearchPageResourceLocatorStringParams(
       routeConfiguration,

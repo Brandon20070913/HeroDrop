@@ -1,0 +1,12 @@
+/* CapeSwap Say-it search: the line and chips above the results */
+.root {
+  margin: 0 0 16px 0;
+}
+
+.readAs {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink, #1a1a1a);
+}

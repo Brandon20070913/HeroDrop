@@ -27,7 +27,14 @@ const anonymousId = (req, res) => {
   if (typeof existing === 'string' && ID_PATTERN.test(existing)) {
     return existing;
   }
+  // A first visit: one new id for the whole request, however often it is asked for
+  if (req && req.capeswapAnonId) {
+    return req.capeswapAnonId;
+  }
   const id = crypto.randomBytes(16).toString('hex');
+  if (req) {
+    req.capeswapAnonId = id;
+  }
   if (res && typeof res.cookie === 'function') {
     res.cookie(COOKIE, id, {
       maxAge: COOKIE_DAYS * 24 * 60 * 60 * 1000,
@@ -51,7 +58,7 @@ const anonymousId = (req, res) => {
 const createVisitorLimiter = ({
   perDay,
   perMinute = settings.LIMITS.perMinute,
-  now = Date.now,
+  now = () => Date.now(),
 }) => {
   const byPerson = createLimiter({ perDay, perMinute, now });
   const byAddress = createLimiter({

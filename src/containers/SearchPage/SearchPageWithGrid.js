@@ -28,6 +28,7 @@ import SearchResultsPanel from './SearchResultsPanel/SearchResultsPanel';
 import NoSearchResultsMaybe from './NoSearchResultsMaybe/NoSearchResultsMaybe';
 import SearchPageAccessWrapper from './SearchPageAccessWrapper';
 import SearchErrors from './SearchErrors';
+import SayItChips from './SayItChips/SayItChips';
 
 import css from './SearchPage.module.css';
 
@@ -293,6 +294,14 @@ export class SearchPageComponent extends Component {
             </aside>
 
             <div className={css.browseResults}>
+              {/* CapeSwap Say-it search: a typed sentence read into filters, shown as chips */}
+              <SayItChips
+                location={location}
+                history={this.props.history}
+                config={config}
+                routeConfiguration={routeConfiguration}
+                intl={intl}
+              />
               <SearchFiltersMobile
                 className={css.searchFiltersMobileList}
                 urlQueryParams={validQueryParams}

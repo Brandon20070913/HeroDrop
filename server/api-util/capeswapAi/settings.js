@@ -133,6 +133,23 @@ const TIMEOUTS_MS = {
   importBatch: 90 * 1000,
   ask: 30 * 1000,
   photoMatch: 30 * 1000,
+  // The one-tap features. A shopper waits for the first few, so they give up sooner.
+  sayItSearch: 15 * 1000,
+  exactItem: 20 * 1000,
+  categoryPicker: 15 * 1000,
+  listingBetter: 45 * 1000,
+  condition: 45 * 1000,
+  boxContents: 45 * 1000,
+  photoProof: 30 * 1000,
+  knockoffCheck: 30 * 1000,
+  bulkEdit: 30 * 1000,
+  shopSetup: 30 * 1000,
+  shippingHelper: 20 * 1000,
+  packingGuide: 20 * 1000,
+  translate: 20 * 1000,
+  helpAssistant: 30 * 1000,
+  altText: 30 * 1000,
+  seo: 30 * 1000,
 };
 
 // Rows of an eBay file sent to Claude in one call

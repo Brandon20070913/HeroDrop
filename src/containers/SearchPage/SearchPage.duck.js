@@ -411,7 +411,8 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
     latlngBounds: ['bounds'],
   });
 
-  const { page = 1, address, origin, ...rest } = queryParams;
+  // CapeSwap Say-it search: sayit and said only mark where the filters came from
+  const { page = 1, address, origin, sayit, said, ...rest } = queryParams;
   const originMaybe = isOriginInUse(config) && origin ? { origin } : {};
 
   const listingTypeVariantMaybe = listingTypePathParam

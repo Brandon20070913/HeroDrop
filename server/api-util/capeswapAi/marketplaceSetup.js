@@ -54,6 +54,9 @@ const toField = field => {
     schemaType: field.schemaType,
     enumOptions,
     required: !!field.saveConfig?.required,
+    // Shown as a filter on the search page (Console: "Include this field in keyword search
+    // and filters"). Say-it search only uses these.
+    filterable: !!field.filterConfig?.indexForSearch,
     helpText: field.helpText || field.saveConfig?.placeholderMessage || '',
     categoryIds: categoryConfig.limitToCategoryIds ? categoryConfig.categoryIds || [] : null,
     listingTypeIds: listingTypeConfig.limitToListingTypeIds
