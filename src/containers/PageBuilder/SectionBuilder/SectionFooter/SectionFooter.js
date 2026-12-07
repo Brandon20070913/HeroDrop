@@ -7,6 +7,7 @@ import { useConfiguration } from '../../../../context/configurationContext';
 import { useRouteConfiguration } from '../../../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { getPolicyLinkProps } from '../../../../util/heroDropPolicy';
+import { useAiFeatures } from '../../../../util/capeswapAi';
 
 import { ExternalLink, LinkedLogo, NamedLink } from '../../../../components';
 
@@ -21,6 +22,21 @@ import {
 } from './SectionFooter.helpers';
 
 import css from './SectionFooter.module.css';
+
+/**
+ * CapeSwap Ask CapeSwap (AI feature 16): "Help" in the bottom row, to the help assistant on the
+ * Customer Service page. Shown while the assistant is switched on.
+ */
+const HelpLinkMaybe = () => {
+  const features = useAiFeatures();
+  return features.helpAssistant ? (
+    <li className={css.legalItem}>
+      <NamedLink name="CustomerServicePage" to={{ hash: '#ask' }} className={css.legalLink}>
+        <FormattedMessage id="HeroDrop.footer.helpLink" />
+      </NamedLink>
+    </li>
+  ) : null;
+};
 
 // The small arrow at the right end of a group's row on a phone
 const IconChevron = () => (
@@ -328,6 +344,7 @@ const SectionFooter = props => {
                 </span>
               )}
             </li>
+            <HelpLinkMaybe />
             <li className={css.legalItem}>
               <NamedLink name="PrivacyPolicyPage" className={css.legalLink}>
                 <FormattedMessage id="HeroDrop.footer.privacyLink" />

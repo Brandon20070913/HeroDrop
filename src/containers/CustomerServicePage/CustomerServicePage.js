@@ -17,6 +17,7 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import HelpIcon from './HelpIcons';
 import HelpSearch from './HelpSearch';
 import HelpTopics from './HelpTopics';
+import AskCapeSwap from './AskCapeSwap';
 import { questionIdsOf, topicAnchor } from './CustomerServicePage.helpers';
 
 import css from './CustomerServicePage.module.css';
@@ -218,6 +219,9 @@ const CustomerServicePage = () => {
 
           {/* 2. The search band */}
           <HelpSearch topics={topics} topicNames={topicNames} onJump={onJump} />
+
+          {/* CapeSwap Ask CapeSwap: the help assistant (the footer's Help link jumps here) */}
+          <AskCapeSwap email={email} />
 
           {/* 3. Suggestions for you */}
           <section className={css.suggestions} aria-labelledby="help-suggestions-title">

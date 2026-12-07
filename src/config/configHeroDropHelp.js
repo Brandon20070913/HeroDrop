@@ -359,4 +359,6 @@ const configHeroDropHelp = {
   },
 };
 
-export default configHeroDropHelp;
+// (The file ends with "module.exports" on purpose: the server reads it too, for the Ask
+// CapeSwap help assistant. Keep it free of imports.)
+module.exports = configHeroDropHelp;

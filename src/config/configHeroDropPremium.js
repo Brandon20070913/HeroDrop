@@ -59,4 +59,6 @@ const configHeroDropPremium = {
   memberMetadataKey: 'premium',
 };
 
-export default configHeroDropPremium;
+// (The file ends with "module.exports" on purpose: the server reads it too, for the Ask
+// CapeSwap help assistant. Keep it free of imports.)
+module.exports = configHeroDropPremium;

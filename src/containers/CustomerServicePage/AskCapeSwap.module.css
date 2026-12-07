@@ -1,0 +1,114 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap Ask CapeSwap: the help assistant's card, under the search band */
+.place {
+  scroll-margin-top: 96px;
+}
+
+.card {
+  min-width: 0;
+}
+
+.form {
+  margin: 0;
+}
+
+/* The question and the Ask button: side by side from tablet width up */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.askButton {
+  flex: none;
+
+  @media (--viewportMedium) {
+    min-width: 120px;
+  }
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0 0;
+}
+
+.answerLabel {
+  margin: 0;
+  padding: 0;
+}
+
+.answer {
+  margin: 0;
+  padding: 0;
+  max-width: 720px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--hd-ink);
+}
+
+.sources {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.sourceLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+}
+
+.notSure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 0 0 0;
+}
+
+.result .notSure {
+  margin: 8px 0 0 0;
+  padding: 12px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.result .notSure .answer {
+  font-size: 14px;
+  color: var(--hd-text-2);
+}
+
+/* "Email support": a white pill with an ink border, like the other secondary buttons */
+.emailButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: none;
+    background-color: var(--hd-tile);
+  }
+}
