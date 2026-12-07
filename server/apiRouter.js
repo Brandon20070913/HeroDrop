@@ -21,6 +21,7 @@ const exchangeRates = require('./api/exchange-rates');
 const capeswapAi = require('./api/capeswap-ai');
 const oneTapSearch = require('./api/capeswapOneTap/search');
 const oneTapEditor = require('./api/capeswapOneTap/editor');
+const oneTapBulkEdit = require('./api/capeswapOneTap/bulkEdit');
 const oneTapPhotoProof = require('./api/capeswapOneTap/photoProof');
 const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
@@ -88,6 +89,10 @@ router.post(
 router.post('/ai/condition', bodyParser.json({ limit: '8mb' }), oneTapEditor.conditionTaps);
 router.post('/ai/box-contents', bodyParser.json({ limit: '5kb' }), oneTapEditor.whatsInTheBox);
 router.post('/ai/category', bodyParser.json({ limit: '5kb' }), oneTapEditor.pickCategory);
+router.post('/ai/bulk-edit/preview', bodyParser.json({ limit: '5kb' }), oneTapBulkEdit.preview);
+router.post('/ai/bulk-edit/apply', bodyParser.json({ limit: '40kb' }), oneTapBulkEdit.apply);
+router.post('/ai/bulk-edit/undo', bodyParser.json({ limit: '2kb' }), oneTapBulkEdit.undo);
+router.get('/ai/bulk-edit/last', oneTapBulkEdit.lastRun);
 router.post('/ai/photo-proof/start', bodyParser.json({ limit: '5kb' }), oneTapPhotoProof.start);
 router.post('/ai/photo-proof/check', bodyParser.json({ limit: '8mb' }), oneTapPhotoProof.check);
 router.post('/ai/photo-proof/confirm', bodyParser.json({ limit: '5kb' }), oneTapPhotoProof.confirm);

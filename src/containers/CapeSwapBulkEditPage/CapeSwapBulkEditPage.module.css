@@ -1,0 +1,219 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap Edit many listings: the page width and title of the other CapeSwap pages, the
+   sentence in a white card, and the changes as rows in one box. On a phone each row stacks
+   (title, then now and after); from tablet width it is a three-column table. */
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.header {
+  max-width: 760px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+.backLink {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+}
+
+.sentence {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  margin: 0;
+  padding: 12px 14px;
+  resize: vertical;
+
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--hd-ink);
+    box-shadow: 0 0 0 1px var(--hd-ink);
+  }
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.examplesLabel {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.ask {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-yellow);
+}
+
+.table {
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.headRow,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 12px 16px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.headRow {
+  display: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hd-text-3);
+  background-color: var(--hd-tile);
+
+  @media (--viewportMedium) {
+    display: grid;
+  }
+}
+
+.row {
+  border-top: 1px solid var(--hd-line);
+  font-size: 15px;
+  line-height: 22px;
+
+  &:first-of-type {
+    border-top: none;
+  }
+
+  @media (--viewportMedium) {
+    &:first-of-type {
+      border-top: 1px solid var(--hd-line);
+    }
+  }
+}
+
+.rowTitle {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.before {
+  color: var(--hd-text-3);
+}
+
+.after {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* "Now" and "After" before each value, on a phone only (the table head says it on wider screens) */
+.mobileLabel {
+  font-size: 13px;
+  color: var(--hd-text-3);
+  font-weight: var(--fontWeightMedium);
+
+  @media (--viewportMedium) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.skipped {
+  margin-top: 14px;
+}
+
+.skippedSummary {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.skippedList {
+  margin: 4px 0 0 0;
+  padding: 0 0 0 18px;
+}
+
+.skippedItem {
+  font-size: 14px;
+  line-height: 20px;
+  margin-bottom: 4px;
+}
+
+.skippedName {
+  color: var(--hd-ink);
+}
+
+.skippedReason {
+  color: var(--hd-text-3);
+}
+
+.note {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}

@@ -34,6 +34,7 @@ const LandingPage = loadable(() => import(/* webpackChunkName: "LandingPage" */ 
 const ListingPageCoverPhoto = loadable(() => import(/* webpackChunkName: "ListingPageCoverPhoto" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCoverPhoto'));
 const ListingPageCarousel = loadable(() => import(/* webpackChunkName: "ListingPageCarousel" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCarousel'));
 const ManageListingsPage = loadable(() => import(/* webpackChunkName: "ManageListingsPage" */ '../containers/ManageListingsPage/ManageListingsPage'));
+const CapeSwapBulkEditPage = loadable(() => import(/* webpackChunkName: "CapeSwapBulkEditPage" */ '../containers/CapeSwapBulkEditPage/CapeSwapBulkEditPage'));
 const CapeSwapEbayImportPage = loadable(() => import(/* webpackChunkName: "CapeSwapEbayImportPage" */ '../containers/CapeSwapEbayImportPage/CapeSwapEbayImportPage'));
 const ManageAccountPage = loadable(() => import(/* webpackChunkName: "ManageAccountPage" */ '../containers/ManageAccountPage/ManageAccountPage'));
 const PasswordChangePage = loadable(() => import(/* webpackChunkName: "PasswordChangePage" */ '../containers/PasswordChangePage/PasswordChangePage'));
@@ -368,6 +369,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: ManageListingsPage,
       loadData: pageDataLoadingAPI.ManageListingsPage.loadData,
+    },
+    // CapeSwap AI: Edit many listings (bulk edit by sentence). The form shows only while
+    // AI_BULK_EDIT_ENABLED is on; Undo for the last change works either way.
+    {
+      path: '/listings/edit-many',
+      name: 'CapeSwapBulkEditPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapBulkEditPage,
     },
     // CapeSwap AI: Bring my eBay store. Shows only while AI_IMPORT_ENABLED is on.
     {

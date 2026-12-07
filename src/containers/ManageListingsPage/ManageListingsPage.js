@@ -34,6 +34,7 @@ import {
   getOwnListingsById,
   discardDraft,
 } from './ManageListingsPage.duck';
+import { useAiFeatures } from '../../util/capeswapAi';
 import css from './ManageListingsPage.module.css';
 import DiscardDraftModal from './DiscardDraftModal/DiscardDraftModal';
 
@@ -200,6 +201,7 @@ export const ManageListingsPageComponent = props => {
   ].join(', ');
 
   const showManageListingsLink = showCreateListingLinkForUser(config, currentUser);
+  const aiFeatures = useAiFeatures();
 
   return (
     <Page
@@ -223,6 +225,14 @@ export const ManageListingsPageComponent = props => {
 
         <div className={css.listingPanel}>
           <Heading listingsAreLoaded={listingsAreLoaded} pagination={pagination} />
+          {aiFeatures.bulkEdit && listingsAreLoaded && pagination?.totalItems > 0 ? (
+            // CapeSwap feature 13: change many listings with one sentence
+            <p className={css.bulkEditLinkParagraph}>
+              <NamedLink className={css.bulkEditLink} name="CapeSwapBulkEditPage">
+                <FormattedMessage id="HeroDrop.bulkEdit.link" />
+              </NamedLink>
+            </p>
+          ) : null}
 
           <ul className={css.listingCards}>
             {listings.map(l => (

@@ -154,3 +154,29 @@
     margin: auto 36px 0 36px;
   }
 }
+
+/* CapeSwap: the link to Edit many listings, under the title */
+.bulkEditLinkParagraph {
+  margin: -12px 24px 24px 24px;
+  padding: 0;
+
+  @media (--viewportMedium) {
+    margin: -20px 24px 32px 24px;
+  }
+
+  @media (--viewportLarge) {
+    margin: -20px 36px 32px 36px;
+  }
+}
+
+.bulkEditLink {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+}

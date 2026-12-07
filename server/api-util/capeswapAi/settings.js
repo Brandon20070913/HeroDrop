@@ -96,7 +96,10 @@ const LIMITS = {
   boxContentsPerSellerPerDay: 30,
   photoProofPerSellerPerDay: 5,
   categoryPickerPerSellerPerDay: 50,
+  // Bulk edit: a run is one Apply. Previews (one AI answer each, the same sentence again is
+  // free) have their own count.
   bulkEditRunsPerSellerPerDay: 10,
+  bulkEditPreviewsPerSellerPerDay: 30,
   bulkEditMaxListings: 200,
   shopSetupPerSellerPerDay: 10,
   shippingHelperPerSellerPerDay: 50,
