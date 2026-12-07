@@ -30,6 +30,14 @@ describe('reading the eBay file', () => {
     ]);
   });
 
+  it('reads the custom label, so photos named with it find their draft', () => {
+    const { rows } = readEbayCsv(SAMPLE, { maxRows: 200 });
+    expect(rows[0].customLabel).toBe('ML-SPIDEY-01');
+    expect(rows[1].customLabel).toBe('LEGO-75192');
+    // Kept with the draft, never sent to the AI
+    expect(JSON.stringify(rowForAi(rows[1]))).not.toContain('LEGO-75192');
+  });
+
   it("takes an auction's Buy It Now price, and keeps a price's own currency", () => {
     const { rows } = readEbayCsv(SAMPLE, { maxRows: 200 });
     expect(rows[9].price).toEqual({ amount: 199, currency: 'USD' });
@@ -155,6 +163,13 @@ describe('making drafts', () => {
       ebayPrice: { amount: 34.99, currency: 'USD' },
     });
     expect(built.toFix).toEqual(['photos', 'condition', 'price']);
+    expect(draft.privateData.capeswapAi.ebayCustomLabel).toBeUndefined();
+    const labelled = buildDraft({
+      row: { ...row, customLabel: 'ML-SPIDEY-01' },
+      mapped: mapped(),
+      setup: SETUP,
+    });
+    expect(labelled.draft.privateData.capeswapAi.ebayCustomLabel).toBe('ML-SPIDEY-01');
     // A draft only: nothing here publishes
     expect(draft.state).toBeUndefined();
   });

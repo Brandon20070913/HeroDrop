@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { apiBaseUrl } from './api';
 
-const OFF = { snap: false, import: false, ask: false };
+const OFF = { snap: false, import: false, ask: false, photoMatch: false };
 
 // The on/off answer is asked once per page load and shared.
 let featuresPromise = null;
@@ -16,7 +16,7 @@ let featuresPromise = null;
  * Which AI features are on. Everything is off until the server says otherwise, and stays off
  * if the server can't be reached, so the site works as before.
  *
- * @returns {Promise<{ snap: boolean, import: boolean, ask: boolean }>}
+ * @returns {Promise<{ snap: boolean, import: boolean, ask: boolean, photoMatch: boolean }>}
  */
 export const fetchAiFeatures = () => {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') {
@@ -33,6 +33,7 @@ export const fetchAiFeatures = () => {
         snap: data?.snap === true,
         import: data?.import === true,
         ask: data?.ask === true,
+        photoMatch: data?.photoMatch === true,
       }))
       .catch(() => OFF);
   }

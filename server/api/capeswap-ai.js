@@ -6,6 +6,8 @@
  *   POST /api/ai/import/read  Bring my eBay store: reads the seller's eBay file
  *   POST /api/ai/import/map   Bring my eBay store: turns the next 20 rows into drafts
  *   POST /api/ai/ask          Ask about this item: a shopper's question, answered from the listing
+ *   POST /api/ai/photos/start Add all your photos at once: starts an AI sort (3 a day per seller)
+ *   POST /api/ai/photos/match Add all your photos at once: which draft each group of photos shows
  *
  * Every answer is JSON. A failure is { ok: false, error } with one of these error codes, which
  * the site turns into a friendly message (and the seller can always fill in by hand):
@@ -24,6 +26,7 @@ const { snapAndList, checkPhotos } = require('../api-util/capeswapAi/snap');
 const { readEbayCsv } = require('../api-util/capeswapAi/ebayCsv');
 const { mapRowsWithAi, buildDraft } = require('../api-util/capeswapAi/ebayImport');
 const ask = require('../api-util/capeswapAi/ask');
+const photoMatch = require('../api-util/capeswapAi/photoMatch');
 const { visitorKey } = require('../api-util/capeswapAi/limits');
 
 const limiters = {
@@ -33,6 +36,7 @@ const limiters = {
     perDay: settings.LIMITS.askPerVisitorPerDay,
     perMinute: settings.LIMITS.askPerVisitorPerMinute,
   }),
+  photoBatches: createLimiter({ perDay: settings.LIMITS.photoBatchesPerSellerPerDay }),
 };
 
 // Error code => HTTP status
@@ -365,6 +369,192 @@ const importMap = async (req, res) => {
     .end();
 };
 
+// ================ Add all your photos at once ================ //
+
+// An AI sort waits here (in memory only) while the browser sends its groups of photos: the
+// seller's drafts as the AI sees them, and how many groups the AI has looked at. It is deleted
+// after an hour. No photo is kept: each one is sent on to the AI and dropped.
+const PHOTO_SORT_MS = 60 * 60 * 1000;
+// sortId => { userId, drafts, system, schema, createdAt, calls, firstCall }
+const photoSorts = new Map();
+
+const forgetOldPhotoSorts = () => {
+  const now = Date.now();
+  photoSorts.forEach((sort, id) => {
+    if (now - sort.createdAt > PHOTO_SORT_MS) {
+      photoSorts.delete(id);
+    }
+  });
+};
+
+// The seller's drafts made from an eBay file, newest first, read with their own sign-in
+const loadEbayDrafts = async sdk => {
+  const drafts = [];
+  for (let page = 1; page <= 3 && drafts.length < photoMatch.MAX_DRAFTS; page += 1) {
+    const response = await sdk.ownListings.query({ states: ['draft'], perPage: 100, page });
+    const listings = response?.data?.data || [];
+    listings
+      .filter(l => l?.attributes?.privateData?.capeswapAi?.source === 'ebay')
+      .forEach(l => drafts.push(l));
+    const totalPages = response?.data?.meta?.totalPages || 1;
+    if (page >= totalPages) {
+      break;
+    }
+  }
+  return drafts;
+};
+
+/**
+ * POST /api/ai/photos/start with { photos, groups }: the number of photos the seller added
+ * and of groups the browser will ask about.
+ * Uses one of the seller's 3 AI sorts of the day.
+ * Answers { ok: true, sortId, maxGroups, left }.
+ */
+const photosStart = async (req, res) => {
+  const { photos, groups } = req.body || {};
+  const seller = await requireSeller(req, res, 'photoMatch');
+  if (!seller) {
+    return null;
+  }
+  if (
+    !Number.isInteger(photos) ||
+    photos < 1 ||
+    photos > settings.LIMITS.photosPerBatch ||
+    !Number.isInteger(groups) ||
+    groups < 1 ||
+    groups > photos
+  ) {
+    return sendError(res, 'bad-request');
+  }
+  const who = `user:${seller.userId}`;
+  const allowed = limiters.photoBatches.take(who);
+  if (!allowed.ok) {
+    return sendError(res, `limit-${allowed.reason}`, {
+      retryAfterSeconds: allowed.retryAfterSeconds,
+    });
+  }
+
+  let drafts;
+  try {
+    const setup = await marketplaceSetup.loadSetup(seller.sdk);
+    drafts = photoMatch.draftsForAi(await loadEbayDrafts(seller.sdk), setup);
+  } catch (e) {
+    limiters.photoBatches.refund(who);
+    return sendError(res, 'failed');
+  }
+  if (drafts.length === 0) {
+    limiters.photoBatches.refund(who);
+    return sendError(res, 'not-found');
+  }
+
+  forgetOldPhotoSorts();
+  // One sort at a time per seller
+  photoSorts.forEach((sort, id) => {
+    if (sort.userId === seller.userId) {
+      photoSorts.delete(id);
+    }
+  });
+  const sortId = crypto.randomUUID();
+  const maxGroups = settings.LIMITS.photoMatchCallsPerBatch;
+  photoSorts.set(sortId, {
+    userId: seller.userId,
+    drafts,
+    system: photoMatch.systemPrompt(drafts),
+    schema: photoMatch.matchSchema(drafts),
+    createdAt: Date.now(),
+    calls: 0,
+  });
+  // Sizes only: no names, titles or photos
+  // eslint-disable-next-line no-console
+  console.log(
+    `[capeswap-ai] ${JSON.stringify({
+      feature: 'photo-match',
+      event: 'sort-started',
+      photos,
+      groups,
+      drafts: drafts.length,
+    })}`
+  );
+
+  return res
+    .status(200)
+    .json({ ok: true, sortId, maxGroups, left: limiters.photoBatches.left(who) })
+    .end();
+};
+
+/**
+ * POST /api/ai/photos/match with { sortId, groups: [{ key, photos: [{ mediaType, data }] }] }
+ * Up to 3 groups, each with 1 or 2 small photos. One AI call per group.
+ * Answers { ok: true, results: [{ key, draftId, confidence, sameItem } or { key, error }] }.
+ * A group the AI could not answer comes back with an error: its photos go to Unsorted.
+ */
+const photosMatch = async (req, res) => {
+  const { sortId, groups } = req.body || {};
+  const seller = await requireSeller(req, res, 'photoMatch');
+  if (!seller) {
+    return null;
+  }
+  forgetOldPhotoSorts();
+  const sort = typeof sortId === 'string' ? photoSorts.get(sortId) : null;
+  if (!sort || sort.userId !== seller.userId) {
+    return sendError(res, 'expired');
+  }
+  if (
+    !Array.isArray(groups) ||
+    groups.length < 1 ||
+    groups.length > settings.PHOTOS.matchGroupsPerRequest
+  ) {
+    return sendError(res, 'bad-request');
+  }
+  let checked;
+  try {
+    checked = groups.map(group => {
+      if (!group || typeof group.key !== 'string' || !group.key || group.key.length > 40) {
+        throw new Error('bad-request');
+      }
+      return { key: group.key, photos: photoMatch.checkMatchPhotos(group.photos) };
+    });
+  } catch (e) {
+    return sendError(res, 'bad-request');
+  }
+
+  const maxGroups = settings.LIMITS.photoMatchCallsPerBatch;
+  const results = await Promise.all(
+    checked.map(async group => {
+      if (sort.calls >= maxGroups) {
+        return { key: group.key, error: 'limit' };
+      }
+      sort.calls += 1;
+      try {
+        // The sort's first AI call goes alone: Anthropic stores the drafts list once, and every
+        // later call reads it at a tenth of the price. (Calls sent all at once would each pay
+        // to store it.)
+        if (sort.firstCall) {
+          await sort.firstCall;
+        }
+        const call = photoMatch.matchGroup({
+          photos: group.photos,
+          drafts: sort.drafts,
+          system: sort.system,
+          schema: sort.schema,
+        });
+        if (!sort.firstCall) {
+          sort.firstCall = call.catch(() => null);
+        }
+        const answer = await call;
+        return { key: group.key, ...answer };
+      } catch (e) {
+        return { key: group.key, error: errorFor(e) };
+      }
+    })
+  );
+
+  return res
+    .status(200)
+    .json({ ok: true, results, left: Math.max(0, maxGroups - sort.calls) })
+    .end();
+};
+
 // ================ Ask about this item ================ //
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -477,10 +667,13 @@ module.exports = {
   snap,
   importRead,
   importMap,
+  photosStart,
+  photosMatch,
   limiters,
   errorFor,
   signedInUserId,
   logForReview,
   sendError,
   importSessionsForTests: importSessions,
+  photoSortsForTests: photoSorts,
 };

@@ -19,12 +19,15 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import EbayImportView from './EbayImportView';
+import PhotoSorter from './PhotoSorter/PhotoSorter';
 import css from './CapeSwapEbayImportPage.module.css';
 
 // The server takes files of up to 5 million characters; an eBay file of 200 listings is far
 // smaller.
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const DRAFTS_SHOWN = 100;
+// The photo area sorts photos into up to 300 drafts (3 pages of 100)
+const DRAFT_PAGES = 3;
 
 const readFileText = file =>
   new Promise((resolve, reject) => {
@@ -36,7 +39,8 @@ const readFileText = file =>
 
 const looksLikeCsv = file => /\.(csv|txt)$/i.test(file?.name || '');
 
-// An own listing => a row of the drafts list
+// An own listing => a row of the drafts list. The eBay item number and custom label are the
+// seller's own (private) data: the photo area matches photo file names with them, in the browser.
 const toDraftRow = (listing, categoryKey) => {
   const ai = listing.attributes?.privateData?.capeswapAi || {};
   return {
@@ -46,28 +50,35 @@ const toDraftRow = (listing, categoryKey) => {
     ebayPrice: ai.ebayPrice || null,
     ebayQuantity: ai.ebayQuantity || null,
     toFix: ebayDraftToFix(listing, categoryKey),
+    listingType: listing.attributes?.publicData?.listingType || null,
+    photoCount: (listing.images || []).length,
+    itemNumber: ai.ebayItemNumber || null,
+    customLabel: ai.ebayCustomLabel || null,
   };
 };
 
 // The seller's drafts made from an eBay file, newest first. Uses the site's own Sharetribe
 // connection (the one every page uses), through the store.
-const fetchEbayDrafts = categoryKey => (dispatch, getState, sdk) =>
-  sdk.ownListings
-    .query({
+const fetchEbayDrafts = categoryKey => async (dispatch, getState, sdk) => {
+  const drafts = [];
+  for (let page = 1; page <= DRAFT_PAGES; page += 1) {
+    const response = await sdk.ownListings.query({
       states: ['draft'],
-      perPage: DRAFTS_SHOWN,
+      perPage: 100,
+      page,
       include: ['images'],
       'fields.image': ['variants.square-small'],
-      'limit.images': 1,
-    })
-    .then(response => {
-      const listings = denormalisedResponseEntities(response);
-      const meta = response?.data?.meta || {};
-      return {
-        drafts: listings.filter(isEbayDraft).map(l => toDraftRow(l, categoryKey)),
-        more: (meta.totalItems || 0) > listings.length,
-      };
     });
+    denormalisedResponseEntities(response)
+      .filter(isEbayDraft)
+      .forEach(l => drafts.push(toDraftRow(l, categoryKey)));
+    const totalPages = response?.data?.meta?.totalPages || 1;
+    if (page >= totalPages) {
+      break;
+    }
+  }
+  return drafts;
+};
 
 /**
  * CapeSwap AI: Bring my eBay store. The seller uploads the file of active listings they
@@ -93,7 +104,7 @@ export const CapeSwapEbayImportPageComponent = () => {
   const [result, setResult] = useState(null);
   const [stopped, setStopped] = useState(null);
   const [drafts, setDrafts] = useState(null);
-  const [moreDrafts, setMoreDrafts] = useState(false);
+  const [aiPhotos, setAiPhotos] = useState(false);
   const importRef = useRef(null); // { importId, offset, batchSize, rows }
   const createdRef = useRef([]);
   const mountedRef = useRef(true);
@@ -106,17 +117,15 @@ export const CapeSwapEbayImportPageComponent = () => {
 
   const loadDrafts = useCallback(() => {
     dispatch(fetchEbayDrafts(categoryKey))
-      .then(({ drafts: found, more }) => {
+      .then(found => {
         if (mountedRef.current) {
           setDrafts(found);
-          setMoreDrafts(more);
         }
       })
       .catch(() => {
         // The list could not be loaded: show the drafts made on this visit instead
         if (mountedRef.current) {
           setDrafts(createdRef.current.length ? [...createdRef.current] : null);
-          setMoreDrafts(false);
         }
       });
   }, [dispatch, categoryKey]);
@@ -128,6 +137,7 @@ export const CapeSwapEbayImportPageComponent = () => {
         return;
       }
       setPhase(features.import ? 'pick' : 'off');
+      setAiPhotos(features.photoMatch);
       if (features.import) {
         loadDrafts();
       }
@@ -275,9 +285,19 @@ export const CapeSwapEbayImportPageComponent = () => {
             readInfo={readInfo}
             result={result}
             stopped={stopped}
-            drafts={drafts}
-            moreDrafts={moreDrafts}
+            drafts={drafts ? drafts.slice(0, DRAFTS_SHOWN) : null}
+            moreDrafts={!!drafts && drafts.length > DRAFTS_SHOWN}
             fieldLabels={fieldLabels}
+            photoArea={
+              drafts && drafts.length > 0 ? (
+                <PhotoSorter
+                  drafts={drafts}
+                  aiOn={aiPhotos}
+                  listingTypes={config.listing?.listingTypes || []}
+                  onPhotosAdded={loadDrafts}
+                />
+              ) : null
+            }
             onPickFile={onPickFile}
             onStart={onStart}
             onRetry={onRetry}

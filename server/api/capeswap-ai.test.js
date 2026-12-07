@@ -85,7 +85,7 @@ describe('CapeSwap AI addresses', () => {
   it('say which features are on', () => {
     const res = mockRes();
     capeswapAi.features({}, res);
-    expect(res.body).toEqual({ snap: true, import: false, ask: false });
+    expect(res.body).toEqual({ snap: true, import: false, ask: false, photoMatch: false });
     expect(res.headers['Cache-Control']).toBe('no-store');
   });
 
@@ -478,5 +478,262 @@ describe('Ask about this item address', () => {
     expect(res.body.error).toBe('failed');
     const { visitorKey } = require('../api-util/capeswapAi/limits');
     expect(capeswapAi.limiters.ask.left(visitorKey({ ip }))).toBe(10);
+  });
+});
+
+describe('Add all your photos at once addresses', () => {
+  const env = process.env;
+  const settings = require('../api-util/capeswapAi/settings');
+  const { detailsLeft } = require('../../src/util/capeswapPhotoCore');
+  const { makeJpeg } = require('../../src/util/capeswapPhotoTestPhotos');
+
+  const draft = (uuid, title, source = 'ebay') => ({
+    id: { uuid },
+    type: 'ownListing',
+    attributes: {
+      title,
+      state: 'draft',
+      publicData: { categoryLevel1: 'lego-sets', universe: 'star-wars' },
+      privateData: { capeswapAi: { source, ebayItemNumber: '226011223344' } },
+    },
+  });
+  const DRAFTS = [
+    draft('draft-1', 'LEGO Star Wars Millennium Falcon 75192'),
+    draft('draft-2', 'LEGO Harry Potter Hogwarts Castle 71043'),
+    // Made by hand, not from the eBay file: never offered to the AI
+    draft('draft-3', 'My own draft', null),
+  ];
+  const sellerSdk = (userId, drafts = DRAFTS) => ({
+    ...fakeSdk(userId),
+    ownListings: {
+      query: jest.fn(() => Promise.resolve({ data: { data: drafts, meta: { totalPages: 1 } } })),
+    },
+  });
+  const small = (options = {}) => ({
+    mediaType: 'image/jpeg',
+    data: Buffer.from(makeJpeg(options)).toString('base64'),
+  });
+  const startSort = async (userId, body = { photos: 40, groups: 12 }) => {
+    const res = mockRes();
+    await capeswapAi.photosStart({ body }, res);
+    return res;
+  };
+  let logSpy;
+
+  beforeEach(() => {
+    process.env = { ...env, ANTHROPIC_API_KEY: KEY, AI_PHOTO_MATCH_ENABLED: 'true' };
+    claudeClient.resetSiteCounterForTests();
+    logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(marketplaceSetup, 'loadSetup').mockResolvedValue(SETUP);
+    capeswapAi.photoSortsForTests.clear();
+  });
+
+  afterEach(() => {
+    process.env = env;
+    claudeClient.setTransportForTests(null);
+    jest.restoreAllMocks();
+  });
+
+  it('say the photo sorting is on only with its switch', () => {
+    const res = mockRes();
+    capeswapAi.features({}, res);
+    expect(res.body.photoMatch).toBe(true);
+    process.env.AI_PHOTO_MATCH_ENABLED = 'false';
+    capeswapAi.features({}, res);
+    expect(res.body.photoMatch).toBe(false);
+  });
+
+  it('do nothing when the switch is off', async () => {
+    process.env.AI_PHOTO_MATCH_ENABLED = 'false';
+    getSdk.mockReturnValue(sellerSdk('seller-30'));
+    const start = await startSort('seller-30');
+    expect(start.statusCode).toBe(404);
+    expect(start.body.error).toBe('off');
+    const match = mockRes();
+    await capeswapAi.photosMatch({ body: { sortId: 'x', groups: [] } }, match);
+    expect(match.statusCode).toBe(404);
+  });
+
+  it('ask a visitor to log in', async () => {
+    getSdk.mockReturnValue(sellerSdk(null));
+    const res = await startSort(null);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('take at most 300 photos a sort', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-31'));
+    expect(settings.LIMITS.photosPerBatch).toBe(300);
+    const tooMany = await startSort('seller-31', { photos: 301, groups: 20 });
+    expect(tooMany.body.error).toBe('bad-request');
+    const odd = await startSort('seller-31', { photos: 10, groups: 11 });
+    expect(odd.body.error).toBe('bad-request');
+    // Refused sorts are not counted
+    const res = await startSort('seller-31', { photos: 300, groups: 60 });
+    expect(res.body).toMatchObject({ ok: true, maxGroups: 100, left: 2 });
+  });
+
+  it('take 3 AI sorts per seller per day', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-32'));
+    for (let i = 0; i < 3; i += 1) {
+      const res = await startSort('seller-32');
+      expect(res.body.ok).toBe(true);
+    }
+    const res = await startSort('seller-32');
+    expect(res.statusCode).toBe(429);
+    expect(res.body.error).toBe('limit-day');
+  });
+
+  it('give the sort back when the seller has no drafts from eBay', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-33', [draft('draft-9', 'Mine', 'hand')]));
+    const res = await startSort('seller-33');
+    expect(res.body.error).toBe('not-found');
+    const { limiters } = capeswapAi;
+    expect(limiters.photoBatches.left('user:seller-33')).toBe(3);
+  });
+
+  it('log the sizes of a sort and nothing about the seller or the drafts', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-34'));
+    await startSort('seller-34', { photos: 40, groups: 12 });
+    const logged = logSpy.mock.calls.map(args => args.join(' ')).join('\n');
+    expect(logged).toContain('"event":"sort-started","photos":40,"groups":12,"drafts":2');
+    ['seller-34', 'Millennium', 'draft-1', '226011223344'].forEach(text =>
+      expect(logged).not.toContain(text)
+    );
+  });
+
+  it('match each group to a draft, with photos that carry no location', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-35'));
+    const { sortId } = (await startSort('seller-35')).body;
+    const fake = fakeClaude(body =>
+      body.messages[0].content.length === 3
+        ? { draft: 'D2', confidence: 'high', sameItem: true }
+        : { draft: 'none', confidence: 'low', sameItem: true }
+    );
+    claudeClient.setTransportForTests(fake.transport);
+
+    const res = mockRes();
+    const groups = [
+      { key: 'g1', photos: [small({ exif: {} }), small({ exif: {}, xmp: true })] },
+      { key: 'g2', photos: [small({ exif: false })] },
+    ];
+    await capeswapAi.photosMatch({ body: { sortId, groups } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({
+      ok: true,
+      results: [
+        { key: 'g1', draftId: 'draft-2', confidence: 'high', sameItem: true },
+        { key: 'g2', draftId: null, confidence: null, sameItem: true },
+      ],
+      left: 98,
+    });
+
+    // Every photo the AI saw had its camera and location details taken out
+    expect(fake.calls).toHaveLength(2);
+    fake.calls.forEach(call =>
+      call.body.messages[0].content
+        .filter(b => b.type === 'image')
+        .forEach(b => {
+          const bytes = Uint8Array.from(Buffer.from(b.source.data, 'base64'));
+          expect(detailsLeft(bytes)).toEqual([]);
+          expect(Buffer.from(bytes).toString('latin1')).not.toContain('Test Camera 9');
+        })
+    );
+    // The hand-made draft was not offered
+    expect(JSON.stringify(fake.calls[0].body.system)).not.toContain('My own draft');
+  });
+
+  it('send the first AI call of a sort alone, so the drafts list is stored only once', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-43'));
+    const { sortId } = (await startSort('seller-43')).body;
+    const events = [];
+    let n = 0;
+    const fake = fakeClaude({ draft: 'D1', confidence: 'high', sameItem: true });
+    claudeClient.setTransportForTests(async (url, request) => {
+      n += 1;
+      const call = n;
+      events.push(`start ${call}`);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      events.push(`end ${call}`);
+      return fake.transport(url, request);
+    });
+    const groups = ['g1', 'g2', 'g3'].map(key => ({ key, photos: [small()] }));
+    const res = mockRes();
+    await capeswapAi.photosMatch({ body: { sortId, groups } }, res);
+    expect(res.body.results.map(r => r.draftId)).toEqual(['draft-1', 'draft-1', 'draft-1']);
+    // The first ends before the others start; the others then run side by side
+    expect(events.slice(0, 4)).toEqual(['start 1', 'end 1', 'start 2', 'start 3']);
+  });
+
+  it('refuse a full-size photo', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-36'));
+    const { sortId } = (await startSort('seller-36')).body;
+    const fake = fakeClaude({ draft: 'D1', confidence: 'high', sameItem: true });
+    claudeClient.setTransportForTests(fake.transport);
+    const res = mockRes();
+    const groups = [{ key: 'g1', photos: [small({ width: 4032, height: 3024 })] }];
+    await capeswapAi.photosMatch({ body: { sortId, groups } }, res);
+    expect(res.body.error).toBe('bad-request');
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('send back a failed group, so its photos go to Unsorted', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-37'));
+    const { sortId } = (await startSort('seller-37')).body;
+    claudeClient.setTransportForTests(fakeClaude('x', { status: 500 }).transport);
+    const res = mockRes();
+    await capeswapAi.photosMatch(
+      { body: { sortId, groups: [{ key: 'g1', photos: [small()] }] } },
+      res
+    );
+    expect(res.body.results).toEqual([{ key: 'g1', error: 'failed' }]);
+  });
+
+  it('ask the AI about no more than 100 groups a sort', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-38'));
+    const { sortId } = (await startSort('seller-38')).body;
+    const fake = fakeClaude({ draft: 'D1', confidence: 'high', sameItem: true });
+    claudeClient.setTransportForTests(fake.transport);
+    capeswapAi.photoSortsForTests.get(sortId).calls = 99;
+    const res = mockRes();
+    const groups = [{ key: 'g1', photos: [small()] }, { key: 'g2', photos: [small()] }];
+    await capeswapAi.photosMatch({ body: { sortId, groups } }, res);
+    expect(res.body.results[0]).toMatchObject({ key: 'g1', draftId: 'draft-1' });
+    expect(res.body.results[1]).toEqual({ key: 'g2', error: 'limit' });
+    expect(res.body.left).toBe(0);
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it("never let a seller use another seller's sort", async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-39'));
+    const { sortId } = (await startSort('seller-39')).body;
+    getSdk.mockReturnValue(sellerSdk('seller-40'));
+    const res = mockRes();
+    await capeswapAi.photosMatch(
+      { body: { sortId, groups: [{ key: 'g1', photos: [small()] }] } },
+      res
+    );
+    expect(res.body.error).toBe('expired');
+  });
+
+  it('forget a sort after an hour', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-41'));
+    const { sortId } = (await startSort('seller-41')).body;
+    capeswapAi.photoSortsForTests.get(sortId).createdAt -= 61 * 60 * 1000;
+    const res = mockRes();
+    await capeswapAi.photosMatch(
+      { body: { sortId, groups: [{ key: 'g1', photos: [small()] }] } },
+      res
+    );
+    expect(res.body.error).toBe('expired');
+    expect(capeswapAi.photoSortsForTests.size).toBe(0);
+  });
+
+  it('refuse more than 3 groups in one request', async () => {
+    getSdk.mockReturnValue(sellerSdk('seller-42'));
+    const { sortId } = (await startSort('seller-42')).body;
+    const groups = ['a', 'b', 'c', 'd'].map(key => ({ key, photos: [small()] }));
+    const res = mockRes();
+    await capeswapAi.photosMatch({ body: { sortId, groups } }, res);
+    expect(res.body.error).toBe('bad-request');
   });
 });

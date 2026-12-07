@@ -396,6 +396,7 @@ const Result = props => {
  * @param {Array?} props.drafts [{ id, title, price, ebayPrice, ebayQuantity, toFix }]
  * @param {boolean} props.moreDrafts there are more drafts than shown
  * @param {Object} props.fieldLabels item detail key => its label in Console
+ * @param {ReactNode?} props.photoArea Add all your photos at once, shown above the drafts
  */
 const EbayImportView = props => {
   const {
@@ -410,6 +411,7 @@ const EbayImportView = props => {
     drafts,
     moreDrafts,
     fieldLabels,
+    photoArea,
     onPickFile,
     onStart,
     onRetry,
@@ -465,6 +467,7 @@ const EbayImportView = props => {
           </div>
         </div>
       )}
+      {busy || phase === 'loading' ? null : photoArea}
       <DraftList drafts={drafts} moreDrafts={moreDrafts} fieldLabels={fieldLabels} />
     </>
   );

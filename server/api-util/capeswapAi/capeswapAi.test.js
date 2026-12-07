@@ -19,8 +19,18 @@ const KEY = 'fake-key-for-tests';
 
 describe('on/off switches', () => {
   it('are all off without a key, even when switched on', () => {
-    const env = { AI_SNAP_ENABLED: 'true', AI_IMPORT_ENABLED: 'true', AI_ASK_ENABLED: 'true' };
-    expect(settings.featureSwitches(env)).toEqual({ snap: false, import: false, ask: false });
+    const env = {
+      AI_SNAP_ENABLED: 'true',
+      AI_IMPORT_ENABLED: 'true',
+      AI_ASK_ENABLED: 'true',
+      AI_PHOTO_MATCH_ENABLED: 'true',
+    };
+    expect(settings.featureSwitches(env)).toEqual({
+      snap: false,
+      import: false,
+      ask: false,
+      photoMatch: false,
+    });
   });
 
   it('turn on only with the word true', () => {
@@ -29,8 +39,14 @@ describe('on/off switches', () => {
       AI_SNAP_ENABLED: ' TRUE ',
       AI_IMPORT_ENABLED: 'yes',
       AI_ASK_ENABLED: '',
+      AI_PHOTO_MATCH_ENABLED: 'true',
     };
-    expect(settings.featureSwitches(env)).toEqual({ snap: true, import: false, ask: false });
+    expect(settings.featureSwitches(env)).toEqual({
+      snap: true,
+      import: false,
+      ask: false,
+      photoMatch: true,
+    });
     expect(settings.isFeatureOn('snap', env)).toBe(true);
     expect(settings.isFeatureOn('ask', env)).toBe(false);
   });
@@ -40,6 +56,7 @@ describe('on/off switches', () => {
       snap: false,
       import: false,
       ask: false,
+      photoMatch: false,
     });
   });
 

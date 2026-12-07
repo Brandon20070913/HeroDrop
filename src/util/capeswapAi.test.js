@@ -184,13 +184,23 @@ describe('fetchAiFeatures', () => {
 
   it('treats everything as off when the server cannot be reached', async () => {
     window.fetch = jest.fn(() => Promise.reject(new Error('offline')));
-    await expect(fetchAiFeatures()).resolves.toEqual({ snap: false, import: false, ask: false });
+    await expect(fetchAiFeatures()).resolves.toEqual({
+      snap: false,
+      import: false,
+      ask: false,
+      photoMatch: false,
+    });
   });
 
   it('reads the switches from the server', async () => {
     window.fetch = jest.fn(() =>
       Promise.resolve({ ok: true, json: () => Promise.resolve({ snap: true, ask: 'yes' }) })
     );
-    await expect(fetchAiFeatures()).resolves.toEqual({ snap: true, import: false, ask: false });
+    await expect(fetchAiFeatures()).resolves.toEqual({
+      snap: true,
+      import: false,
+      ask: false,
+      photoMatch: false,
+    });
   });
 });

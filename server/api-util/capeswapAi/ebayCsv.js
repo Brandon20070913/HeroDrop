@@ -3,7 +3,8 @@
  * Seller Hub (Reports). Nothing is ever fetched from eBay.
  *
  * Only these columns are read: title, description, price, currency, condition, quantity,
- * category, item number and item details (eBay's "C:Brand" style columns). Every other column
+ * category, item number, custom label (the seller's own SKU) and item details (eBay's "C:Brand"
+ * style columns). Every other column
  * (buyer names, addresses, order or payment details, if a file has them) is never read, never
  * sent to the AI and never saved. The file itself is not stored anywhere: it is read in memory
  * and dropped.
@@ -96,6 +97,8 @@ const COLUMNS = {
   quantity: [/^available quantity$/, /^quantity available$/, /^quantity$/],
   category: [/^ebay category 1 name$/, /^category name$/, /^category$/, /^primary category$/],
   itemNumber: [/^item number$/, /^item id$/, /^itemid$/],
+  // "Custom label (SKU)": the seller's own code, which photo file names often carry
+  customLabel: [/^custom label$/, /^custom label sku$/, /^sku$/],
   format: [/^format$/, /^listing format$/],
 };
 
@@ -266,6 +269,7 @@ const readEbayCsv = (text, { maxRows }) => {
     return {
       row: index,
       itemNumber: cell(row, 'itemNumber').slice(0, 30),
+      customLabel: cell(row, 'customLabel').slice(0, 50),
       // Email addresses, phone numbers and links are taken out here, before anything else
       title: removeContactDetails(cell(row, 'title')).slice(0, 200),
       description: removeContactDetails(stripHtml(cell(row, 'description'))).slice(0, 1500),

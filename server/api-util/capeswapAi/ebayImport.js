@@ -219,6 +219,8 @@ const buildDraft = ({ row, mapped, setup }) => {
         source: 'ebay',
         needsReview: true,
         ...(row.itemNumber ? { ebayItemNumber: row.itemNumber } : {}),
+        // Kept so photos named with it find this draft (Add all your photos at once)
+        ...(row.customLabel ? { ebayCustomLabel: row.customLabel } : {}),
         ...(ebayPrice ? { ebayPrice } : {}),
         ...(row.quantity && row.quantity > 1 ? { ebayQuantity: row.quantity } : {}),
         aiFilledFields: [
