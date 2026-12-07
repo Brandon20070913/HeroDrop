@@ -30,6 +30,7 @@ import SnapAndList, { EbayImportLink } from '../CapeSwapAi/SnapAndList';
 // CapeSwap one-tap tools in the editor
 import ListingBetter from '../CapeSwapAi/ListingBetter';
 import ConditionTaps from '../CapeSwapAi/ConditionTaps';
+import BoxContents from '../CapeSwapAi/BoxContents';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 
 /**
@@ -459,6 +460,16 @@ const EditListingDetailsPanel = props => {
       fields,
     };
   };
+  // What the item is (brand, line, item or set number, edition): from Console fields when they
+  // exist, otherwise from what Snap and list read surely from the photos
+  const identityForBox = () => {
+    const v = currentFormValues() || {};
+    const snapIdentity = existingAiMeta?.identity || {};
+    return IDENTITY_KEYS.reduce((found, key) => {
+      const value = v[`pub_${key}`] || snapIdentity[key];
+      return typeof value === 'string' && value.trim() ? { ...found, [key]: value.trim() } : found;
+    }, {});
+  };
   const applyOneTap = feature => (changes, notes = {}, publicData = null) => {
     if (publicData) {
       // A key that is a Console field goes through the form; the rest is saved as it is
@@ -525,7 +536,8 @@ const EditListingDetailsPanel = props => {
         <EbayImportLink standalone />
       ) : null}
 
-      {canShowEditListingDetailsForm && (aiFeatures.listingBetter || aiFeatures.condition) ? (
+      {canShowEditListingDetailsForm &&
+      (aiFeatures.listingBetter || aiFeatures.condition || aiFeatures.boxContents) ? (
         <div className={css.oneTapTools}>
           {aiFeatures.listingBetter ? (
             <ListingBetter
@@ -548,6 +560,16 @@ const EditListingDetailsPanel = props => {
                   : {};
                 applyOneTap('condition')(changes, notes, { ...answers, conditionNote: line });
               }}
+            />
+          ) : null}
+          {aiFeatures.boxContents ? (
+            <BoxContents
+              identity={identityForBox()}
+              getTitle={() => currentFormValues()?.title || ''}
+              saved={listing?.attributes?.publicData?.boxContents}
+              onApply={boxContentsValue =>
+                applyOneTap('boxContents')({}, {}, { boxContents: boxContentsValue })
+              }
             />
           ) : null}
         </div>

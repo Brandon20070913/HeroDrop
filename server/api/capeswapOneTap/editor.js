@@ -3,6 +3,7 @@
  *
  * POST /api/ai/listing-better   feature 4, Make my listing better
  * POST /api/ai/condition        feature 5, Condition in 3 taps
+ * POST /api/ai/box-contents     feature 6, What's in the box
  *
  * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
  * fails, the editor simply stays as it is: the seller fills things in by hand.
@@ -10,6 +11,9 @@
 const marketplaceSetup = require('../../api-util/capeswapAi/marketplaceSetup');
 const listingBetter = require('../../api-util/capeswapAi/listingBetter');
 const conditionLine = require('../../api-util/capeswapAi/conditionLine');
+const boxContents = require('../../api-util/capeswapAi/boxContents');
+const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
+const { createAnswerCache, DAY_MS } = require('../../api-util/capeswapAi/answerCache');
 const { readFormValues, ownListingPhotos } = require('../../api-util/capeswapAi/listingTools');
 const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, runLimited } = require('./common');
@@ -20,7 +24,11 @@ const perSeller = perDay => createVisitorLimiter({ perDay, perMinute: LIMITS.per
 const limiters = {
   listingBetter: perSeller(LIMITS.listingBetterPerSellerPerDay),
   condition: perSeller(LIMITS.conditionPerSellerPerDay),
+  boxContents: perSeller(LIMITS.boxContentsPerSellerPerDay),
 };
+
+// The AI's guess for an item is the same for everyone selling it: kept a week
+const boxGuesses = createAnswerCache({ ttlMs: 7 * DAY_MS });
 
 /**
  * Checks the switch and that a seller is signed in, and loads the listing setup.
@@ -108,4 +116,62 @@ const conditionTaps = async (req, res) => {
   return sendOk(res, { line: result.value.line, left: result.left });
 };
 
-module.exports = { makeListingBetter, conditionTaps, startSellerTool, limiters };
+/**
+ * POST /api/ai/box-contents with { identity: { brand, line, itemNumber, edition, title } }
+ * Answers { ok, itemKey, source: 'sellers'|'ai'|'none', items, sellers?, left? }.
+ * Lists earlier sellers confirmed come first and cost nothing.
+ */
+const whatsInTheBox = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'boxContents');
+  if (!ctx) {
+    return;
+  }
+  const identity = boxContents.readIdentity(req.body?.identity);
+  const itemKey = boxContents.itemKeyOf(identity);
+  if (!itemKey) {
+    return sendError(res, 'bad-request');
+  }
+
+  try {
+    const byKey = await boxContents.loadConfirmedLists({
+      client: getIntegrationClient(),
+      sdk: ctx.sdk,
+    });
+    const confirmed = boxContents.confirmedFor(byKey, itemKey);
+    if (confirmed) {
+      return sendOk(res, { itemKey, source: 'sellers', ...confirmed });
+    }
+  } catch (e) {
+    // Reading the saved lists failed: the AI's guess still helps
+  }
+
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.boxContents,
+    cache: boxGuesses,
+    feature: 'boxContents',
+    key: itemKey,
+    compute: () => boxContents.guessContents(identity),
+  });
+  if (!result) {
+    return;
+  }
+  const items = result.value;
+  return sendOk(res, {
+    itemKey,
+    source: items.length > 0 ? 'ai' : 'none',
+    items,
+    left: result.left,
+  });
+};
+
+module.exports = {
+  makeListingBetter,
+  conditionTaps,
+  whatsInTheBox,
+  startSellerTool,
+  limiters,
+  boxGuesses,
+};
