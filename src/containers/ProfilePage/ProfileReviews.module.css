@@ -1,0 +1,125 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap: the Reviews tab. A big "★ 4.9" with the count, then one gray tile per review
+ * (the #F5F4F7 of the mockup's cards).
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 880px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.average {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
+.count,
+.none {
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+.none {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.error {
+  margin: 0;
+  padding: 0;
+  color: var(--colorFail);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.starOn {
+  color: var(--hd-ink);
+}
+
+.starOff {
+  color: var(--hd-line-strong);
+}
+
+.comment {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.item {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.reviewer {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.buyerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.subheading {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}

@@ -46,6 +46,7 @@ const dataLoader = require('./dataLoader');
 const { generateCSPNonce, csp } = require('./csp');
 const sdkUtils = require('./api-util/sdk');
 const { getSDKProxy } = require('./api-util/sdkCacheProxy');
+const { startSellerStats } = require('./api-util/capeswapSellerStats');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -354,6 +355,9 @@ const server = app.listen(PORT, () => {
   if (dev) {
     console.log(`Open http://localhost:${PORT}/ and start hacking!\n`); // eslint-disable-line no-console
   }
+  // CapeSwap: keep sellers' sales count, Trusted Seller badge, rating and shipping time up to
+  // date. Off unless its switch and keys are set (server/api-util/capeswapSellerStats/settings.js).
+  startSellerStats();
 });
 
 // Graceful shutdown:

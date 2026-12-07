@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 import classNames from 'classnames';
 
 import { useIntl } from '../../util/reactIntl';
@@ -51,6 +51,9 @@ const BADGE_SIZES = { card: 15, inbox: 16, item: 20, title: 32 };
 const UserBadges = props => {
   const { className, user, size = 'card', showPremium = true, premiumConfig } = props;
   const intl = useIntl();
+  // CapeSwap: hovering or tapping the badge explains it
+  const [tipOpen, setTipOpen] = useState(false);
+  const tipId = useId();
 
   const isTrusted = isTrustedSeller(user);
   const isPremium = showPremium && isPremiumMember(user, premiumConfig);
@@ -61,16 +64,49 @@ const UserBadges = props => {
   const sizeName = BADGE_SIZES[size] ? size : 'card';
   const pixels = BADGE_SIZES[sizeName];
 
+  // On a listing card the badge sits inside the card's link, where a button cannot go: there
+  // the explanation is the badge's hover text. Elsewhere it is a small button with a tip.
+  const canExplain = sizeName === 'item' || sizeName === 'title';
+  const explanation = intl.formatMessage({ id: 'HeroDrop.badge.explain' });
+  const badgeImage = isTrusted ? (
+    <img
+      className={css.badge}
+      src={DRAWINGS[getBadgeDrawing(user)]}
+      alt={intl.formatMessage({ id: 'HeroDrop.badge.trustedSellerAlt' })}
+      title={canExplain ? undefined : explanation}
+      width={pixels}
+      height={pixels}
+    />
+  ) : null;
+
   return (
     <span className={classNames(css.root, css[sizeName], className)}>
-      {isTrusted ? (
-        <img
-          className={css.badge}
-          src={DRAWINGS[getBadgeDrawing(user)]}
-          alt={intl.formatMessage({ id: 'HeroDrop.badge.trustedSellerAlt' })}
-          width={pixels}
-          height={pixels}
-        />
+      {isTrusted && canExplain ? (
+        <span className={css.badgeWrap}>
+          <button
+            type="button"
+            className={css.badgeButton}
+            aria-describedby={tipId}
+            onClick={e => {
+              // The badge can sit inside a bigger clickable area: only the tip opens
+              e.preventDefault();
+              e.stopPropagation();
+              setTipOpen(!tipOpen);
+            }}
+            onBlur={() => setTipOpen(false)}
+          >
+            {badgeImage}
+          </button>
+          <span
+            role="tooltip"
+            id={tipId}
+            className={classNames(css.tip, { [css.tipOpen]: tipOpen })}
+          >
+            {explanation}
+          </span>
+        </span>
+      ) : isTrusted ? (
+        badgeImage
       ) : null}
       {isPremium ? (
         <StickerTag

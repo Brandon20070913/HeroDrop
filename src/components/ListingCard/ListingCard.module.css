@@ -262,3 +262,41 @@
   word-break: break-word;
   hyphens: auto;
 }
+
+/**
+ * CapeSwap: the bigger card of the profile page (reference/collection.html): 22px corners, a
+ * 15px title, a 20px price and a 16px sticker pinned 14px in.
+ */
+.profile {
+  --hd-card-price-line: 24px;
+  --hd-card-line-gap: 4px;
+
+  & .link {
+    gap: 12px;
+  }
+  & .link:focus-visible {
+    border-radius: 22px;
+  }
+  & .aspectRatioWrapper {
+    border-radius: 22px;
+  }
+  & .info {
+    padding: 0 4px;
+  }
+  & .title {
+    font-size: 15px;
+  }
+  & .price {
+    font-size: 20px;
+  }
+  & .newTag {
+    top: 14px;
+    left: 14px;
+    padding: 2px 10px 1px;
+    border-radius: 7px;
+    font-size: 16px;
+  }
+  & .heart {
+    right: -6px;
+  }
+}

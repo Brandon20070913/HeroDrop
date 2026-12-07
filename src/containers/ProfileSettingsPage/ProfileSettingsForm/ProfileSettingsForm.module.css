@@ -281,3 +281,43 @@
   margin-top: 24px;
   margin-bottom: 56px;
 }
+
+/* CapeSwap: "Show values on my shared collection", a checkbox with a line of help under it */
+.switchRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.switchInput {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--hd-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.switchText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.switchLabel {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.switchText .extraInfo {
+  margin-top: 0;
+}

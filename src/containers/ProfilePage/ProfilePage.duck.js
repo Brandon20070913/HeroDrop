@@ -6,6 +6,7 @@ import { PROFILE_PAGE_PENDING_APPROVAL_VARIANT } from '../../util/urlHelpers';
 import { denormalisedResponseEntities } from '../../util/data';
 import { storableError } from '../../util/errors';
 import { hasPermissionToViewData, isUserAuthorized } from '../../util/userHelpers';
+import { COLLECTION_LISTING_TYPE, validListingTypeParams } from '../../util/capeswapCollection';
 
 const { UUID } = sdkTypes;
 
@@ -60,13 +61,19 @@ const queryUserListingsPayloadCreator = (
     ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
   };
 
+  // CapeSwap: only the listing types in Console are "for sale". Collection items are a listing
+  // type of their own and are loaded by queryCollection.
+  const forSaleTypes = validListingTypeParams(config.listing?.listingTypes);
+
   const listingsPromise = ownProfileOnly
     ? sdk.ownListings.query({
         states: ['published'],
+        ...forSaleTypes,
         ...queryParams,
       })
     : sdk.listings.query({
         author_id: userId,
+        ...forSaleTypes,
         ...queryParams,
       });
 
@@ -75,10 +82,15 @@ const queryUserListingsPayloadCreator = (
       // Pick only the id and type properties from the response listings
       const listings = response.data.data;
       const listingRefs = listings
-        .filter(l => l => !l.attributes.deleted && l.attributes.state === 'published')
+        .filter(l => !l.attributes.deleted && l.attributes.state === 'published')
+        .filter(l => l.attributes.publicData?.listingType !== COLLECTION_LISTING_TYPE)
         .map(({ id, type }) => ({ id, type }));
       dispatch(addMarketplaceEntities(response));
-      return { listingRefs, response };
+      const totalItems = response.data.meta?.totalItems;
+      return {
+        listingRefs,
+        forSaleCount: Number.isInteger(totalItems) ? totalItems : listingRefs.length,
+      };
     })
     .catch(e => {
       return rejectWithValue(storableError(e));
@@ -103,8 +115,10 @@ const queryUserReviewsPayloadCreator = ({ userId }, { rejectWithValue, extra: sd
     .query({
       subject_id: userId,
       state: 'public',
-      include: ['author', 'author.profileImage'],
+      // CapeSwap: the item the reviewer bought is named with each review
+      include: ['author', 'author.profileImage', 'listing'],
       'fields.image': ['variants.square-small', 'variants.square-small2x'],
+      perPage: 100,
     })
     .then(response => {
       const reviews = denormalisedResponseEntities(response);
@@ -125,6 +139,83 @@ export const queryUserReviews = userId => dispatch => {
   return dispatch(queryUserReviewsThunk({ userId }));
 };
 
+////////////////////////////////
+// CapeSwap: collection items //
+////////////////////////////////
+
+// The photo sizes of a collection item card: the same as the listing cards
+export const collectionImageParams = config => {
+  const {
+    aspectWidth = 1,
+    aspectHeight = 1,
+    variantPrefix = 'listing-card',
+  } = config.layout.listingImage;
+  const aspectRatio = aspectHeight / aspectWidth;
+  return {
+    'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
+    ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
+    ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
+  };
+};
+
+// At most this many collection items are shown (Sharetribe sends at most 100 at a time)
+export const COLLECTION_PAGE_SIZE = 100;
+
+// Everyone: the collection as anyone can read it (no values, unless the owner shows them)
+const queryCollectionPayloadCreator = (
+  { userId, config },
+  { dispatch, rejectWithValue, extra: sdk }
+) =>
+  sdk.listings
+    .query({
+      author_id: userId,
+      pub_listingType: COLLECTION_LISTING_TYPE,
+      include: ['images'],
+      perPage: COLLECTION_PAGE_SIZE,
+      ...collectionImageParams(config),
+    })
+    .then(response => {
+      dispatch(addMarketplaceEntities(response));
+      const refs = response.data.data.map(({ id, type }) => ({ id, type }));
+      const totalItems = response.data.meta?.totalItems;
+      return { refs, count: Number.isInteger(totalItems) ? totalItems : refs.length };
+    })
+    .catch(e => rejectWithValue(storableError(e)));
+
+export const queryCollectionThunk = createAsyncThunk(
+  'ProfilePage/queryCollection',
+  queryCollectionPayloadCreator
+);
+
+export const queryCollection = (userId, config) => dispatch =>
+  dispatch(queryCollectionThunk({ userId, config }));
+
+// The owner only: their own items with what they paid and what they are worth (private data)
+const queryOwnCollectionPayloadCreator = ({ config }, { dispatch, rejectWithValue, extra: sdk }) =>
+  sdk.ownListings
+    .query({
+      states: ['published'],
+      pub_listingType: COLLECTION_LISTING_TYPE,
+      include: ['images'],
+      perPage: COLLECTION_PAGE_SIZE,
+      ...collectionImageParams(config),
+    })
+    .then(response => {
+      dispatch(addMarketplaceEntities(response));
+      return response.data.data
+        .filter(l => l.attributes.publicData?.listingType === COLLECTION_LISTING_TYPE)
+        .map(({ id, type }) => ({ id, type }));
+    })
+    .catch(e => rejectWithValue(storableError(e)));
+
+export const queryOwnCollectionThunk = createAsyncThunk(
+  'ProfilePage/queryOwnCollection',
+  queryOwnCollectionPayloadCreator
+);
+
+export const queryOwnCollection = config => dispatch =>
+  dispatch(queryOwnCollectionThunk({ config }));
+
 // ================ Slice ================ //
 
 const initialState = {
@@ -134,6 +225,14 @@ const initialState = {
   queryListingsError: null,
   reviews: [],
   queryReviewsError: null,
+  // CapeSwap
+  forSaleCount: 0,
+  collectionRefs: [],
+  collectionCount: 0,
+  collectionLoaded: false,
+  queryCollectionError: null,
+  ownCollectionRefs: [],
+  ownCollectionLoaded: false,
 };
 
 const profilePageSlice = createSlice({
@@ -143,6 +242,25 @@ const profilePageSlice = createSlice({
     setInitialState: () => initialState,
     setUserId: (state, action) => {
       state.userId = action.payload;
+    },
+    // CapeSwap: the owner added, changed or removed a collection item
+    ownCollectionItemAdded: (state, action) => {
+      const ref = action.payload;
+      state.ownCollectionRefs = [
+        ref,
+        ...state.ownCollectionRefs.filter(r => r.id.uuid !== ref.id.uuid),
+      ];
+      state.collectionRefs = [
+        { id: ref.id, type: 'listing' },
+        ...state.collectionRefs.filter(r => r.id.uuid !== ref.id.uuid),
+      ];
+      state.collectionCount = state.collectionRefs.length;
+    },
+    ownCollectionItemRemoved: (state, action) => {
+      const uuid = action.payload;
+      state.ownCollectionRefs = state.ownCollectionRefs.filter(r => r.id.uuid !== uuid);
+      state.collectionRefs = state.collectionRefs.filter(r => r.id.uuid !== uuid);
+      state.collectionCount = state.collectionRefs.length;
     },
   },
   extraReducers: builder => {
@@ -167,6 +285,7 @@ const profilePageSlice = createSlice({
       })
       .addCase(queryUserListingsThunk.fulfilled, (state, action) => {
         state.userListingRefs = action.payload.listingRefs;
+        state.forSaleCount = action.payload.forSaleCount;
       })
       .addCase(queryUserListingsThunk.rejected, (state, action) => {
         state.userListingRefs = [];
@@ -182,11 +301,38 @@ const profilePageSlice = createSlice({
       .addCase(queryUserReviewsThunk.rejected, (state, action) => {
         state.reviews = [];
         state.queryReviewsError = action.payload;
+      })
+      // CapeSwap: the collection
+      .addCase(queryCollectionThunk.pending, state => {
+        state.queryCollectionError = null;
+      })
+      .addCase(queryCollectionThunk.fulfilled, (state, action) => {
+        state.collectionRefs = action.payload.refs;
+        state.collectionCount = action.payload.count;
+        state.collectionLoaded = true;
+      })
+      .addCase(queryCollectionThunk.rejected, (state, action) => {
+        state.collectionRefs = [];
+        state.collectionCount = 0;
+        state.collectionLoaded = true;
+        state.queryCollectionError = action.payload;
+      })
+      .addCase(queryOwnCollectionThunk.fulfilled, (state, action) => {
+        state.ownCollectionRefs = action.payload;
+        state.ownCollectionLoaded = true;
+      })
+      .addCase(queryOwnCollectionThunk.rejected, state => {
+        state.ownCollectionLoaded = true;
       });
   },
 });
 
-export const { setInitialState, setUserId } = profilePageSlice.actions;
+export const {
+  setInitialState,
+  setUserId,
+  ownCollectionItemAdded,
+  ownCollectionItemRemoved,
+} = profilePageSlice.actions;
 export default profilePageSlice.reducer;
 
 // ================ Load data ================ //
@@ -214,6 +360,7 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
           dispatch(showUser(userId, config)),
           dispatch(queryUserListings(userId, config)),
           dispatch(queryUserReviews(userId)),
+          dispatch(queryCollection(userId, config)),
         ]);
       } else if (isCurrentUser(userId, currentUser)) {
         // Handle a scenario, where user (in pending-approval state)
@@ -256,5 +403,6 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
     dispatch(showUser(userId, config)),
     dispatch(queryUserListings(userId, config)),
     dispatch(queryUserReviews(userId)),
+    dispatch(queryCollection(userId, config)),
   ]);
 };

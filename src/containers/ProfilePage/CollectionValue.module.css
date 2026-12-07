@@ -1,0 +1,222 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap value cards (reference/collection.html, third section): two light gray cards with
+ * 26px corners side by side, one under the other on a phone.
+ */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.worthCard {
+  flex: 2 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 20px;
+
+  background-color: var(--hd-tile);
+  border-radius: 26px;
+
+  @media (--viewportMedium) {
+    padding: 32px;
+  }
+}
+
+.worthTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.worthText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.worthTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.total {
+  font-size: clamp(44px, 6vw, 64px);
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+/* "Up $730 this year": a blue pill. Down is #A33E0C, the same as a falling trend. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  background-color: var(--hd-blue);
+  border-radius: 999px;
+}
+
+.chipDown {
+  composes: chip;
+  background-color: #a33e0c;
+}
+
+.chipSame {
+  composes: chip;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 1;
+}
+
+.chartEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  margin: 0;
+  padding: 16px;
+
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--hd-text-3);
+
+  background-color: var(--hd-white);
+  border: 1.5px dashed var(--hd-line-strong);
+  border-radius: 18px;
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+.chartFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-3);
+}
+
+.whereCard {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 20px;
+
+  background-color: var(--hd-tile);
+  border-radius: 26px;
+
+  @media (--viewportMedium) {
+    padding: 32px;
+  }
+}
+
+.whereTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.02em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.whereEmpty {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-3);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barText {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.barName {
+  font-weight: var(--fontWeightMedium);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.barAmount {
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  height: 10px;
+  background-color: var(--hd-white);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 10px;
+  border-radius: 999px;
+}

@@ -1,9 +1,9 @@
 @import '../../styles/customMediaQueries.css';
 
 /**
- * HeroDrop: the profile page ("shop" page of a seller).
- * One column: a header block (big round picture, name with badges, bio), the details tile,
- * the seller's listings as cards, then the reviews. See reference/collection.html.
+ * CapeSwap: a seller's profile (reference/collection.html). One column: the header, for the
+ * owner the badge card and the value cards, then the pill tabs over a grid of square cards.
+ * The header, badge card, value cards, item cards and forms have their own CSS files.
  */
 
 .root {
@@ -13,241 +13,155 @@
   width: 100%;
   max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
   margin: 0 auto;
-  padding: 32px var(--hd-page-gutter) 64px;
+  padding: 32px var(--hd-page-gutter) 48px;
 
   @media (--viewportMedium) {
     gap: 40px;
-    padding: 56px var(--hd-page-gutter) 80px;
+    padding: 56px var(--hd-page-gutter) 64px;
   }
 }
 
 .error {
   margin: 0;
+  padding: 0;
   color: var(--colorFail);
 }
 
-/* ================ Header block ================ */
+/* ================ Tabs and cards ================ */
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 20px;
-
-  @media (--viewportMedium) {
-    gap: 20px 28px;
-  }
-}
-
-/* The picture. Two class names, so these sizes win over the avatar's own. */
-.header .avatar {
-  flex: none;
-  width: 88px;
-  height: 88px;
-  margin: 0;
-
-  @media (--viewportMedium) {
-    width: 120px;
-    height: 120px;
-  }
-}
-
-/* The initials of a user with no picture */
-.header .avatar span {
-  font-size: 30px;
-  line-height: 1;
-  font-weight: var(--fontWeightBold);
-  letter-spacing: -0.02em;
-
-  @media (--viewportMedium) {
-    font-size: 42px;
-  }
-}
-
-.headerText {
-  /* Narrow enough to stay beside the picture on a phone */
-  flex: 1 1 200px;
-  min-width: 0;
+.shop {
   display: flex;
   flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.nameRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.name {
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-
-  font-size: clamp(30px, 3.4vw, 46px);
-  line-height: 1.05;
-  font-weight: var(--fontWeightBold);
-  letter-spacing: -0.03em;
-  color: var(--hd-ink);
-  overflow-wrap: anywhere;
-
-  @media (--viewportMedium) {
-    margin: 0;
-    padding: 0;
-  }
-}
-
-.longWord {
-  word-break: break-word;
-  hyphens: auto;
-}
-
-.bio {
-  /* Preserve newlines, but collapse other whitespace */
-  white-space: pre-line;
-  margin: 0;
-  padding: 0;
-  max-width: 720px;
-
-  font-size: 17px;
-  line-height: 1.5;
-  color: var(--hd-text-2);
-  overflow-wrap: anywhere;
-
-  @media (--viewportMedium) {
-    margin: 0;
-    padding: 0;
-  }
-
-  & a {
-    color: var(--hd-blue);
-  }
-}
-
-.headerMeta {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: var(--fontWeightMedium);
-  color: var(--hd-text-3);
-}
-
-/* "Edit profile": an outlined pill, only on your own profile */
-.editLink {
-  flex: none;
+/* A pill: #F5F4F7, the current one ink with white text */
+.tab {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 46px;
+  height: 44px;
   padding: 0 20px;
+  margin: 0;
 
+  font-family: inherit;
   font-size: 15px;
   line-height: 20px;
   font-weight: var(--fontWeightSemiBold);
+  white-space: nowrap;
   color: var(--hd-ink);
-  text-decoration: none;
 
-  background-color: var(--hd-white);
-  border: 1.5px solid var(--hd-ink);
+  background-color: var(--hd-tile);
+  border: 0;
   border-radius: 999px;
-  transition: background-color var(--transitionStyleButton);
+  cursor: pointer;
 
   &:hover {
-    background-color: var(--hd-tile);
-    text-decoration: none;
+    background-color: var(--hd-line);
   }
+
   &:focus-visible {
     outline: 2px solid var(--hd-ink);
     outline-offset: 2px;
   }
 }
 
-/* ================ Under the header ================ */
+.tabCurrent {
+  composes: tab;
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
 
-.mainContent {
+  &:hover {
+    background-color: var(--hd-ink);
+  }
+}
+
+.panel {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 20px;
   min-width: 0;
-
-  @media (--viewportMedium) {
-    gap: 40px;
-  }
 }
 
-/* The seller's listings, as the same cards and grid as the browse page */
-.listingsContainer {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.listingsTitle,
-.mobileReviewsTitle {
-  margin: 0;
-  padding: 0;
-
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: var(--fontWeightBold);
-  letter-spacing: -0.02em;
-  color: var(--hd-ink);
-
-  @media (--viewportMedium) {
-    margin: 0;
-    padding: 0;
-    font-size: 24px;
-    line-height: 30px;
-  }
-}
-
-.listings {
+/* The mockup's grid: as many 260px-or-wider columns as fit, one on a phone */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 28px 20px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
 
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 16px;
+/* One or two cards keep a card's normal width instead of filling the page */
+.gridOne {
+  max-width: 400px;
+}
 
-  @media (--viewportSmall) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.gridTwo {
+  max-width: 820px;
+}
+
+.gridItem {
+  min-width: 0;
+}
+
+.tabNote {
+  margin: 0;
+  padding: 0;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.emptyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  text-decoration: none;
+
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+
+  &:hover {
+    text-decoration: none;
+    color: var(--hd-white);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ Profile fields set up in Console ================ */
+
+.fieldsArea {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 0 var(--hd-page-gutter) 64px;
+
+  &:empty {
+    display: none;
+  }
+
   @media (--viewportMedium) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-bottom: 80px;
   }
-  @media (--viewportLarge) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.listing {
-  min-width: 0;
-}
-
-/* ================ Reviews ================ */
-
-.mobileReviews {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.desktopReviews {
-  min-width: 0;
-}
-
-.desktopReviewsWrapper {
-  max-width: 720px;
-}
-
-.desktopReviewsTitle {
-  composes: textLarge from global;
-  margin-bottom: 0;
-}
-
-.desktopReviewsTabNav {
-  margin-bottom: 24px;
 }
 
 .sectionText {

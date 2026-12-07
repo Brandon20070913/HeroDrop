@@ -3,8 +3,27 @@ import * as log from '../util/log';
 import { isForbiddenError, storableError } from '../util/errors';
 import { addMarketplaceEntities } from './marketplaceData.duck';
 import { createImageVariantConfig } from '../util/sdkLoader';
+import { isCollectionItem } from '../util/capeswapCollection';
 
 const MAX_LISTING_COUNT = 10;
+// CapeSwap: collection items are listings too, with no stock, so "minStock 1, match-undefined"
+// lets them through. A few extra are asked for and the collection items are dropped.
+const EXTRA_FOR_COLLECTION_ITEMS = 10;
+
+// CapeSwap: the response without collection items, at most MAX_LISTING_COUNT listings
+export const withoutCollectionItems = response => {
+  const listings = response?.data?.data;
+  if (!Array.isArray(listings)) {
+    return response;
+  }
+  return {
+    ...response,
+    data: {
+      ...response.data,
+      data: listings.filter(l => !isCollectionItem(l)).slice(0, MAX_LISTING_COUNT),
+    },
+  };
+};
 
 // ================ HELPERS ==================== //
 
@@ -48,7 +67,7 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
         ? [currentSection.listingSearchQuery]
         : []),
       {
-        perPage: MAX_LISTING_COUNT,
+        perPage: MAX_LISTING_COUNT + EXTRA_FOR_COLLECTION_ITEMS,
         page: 1,
         minStock: 1,
         stockMode: 'match-undefined',
@@ -84,7 +103,8 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
         'limit.images': 1,
       },
     ])
-    .then(response => {
+    .then(fullResponse => {
+      const response = withoutCollectionItems(fullResponse);
       dispatch(addMarketplaceEntities(response));
       return { apiResponse: response };
     })

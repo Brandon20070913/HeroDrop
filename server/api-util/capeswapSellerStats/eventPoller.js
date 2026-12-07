@@ -1,0 +1,130 @@
+/**
+ * CapeSwap: every few minutes, read Sharetribe's order events and count again the sellers whose
+ * orders changed in a way that matters (completed, reviewed, marked shipped).
+ *
+ * Where it starts: the first look reads back the last few days of events (settings.js,
+ * lookback), so orders that finished while the server was asleep or being deployed are counted.
+ * After that it carries on from the last event it saw. Counting a seller again is always safe:
+ * it reads all their orders and writes the same numbers.
+ */
+const {
+  COMPLETED_TRANSITIONS,
+  SHIPPED_TRANSITIONS,
+} = require('../../../src/util/capeswapSellerStatsCore');
+const { idOf } = require('./recountSeller');
+
+// Order steps after which a seller's numbers can change
+const REVIEW_STEP = /^transition\/(review-|expire-.*review-period)/;
+const mattersForStats = lastTransition =>
+  !lastTransition ||
+  COMPLETED_TRANSITIONS.includes(lastTransition) ||
+  SHIPPED_TRANSITIONS.includes(lastTransition) ||
+  REVIEW_STEP.test(lastTransition);
+
+const PER_PAGE = 100;
+// A safety stop for one look: 20 pages of 100 events
+const MAX_PAGES_PER_POLL = 20;
+
+const providerIdOfEvent = event => {
+  const resource = event?.attributes?.resource;
+  return idOf(resource?.relationships?.provider?.data?.id) || null;
+};
+
+/**
+ * @param {Object} options
+ * @param {Object} options.client from createIntegrationClient
+ * @param {Function} options.recount (sellerId) => Promise, counts one seller again
+ * @param {number} options.lookbackMs how far back the first look reads
+ * @param {Function?} options.now () => milliseconds, for tests
+ * @param {Function?} options.log (entry) => void
+ * @returns {{ pollOnce: Function, state: Function }}
+ */
+const createEventPoller = options => {
+  const { client, recount, lookbackMs, now = Date.now, log = () => {} } = options;
+  let lastSequenceId = null;
+  let running = false;
+
+  const readEvents = async () => {
+    const sellers = new Set();
+    const ordersWithoutSeller = new Set();
+    for (let page = 0; page < MAX_PAGES_PER_POLL; page += 1) {
+      const where =
+        lastSequenceId != null
+          ? { startAfterSequenceId: lastSequenceId }
+          : { createdAtStart: new Date(now() - lookbackMs).toISOString() };
+      const res = await client.get('events/query', {
+        ...where,
+        eventTypes: 'transaction/transitioned',
+        perPage: PER_PAGE,
+      });
+      const events = res?.data || [];
+      events.forEach(event => {
+        const { sequenceId, resource, resourceId } = event?.attributes || {};
+        if (Number.isFinite(sequenceId)) {
+          lastSequenceId = Math.max(lastSequenceId ?? sequenceId, sequenceId);
+        }
+        if (!mattersForStats(resource?.attributes?.lastTransition)) {
+          return;
+        }
+        const sellerId = providerIdOfEvent(event);
+        if (sellerId) {
+          sellers.add(sellerId);
+        } else if (idOf(resourceId)) {
+          ordersWithoutSeller.add(idOf(resourceId));
+        }
+      });
+      if (events.length < PER_PAGE) {
+        break;
+      }
+    }
+
+    // An event that did not say who the seller is: ask for the order
+    for (const txId of ordersWithoutSeller) {
+      const res = await client.get('transactions/show', { id: txId, include: 'provider' });
+      const sellerId = idOf(res?.data?.relationships?.provider?.data?.id);
+      if (sellerId) {
+        sellers.add(sellerId);
+      }
+    }
+    return sellers;
+  };
+
+  /**
+   * One look: read new events, then count each seller in them again (one at a time).
+   *
+   * @returns {Promise<Object>} { sellers, updated, failed } counts, or { busy: true }
+   */
+  const pollOnce = async () => {
+    if (running) {
+      return { busy: true };
+    }
+    running = true;
+    let sellers = new Set();
+    let updated = 0;
+    let failed = 0;
+    try {
+      sellers = await readEvents();
+      for (const sellerId of sellers) {
+        try {
+          const result = await recount(sellerId);
+          updated += result?.changed?.length > 0 ? 1 : 0;
+        } catch (e) {
+          failed += 1;
+        }
+      }
+      if (sellers.size > 0 || failed > 0) {
+        log({ event: 'poll', sellers: sellers.size, updated, failed });
+      }
+      return { sellers: sellers.size, updated, failed };
+    } catch (e) {
+      log({ event: 'poll-failed', status: e?.status || null });
+      return { sellers: sellers.size, updated, failed: failed + 1 };
+    } finally {
+      running = false;
+    }
+  };
+
+  return { pollOnce, state: () => ({ lastSequenceId }) };
+};
+
+module.exports = { createEventPoller, mattersForStats };

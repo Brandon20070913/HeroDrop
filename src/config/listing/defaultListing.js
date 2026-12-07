@@ -466,4 +466,8 @@ export const listingTypes = [
 //
 // Read More:
 // https://www.sharetribe.com/docs/how-to/search/manage-search-schemas-with-sharetribe-cli/#adding-listing-search-schemas
-export const enforceValidListingType = false;
+// CapeSwap: on. Collection items are listings of their own type ('capeswap-collection', see
+// src/util/capeswapCollection.js) that are not for sale. With this on, the search page asks only
+// for the listing types in Console, so collection items never show up there. Checked on
+// 2026-12-06: Sharetribe Dev can search by listingType.
+export const enforceValidListingType = true;

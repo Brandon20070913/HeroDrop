@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -10,6 +11,7 @@ import { types as sdkTypes } from '../../util/sdkLoader';
 import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
 import { isTrustedSeller } from '../../util/heroDropBadges';
+import { needsReviewsForRating, sellerRatingOf } from '../../util/capeswapSellerStats';
 import { getPolicyLinkProps, POLICY_RETURNS } from '../../util/heroDropPolicy';
 import {
   GOLD_ANCHOR,
@@ -376,10 +378,59 @@ export const ItemGuaranteeText = () => {
  * @param {Object?} props.author the listing's author (API user entity)
  * @returns {JSX.Element|null} the seller card
  */
+/**
+ * CapeSwap: the seller's rating, "★ 4.9 (38 ratings)". The site's seller stats job keeps it in
+ * the seller's profile; until it has run for a seller, it is worked out from their public
+ * reviews. Null while those are loading, so "No ratings yet" never shows by mistake.
+ */
+const REVIEWS_FOR_RATING = 100;
+export const useSellerRating = author => {
+  const dispatch = useDispatch();
+  const authorId = author?.id;
+  const needsReviews = !!authorId && needsReviewsForRating(author);
+  const [reviews, setReviews] = useState(null);
+
+  useEffect(() => {
+    if (!needsReviews) {
+      return undefined;
+    }
+    let active = true;
+    dispatch((d, getState, sdk) =>
+      Promise.resolve().then(() =>
+        sdk.reviews.query({
+          subject_id: authorId,
+          type: 'ofProvider',
+          state: 'public',
+          perPage: REVIEWS_FOR_RATING,
+        })
+      )
+    )
+      .then(response => {
+        if (active) {
+          setReviews(response?.data?.data || []);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setReviews([]);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsReviews, authorId?.uuid]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!authorId || (needsReviews && reviews === null)) {
+    return { loaded: false, rating: null };
+  }
+  return { loaded: true, rating: sellerRatingOf(author, reviews || []) };
+};
+
 export const ItemSellerCard = props => {
   const intl = useIntl();
   const { author } = props;
   const user = ensureUser(author);
+  const { loaded: ratingLoaded, rating } = useSellerRating(author);
 
   if (!author) {
     return null;
@@ -411,6 +462,19 @@ export const ItemSellerCard = props => {
         {isTrustedSeller(author) ? (
           <span className={css.sellerStatus}>
             <FormattedMessage id="HeroDrop.badge.trustedSeller" />
+          </span>
+        ) : null}
+        {/* CapeSwap: the seller's rating, or "No ratings yet" */}
+        {ratingLoaded ? (
+          <span className={css.sellerRating}>
+            {rating ? (
+              <FormattedMessage
+                id="HeroDrop.profile.stats.rating"
+                values={{ average: rating.average.toFixed(1), count: rating.count }}
+              />
+            ) : (
+              <FormattedMessage id="HeroDrop.profile.reviews.none" />
+            )}
           </span>
         ) : null}
       </div>

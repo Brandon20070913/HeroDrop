@@ -522,6 +522,15 @@
   color: var(--hd-text-3);
 }
 
+/* CapeSwap: "★ 4.9 (38 ratings)" under the name */
+.sellerRating {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
 .sellerName,
 .sellerNamePlain {
   max-width: 100%;

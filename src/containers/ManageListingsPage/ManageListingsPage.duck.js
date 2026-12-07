@@ -4,6 +4,7 @@ import { storableError } from '../../util/errors';
 import { createImageVariantConfig } from '../../util/sdkLoader';
 import { parse } from '../../util/urlHelpers';
 import { getReferralParams } from '../../util/webStorageHelpers';
+import { validListingTypeParams } from '../../util/capeswapCollection';
 
 import { fetchCurrentUser } from '../../ducks/user.duck';
 
@@ -299,6 +300,8 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
     dispatch(
       queryOwnListings({
         ...apiParamsRaw,
+        // CapeSwap: only things for sale; collection items are managed on the profile page
+        ...validListingTypeParams(config.listing?.listingTypes),
         page,
         perPage: RESULT_PAGE_SIZE,
         include: ['images', 'currentStock'],

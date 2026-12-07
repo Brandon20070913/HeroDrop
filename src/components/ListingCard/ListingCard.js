@@ -23,6 +23,8 @@ import {
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 import { getListingCardTranslations } from './ListingCard.helpers';
 
+import { isCollectionItem } from '../../util/capeswapCollection';
+
 import css from './ListingCard.module.css';
 
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
@@ -103,6 +105,7 @@ const ListingCardImage = props => {
  * @param {Function?} props.setActiveListing
  * @param {boolean?} props.showAuthorInfo
  * @param {boolean?} props.isSold HeroDrop: true puts a "Sold" sticker on the photo (Favorites page)
+ * @param {('profile')?} props.variant CapeSwap: 'profile' draws the bigger card of the profile page
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -120,6 +123,7 @@ export const ListingCard = props => {
     showAuthorInfo = true,
     lazyLoadImage = true,
     isSold = false,
+    variant,
   } = props;
 
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
@@ -141,7 +145,9 @@ export const ListingCard = props => {
     newTagText,
   } = translations;
 
-  const classes = classNames(rootClassName || css.root, className);
+  const classes = classNames(rootClassName || css.root, className, {
+    [css.profile]: variant === 'profile',
+  });
 
   const id = listing?.id?.uuid;
   const { title = '', publicData } = listing?.attributes || {};
@@ -169,6 +175,12 @@ export const ListingCard = props => {
 
   const hasAuthorLine = showAuthorInfo && !!authorName;
   const hasPriceLine = showPrice && !!priceMessage;
+
+  // CapeSwap: a collection item is never for sale, so it never gets a listing card. Searches
+  // leave collection items out already; this is the second lock.
+  if (isCollectionItem(listing)) {
+    return null;
+  }
 
   // HeroDrop: the card is a box that holds two things side by side: the link to the listing
   // (the photo and all the texts) and the heart. A button cannot sit inside a link.

@@ -367,6 +367,55 @@ describe('ListingPage variants', () => {
   });
 });
 
+describe('CapeSwap: a collection item has no listing page', () => {
+  it.each(['carousel', 'coverPhoto'])(
+    'sends the %s page to the owner’s Collection tab, with no way to buy',
+    async layout => {
+      const config = getConfig(layout);
+      const routeConfiguration = getRouteConfiguration(config.layout);
+      const ListingPage = routeConfiguration.find(conf => conf.name === 'ListingPage').component;
+      const item = createListing(
+        id,
+        { price: null, publicData: { listingType: 'capeswap-collection' } },
+        { author: createUser('owner-1') }
+      );
+      const state = {
+        ...initialState,
+        marketplaceData: { entities: { listing: { [id]: item } } },
+      };
+
+      const { Route } = require('react-router-dom');
+      render(
+        <>
+          <ListingPage
+            params={{ id, slug }}
+            scrollingDisabled={false}
+            onManageDisableScrolling={noop}
+            callSetInitialValues={noop}
+            setInitialValues={noop}
+            onFetchTransactionLineItems={noop}
+            onSendInquiry={noop}
+            onInitializeCardPaymentData={noop}
+            onFetchTimeSlots={noop}
+          />
+          <Route
+            path="*"
+            render={({ location }) => (
+              <span data-testid="where">{`${location.pathname}${location.search}`}</span>
+            )}
+          />
+        </>,
+        { initialState: state, config, routeConfiguration }
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('where')).toHaveTextContent('/u/owner-1?tab=collection');
+      });
+      expect(screen.queryByRole('button', { name: /buy|cart|order/i })).toBeNull();
+    }
+  );
+});
+
 describe('Duck', () => {
   const listingFields = [];
   const config = {

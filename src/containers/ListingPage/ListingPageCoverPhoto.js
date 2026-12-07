@@ -23,12 +23,15 @@ import {
   OrderPanel,
   LayoutSingleColumn,
   SectionText,
+  NamedRedirect,
 } from '../../components';
 
 // Related components and modules
 import TopbarContainer from '../TopbarContainer/TopbarContainer';
 import FooterContainer from '../FooterContainer/FooterContainer';
 import NotFoundPage from '../NotFoundPage/NotFoundPage';
+import { isCollectionItem } from '../../util/capeswapCollection';
+import { TAB_COLLECTION, TAB_QUERY_PARAM } from '../../util/capeswapProfileView';
 
 import {
   sendInquiry,
@@ -155,6 +158,21 @@ export const ListingPageComponent = props => {
   } else if (!currentListing.id) {
     // Still loading the listing
     return <LoadingPage topbar={topbar} scrollingDisabled={scrollingDisabled} intl={intl} />;
+  }
+
+  // CapeSwap: a collection item has no page of its own. It is shown in its owner's
+  // Collection tab, where it can never be bought or messaged about.
+  if (isCollectionItem(currentListing)) {
+    const authorId = currentListing.author?.id?.uuid;
+    return authorId ? (
+      <NamedRedirect
+        name="ProfilePage"
+        params={{ id: authorId }}
+        search={`?${TAB_QUERY_PARAM}=${TAB_COLLECTION}`}
+      />
+    ) : (
+      <NotFoundPage staticContext={props.staticContext} />
+    );
   }
 
   if (hasInvalidListingData) {

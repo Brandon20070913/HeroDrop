@@ -60,6 +60,24 @@ describe('UserBadges', () => {
     }
   );
 
+  it('CapeSwap: explains the badge on hover or tap where it is big enough to press', () => {
+    render(<UserBadges user={seller({ metadata: trusted })} size="title" />);
+
+    const button = screen.getByRole('button', { name: BADGE_ALT });
+    const tip = screen.getByRole('tooltip');
+    expect(tip).toHaveTextContent('HeroDrop.badge.explain');
+    expect(button).toHaveAttribute('aria-describedby', tip.id);
+  });
+
+  it('CapeSwap: explains the small badge on cards with its title', () => {
+    render(<UserBadges user={seller({ metadata: trusted })} size="card" />);
+    expect(screen.getByRole('img', { name: BADGE_ALT })).toHaveAttribute(
+      'title',
+      'HeroDrop.badge.explain'
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('shows the PREMIUM sticker for a member, next to the badge when they have both', () => {
     const { rerender } = render(<UserBadges user={seller({ metadata: { premium: true } })} />);
     expect(screen.getByText(PREMIUM_TEXT)).toBeInTheDocument();

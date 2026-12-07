@@ -1,0 +1,129 @@
+import React from 'react';
+
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { richText } from '../../util/richText';
+import { formatSellerName } from '../../util/heroDropListing';
+import { statsLineParts } from '../../util/capeswapSellerStats';
+import { profileShareUrl } from '../../util/capeswapShare';
+
+import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../components';
+
+import css from './ProfileHeader.module.css';
+
+const MIN_LENGTH_FOR_LONG_WORDS = 20;
+
+/**
+ * The line under the bio: "Trusted Seller · ★ 4.9 (38 ratings) · 3 for sale · ...". A part that
+ * does not apply is left out (capeswapSellerStats.js).
+ */
+export const StatsLine = props => {
+  const { user, reviews, forSaleCount, collectionCount } = props;
+  const intl = useIntl();
+  const parts = statsLineParts({ user, reviews, forSaleCount, collectionCount });
+  if (parts.length === 0) {
+    return null;
+  }
+  return (
+    <p className={css.stats}>
+      {parts.map((part, i) => (
+        <React.Fragment key={part.id}>
+          {i > 0 ? <span aria-hidden="true"> · </span> : null}
+          <span className={css.statsPart}>{intl.formatMessage({ id: part.id }, part.values)}</span>
+        </React.Fragment>
+      ))}
+    </p>
+  );
+};
+
+/**
+ * CapeSwap: the top of the profile (reference/collection.html). A 120px round picture (or
+ * initials on yellow), the @name with the Trusted Seller badge right after it, a one-line bio,
+ * the stats line, and on the right the pills: "Edit shop" and "Share my collection" for the
+ * owner, "Share profile" for everyone. No city, address or location, ever.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.user the profile's user
+ * @param {Object} props.view from profileView()
+ * @param {Array<Object>} props.reviews the user's public reviews
+ * @param {number} props.forSaleCount
+ * @param {number} props.collectionCount
+ * @param {string} props.rootUrl config.marketplaceRootURL
+ * @param {string} props.marketplaceName
+ * @returns {JSX.Element}
+ */
+const ProfileHeader = props => {
+  const { user, view, reviews, forSaleCount, collectionCount, rootUrl, marketplaceName } = props;
+  const intl = useIntl();
+  const { displayName, bio } = user?.attributes?.profile || {};
+  // "@name" for a handle, a plain name when it has spaces (DESIGN.md 9)
+  const name = formatSellerName(displayName);
+  const bioWithLinks = bio
+    ? richText(bio, {
+        linkify: true,
+        longWordMinLength: MIN_LENGTH_FOR_LONG_WORDS,
+        longWordClass: css.longWord,
+      })
+    : null;
+
+  const userId = user?.id?.uuid;
+  const shareText = intl.formatMessage(
+    { id: 'HeroDrop.share.profileText' },
+    { name, marketplaceName }
+  );
+  const shareCollectionText = intl.formatMessage(
+    { id: 'HeroDrop.share.collectionText' },
+    { name, marketplaceName }
+  );
+
+  return (
+    <section className={css.root} aria-labelledby="profile-name">
+      <AvatarLarge className={css.avatar} user={user} disableProfileLink />
+      <div className={css.text}>
+        <div className={css.nameRow}>
+          <H2 as="h1" className={css.name} id="profile-name">
+            {name}
+          </H2>
+          {/* The Trusted Seller badge (and the PREMIUM sticker), right after the @name */}
+          <UserBadges user={user} size="title" />
+        </div>
+        {bioWithLinks ? <p className={css.bio}>{bioWithLinks}</p> : null}
+        <StatsLine
+          user={user}
+          reviews={reviews}
+          forSaleCount={forSaleCount}
+          collectionCount={collectionCount}
+        />
+      </div>
+      {userId ? (
+        <div className={css.actions}>
+          {view.showEditShop ? (
+            <NamedLink className={css.editShop} name="ProfileSettingsPage">
+              <FormattedMessage id="HeroDrop.profile.editShop" />
+            </NamedLink>
+          ) : null}
+          <ShareMenu
+            className={css.action}
+            tone="light"
+            label={intl.formatMessage({ id: 'HeroDrop.profile.shareProfile' })}
+            url={profileShareUrl(rootUrl, userId)}
+            text={shareText}
+            menuId="share-profile-menu"
+          />
+          {view.showShareCollection ? (
+            <ShareMenu
+              className={css.action}
+              tone="dark"
+              label={intl.formatMessage({ id: 'HeroDrop.profile.shareCollection' })}
+              url={profileShareUrl(rootUrl, userId, { collection: true })}
+              text={shareCollectionText}
+              menuId="share-collection-menu"
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+export default ProfileHeader;

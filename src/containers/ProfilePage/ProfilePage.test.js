@@ -144,7 +144,8 @@ describe('ProfilePage', () => {
     expect(badge).toHaveAttribute('src', 'badge-spark.svg');
     expect(badge).toHaveAttribute('width', '32');
     expect(badge.closest('div')).toContainElement(screen.getByRole('heading', { level: 1 }));
-    expect(screen.getByText('HeroDrop.badge.trustedSeller')).toBeInTheDocument();
+    // CapeSwap: "Trusted Seller" now opens the stats line
+    expect(screen.getByText('HeroDrop.profile.stats.trusted')).toBeInTheDocument();
   });
 
   it('HeroDrop: shows no badge for a seller who is not marked', async () => {
@@ -154,6 +155,7 @@ describe('ProfilePage', () => {
 
     expect(screen.queryByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' })).toBeNull();
     expect(screen.queryByText('HeroDrop.badge.trustedSeller')).toBeNull();
+    expect(screen.queryByText('HeroDrop.profile.stats.trusted')).toBeNull();
   });
 
   it('Check that custom user information is shown correctly', async () => {
@@ -190,29 +192,33 @@ describe('ProfilePage', () => {
       });
     });
 
-    expect(screen.getByText('HeroDrop.profile.listingsTitle')).toBeInTheDocument();
+    // CapeSwap: the listings are the "For sale" tab, open by default
+    expect(screen.getByRole('button', { name: 'HeroDrop.profile.tab.forSale' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(screen.getByText('l1 title')).toBeInTheDocument();
     expect(screen.getByText('ListingCard.price')).toBeInTheDocument();
   });
 
   it('Check that review information is shown correctly', async () => {
-    let rendered = {};
+    // CapeSwap: the reviews are in the Reviews tab
     await act(async () => {
-      rendered = render(<ProfilePage {...props} />, {
-        initialState: getInitialState(),
-        config,
-      });
+      render(
+        <ProfilePage
+          {...props}
+          location={{ pathname: '/u/userId', search: '?tab=reviews', hash: '' }}
+        />,
+        { initialState: getInitialState(), config }
+      );
     });
-    const { getByRole } = rendered;
-
-    expect(
-      getByRole('heading', { name: 'ProfilePage.reviewsFromMyCustomersTitle' })
-    ).toBeInTheDocument();
 
     expect(screen.getByText('Awesome!')).toBeInTheDocument();
     expect(screen.getByText('reviewerA display name')).toBeInTheDocument();
-    expect(screen.getByText('March 2024')).toBeInTheDocument();
-    expect(screen.getAllByTitle('3/5')).toHaveLength(2);
+    expect(screen.getByText('March 19, 2024')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'HeroDrop.profile.reviews.starsLabel' })
+    ).toBeInTheDocument();
   });
 });
 
@@ -232,6 +238,14 @@ describe('Duck', () => {
         queryListingsError: null,
         reviews: [],
         queryReviewsError: null,
+        // CapeSwap: the For sale count and the collection
+        forSaleCount: 0,
+        collectionRefs: [],
+        collectionCount: 0,
+        collectionLoaded: false,
+        queryCollectionError: null,
+        ownCollectionRefs: [],
+        ownCollectionLoaded: false,
       });
     });
 
@@ -261,6 +275,14 @@ describe('Duck', () => {
         queryListingsError: null,
         reviews: [],
         queryReviewsError: null,
+        // CapeSwap: the For sale count and the collection
+        forSaleCount: 0,
+        collectionRefs: [],
+        collectionCount: 0,
+        collectionLoaded: false,
+        queryCollectionError: null,
+        ownCollectionRefs: [],
+        ownCollectionLoaded: false,
       });
     });
 
@@ -406,17 +428,19 @@ describe('Duck', () => {
 
       // Check that all pending actions are dispatched
       const pendingActions = relevantActions.filter(action => action.type.endsWith('/pending'));
-      expect(pendingActions).toHaveLength(4); // showUser, queryUserListings, queryUserReviews, authInfo
+      // showUser, queryUserListings, queryUserReviews, CapeSwap's queryCollection, authInfo
+      expect(pendingActions).toHaveLength(5);
 
       // Check that addMarketplaceEntities actions are dispatched
       const addEntitiesActions = relevantActions.filter(
         action => action.type === 'marketplaceData/addEntities'
       );
-      expect(addEntitiesActions).toHaveLength(2); // user and listings
+      expect(addEntitiesActions).toHaveLength(3); // user, listings and the collection
 
       // Check that all fulfilled actions are dispatched
       const fulfilledActions = relevantActions.filter(action => action.type.endsWith('/fulfilled'));
-      expect(fulfilledActions).toHaveLength(4); // showUser, queryUserListings, queryUserReviews, authInfo
+      // showUser, queryUserListings, queryUserReviews, queryCollection, authInfo
+      expect(fulfilledActions).toHaveLength(5);
 
       // Verify specific action types are present
       expect(relevantActions.some(action => action.type === 'ProfilePage/showUser/pending')).toBe(
@@ -488,11 +512,13 @@ describe('Duck', () => {
 
       // Check that all pending actions are dispatched
       const pendingActions = relevantActions.filter(action => action.type.endsWith('/pending'));
-      expect(pendingActions).toHaveLength(4); // showUser, queryUserListings, queryUserReviews, authInfo
+      // showUser, queryUserListings, queryUserReviews, CapeSwap's queryCollection, authInfo
+      expect(pendingActions).toHaveLength(5);
 
       // Check that all rejected actions are dispatched
       const rejectedActions = relevantActions.filter(action => action.type.endsWith('/rejected'));
-      expect(rejectedActions).toHaveLength(3); // showUser, queryUserListings, queryUserReviews
+      // showUser, queryUserListings, queryUserReviews, queryCollection
+      expect(rejectedActions).toHaveLength(4);
 
       // Check that authInfo fulfilled is dispatched
       const fulfilledActions = relevantActions.filter(action => action.type.endsWith('/fulfilled'));

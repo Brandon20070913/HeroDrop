@@ -29,6 +29,9 @@ const ask = require('../api-util/capeswapAi/ask');
 const photoMatch = require('../api-util/capeswapAi/photoMatch');
 const { visitorKey } = require('../api-util/capeswapAi/limits');
 
+// CapeSwap: the listing type of collection items (src/util/capeswapCollection.js)
+const COLLECTION_LISTING_TYPE = 'capeswap-collection';
+
 const limiters = {
   snap: createLimiter({ perDay: settings.LIMITS.snapPerSellerPerDay }),
   importFiles: createLimiter({ perDay: settings.LIMITS.importFilesPerSellerPerDay }),
@@ -619,6 +622,11 @@ const askAboutItem = async (req, res) => {
       'fields.image': [`variants.${ask.PHOTO_VARIANT}`],
       'limit.images': ask.MAX_PHOTOS,
     });
+    // CapeSwap: a collection item is for showing only, never for sale, so nothing to ask about
+    const listingType = response?.data?.data?.attributes?.publicData?.listingType;
+    if (listingType === COLLECTION_LISTING_TYPE) {
+      return sendError(res, 'not-found');
+    }
     read = ask.listingFromResponse(response, setup);
   } catch (e) {
     return sendError(res, e && e.status === 404 ? 'not-found' : 'failed');

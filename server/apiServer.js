@@ -10,6 +10,7 @@ const cookieParser = require('cookie-parser');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const apiRouter = require('./apiRouter');
+const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -50,4 +51,6 @@ app.get('/sitemap-:resource', sitemapResourceRoute);
 app.listen(PORT, () => {
   // eslint-disable-next-line no-console
   console.log(`API server listening on ${PORT}`);
+  // CapeSwap: the seller numbers job, also while developing (off unless its switch and keys are set)
+  startSellerStats();
 });

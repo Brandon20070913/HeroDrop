@@ -163,6 +163,18 @@ describe('ListingCard', () => {
     );
   });
 
+  it('CapeSwap: draws nothing for a collection item, which is never for sale', () => {
+    const listing = createListing(
+      'item1',
+      { price: null, publicData: { listingType: 'capeswap-collection' } },
+      { author: createUser('user1') }
+    );
+    const { container } = render(<ListingCard listing={listing} intl={fakeIntl} />, {
+      config: getHeroDropConfig(),
+    });
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('matches snapshot', () => {
     // This is quite small component what comes to rendered HTML
     // For now, we rely on snapshot-testing.

@@ -1,0 +1,291 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap item cards on the profile (reference/collection.html, last section): square photos
+ * with 22px corners, a tilted Bangers sticker, the title, the value and a trend.
+ */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--hd-tint-blue);
+  background-image: radial-gradient(rgba(22, 20, 28, 0.08) 1.2px, transparent 1.5px);
+  background-size: 10px 10px;
+}
+
+.tintRed {
+  background-color: var(--hd-tint-red);
+}
+.tintBlue {
+  background-color: var(--hd-tint-blue);
+}
+.tintYellow {
+  background-color: var(--hd-tint-yellow);
+}
+.tintPurple {
+  background-color: var(--hd-tint-purple);
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The word in an empty photo square, like "COMIC PHOTO" in the mockup */
+.placeholder {
+  padding: 0 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--hd-text-3);
+}
+
+/* The sticker: 16px Bangers on yellow, a 2px ink border, 7px corners, tilted, 14px in */
+.sticker {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 2px 10px 1px;
+
+  font-family: var(--hd-font-comic);
+  font-size: 16px;
+  line-height: normal;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hd-ink);
+
+  background-color: var(--hd-yellow);
+  border: 2px solid var(--hd-ink);
+  border-radius: 7px;
+  transform: rotate(-3deg);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 4px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.meta {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.valueRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.value {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
+/* "+8% 1y": blue up, #A33E0C down */
+.trendUp {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  white-space: nowrap;
+  color: var(--hd-blue);
+}
+
+.trendDown {
+  composes: trendUp;
+  color: #a33e0c;
+}
+
+.trendFlat {
+  composes: trendUp;
+  color: var(--hd-text-3);
+}
+
+/* Owner only: Edit and Sell this */
+.ownerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 0 4px;
+}
+
+.quietPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  margin: 0;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tile);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-line);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    color: var(--hd-text-3);
+    cursor: default;
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* "+ Add an item": a square with a dashed border */
+.addTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-white);
+  border: 1.5px dashed var(--hd-field-border);
+  border-radius: 22px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.addIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
+  border-radius: 50%;
+}
+
+/* An empty tab: the gray tile of "no results" on Browse */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+
+  & p {
+    margin: 0;
+    padding: 0;
+  }
+}

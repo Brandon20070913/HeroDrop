@@ -389,6 +389,34 @@ class ProfileSettingsFormComponent extends Component {
                   <FormattedMessage id="ProfileSettingsForm.bioInfo" values={{ marketplaceName }} />
                 </p>
               </div>
+              {/* CapeSwap: whether visitors see the values on the shared collection */}
+              <div className={css.sectionContainer}>
+                <H4 as="h2" className={css.sectionTitle}>
+                  <FormattedMessage id="HeroDrop.profileSettings.collectionHeading" />
+                </H4>
+                <Field name="showCollectionValues" type="checkbox">
+                  {({ input }) => (
+                    <label
+                      className={css.switchRow}
+                      htmlFor={`${formId || 'ProfileSettingsForm'}.showCollectionValues`}
+                    >
+                      <input
+                        {...input}
+                        id={`${formId || 'ProfileSettingsForm'}.showCollectionValues`}
+                        className={css.switchInput}
+                      />
+                      <span className={css.switchText}>
+                        <span className={css.switchLabel}>
+                          <FormattedMessage id="HeroDrop.profileSettings.showValues" />
+                        </span>
+                        <span className={css.extraInfo}>
+                          <FormattedMessage id="HeroDrop.profileSettings.showValuesHelp" />
+                        </span>
+                      </span>
+                    </label>
+                  )}
+                </Field>
+              </div>
               <div className={classNames(css.sectionContainer, css.lastSection)}>
                 {userFieldProps.map(({ key, ...fieldProps }) => (
                   <CustomExtendedDataField key={key} {...fieldProps} formId={formId} />

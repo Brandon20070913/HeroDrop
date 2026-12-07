@@ -14,6 +14,9 @@ import {
   showCreateListingLinkForUser,
 } from '../../util/userHelpers';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
+import { BADGE_STYLE_KEY } from '../../util/heroDropBadges';
+import { SHOW_VALUES_KEY } from '../../util/capeswapCollection';
+import { syncShownValuesForOwnCollection } from '../ProfilePage/ProfileCollection.duck';
 
 import { H3, Page, UserNav, NamedLink, LayoutSingleColumn } from '../../components';
 
@@ -77,6 +80,7 @@ export const ProfileSettingsPageComponent = props => {
     image,
     onImageUpload,
     onUpdateProfile,
+    onSyncShownValues = () => null,
     scrollingDisabled,
     updateInProgress,
     updateProfileError,
@@ -84,11 +88,19 @@ export const ProfileSettingsPageComponent = props => {
     uploadInProgress,
   } = props;
 
-  const { userFields, userTypes = [] } = config.user;
+  const { userTypes = [] } = config.user;
+  // CapeSwap: the Trusted Seller badge style is picked on the profile page, and only by sellers
+  // who earned the badge, so the Console field is left out of this form (and its value kept)
+  const userFields = (config.user.userFields || []).filter(uf => uf.key !== BADGE_STYLE_KEY);
   const publicUserFields = userFields.filter(uf => uf.scope === 'public');
 
   const handleSubmit = (values, userType) => {
-    const { firstName, lastName, displayName, bio: rawBio, ...rest } = values;
+    const { firstName, lastName, displayName, bio: rawBio, showCollectionValues, ...rest } = values;
+    // CapeSwap: "Show values on my shared collection", off unless switched on
+    const showValues = showCollectionValues === true;
+    const savedShowValues =
+      currentUser?.attributes?.profile?.publicData?.[SHOW_VALUES_KEY] === true;
+    const showValuesChanged = showValues !== savedShowValues;
 
     const displayNameMaybe = displayName
       ? { displayName: displayName.trim() }
@@ -104,6 +116,7 @@ export const ProfileSettingsPageComponent = props => {
       bio,
       publicData: {
         ...pickUserFieldsData(rest, 'public', userType, userFields),
+        [SHOW_VALUES_KEY]: showValues,
       },
     };
     const uploadedImage = props.image;
@@ -114,7 +127,13 @@ export const ProfileSettingsPageComponent = props => {
         ? { ...profile, profileImageId: uploadedImage.imageId }
         : profile;
 
-    onUpdateProfile(updatedValues);
+    const saving = onUpdateProfile(updatedValues);
+    // The values visitors may see on the collection items follow the switch
+    if (showValuesChanged && saving && typeof saving.then === 'function') {
+      saving
+        .then(result => (result?.error ? null : onSyncShownValues(showValues)))
+        .catch(() => null);
+    }
   };
 
   const user = ensureCurrentUser(currentUser);
@@ -141,6 +160,7 @@ export const ProfileSettingsPageComponent = props => {
         bio,
         profileImage: user.profileImage,
         ...initialValuesForUserFields(publicData, 'public', userType, userFields),
+        showCollectionValues: publicData?.[SHOW_VALUES_KEY] === true,
       }}
       profileImage={profileImage}
       onImageUpload={e => onImageUploadHandler(e, onImageUpload)}
@@ -211,6 +231,7 @@ const mapStateToProps = state => {
 const mapDispatchToProps = dispatch => ({
   onImageUpload: data => dispatch(uploadImage(data)),
   onUpdateProfile: data => dispatch(updateProfile(data)),
+  onSyncShownValues: showValues => dispatch(syncShownValuesForOwnCollection(showValues)),
 });
 
 const ProfileSettingsPage = compose(

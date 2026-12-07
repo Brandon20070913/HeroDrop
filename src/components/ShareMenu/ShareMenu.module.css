@@ -1,0 +1,133 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap share button and its small menu (DESIGN.md: pills; the menu is a white card).
+ */
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The pill: 46px tall, 15px weight 600, like "Edit shop" in reference/collection.html */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 20px;
+  margin: 0;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  white-space: nowrap;
+
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.light {
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+}
+
+.dark {
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
+  border: 1.5px solid var(--hd-ink);
+
+  &:hover {
+    background-color: #2c2934;
+    border-color: #2c2934;
+  }
+}
+
+/* The menu: under the button, its right edge on the button's right edge */
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  box-shadow: 0 12px 28px rgba(22, 20, 28, 0.14);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  margin: 0;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  text-align: left;
+  text-decoration: none;
+
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--hd-tile);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -2px;
+  }
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A plain letter in a small ink circle, not the networks' own logos */
+.mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+
+  font-size: 12px;
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
+  border-radius: 50%;
+}

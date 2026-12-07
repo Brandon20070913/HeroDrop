@@ -256,8 +256,28 @@ describe('ItemSellerCard', () => {
     expect(badge).toHaveAttribute('src', 'badge-jet.svg');
     expect(badge).toHaveAttribute('width', '20');
     expect(screen.getByText('HeroDrop.badge.trustedSeller')).toBeInTheDocument();
-    // The badge comes right after the name, in the same row
-    expect(badge.closest('div').textContent).toBe('@vaultkid');
+    // The badge comes right after the name, in the same row; CapeSwap: with its explanation
+    const row = badge.closest('div');
+    expect(row.textContent).toBe('@vaultkidHeroDrop.badge.explain');
+    expect(within(row).getByRole('tooltip')).toHaveTextContent('HeroDrop.badge.explain');
+  });
+
+  it('CapeSwap: shows the rating the site saved for the seller', () => {
+    const author = createUser('seller-6');
+    author.attributes.profile.metadata = { sellerRating: { average: 4.86, count: 38 } };
+    render(<ItemSellerCard author={author} />, {
+      messages: {
+        'HeroDrop.profile.stats.rating':
+          '★ {average} ({count, plural, one {# rating} other {# ratings}})',
+      },
+    });
+    expect(screen.getByText('★ 4.9 (38 ratings)')).toBeInTheDocument();
+  });
+
+  it('CapeSwap: says "No ratings yet" when the seller has none', async () => {
+    const author = createUser('seller-7');
+    render(<ItemSellerCard author={author} />);
+    expect(await screen.findByText('HeroDrop.profile.reviews.none')).toBeInTheDocument();
   });
 
   it('shows no badge and no "Trusted Seller" line for a seller who is not marked', () => {

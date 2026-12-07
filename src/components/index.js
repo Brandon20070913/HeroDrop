@@ -63,6 +63,7 @@ export { default as ListingCardThumbnail } from './ListingCardThumbnail/ListingC
 export { default as OutsideClickHandler } from './OutsideClickHandler/OutsideClickHandler';
 export { default as StickerTag } from './StickerTag/StickerTag';
 export { default as UserBadges } from './UserBadges/UserBadges';
+export { default as ShareMenu } from './ShareMenu/ShareMenu';
 export { default as AnnouncementBar } from './AnnouncementBar/AnnouncementBar';
 export { default as CurrencyPicker } from './CurrencyPicker/CurrencyPicker';
 export { default as ShopMenuBar } from './ShopMenuBar/ShopMenuBar';
