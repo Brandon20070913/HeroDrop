@@ -31,6 +31,7 @@ import SnapAndList, { EbayImportLink } from '../CapeSwapAi/SnapAndList';
 import ListingBetter from '../CapeSwapAi/ListingBetter';
 import ConditionTaps from '../CapeSwapAi/ConditionTaps';
 import BoxContents from '../CapeSwapAi/BoxContents';
+import CategoryPicker from '../CapeSwapAi/CategoryPicker';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 
 /**
@@ -537,8 +538,33 @@ const EditListingDetailsPanel = props => {
       ) : null}
 
       {canShowEditListingDetailsForm &&
-      (aiFeatures.listingBetter || aiFeatures.condition || aiFeatures.boxContents) ? (
+      (aiFeatures.categoryPicker ||
+        aiFeatures.listingBetter ||
+        aiFeatures.condition ||
+        aiFeatures.boxContents) ? (
         <div className={css.oneTapTools}>
+          {aiFeatures.categoryPicker ? (
+            <CategoryPicker
+              getTitle={() => currentFormValues()?.title || ''}
+              onApply={({ categoryPath, universe }) => {
+                // The chosen path, and nothing left over from a deeper earlier choice
+                const changes = {};
+                const notes = {};
+                [1, 2, 3].forEach(i => {
+                  const id = categoryPath[i - 1];
+                  changes[`${categoryKey}${i}`] = id || undefined;
+                  if (id) {
+                    notes[`${categoryKey}${i}`] = { value: id, confidence: 'high' };
+                  }
+                });
+                if (universe && (listingFields || []).some(f => f.key === 'universe')) {
+                  changes.pub_universe = universe;
+                  notes.pub_universe = { value: universe, confidence: 'high' };
+                }
+                applyOneTap('categoryPicker')(changes, notes);
+              }}
+            />
+          ) : null}
           {aiFeatures.listingBetter ? (
             <ListingBetter
               listingId={listing?.id?.uuid}

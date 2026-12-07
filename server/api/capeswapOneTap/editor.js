@@ -4,6 +4,7 @@
  * POST /api/ai/listing-better   feature 4, Make my listing better
  * POST /api/ai/condition        feature 5, Condition in 3 taps
  * POST /api/ai/box-contents     feature 6, What's in the box
+ * POST /api/ai/category         feature 3, Smart category picker
  *
  * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
  * fails, the editor simply stays as it is: the seller fills things in by hand.
@@ -12,8 +13,9 @@ const marketplaceSetup = require('../../api-util/capeswapAi/marketplaceSetup');
 const listingBetter = require('../../api-util/capeswapAi/listingBetter');
 const conditionLine = require('../../api-util/capeswapAi/conditionLine');
 const boxContents = require('../../api-util/capeswapAi/boxContents');
+const categoryPicker = require('../../api-util/capeswapAi/categoryPicker');
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
-const { createAnswerCache, DAY_MS } = require('../../api-util/capeswapAi/answerCache');
+const { createAnswerCache, cacheKey, DAY_MS } = require('../../api-util/capeswapAi/answerCache');
 const { readFormValues, ownListingPhotos } = require('../../api-util/capeswapAi/listingTools');
 const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, runLimited } = require('./common');
@@ -25,7 +27,11 @@ const limiters = {
   listingBetter: perSeller(LIMITS.listingBetterPerSellerPerDay),
   condition: perSeller(LIMITS.conditionPerSellerPerDay),
   boxContents: perSeller(LIMITS.boxContentsPerSellerPerDay),
+  categoryPicker: perSeller(LIMITS.categoryPickerPerSellerPerDay),
 };
+
+// The same title gets the same categories: kept a week
+const categoryAnswers = createAnswerCache({ ttlMs: 7 * DAY_MS });
 
 // The AI's guess for an item is the same for everyone selling it: kept a week
 const boxGuesses = createAnswerCache({ ttlMs: 7 * DAY_MS });
@@ -167,7 +173,38 @@ const whatsInTheBox = async (req, res) => {
   });
 };
 
+/**
+ * POST /api/ai/category with { title }
+ * Answers { ok, sure, choices: [{ categoryPath, categoryLabel, universe, universeLabel }] }
+ */
+const pickCategory = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'categoryPicker');
+  if (!ctx) {
+    return;
+  }
+  const title = categoryPicker.cleanTitle(req.body?.title);
+  if (title.length < 3) {
+    return sendError(res, 'bad-request');
+  }
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.categoryPicker,
+    cache: categoryAnswers,
+    feature: 'categoryPicker',
+    key: cacheKey('categoryPicker', title.toLowerCase(), JSON.stringify(ctx.setup)),
+    compute: () => categoryPicker.pick({ title, setup: ctx.setup }),
+  });
+  if (!result) {
+    return;
+  }
+  return sendOk(res, { ...result.value, left: result.left });
+};
+
 module.exports = {
+  pickCategory,
+  categoryAnswers,
   makeListingBetter,
   conditionTaps,
   whatsInTheBox,
