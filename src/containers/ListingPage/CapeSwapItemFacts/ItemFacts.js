@@ -1,0 +1,108 @@
+import React from 'react';
+
+import { FormattedMessage } from '../../../util/reactIntl';
+import { BOX, CONTENTS, FLAWS, missingText } from '../../../util/capeswapCondition';
+
+import css from './ItemFacts.module.css';
+
+const clean = (value, allowed) => (allowed.includes(value) ? value : null);
+
+/**
+ * CapeSwap on the listing page: the seller's condition answers and line (Condition in 3 taps),
+ * and what's in the box (What's in the box), when the listing has them. Nothing shows
+ * otherwise.
+ *
+ * @param {Object} props
+ * @param {Object} props.publicData the listing's public data
+ */
+const ItemFacts = ({ publicData = {} }) => {
+  const box = clean(publicData.box, BOX);
+  const contents = clean(publicData.contents, CONTENTS);
+  const flaws = clean(publicData.flaws, FLAWS);
+  const line = typeof publicData.conditionNote === 'string' ? publicData.conditionNote.trim() : '';
+  const boxContents = publicData.boxContents;
+  const items = Array.isArray(boxContents?.items)
+    ? boxContents.items.filter(i => i && typeof i.name === 'string' && i.name.trim())
+    : [];
+
+  const hasCondition = !!(box || contents || flaws || line);
+  if (!hasCondition && items.length === 0) {
+    return null;
+  }
+  const missing = missingText(items);
+
+  return (
+    <section className={css.root} aria-labelledby="capeswapItemFactsTitle">
+      <h2 id="capeswapItemFactsTitle" className={css.title}>
+        <FormattedMessage id="HeroDrop.itemFacts.title" />
+      </h2>
+      {line ? <p className={css.line}>{line}</p> : null}
+      {box || contents || flaws ? (
+        <ul className={css.facts}>
+          {box ? (
+            <li className={css.fact}>
+              <span className={css.factLabel}>
+                <FormattedMessage id="HeroDrop.itemFacts.box" />
+              </span>
+              <FormattedMessage id={`HeroDrop.condition.box.${box}`} />
+            </li>
+          ) : null}
+          {contents ? (
+            <li className={css.fact}>
+              <span className={css.factLabel}>
+                <FormattedMessage id="HeroDrop.itemFacts.contents" />
+              </span>
+              <FormattedMessage id={`HeroDrop.condition.contents.${contents}`} />
+            </li>
+          ) : null}
+          {flaws ? (
+            <li className={css.fact}>
+              <span className={css.factLabel}>
+                <FormattedMessage id="HeroDrop.itemFacts.flaws" />
+              </span>
+              <FormattedMessage id={`HeroDrop.condition.flaws.${flaws}`} />
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      {items.length > 0 ? (
+        <>
+          <h3 className={css.subTitle}>
+            <FormattedMessage id="HeroDrop.itemFacts.inTheBox" />
+          </h3>
+          <p className={css.summary}>
+            {missing ? (
+              <FormattedMessage id="HeroDrop.itemFacts.missing" values={{ items: missing }} />
+            ) : (
+              <FormattedMessage id="HeroDrop.itemFacts.complete" />
+            )}
+          </p>
+          <ul className={css.contents}>
+            {items.map((item, i) => (
+              <li key={`${item.name}-${i}`} className={css.contentItem}>
+                <span className={css.mark} aria-hidden="true">
+                  {item.have === false ? '–' : '✓'}
+                </span>
+                <span className={item.have === false ? css.missing : null}>
+                  {item.count > 1 ? `${item.count} × ${item.name}` : item.name}
+                  {item.have === false ? (
+                    <span className={css.srOnly}>
+                      {' '}
+                      <FormattedMessage id="HeroDrop.itemFacts.missingOne" />
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className={css.note}>
+            <FormattedMessage id="HeroDrop.itemFacts.confirmedBySeller" />
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+};
+
+export default ItemFacts;

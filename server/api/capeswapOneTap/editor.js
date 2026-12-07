@@ -2,12 +2,14 @@
  * CapeSwap one-tap seller tools in the listing editor.
  *
  * POST /api/ai/listing-better   feature 4, Make my listing better
+ * POST /api/ai/condition        feature 5, Condition in 3 taps
  *
  * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
  * fails, the editor simply stays as it is: the seller fills things in by hand.
  */
 const marketplaceSetup = require('../../api-util/capeswapAi/marketplaceSetup');
 const listingBetter = require('../../api-util/capeswapAi/listingBetter');
+const conditionLine = require('../../api-util/capeswapAi/conditionLine');
 const { readFormValues, ownListingPhotos } = require('../../api-util/capeswapAi/listingTools');
 const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, runLimited } = require('./common');
@@ -17,6 +19,7 @@ const perSeller = perDay => createVisitorLimiter({ perDay, perMinute: LIMITS.per
 
 const limiters = {
   listingBetter: perSeller(LIMITS.listingBetterPerSellerPerDay),
+  condition: perSeller(LIMITS.conditionPerSellerPerDay),
 };
 
 /**
@@ -75,4 +78,34 @@ const makeListingBetter = async (req, res) => {
   return sendOk(res, { suggestion: result.value, left: result.left });
 };
 
-module.exports = { makeListingBetter, startSellerTool, limiters };
+/**
+ * POST /api/ai/condition with { answers: { box, contents, flaws }, note?, photos?, title? }
+ * Answers { ok, line, left }. When it fails, the editor writes a plain line from the answers.
+ */
+const conditionTaps = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'condition');
+  if (!ctx) {
+    return;
+  }
+  const answers = conditionLine.readAnswers(req.body?.answers);
+  if (!answers) {
+    return sendError(res, 'bad-request');
+  }
+  const note = conditionLine.readNote(req.body?.note);
+  const photos = conditionLine.readPhotos(req.body?.photos);
+  const title = typeof req.body?.title === 'string' ? req.body.title : '';
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.condition,
+    feature: 'condition',
+    compute: () => conditionLine.writeLine({ answers, note, photos, title }),
+  });
+  if (!result) {
+    return;
+  }
+  return sendOk(res, { line: result.value.line, left: result.left });
+};
+
+module.exports = { makeListingBetter, conditionTaps, startSellerTool, limiters };

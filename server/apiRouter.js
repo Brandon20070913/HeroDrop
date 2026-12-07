@@ -83,6 +83,7 @@ router.post(
   bodyParser.json({ limit: '40kb' }),
   oneTapEditor.makeListingBetter
 );
+router.post('/ai/condition', bodyParser.json({ limit: '8mb' }), oneTapEditor.conditionTaps);
 // CapeSwap collection values: the owner's own collection, brought up to date (no body)
 router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there

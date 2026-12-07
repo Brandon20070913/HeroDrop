@@ -29,6 +29,7 @@ import css from './EditListingDetailsPanel.module.css';
 import SnapAndList, { EbayImportLink } from '../CapeSwapAi/SnapAndList';
 // CapeSwap one-tap tools in the editor
 import ListingBetter from '../CapeSwapAi/ListingBetter';
+import ConditionTaps from '../CapeSwapAi/ConditionTaps';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 
 /**
@@ -364,6 +365,9 @@ const EditListingDetailsPanel = props => {
   const [snapImages, setSnapImages] = useState([]);
   const [snapUploading, setSnapUploading] = useState(false);
   const latestValues = useRef(null);
+  // CapeSwap one-tap tools: public data saved with the listing that isn't a Console field
+  // (the condition answers and line, the box contents)
+  const [extraPublicData, setExtraPublicData] = useState({});
 
   const classes = classNames(rootClassName || css.root, className);
   const { publicData, state } = listing?.attributes || {};
@@ -455,7 +459,21 @@ const EditListingDetailsPanel = props => {
       fields,
     };
   };
-  const applyOneTap = feature => (changes, notes = {}) => {
+  const applyOneTap = feature => (changes, notes = {}, publicData = null) => {
+    if (publicData) {
+      // A key that is a Console field goes through the form; the rest is saved as it is
+      const formChanges = {};
+      const extra = {};
+      Object.entries(publicData).forEach(([key, value]) => {
+        if ((listingFields || []).some(f => f.key === key && (f.scope || 'public') === 'public')) {
+          formChanges[`pub_${key}`] = value;
+        } else {
+          extra[key] = value;
+        }
+      });
+      setExtraPublicData(prev => ({ ...prev, ...extra }));
+      Object.assign(changes, formChanges);
+    }
     const values = { ...currentFormValues(), ...changes };
     latestValues.current = values;
     setAiFill(prev => ({
@@ -507,14 +525,31 @@ const EditListingDetailsPanel = props => {
         <EbayImportLink standalone />
       ) : null}
 
-      {canShowEditListingDetailsForm && aiFeatures.listingBetter ? (
+      {canShowEditListingDetailsForm && (aiFeatures.listingBetter || aiFeatures.condition) ? (
         <div className={css.oneTapTools}>
-          <ListingBetter
-            listingId={listing?.id?.uuid}
-            getValues={formValuesForAi}
-            onApply={applyOneTap('listingBetter')}
-            listingFields={listingFields}
-          />
+          {aiFeatures.listingBetter ? (
+            <ListingBetter
+              listingId={listing?.id?.uuid}
+              getValues={formValuesForAi}
+              onApply={applyOneTap('listingBetter')}
+              listingFields={listingFields}
+            />
+          ) : null}
+          {aiFeatures.condition ? (
+            <ConditionTaps
+              saved={listing?.attributes?.publicData || {}}
+              getTitle={() => currentFormValues()?.title || ''}
+              getCondition={() => currentFormValues()?.pub_condition || null}
+              conditionField={(listingFields || []).find(f => f.key === 'condition')}
+              onApply={({ condition, line, answers }) => {
+                const changes = condition ? { pub_condition: condition } : {};
+                const notes = condition
+                  ? { pub_condition: { value: condition, confidence: 'high' } }
+                  : {};
+                applyOneTap('condition')(changes, notes, { ...answers, conditionNote: line });
+              }}
+            />
+          ) : null}
         </div>
       ) : null}
 
@@ -574,6 +609,8 @@ const EditListingDetailsPanel = props => {
                 listingType,
                 transactionProcessAlias,
                 unitType,
+                // CapeSwap one-tap answers (condition, box contents); Console fields win
+                ...extraPublicData,
                 ...cleanedNestedCategories,
                 ...publicListingFields,
               },

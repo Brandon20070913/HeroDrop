@@ -82,6 +82,7 @@ import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
 import AskThisItem from './AskThisItem/AskThisItem';
+import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -437,6 +438,8 @@ export const ListingPageComponent = props => {
               description={showDescription ? description : null}
               details={details}
             />
+            {/* CapeSwap: the seller's condition answers and what's in the box */}
+            <ItemFacts publicData={publicData} />
             {/* Console fields that are not part of the list above: long texts, option lists, videos */}
             <CustomListingFields
               showDetails={false}
