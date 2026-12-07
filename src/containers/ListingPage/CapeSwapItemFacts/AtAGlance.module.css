@@ -1,0 +1,68 @@
+@import '../../../styles/customMediaQueries.css';
+
+/* CapeSwap Shipping and returns at a glance: a gray tile in the buy column (DESIGN.md tiles) */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 22px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A short line with a small dot in front of it */
+.line {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--hd-ink);
+  }
+}
+
+/* The CapeSwap Guarantee: last, under a hairline */
+.guaranteeLine {
+  margin: 4px 0 0 0;
+  padding: 12px 0 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-ink);
+  border-top: 1px solid var(--hd-line);
+
+  & strong {
+    font-weight: var(--fontWeightBold);
+  }
+}

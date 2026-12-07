@@ -104,6 +104,9 @@ const LIMITS = {
   shopSetupPerSellerPerDay: 10,
   shippingHelperPerSellerPerDay: 50,
   packingGuidePerSellerPerDay: 30,
+  // Shipping and returns at a glance: new wordings per visitor per day. Wording already made
+  // for the same settings is shared by every listing and does not count.
+  atAGlancePerVisitorPerDay: 30,
   translatePerVisitorPerDay: 30,
   helpQuestionsPerVisitorPerDay: 20,
   exactItemAiPerVisitorPerDay: 30,
@@ -149,6 +152,7 @@ const TIMEOUTS_MS = {
   shopSetup: 30 * 1000,
   shippingHelper: 20 * 1000,
   packingGuide: 20 * 1000,
+  atAGlance: 15 * 1000,
   translate: 20 * 1000,
   helpAssistant: 30 * 1000,
   altText: 30 * 1000,

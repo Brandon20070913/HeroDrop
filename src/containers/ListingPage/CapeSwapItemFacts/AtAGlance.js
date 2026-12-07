@@ -1,0 +1,147 @@
+import React, { useEffect, useState } from 'react';
+
+import { FormattedMessage, useIntl } from '../../../util/reactIntl';
+import { types as sdkTypes } from '../../../util/sdkLoader';
+import { formatMoneyShort } from '../../../util/currency';
+import { postJson } from '../../../util/capeswapOneTap';
+import { useAiFeatures } from '../../../util/capeswapAi';
+import { shippingSettings } from '../../../util/capeswapShipping';
+import { glanceFacts, glanceLineIds, wordingFacts } from '../../../util/capeswapAtAGlanceCore';
+import { ItemInfoTile, ItemGuaranteeText, TILE_GUARANTEE } from '../ItemParts';
+
+import css from './AtAGlance.module.css';
+
+const { Money } = sdkTypes;
+const PRICE_TOKEN = '{price}';
+
+/**
+ * The facts of one listing, ready for the box.
+ */
+export const factsOf = listing => {
+  const { publicData = {}, price = null } = listing?.attributes || {};
+  return glanceFacts({
+    publicData,
+    price,
+    authorPublicData: listing?.author?.attributes?.profile?.publicData,
+    signatureOverCents: shippingSettings.signatureAndInsuranceOverUSD * 100,
+  });
+};
+
+const shipPriceText = (intl, ship) =>
+  ship && ship.priceCents > 0
+    ? formatMoneyShort(intl, new Money(ship.priceCents, ship.currency))
+    : null;
+
+/**
+ * A line in plain words, from the facts. These never need the AI.
+ */
+const PlainLine = ({ id, facts, shipPrice, limit }) => {
+  const { ship } = facts;
+  if (id === 'ship') {
+    const kind = ship.priceCents === 0 ? 'free' : ship.priceCents > 0 ? 'paid' : 'unknown';
+    return (
+      <FormattedMessage
+        id={`HeroDrop.atAGlance.ship.${kind}`}
+        values={{ days: ship.days, price: shipPrice }}
+      />
+    );
+  }
+  if (id === 'pickup') {
+    return <FormattedMessage id="HeroDrop.atAGlance.pickup" />;
+  }
+  if (id === 'signature') {
+    return <FormattedMessage id="HeroDrop.atAGlance.signature" values={{ limit }} />;
+  }
+  if (id === 'international' || id === 'returns') {
+    const answer = facts[id] ? 'yes' : 'no';
+    return <FormattedMessage id={`HeroDrop.atAGlance.${id}.${answer}`} />;
+  }
+  return null;
+};
+
+/**
+ * CapeSwap Shipping and returns at a glance (AI feature 14), in the listing page's buy column:
+ * how fast it ships and for how much, signature and insurance over $500, whether it ships
+ * outside the United States, whether the seller takes change-of-mind returns, and the CapeSwap
+ * Guarantee.
+ *
+ * Every line comes from the listing's settings, the seller's shop answers and the shipping
+ * rules, in plain words. When the AI is on, smoother wording for the same facts replaces the
+ * plain lines once it arrives (the server checked each one against the facts). The guarantee
+ * line is never reworded.
+ *
+ * While the switch (AI_AT_A_GLANCE_ENABLED) is off, only the usual guarantee tile shows.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.listing the listing, with its author
+ * @returns {JSX.Element} the box, or the guarantee tile
+ */
+const AtAGlance = ({ listing }) => {
+  const intl = useIntl();
+  const features = useAiFeatures();
+  const on = !!features.atAGlance;
+  const facts = factsOf(listing);
+  const sentKey = JSON.stringify(wordingFacts(facts));
+  const [wording, setWording] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    if (on) {
+      postJson('/api/ai/at-a-glance', { facts: JSON.parse(sentKey) }).then(data => {
+        if (active && data && data.ok && data.lines && typeof data.lines === 'object') {
+          setWording({ key: sentKey, lines: data.lines });
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [on, sentKey]);
+
+  if (!on) {
+    return (
+      <ItemInfoTile icon={TILE_GUARANTEE}>
+        <ItemGuaranteeText />
+      </ItemInfoTile>
+    );
+  }
+
+  const shipPrice = shipPriceText(intl, facts.ship);
+  const limit = formatMoneyShort(
+    intl,
+    new Money(shippingSettings.signatureAndInsuranceOverUSD * 100, 'USD')
+  );
+  const aiLines = wording && wording.key === sentKey ? wording.lines : {};
+  const aiLine = id => {
+    const line = typeof aiLines[id] === 'string' ? aiLines[id] : null;
+    if (!line) {
+      return null;
+    }
+    if (line.includes(PRICE_TOKEN)) {
+      return shipPrice ? line.split(PRICE_TOKEN).join(shipPrice) : null;
+    }
+    return line;
+  };
+
+  return (
+    <section className={css.root} aria-labelledby="capeswapAtAGlanceTitle">
+      <h2 id="capeswapAtAGlanceTitle" className={css.title}>
+        <FormattedMessage id="HeroDrop.atAGlance.title" />
+      </h2>
+      <ul className={css.lines}>
+        {glanceLineIds(facts).map(id => (
+          <li key={id} className={id === 'guarantee' ? css.guaranteeLine : css.line} data-line={id}>
+            {id === 'guarantee' ? (
+              <ItemGuaranteeText />
+            ) : (
+              aiLine(id) || <PlainLine id={id} facts={facts} shipPrice={shipPrice} limit={limit} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+export default AtAGlance;

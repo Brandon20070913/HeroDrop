@@ -69,12 +69,10 @@ import {
   ItemBreadcrumb,
   ItemChips,
   ItemDetails,
-  ItemGuaranteeText,
   ItemInfoTile,
   ItemPrice,
   ItemSellerCard,
   TILE_CHAT,
-  TILE_GUARANTEE,
 } from './ItemParts';
 
 import css from './ListingPage.module.css';
@@ -83,6 +81,7 @@ import itemCss from './ItemPage.module.css';
 // in the style guide, so the build doesn't warn about the order of style files.
 import AskThisItem from './AskThisItem/AskThisItem';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
+import AtAGlance from './CapeSwapItemFacts/AtAGlance';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 
@@ -416,9 +415,9 @@ export const ListingPageComponent = props => {
                   <FormattedMessage id="HeroDrop.item.buyerNoteLink" />
                 </NamedLink>
               </p>
-              <ItemInfoTile icon={TILE_GUARANTEE}>
-                <ItemGuaranteeText />
-              </ItemInfoTile>
+              {/* CapeSwap Shipping and returns at a glance, with the guarantee as its last
+                  line. While its switch is off, the usual guarantee tile shows here. */}
+              <AtAGlance listing={currentListing} />
               <ItemSellerCard author={currentListing.author} />
               <ItemInfoTile icon={TILE_CHAT}>
                 <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
