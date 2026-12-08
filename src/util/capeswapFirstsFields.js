@@ -118,6 +118,56 @@ export const withImageLabel = (publicData, label, imageId) => {
 };
 
 /**
+ * Box Condition Map (1): does this listing have a box to map? Yes when the Console field "box"
+ * says it has one (sealed or opened) and the condition isn't a graded slab.
+ *
+ * @param {Object} publicData
+ * @param {Object} rules { skipBox: ['no-box'], skipCondition: ['graded'] } from configFirsts
+ * @returns {boolean}
+ */
+export const hasBoxToMap = (publicData, rules) => {
+  const box = publicData?.box;
+  const condition = publicData?.condition;
+  return (
+    typeof box === 'string' &&
+    box !== '' &&
+    !(rules?.skipBox || []).includes(box) &&
+    !(rules?.skipCondition || []).includes(condition)
+  );
+};
+
+/**
+ * Keeps the photo numbers saved on a listing (Box Condition Map dots) pointing at the same
+ * photos when the photos are reordered, added or removed. A removed photo leaves no number.
+ *
+ * @param {Object} publicData the listing's public data
+ * @param {Array<string>} oldIds the photo image IDs as saved, in order
+ * @param {Array<string>} newIds the photo image IDs about to be saved, in order
+ * @returns {Object} public data keys to save (empty when nothing changes)
+ */
+export const remapPhotoNumbers = (publicData, oldIds, newIds) => {
+  const flaws = publicData?.boxFlaws;
+  if (!Array.isArray(flaws) || flaws.length === 0) {
+    return {};
+  }
+  let changed = false;
+  const boxFlaws = flaws.map(flaw => {
+    if (!Number.isInteger(flaw?.imageIndex)) {
+      return flaw;
+    }
+    const id = oldIds[flaw.imageIndex];
+    const index = id ? newIds.indexOf(id) : -1;
+    const imageIndex = index >= 0 ? index : null;
+    if (imageIndex === flaw.imageIndex) {
+      return flaw;
+    }
+    changed = true;
+    return { ...flaw, imageIndex };
+  });
+  return changed ? { boxFlaws } : {};
+};
+
+/**
  * The Firsts values of a listing, checked: anything of the wrong kind reads as missing.
  *
  * @param {Object} publicData the listing's public data

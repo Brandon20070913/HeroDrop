@@ -61,8 +61,9 @@ import EditListingWizardTab, {
   PHOTOS,
   STYLE,
   CARE,
+  BOX_CONDITION,
 } from './EditListingWizardTab';
-import { firstsTabsAfterPhotos, isCareDone } from './CapeSwapFirsts/firstsTabs';
+import { firstsTabsAfterPhotos, isBoxMapDone, isCareDone } from './CapeSwapFirsts/firstsTabs';
 import { useFirsts } from '../../../util/capeswapFirsts';
 import css from './EditListingWizard.module.css';
 
@@ -86,9 +87,10 @@ const STRIPE_ONBOARDING_RETURN_URL_FAILURE = 'failure';
  * @param {string} processName - The name of the process
  * @param {Object} listingTypeConfig - The listing type configuration
  * @param {Object} [firsts] - CapeSwap 20 Firsts switches, for the steps after Photos
+ * @param {Object} [listing] - CapeSwap: the listing, for the box condition step
  * @returns {Array<string>} - The allowed tabs for the given process and listing type configuration
  */
-const tabsForListingType = (processName, listingTypeConfig, firsts) => {
+const tabsForListingType = (processName, listingTypeConfig, firsts, listing) => {
   const locationMaybe = displayLocation(listingTypeConfig) ? [LOCATION] : [];
   const pricingMaybe = displayPrice(listingTypeConfig) ? [PRICING] : [];
   const deliveryMaybe =
@@ -96,8 +98,9 @@ const tabsForListingType = (processName, listingTypeConfig, firsts) => {
       ? [DELIVERY]
       : [];
   const styleOrPhotosTab = requireListingImage(listingTypeConfig) ? [PHOTOS] : [STYLE];
-  // CapeSwap 20 Firsts: Care (4) after Photos, for items that are bought
-  const firstsAfterPhotos = styleOrPhotosTab[0] === PHOTOS ? firstsTabsAfterPhotos(firsts) : [];
+  // CapeSwap 20 Firsts: Care (4) and Box condition (1) after Photos, for items that are bought
+  const firstsAfterPhotos =
+    styleOrPhotosTab[0] === PHOTOS ? firstsTabsAfterPhotos(firsts, listing) : [];
 
   // You can reorder these panels.
   // Note 1: You need to change save button translations for new listing flow
@@ -187,6 +190,9 @@ const tabLabelAndSubmit = (
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveStyle`;
   } else if (tab === CARE) {
     labelKey = 'HeroDrop.firsts.care.tabLabel';
+    submitButtonKey = firstsSubmitKey;
+  } else if (tab === BOX_CONDITION) {
+    labelKey = 'HeroDrop.firsts.boxMap.tabLabel';
     submitButtonKey = firstsSubmitKey;
   }
 
@@ -319,6 +325,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
       return !!cardStyle;
     case CARE:
       return isCareDone(listing);
+    case BOX_CONDITION:
+      return isBoxMapDone(listing);
     default:
       return false;
   }
@@ -628,7 +636,7 @@ class EditListingWizard extends Component {
     const tabs =
       isNewListingFlow && (invalidExistingListingType || !hasListingTypeSelected)
         ? TABS_DETAILS_ONLY
-        : tabsForListingType(processName, listingTypeConfig, firsts);
+        : tabsForListingType(processName, listingTypeConfig, firsts, currentListing);
 
     // Check if wizard tab is active / linkable.
     // When creating a new listing, we don't allow users to access next tab until the current one is completed.

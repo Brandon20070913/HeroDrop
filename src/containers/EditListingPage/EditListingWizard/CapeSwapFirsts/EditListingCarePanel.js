@@ -7,6 +7,7 @@ import {
   CARE_KEYS,
   LIGHTS_TESTED,
   labelledImageOf,
+  remapPhotoNumbers,
   withImageLabel,
 } from '../../../../util/capeswapFirstsFields';
 import { listingImageApiId, listingImageIdString } from '../../EditListingPage.shared';
@@ -137,11 +138,19 @@ const EditListingCarePanel = props => {
       }
       return id !== lightsPhotoId || savedIds.has(id) || answers.lightsUp;
     };
+    const finalImages = images.filter(keepImage);
+    // Box Condition Map (1): a changed lit-up photo must not move the dots to other photos
+    const remapped = remapPhotoNumbers(
+      publicData,
+      (listing?.images || []).map(img => img?.id?.uuid),
+      finalImages.map(imageIdOf)
+    );
     onSubmit({
-      images: images.filter(keepImage),
+      images: finalImages,
       publicData: {
         ...answers,
         imageLabels: withImageLabel(publicData, LIGHTS_TESTED, keepLabel ? lightsPhotoId : null),
+        ...remapped,
       },
     });
   };

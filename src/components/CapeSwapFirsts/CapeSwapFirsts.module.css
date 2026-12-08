@@ -165,3 +165,102 @@
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-ink);
 }
+
+/* Box Condition Map (1): the line next to the price, and the map section */
+.boxSummary {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.boxSummaryLink {
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--hd-red);
+  }
+}
+
+.boxMap {
+  scroll-margin-top: 96px;
+  padding: 20px 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    padding: 24px;
+  }
+}
+
+.boxMapTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.boxMapIntro {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.boxMapDrawing {
+  margin-bottom: 16px;
+}
+
+.boxMapList {
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.flawWindow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flawWindowTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.flawWindowText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.flawPhoto {
+  margin-top: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--hd-tile);
+}
+
+.flawPhotoImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+}

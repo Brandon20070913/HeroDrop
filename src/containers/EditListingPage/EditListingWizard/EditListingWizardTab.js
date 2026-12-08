@@ -23,7 +23,8 @@ import EditListingPricingAndStockPanel from './EditListingPricingAndStockPanel/E
 import EditListingStylePanel from './EditListingStylePanel/EditListingStylePanel';
 // CapeSwap 20 Firsts: the sell form's own steps
 import EditListingCarePanel from './CapeSwapFirsts/EditListingCarePanel';
-import { CARE } from './CapeSwapFirsts/firstsTabs';
+import EditListingBoxPanel from './CapeSwapFirsts/EditListingBoxPanel';
+import { CARE, BOX_CONDITION } from './CapeSwapFirsts/firstsTabs';
 
 import css from './EditListingWizardTab.module.css';
 
@@ -36,7 +37,7 @@ export const LOCATION = 'location';
 export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
-export { CARE };
+export { CARE, BOX_CONDITION };
 
 // EditListingWizardTab component supports these tabs
 export const SUPPORTED_TABS = [
@@ -50,6 +51,7 @@ export const SUPPORTED_TABS = [
   PHOTOS,
   STYLE,
   CARE,
+  BOX_CONDITION,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -358,6 +360,17 @@ const EditListingWizardTab = props => {
       return (
         <EditListingCarePanel
           {...panelProps(CARE)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
+        />
+      );
+    }
+    case BOX_CONDITION: {
+      // CapeSwap Box Condition Map (1): its close-up photos join the listing photos
+      return (
+        <EditListingBoxPanel
+          {...panelProps(BOX_CONDITION)}
           images={images}
           onImageUpload={onImageUpload}
           listingImageConfig={config.layout.listingImage}

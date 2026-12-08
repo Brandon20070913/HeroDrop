@@ -92,6 +92,7 @@ import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
+import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -394,6 +395,8 @@ export const ListingPageComponent = props => {
                 isAuthenticated={isAuthenticated}
                 currentUser={currentUser}
               />
+              {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
+              <BoxFlawsSummary listing={currentListing} />
               {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
               <RetailCheck price={price} publicData={publicData} />
               {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
@@ -478,6 +481,11 @@ export const ListingPageComponent = props => {
             />
             {/* CapeSwap: the seller's condition answers and what's in the box */}
             <ItemFacts publicData={publicData} />
+            {/* CapeSwap Box Condition Map (1): the box drawing with the seller's dots */}
+            <BoxConditionMap
+              listing={currentListing}
+              onManageDisableScrolling={onManageDisableScrolling}
+            />
             {/* Console fields that are not part of the list above: long texts, option lists, videos */}
             <CustomListingFields
               showDetails={false}

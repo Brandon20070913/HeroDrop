@@ -6,8 +6,14 @@ import {
   labelledImageOf,
   withImageLabel,
   LIGHTS_TESTED,
+  hasBoxToMap,
+  remapPhotoNumbers,
 } from './capeswapFirstsFields';
-import { isCareDone } from '../containers/EditListingPage/EditListingWizard/CapeSwapFirsts/firstsTabs';
+import {
+  isCareDone,
+  isBoxMapDone,
+  firstsTabsAfterPhotos,
+} from '../containers/EditListingPage/EditListingWizard/CapeSwapFirsts/firstsTabs';
 
 describe('CapeSwap Firsts fields', () => {
   it('leaves the Firsts fields out of the generic lists, but keeps brand', () => {
@@ -71,5 +77,54 @@ describe('CapeSwap Firsts fields', () => {
     expect(isCareDone(listingWith({ ...answers, lightsUp: true }))).toBe(false);
     const labelled = { ...answers, lightsUp: true, imageLabels: { p1: LIGHTS_TESTED } };
     expect(isCareDone(listingWith(labelled, [{ id: { uuid: 'p1' } }]))).toBe(true);
+  });
+
+  it('maps a box only for a boxed item that is not graded', () => {
+    const rules = { skipBox: ['no-box'], skipCondition: ['graded'] };
+    expect(hasBoxToMap({ box: 'sealed', condition: 'new-sealed' }, rules)).toBe(true);
+    expect(hasBoxToMap({ box: 'opened', condition: 'good' }, rules)).toBe(true);
+    expect(hasBoxToMap({ box: 'no-box', condition: 'good' }, rules)).toBe(false);
+    expect(hasBoxToMap({ box: 'sealed', condition: 'graded' }, rules)).toBe(false);
+    expect(hasBoxToMap({ condition: 'good' }, rules)).toBe(false);
+    const switches = { careBadges: true, boxMap: true };
+    const boxed = { attributes: { publicData: { box: 'sealed' } } };
+    expect(firstsTabsAfterPhotos(switches, boxed)).toEqual(['care', 'box-condition']);
+    expect(firstsTabsAfterPhotos({ ...switches, boxMap: false }, boxed)).toEqual(['care']);
+    expect(firstsTabsAfterPhotos(switches, { attributes: { publicData: {} } })).toEqual(['care']);
+  });
+
+  it('counts the box step done with "No box flaws" or good dots', () => {
+    const listingWith = publicData => ({ attributes: { publicData } });
+    expect(isBoxMapDone(listingWith({}))).toBe(false);
+    expect(isBoxMapDone(listingWith({ boxNoFlaws: true }))).toBe(true);
+    const dot = { face: 'front', x: 0.1, y: 0.1, type: 'dent', imageIndex: 0, note: '' };
+    expect(isBoxMapDone(listingWith({ boxFlaws: [dot] }))).toBe(true);
+    expect(isBoxMapDone(listingWith({ boxFlaws: [{ ...dot, type: 'x' }] }))).toBe(false);
+  });
+
+  it('keeps the dots on their photos when photos move or go', () => {
+    const publicData = {
+      boxFlaws: [
+        { face: 'front', imageIndex: 0 },
+        { face: 'top', imageIndex: 2 },
+        { face: 'side', imageIndex: null },
+      ],
+    };
+    expect(remapPhotoNumbers(publicData, ['a', 'b', 'c'], ['c', 'a'])).toEqual({
+      boxFlaws: [
+        { face: 'front', imageIndex: 1 },
+        { face: 'top', imageIndex: 0 },
+        { face: 'side', imageIndex: null },
+      ],
+    });
+    expect(remapPhotoNumbers(publicData, ['a', 'b', 'c'], ['a', 'x', 'c'])).toEqual({});
+    expect(remapPhotoNumbers(publicData, ['a', 'b', 'c'], ['b', 'c'])).toEqual({
+      boxFlaws: [
+        { face: 'front', imageIndex: null },
+        { face: 'top', imageIndex: 1 },
+        { face: 'side', imageIndex: null },
+      ],
+    });
+    expect(remapPhotoNumbers({}, ['a'], [])).toEqual({});
   });
 });

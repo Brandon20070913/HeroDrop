@@ -31,6 +31,9 @@ export const NOT_COPIED = [
   // labels belong to photos, which are never copied (4)
   'inHand',
   'imageLabels',
+  // Box Condition Map (1): this box's own flaws, on photos that aren't copied
+  'boxFlaws',
+  'boxNoFlaws',
 ];
 
 export const SELL_ANOTHER_PARAM = 'copied';

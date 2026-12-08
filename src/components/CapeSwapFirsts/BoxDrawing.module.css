@@ -1,0 +1,83 @@
+/* CapeSwap Box Condition Map (1): the box drawing and its dots. The dots are laid over the
+   drawing in percent, so they stay on their spot at any width. */
+.root {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  aspect-ratio: 320 / 260;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tappable .drawing {
+  cursor: crosshair;
+}
+
+.disabled {
+  opacity: 0.45;
+}
+
+.front,
+.side,
+.top,
+.window {
+  stroke: var(--hd-ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.front {
+  fill: var(--colorWhite);
+}
+
+.side {
+  fill: #ecebf0;
+}
+
+.top {
+  fill: #f6f5f8;
+}
+
+.window {
+  fill: none;
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.dot {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--colorWhite);
+  border-radius: 50%;
+  background-color: var(--hd-red);
+  color: var(--colorWhite);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+  box-shadow: 0 1px 4px rgba(22, 20, 28, 0.35);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.dotSelected {
+  background-color: var(--hd-ink);
+  box-shadow: 0 0 0 3px var(--hd-red);
+}
