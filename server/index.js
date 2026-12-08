@@ -210,6 +210,18 @@ app.get('/site.webmanifest', webmanifestResourceRoute);
 // even if you have enabled basic authentication e.g. in staging environment.
 app.use('/.well-known', wellKnownRouter);
 
+// CapeSwap Say-it search: one log line when the basic authentication below (staging's password)
+// turns a Say-it search away, to tell that apart from a search that never left the browser.
+// Nothing about the request is logged.
+app.use('/api/ai/search', (req, res, next) => {
+  res.on('finish', () => {
+    if (res.statusCode === 401 && res.getHeader('WWW-Authenticate')) {
+      console.log('[capeswap-say-it] {"result":"password-check"}'); // eslint-disable-line no-console
+    }
+  });
+  next();
+});
+
 // Use basic authentication when not in dev mode. This is
 // intentionally after the static middleware and /.well-known
 // endpoints as those will bypass basic auth.

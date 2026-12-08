@@ -23,12 +23,25 @@ const cache = createAnswerCache({ ttlMs: 7 * DAY_MS });
 
 const plainSearch = sentence => (sentence ? { keywords: sentence } : {});
 
+/**
+ * One line in the server log for each Say-it search, saying which way it went, so Render's log
+ * shows why a search did or didn't use the AI. The words typed are not logged, only how many.
+ *
+ * @param {Object} entry e.g. { result: 'off', words: 4 }
+ */
+const logSayIt = entry => {
+  console.log(`[capeswap-say-it] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
 const search = async (req, res) => {
   const sentence = sayIt.cleanSentence(req.body?.sentence);
   if (!sentence) {
+    logSayIt({ result: 'empty' });
     return sendError(res, 'bad-request');
   }
+  const words = sentence.split(/\s+/).filter(Boolean).length;
   if (!sayIt.needsAi(sentence) || !settings.isFeatureOn('sayItSearch')) {
+    logSayIt({ result: sayIt.needsAi(sentence) ? 'off' : 'short', words });
     return sendOk(res, { params: plainSearch(sentence), usedAi: false });
   }
 
@@ -37,6 +50,7 @@ const search = async (req, res) => {
   try {
     setup = await marketplaceSetup.loadSetup(sdk);
   } catch (e) {
+    logSayIt({ result: 'setup-failed', words, status: e?.status, message: e?.message });
     return sendOk(res, { params: plainSearch(sentence), usedAi: false });
   }
   const userId = await userIdOrNull(sdk);
@@ -51,8 +65,10 @@ const search = async (req, res) => {
     compute: () => sayIt.readSentence({ sentence, setup }),
   });
   if (!result) {
+    logSayIt({ result: 'error', words, status: res.statusCode, signedIn: !!userId });
     return; // the error is sent; the browser falls back to a keyword search
   }
+  logSayIt({ result: 'ai', words, saved: !!result.cached, signedIn: !!userId });
   return sendOk(res, {
     params: result.value,
     usedAi: true,

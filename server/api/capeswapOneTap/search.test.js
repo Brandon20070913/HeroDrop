@@ -263,6 +263,34 @@ describe('POST /api/ai/search', () => {
     const res = await post('   ');
     expect(res.statusCode).toBe(400);
   });
+
+  it('writes one log line for each search, saying which way it went but not what was typed', async () => {
+    const fake = fakeClaude(answer({ keywords: 'Marvel Legends' }));
+    claudeClient.setTransportForTests(fake.transport);
+    const sayItLines = () =>
+      logSpy.mock.calls
+        .map(call => `${call[0]}`)
+        .filter(line => line.startsWith('[capeswap-say-it] '))
+        .map(line => JSON.parse(line.slice('[capeswap-say-it] '.length)));
+
+    await post('sealed marvel legends spiderman');
+    await post('batman comics');
+    process.env.AI_SAY_IT_SEARCH_ENABLED = 'false';
+    await post('sealed marvel legends spiderman');
+    process.env.AI_SAY_IT_SEARCH_ENABLED = 'true';
+    marketplaceSetup.loadSetup.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed'), { status: 503 })
+    );
+    await post('a different longer sentence');
+
+    expect(sayItLines()).toEqual([
+      { result: 'ai', words: 4, saved: false, signedIn: false },
+      { result: 'short', words: 2 },
+      { result: 'off', words: 4 },
+      { result: 'setup-failed', words: 4, status: 503, message: 'Request failed' },
+    ]);
+    expect(logSpy.mock.calls.join(' ')).not.toContain('spiderman');
+  });
 });
 
 describe('Exactly this item (POST /api/ai/exact-item)', () => {
