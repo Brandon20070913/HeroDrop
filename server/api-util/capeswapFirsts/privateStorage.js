@@ -41,7 +41,14 @@ const hmac = (key, data) =>
 // S3 wants every character but A-Z a-z 0-9 - _ . ~ written as %XX (and "/" kept in paths)
 const encode = (text, keepSlash = false) =>
   encodeURIComponent(text)
-    .replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(
+      /[!'()*]/g,
+      c =>
+        `%${c
+          .charCodeAt(0)
+          .toString(16)
+          .toUpperCase()}`
+    )
     .replace(/%2F/g, keepSlash ? '/' : '%2F');
 
 const amzDates = date => {
@@ -108,14 +115,13 @@ const presign = ({ host, path, keyId, secret, region, date, expiresSeconds, prot
     'host',
     'UNSIGNED-PAYLOAD',
   ].join('\n');
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join(
-    '\n'
-  );
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
   const signature = crypto
     .createHmac('sha256', signingKey(secret, day, region))
     .update(stringToSign)
     .digest('hex');
-  return `${protocol || 'https:'}//${host}${canonicalPath}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+  return `${protocol ||
+    'https:'}//${host}${canonicalPath}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 };
 
 /**
@@ -140,9 +146,7 @@ const signedHeaders = ({ method, host, path, keyId, secret, region, date, body, 
     names.join(';'),
     payloadHash,
   ].join('\n');
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join(
-    '\n'
-  );
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
   const signature = crypto
     .createHmac('sha256', signingKey(secret, day, region))
     .update(stringToSign)

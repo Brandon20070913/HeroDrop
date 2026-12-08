@@ -81,7 +81,12 @@ describe('CapeSwap Firsts private photo storage', () => {
     // The secret itself is never sent
     expect(JSON.stringify(calls[0].options.headers)).not.toContain('secret-example');
     await expect(
-      putPrivatePhoto({ bytes: new Uint8Array([1]), contentType: 'image/jpeg', purpose: 'receipt', env: {} })
+      putPrivatePhoto({
+        bytes: new Uint8Array([1]),
+        contentType: 'image/jpeg',
+        purpose: 'receipt',
+        env: {},
+      })
     ).rejects.toThrow('setup-needed');
   });
 });
