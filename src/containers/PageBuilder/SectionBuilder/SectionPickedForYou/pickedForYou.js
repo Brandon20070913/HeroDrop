@@ -69,20 +69,23 @@ export const loadPicks = params => (dispatch, getState, sdk) => {
     config?.layout?.listingImage || {};
   const aspectRatio = aspectHeight / aspectWidth;
 
+  // In a promise, so a missing connection gives "nothing to show" instead of a crash
   const query = extra =>
-    sdk.listings
-      .query({
-        ...validListingTypeParams(config?.listing?.listingTypes),
-        minStock: 1,
-        stockMode: 'match-undefined',
-        include: ['images', 'author'],
-        'fields.listing': listingFields,
-        'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
-        ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
-        ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
-        'limit.images': 1,
-        ...extra,
-      })
+    Promise.resolve()
+      .then(() =>
+        sdk.listings.query({
+          ...validListingTypeParams(config?.listing?.listingTypes),
+          minStock: 1,
+          stockMode: 'match-undefined',
+          include: ['images', 'author'],
+          'fields.listing': listingFields,
+          'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
+          ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
+          ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
+          'limit.images': 1,
+          ...extra,
+        })
+      )
       .then(response => {
         dispatch(addMarketplaceEntities(response));
         return denormalisedResponseEntities(response);

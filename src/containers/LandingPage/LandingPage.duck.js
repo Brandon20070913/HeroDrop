@@ -85,33 +85,36 @@ export const fetchFreshDrops = config => (dispatch, getState, sdk) => {
   const aspectRatio = aspectHeight / aspectWidth;
 
   dispatch({ type: FETCH_FRESH_DROPS_REQUEST });
-  return sdk.listings
-    .query({
-      ...validListingTypeParams(config?.listing?.listingTypes),
-      sort: 'createdAt',
-      perPage: count + FRESH_DROPS_EXTRA,
-      page: 1,
-      minStock: 1,
-      stockMode: 'match-undefined',
-      include: ['images'],
-      'fields.listing': [
-        'title',
-        'price',
-        'createdAt',
-        'state',
-        'deleted',
-        'publicData.listingType',
-        'publicData.transactionProcessAlias',
-        'publicData.unitType',
-        'publicData.priceVariationsEnabled',
-        'publicData.priceVariants',
-        'publicData.capeswapAltText',
-      ],
-      'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
-      ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
-      ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
-      'limit.images': 1,
-    })
+  // Inside a promise, so a missing connection ends in the error branch below, never in a crash
+  return Promise.resolve()
+    .then(() =>
+      sdk.listings.query({
+        ...validListingTypeParams(config?.listing?.listingTypes),
+        sort: 'createdAt',
+        perPage: count + FRESH_DROPS_EXTRA,
+        page: 1,
+        minStock: 1,
+        stockMode: 'match-undefined',
+        include: ['images'],
+        'fields.listing': [
+          'title',
+          'price',
+          'createdAt',
+          'state',
+          'deleted',
+          'publicData.listingType',
+          'publicData.transactionProcessAlias',
+          'publicData.unitType',
+          'publicData.priceVariationsEnabled',
+          'publicData.priceVariants',
+          'publicData.capeswapAltText',
+        ],
+        'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
+        ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
+        ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
+        'limit.images': 1,
+      })
+    )
     .then(response => {
       dispatch(addMarketplaceEntities(response));
       // The listings with their images joined, newest first, as the search returned them
