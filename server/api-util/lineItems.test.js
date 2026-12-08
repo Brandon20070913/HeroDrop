@@ -1,3 +1,10 @@
+// These are the template's own tests of the commission machinery, so they run with a buyer fee
+// allowed. CapeSwap's real settings (no buyer fee) are tested in capeswapMoney.test.js.
+jest.mock('../../src/config/configMoney', () => ({
+  ...jest.requireActual('../../src/config/configMoney'),
+  buyerFeePercent: 5,
+}));
+
 const { types } = require('sharetribe-flex-sdk');
 const { Money } = types;
 const { transactionLineItems } = require('./lineItems');

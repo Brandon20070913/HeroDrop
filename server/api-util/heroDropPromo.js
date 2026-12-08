@@ -3,31 +3,24 @@
  *
  * Everything that decides whether a buyer gets the discount, and how much, happens here.
  * The browser only asks. It cannot set the discount itself:
- * - the code, the last day, the percent and the cap come from src/config/heroDropPromo.js,
+ * - the code, the last day, the percent and the cap come from src/config/heroDropPromo.js
+ *   (which reads its numbers from src/config/configMoney.js),
  * - "first order only" is read from the buyer's own order history at Sharetribe,
- * - the discount lines are written by the server, through a privileged transition.
+ * - the discount line is written by the server, through a privileged transition
+ *   (server/api-util/capeswapMoney.js: one discount per order, never more than CapeSwap's fee).
  */
-const { types } = require('sharetribe-flex-sdk');
 const settings = require('../../src/config/heroDropPromo');
 const core = require('../../src/util/heroDropPromoCore');
 const { unitDivisor } = require('./currency');
-const {
-  calculateLineTotal,
-  calculateTotalForCustomer,
-  calculateTotalForProvider,
-} = require('./lineItemHelpers');
+const { calculateLineTotal } = require('./lineItemHelpers');
+const { LINE_ITEM_GOLD_SAVINGS } = require('./capeswapMoney');
 
-const { Money } = types;
-
-// What the buyer sees: "Grand opening discount -$15.00". It lowers what the buyer pays.
+// What the buyer sees: "Grand opening discount -$10.50". It lowers what the buyer pays.
 const LINE_ITEM_DISCOUNT = 'line-item/grand-opening-discount';
-// What the seller's side carries when the discount is larger than HeroDrop's fee.
-// Stripe cannot pay a seller more than the buyer paid, so this part of the seller's money
-// is left out of the payment and HeroDrop sends it by hand. -$7.50 on this line means
-// "HeroDrop owes the seller $7.50".
+// Old orders only. Before the money rules of December 2026 a discount could be larger than
+// CapeSwap's fee, and this seller-only line said "CapeSwap owes the seller $7.50". New orders
+// never get it: a discount is never more than CapeSwap's fee now.
 const LINE_ITEM_OWED_TO_SELLER = 'line-item/herodrop-owes-seller';
-// The line the discount is worked out from. Shipping is never discounted.
-const LINE_ITEM_ITEM = 'line-item/item';
 
 // The key of the note saved on the order (in its protected data).
 const PROTECTED_DATA_KEY = 'heroDropPromo';
@@ -40,6 +33,9 @@ const REASON_PENDING = 'pending';
 const REASON_LOGIN = 'login';
 // The code is fine, but this order cannot take it (not a product order, or nothing to take off).
 const REASON_NOT_APPLICABLE = 'notApplicable';
+// The code is fine, but the buyer is a Gold member and Gold saves more on this order.
+// An order gets one discount, so the Gold savings stay.
+const REASON_GOLD_BETTER = 'goldBetter';
 
 const ERROR_PREFIX = 'heroDropPromo/';
 const MAX_CODE_LENGTH = 64;
@@ -244,75 +240,21 @@ const assertPromoForBuyer = async (sdk, code, options = {}) => {
 };
 
 /**
- * The extra price lines of an order that uses the code.
- *
- * Call this only after assertPromoForBuyer() said yes.
- *
- * - The buyer gets a discount line: the offer's percent of the item price, up to the cap.
- * - The seller must end up with the same money as on a normal sale. Inside the payment the
- *   seller can get at most what the buyer paid, so when the discount is larger than
- *   HeroDrop's fee, the rest goes on a seller-only line that HeroDrop pays by hand.
- *
- * @param {Array<Object>} lineItems the order's normal lines (item, shipping, commissions)
- * @param {string} currency for example 'USD'
- * @param {Object?} promoSettings defaults to src/config/heroDropPromo.js
- * @returns {Array<Object>} zero, one or two extra line items
- */
-const promoLineItems = (lineItems, currency, promoSettings = settings) => {
-  const itemLine = (lineItems || []).find(item => item.code === LINE_ITEM_ITEM);
-  if (!itemLine) {
-    return [];
-  }
-
-  const itemTotal = calculateLineTotal(itemLine).amount;
-  const discount = core.discountInCents(promoSettings, itemTotal);
-  if (discount <= 0) {
-    return [];
-  }
-
-  const discountLine = {
-    code: LINE_ITEM_DISCOUNT,
-    unitPrice: new Money(discount, currency),
-    quantity: -1,
-    includeFor: ['customer'],
-  };
-
-  const payin = calculateTotalForCustomer([...lineItems, discountLine]).amount;
-  if (payin <= 0) {
-    // Stripe needs a payment above zero. No discount rather than a broken checkout.
-    return [];
-  }
-
-  // What the seller gets on a normal sale, and how much of it fits inside this payment.
-  const normalPayout = calculateTotalForProvider(lineItems).amount;
-  const owedToSeller = Math.max(0, normalPayout - payin);
-
-  const owedLine =
-    owedToSeller > 0
-      ? [
-          {
-            code: LINE_ITEM_OWED_TO_SELLER,
-            unitPrice: new Money(owedToSeller, currency),
-            quantity: -1,
-            includeFor: ['provider'],
-          },
-        ]
-      : [];
-
-  return [discountLine, ...owedLine];
-};
-
-/**
  * A code was sent and accepted, so the order must really carry the discount line.
- * If it does not (the listing is not a product, for example), stop: the buyer must never be
- * told "code applied" and then pay the full price.
+ * If it does not, stop: the buyer must never be told "code applied" and then pay a price
+ * without it. The checkout page then takes the code off and says why:
+ * - the buyer is a Gold member and Gold saves more on this order ("goldBetter"),
+ * - or the order cannot take it, for example nothing to take off ("notApplicable").
  *
  * @param {Array<Object>} lineItems the order's final price lines
  */
 const assertDiscountLine = lineItems => {
-  if (!(lineItems || []).some(item => item.code === LINE_ITEM_DISCOUNT)) {
-    throw createPromoError(REASON_NOT_APPLICABLE);
+  const lines = lineItems || [];
+  if (lines.some(item => item.code === LINE_ITEM_DISCOUNT)) {
+    return;
   }
+  const goldWon = lines.some(item => item.code === LINE_ITEM_GOLD_SAVINGS);
+  throw createPromoError(goldWon ? REASON_GOLD_BETTER : REASON_NOT_APPLICABLE);
 };
 
 const lineAmount = (lineItems, code) => {
@@ -350,7 +292,6 @@ const promoProtectedDataMaybe = (protectedData, lineItems, promoSettings = setti
 
   const discountLine = lineItems.find(item => item.code === LINE_ITEM_DISCOUNT);
   const currency = discountLine.unitPrice.currency;
-  const owedToSeller = lineAmount(lineItems, LINE_ITEM_OWED_TO_SELLER);
   // "7.50 USD": the amount in the currency's own units (dollars), for reading in Console.
   const readable = amount => {
     try {
@@ -369,11 +310,7 @@ const promoProtectedDataMaybe = (protectedData, lineItems, promoSettings = setti
       [PROTECTED_DATA_KEY]: {
         code: core.normalizeCode(promoSettings.code),
         discount: readable(discount),
-        owedToSeller: readable(owedToSeller),
-        note:
-          owedToSeller > 0
-            ? `HeroDrop owes the seller ${readable(owedToSeller)} for this order.`
-            : 'Nothing is owed to the seller for this order.',
+        note: "The discount comes out of CapeSwap's fee. The seller is paid in full.",
       },
     },
   };
@@ -388,6 +325,7 @@ module.exports = {
   REASON_PENDING,
   REASON_LOGIN,
   REASON_NOT_APPLICABLE,
+  REASON_GOLD_BETTER,
   createPromoError,
   isPromoError,
   getRequestedPromoCode,
@@ -396,7 +334,6 @@ module.exports = {
   fetchBuyerHistoryProblem,
   checkPromoForBuyer,
   assertPromoForBuyer,
-  promoLineItems,
   assertDiscountLine,
   promoProtectedDataMaybe,
 };
