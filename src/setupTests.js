@@ -8,10 +8,7 @@
 //   jest.mock('<path to>/config/heroDropPromo', () => ({ on: true, ... }));
 // A test that checks the real settings file reads it with jest.unmock(...).
 jest.mock('./config/heroDropPromo', () => ({
+  ...jest.requireActual('./config/heroDropPromo'),
   on: false,
-  code: 'GRANDOPENING',
-  percentOff: 10,
-  maxDiscountInCents: 4000,
   endDate: '',
-  timeZone: 'America/Los_Angeles',
 }));

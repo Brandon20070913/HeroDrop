@@ -11,6 +11,7 @@ const bodyParser = require('body-parser');
 const cors = require('cors');
 const apiRouter = require('./apiRouter');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
+const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -53,4 +54,7 @@ app.listen(PORT, () => {
   console.log(`API server listening on ${PORT}`);
   // CapeSwap: the seller numbers job, also while developing (off unless its switch and keys are set)
   startSellerStats();
+  // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
+  // when they differ. It only reads, and never stops the server.
+  checkConsoleFees();
 });

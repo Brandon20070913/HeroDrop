@@ -5,6 +5,8 @@
 // Joining and paying happen on Stripe's own pages, through the links below. No card field and
 // no payment code is on HeroDrop itself. The links are not secrets: anyone who clicks a join
 // button sees them. Never put a Stripe key (sk_..., rk_..., whsec_...) in this file.
+const money = require('./configMoney');
+
 const configHeroDropPremium = {
   // The main switch. false: nobody sees anything about Premium, anywhere on the site.
   premiumOn: true,
@@ -32,10 +34,14 @@ const configHeroDropPremium = {
   // HeroDrop Rewards. Rewards is not built yet, so this switch is off, and while it is off the
   // site says nothing about rewards. The numbers below are ready for when it is built.
   //
-  //   rewardsRatePercent     percent back for a Premium member, and for a free account
+  //   rewardsRatePercent     percent back for a Premium member, and for a free account. Read
+  //                          from config/configMoney.js: change them there.
   //   rewardsMonthlyCapUsd   the most one member can earn in a month, in US dollars
   rewardsOn: false,
-  rewardsRatePercent: { premium: 5, free: 0 },
+  rewardsRatePercent: {
+    premium: money.premiumRewardsPercent,
+    free: money.freeAccountRewardsPercent,
+  },
   rewardsMonthlyCapUsd: 25,
 
   // When a signed-in user clicks a join button, the site adds their HeroDrop user ID and their
