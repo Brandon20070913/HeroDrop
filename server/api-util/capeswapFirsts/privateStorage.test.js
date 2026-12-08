@@ -90,3 +90,55 @@ describe('CapeSwap Firsts private photo storage', () => {
     ).rejects.toThrow('setup-needed');
   });
 });
+
+describe('CapeSwap Firsts private photo storage and the content policy', () => {
+  const { privateStorageOrigin } = require('./privateStorage');
+  const STORAGE_KEYS = Object.keys(ENV);
+  const saved = {};
+
+  beforeEach(() => {
+    STORAGE_KEYS.forEach(k => {
+      saved[k] = process.env[k];
+    });
+  });
+  afterEach(() => {
+    STORAGE_KEYS.forEach(k => {
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
+    });
+  });
+
+  const imgSrcOf = () => {
+    const { csp } = require('../../csp');
+    const headers = {};
+    const res = {
+      locals: { cspNonce: 'n' },
+      setHeader: (name, value) => {
+        headers[name.toLowerCase()] = value;
+      },
+    };
+    csp('/csp-report', false)({}, res, () => null);
+    const policy = headers['content-security-policy'] || '';
+    return (policy.split(';').find(part => part.trim().startsWith('img-src')) || '').trim();
+  };
+
+  it('knows where the links point', () => {
+    expect(privateStorageOrigin(ENV)).toBe('https://account.r2.cloudflarestorage.com');
+    expect(privateStorageOrigin({ ...ENV, PRIVATE_STORAGE_SECRET: '' })).toBeNull();
+    expect(privateStorageOrigin({ ...ENV, PRIVATE_STORAGE_ENDPOINT: 'not a url' })).toBeNull();
+  });
+
+  it('lets pages show the private photo links, only while the storage is set up', () => {
+    STORAGE_KEYS.forEach(k => {
+      process.env[k] = ENV[k];
+    });
+    expect(imgSrcOf()).toContain('https://account.r2.cloudflarestorage.com');
+    expect(imgSrcOf()).toContain('*.imgix.net');
+    delete process.env.PRIVATE_STORAGE_ENDPOINT;
+    expect(imgSrcOf()).not.toContain('r2.cloudflarestorage.com');
+    expect(imgSrcOf()).toContain('*.imgix.net');
+  });
+});

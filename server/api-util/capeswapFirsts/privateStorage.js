@@ -79,6 +79,20 @@ const settingsFrom = (env = process.env) => {
 };
 
 /**
+ * Where the 5-minute links point, e.g. "https://<account>.r2.cloudflarestorage.com". The site's
+ * content policy (server/csp.js) lets pages show pictures from there. Null when the storage isn't
+ * set up or its address can't be read.
+ */
+const privateStorageOrigin = (env = process.env) => {
+  try {
+    const settings = settingsFrom(env);
+    return settings ? `${settings.protocol}//${settings.host}` : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+/**
  * A link that opens one stored file for a short time (query-string signing).
  *
  * @param {Object} params
@@ -309,6 +323,7 @@ module.exports = {
   isStoredKey,
   presign,
   privatePhotoLink,
+  privateStorageOrigin,
   putPrivatePhoto,
   signedHeaders,
   LINK_SECONDS,
