@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Field, Form as FinalForm } from 'react-final-form';
 import arrayMutators from 'final-form-arrays';
 import classNames from 'classnames';
@@ -13,6 +13,7 @@ import { formatMoney } from '../../../../util/currency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 
 import { getPolicyLinkProps, POLICY_FEES } from '../../../../util/heroDropPolicy';
+import { getMoneyPercents } from '../../../../util/capeswapMoney';
 
 // Import shared components
 import {
@@ -25,35 +26,44 @@ import {
 } from '../../../../components';
 
 // Import modules from this directory
+import { SellPriceBreakdown, TakeHomeBox } from './CapeSwapSellMoney';
 import css from './EditListingPricingAndStockForm.module.css';
 
 const { Money } = sdkTypes;
 const MILLION = 1000000;
 
 /**
- * HeroDrop: one line under the price field, "HeroDrop takes 5% when your item sells", which
- * opens the Fees page in a new tab (so a seller in the middle of the form loses nothing).
- * It is text and a link only: nothing about the form's fields or what it saves changes.
+ * CapeSwap money: the line under the breakdown, "Buyers see one simple price. CapeSwap's 10% fee
+ * comes out only when your item sells.", with "How fees work ›", which opens the Fees page in a
+ * new tab (so a seller in the middle of the form loses nothing). The link shows only while the
+ * policy links are switched on (config/configHeroDropPolicy.js).
  *
- * It shows only while the policy links are switched on (config/configHeroDropPolicy.js).
- * The "5%" is typed into the text "HeroDrop.sell.feeNote". It is not read from Console: if
- * the seller fee ever changes there, change the text too.
+ * The percent is read from config/configMoney.js.
  */
 const SellFeeNote = () => {
   const intl = useIntl();
-  // No line at all while there is no page to open
-  return getPolicyLinkProps(POLICY_FEES) ? (
+  const hasFeesPage = !!getPolicyLinkProps(POLICY_FEES);
+  return (
     <p className={css.heroDropFeeNote}>
-      <PolicyPageLink
-        page={POLICY_FEES}
-        className={css.heroDropFeeLink}
-        newTab
-        ariaLabel={intl.formatMessage({ id: 'HeroDrop.sell.feeNoteLabel' })}
-      >
-        <FormattedMessage id="HeroDrop.sell.feeNote" />
-      </PolicyPageLink>
+      <FormattedMessage
+        id="HeroDrop.sell.money.simplePrice"
+        values={{ percent: getMoneyPercents().sellerFee }}
+      />
+      {hasFeesPage ? (
+        <>
+          {' '}
+          <PolicyPageLink
+            page={POLICY_FEES}
+            className={css.heroDropFeeLink}
+            newTab
+            ariaLabel={intl.formatMessage({ id: 'HeroDrop.sell.feeNoteLabel' })}
+          >
+            <FormattedMessage id="HeroDrop.sell.feeNote" />
+          </PolicyPageLink>
+        </>
+      ) : null}
     </p>
-  ) : null;
+  );
 };
 
 const getPriceValidators = (listingMinimumPriceSubUnits, marketplaceCurrency, intl) => {
@@ -169,9 +179,17 @@ export const EditListingPricingAndStockForm = props => (
         updateInProgress,
         fetchErrors,
         values,
+        form,
       } = formRenderProps;
 
       const intl = useIntl();
+      // CapeSwap money: "Use this price" puts a new price in the field. The price box keeps
+      // what it shows to itself, so it is drawn afresh with the new price.
+      const [priceBoxKey, setPriceBoxKey] = useState(0);
+      const usePrice = newPrice => {
+        form.change('price', newPrice);
+        setPriceBoxKey(key => key + 1);
+      };
       const priceValidators = getPriceValidators(
         listingMinimumPriceSubUnits,
         marketplaceCurrency,
@@ -210,10 +228,11 @@ export const EditListingPricingAndStockForm = props => (
             </p>
           ) : null}
           <FieldCurrencyInput
+            key={priceBoxKey}
             id={`${formId}.price`}
             name="price"
             className={css.input}
-            autoFocus={autoFocus}
+            autoFocus={autoFocus || priceBoxKey > 0}
             label={intl.formatMessage(
               { id: 'EditListingPricingAndStockForm.pricePerProduct' },
               { unitType }
@@ -224,7 +243,12 @@ export const EditListingPricingAndStockForm = props => (
             currencyConfig={appSettings.getCurrencyFormatting(marketplaceCurrency)}
             validate={priceValidators}
           />
-          <SellFeeNote />
+          {/* CapeSwap money: what buyers pay, CapeSwap's fee and what the seller gets */}
+          <div className={css.heroDropMoney}>
+            <SellPriceBreakdown price={values.price} />
+            <SellFeeNote />
+            <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
+          </div>
 
           <UpdateStockToInfinityCheckboxMaybe
             formId={formId}
