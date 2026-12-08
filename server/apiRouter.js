@@ -32,6 +32,7 @@ const oneTapSeo = require('./api/capeswapOneTap/seo');
 const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
 const capeswapReview = require('./api/capeswap-review');
+const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -120,6 +121,14 @@ router.post(
 // CapeSwap collection values: the owner's own collection, brought up to date (no body)
 router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
+// CapeSwap 20 Firsts (server/api/capeswapFirsts/). Each address answers 404 while its feature is off.
+router.post(
+  '/firsts/private-photo',
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
+  firstsPrivatePhotos.upload
+);
+router.get('/firsts/private-photo/link', firstsPrivatePhotos.link);
+
 router.get('/capeswap/review', capeswapReview.list);
 router.post('/capeswap/review/approve', bodyParser.json({ limit: '5kb' }), capeswapReview.approve);
 router.post(
