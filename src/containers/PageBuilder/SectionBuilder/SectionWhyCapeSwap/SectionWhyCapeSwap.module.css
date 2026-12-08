@@ -1,0 +1,116 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap Why Collectors Pick CapeSwap: four perks in a row and the red button.
+ * Phone: one perk under the other, icon at the left, then the button.
+ * Tablet: two by two, then the button.
+ * Desktop: the four in a row, the button at the right.
+ */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  @media (--viewportLarge) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 40px;
+  }
+}
+
+.perks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px 28px;
+  }
+
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+}
+
+.perk {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+
+  @media (--viewportMedium) {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+}
+
+.iconCircle {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+}
+
+.tint_guarantee {
+  background-color: var(--hd-tint-red);
+}
+.tint_rewards,
+.tint_freeToList {
+  background-color: var(--hd-tint-yellow);
+}
+.tint_trusted {
+  background-color: var(--hd-tint-blue);
+}
+.tint_shipping {
+  background-color: var(--hd-tint-purple);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.perkTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+}
+
+.perkText {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    max-width: 260px;
+  }
+}
+
+/* The button: under the perks on phones and tablets, at the right on desktop */
+.buttonRow {
+  margin-top: 0;
+}

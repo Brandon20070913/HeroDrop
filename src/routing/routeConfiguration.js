@@ -58,6 +58,8 @@ const NoAccessPage = loadable(() => import(/* webpackChunkName: "NoAccessPage" *
 const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage" */ '../containers/TranslatePage/TranslatePage'));
 // HeroDrop: the Customer Service page (questions and answers in config/configHeroDropHelp.js)
 const CustomerServicePage = loadable(() => import(/* webpackChunkName: "CustomerServicePage" */ '../containers/CustomerServicePage/CustomerServicePage'));
+// CapeSwap: the perks page (the perks are in util/capeswapPerks.js)
+const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
 
 // Styleguide helps you to review current components and develop new ones
 const StyleguidePage = loadable(() => import(/* webpackChunkName: "StyleguidePage" */ '../containers/StyleguidePage/StyleguidePage'));
@@ -507,6 +509,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/customer-service',
       name: 'CustomerServicePage',
       component: CustomerServicePage,
+    },
+    // CapeSwap: the perks page, opened by "SEE ALL THE PERKS" on the home page
+    {
+      path: '/why-capeswap',
+      name: 'WhyCapeSwapPage',
+      component: WhyCapeSwapPage,
     },
     // HeroDrop Premium: the membership page, and the "thank you" page Stripe sends a new member
     // back to. Both exist only while Premium is switched on in config/configHeroDropPremium.js.

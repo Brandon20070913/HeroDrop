@@ -1,0 +1,9 @@
+/* Lines only, never filled in by a site-wide rule */
+.root {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

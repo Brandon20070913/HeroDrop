@@ -24,6 +24,7 @@ import SectionPolicy from './SectionPolicy';
 import SectionFreshDrops from './SectionFreshDrops';
 import SectionPickedForYou from './SectionPickedForYou';
 import SectionCollectForLess from './SectionCollectForLess';
+import SectionWhyCapeSwap from './SectionWhyCapeSwap';
 
 // Styles
 // Note: these contain
@@ -100,6 +101,7 @@ export const SECTION_ID_POLICY = 'policy';
 export const SECTION_ID_FRESH_DROPS = 'fresh-drops';
 export const SECTION_ID_PICKED_FOR_YOU = 'picked-for-you';
 export const SECTION_ID_COLLECT_FOR_LESS = 'collect-for-less';
+export const SECTION_ID_WHY_CAPESWAP = 'why-capeswap';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -120,6 +122,7 @@ const sectionComponentsById = {
   [SECTION_ID_FRESH_DROPS]: { component: SectionFreshDrops },
   [SECTION_ID_PICKED_FOR_YOU]: { component: SectionPickedForYou },
   [SECTION_ID_COLLECT_FOR_LESS]: { component: SectionCollectForLess },
+  [SECTION_ID_WHY_CAPESWAP]: { component: SectionWhyCapeSwap },
   [SECTION_ID_POLICY]: {
     component: SectionPolicy,
     // Only an "Article" section: any other section type keeps its own look

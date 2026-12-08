@@ -55,6 +55,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionType: 'capeswapCollectForLess',
     sectionName: 'Collect For Less',
   },
+  {
+    key: 'whyCapeSwap',
+    sectionId: 'why-capeswap',
+    sectionType: 'capeswapWhyCapeSwap',
+    sectionName: 'Why Collectors Pick CapeSwap',
+  },
 ];
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
