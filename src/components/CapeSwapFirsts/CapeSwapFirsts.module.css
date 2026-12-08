@@ -52,6 +52,8 @@
 
 .careIcon {
   flex-shrink: 0;
+  /* A line icon: the site's base style would fill it in */
+  fill: none;
   color: var(--hd-text-2);
 }
 
@@ -99,6 +101,8 @@
 
 .inHandIcon {
   flex-shrink: 0;
+  /* A line icon: the site's base style would fill it in */
+  fill: none;
   color: var(--hd-text-2);
 }
 
@@ -142,6 +146,8 @@
 
 .headsUpIcon {
   flex-shrink: 0;
+  /* A line icon: the site's base style would fill it in */
+  fill: none;
   margin-top: 1px;
   color: var(--hd-text-2);
 }
