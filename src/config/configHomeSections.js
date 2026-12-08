@@ -95,11 +95,10 @@ const configHomeSections = {
         image: '/static/home/collect-open-box.jpg',
       },
       {
-        // There is no "bundle or lot" field or category yet, so this is a word search for "lot".
-        // When you add the category (see herodrop-kit/CONSOLE-TODO.md, Part 14), change this to
-        // '/s?pub_categoryLevel1=bundles-lots'
+        // The "Bundles and lots" listing category (ID bundles-lots), set in
+        // Console > Build > Listings > Listing categories. Keep the ID as it is.
         id: 'bundles',
-        link: '/s?keywords=lot',
+        link: '/s?pub_categoryLevel1=bundles-lots',
         image: '/static/home/collect-bundles.jpg',
       },
     ],

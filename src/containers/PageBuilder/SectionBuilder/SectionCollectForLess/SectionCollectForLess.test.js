@@ -45,7 +45,7 @@ describe('SectionCollectForLess', () => {
       [`${KEY}.tile.grandOpening${KEY}.tile.grandOpening.text`, '/s'],
       [`${KEY}.tile.under25`, '/s?price=0,25'],
       [`${KEY}.tile.openBox`, '/s?pub_box=opened,no-box'],
-      [`${KEY}.tile.bundles`, '/s?keywords=lot'],
+      [`${KEY}.tile.bundles`, '/s?pub_categoryLevel1=bundles-lots'],
     ]);
   });
 
