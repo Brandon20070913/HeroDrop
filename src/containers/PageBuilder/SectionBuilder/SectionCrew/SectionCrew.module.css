@@ -63,6 +63,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
+  min-height: 80px;
   padding: 18px 20px;
   background-color: var(--hd-cream);
   border-radius: 16px;

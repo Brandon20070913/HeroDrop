@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
@@ -61,15 +61,16 @@ const DateBadge = ({ day, intl }) => (
 );
 
 const EventsColumn = props => {
-  const { intl, isAuthenticated, discordLink, events } = props;
+  const { intl, mounted, isAuthenticated, discordLink, events } = props;
   return (
     <div className={css.column}>
       <h3 className={css.columnTitle}>
         <FormattedMessage id="HeroDrop.homeSections.crew.events.title" />
       </h3>
 
-      <div className={css.invite}>
-        {isAuthenticated ? (
+      {/* Waits for the browser: the page from the server may not know who is signed in */}
+      <div className={css.invite} aria-busy={!mounted}>
+        {!mounted ? null : isAuthenticated ? (
           <>
             <p className={css.inviteText}>
               <FormattedMessage id="HeroDrop.homeSections.crew.events.signedInText" />
@@ -194,6 +195,8 @@ const SectionCrew = props => {
   const { sectionId = 'capeswap-crew', className } = props;
   const intl = useIntl();
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   if (configHomeSections.sections?.crew === false) {
     return null;
@@ -223,6 +226,7 @@ const SectionCrew = props => {
         <div className={classNames(css.columns, { [css.columnsOne]: news.length === 0 })}>
           <EventsColumn
             intl={intl}
+            mounted={mounted}
             isAuthenticated={isAuthenticated}
             discordLink={settings.discordLink}
             events={events}
