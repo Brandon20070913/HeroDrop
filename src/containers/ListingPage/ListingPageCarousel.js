@@ -90,6 +90,7 @@ import useRememberViewed from './useRememberViewed';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
+import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -394,6 +395,8 @@ export const ListingPageComponent = props => {
               />
               {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
               <RetailCheck price={price} publicData={publicData} />
+              {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
+              <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
 
               {/*
                 The template's order panel: the order form with the "Buy now" button on desktop,

@@ -28,6 +28,8 @@ import {
 import css from './EditListingDetailsForm.module.css';
 // CapeSwap AI: marks fields the AI filled in
 import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
+// CapeSwap 20 Firsts: In-Hand Promise (8)
+import { FirstsDetailsFields, usePreorderWordsCheck } from '../CapeSwapFirsts/FirstsDetailsFields';
 
 const TITLE_MAX_LENGTH = 60;
 
@@ -409,6 +411,8 @@ const EditListingDetailsForm = props => (
       );
 
       const maxLength60Message = maxLength(maxLengthMessage, TITLE_MAX_LENGTH);
+      // CapeSwap In-Hand Promise (8): no "preorder" or "coming soon" in the title or description
+      const preorderCheck = usePreorderWordsCheck(intl);
 
       const hasCategories = selectableCategories && selectableCategories.length > 0;
       const showCategories = listingType && hasCategories;
@@ -483,7 +487,11 @@ const EditListingDetailsForm = props => (
                 id: 'EditListingDetailsForm.titlePlaceholder',
               })}
               maxLength={TITLE_MAX_LENGTH}
-              validate={composeValidators(required(titleRequiredMessage), maxLength60Message)}
+              validate={composeValidators(
+                required(titleRequiredMessage),
+                maxLength60Message,
+                preorderCheck
+              )}
               autoFocus={autoFocus}
             />
           )}
@@ -501,10 +509,13 @@ const EditListingDetailsForm = props => (
               placeholder={intl.formatMessage({
                 id: 'EditListingDetailsForm.descriptionPlaceholder',
               })}
-              validate={required(
-                intl.formatMessage({
-                  id: 'EditListingDetailsForm.descriptionRequired',
-                })
+              validate={composeValidators(
+                required(
+                  intl.formatMessage({
+                    id: 'EditListingDetailsForm.descriptionRequired',
+                  })
+                ),
+                preorderCheck
               )}
             />
           )}
@@ -519,6 +530,14 @@ const EditListingDetailsForm = props => (
               labelFor={labelFor}
             />
           )}
+
+          {/* CapeSwap 20 Firsts: "I have this item in hand" (8) */}
+          {showListingFields && isCompatibleCurrency ? (
+            <FirstsDetailsFields
+              formId={formId}
+              transactionProcessAlias={transactionProcessAlias}
+            />
+          ) : null}
 
           {!isCompatibleCurrency && listingType && (
             <p className={css.error}>

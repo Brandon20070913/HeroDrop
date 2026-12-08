@@ -27,6 +27,10 @@ export const NOT_COPIED = [
   'shownValue',
   'shownValueSource',
   'photoProof',
+  // CapeSwap 20 Firsts: the seller ticks "in hand" again for the next one (8), and photo
+  // labels belong to photos, which are never copied (4)
+  'inHand',
+  'imageLabels',
 ];
 
 export const SELL_ANOTHER_PARAM = 'copied';

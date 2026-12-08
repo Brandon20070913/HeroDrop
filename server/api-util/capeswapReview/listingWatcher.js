@@ -7,12 +7,14 @@
  * review flag) are skipped, so a check never sets off another check.
  *
  * It starts only when the Integration API keys are set and one of the listing checks is
- * switched on. Where it starts: events from the last 10 minutes, then on from the last one
+ * switched on (or a CapeSwap 20 Firsts check, see capeswapFirsts/listingGuards.js). Where it starts: events from the last 10 minutes, then on from the last one
  * seen. The place is kept in memory, so after a restart it looks back 10 minutes again.
  */
 const { getIntegrationClient } = require('../capeswapIntegration');
 const settings = require('../capeswapAi/settings');
 const { runListingChecks } = require('./listingChecks');
+const { anyGuardOn, GUARDED_FEATURES } = require('../capeswapFirsts/listingGuards');
+const { isFirstOn } = require('../capeswapFirsts/switches');
 
 const POLL_MS = 60 * 1000;
 const FIRST_POLL_MS = 20 * 1000;
@@ -109,7 +111,7 @@ const createListingWatcher = ({ client, check, now = () => Date.now() }) => {
  */
 const startListingWatcher = (env = process.env) => {
   const client = getIntegrationClient();
-  const anyOn = WATCHED_FEATURES.some(f => settings.isFeatureOn(f, env));
+  const anyOn = WATCHED_FEATURES.some(f => settings.isFeatureOn(f, env)) || anyGuardOn(env);
   if (!client || !anyOn) {
     return null;
   }
@@ -119,7 +121,13 @@ const startListingWatcher = (env = process.env) => {
   // Never keep the process alive just for this
   first.unref && first.unref();
   interval.unref && interval.unref();
-  log({ event: 'started', features: WATCHED_FEATURES.filter(f => settings.isFeatureOn(f, env)) });
+  log({
+    event: 'started',
+    features: [
+      ...WATCHED_FEATURES.filter(f => settings.isFeatureOn(f, env)),
+      ...GUARDED_FEATURES.filter(f => isFirstOn(f, env)),
+    ],
+  });
   return watcher;
 };
 

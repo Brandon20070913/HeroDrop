@@ -7,6 +7,8 @@
  *     the photos (flagged for the team, the listing stays open)
  *   - 8. Reused photo catcher (photoReuse.js): a photo that looks the same as one in another
  *     seller's listing is flagged for the team; the listing stays open
+ *   - CapeSwap 20 Firsts (capeswapFirsts/listingGuards.js): In-Hand Promise (8) closes a live
+ *     listing that says "preorder" and opens it again once the words are gone
  *
  * They run from two places: the browser asks right after the seller saves (so the seller sees
  * the result at once), and the listing watcher (listingWatcher.js) reads Sharetribe's listing
@@ -23,6 +25,7 @@ const flags = require('./flags');
 const reviewStore = require('./reviewStore');
 const knockoffCheck = require('./knockoffCheck');
 const { checkPhotoReuse } = require('./photoReuse');
+const { runFirstsListingGuards } = require('../capeswapFirsts/listingGuards');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
 const CHECKED_MS = 60 * 60 * 1000;
@@ -86,6 +89,10 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
     log({ action: 'closed-again', listingId, from });
     result.reclosed = true;
   }
+
+  // CapeSwap 20 Firsts: In-Hand Promise (8). Each check has its own switch.
+  const firsts = await runFirstsListingGuards({ client, listingId, listing });
+  Object.assign(result, firsts);
 
   if (settings.isFeatureOn('knockoffCheck') && LIVE_STATES.includes(state) && !result.reclosed) {
     const hash = hashOf(title, description, categoryIdsOf(publicData));

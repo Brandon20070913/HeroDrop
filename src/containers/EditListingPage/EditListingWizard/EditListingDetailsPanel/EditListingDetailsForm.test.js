@@ -118,6 +118,12 @@ describe('EditListingDetailsForm', () => {
     // Fill custom listing field
     await user.selectOptions(screen.getByLabelText('Clothing'), 'kids');
 
+    // CapeSwap In-Hand Promise (8): an item that is bought needs the "in hand" tick
+    expect(screen.getByRole('button', { name: saveActionMsg })).toBeDisabled();
+    await user.click(
+      screen.getByRole('checkbox', { name: 'HeroDrop.firsts.inHand.checkboxLabel' })
+    );
+
     // Test that save button is enabled
     expect(screen.getByRole('button', { name: saveActionMsg })).toBeEnabled();
   });
