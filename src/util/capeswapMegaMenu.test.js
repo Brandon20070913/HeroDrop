@@ -224,4 +224,19 @@ describe('configMegaMenu.js', () => {
     });
     expect(missing).toEqual([]);
   });
+
+  it('gives a "has_any:" filter one option only (the search page turns more into "has all")', () => {
+    configMegaMenu.menus.forEach(menu =>
+      menu.columns.forEach(column =>
+        column.links.forEach(item => {
+          const query = (linkOfItem(item, menu) || '').split('?')[1] || '';
+          new URLSearchParams(query).forEach(value => {
+            if (value.startsWith('has_any:')) {
+              expect(value.slice('has_any:'.length).split(',')).toHaveLength(1);
+            }
+          });
+        })
+      )
+    );
+  });
 });

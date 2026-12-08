@@ -30,9 +30,19 @@
 //             form as the search page: open the search page, pick the filters you want, and copy
 //             the part of the address from "/s" on.
 //   keywords  instead of a full link: a keyword search, inside the menu's own category (its
-//             `shopAllLink`). Use it for things the filters cannot find yet, such as a scale,
-//             a maker or a comic title. With both `link` and `keywords`, the words are searched
-//             inside that link's filters.
+//             `shopAllLink`). Use it for things no filter can find, such as a maker, a line or
+//             a comic title. With both `link` and `keywords`, the words are searched inside
+//             that link's filters.
+//
+// FILTERS OF THE LISTING FIELDS ADDED IN CONSOLE (Part 15 of the Console steps, 2026-12-07)
+// Many links use them, for example "pub_comicEra=golden": the listing field's ID, "=", then the
+// option's ID, exactly as in Console. They find only listings whose seller picked that answer.
+// If an ID changes in Console, change it here too.
+//   - A "Select one" field may take several options; any of them matches:
+//     "pub_comicEra=bronze,silver".
+//   - A "Select multiple" field takes "has_any:" and ONE option: "pub_editionType=has_any:signed".
+//     With two or more, the search page turns the link into "has all of them" as soon as the
+//     shopper touches another filter. That is why "Glow & flocked" still uses keywords.
 //
 // THE CHANGE EVERY MONTH: the "Hot right now" lists are the `hot` columns below. To swap a link,
 // change its `keywords` (or `link`) here and its name in en.json. Keep at most 8 links a column.
@@ -59,6 +69,11 @@ const PRICE_TOP = 10000;
 
 const categoryLink = id => `/s?pub_categoryLevel1=${id}`;
 const lotsLink = '/s?pub_categoryLevel1=bundles-lots';
+// Bundles and lots with this answer to "What's in the lot" (an option of the lotContents field)
+const lotsWith = option => `${lotsLink}&pub_lotContents=has_any:${option}`;
+// The Funko Pop! answers of the "Vinyl type" field: standard, 10 inch or jumbo, Rides, Moments
+// or deluxe
+const funkoPops = 'pub_vinylType=pop,jumbo,rides-moments';
 
 const ALL_UNIVERSES = [
   'marvel',
@@ -168,14 +183,25 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'keyIssues', keywords: 'key issue' },
+            {
+              id: 'keyIssues',
+              link: '/s?pub_categoryLevel1=comics&pub_comicFeatures=has_any:key-issue',
+            },
             { id: 'graded', link: '/s?pub_categoryLevel1=comics&pub_condition=graded' },
-            { id: 'modernAge', keywords: 'modern age' },
-            { id: 'bronzeSilver', keywords: 'bronze silver age' },
-            { id: 'goldenAge', keywords: 'golden age' },
-            { id: 'collected', keywords: 'trade paperback hardcover' },
-            { id: 'variants', keywords: 'variant cover' },
-            { id: 'lots', link: lotsLink, keywords: 'comics' },
+            { id: 'modernAge', link: '/s?pub_categoryLevel1=comics&pub_comicEra=modern' },
+            { id: 'bronzeSilver', link: '/s?pub_categoryLevel1=comics&pub_comicEra=bronze,silver' },
+            { id: 'goldenAge', link: '/s?pub_categoryLevel1=comics&pub_comicEra=golden' },
+            // An omnibus is a hardcover too
+            {
+              id: 'collected',
+              link:
+                '/s?pub_categoryLevel1=comics&pub_comicFormat=trade-paperback,hardcover,omnibus',
+            },
+            {
+              id: 'variants',
+              link: '/s?pub_categoryLevel1=comics&pub_comicFeatures=has_any:variant-cover',
+            },
+            { id: 'lots', link: lotsWith('comics') },
           ],
         },
         {
@@ -206,14 +232,23 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'sixInch', keywords: '6 inch' },
-            { id: 'sixthScale', keywords: 'sixth scale' },
-            { id: 'twelveInch', keywords: '12 inch' },
-            { id: 'threeSeventyFive', keywords: '3.75 inch' },
-            { id: 'vintage', keywords: 'vintage' },
+            { id: 'sixInch', link: '/s?pub_categoryLevel1=action-figures&pub_figureScale=6-inch' },
+            {
+              id: 'sixthScale',
+              link: '/s?pub_categoryLevel1=action-figures&pub_figureScale=sixth-scale',
+            },
+            {
+              id: 'twelveInch',
+              link: '/s?pub_categoryLevel1=action-figures&pub_figureScale=12-inch',
+            },
+            {
+              id: 'threeSeventyFive',
+              link: '/s?pub_categoryLevel1=action-figures&pub_figureScale=3-75-inch',
+            },
+            { id: 'vintage', link: '/s?pub_categoryLevel1=action-figures&pub_era=vintage' },
             { id: 'sealed', link: '/s?pub_categoryLevel1=action-figures&pub_box=sealed' },
             { id: 'loose', link: '/s?pub_categoryLevel1=action-figures&pub_box=opened,no-box' },
-            { id: 'lots', link: lotsLink, keywords: 'figures' },
+            { id: 'lots', link: lotsWith('figures') },
           ],
         },
         {
@@ -244,13 +279,19 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'premiumFormat', keywords: 'premium format' },
-            { id: 'sixthTenth', keywords: '1/6 1/10 scale' },
-            { id: 'busts', keywords: 'bust' },
-            { id: 'dioramas', keywords: 'diorama' },
-            { id: 'mini', keywords: 'mini statue' },
-            { id: 'numbered', keywords: 'numbered edition' },
-            { id: 'exclusive', keywords: 'exclusive edition' },
+            { id: 'premiumFormat', link: '/s?pub_categoryLevel1=statues&pub_statueScale=1-4' },
+            { id: 'sixthTenth', link: '/s?pub_categoryLevel1=statues&pub_statueScale=1-6,1-10' },
+            { id: 'busts', link: '/s?pub_categoryLevel1=statues&pub_statueType=bust' },
+            { id: 'dioramas', link: '/s?pub_categoryLevel1=statues&pub_statueType=diorama' },
+            { id: 'mini', link: '/s?pub_categoryLevel1=statues&pub_statueScale=mini' },
+            {
+              id: 'numbered',
+              link: '/s?pub_categoryLevel1=statues&pub_editionType=has_any:numbered',
+            },
+            {
+              id: 'exclusive',
+              link: '/s?pub_categoryLevel1=statues&pub_editionType=has_any:exclusive',
+            },
             { id: 'under200', link: '/s?pub_categoryLevel1=statues&price=0,200' },
           ],
         },
@@ -286,10 +327,19 @@ const configMegaMenu = {
             // Not graded, and out of the pack
             { id: 'raw', link: '/s?pub_categoryLevel1=trading-cards&pub_condition=like-new,good' },
             { id: 'sealed', link: '/s?pub_categoryLevel1=trading-cards&pub_box=sealed' },
-            { id: 'chase', keywords: 'chase parallel' },
-            { id: 'autographed', keywords: 'autograph' },
-            { id: 'sketch', keywords: 'sketch card' },
-            { id: 'lots', link: lotsLink, keywords: 'cards' },
+            {
+              id: 'chase',
+              link: '/s?pub_categoryLevel1=trading-cards&pub_cardType=has_any:chase-parallel',
+            },
+            {
+              id: 'autographed',
+              link: '/s?pub_categoryLevel1=trading-cards&pub_cardType=has_any:autograph',
+            },
+            {
+              id: 'sketch',
+              link: '/s?pub_categoryLevel1=trading-cards&pub_cardType=has_any:sketch',
+            },
+            { id: 'lots', link: lotsWith('cards') },
           ],
         },
         {
@@ -323,52 +373,59 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'funkoPop', keywords: 'Funko Pop' },
-            { id: 'convention', keywords: 'convention exclusive' },
-            { id: 'chase', keywords: 'chase' },
+            { id: 'funkoPop', link: `${categoryLink('vinyl-figures')}&${funkoPops}` },
+            {
+              id: 'convention',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_editionType=has_any:convention',
+            },
+            {
+              id: 'chase',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_editionType=has_any:chase',
+            },
+            // Two answers of a "Select multiple" field: keywords (see FILTERS at the top)
             { id: 'glowFlocked', keywords: 'glow flocked' },
-            { id: 'jumbo', keywords: '10 inch jumbo' },
-            { id: 'ridesMoments', keywords: 'Pop Rides Moments' },
-            { id: 'mini', keywords: 'mini vinyl' },
-            { id: 'lots', link: lotsLink, keywords: 'vinyl' },
+            { id: 'jumbo', link: '/s?pub_categoryLevel1=vinyl-figures&pub_vinylType=jumbo' },
+            {
+              id: 'ridesMoments',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_vinylType=rides-moments',
+            },
+            { id: 'mini', link: '/s?pub_categoryLevel1=vinyl-figures&pub_vinylType=mini' },
+            { id: 'lots', link: lotsWith('vinyl') },
           ],
         },
         {
           id: 'hot',
           links: [
-            // Each universe's Pops: the universe filter and the word "Pop"
+            // Each universe's Pops: the universe filter and the Funko Pop! vinyl types
             {
               id: 'marvel',
-              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=marvel',
-              keywords: 'Pop',
+              link: `${categoryLink('vinyl-figures')}&pub_universe=marvel&${funkoPops}`,
             },
             {
               id: 'dc',
-              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=dc',
-              keywords: 'Pop',
+              link: `${categoryLink('vinyl-figures')}&pub_universe=dc&${funkoPops}`,
             },
             {
               id: 'starWars',
-              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=star-wars',
-              keywords: 'Pop',
+              link: `${categoryLink('vinyl-figures')}&pub_universe=star-wars&${funkoPops}`,
             },
             {
               id: 'disney',
-              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=disney',
-              keywords: 'Pop',
+              link: `${categoryLink('vinyl-figures')}&pub_universe=disney&${funkoPops}`,
             },
             {
               id: 'pixar',
-              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=pixar',
-              keywords: 'Pop',
+              link: `${categoryLink('vinyl-figures')}&pub_universe=pixar&${funkoPops}`,
             },
             {
               id: 'harryPotter',
-              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=harry-potter',
-              keywords: 'Pop',
+              link: `${categoryLink('vinyl-figures')}&pub_universe=harry-potter&${funkoPops}`,
             },
-            { id: 'vaulted', keywords: 'vaulted' },
-            { id: 'signed', keywords: 'signed' },
+            { id: 'vaulted', link: '/s?pub_categoryLevel1=vinyl-figures&pub_retired=retired' },
+            {
+              id: 'signed',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_editionType=has_any:signed',
+            },
           ],
         },
       ],
@@ -387,13 +444,13 @@ const configMegaMenu = {
           id: 'top',
           links: [
             { id: 'sealed', link: '/s?pub_categoryLevel1=lego-sets&pub_box=sealed' },
-            { id: 'retired', keywords: 'retired' },
+            { id: 'retired', link: '/s?pub_categoryLevel1=lego-sets&pub_retired=retired' },
             { id: 'builtWithBox', link: '/s?pub_categoryLevel1=lego-sets&pub_box=opened' },
-            { id: 'minifigures', keywords: 'minifigure' },
-            { id: 'minifigureLots', link: lotsLink, keywords: 'minifigures' },
+            { id: 'minifigures', link: '/s?pub_categoryLevel1=lego-sets&pub_legoType=minifigure' },
+            { id: 'minifigureLots', link: lotsWith('lego') },
             { id: 'ucs', keywords: 'Ultimate Collector Series' },
-            { id: 'polybags', keywords: 'polybag' },
-            { id: 'bulk', link: lotsLink, keywords: 'LEGO bricks' },
+            { id: 'polybags', link: '/s?pub_categoryLevel1=lego-sets&pub_legoType=polybag' },
+            { id: 'bulk', link: '/s?pub_categoryLevel1=lego-sets&pub_legoType=bulk' },
           ],
         },
         {
@@ -427,14 +484,17 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'tShirts', keywords: 't-shirt' },
-            { id: 'hoodies', keywords: 'hoodie jacket' },
-            { id: 'hats', keywords: 'hat' },
-            { id: 'bags', keywords: 'bag backpack' },
-            { id: 'pins', keywords: 'pin patch' },
-            { id: 'jewelry', keywords: 'jewelry' },
-            { id: 'socks', keywords: 'socks' },
-            { id: 'vintageTees', keywords: 'vintage tee' },
+            { id: 'tShirts', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=t-shirt' },
+            { id: 'hoodies', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=hoodie-jacket' },
+            { id: 'hats', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=hat' },
+            { id: 'bags', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=bag' },
+            { id: 'pins', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=pin-patch' },
+            { id: 'jewelry', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=jewelry' },
+            { id: 'socks', link: '/s?pub_categoryLevel1=apparel&pub_apparelType=socks' },
+            {
+              id: 'vintageTees',
+              link: '/s?pub_categoryLevel1=apparel&pub_apparelType=t-shirt&pub_era=vintage',
+            },
           ],
         },
         {
@@ -442,24 +502,36 @@ const configMegaMenu = {
           links: [
             {
               id: 'marvelTees',
-              link: '/s?pub_categoryLevel1=apparel&pub_universe=marvel',
-              keywords: 'tee',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=marvel&pub_apparelType=t-shirt',
             },
             {
               id: 'dcHoodies',
-              link: '/s?pub_categoryLevel1=apparel&pub_universe=dc',
-              keywords: 'hoodie',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=dc&pub_apparelType=hoodie-jacket',
             },
             {
               id: 'starWarsJackets',
-              link: '/s?pub_categoryLevel1=apparel&pub_universe=star-wars',
-              keywords: 'jacket',
+              link:
+                '/s?pub_categoryLevel1=apparel&pub_universe=star-wars&pub_apparelType=hoodie-jacket',
             },
-            { id: 'houseScarves', keywords: 'house scarf' },
-            { id: 'mickeyEars', keywords: 'Mickey ears' },
+            {
+              id: 'houseScarves',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=harry-potter&pub_apparelType=scarf',
+            },
+            {
+              id: 'mickeyEars',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=disney&pub_apparelType=ears',
+            },
             { id: 'loungefly', keywords: 'Loungefly' },
-            { id: 'convention', keywords: 'convention exclusive' },
-            { id: 'nineties', keywords: '90s vintage' },
+            {
+              id: 'convention',
+              link: '/s?pub_categoryLevel1=apparel&pub_editionType=has_any:convention',
+            },
+            // Vintage tees, with "90s" in the title or description
+            {
+              id: 'nineties',
+              link: '/s?pub_categoryLevel1=apparel&pub_apparelType=t-shirt&pub_era=vintage',
+              keywords: '90s',
+            },
           ],
         },
       ],
@@ -477,14 +549,17 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'replicas', keywords: 'prop replica' },
-            { id: 'helmets', keywords: 'helmet mask' },
-            { id: 'costumes', keywords: 'costume' },
-            { id: 'armor', keywords: 'armor' },
-            { id: 'wands', keywords: 'wand' },
-            { id: 'lightsabers', keywords: 'lightsaber' },
-            { id: 'shields', keywords: 'shield' },
-            { id: 'wigs', keywords: 'wig' },
+            { id: 'replicas', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=replica' },
+            { id: 'helmets', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=helmet-mask' },
+            { id: 'costumes', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=costume' },
+            { id: 'armor', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=armor' },
+            { id: 'wands', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=wand' },
+            {
+              id: 'lightsabers',
+              link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=lightsaber',
+            },
+            { id: 'shields', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=shield' },
+            { id: 'wigs', link: '/s?pub_categoryLevel1=cosplay-props&pub_propType=wig-accessory' },
           ],
         },
         {
@@ -498,8 +573,8 @@ const configMegaMenu = {
             { id: 'stormtrooper', keywords: 'Stormtrooper armor' },
             {
               id: 'hpWands',
-              link: '/s?pub_categoryLevel1=cosplay-props&pub_universe=harry-potter',
-              keywords: 'wand',
+              link:
+                '/s?pub_categoryLevel1=cosplay-props&pub_universe=harry-potter&pub_propType=wand',
             },
             { id: 'galaxysEdge', keywords: "Galaxy's Edge lightsaber" },
           ],
@@ -519,20 +594,20 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'comics', keywords: 'comics' },
-            { id: 'figures', keywords: 'figures' },
-            { id: 'cards', keywords: 'cards' },
-            { id: 'lego', keywords: 'LEGO' },
-            { id: 'vinyl', keywords: 'vinyl' },
-            { id: 'apparel', keywords: 'shirts' },
+            { id: 'comics', link: lotsWith('comics') },
+            { id: 'figures', link: lotsWith('figures') },
+            { id: 'cards', link: lotsWith('cards') },
+            { id: 'lego', link: lotsWith('lego') },
+            { id: 'vinyl', link: lotsWith('vinyl') },
+            { id: 'apparel', link: lotsWith('apparel') },
             { id: 'sealed', link: '/s?pub_categoryLevel1=bundles-lots&pub_box=sealed' },
           ],
         },
         {
           id: 'hot',
           links: [
-            { id: 'runs', keywords: 'run' },
-            { id: 'starter', keywords: 'starter collection' },
+            { id: 'runs', link: '/s?pub_categoryLevel1=bundles-lots&pub_lotType=complete-run' },
+            { id: 'starter', link: '/s?pub_categoryLevel1=bundles-lots&pub_lotType=starter' },
             { id: 'graded', link: '/s?pub_categoryLevel1=bundles-lots&pub_condition=graded' },
             { id: 'likeNew', link: '/s?pub_categoryLevel1=bundles-lots&pub_condition=like-new' },
             { id: 'under50', link: '/s?pub_categoryLevel1=bundles-lots&price=0,50' },
