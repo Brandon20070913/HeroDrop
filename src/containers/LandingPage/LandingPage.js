@@ -43,6 +43,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionType: 'capeswapFreshDrops',
     sectionName: 'Fresh Drops',
   },
+  {
+    key: 'pickedForYou',
+    sectionId: 'picked-for-you',
+    sectionType: 'capeswapPickedForYou',
+    sectionName: 'Picked For You',
+  },
 ];
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;

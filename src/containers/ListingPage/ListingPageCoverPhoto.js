@@ -58,6 +58,7 @@ import SectionMapMaybe from './SectionMapMaybe';
 import CustomListingFields from './CustomListingFields';
 import Notifications from './Notifications/Notifications';
 import ListingPageAccessWrapper from './ListingPageAccessWrapper';
+import useRememberViewed from './useRememberViewed';
 
 import css from './ListingPage.module.css';
 
@@ -149,6 +150,9 @@ export const ListingPageComponent = props => {
     noIndexMaybe,
     hasInvalidListingData,
   } = derivedData;
+
+  // CapeSwap Picked For You: the home page picks listings like the ones looked at here
+  useRememberViewed(currentListing, isOwnListing);
 
   const topbar = <TopbarContainer />;
 

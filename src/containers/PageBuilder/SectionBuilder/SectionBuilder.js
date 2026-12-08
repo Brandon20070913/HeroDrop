@@ -22,6 +22,7 @@ import SectionPremium from './SectionPremium';
 import SectionPolicy from './SectionPolicy';
 // CapeSwap home sections (config/configHomeSections.js)
 import SectionFreshDrops from './SectionFreshDrops';
+import SectionPickedForYou from './SectionPickedForYou';
 
 // Styles
 // Note: these contain
@@ -96,6 +97,7 @@ export const SECTION_ID_POLICY = 'policy';
 // same IDs are listed in CAPESWAP_HOME_SECTIONS); their settings are in
 // config/configHomeSections.js.
 export const SECTION_ID_FRESH_DROPS = 'fresh-drops';
+export const SECTION_ID_PICKED_FOR_YOU = 'picked-for-you';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -114,6 +116,7 @@ const sectionComponentsById = {
   [SECTION_ID_TRUST]: { component: SectionTrust },
   [SECTION_ID_PREMIUM]: { component: SectionPremium },
   [SECTION_ID_FRESH_DROPS]: { component: SectionFreshDrops },
+  [SECTION_ID_PICKED_FOR_YOU]: { component: SectionPickedForYou },
   [SECTION_ID_POLICY]: {
     component: SectionPolicy,
     // Only an "Article" section: any other section type keeps its own look

@@ -86,6 +86,7 @@ import ClosestMatches, { ClosestMatchesLink } from './CapeSwapClosestMatches/Clo
 import TranslateListing from './CapeSwapTranslate/TranslateListing';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
+import useRememberViewed from './useRememberViewed';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -176,6 +177,9 @@ export const ListingPageComponent = props => {
     noIndexMaybe,
     hasInvalidListingData,
   } = derivedData;
+
+  // CapeSwap Picked For You: the home page picks listings like the ones looked at here
+  useRememberViewed(currentListing, isOwnListing);
 
   const topbar = <TopbarContainer />;
 
