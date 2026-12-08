@@ -82,7 +82,10 @@ const TranslateListing = ({ listing, show }) => {
     return (
       <div className={css.root}>
         <PillButton variant="quiet" small onClick={translate} lang={language}>
-          <FormattedMessage id="HeroDrop.translate.button" values={{ language: names.own }} />
+          <FormattedMessage
+            id="HeroDrop.translateListing.button"
+            values={{ language: names.own }}
+          />
         </PillButton>
       </div>
     );
@@ -91,7 +94,7 @@ const TranslateListing = ({ listing, show }) => {
     return (
       <div className={css.root}>
         <StatusLine>
-          <FormattedMessage id="HeroDrop.translate.working" />
+          <FormattedMessage id="HeroDrop.translateListing.working" />
         </StatusLine>
       </div>
     );
@@ -112,12 +115,12 @@ const TranslateListing = ({ listing, show }) => {
     <OneTapCard tone="cream" className={css.card}>
       <p className={css.label}>
         <AiLabel>
-          <FormattedMessage id="HeroDrop.translate.label" />
+          <FormattedMessage id="HeroDrop.translateListing.label" />
         </AiLabel>
       </p>
       {nothing ? (
         <p className={css.text}>
-          <FormattedMessage id="HeroDrop.translate.nothing" />
+          <FormattedMessage id="HeroDrop.translateListing.nothing" />
         </p>
       ) : (
         <div lang={language} dir="auto" className={css.translation}>
@@ -127,7 +130,7 @@ const TranslateListing = ({ listing, show }) => {
         </div>
       )}
       <LinkButton onClick={() => setOpen(false)}>
-        <FormattedMessage id="HeroDrop.translate.showOriginal" />
+        <FormattedMessage id="HeroDrop.translateListing.showOriginal" />
       </LinkButton>
     </OneTapCard>
   );

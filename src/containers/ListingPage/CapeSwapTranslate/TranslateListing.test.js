@@ -39,15 +39,15 @@ describe('Translate this listing', () => {
       conditionLine: null,
     });
     render(<TranslateListing listing={listing} show />);
-    const button = await screen.findByRole('button', { name: /HeroDrop.translate.button/ });
+    const button = await screen.findByRole('button', { name: /HeroDrop.translateListing.button/ });
     await userEvent.click(button);
     await waitFor(() => expect(screen.getByText('LEGO 75192 sellado')).toBeInTheDocument());
-    expect(screen.getByText('HeroDrop.translate.label')).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.translateListing.label')).toBeInTheDocument();
     expect(postJson).toHaveBeenCalledWith('/api/ai/translate', {
       listingId: 'listing-1',
       language: 'es',
     });
-    await userEvent.click(screen.getByText('HeroDrop.translate.showOriginal'));
+    await userEvent.click(screen.getByText('HeroDrop.translateListing.showOriginal'));
     expect(screen.queryByText('LEGO 75192 sellado')).toBe(null);
   });
 
