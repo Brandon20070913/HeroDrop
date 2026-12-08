@@ -1,4 +1,10 @@
-import { completePrice, chipsFromParams, withoutChip, isSentence } from './sayItParams';
+import {
+  completePrice,
+  chipsFromParams,
+  withoutChip,
+  isSentence,
+  sayItSearchParams,
+} from './sayItParams';
 
 const config = {
   currency: 'USD',
@@ -96,5 +102,16 @@ describe('Say-it search chips', () => {
   it('uses Say-it for three words or more', () => {
     expect(isSentence('batman')).toBe(false);
     expect(isSentence('batman comic book')).toBe(true);
+  });
+
+  it('starts a Say-it search from the top bar only while the switch is on', () => {
+    expect(sayItSearchParams(' batman comic book ', true)).toEqual({
+      keywords: 'batman comic book',
+      sayit: 1,
+    });
+    // Off, or a short search: the top bar searches as before and keeps the chosen filters
+    expect(sayItSearchParams('batman comic book', false)).toBeNull();
+    expect(sayItSearchParams('batman', true)).toBeNull();
+    expect(sayItSearchParams(undefined, true)).toBeNull();
   });
 });

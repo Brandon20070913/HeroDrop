@@ -22,6 +22,8 @@ import {
   ModalMissingInformation,
 } from '../../../components';
 import { getSearchPageResourceLocatorStringParams } from '../../SearchPage/SearchPage.shared';
+import { sayItSearchParams } from '../../SearchPage/SayItChips/sayItParams';
+import { useAiFeatures } from '../../../util/capeswapAi';
 
 import MenuIcon from './MenuIcon';
 import SearchIcon from './SearchIcon';
@@ -147,6 +149,7 @@ const TopbarComponent = props => {
     config,
     routeConfiguration,
   } = props;
+  const aiFeatures = useAiFeatures();
 
   const handleSubmit = values => {
     const { currentSearchParams, history, location, config, routeConfiguration } = props;
@@ -166,16 +169,16 @@ const TopbarComponent = props => {
         bounds,
       };
     };
-    // CapeSwap Say-it search: a sentence of three or more words starts a fresh search that the
-    // search page reads into filters (SayItChips). Shorter searches work as before.
-    const sentence = isMainSearchTypeKeywords(config) ? `${values?.keywords || ''}`.trim() : '';
-    const searchParams =
-      sentence.split(/\s+/).filter(Boolean).length >= 3
-        ? { keywords: sentence, sayit: 1 }
-        : {
-            ...currentSearchParams,
-            ...topbarSearchParams(),
-          };
+    // CapeSwap Say-it search: while it is on, a sentence of three or more words starts a fresh
+    // search that the search page reads into filters (SayItChips). Otherwise, and for shorter
+    // searches, the search works as before.
+    const sayItParams = isMainSearchTypeKeywords(config)
+      ? sayItSearchParams(values?.keywords, aiFeatures.sayItSearch)
+      : null;
+    const searchParams = sayItParams || {
+      ...currentSearchParams,
+      ...topbarSearchParams(),
+    };
 
     const { routeName, pathParams } = getSearchPageResourceLocatorStringParams(
       routeConfiguration,

@@ -21,6 +21,20 @@ export const wordCount = text =>
  */
 export const isSentence = text => wordCount(text) >= 3;
 
+/**
+ * The search the top bar starts for what was typed: a fresh Say-it search for a sentence while
+ * the switch is on, otherwise null (the top bar then searches as it always did, keeping the
+ * filters already chosen).
+ *
+ * @param {string} keywords what was typed in the search box
+ * @param {boolean} sayItOn whether Say-it search is switched on
+ * @returns {Object|null}
+ */
+export const sayItSearchParams = (keywords, sayItOn) => {
+  const sentence = `${keywords || ''}`.trim();
+  return sayItOn && isSentence(sentence) ? { keywords: sentence, [SAYIT_PARAM]: 1 } : null;
+};
+
 const priceFilterOf = config =>
   (config?.search?.defaultFilters || []).find(f => f && f.schemaType === 'price') || null;
 
