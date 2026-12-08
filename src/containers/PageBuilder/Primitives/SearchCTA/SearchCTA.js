@@ -12,6 +12,8 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { createResourceLocatorString } from '../../../../util/routes';
 import { isOriginInUse } from '../../../../util/search';
 import { stringifyDateToISO8601 } from '../../../../util/dates';
+import { useAiFeatures } from '../../../../util/capeswapAi';
+import { homeSearchParams } from '../../../SearchPage/SayItChips/sayItParams';
 
 // Shared components
 import { Form, PrimaryButton } from '../../../../components';
@@ -57,6 +59,8 @@ export const SearchCTA = React.forwardRef((props, ref) => {
   const { categories, dateRange, keywordSearch, locationSearch } = props.searchFields;
 
   const [submitDisabled, setSubmitDisabled] = useState(false);
+  // CapeSwap Say-it search: off until the server says it's on
+  const aiFeatures = useAiFeatures();
 
   const categoryConfig = config.categoryConfiguration;
 
@@ -153,7 +157,9 @@ export const SearchCTA = React.forwardRef((props, ref) => {
       }
     });
 
-    const to = createResourceLocatorString('SearchPage', routeConfiguration, {}, queryParams);
+    // CapeSwap Say-it search: a sentence on its own is read into filters on the search page
+    const searchParams = homeSearchParams(queryParams, aiFeatures.sayItSearch);
+    const to = createResourceLocatorString('SearchPage', routeConfiguration, {}, searchParams);
     // Use history.push to navigate without page refresh
     history.push(to);
   };

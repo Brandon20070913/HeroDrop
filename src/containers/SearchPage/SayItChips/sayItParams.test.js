@@ -4,6 +4,7 @@ import {
   withoutChip,
   isSentence,
   sayItSearchParams,
+  homeSearchParams,
 } from './sayItParams';
 
 const config = {
@@ -113,5 +114,24 @@ describe('Say-it search chips', () => {
     expect(sayItSearchParams('batman comic book', false)).toBeNull();
     expect(sayItSearchParams('batman', true)).toBeNull();
     expect(sayItSearchParams(undefined, true)).toBeNull();
+  });
+});
+
+describe('homeSearchParams', () => {
+  it('starts Say-it from the home page box only for a sentence on its own', () => {
+    expect(homeSearchParams({ keywords: 'batman figures under 50 dollars' }, true)).toEqual({
+      keywords: 'batman figures under 50 dollars',
+      sayit: 1,
+    });
+    // Off, or a short search: searches as before
+    expect(homeSearchParams({ keywords: 'batman figures under 50' }, false)).toEqual({
+      keywords: 'batman figures under 50',
+    });
+    expect(homeSearchParams({ keywords: 'batman' }, true)).toEqual({ keywords: 'batman' });
+    // Something else chosen too: the person's own choices stay
+    const withCategory = { keywords: 'batman figures under 50', pub_categoryLevel1: 'figures' };
+    expect(homeSearchParams(withCategory, true)).toEqual(withCategory);
+    expect(homeSearchParams({}, true)).toEqual({});
+    expect(homeSearchParams(undefined, true)).toEqual({});
   });
 });

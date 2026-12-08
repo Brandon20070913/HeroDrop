@@ -35,6 +35,23 @@ export const sayItSearchParams = (keywords, sayItOn) => {
   return sayItOn && isSentence(sentence) ? { keywords: sentence, [SAYIT_PARAM]: 1 } : null;
 };
 
+/**
+ * The search the big search box on the home page starts (Console's hero search). A sentence
+ * typed there with nothing else chosen (no category, place or dates) becomes a Say-it search,
+ * the same as in the top bar. Otherwise it searches as typed and chosen, so the AI doesn't
+ * replace choices the person made themselves.
+ *
+ * @param {Object} queryParams what the home page search box would search for
+ * @param {boolean} sayItOn whether Say-it search is switched on
+ * @returns {Object}
+ */
+export const homeSearchParams = (queryParams, sayItOn) => {
+  const params = queryParams || {};
+  const onlyWords = Object.keys(params).every(key => key === 'keywords');
+  const sayIt = onlyWords ? sayItSearchParams(params.keywords, sayItOn) : null;
+  return sayIt || params;
+};
+
 const priceFilterOf = config =>
   (config?.search?.defaultFilters || []).find(f => f && f.schemaType === 'price') || null;
 
