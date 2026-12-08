@@ -48,6 +48,22 @@ describe('findMenuFor()', () => {
     expect(findMenuFor({ text: 'About', href: '/p/about' })).toBeNull();
     expect(findMenuFor({ text: 'Comics' }, { ...configMegaMenu, enabled: false })).toBeNull();
   });
+
+  it('has a menu for every item of the live bar (2026-12-07)', () => {
+    const bar = [
+      ['New listings', '/s'],
+      ['Comics', '/s?pub_categoryLevel1=comics'],
+      ['Action figures', '/s?pub_categoryLevel1=action-figures'],
+      ['Statues', '/s?pub_categoryLevel1=statues'],
+      ['Trading cards', '/s?pub_categoryLevel1=trading-cards'],
+      ['Vinyl figures', '/s?pub_categoryLevel1=vinyl-figures'],
+      ['LEGO sets', '/s?pub_categoryLevel1=lego-sets'],
+      ['Apparel', '/s?pub_categoryLevel1=apparel'],
+      ['Cosplay and props', '/s?pub_categoryLevel1=cosplay-props'],
+      ['Bundles and lots', '/s?pub_categoryLevel1=bundles-lots'],
+    ];
+    bar.forEach(([text, href]) => expect(findMenuFor({ text, href })).not.toBeNull());
+  });
 });
 
 describe('links', () => {

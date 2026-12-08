@@ -337,6 +337,174 @@ const configMegaMenu = {
       universes: ['marvel', 'dc', 'star-wars', 'disney', 'pixar', 'harry-potter'],
       promo: { id: 'promo', buttonLink: categoryLink('vinyl-figures'), image: '' },
     },
+
+    // ===== LEGO SETS =====
+    {
+      id: 'legoSets',
+      barLink: { text: 'LEGO sets', address: categoryLink('lego-sets') },
+      emoji: '🧱',
+      shopAllLink: categoryLink('lego-sets'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'sealed', link: '/s?pub_categoryLevel1=lego-sets&pub_box=sealed' },
+            { id: 'retired', keywords: 'retired' },
+            { id: 'builtWithBox', link: '/s?pub_categoryLevel1=lego-sets&pub_box=opened' },
+            { id: 'minifigures', keywords: 'minifigure' },
+            { id: 'minifigureLots', link: lotsLink, keywords: 'minifigures' },
+            { id: 'ucs', keywords: 'Ultimate Collector Series' },
+            { id: 'polybags', keywords: 'polybag' },
+            { id: 'bulk', link: lotsLink, keywords: 'LEGO bricks' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'starWars', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=star-wars' },
+            { id: 'marvel', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=marvel' },
+            { id: 'batman', keywords: 'Batman' },
+            { id: 'dc', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=dc' },
+            {
+              id: 'harryPotter',
+              link: '/s?pub_categoryLevel1=lego-sets&pub_universe=harry-potter',
+            },
+            { id: 'disney', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=disney' },
+            { id: 'icons', keywords: 'Icons' },
+            { id: 'hogwartsCastle', keywords: 'Hogwarts Castle' },
+          ],
+        },
+      ],
+      universes: ['star-wars', 'marvel', 'dc', 'harry-potter', 'disney', 'pixar'],
+      promo: { id: 'promo', buttonLink: categoryLink('lego-sets'), image: '' },
+    },
+
+    // ===== APPAREL =====
+    {
+      id: 'apparel',
+      barLink: { text: 'Apparel', address: categoryLink('apparel') },
+      emoji: '👕',
+      shopAllLink: categoryLink('apparel'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'tShirts', keywords: 't-shirt' },
+            { id: 'hoodies', keywords: 'hoodie jacket' },
+            { id: 'hats', keywords: 'hat' },
+            { id: 'bags', keywords: 'bag backpack' },
+            { id: 'pins', keywords: 'pin patch' },
+            { id: 'jewelry', keywords: 'jewelry' },
+            { id: 'socks', keywords: 'socks' },
+            { id: 'vintageTees', keywords: 'vintage tee' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            {
+              id: 'marvelTees',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=marvel',
+              keywords: 'tee',
+            },
+            {
+              id: 'dcHoodies',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=dc',
+              keywords: 'hoodie',
+            },
+            {
+              id: 'starWarsJackets',
+              link: '/s?pub_categoryLevel1=apparel&pub_universe=star-wars',
+              keywords: 'jacket',
+            },
+            { id: 'houseScarves', keywords: 'house scarf' },
+            { id: 'mickeyEars', keywords: 'Mickey ears' },
+            { id: 'loungefly', keywords: 'Loungefly' },
+            { id: 'convention', keywords: 'convention exclusive' },
+            { id: 'nineties', keywords: '90s vintage' },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'star-wars', 'disney', 'pixar', 'harry-potter'],
+      promo: { id: 'promo', buttonLink: categoryLink('apparel'), image: '' },
+    },
+
+    // ===== COSPLAY AND PROPS =====
+    {
+      id: 'cosplayProps',
+      barLink: { text: 'Cosplay and props', address: categoryLink('cosplay-props') },
+      emoji: '🎭',
+      shopAllLink: categoryLink('cosplay-props'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'replicas', keywords: 'prop replica' },
+            { id: 'helmets', keywords: 'helmet mask' },
+            { id: 'costumes', keywords: 'costume' },
+            { id: 'armor', keywords: 'armor' },
+            { id: 'wands', keywords: 'wand' },
+            { id: 'lightsabers', keywords: 'lightsaber' },
+            { id: 'shields', keywords: 'shield' },
+            { id: 'wigs', keywords: 'wig' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'capShield', keywords: 'Captain America shield' },
+            { id: 'mandoHelmet', keywords: 'Mandalorian helmet' },
+            { id: 'gauntlet', keywords: 'Infinity Gauntlet' },
+            { id: 'ironManHelmet', keywords: 'Iron Man helmet' },
+            { id: 'batmanCowl', keywords: 'Batman cowl' },
+            { id: 'stormtrooper', keywords: 'Stormtrooper armor' },
+            {
+              id: 'hpWands',
+              link: '/s?pub_categoryLevel1=cosplay-props&pub_universe=harry-potter',
+              keywords: 'wand',
+            },
+            { id: 'galaxysEdge', keywords: "Galaxy's Edge lightsaber" },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'star-wars', 'harry-potter', 'disney'],
+      promo: { id: 'promo', buttonLink: categoryLink('cosplay-props'), image: '' },
+    },
+
+    // ===== BUNDLES AND LOTS (added by Claude: it is on the live bar) =====
+    {
+      id: 'bundles',
+      barLink: { text: 'Bundles and lots', address: lotsLink },
+      emoji: '📦',
+      shopAllLink: lotsLink,
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'comics', keywords: 'comics' },
+            { id: 'figures', keywords: 'figures' },
+            { id: 'cards', keywords: 'cards' },
+            { id: 'lego', keywords: 'LEGO' },
+            { id: 'vinyl', keywords: 'vinyl' },
+            { id: 'apparel', keywords: 'shirts' },
+            { id: 'sealed', link: '/s?pub_categoryLevel1=bundles-lots&pub_box=sealed' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'runs', keywords: 'run' },
+            { id: 'starter', keywords: 'starter collection' },
+            { id: 'graded', link: '/s?pub_categoryLevel1=bundles-lots&pub_condition=graded' },
+            { id: 'likeNew', link: '/s?pub_categoryLevel1=bundles-lots&pub_condition=like-new' },
+            { id: 'under50', link: '/s?pub_categoryLevel1=bundles-lots&price=0,50' },
+            { id: 'under100', link: '/s?pub_categoryLevel1=bundles-lots&price=0,100' },
+          ],
+        },
+      ],
+      universes: ALL_UNIVERSES,
+      promo: { id: 'promo', buttonLink: lotsLink, image: '' },
+    },
   ],
 };
 
