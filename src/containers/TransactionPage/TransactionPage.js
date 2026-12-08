@@ -19,6 +19,7 @@ import { createSlug } from '../../util/urlHelpers';
 import { requireListingImage } from '../../util/configHelpers';
 import { getCurrentUserTypeRoles, hasPermissionToViewData } from '../../util/userHelpers.js';
 import { userDisplayNameAsString } from '../../util/data';
+import { getBuyerRewards } from '../../util/capeswapMoney';
 import { isMobileSafari } from '../../util/userAgent';
 
 import {
@@ -800,6 +801,11 @@ export const TransactionPageComponent = props => {
             {...txBookingMaybe}
             currency={config.currency}
             marketplaceName={config.marketplaceName}
+            buyerRewards={
+              transactionRole === 'customer'
+                ? getBuyerRewards(currentUser, transaction?.attributes?.lineItems)
+                : null
+            }
           />
         ),
       }

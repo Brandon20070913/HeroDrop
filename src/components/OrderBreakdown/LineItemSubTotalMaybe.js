@@ -74,7 +74,9 @@ const LineItemSubTotalMaybe = props => {
   const refund = lineItems.find(item => item.code === code && item.reversal);
 
   // Show subtotal only if commission line-item is applicable to user or refund is issued.
-  const showSubTotal = hasCommission(lineItems, userRole) || refund;
+  // CapeSwap money: the seller's breakdown reads Item price, CapeSwap fee, Shipping, You get,
+  // with no subtotal in between, unless there was a refund.
+  const showSubTotal = (userRole !== 'provider' && hasCommission(lineItems, userRole)) || refund;
 
   // all non-reversal, non-commission line items
   const subTotalLineItems = nonCommissionNonReversalLineItems(lineItems);

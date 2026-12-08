@@ -84,7 +84,7 @@ describe('EstimatedCustomerBreakdownMaybe', () => {
     const baseUnitNightInfo = within(baseUnitNight.parentNode.parentNode);
     expect(baseUnitNightInfo.getByText('$21.98')).toBeInTheDocument();
 
-    const total = screen.getByText('OrderBreakdown.total');
+    const total = screen.getByText('HeroDrop.money.breakdown.total');
     expect(total).toBeInTheDocument();
     const totalPayIn = within(total.parentNode.parentNode);
     expect(totalPayIn.getByText('$21.98')).toBeInTheDocument();

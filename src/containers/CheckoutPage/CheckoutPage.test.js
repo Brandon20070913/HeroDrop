@@ -149,9 +149,9 @@ describe('CheckoutPage', () => {
     const orderBreakdownTitle = 'CheckoutPage.default-purchase.orderBreakdown';
     expect(screen.getByRole('heading', { name: orderBreakdownTitle })).toBeInTheDocument();
     // These are rendered twice (mobile & desktop)
-    expect(screen.getAllByText('OrderBreakdown.baseUnitQuantity')).toHaveLength(2);
+    expect(screen.getAllByText('HeroDrop.money.breakdown.itemPrice')).toHaveLength(2);
     expect(screen.getAllByText('OrderBreakdown.shippingFee')).toHaveLength(2);
-    expect(screen.getAllByText('OrderBreakdown.total')).toHaveLength(2);
+    expect(screen.getAllByText('HeroDrop.money.breakdown.total')).toHaveLength(2);
 
     const getTextbox = name => screen.getByRole('textbox', { name });
 
@@ -213,9 +213,9 @@ describe('CheckoutPage', () => {
     expect(screen.getByRole('heading', { name: orderBreakdownTitle })).toBeInTheDocument();
 
     // These are rendered twice (mobile & desktop)
-    expect(screen.getAllByText('OrderBreakdown.baseUnitQuantity')).toHaveLength(2);
+    expect(screen.getAllByText('HeroDrop.money.breakdown.itemPrice')).toHaveLength(2);
     expect(screen.queryAllByText('OrderBreakdown.shippingFee')).toHaveLength(0);
-    expect(screen.getAllByText('OrderBreakdown.total')).toHaveLength(2);
+    expect(screen.getAllByText('HeroDrop.money.breakdown.total')).toHaveLength(2);
 
     const getTextbox = name => screen.getByRole('textbox', { name });
 
@@ -300,9 +300,9 @@ describe('CheckoutPage', () => {
     expect(screen.queryByRole('heading', { name: orderBreakdownTitle })).not.toBeInTheDocument();
 
     // These are rendered twice (mobile & desktop)
-    expect(screen.queryAllByText('OrderBreakdown.baseUnitQuantity')).toHaveLength(0);
+    expect(screen.queryAllByText('HeroDrop.money.breakdown.itemPrice')).toHaveLength(0);
     expect(screen.queryAllByText('OrderBreakdown.shippingFee')).toHaveLength(0);
-    expect(screen.queryAllByText('OrderBreakdown.total')).toHaveLength(0);
+    expect(screen.queryAllByText('HeroDrop.money.breakdown.total')).toHaveLength(0);
 
     const paymentHeading = 'StripePaymentForm.paymentHeading';
     expect(screen.queryByRole('heading', { name: paymentHeading })).not.toBeInTheDocument();

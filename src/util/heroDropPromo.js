@@ -1,5 +1,7 @@
 import promoSettings from '../config/heroDropPromo';
+import moneySettings from '../config/configMoney';
 import * as core from './heroDropPromoCore';
+import * as moneyCore from './capeswapMoneyCore';
 
 /**
  * HeroDrop grand opening offer, as the website uses it.
@@ -51,13 +53,22 @@ export const getPromo = (settings = promoSettings) => ({
 /**
  * What an item costs with the code, in cents. Shipping is not part of it.
  * This is only for showing a price: the server works out the real discount by itself.
+ * Like the server, it never takes off more than CapeSwap's fee on the item.
  *
  * @param {number} itemPriceInCents the item price in cents
  * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @param {Object?} money money settings. Defaults to config/configMoney.js
  * @returns {number} the price with the discount taken off, in cents
  */
-export const promoPriceInCents = (itemPriceInCents, settings = promoSettings) =>
-  itemPriceInCents - core.discountInCents(settings, itemPriceInCents);
+export const promoPriceInCents = (
+  itemPriceInCents,
+  settings = promoSettings,
+  money = moneySettings
+) => {
+  const discount = core.discountInCents(settings, itemPriceInCents);
+  const fee = moneyCore.sellerFeeInCents(money, itemPriceInCents);
+  return itemPriceInCents - Math.min(discount, fee);
+};
 
 /**
  * The offer's last day as readable text, for example "July 31, 2027".

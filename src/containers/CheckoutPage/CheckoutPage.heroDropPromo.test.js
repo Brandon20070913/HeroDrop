@@ -316,7 +316,8 @@ describe('CheckoutPage with the grand opening code', () => {
       expect(screen.getByRole('button', { name: 'HeroDrop.promo.box.remove' })).toBeInTheDocument();
       // The order summary is on the page twice (phone and desktop)
       expect(screen.getAllByText('HeroDrop.promo.breakdown.discount')).toHaveLength(2);
-      const totalRow = screen.getAllByText('OrderBreakdown.total')[0].parentNode.parentNode;
+      const totalRow = screen.getAllByText('HeroDrop.money.breakdown.total')[0].parentNode
+        .parentNode;
       expect(totalRow).toHaveTextContent('135');
       // The buyer never sees the seller's side of it
       expect(screen.queryByText('HeroDrop.promo.breakdown.sentByHeroDrop')).not.toBeInTheDocument();
@@ -432,6 +433,19 @@ describe('CheckoutPage with the grand opening code', () => {
       expect(payButton()).toBeInTheDocument();
       expect(screen.queryByText('CheckoutPage.speculateFailedMessage')).not.toBeInTheDocument();
       expect(props.fetchSpeculatedTransaction.mock.calls.length).toBeGreaterThan(requestsBefore);
+      expect(lastPriceRequest(props)).not.toHaveProperty('promoCode');
+    });
+
+    it('a Gold member whose Gold savings are bigger: says so, and asks for the price without the code', async () => {
+      const { props, rerender } = await applied();
+      rerender(
+        <CheckoutPageWithPayment {...props} speculateTransactionError={refusal('goldBetter')} />
+      );
+      await waitFor(() =>
+        expect(boxMessage()).toHaveTextContent('HeroDrop.promo.box.error.goldBetter')
+      );
+      expect(boxMessage()).not.toHaveTextContent('HeroDrop.promo.box.error.unknown');
+      expect(payButton()).toBeInTheDocument();
       expect(lastPriceRequest(props)).not.toHaveProperty('promoCode');
     });
 

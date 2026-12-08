@@ -1,5 +1,7 @@
 import goldSettings from '../config/configHeroDropGold';
+import moneySettings from '../config/configMoney';
 import * as core from './heroDropGoldCore';
+import * as moneyCore from './capeswapMoneyCore';
 import { emailOf, getStripeLink, userIdOf, withParams } from './heroDropPremium';
 
 /**
@@ -9,8 +11,9 @@ import { emailOf, getStripeLink, userIdOf, withParams } from './heroDropPremium'
  * heroDropGoldCore.js (the server reads those two files as well). This file adds what only
  * the website needs: the prices as text, the Stripe links for one user, and which texts show.
  *
- * Nothing in this file decides what a buyer pays. The server works out the fee by itself, from
- * the buyer's own account at Sharetribe. The website only shows what the server answered.
+ * Nothing in this file decides what a buyer pays. The server works out the Gold savings by
+ * itself, from the buyer's own account at Sharetribe. The website only shows what the server
+ * answered, and sentences made from config/configMoney.js.
  *
  * Every function takes the settings as its last argument, so tests can pass their own. Without
  * that argument the real settings are used.
@@ -32,7 +35,7 @@ export const isGoldOn = (settings = goldSettings) => core.isGoldOn(settings);
 /**
  * Is this user a Gold member? Read only from the user's "metadata", which only the
  * marketplace owner can set. The website uses the answer for what it SHOWS (the member line on
- * the membership page). The fee is decided by the server.
+ * the membership page, "Your Gold price" on an item). The savings are decided by the server.
  *
  * @param {Object?} user a user or the signed-in user, as Sharetribe sends it
  * @param {Object?} settings the Gold settings
@@ -54,18 +57,12 @@ export const canEarnRewards = (user, settings = goldSettings) =>
 // ================ Numbers the site shows ================ //
 
 /**
- * The buyer fee of a Gold member and of everybody else, in percent, for the texts.
+ * The percent a Gold member gets off the item price, for the texts.
  *
  * @param {Object?} settings the Gold settings
- * @returns {{ gold: number|null, regular: number|null }} for example { gold: 2, regular: 5 }
+ * @returns {{ gold: number|null }} for example { gold: 3 }
  */
-export const getGoldPercents = (settings = goldSettings) => {
-  const regular = settings?.regularBuyerFeePercent;
-  return {
-    gold: core.goldPercent(settings),
-    regular: typeof regular === 'number' && regular >= 0 && regular < 100 ? regular : null,
-  };
-};
+export const getGoldPercents = (settings = goldSettings) => ({ gold: core.goldPercent(settings) });
 
 /**
  * The price of Gold as the site shows it, in cents of a US dollar.
@@ -92,29 +89,39 @@ export const getGoldPrices = (settings = goldSettings) => {
 };
 
 /**
- * The smallest buyer fee, in cents, for the sentence "The smallest fee stays $2".
- *
- * @param {Object?} settings the Gold settings
- * @returns {number|null} for example 200, or null when there is none
- */
-export const getGoldMinimumFeeInCents = (settings = goldSettings) => {
-  const minimum = settings?.minimumBuyerFeeInCents;
-  return typeof minimum === 'number' && minimum > 0 ? minimum : null;
-};
-
-/**
- * What a Gold member saves on an item against the normal fee, in cents.
+ * What a Gold member saves on an item, in cents: the Gold percent of the item price, never
+ * more than CapeSwap's fee on it (the same rule the server follows).
  *
  * @param {number} itemPriceInCents the item price in whole cents
  * @param {Object?} settings the Gold settings
+ * @param {Object?} money the money settings, config/configMoney.js
  * @returns {number} whole cents, 0 while Gold is off
  */
-export const getGoldSavingInCents = (itemPriceInCents, settings = goldSettings) =>
-  core.goldSavingInCents(settings, itemPriceInCents);
+export const getGoldSavingInCents = (
+  itemPriceInCents,
+  settings = goldSettings,
+  money = moneySettings
+) => {
+  const percent = core.goldPercent(settings);
+  if (!core.isGoldOn(settings) || typeof itemPriceInCents !== 'number') {
+    return 0;
+  }
+  const choice = moneyCore.chooseDiscount(
+    { ...money, goldDiscountPercent: percent },
+    {
+      itemTotalInCents: itemPriceInCents,
+      feeInCents: moneyCore.sellerFeeInCents(money, itemPriceInCents),
+      isGold: true,
+      grandOpening: false,
+    }
+  );
+  return choice.amountInCents;
+};
 
 /**
- * Does the item page show its Gold sentence for an item of this price?
- * Only while Gold is on, from the price set in the settings, and when there is a saving to name.
+ * Does the item page show its Gold sentence ("Gold members get 3% off this item") for an item
+ * of this price? Only while Gold is on, from the price set in the settings, and when there is a
+ * saving to name.
  *
  * @param {number} itemPriceInCents the item price in whole cents
  * @param {Object?} settings the Gold settings
@@ -128,16 +135,16 @@ export const showsGoldItemNote = (itemPriceInCents, settings = goldSettings) => 
   return (
     typeof itemPriceInCents === 'number' &&
     itemPriceInCents >= Math.round(fromUsd * 100) &&
-    core.goldSavingInCents(settings, itemPriceInCents) > 0
+    getGoldSavingInCents(itemPriceInCents, settings) > 0
   );
 };
 
 /**
- * The example on the membership page: one item price with both fees and the saving, in cents.
+ * The example on the membership page: one item price, the saving and the Gold price, in cents.
  *
  * @param {Object?} settings the Gold settings
- * @returns {{ priceInCents: number, regularFeeInCents: number, goldFeeInCents: number,
- *   savingInCents: number }|null} null when there is no true example to show
+ * @returns {{ priceInCents: number, savingInCents: number, goldPriceInCents: number }|null}
+ *   null when there is no true example to show
  */
 export const getGoldExample = (settings = goldSettings) => {
   const priceUsd = settings?.examplePriceUsd;
@@ -145,41 +152,10 @@ export const getGoldExample = (settings = goldSettings) => {
     return null;
   }
   const priceInCents = Math.round(priceUsd * 100);
-  const savingInCents = core.goldSavingInCents(settings, priceInCents);
+  const savingInCents = getGoldSavingInCents(priceInCents, settings);
   return savingInCents > 0
-    ? {
-        priceInCents,
-        regularFeeInCents: core.regularFeeInCents(settings, priceInCents),
-        goldFeeInCents: core.goldFeeInCents(settings, priceInCents),
-        savingInCents,
-      }
+    ? { priceInCents, savingInCents, goldPriceInCents: priceInCents - savingInCents }
     : null;
-};
-
-/**
- * Is this fee line of an order the Gold fee? Then the line reads "HeroDrop fee (Gold 2%)".
- *
- * The answer comes from the order's own price line, as the server wrote it: the line carries
- * the percent it was worked out with. It does not depend on who is looking at the order.
- *
- * A line at the smallest fee (today $2) carries no percent, so it keeps its normal name: on
- * such an order the fee is not 2% of the item, and the line should not say so.
- *
- * @param {Object?} lineItem the buyer's fee line of an order
- * @param {Object?} settings the Gold settings
- * @returns {boolean}
- */
-export const isGoldFeeLine = (lineItem, settings = goldSettings) => {
-  const { gold, regular } = getGoldPercents(settings);
-  if (!core.isGoldOn(settings) || gold === null || lineItem?.percentage == null) {
-    return false;
-  }
-  // Without a normal fee to compare with, or with one that is not higher, no line is "Gold"
-  if (regular === null || !(regular > gold)) {
-    return false;
-  }
-  // The percent arrives as a number or as Sharetribe's decimal type: both turn into a number
-  return Number(lineItem.percentage) === gold;
 };
 
 // ================ Links to Stripe ================ //

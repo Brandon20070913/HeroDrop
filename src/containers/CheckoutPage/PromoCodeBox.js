@@ -6,7 +6,16 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import css from './PromoCodeBox.module.css';
 
 // The reasons the server gives for refusing a code. Each has its own message.
-const KNOWN_REASONS = ['invalid', 'expired', 'used', 'pending', 'login', 'notApplicable'];
+// goldBetter: a Gold member's savings are bigger than the code's on this order, so Gold is used
+const KNOWN_REASONS = [
+  'invalid',
+  'expired',
+  'used',
+  'pending',
+  'login',
+  'notApplicable',
+  'goldBetter',
+];
 
 /**
  * HeroDrop: the "Promo code" box on the checkout page.

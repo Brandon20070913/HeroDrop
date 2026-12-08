@@ -17,6 +17,7 @@ import {
   GOLD_ANCHOR,
   getGoldPercents,
   getGoldSavingInCents,
+  isGoldMember,
   showsGoldItemNote,
 } from '../../util/heroDropGold';
 import { getPremiumPagePath, isPremiumOn } from '../../util/heroDropPremium';
@@ -114,13 +115,13 @@ export const ItemChips = props => {
 };
 
 /**
- * HeroDrop Gold: the sentence under the price of an expensive item, "Gold members pay a 2% fee
- * on this item and save $150.", with a link to the membership page.
+ * HeroDrop Gold: the sentence under the price of an expensive item, "Gold members get 3% off
+ * this item and save $150.", with a link to the membership page.
  *
  * It shows only while Gold is switched on (config/configHeroDropGold.js) and only from the
- * price set there ($1,000). The saving is the normal buyer fee minus the Gold fee on the item
- * price, worked out with the same math the server uses. It is a sentence and a link: it does
- * not change what anyone pays.
+ * price set there ($1,000). The saving is the Gold percent of the item price (never more than
+ * CapeSwap's fee on it), worked out with the same math the server uses. It is a sentence and a
+ * link: it does not change what anyone pays. A Gold member sees "Your Gold price" instead.
  *
  * The link opens the Gold card on the membership page. A visitor who is signed out goes to
  * the create account page first and is sent on to the Gold card from there. While the
@@ -183,11 +184,65 @@ export const ItemGoldNote = props => {
 };
 
 /**
+ * CapeSwap money: an amount for the small lines under the price. When the visitor picked another
+ * currency it is an estimate in it, marked "approx.", like the large price.
+ */
+const useSmallPrice = intl => {
+  const formatEstimate = useEstimateFormatter(intl);
+  const approx = intl.formatMessage({ id: 'HeroDrop.currency.approx' });
+  return money => {
+    const estimate = formatEstimate(money);
+    return estimate ? `${estimate} ${approx}` : formatMoney(intl, money);
+  };
+};
+
+/**
+ * CapeSwap money: the line under the price, "All fees included · + $8.00 shipping" (or
+ * "Free shipping"). Buyers pay no CapeSwap fee, so the price is the full price of the item.
+ * Without shipping (pickup only) the line names no shipping.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.price the listing's price (Money)
+ * @param {Object?} props.publicData the listing's public data
+ * @returns {JSX.Element}
+ */
+export const ItemPriceFacts = props => {
+  const intl = useIntl();
+  const smallPrice = useSmallPrice(intl);
+  const { price, publicData } = props;
+  const shippingInCents = publicData?.shippingPriceInSubunitsOneItem;
+  const hasShipping = !!publicData?.shippingEnabled && typeof shippingInCents === 'number';
+
+  const shipping = !hasShipping ? null : shippingInCents > 0 ? (
+    <FormattedMessage
+      id="HeroDrop.money.item.shipping"
+      values={{ price: smallPrice(new Money(shippingInCents, price.currency)) }}
+    />
+  ) : (
+    <FormattedMessage id="HeroDrop.money.item.freeShipping" />
+  );
+
+  return (
+    <span className={css.priceFacts}>
+      <span className={css.priceFact}>
+        <FormattedMessage id="HeroDrop.money.item.allFeesIncluded" />
+      </span>
+      {shipping ? <span className={css.priceFact}>{shipping}</span> : null}
+    </span>
+  );
+};
+
+/**
  * The price block: the "Buy Now price" label, the price, and the promo note while the
  * grand opening offer is on. The note says what the item costs with the code, for example
  * "$135.00 with code GRANDOPENING on your first order". That price is worked out with the
- * same math the server uses at checkout (the offer's percent off the item, up to its cap).
- * Shipping is not part of it.
+ * same math the server uses at checkout (the offer's percent off the item, up to its cap,
+ * never more than CapeSwap's fee). Shipping is not part of it.
+ *
+ * Under the price: "All fees included" and the shipping. A signed-in Gold member also sees
+ * "Your Gold price: $101.85". That line waits until the page is running in the browser,
+ * because the server draws the page without knowing who is looking.
  *
  * It follows the order panel's own rule for when a price shows. A price in another currency than
  * the marketplace's is not shown here: the order panel explains that case.
@@ -205,12 +260,18 @@ export const ItemGoldNote = props => {
  * @param {boolean?} props.showPromoNote true when the grand opening promo is on
  * @param {boolean?} props.isAuthenticated true when the visitor is signed in (HeroDrop Gold's
  *   sentence links a signed-out visitor to the create account page)
+ * @param {Object?} props.currentUser the signed-in user, for "Your Gold price"
  * @returns {JSX.Element|null} the price block
  */
 export const ItemPrice = props => {
   const intl = useIntl();
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
   const formatEstimate = useEstimateFormatter(intl);
+  const smallPrice = useSmallPrice(intl);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const {
     price,
     publicData,
@@ -218,6 +279,7 @@ export const ItemPrice = props => {
     marketplaceCurrency,
     showPromoNote,
     isAuthenticated,
+    currentUser,
   } = props;
 
   const listingTypeConfig = validListingTypes.find(
@@ -235,6 +297,11 @@ export const ItemPrice = props => {
   const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
   // No note when the code would take nothing off
   const hasPromoPrice = showPromoNote && promoPrice < price.amount;
+
+  // CapeSwap Gold: the member's own price, only in the browser and only for a member
+  const isGold =
+    mounted && isAuthenticated && price.currency === 'USD' && isGoldMember(currentUser);
+  const goldSaving = isGold ? getGoldSavingInCents(price.amount) : 0;
 
   return (
     <div className={css.priceBlock}>
@@ -260,6 +327,21 @@ export const ItemPrice = props => {
       ) : (
         <span className={css.price}>{formatMoneyShort(intl, price)}</span>
       )}
+      <ItemPriceFacts price={price} publicData={publicData} />
+      {goldSaving > 0 ? (
+        <span className={css.goldPrice}>
+          <FormattedMessage
+            id="HeroDrop.money.item.goldPrice"
+            values={{
+              price: (
+                <strong className={css.goldPriceAmount}>
+                  {smallPrice(new Money(price.amount - goldSaving, price.currency))}
+                </strong>
+              ),
+            }}
+          />
+        </span>
+      ) : null}
       {hasPromoPrice ? (
         <span className={css.promoNote}>
           <FormattedMessage
@@ -275,8 +357,9 @@ export const ItemPrice = props => {
           />
         </span>
       ) : null}
-      {/* HeroDrop Gold: nothing while Gold is switched off or the item costs less than $1,000 */}
-      <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />
+      {/* HeroDrop Gold: nothing while Gold is switched off, the item costs less than $1,000
+          or the visitor is a Gold member already (they see their Gold price above) */}
+      {isGold ? null : <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />}
     </div>
   );
 };

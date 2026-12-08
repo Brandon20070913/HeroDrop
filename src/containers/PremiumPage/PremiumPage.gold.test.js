@@ -35,16 +35,28 @@ jest.mock('../../config/configHeroDropPremium', () => ({
 }));
 jest.mock('../../config/configHeroDropGold', () => ({
   goldOn: true,
-  goldBuyerFeePercent: 2,
+  goldDiscountPercent: 3,
   joinUrl: '',
   manageUrl: '',
   yearlyPriceUsd: 300,
-  regularBuyerFeePercent: 5,
-  minimumBuyerFeeInCents: 200,
   itemNoteFromPriceUsd: 1000,
   examplePriceUsd: 5000,
   memberMetadataKey: 'gold',
   lockEmailAtStripe: true,
+}));
+
+// The money rules these tests use: a 10% seller fee, 3% off for Gold
+jest.mock('../../config/configMoney', () => ({
+  sellerFeePercent: 10,
+  minimumSellerFeeInCents: 0,
+  buyerFeePercent: 0,
+  goldDiscountPercent: 3,
+  goldYearlyPriceUsd: 300,
+  premiumRewardsPercent: 2,
+  freeAccountRewardsPercent: 0,
+  grandOpeningPercentOff: 10,
+  grandOpeningMaxDiscountInCents: 4000,
+  grandOpeningEndDate: '2027-07-31',
 }));
 
 const { screen, within, act } = testingLibrary;
@@ -72,12 +84,10 @@ const premium = overrides => ({
 
 const gold = overrides => ({
   goldOn: true,
-  goldBuyerFeePercent: 2,
+  goldDiscountPercent: 3,
   joinUrl: JOIN,
   manageUrl: MANAGE,
   yearlyPriceUsd: 300,
-  regularBuyerFeePercent: 5,
-  minimumBuyerFeeInCents: 200,
   itemNoteFromPriceUsd: 1000,
   examplePriceUsd: 5000,
   memberMetadataKey: 'gold',
@@ -106,10 +116,9 @@ const signedIn = profile => ({
 
 // The Gold card's sentences as the site writes them, so the numbers can be read in the tests
 const messages = {
-  'HeroDrop.gold.page.fee.title': '{percent}% buyer fee',
-  'HeroDrop.gold.page.fee.text':
-    'Gold members pay a {percent}% fee on the items they buy, in place of {regular}%.',
-  'HeroDrop.gold.page.fee.minimum': 'The smallest fee stays {minimum}.',
+  'HeroDrop.gold.page.discount.title': '{percent}% off every item',
+  'HeroDrop.gold.page.discount.text':
+    'Gold members get {percent}% off the item price on every order. Shipping is not discounted.',
   'HeroDrop.gold.page.example.title': 'Example: a {price} item',
   'HeroDrop.gold.page.yearlyLine': '{yearly} a year, paid once a year.',
   'HeroDrop.gold.page.perMonth': 'a month, billed yearly',
@@ -145,24 +154,25 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(within(card).getByText('$300 a year, paid once a year.')).toBeInTheDocument();
     });
 
-    it('names the 2% fee and the $2 minimum', async () => {
+    it('names 3% off every item, and no fee', async () => {
       const { container } = await renderPage(gold());
       const card = goldCard(container);
-      expect(within(card).getByText('2% buyer fee')).toBeInTheDocument();
+      expect(within(card).getByText('3% off every item')).toBeInTheDocument();
       expect(card).toHaveTextContent(
-        'Gold members pay a 2% fee on the items they buy, in place of 5%. The smallest fee stays $2.'
+        'Gold members get 3% off the item price on every order. Shipping is not discounted.'
       );
+      expect(card).not.toHaveTextContent(/buyer fee|service fee/i);
     });
 
-    it('shows the example with a $5,000 item: $250, $100, save $150', async () => {
+    it('shows the example with a $5,000 item: save $150, Gold price $4,850', async () => {
       const { container } = await renderPage(gold());
       const card = goldCard(container);
       expect(within(card).getByText('Example: a $5,000 item')).toBeInTheDocument();
       const rows = [...card.querySelectorAll('dl > div')].map(row => row.textContent);
       expect(rows).toEqual([
-        'HeroDrop.gold.page.example.regular$250',
-        'HeroDrop.gold.page.example.gold$100',
-        'HeroDrop.gold.page.example.saving$150',
+        'HeroDrop.gold.page.example.itemPrice$5,000',
+        'HeroDrop.gold.page.example.saving−$150',
+        'HeroDrop.gold.page.example.goldPrice$4,850',
       ]);
     });
 
@@ -301,6 +311,7 @@ describe('The membership page and HeroDrop Gold', () => {
       const { container } = await renderPage(gold());
       const card = goldCard(container);
       expect(within(card).queryByText('HeroDrop.gold.page.note.rewards')).toBeNull();
+      expect(within(card).getByText('HeroDrop.gold.page.note.oneDiscount')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.sellerFee')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.start')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.cancel')).toBeInTheDocument();

@@ -15,6 +15,7 @@ const help = require('../../../src/config/configHeroDropHelp');
 const policy = require('../../../src/config/configHeroDropPolicy');
 const premium = require('../../../src/config/configHeroDropPremium');
 const gold = require('../../../src/config/configHeroDropGold');
+const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 
 const CACHE_MS = 60 * 60 * 1000;
@@ -97,7 +98,11 @@ const siteSources = () => {
     });
   }
   if (gold.goldOn && premium.premiumOn) {
-    const values = { percent: gold.goldBuyerFeePercent, yearly: usd(gold.yearlyPriceUsd) };
+    const values = {
+      percent: gold.goldDiscountPercent,
+      sellerFee: money.sellerFeePercent,
+      yearly: usd(gold.yearlyPriceUsd),
+    };
     sources.push({
       id: 'gold',
       page: 'CapeSwap Premium',
@@ -107,9 +112,10 @@ const siteSources = () => {
         'HeroDrop.gold.page.',
         [
           'intro',
-          'fee.textNoRegular',
+          'discount.text',
           'yearlyLine',
           'terms',
+          'note.oneDiscount',
           'note.sellerFee',
           'note.start',
           'note.separate',
