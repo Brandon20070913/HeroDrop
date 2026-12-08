@@ -55,7 +55,8 @@ const ExactItemToggle = props => {
   const hasField = hasItemNumberField(config?.listing?.listingFields);
   const on = !!features.exactItem && hasField;
   const params = parse(location.search);
-  const keywords = typeof params.keywords === 'string' ? params.keywords : '';
+  // The address reader turns a search of only digits ("75192") into a number
+  const keywords = params.keywords == null ? '' : `${params.keywords}`;
   const chosen = hasField ? normalizeItemNumber(params[EXACT_PARAM]) : '';
   const found = findItemNumbers(keywords);
   const clear = found.clear[0] || '';

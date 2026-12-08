@@ -77,6 +77,17 @@ describe('Exactly this item', () => {
     expect(screen.queryByRole('button')).toBe(null);
   });
 
+  // The address reader turns a search of only digits into a number
+  it('works for a search of only the number', async () => {
+    useAiFeatures.mockReturnValue({ exactItem: true });
+    postJson.mockResolvedValue({ ok: true, itemNumber: '75192' });
+    renderToggle('?keywords=75192');
+    expect(
+      await screen.findByRole('button', { name: /HeroDrop.exactItem.toggle/ })
+    ).toBeInTheDocument();
+    expect(exactNumberOf('?keywords=lego&exact=75192', withField)).toBe('75192');
+  });
+
   it('finds the number for the "Exact match" labels', () => {
     expect(exactNumberOf('?keywords=lego%2075192', withField)).toBe('75192');
     expect(exactNumberOf('?keywords=lego&exact=%2310497', withField)).toBe('10497');

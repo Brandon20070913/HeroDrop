@@ -34,7 +34,11 @@ import css from './SayItChips.module.css';
 const SayItChips = props => {
   const { location, history, config, routeConfiguration, intl } = props;
   const params = parse(location.search);
-  const sentence = params[SAYIT_PARAM] === '1' ? params.keywords : null;
+  // The address reader turns "1" into the number 1, so compare it as text
+  const sentence =
+    `${params[SAYIT_PARAM]}` === '1' && typeof params.keywords === 'string'
+      ? params.keywords
+      : null;
   const [working, setWorking] = useState(false);
 
   const goTo = (nextParams, replace = false) => {

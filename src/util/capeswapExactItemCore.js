@@ -38,7 +38,11 @@ var LONG_NUMBER = /\b(\d{5,7})\b/g;
 var FOUR_DIGITS = /\b(\d{4})\b/g;
 
 function cleanQuery(text) {
-  var query = (typeof text === 'string' ? text : '').slice(0, 200);
+  // A search of only digits can arrive as a number
+  var query = (typeof text === 'string' || typeof text === 'number' ? String(text) : '').slice(
+    0,
+    200
+  );
   PRICE_SPANS.concat(NOT_NUMBERS).forEach(function(pattern) {
     query = query.replace(pattern, ' ');
   });
