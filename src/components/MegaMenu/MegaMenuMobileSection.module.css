@@ -1,0 +1,174 @@
+/**
+ * CapeSwap: a shop bar item in the phone menu, as a drawer. The row looks like the phone menu's
+ * other rows (TopbarMobileMenu.module.css, .navigationLink); the drawer holds smaller links.
+ */
+.root {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--hd-line);
+
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* The whole row can be tapped */
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 6px 0;
+
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  font: inherit;
+  color: inherit;
+  text-align: left;
+
+  &:hover {
+    color: var(--hd-blue);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+}
+
+.toggleText {
+  min-width: 0;
+}
+
+.chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-right: 4px;
+  transition: transform var(--transitionStyleButton);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 0 18px;
+}
+
+.shopAll {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.heading {
+  margin: 0 0 2px;
+  padding: 0;
+
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-text-3);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 40px rows: easy to tap, a little lower than the menu's own rows */
+.link {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line-strong);
+  border-radius: 999px;
+
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  &:hover {
+    border-color: var(--hd-ink);
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

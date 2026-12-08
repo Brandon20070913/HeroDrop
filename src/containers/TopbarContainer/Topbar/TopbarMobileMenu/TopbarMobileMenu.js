@@ -13,6 +13,8 @@ import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import { selectCartCount } from '../../../../ducks/cart.duck';
 import { isPremiumOn } from '../../../../util/heroDropPremium';
 import { useAiFeatures } from '../../../../util/capeswapAi';
+import { findMenuFor } from '../../../../util/capeswapMegaMenu';
+import MegaMenuMobileSection from '../../../../components/MegaMenu/MegaMenuMobileSection';
 
 import {
   AvatarLarge,
@@ -63,6 +65,13 @@ const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
 
 const CustomLinkComponent = ({ linkConfig, currentPage }) => {
   const { group, text, type, href, route } = linkConfig;
+
+  // CapeSwap: a shop bar item with a big menu (config/configMegaMenu.js) opens like a drawer
+  // here, with the same links. The page itself is its "Shop all" link.
+  const megaMenu = findMenuFor(linkConfig);
+  if (megaMenu) {
+    return <MegaMenuMobileSection linkConfig={linkConfig} menu={megaMenu} />;
+  }
   const getCurrentPageClass = page => {
     const hasPageName = name => currentPage?.indexOf(name) === 0;
     const isCMSPage = pageId => hasPageName('CMSPage') && currentPage === `${page}:${pageId}`;
