@@ -331,6 +331,39 @@
   color: var(--hd-ink);
 }
 
+/* CapeSwap money: "All fees included · + $8.00 shipping" under the price */
+.priceFacts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  margin-top: 2px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-text-2);
+}
+
+.priceFact + .priceFact::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--hd-text-3);
+}
+
+/* CapeSwap Gold: "Your Gold price: $101.85" for a signed-in member */
+.goldPrice {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+.goldPriceAmount {
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The grand opening note: the announcement text as it is */
 .promoNote {
   align-self: flex-start;

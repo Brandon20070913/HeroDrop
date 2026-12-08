@@ -12,6 +12,7 @@ import { ensureTransaction } from '../../util/data';
 import { formatMoney } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { checkPromoCode } from '../../util/api';
+import { getBuyerRewards } from '../../util/capeswapMoney';
 import {
   forgetPromoCode,
   formatPromoEndDate,
@@ -695,6 +696,7 @@ export const CheckoutPageWithPayment = props => {
         {...txBookingMaybe}
         currency={config.currency}
         marketplaceName={config.marketplaceName}
+        buyerRewards={getBuyerRewards(currentUser, tx.attributes.lineItems)}
       />
     ) : null;
 

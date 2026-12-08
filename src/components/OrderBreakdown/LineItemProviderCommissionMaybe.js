@@ -16,6 +16,16 @@ const isValidCommission = commissionLineItem => {
 };
 
 /**
+ * CapeSwap money: the percent on the seller's fee line, as a plain number (10), or null when the
+ * line has none (a fixed smallest fee).
+ */
+const percentOf = lineItem => {
+  const value = lineItem?.percentage;
+  const n = value == null ? NaN : Math.abs(Number(value.toString()));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
  * A component that renders the provider commission as a line item.
  *
  * @component
@@ -52,9 +62,10 @@ const LineItemProviderCommissionMaybe = props => {
     commissionItem = (
       <div className={css.lineItem}>
         <span className={css.itemLabel}>
+          {/* CapeSwap money: "CapeSwap fee (10%)", with the percent the order really used */}
           <FormattedMessage
-            id="OrderBreakdown.commission"
-            values={{ marketplaceName, role: 'provider' }}
+            id="HeroDrop.money.breakdown.sellerFee"
+            values={{ marketplaceName, percent: percentOf(providerCommissionLineItem) ?? 'none' }}
           />
         </span>
         <span className={css.itemValue}>{formattedCommission}</span>

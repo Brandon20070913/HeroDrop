@@ -415,6 +415,8 @@ export const LINE_ITEM_PICKUP_FEE = 'line-item/pickup-fee';
 //   buyer's payment. HeroDrop sends it to the seller separately.
 export const LINE_ITEM_GRAND_OPENING_DISCOUNT = 'line-item/grand-opening-discount';
 export const LINE_ITEM_HERODROP_OWES_SELLER = 'line-item/herodrop-owes-seller';
+// CapeSwap: a Gold member's savings on an order. Only the buyer's side carries it.
+export const LINE_ITEM_GOLD_SAVINGS = 'line-item/gold-member-savings';
 
 export const LINE_ITEMS = [
   LINE_ITEM_NIGHT,
@@ -431,6 +433,7 @@ export const LINE_ITEMS = [
   LINE_ITEM_PICKUP_FEE,
   LINE_ITEM_GRAND_OPENING_DISCOUNT,
   LINE_ITEM_HERODROP_OWES_SELLER,
+  LINE_ITEM_GOLD_SAVINGS,
 ];
 export const LISTING_UNIT_TYPES = [
   LINE_ITEM_NIGHT,

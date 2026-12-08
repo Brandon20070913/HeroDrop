@@ -203,9 +203,16 @@ describe('TransactionPage', () => {
       expect(
         screen.queryAllByText(`TransactionPanel.${processName}.orderBreakdownTitle`)
       ).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('OrderBreakdown.baseUnitQuantity')).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('$10.00')).toHaveLength(expectedLength * 2);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.itemPrice')).toHaveLength(
+        expectedLength
+      );
+      // CapeSwap money: the seller's breakdown has no subtotal unless there was a refund
+      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(
+        isReversal ? expectedLength : 0
+      );
+      expect(screen.queryAllByText('$10.00')).toHaveLength(
+        isReversal ? expectedLength * 2 : expectedLength
+      );
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
@@ -213,7 +220,9 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission
-      expect(screen.queryAllByText('OrderBreakdown.commission')).toHaveLength(expectedLength);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.sellerFee')).toHaveLength(
+        expectedLength
+      );
       expect(screen.queryAllByText('-$1.00')).toHaveLength(expectedLength);
 
       // Order breakdown: commission refund?
@@ -225,15 +234,14 @@ describe('TransactionPage', () => {
       const total = isReversal
         ? 'OrderBreakdown.providerTotalRefunded'
         : isReceived
-        ? 'OrderBreakdown.providerTotalReceived'
-        : 'OrderBreakdown.providerTotalDefault';
+        ? 'HeroDrop.money.breakdown.youGot'
+        : 'HeroDrop.money.breakdown.youGet';
       const expectedTotal = isReversal ? expectedLengthReversal : expectedLength;
       expect(screen.queryAllByText(total)).toHaveLength(expectedTotal);
 
       // A note about commission (customer should no see this)
-      expect(screen.queryAllByText('OrderBreakdown.commissionFeeNote')).toHaveLength(
-        expectedLength
-      );
+      // CapeSwap money: the seller sees no note about the fee
+      expect(screen.queryAllByText('OrderBreakdown.commissionFeeNote')).toHaveLength(0);
 
       // Activity feed (here we just check the heading)
       expect(screen.getByText('TransactionPanel.activityHeading')).toBeInTheDocument();
@@ -347,7 +355,9 @@ describe('TransactionPage', () => {
       expect(
         screen.queryAllByText(`TransactionPanel.${processName}.orderBreakdownTitle`)
       ).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('OrderBreakdown.baseUnitQuantity')).toHaveLength(expectedLength);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.itemPrice')).toHaveLength(
+        expectedLength
+      );
       expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(
         isReversal ? expectedLength : 0
       );
@@ -361,14 +371,14 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission (customer should no see this)
-      expect(screen.queryAllByText('OrderBreakdown.commission')).toHaveLength(0);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.sellerFee')).toHaveLength(0);
       expect(screen.queryAllByText('-$1.00')).toHaveLength(0);
 
       // Order breakdown: commission refund? (customer should no see this)
       expect(screen.queryAllByText('OrderBreakdown.refundProviderFee')).toHaveLength(0);
 
       // Order breakdown: total (with multiple translation keys)
-      const total = 'OrderBreakdown.total';
+      const total = 'HeroDrop.money.breakdown.total';
       const expectedTotal = isReversal ? expectedLengthReversal : expectedLength;
       expect(screen.queryAllByText(total)).toHaveLength(expectedTotal);
 
@@ -544,8 +554,13 @@ describe('TransactionPage', () => {
       //expect(screen.queryAllByText('Jun 14')).toHaveLength(expectedLength);
 
       expect(screen.queryAllByText('OrderBreakdown.baseUnitDay')).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('$10.00')).toHaveLength(expectedLength * 2);
+      // CapeSwap money: the seller's breakdown has no subtotal unless there was a refund
+      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(
+        isReversal ? expectedLength : 0
+      );
+      expect(screen.queryAllByText('$10.00')).toHaveLength(
+        isReversal ? expectedLength * 2 : expectedLength
+      );
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
@@ -553,7 +568,9 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission
-      expect(screen.queryAllByText('OrderBreakdown.commission')).toHaveLength(expectedLength);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.sellerFee')).toHaveLength(
+        expectedLength
+      );
       expect(screen.queryAllByText('-$1.00')).toHaveLength(expectedLength);
 
       // Order breakdown: commission refund?
@@ -565,16 +582,15 @@ describe('TransactionPage', () => {
       const total = isReversal
         ? 'OrderBreakdown.providerTotalRefunded'
         : isReceived
-        ? 'OrderBreakdown.providerTotalReceived'
-        : 'OrderBreakdown.providerTotalDefault';
+        ? 'HeroDrop.money.breakdown.youGot'
+        : 'HeroDrop.money.breakdown.youGet';
       const expectedTotal = isReversal ? expectedLengthReversal : expectedLength;
       expect(screen.queryAllByText(total)).toHaveLength(expectedTotal);
       expect(screen.queryAllByText('$9.00')).toHaveLength(expectedTotal);
 
       // A note about commission (customer should no see this)
-      expect(screen.queryAllByText('OrderBreakdown.commissionFeeNote')).toHaveLength(
-        expectedLength
-      );
+      // CapeSwap money: the seller sees no note about the fee
+      expect(screen.queryAllByText('OrderBreakdown.commissionFeeNote')).toHaveLength(0);
 
       // Activity feed (here we just check the heading)
       expect(screen.getByText('TransactionPanel.activityHeading')).toBeInTheDocument();
@@ -727,14 +743,14 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission (customer should no see this)
-      expect(screen.queryAllByText('OrderBreakdown.commission')).toHaveLength(0);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.sellerFee')).toHaveLength(0);
       expect(screen.queryAllByText('-$1.00')).toHaveLength(0);
 
       // Order breakdown: commission refund? (customer should no see this)
       expect(screen.queryAllByText('OrderBreakdown.refundProviderFee')).toHaveLength(0);
 
       // Order breakdown: total (with multiple translation keys)
-      const total = 'OrderBreakdown.total';
+      const total = 'HeroDrop.money.breakdown.total';
       const expectedTotal = isReversal ? expectedLengthReversal : expectedLength;
       expect(screen.queryAllByText(total)).toHaveLength(expectedTotal);
 
@@ -879,8 +895,13 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('OrderBreakdown.bookingEnd')).toHaveLength(expectedLength);
 
       expect(screen.queryAllByText('OrderBreakdown.baseUnitHour')).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(expectedLength);
-      expect(screen.queryAllByText('$30.00')).toHaveLength(expectedLength * 2);
+      // CapeSwap money: the seller's breakdown has no subtotal unless there was a refund
+      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(
+        isReversal ? expectedLength : 0
+      );
+      expect(screen.queryAllByText('$30.00')).toHaveLength(
+        isReversal ? expectedLength * 2 : expectedLength
+      );
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
@@ -888,7 +909,9 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('-$30.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission
-      expect(screen.queryAllByText('OrderBreakdown.commission')).toHaveLength(expectedLength);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.sellerFee')).toHaveLength(
+        expectedLength
+      );
       expect(screen.queryAllByText('-$1.00')).toHaveLength(expectedLength);
 
       // Order breakdown: commission refund?
@@ -900,16 +923,15 @@ describe('TransactionPage', () => {
       const total = isReversal
         ? 'OrderBreakdown.providerTotalRefunded'
         : isReceived
-        ? 'OrderBreakdown.providerTotalReceived'
-        : 'OrderBreakdown.providerTotalDefault';
+        ? 'HeroDrop.money.breakdown.youGot'
+        : 'HeroDrop.money.breakdown.youGet';
       const expectedTotal = isReversal ? expectedLengthReversal : expectedLength;
       expect(screen.queryAllByText(total)).toHaveLength(expectedTotal);
       expect(screen.queryAllByText('$9.00')).toHaveLength(expectedTotal);
 
       // A note about commission (customer should no see this)
-      expect(screen.queryAllByText('OrderBreakdown.commissionFeeNote')).toHaveLength(
-        expectedLength
-      );
+      // CapeSwap money: the seller sees no note about the fee
+      expect(screen.queryAllByText('OrderBreakdown.commissionFeeNote')).toHaveLength(0);
 
       // Activity feed (here we just check the heading)
       expect(screen.getByText('TransactionPanel.activityHeading')).toBeInTheDocument();
@@ -1048,7 +1070,10 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('OrderBreakdown.bookingEnd')).toHaveLength(expectedLength);
 
       expect(screen.queryAllByText('OrderBreakdown.baseUnitHour')).toHaveLength(expectedLength);
-      // expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(expectedLength);
+      // // CapeSwap money: the seller's breakdown has no subtotal unless there was a refund
+      expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(
+        isReversal ? expectedLength : 0
+      );
       // expect(screen.queryAllByText('OrderBreakdown.subTotal')).toHaveLength(
       //   isReversal ? expectedLength : 0
       // );
@@ -1062,14 +1087,14 @@ describe('TransactionPage', () => {
       expect(screen.queryAllByText('-$30.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission (customer should no see this)
-      expect(screen.queryAllByText('OrderBreakdown.commission')).toHaveLength(0);
+      expect(screen.queryAllByText('HeroDrop.money.breakdown.sellerFee')).toHaveLength(0);
       expect(screen.queryAllByText('-$1.00')).toHaveLength(0);
 
       // Order breakdown: commission refund? (customer should no see this)
       expect(screen.queryAllByText('OrderBreakdown.refundProviderFee')).toHaveLength(0);
 
       // Order breakdown: total (with multiple translation keys)
-      const total = 'OrderBreakdown.total';
+      const total = 'HeroDrop.money.breakdown.total';
       const expectedTotal = isReversal ? expectedLengthReversal : expectedLength;
       expect(screen.queryAllByText(total)).toHaveLength(expectedTotal);
 

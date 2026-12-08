@@ -179,9 +179,10 @@ module.exports = (req, res) => {
         listing,
         getFullOrderData(orderData, bodyParams, currency, existingOffers),
         providerCommission,
-        // HeroDrop Gold: only the buyer's percent can change here, and only for a Gold member
-        heroDropGold.buyerCommission(customerCommission, isGoldBuyer),
-        { heroDropPromo: promoAllowed === true }
+        // CapeSwap: no buyer fee line is made while the buyer fee in configMoney.js is 0
+        customerCommission,
+        // CapeSwap: the one discount (Gold or grand opening), decided by the server only
+        { heroDropPromo: promoAllowed === true, goldBuyer: isGoldBuyer === true }
       );
       if (promoCode) {
         heroDropPromo.assertDiscountLine(lineItems);

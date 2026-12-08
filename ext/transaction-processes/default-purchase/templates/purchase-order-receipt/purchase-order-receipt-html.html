@@ -120,6 +120,21 @@
                             </tr>
                           </tbody>
                         </table>
+                        {{/eq}}{{#eq "line-item/gold-member-savings" code}}
+                        <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <td style="vertical-align:top">
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px">{{t "PurchaseOrderReceipt.GoldSavingsLabel" "Gold member savings"}}</p>
+                                </td>
+                                <td style="text-align:right;white-space:nowrap;vertical-align:top">
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px">{{> format-money money=line-total}}</p>
+                                </td>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                         {{/eq}}{{/contains}}{{/each}}
                         <hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#E1E1E1;margin:20px 0" />
                         <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
@@ -136,6 +151,7 @@
                             </tr>
                           </tbody>
                         </table>
+                        <p style="font-size:14px;line-height:1.4;margin:4px 0 16px;color:#6f6f6f">{{t "PurchaseOrderReceipt.FeesIncludedNote" "Price includes all {marketplaceName} fees." marketplaceName=marketplace.name}}</p>
                       </td>
                     </tr>
                   </tbody>

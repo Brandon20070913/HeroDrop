@@ -43,19 +43,77 @@
   }
 }
 
-/* HeroDrop: "HeroDrop takes 5% when your item sells", right under the price field.
-   It sits in the space the field leaves under itself, so nothing else moves. */
-.heroDropFeeNote {
+/* CapeSwap money: the breakdown, the fee line and the take-home box, right under the price
+   field. It sits partly in the space the field leaves under itself. */
+.heroDropMoney {
   flex-shrink: 0;
-  margin: -12px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: -8px 0 24px;
+  padding: 16px;
+
+  background-color: var(--hd-tile);
+  border-radius: 12px;
+
+  @media (--viewportMedium) {
+    margin: -16px 0 32px;
+    padding: 20px;
+  }
+}
+
+/* "Buyers pay", "CapeSwap fee (10%)", "You get": label left, amount right */
+.moneyRows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.moneyRow,
+.moneyRowTotal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+
+  & dt {
+    font-weight: var(--fontWeightMedium);
+  }
+
+  & dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.moneyRowTotal {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hd-line-strong);
+
+  font-size: 16px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  & dt {
+    font-weight: var(--fontWeightBold);
+  }
+}
+
+/* "Buyers see one simple price. CapeSwap's 10% fee comes out only when your item sells." */
+.heroDropFeeNote {
+  margin: 0;
   padding: 0;
   font-size: 14px;
   line-height: 20px;
   color: var(--hd-text-3);
-
-  @media (--viewportMedium) {
-    margin: -20px 0 32px;
-  }
 }
 
 .heroDropFeeLink {
@@ -75,4 +133,73 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+}
+
+/* "Want to take home a set amount?" */
+.takeHome {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hd-line-strong);
+}
+
+.takeHomeLabel {
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.takeHomeHint {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.takeHomeInput {
+  max-width: 220px;
+  min-height: 44px;
+  background-color: var(--hd-white);
+  font-variant-numeric: tabular-nums;
+}
+
+.takeHomeError {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.takeHomeResult {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.takeHomeResultText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.useThisPrice {
+  composes: buttonSecondary from global;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  background-color: var(--hd-white);
 }

@@ -5,31 +5,33 @@ const { calculateTotalForCustomer, calculateTotalForProvider } = require('./line
 const { assertExpectedPayinTotal } = require('./assertExpectedPayinTotal');
 const promo = require('./heroDropPromo');
 
-// The settings file for these tests: the offer as the owner described it, with a last day far
-// away. The money splits below then stay true whatever is typed into the real file later.
+// The settings file for these tests: the offer with a last day far away, so the code checks
+// below stay true whatever is typed into the real file later. (The money of the offer, 10% up
+// to $40, comes from src/config/configMoney.js.)
 jest.mock('../../src/config/heroDropPromo', () => ({
   on: true,
   code: 'GRANDOPENING',
   percentOff: 10,
-  maxDiscountInCents: 2500,
+  maxDiscountInCents: 4000,
   endDate: '2999-12-31',
   timeZone: 'America/Los_Angeles',
 }));
 
-// The offer as the owner described it: 10% off the item, at most $25, ends with July 31, 2027.
+// The offer as the owner described it: 10% off the item, at most $40, ends with July 31, 2027.
 const offer = {
   on: true,
   code: 'GRANDOPENING',
   percentOff: 10,
-  maxDiscountInCents: 2500,
+  maxDiscountInCents: 4000,
   endDate: '2027-07-31',
   timeZone: 'America/Los_Angeles',
 };
 const duringOffer = new Date('2027-07-01T12:00:00Z');
 const afterOffer = new Date('2027-08-01T07:00:00Z');
 
-// HeroDrop's fee: 5% of the item price, taken from the seller's side.
-const fivePercent = { percentage: 5 };
+// CapeSwap's fee: 10% of the item price, taken from the seller's side (Console's provider
+// commission). The name stays short for the many calls below.
+const fivePercent = { percentage: 10 };
 
 const itemListing = (priceInCents, shippingInCents) => ({
   attributes: {
@@ -64,7 +66,7 @@ const split = (listing, orderData, commission) => {
     buyerPays: calculateTotalForCustomer(coupon).amount,
     sellerGetsInPayment: calculateTotalForProvider(coupon).amount,
     discount: Math.abs(lineAmount(coupon, promo.LINE_ITEM_DISCOUNT) || 0),
-    heroDropOwesSeller: Math.abs(lineAmount(coupon, promo.LINE_ITEM_OWED_TO_SELLER) || 0),
+    owedLine: coupon.some(item => item.code === promo.LINE_ITEM_OWED_TO_SELLER),
   };
 };
 
@@ -98,107 +100,62 @@ const sdkWithOrders = orders => ({
 
 describe('HeroDrop grand opening offer on the server', () => {
   describe('how the money splits', () => {
-    it('$150 item: buyer pays $135, seller gets $135 in the payment and $7.50 from HeroDrop', () => {
-      expect(split(itemListing(15000, 0), pickupOrder)).toEqual({
-        normalBuyerPays: 15000,
-        normalSellerGets: 14250,
-        buyerPays: 13500,
-        sellerGetsInPayment: 13500,
-        discount: 1500,
-        heroDropOwesSeller: 750,
-      });
+    it('$150 item: buyer pays $135, seller gets $135, CapeSwap keeps nothing', () => {
+      const result = split(itemListing(15000, 0), pickupOrder);
+      expect(result.discount).toBe(1500);
+      expect(result.buyerPays).toBe(13500);
+      expect(result.sellerGetsInPayment).toBe(13500);
+      expect(result.normalSellerGets).toBe(13500);
+      expect(result.owedLine).toBe(false);
     });
 
-    it('$500 item: buyer pays $475, seller gets $475 in the payment, nothing is owed', () => {
-      expect(split(itemListing(50000, 0), pickupOrder)).toEqual({
-        normalBuyerPays: 50000,
-        normalSellerGets: 47500,
-        buyerPays: 47500,
-        sellerGetsInPayment: 47500,
-        discount: 2500,
-        heroDropOwesSeller: 0,
-      });
-    });
-
-    it('$250 item: the largest amount HeroDrop ever owes is $12.50', () => {
-      const result = split(itemListing(25000, 0), pickupOrder);
-      expect(result.discount).toEqual(2500);
-      expect(result.buyerPays).toEqual(22500);
-      expect(result.heroDropOwesSeller).toEqual(1250);
-    });
-
-    it('$1,200 item: the discount stays $25 and HeroDrop keeps the rest of its fee', () => {
-      const result = split(itemListing(120000, 0), pickupOrder);
-      expect(result.discount).toEqual(2500);
-      expect(result.buyerPays).toEqual(117500);
-      // Seller gets the normal $1,140.00 inside the payment
-      expect(result.sellerGetsInPayment).toEqual(114000);
-      expect(result.heroDropOwesSeller).toEqual(0);
+    it('$500 item: $40 off at most, CapeSwap keeps $10 of its $50 fee', () => {
+      const result = split(itemListing(50000, 0), pickupOrder);
+      expect(result.discount).toBe(4000);
+      expect(result.buyerPays).toBe(46000);
+      expect(result.sellerGetsInPayment).toBe(45000);
     });
 
     it('does not discount shipping: $150 item with $10 shipping', () => {
       const result = split(itemListing(15000, 1000), shippedOrder);
-      // 10% of the item only
-      expect(result.discount).toEqual(1500);
-      expect(result.buyerPays).toEqual(14500);
-      // Normal sale: $150 + $10 shipping - $7.50 fee
-      expect(result.normalSellerGets).toEqual(15250);
-      expect(result.sellerGetsInPayment).toEqual(14500);
-      expect(result.heroDropOwesSeller).toEqual(750);
+      expect(result.discount).toBe(1500);
+      expect(result.buyerPays).toBe(15000 + 1000 - 1500);
+      expect(result.sellerGetsInPayment).toBe(15000 + 1000 - 1500);
     });
 
-    it('works with a minimum fee: $5 item with a $1 minimum fee', () => {
-      const result = split(itemListing(500, 0), pickupOrder, {
-        percentage: 5,
-        minimum_amount: 100,
-      });
-      expect(result.discount).toEqual(50);
-      expect(result.buyerPays).toEqual(450);
-      // Normal sale: $5.00 - $1.00 minimum fee = $4.00, which fits inside the $4.50 payment
-      expect(result.normalSellerGets).toEqual(400);
-      expect(result.sellerGetsInPayment).toEqual(400);
-      expect(result.heroDropOwesSeller).toEqual(0);
+    it('is never more than the fee: with a 4% fee, $150 gets $6 off', () => {
+      const result = split(itemListing(15000, 0), pickupOrder, { percentage: 4 });
+      expect(result.discount).toBe(600);
+      expect(result.buyerPays).toBe(result.sellerGetsInPayment);
     });
 
-    it('works with no fee at all: the seller is owed the whole discount', () => {
+    it('gives nothing when there is no fee at all', () => {
       const result = split(itemListing(15000, 0), pickupOrder, null);
-      expect(result.normalSellerGets).toEqual(15000);
-      expect(result.sellerGetsInPayment).toEqual(13500);
-      expect(result.heroDropOwesSeller).toEqual(1500);
+      expect(result.discount).toBe(0);
+      expect(result.buyerPays).toBe(15000);
     });
 
     it('counts the quantity: two $100 items get $20 off', () => {
-      const result = split(itemListing(10000, 0), {
-        stockReservationQuantity: 2,
-        deliveryMethod: 'pickup',
-      });
-      expect(result.discount).toEqual(2000);
-      expect(result.buyerPays).toEqual(18000);
+      const listing = itemListing(10000, 0);
+      const result = split(listing, { ...pickupOrder, stockReservationQuantity: 2 });
+      expect(result.discount).toBe(2000);
+      expect(result.buyerPays).toBe(18000);
     });
 
-    it('holds for every price from $5.00 to $700.00: seller made whole, payment never short', () => {
-      for (let price = 500; price <= 70000; price += 7) {
-        const result = split(itemListing(price, 895), shippedOrder);
-        // Stripe's two rules: the buyer pays something, and the seller's part fits inside it
-        expect(result.buyerPays).toBeGreaterThan(0);
-        expect(result.sellerGetsInPayment).toBeLessThanOrEqual(result.buyerPays);
-        // The seller ends up with exactly what a normal sale gives
-        expect(result.sellerGetsInPayment + result.heroDropOwesSeller).toEqual(
-          result.normalSellerGets
-        );
-        // The buyer saves exactly the discount, and never more than $25
-        expect(result.normalBuyerPays - result.buyerPays).toEqual(result.discount);
-        expect(result.discount).toBeLessThanOrEqual(2500);
-        expect(result.heroDropOwesSeller).toBeGreaterThanOrEqual(0);
+    it('holds for every price from $5.00 to $700.00: seller paid in full, buyer never below', () => {
+      for (let cents = 500; cents <= 70000; cents += 7) {
+        const result = split(itemListing(cents, 899), shippedOrder);
+        expect(result.sellerGetsInPayment).toBe(result.normalSellerGets);
+        expect(result.buyerPays).toBeGreaterThanOrEqual(result.sellerGetsInPayment);
+        expect(result.owedLine).toBe(false);
       }
     });
   });
 
   describe('the price lines', () => {
-    it('adds a buyer-only discount line and a seller-only owed line', () => {
+    it('adds one buyer-only discount line and nothing for the seller', () => {
       const lineItems = couponLines(itemListing(15000, 0), pickupOrder);
       const discountLine = lineItems.find(item => item.code === promo.LINE_ITEM_DISCOUNT);
-      const owedLine = lineItems.find(item => item.code === promo.LINE_ITEM_OWED_TO_SELLER);
 
       expect(discountLine).toEqual({
         code: 'line-item/grand-opening-discount',
@@ -206,18 +163,22 @@ describe('HeroDrop grand opening offer on the server', () => {
         quantity: -1,
         includeFor: ['customer'],
       });
-      expect(owedLine).toEqual({
-        code: 'line-item/herodrop-owes-seller',
-        unitPrice: new Money(750, 'USD'),
-        quantity: -1,
-        includeFor: ['provider'],
-      });
+      expect(lineItems.some(item => item.code === promo.LINE_ITEM_OWED_TO_SELLER)).toBe(false);
     });
 
-    it('leaves the owed line out when nothing is owed', () => {
-      const lineItems = couponLines(itemListing(50000, 0), pickupOrder);
-      expect(lineItems.some(item => item.code === promo.LINE_ITEM_DISCOUNT)).toBe(true);
-      expect(lineItems.some(item => item.code === promo.LINE_ITEM_OWED_TO_SELLER)).toBe(false);
+    it('says "goldBetter" when the buyer is Gold and Gold saved more', () => {
+      // $2,000: Gold saves $60, the grand opening stops at $40
+      const lineItems = transactionLineItems(
+        itemListing(200000, 0),
+        pickupOrder,
+        fivePercent,
+        null,
+        {
+          heroDropPromo: true,
+          goldBuyer: true,
+        }
+      );
+      expect(() => promo.assertDiscountLine(lineItems)).toThrow('heroDropPromo/goldBetter');
     });
 
     it('keeps the normal lines exactly as they are, in the same order', () => {
@@ -267,13 +228,6 @@ describe('HeroDrop grand opening offer on the server', () => {
       });
       expect(lineItems.some(item => item.code === promo.LINE_ITEM_DISCOUNT)).toBe(false);
       expect(() => promo.assertDiscountLine(lineItems)).toThrow('heroDropPromo/notApplicable');
-    });
-
-    it('follows other settings', () => {
-      const lines = normalLines(itemListing(50000, 0), pickupOrder);
-      const other = { ...offer, percentOff: 20, maxDiscountInCents: 4000 };
-      const [discountLine] = promo.promoLineItems(lines, 'USD', other);
-      expect(discountLine.unitPrice).toEqual(new Money(4000, 'USD'));
     });
 
     it('the total the checkout page showed must match: a page without the discount is refused', () => {
@@ -510,22 +464,16 @@ describe('HeroDrop grand opening offer on the server', () => {
           heroDropPromo: {
             code: 'GRANDOPENING',
             discount: '15.00 USD',
-            owedToSeller: '7.50 USD',
-            note: 'HeroDrop owes the seller 7.50 USD for this order.',
+            note: "The discount comes out of CapeSwap's fee. The seller is paid in full.",
           },
         },
       });
     });
 
-    it('says so when nothing is owed', () => {
+    it('names the capped discount on a big order', () => {
       const lineItems = couponLines(itemListing(50000, 0), pickupOrder);
       const { protectedData } = promo.promoProtectedDataMaybe(undefined, lineItems, offer);
-      expect(protectedData.heroDropPromo).toEqual({
-        code: 'GRANDOPENING',
-        discount: '25.00 USD',
-        owedToSeller: '0.00 USD',
-        note: 'Nothing is owed to the seller for this order.',
-      });
+      expect(protectedData.heroDropPromo.discount).toBe('40.00 USD');
     });
 
     it('changes nothing on an order without the code', () => {

@@ -31,9 +31,10 @@ const LineItemTotalPrice = props => {
   const isCompleted = process.isCompleted(transaction?.attributes?.lastTransition);
   const isRefunded = process.isRefunded(transaction?.attributes?.lastTransition);
 
-  let providerTotalMessageId = 'OrderBreakdown.providerTotalDefault';
+  // CapeSwap money: the seller's total is "You get" ("You got" once the order is completed)
+  let providerTotalMessageId = 'HeroDrop.money.breakdown.youGet';
   if (isCompleted) {
-    providerTotalMessageId = 'OrderBreakdown.providerTotalReceived';
+    providerTotalMessageId = 'HeroDrop.money.breakdown.youGot';
   } else if (isRefunded) {
     providerTotalMessageId = 'OrderBreakdown.providerTotalRefunded';
   }
@@ -41,7 +42,7 @@ const LineItemTotalPrice = props => {
   const totalLabel = isProvider ? (
     <FormattedMessage id={providerTotalMessageId} />
   ) : (
-    <FormattedMessage id="OrderBreakdown.total" />
+    <FormattedMessage id="HeroDrop.money.breakdown.total" />
   );
 
   // HeroDrop grand opening offer: on an order that used the code, a part of the seller's money

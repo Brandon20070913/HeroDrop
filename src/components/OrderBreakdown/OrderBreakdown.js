@@ -14,7 +14,6 @@ import {
   LINE_ITEM_FIXED,
   LINE_ITEM_HERODROP_OWES_SELLER,
   LINE_ITEM_HOUR,
-  LINE_ITEM_PROVIDER_COMMISSION,
   LISTING_UNIT_TYPES,
   propTypes,
 } from '../../util/types';
@@ -33,6 +32,8 @@ import LineItemTotalPrice from './LineItemTotalPrice';
 import LineItemUnknownItemsMaybe from './LineItemUnknownItemsMaybe';
 import LineItemGrandOpeningDiscountMaybe from './LineItemGrandOpeningDiscountMaybe';
 import LineItemHeroDropOwedMaybe from './LineItemHeroDropOwedMaybe';
+import LineItemGoldSavingsMaybe from './LineItemGoldSavingsMaybe';
+import { formatMoney } from '../../util/currency';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 import { getBaseCurrency } from '../../util/displayCurrency';
 
@@ -49,6 +50,7 @@ export const OrderBreakdownComponent = props => {
     currency,
     marketplaceName,
     intl,
+    buyerRewards,
   } = props;
 
   const isCustomer = userRole === 'customer';
@@ -79,11 +81,16 @@ export const OrderBreakdownComponent = props => {
     ? DATE_TYPE_DATETIME
     : DATE_TYPE_DATE;
 
-  const hasCommissionLineItem = lineItems.find(item => {
-    const hasCustomerCommission = isCustomer && item.code === LINE_ITEM_CUSTOMER_COMMISSION;
-    const hasProviderCommission = isProvider && item.code === LINE_ITEM_PROVIDER_COMMISSION;
-    return (hasCustomerCommission || hasProviderCommission) && !item.reversal;
-  });
+  // CapeSwap money: buyers pay no CapeSwap fee, so the buyer's breakdown ends with "Price includes
+  // all CapeSwap fees." An order placed before that may still carry a buyer fee line: then the
+  // sentence would not be true, and it is left out.
+  const hasBuyerFeeLine = lineItems.some(
+    item => item.code === LINE_ITEM_CUSTOMER_COMMISSION && !item.reversal
+  );
+  const showFeesIncludedNote = isCustomer && !hasBuyerFeeLine;
+  // CapeSwap Premium: "You'll earn $2.10 back." The page that shows the breakdown works out the
+  // amount (only for a Premium member, while Rewards is switched on).
+  const showRewards = isCustomer && buyerRewards?.amount > 0;
 
   const classes = classNames(rootClassName || css.root, className);
 
@@ -133,9 +140,17 @@ export const OrderBreakdownComponent = props => {
       />
 
       <LineItemBasePriceMaybe lineItems={lineItems} code={lineItemUnitType} intl={intl} />
+      {/* CapeSwap money: the seller sees their fee right under the item price, then shipping */}
+      <LineItemProviderCommissionMaybe
+        lineItems={lineItems}
+        isProvider={isProvider}
+        marketplaceName={marketplaceName}
+        intl={intl}
+      />
       <LineItemShippingFeeMaybe lineItems={lineItems} intl={intl} />
       <LineItemPickupFeeMaybe lineItems={lineItems} intl={intl} />
       <LineItemGrandOpeningDiscountMaybe lineItems={lineItems} intl={intl} />
+      <LineItemGoldSavingsMaybe lineItems={lineItems} intl={intl} />
       <LineItemUnknownItemsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
 
       <LineItemSubTotalMaybe
@@ -159,13 +174,6 @@ export const OrderBreakdownComponent = props => {
         marketplaceName={marketplaceName}
         intl={intl}
       />
-
-      <LineItemProviderCommissionMaybe
-        lineItems={lineItems}
-        isProvider={isProvider}
-        marketplaceName={marketplaceName}
-        intl={intl}
-      />
       <LineItemProviderCommissionRefundMaybe
         lineItems={lineItems}
         isProvider={isProvider}
@@ -176,10 +184,22 @@ export const OrderBreakdownComponent = props => {
       <LineItemTotalPrice transaction={transaction} isProvider={isProvider} intl={intl} />
       <LineItemHeroDropOwedMaybe transaction={transaction} isProvider={isProvider} intl={intl} />
 
-      {hasCommissionLineItem ? (
+      {showFeesIncludedNote ? (
         <span className={css.feeInfo}>
-          <FormattedMessage id="OrderBreakdown.commissionFeeNote" />
+          <FormattedMessage
+            id="HeroDrop.money.breakdown.feesIncluded"
+            values={{ marketplaceName }}
+          />
         </span>
+      ) : null}
+
+      {showRewards ? (
+        <p className={css.heroDropRewards}>
+          <FormattedMessage
+            id="HeroDrop.money.breakdown.rewards"
+            values={{ amount: formatMoney(intl, buyerRewards) }}
+          />
+        </p>
       ) : null}
 
       {showChargedInUsdNote ? (
@@ -205,6 +225,8 @@ export const OrderBreakdownComponent = props => {
  * @param {propTypes.transaction} props.transaction
  * @param {propTypes.booking?} props.booking
  * @param {DATE_TYPE_DATE | DATE_TYPE_TIME | DATE_TYPE_DATETIME} props.dateType
+ * @param {Object?} props.buyerRewards CapeSwap Premium: the rewards (Money) the buyer earns on
+ *   this order, from getBuyerRewards() in util/capeswapMoney.js. Shown to the buyer only.
  * @returns {JSX.Element} the order breakdown component
  */
 const OrderBreakdown = props => {

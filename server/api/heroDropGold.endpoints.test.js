@@ -1,9 +1,10 @@
 /**
- * HeroDrop Gold: the three server endpoints that work out an order's price lines.
+ * CapeSwap Gold: the three server endpoints that work out an order's price lines.
  *
  * These tests run the real endpoint code with a stand-in for Sharetribe. They check what the
  * endpoints hand to Sharetribe (the lines a buyer is charged from), for a regular buyer, for a
- * Gold member, and for a browser that claims to be Gold.
+ * Gold member, and for a browser that claims to be Gold. A Gold member gets 3% off the item
+ * price on a line of their own; nobody pays a buyer fee.
  */
 const { types } = require('sharetribe-flex-sdk');
 const { calculateLineTotal } = require('../api-util/lineItemHelpers');
@@ -13,9 +14,7 @@ const { Money } = types;
 // The tests bring their own Gold settings, so they never depend on the real switch.
 jest.mock('../../src/config/configHeroDropGold', () => ({
   goldOn: true,
-  goldBuyerFeePercent: 2,
-  regularBuyerFeePercent: 5,
-  minimumBuyerFeeInCents: 200,
+  goldDiscountPercent: 3,
   memberMetadataKey: 'gold',
 }));
 
@@ -62,7 +61,8 @@ const lyingUser = userWith({
   privateData: { gold: true },
 });
 
-// The commission as it is set in Console today: seller 5%, buyer 5% with a $2 minimum
+// The commission in Console: seller 10%. The old buyer fee (5%, $2 minimum) is left in on
+// purpose: the server must leave it out, because the buyer fee in configMoney.js is 0.
 const commissionAsset = {
   data: {
     data: [
@@ -70,7 +70,7 @@ const commissionAsset = {
         type: 'jsonAsset',
         attributes: {
           data: {
-            providerCommission: { percentage: 5 },
+            providerCommission: { percentage: 10 },
             customerCommission: { percentage: 5, minimum_amount: 200 },
           },
         },
@@ -163,10 +163,7 @@ const feeOf = (lineItems, code) => {
 };
 const buyerFee = lineItems => feeOf(lineItems, 'line-item/customer-commission');
 const sellerFee = lineItems => feeOf(lineItems, 'line-item/provider-commission');
-const buyerPercent = lineItems => {
-  const line = (lineItems || []).find(item => item.code === 'line-item/customer-commission');
-  return line && line.percentage != null ? Number(line.percentage) : null;
-};
+const goldSavings = lineItems => feeOf(lineItems, 'line-item/gold-member-savings');
 
 // What the item page asks for: an estimate of the price lines
 const estimate = async (extraBody = {}, extraReq = {}) => {
@@ -231,7 +228,7 @@ const payAfterInquiry = async (extra = {}, extraReq) => {
   return linesSentToSharetribe(trustedSdk.transactions.transition);
 };
 
-// Everything a browser could send to claim the Gold fee
+// Everything a browser could send to claim the Gold savings
 const lies = {
   top: {
     gold: true,
@@ -289,60 +286,66 @@ const lyingRequest = {
 beforeEach(() => {
   jest.clearAllMocks();
   goldSettings.goldOn = true;
-  goldSettings.goldBuyerFeePercent = 2;
+  goldSettings.goldDiscountPercent = 3;
 });
 
-describe('HeroDrop Gold in the order endpoints, switch on', () => {
+describe('CapeSwap Gold in the order endpoints, switch on', () => {
   describe('a regular buyer', () => {
-    it('pays 5% ($250 on a $5,000 item) at the estimate, the preview and the payment', async () => {
+    it('pays the item and shipping, no buyer fee, at the estimate, the preview and the payment', async () => {
       setUp({ user: regularUser });
-      expect(buyerFee((await estimate()).lineItems)).toBe(25000);
-      expect(buyerFee(await previewOrder())).toBe(25000);
+      const { lineItems } = await estimate();
+      expect(buyerFee(lineItems)).toBe(null);
+      expect(goldSavings(lineItems)).toBe(null);
+      expect(buyerFee(await previewOrder())).toBe(null);
       const charged = await startOrder();
-      expect(buyerFee(charged)).toBe(25000);
-      expect(buyerPercent(charged)).toBe(5);
-      expect(sellerFee(charged)).toBe(-25000);
+      expect(charged.map(item => item.code)).toEqual([
+        'line-item/item',
+        'line-item/shipping-fee',
+        'line-item/provider-commission',
+      ]);
+      expect(sellerFee(charged)).toBe(-50000);
     });
 
-    it('pays the $2 minimum on a $20 item', async () => {
+    it('a $20 item: no buyer fee, a $2 seller fee', async () => {
       setUp({ user: regularUser, priceInCents: 2000 });
       const charged = await startOrder();
-      expect(buyerFee(charged)).toBe(200);
-      expect(sellerFee(charged)).toBe(-100);
+      expect(buyerFee(charged)).toBe(null);
+      expect(sellerFee(charged)).toBe(-200);
     });
   });
 
   describe('a Gold buyer', () => {
-    it('pays 2% ($100 on a $5,000 item) at the estimate, the preview and the payment', async () => {
+    it('saves 3% ($150 on a $5,000 item) at the estimate, the preview and the payment', async () => {
       setUp({ user: goldUser });
-      expect(buyerFee((await estimate()).lineItems)).toBe(10000);
-      expect(buyerFee(await previewOrder())).toBe(10000);
+      expect(goldSavings((await estimate()).lineItems)).toBe(-15000);
+      expect(goldSavings(await previewOrder())).toBe(-15000);
       const charged = await startOrder();
-      expect(buyerFee(charged)).toBe(10000);
-      expect(buyerPercent(charged)).toBe(2);
+      expect(goldSavings(charged)).toBe(-15000);
+      expect(buyerFee(charged)).toBe(null);
     });
 
-    it('pays 2% when paying an order that began as a question to the seller', async () => {
+    it('saves 3% when paying an order that began as a question to the seller', async () => {
       setUp({ user: goldUser });
       const charged = await payAfterInquiry();
-      expect(buyerFee(charged)).toBe(10000);
-      expect(sellerFee(charged)).toBe(-25000);
+      expect(goldSavings(charged)).toBe(-15000);
+      expect(sellerFee(charged)).toBe(-50000);
     });
 
-    it('pays the $2 minimum on a $60 item', async () => {
+    it('saves $1.80 on a $60 item', async () => {
       setUp({ user: goldUser, priceInCents: 6000 });
       const charged = await startOrder();
-      expect(buyerFee(charged)).toBe(200);
-      expect(buyerPercent(charged)).toBe(null);
+      expect(goldSavings(charged)).toBe(-180);
     });
 
-    it('leaves the seller fee at 5%', async () => {
+    it('leaves the seller fee at 10% and the savings off the seller side', async () => {
       setUp({ user: goldUser });
       const charged = await startOrder();
-      expect(sellerFee(charged)).toBe(-25000);
+      expect(sellerFee(charged)).toBe(-50000);
       const sellerLine = charged.find(item => item.code === 'line-item/provider-commission');
-      expect(sellerLine.percentage).toBe(-5);
+      expect(sellerLine.percentage).toBe(-10);
       expect(sellerLine.includeFor).toEqual(['provider']);
+      const savingsLine = charged.find(item => item.code === 'line-item/gold-member-savings');
+      expect(savingsLine.includeFor).toEqual(['customer']);
     });
 
     it("is asked about at Sharetribe with the visitor's own session, once per request", async () => {
@@ -361,12 +364,12 @@ describe('HeroDrop Gold in the order endpoints, switch on', () => {
       const result = await run(transitionPrivileged, body);
       expect(result.error).toBe(null);
       expect(sdk.currentUser.show).not.toHaveBeenCalled();
-      expect(buyerFee(linesSentToSharetribe(trustedSdk.transactions.transition))).toBe(25000);
+      expect(goldSavings(linesSentToSharetribe(trustedSdk.transactions.transition))).toBe(null);
     });
   });
 
   describe('a browser that lies about being Gold', () => {
-    it('still pays 5% at the estimate', async () => {
+    it('gets no savings at the estimate', async () => {
       setUp({ user: lyingUser });
       const { lineItems } = await estimate(
         {
@@ -375,54 +378,48 @@ describe('HeroDrop Gold in the order endpoints, switch on', () => {
         },
         lyingRequest
       );
-      expect(buyerFee(lineItems)).toBe(25000);
-      expect(buyerPercent(lineItems)).toBe(5);
+      expect(goldSavings(lineItems)).toBe(null);
+      expect(buyerFee(lineItems)).toBe(null);
     });
 
-    it('still pays 5% at the checkout preview', async () => {
+    it('gets no savings at the checkout preview', async () => {
       setUp({ user: lyingUser });
-      const lines = await previewOrder(lies, lyingRequest);
-      expect(buyerFee(lines)).toBe(25000);
-      expect(buyerPercent(lines)).toBe(5);
+      expect(goldSavings(await previewOrder(lies, lyingRequest))).toBe(null);
     });
 
-    it('still pays 5% at the payment, and its own price lines are thrown away', async () => {
+    it('gets no savings at the payment, and its own price lines are thrown away', async () => {
       setUp({ user: lyingUser });
       const charged = await startOrder(lies, lyingRequest);
-      expect(buyerFee(charged)).toBe(25000);
-      expect(buyerPercent(charged)).toBe(5);
-      expect(sellerFee(charged)).toBe(-25000);
-      // The server's own lines: item, shipping, seller fee, buyer fee
+      expect(sellerFee(charged)).toBe(-50000);
+      // The server's own lines: item, shipping, seller fee
       expect(charged.map(item => item.code)).toEqual([
         'line-item/item',
         'line-item/shipping-fee',
         'line-item/provider-commission',
-        'line-item/customer-commission',
       ]);
     });
 
-    it('still pays 5% when paying an order that began as a question', async () => {
+    it('gets no savings when paying an order that began as a question', async () => {
       setUp({ user: lyingUser });
-      const charged = await payAfterInquiry(lies, lyingRequest);
-      expect(buyerFee(charged)).toBe(25000);
-      expect(buyerPercent(charged)).toBe(5);
+      expect(goldSavings(await payAfterInquiry(lies, lyingRequest))).toBe(null);
     });
 
-    it('still pays 5% as a plain regular user who only sends the claims', async () => {
+    it('gets no savings as a plain regular user who only sends the claims', async () => {
       setUp({ user: regularUser });
-      expect(buyerFee(await startOrder(lies, lyingRequest))).toBe(25000);
+      expect(goldSavings(await startOrder(lies, lyingRequest))).toBe(null);
     });
   });
 
   describe('a visitor who is not signed in', () => {
-    it('sees the normal fee in the estimate', async () => {
+    it('sees the plain price in the estimate', async () => {
       setUp({ user: null });
       const { lineItems, error } = await estimate();
       expect(error).toBe(null);
-      expect(buyerFee(lineItems)).toBe(25000);
+      expect(goldSavings(lineItems)).toBe(null);
+      expect(buyerFee(lineItems)).toBe(null);
     });
 
-    it('sees the normal fee even when the request claims Gold', async () => {
+    it('sees the plain price even when the request claims Gold', async () => {
       setUp({ user: null });
       const { lineItems } = await estimate(
         {
@@ -431,7 +428,7 @@ describe('HeroDrop Gold in the order endpoints, switch on', () => {
         },
         lyingRequest
       );
-      expect(buyerFee(lineItems)).toBe(25000);
+      expect(goldSavings(lineItems)).toBe(null);
     });
   });
 
@@ -446,9 +443,10 @@ describe('HeroDrop Gold in the order endpoints, switch on', () => {
   });
 
   describe('the price the buyer was shown', () => {
-    it('must still be the price at payment: a changed fee stops the payment', async () => {
-      // The checkout showed the Gold total ($5,000 + $50 shipping + $100 fee)...
-      const shownToGoldMember = { amount: 500000 + 5000 + 10000, currency: 'USD' };
+    // The checkout showed the Gold total: $5,000 + $50 shipping - $150 Gold savings
+    const shownToGoldMember = { amount: 500000 + 5000 - 15000, currency: 'USD' };
+
+    it('must still be the price at payment: a changed price stops the payment', async () => {
       // ...but at payment the account is not Gold (any more)
       setUp({ user: regularUser });
       const result = await run(
@@ -460,28 +458,27 @@ describe('HeroDrop Gold in the order endpoints, switch on', () => {
     });
 
     it('goes through for a Gold member who was shown the Gold total', async () => {
-      const shownToGoldMember = { amount: 500000 + 5000 + 10000, currency: 'USD' };
       setUp({ user: goldUser });
       const charged = await startOrder({ orderData: { expectedPayinTotal: shownToGoldMember } });
-      expect(buyerFee(charged)).toBe(10000);
+      expect(goldSavings(charged)).toBe(-15000);
     });
   });
 });
 
-describe('HeroDrop Gold in the order endpoints, switch off', () => {
+describe('CapeSwap Gold in the order endpoints, switch off', () => {
   beforeEach(() => {
     goldSettings.goldOn = false;
   });
 
-  it('charges $250 on a $5,000 item, also for a user marked as Gold', async () => {
+  it('gives no savings, also to a user marked as Gold', async () => {
     setUp({ user: goldUser });
-    expect(buyerFee((await estimate()).lineItems)).toBe(25000);
-    expect(buyerFee(await previewOrder())).toBe(25000);
+    expect(goldSavings((await estimate()).lineItems)).toBe(null);
+    expect(goldSavings(await previewOrder())).toBe(null);
     const charged = await startOrder();
-    expect(buyerFee(charged)).toBe(25000);
-    expect(buyerPercent(charged)).toBe(5);
-    expect(sellerFee(charged)).toBe(-25000);
-    expect(buyerFee(await payAfterInquiry())).toBe(25000);
+    expect(goldSavings(charged)).toBe(null);
+    expect(buyerFee(charged)).toBe(null);
+    expect(sellerFee(charged)).toBe(-50000);
+    expect(goldSavings(await payAfterInquiry())).toBe(null);
   });
 
   it('never asks Sharetribe who is signed in', async () => {
@@ -496,6 +493,6 @@ describe('HeroDrop Gold in the order endpoints, switch off', () => {
   it('does not break when "who is signed in?" would fail', async () => {
     setUp({ user: goldUser, failWith: 500 });
     const charged = await startOrder();
-    expect(buyerFee(charged)).toBe(25000);
+    expect(goldSavings(charged)).toBe(null);
   });
 });

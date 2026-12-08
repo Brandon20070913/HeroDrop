@@ -1,5 +1,3 @@
-import Decimal from 'decimal.js';
-
 import {
   GOLD_ANCHOR,
   canEarnRewards,
@@ -7,12 +5,10 @@ import {
   getGoldJoinUrl,
   getGoldManageUrl,
   getGoldManageUrlFor,
-  getGoldMinimumFeeInCents,
   getGoldPercents,
   getGoldPrices,
   getGoldSavingInCents,
   hasGoldJoinLink,
-  isGoldFeeLine,
   isGoldMember,
   isGoldOn,
   showsGoldItemNote,
@@ -21,26 +17,36 @@ import {
 // The tests bring their own settings, so they never depend on the real switch.
 jest.mock('../config/configHeroDropGold', () => ({
   goldOn: false,
-  goldBuyerFeePercent: 2,
+  goldDiscountPercent: 3,
   joinUrl: '',
   manageUrl: '',
   yearlyPriceUsd: 300,
-  regularBuyerFeePercent: 5,
-  minimumBuyerFeeInCents: 200,
   itemNoteFromPriceUsd: 1000,
   examplePriceUsd: 5000,
   memberMetadataKey: 'gold',
   lockEmailAtStripe: true,
 }));
 
+// The money rules these tests use: a 10% seller fee, 3% off for Gold
+jest.mock('../config/configMoney', () => ({
+  sellerFeePercent: 10,
+  minimumSellerFeeInCents: 0,
+  buyerFeePercent: 0,
+  goldDiscountPercent: 3,
+  goldYearlyPriceUsd: 300,
+  premiumRewardsPercent: 2,
+  freeAccountRewardsPercent: 0,
+  grandOpeningPercentOff: 10,
+  grandOpeningMaxDiscountInCents: 4000,
+  grandOpeningEndDate: '2027-07-31',
+}));
+
 const off = {
   goldOn: false,
-  goldBuyerFeePercent: 2,
+  goldDiscountPercent: 3,
   joinUrl: '',
   manageUrl: '',
   yearlyPriceUsd: 300,
-  regularBuyerFeePercent: 5,
-  minimumBuyerFeeInCents: 200,
   itemNoteFromPriceUsd: 1000,
   examplePriceUsd: 5000,
   memberMetadataKey: 'gold',
@@ -71,17 +77,16 @@ describe('heroDropGold', () => {
       expect(getGoldExample()).toBe(null);
       expect(hasGoldJoinLink()).toBe(false);
       expect(getGoldManageUrl()).toBe(null);
-      expect(isGoldFeeLine({ percentage: 2 })).toBe(false);
     });
 
-    it('is on only with a true switch and a fee that can be read', () => {
+    it('is on only with a true switch and a percent that can be read', () => {
       expect(isGoldOn(on)).toBe(true);
       expect(isGoldOn(off)).toBe(false);
       expect(isGoldOn({ ...on, goldOn: 'true' })).toBe(false);
-      expect(isGoldOn({ ...on, goldBuyerFeePercent: '2' })).toBe(false);
-      expect(isGoldOn({ ...on, goldBuyerFeePercent: undefined })).toBe(false);
-      expect(isGoldOn({ ...on, goldBuyerFeePercent: -1 })).toBe(false);
-      expect(isGoldOn({ ...on, goldBuyerFeePercent: 100 })).toBe(false);
+      expect(isGoldOn({ ...on, goldDiscountPercent: '3' })).toBe(false);
+      expect(isGoldOn({ ...on, goldDiscountPercent: undefined })).toBe(false);
+      expect(isGoldOn({ ...on, goldDiscountPercent: -1 })).toBe(false);
+      expect(isGoldOn({ ...on, goldDiscountPercent: 100 })).toBe(false);
       expect(isGoldOn(null)).toBe(false);
       expect(isGoldOn(undefined)).toBe(false);
     });
@@ -109,12 +114,9 @@ describe('heroDropGold', () => {
   });
 
   describe('the numbers the site shows', () => {
-    it('gives the two percents', () => {
-      expect(getGoldPercents(on)).toEqual({ gold: 2, regular: 5 });
-      expect(getGoldPercents({ ...on, regularBuyerFeePercent: 'five' })).toEqual({
-        gold: 2,
-        regular: null,
-      });
+    it('gives the Gold percent', () => {
+      expect(getGoldPercents(on)).toEqual({ gold: 3 });
+      expect(getGoldPercents({ ...on, goldDiscountPercent: 'three' })).toEqual({ gold: null });
     });
 
     it('shows $300 a year as $25 a month', () => {
@@ -142,22 +144,23 @@ describe('heroDropGold', () => {
       });
     });
 
-    it('gives the smallest fee', () => {
-      expect(getGoldMinimumFeeInCents(on)).toBe(200);
-      expect(getGoldMinimumFeeInCents({ ...on, minimumBuyerFeeInCents: 0 })).toBe(null);
-      expect(getGoldMinimumFeeInCents({ ...on, minimumBuyerFeeInCents: undefined })).toBe(null);
+    it('works out the saving on an item: 3% of the item price, to the nearest cent', () => {
+      expect(getGoldSavingInCents(500000, on)).toBe(15000);
+      expect(getGoldSavingInCents(100000, on)).toBe(3000);
+      // $105.00: $3.15
+      expect(getGoldSavingInCents(10500, on)).toBe(315);
+      // $9.99: $0.2997, rounded to $0.30
+      expect(getGoldSavingInCents(999, on)).toBe(30);
+      expect(getGoldSavingInCents(500000, off)).toBe(0);
+      expect(getGoldSavingInCents(undefined, on)).toBe(0);
     });
 
-    it('works out the saving on an item', () => {
-      // $5,000: $250 against $100
-      expect(getGoldSavingInCents(500000, on)).toBe(15000);
-      // $1,000: $50 against $20
-      expect(getGoldSavingInCents(100000, on)).toBe(3000);
-      // $60: $3 against the $2 minimum
-      expect(getGoldSavingInCents(6000, on)).toBe(100);
-      // $20: the $2 minimum both ways
-      expect(getGoldSavingInCents(2000, on)).toBe(0);
-      expect(getGoldSavingInCents(500000, off)).toBe(0);
+    it("never names a saving bigger than CapeSwap's fee on the item", () => {
+      // With a 2% seller fee, 3% off is capped at the 2% fee
+      const smallFee = { sellerFeePercent: 2, minimumSellerFeeInCents: 0, goldDiscountPercent: 3 };
+      expect(getGoldSavingInCents(10000, on, smallFee)).toBe(200);
+      // No fee at all: no saving
+      expect(getGoldSavingInCents(10000, on, { ...smallFee, sellerFeePercent: 0 })).toBe(0);
     });
 
     it('shows the item page sentence from $1,000', () => {
@@ -169,41 +172,19 @@ describe('heroDropGold', () => {
       expect(showsGoldItemNote(500000, off)).toBe(false);
       expect(showsGoldItemNote(500000, { ...on, itemNoteFromPriceUsd: undefined })).toBe(false);
       // No saving to name: no sentence
-      expect(showsGoldItemNote(500000, { ...on, regularBuyerFeePercent: 2 })).toBe(false);
+      expect(showsGoldItemNote(500000, { ...on, goldDiscountPercent: 0 })).toBe(false);
     });
 
     it('builds the $5,000 example', () => {
       expect(getGoldExample(on)).toEqual({
         priceInCents: 500000,
-        regularFeeInCents: 25000,
-        goldFeeInCents: 10000,
         savingInCents: 15000,
+        goldPriceInCents: 485000,
       });
       expect(getGoldExample(off)).toBe(null);
       expect(getGoldExample({ ...on, examplePriceUsd: 0 })).toBe(null);
       // An example without a saving is not shown
-      expect(getGoldExample({ ...on, examplePriceUsd: 20 })).toBe(null);
-    });
-  });
-
-  describe('the fee line of an order', () => {
-    it('is the Gold line when the order was worked out at the Gold percent', () => {
-      expect(isGoldFeeLine({ percentage: 2 }, on)).toBe(true);
-      // Sharetribe sends the percent as its decimal type
-      expect(isGoldFeeLine({ percentage: new Decimal(2) }, on)).toBe(true);
-      expect(isGoldFeeLine({ percentage: new Decimal('2.0') }, on)).toBe(true);
-    });
-
-    it('is the normal line otherwise', () => {
-      expect(isGoldFeeLine({ percentage: 5 }, on)).toBe(false);
-      expect(isGoldFeeLine({ percentage: new Decimal(5) }, on)).toBe(false);
-      // The $2 minimum carries no percent
-      expect(isGoldFeeLine({ percentage: null, quantity: new Decimal(1) }, on)).toBe(false);
-      expect(isGoldFeeLine({}, on)).toBe(false);
-      expect(isGoldFeeLine(null, on)).toBe(false);
-      expect(isGoldFeeLine({ percentage: 2 }, off)).toBe(false);
-      // When the normal fee is not higher than Gold's, no line is "Gold"
-      expect(isGoldFeeLine({ percentage: 2 }, { ...on, regularBuyerFeePercent: 2 })).toBe(false);
+      expect(getGoldExample({ ...on, goldDiscountPercent: 0 })).toBe(null);
     });
   });
 

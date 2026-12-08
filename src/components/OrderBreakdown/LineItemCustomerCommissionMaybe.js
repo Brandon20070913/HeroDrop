@@ -3,11 +3,6 @@ import { FormattedMessage, intlShape } from '../../util/reactIntl';
 import { formatMoney } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { LINE_ITEM_CUSTOMER_COMMISSION, propTypes } from '../../util/types';
-import { POLICY_FEES } from '../../util/heroDropPolicy';
-import { getGoldPercents, isGoldFeeLine } from '../../util/heroDropGold';
-
-import PolicyPageLink from '../PolicyPageLink/PolicyPageLink';
-
 import css from './OrderBreakdown.module.css';
 
 const { Money } = sdkTypes;
@@ -23,25 +18,10 @@ const isValidCommission = commissionLineItem => {
 };
 
 /**
- * HeroDrop: "What is this fee?" beside the buyer's fee. It opens the Fees page in a new tab,
- * so a buyer in the middle of checkout does not lose what they typed. It is a link and
- * nothing else: the amounts on this line are not touched.
- *
- * It shows only while the policy links are switched on (config/configHeroDropPolicy.js).
- */
-const FeeHelpLink = ({ intl }) => (
-  <PolicyPageLink
-    page={POLICY_FEES}
-    className={css.heroDropFeeLink}
-    newTab
-    ariaLabel={intl.formatMessage({ id: 'HeroDrop.fees.whatIsThisFeeLabel' })}
-  >
-    <FormattedMessage id="HeroDrop.fees.whatIsThisFee" />
-  </PolicyPageLink>
-);
-
-/**
  * A component that renders the customer commission as a line item.
+ *
+ * CapeSwap money: buyers pay no CapeSwap fee, so new orders have no such line. It shows only on
+ * an order placed before that, named "CapeSwap fee" (never "service fee" or "buyer fee").
  *
  * @component
  * @param {Object} props
@@ -70,27 +50,13 @@ const LineItemCustomerCommissionMaybe = props => {
     const commission = customerCommissionLineItem.lineTotal;
     const formattedCommission = commission ? formatMoney(intl, commission) : null;
 
-    // HeroDrop Gold: an order whose fee the server worked out at the Gold percent names it,
-    // "HeroDrop fee (Gold 2%)". This only picks the words. The amount beside it is the
-    // order's own line, as the server wrote it. While Gold is switched off
-    // (config/configHeroDropGold.js) the line always keeps its normal name.
-    const isGoldFee = isGoldFeeLine(customerCommissionLineItem);
-
     commissionItem = (
       <div className={css.lineItem}>
         <span className={css.itemLabel}>
-          {isGoldFee ? (
-            <FormattedMessage
-              id="HeroDrop.gold.feeLine"
-              values={{ marketplaceName, percent: getGoldPercents().gold }}
-            />
-          ) : (
-            <FormattedMessage
-              id="OrderBreakdown.commission"
-              values={{ marketplaceName, role: 'customer' }}
-            />
-          )}
-          <FeeHelpLink intl={intl} />
+          <FormattedMessage
+            id="HeroDrop.money.breakdown.oldBuyerFee"
+            values={{ marketplaceName }}
+          />
         </span>
         <span className={css.itemValue}>{formattedCommission}</span>
       </div>

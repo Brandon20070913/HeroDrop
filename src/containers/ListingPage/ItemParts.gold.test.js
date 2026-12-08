@@ -11,12 +11,10 @@ import { ItemGoldNote, ItemPrice } from './ItemParts';
 // The item page with Gold switched on, whichever way the real switch stands.
 jest.mock('../../config/configHeroDropGold', () => ({
   goldOn: true,
-  goldBuyerFeePercent: 2,
+  goldDiscountPercent: 3,
   joinUrl: '',
   manageUrl: '',
   yearlyPriceUsd: 300,
-  regularBuyerFeePercent: 5,
-  minimumBuyerFeeInCents: 200,
   itemNoteFromPriceUsd: 1000,
   examplePriceUsd: 5000,
   memberMetadataKey: 'gold',
@@ -39,12 +37,30 @@ jest.mock('../../config/configHeroDropPremium', () => ({
   },
 }));
 
+// The money rules these tests use, whatever the real file says
+jest.mock('../../config/configMoney', () => ({
+  sellerFeePercent: 10,
+  minimumSellerFeeInCents: 0,
+  buyerFeePercent: 0,
+  goldDiscountPercent: 3,
+  goldYearlyPriceUsd: 300,
+  premiumRewardsPercent: 2,
+  freeAccountRewardsPercent: 0,
+  grandOpeningPercentOff: 10,
+  grandOpeningMaxDiscountInCents: 4000,
+  grandOpeningEndDate: '2027-07-31',
+}));
+
 const { Money } = sdkTypes;
 const { screen } = testingLibrary;
 
 // The sentence as the site writes it, so the numbers can be read in the test
 const messages = {
-  'HeroDrop.gold.item.note': 'Gold members pay a {percent}% fee on this item and save {saving}.',
+  'HeroDrop.gold.item.note': 'Gold members get {percent}% off this item and save {saving}.',
+  'HeroDrop.money.item.allFeesIncluded': 'All fees included',
+  'HeroDrop.money.item.shipping': '+ {price} shipping',
+  'HeroDrop.money.item.freeShipping': 'Free shipping',
+  'HeroDrop.money.item.goldPrice': 'Your Gold price: {price}',
   'HeroDrop.gold.item.link': 'See HeroDrop Gold',
   'HeroDrop.gold.item.linkSignedOut': 'Create account to join Gold',
   'HeroDrop.gold.badge': 'Gold',
@@ -65,16 +81,14 @@ describe('The item page and HeroDrop Gold', () => {
         messages,
       }
     );
-    expect(note(container)).toHaveTextContent(
-      'Gold members pay a 2% fee on this item and save $150.'
-    );
+    expect(note(container)).toHaveTextContent('Gold members get 3% off this item and save $150.');
   });
 
   it('shows from $1,000 and not below', () => {
     const at = render(<ItemGoldNote price={new Money(100000, 'USD')} isAuthenticated />, {
       messages,
     });
-    // $50 against $20
+    // 3% of $1,000
     expect(note(at.container)).toHaveTextContent('save $30.');
     at.unmount();
 
@@ -85,7 +99,7 @@ describe('The item page and HeroDrop Gold', () => {
   });
 
   it('keeps the cents of a saving that has them', () => {
-    // $1,234.56: 5% is $61.73, 2% is $24.69
+    // $1,234.56: 3% is $37.0368, rounded to the nearest cent
     const { container } = render(
       <ItemGoldNote price={new Money(123456, 'USD')} isAuthenticated />,
       {
@@ -119,9 +133,7 @@ describe('The item page and HeroDrop Gold', () => {
         messages,
       }
     );
-    expect(note(container)).toHaveTextContent(
-      'Gold members pay a 2% fee on this item and save $150.'
-    );
+    expect(note(container)).toHaveTextContent('Gold members get 3% off this item and save $150.');
     expect(screen.queryByRole('link')).toBeNull();
   });
 
@@ -171,6 +183,87 @@ describe('The item page and HeroDrop Gold', () => {
       );
       expect(screen.getByText('$149')).toBeInTheDocument();
       expect(note(container)).toBeNull();
+    });
+
+    it('says "All fees included" and the shipping under the price', () => {
+      const shipping = render(
+        <ItemPrice
+          {...props}
+          publicData={{
+            ...props.publicData,
+            shippingEnabled: true,
+            shippingPriceInSubunitsOneItem: 800,
+          }}
+          price={new Money(10500, 'USD')}
+        />,
+        { messages }
+      );
+      expect(screen.getByText('All fees included')).toBeInTheDocument();
+      expect(screen.getByText('+ $8.00 shipping')).toBeInTheDocument();
+      shipping.unmount();
+
+      const free = render(
+        <ItemPrice
+          {...props}
+          publicData={{
+            ...props.publicData,
+            shippingEnabled: true,
+            shippingPriceInSubunitsOneItem: 0,
+          }}
+          price={new Money(50000, 'USD')}
+        />,
+        { messages }
+      );
+      expect(screen.getByText('Free shipping')).toBeInTheDocument();
+      free.unmount();
+
+      // Pickup only: no shipping to name
+      render(<ItemPrice {...props} price={new Money(10500, 'USD')} />, { messages });
+      expect(screen.getByText('All fees included')).toBeInTheDocument();
+      expect(screen.queryByText(/shipping/i)).toBeNull();
+    });
+
+    it('shows a signed-in Gold member their Gold price, in place of the Gold sentence', () => {
+      const member = { attributes: { profile: { metadata: { gold: true } } } };
+      const { container } = render(
+        <ItemPrice
+          {...props}
+          price={new Money(10500, 'USD')}
+          isAuthenticated
+          currentUser={member}
+        />,
+        { messages }
+      );
+      // $105.00 less 3% ($3.15)
+      expect(screen.getByText('$101.85')).toBeInTheDocument();
+      expect(container).toHaveTextContent('Your Gold price: $101.85');
+      expect(note(container)).toBeNull();
+    });
+
+    it('shows no Gold price to someone who is not a member, or is signed out', () => {
+      const notMember = { attributes: { profile: { metadata: {}, publicData: { gold: true } } } };
+      const one = render(
+        <ItemPrice
+          {...props}
+          price={new Money(10500, 'USD')}
+          isAuthenticated
+          currentUser={notMember}
+        />,
+        { messages }
+      );
+      expect(screen.queryByText(/Your Gold price/)).toBeNull();
+      one.unmount();
+      const member = { attributes: { profile: { metadata: { gold: true } } } };
+      render(
+        <ItemPrice
+          {...props}
+          price={new Money(10500, 'USD')}
+          isAuthenticated={false}
+          currentUser={member}
+        />,
+        { messages }
+      );
+      expect(screen.queryByText(/Your Gold price/)).toBeNull();
     });
 
     it('is not there while Gold is switched off', () => {

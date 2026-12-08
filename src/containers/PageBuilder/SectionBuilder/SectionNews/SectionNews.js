@@ -5,6 +5,7 @@ import { useConfiguration } from '../../../../context/configurationContext';
 import newsSettings from '../../../../config/configHeroDropNews';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { formatMoneyShort } from '../../../../util/currency';
+import { getMoneyPercents } from '../../../../util/capeswapMoney';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import {
   formatPromoEndDate,
@@ -357,10 +358,12 @@ const SectionNews = props => {
     };
   };
 
-  // The words of a starter slide, from the keys named in config/configHeroDropNews.js
+  // The words of a starter slide, from the keys named in config/configHeroDropNews.js.
+  // CapeSwap money: a line may name the seller fee as {sellerFee}, from config/configMoney.js.
+  const moneyValues = { sellerFee: getMoneyPercents().sellerFee };
   const starterParts = slide => ({
     title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }) : '',
-    lines: (slide.textKeys || []).map(id => intl.formatMessage({ id })),
+    lines: (slide.textKeys || []).map(id => intl.formatMessage({ id }, moneyValues)),
     button:
       slide.buttonKey && slide.buttonLink ? (
         <Link rootClassName={css.button} href={slide.buttonLink}>

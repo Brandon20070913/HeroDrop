@@ -5,7 +5,7 @@ const {
   getProviderCommissionMaybe,
   getCustomerCommissionMaybe,
 } = require('./lineItemHelpers');
-const { promoLineItems } = require('./heroDropPromo');
+const capeswapMoney = require('./capeswapMoney');
 const { types } = require('sharetribe-flex-sdk');
 const { Money } = types;
 
@@ -143,9 +143,13 @@ const getDateRangeQuantityAndLineItems = (orderData, code) => {
  * @param {Object} providerCommission
  * @param {Object} customerCommission
  * @param {Object} [options]
- * @param {boolean} [options.heroDropPromo] - HeroDrop: add the grand opening discount lines.
+ * @param {boolean} [options.heroDropPromo] - CapeSwap: the grand opening applies to this order.
  *   Only the server may set this, and only after server/api-util/heroDropPromo.js has checked
  *   the code, the date and the buyer. It is never read from orderData, which comes from the browser.
+ * @param {boolean} [options.goldBuyer] - CapeSwap: the buyer is a Gold member. Only the server
+ *   may set this, from server/api-util/heroDropGold.js. Never read from orderData.
+ * @param {Object} [options.moneySettings] - CapeSwap: the money settings (tests pass their own).
+ *   Defaults to src/config/configMoney.js.
  * @returns {Array} lineItems
  */
 exports.transactionLineItems = (
@@ -250,16 +254,26 @@ exports.transactionLineItems = (
 
   // Let's keep the base price (order) as first line item and provider and customer commissions as last.
   // Note: the order matters only if OrderBreakdown component doesn't recognize line-item.
+  // CapeSwap: buyers pay no CapeSwap fee. While the buyer fee in src/config/configMoney.js is
+  // 0, Console's customer commission is left out here, so no buyer fee line is ever made.
+  // (Without options.moneySettings, the functions below use configMoney.js.)
+  const moneySettings = options?.moneySettings;
+  const buyerCommission = capeswapMoney.customerCommissionToUse(customerCommission, moneySettings);
+
   const lineItems = [
     order,
     ...extraLineItems,
     ...getProviderCommissionMaybe(providerCommission, order, currency),
-    ...getCustomerCommissionMaybe(customerCommission, order, currency),
+    ...getCustomerCommissionMaybe(buyerCommission, order, currency),
   ];
 
-  // HeroDrop grand opening offer. Without the option the lines above are returned untouched,
-  // so an order without a code is priced exactly as before.
-  return options?.heroDropPromo === true
-    ? [...lineItems, ...promoLineItems(lineItems, currency)]
-    : lineItems;
+  // CapeSwap: one discount at most (Gold member savings or the grand opening, whichever saves
+  // more), never more than CapeSwap's fee on this order. It lowers what the buyer pays only.
+  const buyer = {
+    isGold: options?.goldBuyer === true,
+    grandOpening: options?.heroDropPromo === true,
+  };
+  const discountLines = capeswapMoney.discountLineItems(lineItems, currency, buyer, moneySettings);
+
+  return [...lineItems, ...discountLines];
 };

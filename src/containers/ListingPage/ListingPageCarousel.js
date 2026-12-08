@@ -384,6 +384,7 @@ export const ListingPageComponent = props => {
                 marketplaceCurrency={config.currency}
                 showPromoNote={isGrandOpeningPromoOn()}
                 isAuthenticated={isAuthenticated}
+                currentUser={currentUser}
               />
 
               {/*

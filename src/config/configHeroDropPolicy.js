@@ -4,8 +4,7 @@
 // edited there. This file only holds the links to them from the rest of the site:
 // - the footer ("Help" group): Fees, Shipping rules, Returns and refunds
 // - the item page: "Covered by the HeroDrop Guarantee" opens Returns and refunds
-// - the sell form (price step): "HeroDrop takes 5% when your item sells" opens Fees
-// - the price list at checkout: "What is this fee?" beside the buyer's fee opens Fees
+// - the sell form (price step): "How fees work ›" opens Fees
 const configHeroDropPolicy = {
   // Show those links? false = no link anywhere.
   // Switch to true only when all three pages exist in Console, so that no link ever opens

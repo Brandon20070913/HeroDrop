@@ -144,7 +144,9 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(within(sell).getByRole('heading', { level: 2, hidden: true })).toHaveTextContent(
         'List it free.'
       );
-      expect(within(sell).getByText('You only pay a 5% fee when it sells.')).toBeInTheDocument();
+      expect(
+        within(sell).getByText("CapeSwap keeps 10% of the item price when it sells. That's it.")
+      ).toBeInTheDocument();
       expect(within(sell).getByRole('link', { hidden: true })).toHaveTextContent('Start selling');
       expect(within(sell).getByRole('link', { hidden: true })).toHaveAttribute('href', '/l/new');
 

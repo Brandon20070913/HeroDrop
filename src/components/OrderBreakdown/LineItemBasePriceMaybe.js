@@ -6,6 +6,7 @@ import {
   LINE_ITEM_FILE,
   LINE_ITEM_FIXED,
   LINE_ITEM_HOUR,
+  LINE_ITEM_ITEM,
   LINE_ITEM_NIGHT,
   LINE_ITEM_OFFER,
   LINE_ITEM_REQUEST,
@@ -33,7 +34,12 @@ const LineItemBasePriceMaybe = props => {
   const isFixed = code === LINE_ITEM_FIXED;
   const isRequest = code === LINE_ITEM_REQUEST;
   const isOffer = code === LINE_ITEM_OFFER;
-  const translationKey = isDigitalItem
+  // CapeSwap money: an item bought (or an accepted offer) is called "Item price", for the buyer
+  // and the seller alike
+  const isItemPrice = code === LINE_ITEM_ITEM || isOffer;
+  const translationKey = isItemPrice
+    ? 'HeroDrop.money.breakdown.itemPrice'
+    : isDigitalItem
     ? 'OrderBreakdown.baseUnitDigitalItem'
     : isNightly
     ? 'OrderBreakdown.baseUnitNight'
@@ -45,8 +51,6 @@ const LineItemBasePriceMaybe = props => {
     ? 'OrderBreakdown.baseUnitFixedBooking'
     : isRequest
     ? 'OrderBreakdown.baseUnitRequest'
-    : isOffer
-    ? 'OrderBreakdown.baseUnitOffer'
     : 'OrderBreakdown.baseUnitQuantity';
 
   // Find correct line-item for given code prop.
@@ -62,7 +66,9 @@ const LineItemBasePriceMaybe = props => {
   const unitPrice = unitPurchase ? formatMoney(intl, unitPurchase.unitPrice) : null;
   const total = unitPurchase ? formatMoney(intl, unitPurchase.lineTotal) : null;
 
-  const message = unitPurchase?.seats ? (
+  const message = isItemPrice ? (
+    <FormattedMessage id={translationKey} values={{ unitPrice, quantity: Number(quantity) }} />
+  ) : unitPurchase?.seats ? (
     <FormattedMessage
       id={`${translationKey}Seats`}
       values={{ unitPrice, quantity, seats: unitPurchase.seats }}

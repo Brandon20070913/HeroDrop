@@ -47,6 +47,7 @@ const { generateCSPNonce, csp } = require('./csp');
 const sdkUtils = require('./api-util/sdk');
 const { getSDKProxy } = require('./api-util/sdkCacheProxy');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
+const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const { startListingWatcher } = require('./api-util/capeswapReview/listingWatcher');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
@@ -375,6 +376,9 @@ const server = app.listen(PORT, () => {
   // keeping a listing under review closed). Off unless its switch and the Integration API keys
   // are set (server/api-util/capeswapReview/listingWatcher.js).
   startListingWatcher();
+  // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
+  // when they differ. It only reads, and never stops the server.
+  checkConsoleFees();
 });
 
 // Graceful shutdown:

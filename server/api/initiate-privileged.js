@@ -78,7 +78,7 @@ module.exports = (req, res) => {
     ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, { transition: transitionName })
     : Promise.resolve(false);
 
-  // HeroDrop Gold: the server asks Sharetribe whether the buyer is a Gold member. Nothing
+  // CapeSwap Gold: the server asks Sharetribe whether the buyer is a Gold member. Nothing
   // from the request body is used for that. While Gold is switched off, this asks nothing
   // and answers "no".
   const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
@@ -101,9 +101,10 @@ module.exports = (req, res) => {
         listing,
         getFullOrderData(orderData, bodyParams, currency),
         providerCommission,
-        // HeroDrop Gold: only the buyer's percent can change here, and only for a Gold member
-        heroDropGold.buyerCommission(customerCommission, isGoldBuyer),
-        { heroDropPromo: promoAllowed === true }
+        // CapeSwap: no buyer fee line is made while the buyer fee in configMoney.js is 0
+        customerCommission,
+        // CapeSwap: the one discount (Gold or grand opening), decided by the server only
+        { heroDropPromo: promoAllowed === true, goldBuyer: isGoldBuyer === true }
       );
       if (promoCode) {
         heroDropPromo.assertDiscountLine(lineItems);

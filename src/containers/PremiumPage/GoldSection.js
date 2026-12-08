@@ -4,13 +4,13 @@ import configHeroDropGold from '../../config/configHeroDropGold';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { formatMoneyShort } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
+import { getMoneyPercents } from '../../util/capeswapMoney';
 import {
   GOLD_ANCHOR,
   getGoldExample,
   getGoldJoinUrl,
   getGoldManageUrl,
   getGoldManageUrlFor,
-  getGoldMinimumFeeInCents,
   getGoldPercents,
   getGoldPrices,
   hasGoldJoinLink,
@@ -41,7 +41,7 @@ const { Money } = sdkTypes;
  * - A visitor who is signed out is asked to create an account first, and comes back here.
  * - A member sees "You're a Gold member" in place of the join button.
  * - No card field, no payment code and no Stripe key is on this page.
- * - The card only SHOWS fees. What a buyer pays is worked out by the server at checkout.
+ * - The card only SHOWS the savings. What a buyer pays is worked out by the server at checkout.
  */
 
 const IconMember = () => (
@@ -90,9 +90,8 @@ const GoldSection = props => {
 
   const usd = amountInCents => formatMoneyShort(intl, new Money(amountInCents, 'USD'));
 
-  const { gold: percent, regular } = getGoldPercents(goldConfig);
+  const { gold: percent } = getGoldPercents(goldConfig);
   const { yearlyInCents, monthlyInCents } = getGoldPrices(goldConfig);
-  const minimumInCents = getGoldMinimumFeeInCents(goldConfig);
   const example = getGoldExample(goldConfig);
 
   // Until the page runs in the browser, the button's place is kept empty for every visitor, so
@@ -107,9 +106,8 @@ const GoldSection = props => {
 
   const values = {
     percent,
-    regular,
+    sellerFee: getMoneyPercents().sellerFee,
     yearly: yearlyInCents ? usd(yearlyInCents) : '',
-    minimum: minimumInCents ? usd(minimumInCents) : '',
   };
 
   // What sits under the price: the member line, the join button, or nothing
@@ -152,6 +150,7 @@ const GoldSection = props => {
 
   // The small print under the card, in order
   const notes = [
+    'oneDiscount',
     'sellerFee',
     'start',
     'separate',
@@ -219,23 +218,10 @@ const GoldSection = props => {
 
         <div className={css.side}>
           <h3 className={css.feeTitle}>
-            <FormattedMessage id="HeroDrop.gold.page.fee.title" values={values} />
+            <FormattedMessage id="HeroDrop.gold.page.discount.title" values={values} />
           </h3>
           <p className={css.feeText}>
-            <FormattedMessage
-              id={
-                regular !== null
-                  ? 'HeroDrop.gold.page.fee.text'
-                  : 'HeroDrop.gold.page.fee.textNoRegular'
-              }
-              values={values}
-            />
-            {minimumInCents ? (
-              <>
-                {' '}
-                <FormattedMessage id="HeroDrop.gold.page.fee.minimum" values={values} />
-              </>
-            ) : null}
+            <FormattedMessage id="HeroDrop.gold.page.discount.text" values={values} />
           </p>
 
           {example ? (
@@ -249,21 +235,21 @@ const GoldSection = props => {
               <dl className={css.exampleList}>
                 <div className={css.exampleRow}>
                   <dt>
-                    <FormattedMessage id="HeroDrop.gold.page.example.regular" />
+                    <FormattedMessage id="HeroDrop.gold.page.example.itemPrice" />
                   </dt>
-                  <dd>{usd(example.regularFeeInCents)}</dd>
+                  <dd>{usd(example.priceInCents)}</dd>
                 </div>
                 <div className={css.exampleRow}>
                   <dt>
-                    <FormattedMessage id="HeroDrop.gold.page.example.gold" />
+                    <FormattedMessage id="HeroDrop.gold.page.example.saving" />
                   </dt>
-                  <dd>{usd(example.goldFeeInCents)}</dd>
+                  <dd>−{usd(example.savingInCents)}</dd>
                 </div>
                 <div className={css.exampleSaving}>
                   <dt>
-                    <FormattedMessage id="HeroDrop.gold.page.example.saving" />
+                    <FormattedMessage id="HeroDrop.gold.page.example.goldPrice" />
                   </dt>
-                  <dd>{usd(example.savingInCents)}</dd>
+                  <dd>{usd(example.goldPriceInCents)}</dd>
                 </div>
               </dl>
             </div>

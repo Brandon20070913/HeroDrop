@@ -13,6 +13,10 @@ import { heroDropOwedToSeller } from './LineItemHeroDropOwedMaybe';
 const { UUID, Money } = sdkTypes;
 const { screen, within } = testingLibrary;
 
+// These orders follow the rules from before money v2 (a 5% seller fee, and a "HeroDrop owes
+// seller" line when the discount was bigger than the fee). New orders never get that line, but
+// orders placed back then must still show correctly. New orders: OrderBreakdown.money.test.js.
+
 const transitions = getProcess('default-purchase').transitions;
 const both = ['customer', 'provider'];
 
@@ -100,7 +104,7 @@ describe('OrderBreakdown with the grand opening code', () => {
       renderFor('customer', order150);
 
       expect(amountNextTo('HeroDrop.promo.breakdown.discount')).toEqual('-15');
-      expect(amountNextTo('OrderBreakdown.total')).toEqual('135');
+      expect(amountNextTo('HeroDrop.money.breakdown.total')).toEqual('135');
     });
 
     it('shows nothing about the seller side', () => {
@@ -123,7 +127,7 @@ describe('OrderBreakdown with the grand opening code', () => {
       );
 
       expect(screen.queryByText('HeroDrop.promo.breakdown.discount')).not.toBeInTheDocument();
-      expect(amountNextTo('OrderBreakdown.total')).toEqual('150');
+      expect(amountNextTo('HeroDrop.money.breakdown.total')).toEqual('150');
     });
   });
 
@@ -132,10 +136,11 @@ describe('OrderBreakdown with the grand opening code', () => {
       renderFor('provider', order150);
 
       // The usual lines: the item, the subtotal and the 5% fee
-      expect(amountNextTo('OrderBreakdown.subTotal')).toEqual('150');
-      expect(amountNextTo('OrderBreakdown.commission')).toEqual('-7.5');
+      // CapeSwap money: the seller's breakdown has no subtotal (unless refunded)
+      expect(screen.queryByText('OrderBreakdown.subTotal')).not.toBeInTheDocument();
+      expect(amountNextTo('HeroDrop.money.breakdown.sellerFee')).toEqual('-7.5');
       // $150.00 - $7.50, as on a sale without the code
-      expect(amountNextTo('OrderBreakdown.providerTotalDefault')).toEqual('142.5');
+      expect(amountNextTo('HeroDrop.money.breakdown.youGet')).toEqual('142.5');
       // How it reaches the seller
       expect(amountNextTo('HeroDrop.promo.breakdown.paidWithOrder')).toEqual('135');
       expect(amountNextTo('HeroDrop.promo.breakdown.sentByHeroDrop')).toEqual('7.5');
@@ -152,19 +157,19 @@ describe('OrderBreakdown with the grand opening code', () => {
     it('$500 item: nothing is sent separately, so the order looks like any other', () => {
       renderFor('provider', order500);
 
-      expect(amountNextTo('OrderBreakdown.providerTotalDefault')).toEqual('475');
+      expect(amountNextTo('HeroDrop.money.breakdown.youGet')).toEqual('475');
       expect(screen.queryByText('HeroDrop.promo.breakdown.paidWithOrder')).not.toBeInTheDocument();
       expect(screen.queryByText('HeroDrop.promo.breakdown.sentByHeroDrop')).not.toBeInTheDocument();
       expect(screen.queryByText('HeroDrop.promo.breakdown.sellerNote')).not.toBeInTheDocument();
     });
 
-    it('says "You earned" with the full amount once the order is complete', () => {
+    it('says "You got" with the full amount once the order is complete', () => {
       renderFor('provider', {
         ...order150,
         attributes: { ...order150.attributes, lastTransition: transitions.AUTO_COMPLETE },
       });
 
-      expect(amountNextTo('OrderBreakdown.providerTotalReceived')).toEqual('142.5');
+      expect(amountNextTo('HeroDrop.money.breakdown.youGot')).toEqual('142.5');
       expect(amountNextTo('HeroDrop.promo.breakdown.sentByHeroDrop')).toEqual('7.5');
     });
 

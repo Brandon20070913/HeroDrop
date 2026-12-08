@@ -74,7 +74,7 @@ describe('OrderBreakdown', () => {
     );
 
     // Base price
-    const unitPriceXQuantity = screen.getByText('OrderBreakdown.baseUnitQuantity');
+    const unitPriceXQuantity = screen.getByText('HeroDrop.money.breakdown.itemPrice');
     expect(unitPriceXQuantity).toBeInTheDocument();
     const lineItemBasePrice = within(unitPriceXQuantity.parentNode.parentNode);
     expect(lineItemBasePrice.getByText('20')).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('OrderBreakdown', () => {
     expect(lineItemShippingFee.getByText('10')).toBeInTheDocument();
 
     // Total
-    const total = screen.getByText('OrderBreakdown.total');
+    const total = screen.getByText('HeroDrop.money.breakdown.total');
     expect(total).toBeInTheDocument();
     const totalPayIn = within(total.parentNode.parentNode);
     expect(totalPayIn.getByText('30')).toBeInTheDocument();
@@ -149,13 +149,13 @@ describe('OrderBreakdown', () => {
     expect(lineItemBasePrice.getByText('20')).toBeInTheDocument();
 
     // Commission
-    const commission = screen.getByText('OrderBreakdown.commission');
+    const commission = screen.getByText('HeroDrop.money.breakdown.oldBuyerFee');
     expect(commission).toBeInTheDocument();
     const lineItemCommission = within(commission.parentNode.parentNode);
     expect(lineItemCommission.getByText('2')).toBeInTheDocument();
 
     // Total
-    const total = screen.getByText('OrderBreakdown.total');
+    const total = screen.getByText('HeroDrop.money.breakdown.total');
     expect(total).toBeInTheDocument();
     const totalPayIn = within(total.parentNode.parentNode);
     expect(totalPayIn.getByText('22')).toBeInTheDocument();
@@ -218,13 +218,13 @@ describe('OrderBreakdown', () => {
     expect(lineItemBasePrice.getByText('20')).toBeInTheDocument();
 
     // Commission
-    const commission = screen.getByText('OrderBreakdown.commission');
+    const commission = screen.getByText('HeroDrop.money.breakdown.sellerFee');
     expect(commission).toBeInTheDocument();
     const lineItemCommission = within(commission.parentNode.parentNode);
     expect(lineItemCommission.getByText('-2')).toBeInTheDocument();
 
     // Total
-    const providerTotal = screen.getByText('OrderBreakdown.providerTotalDefault');
+    const providerTotal = screen.getByText('HeroDrop.money.breakdown.youGet');
     expect(providerTotal).toBeInTheDocument();
     const totalPayIn = within(providerTotal.parentNode.parentNode);
     expect(totalPayIn.getByText('18')).toBeInTheDocument();

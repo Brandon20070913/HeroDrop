@@ -69,9 +69,10 @@ describe('The sell form price step and the Fees page', () => {
     expect(screen.getByRole('button', { name: SAVE })).toBeEnabled();
   });
 
-  it('shows no fee line while the policy links are switched off', () => {
+  it('keeps the fee sentence but shows no link while the policy links are switched off', () => {
     configHeroDropPolicy.linksOn = false;
     renderForm();
+    expect(screen.getByText('HeroDrop.sell.money.simplePrice')).toBeInTheDocument();
     expect(screen.queryByText('HeroDrop.sell.feeNote')).toBeNull();
   });
 });

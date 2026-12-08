@@ -11,7 +11,7 @@ module.exports = (req, res) => {
   const listingPromise = () =>
     isOwnListing ? sdk.ownListings.show({ id: listingId }) : sdk.listings.show({ id: listingId });
 
-  // HeroDrop Gold: the server asks Sharetribe whether the signed-in visitor is a Gold member.
+  // CapeSwap Gold: the server asks Sharetribe whether the signed-in visitor is a Gold member.
   // Nothing from the request body is used for that. While Gold is switched off, this asks
   // nothing and answers "no".
   Promise.all([listingPromise(), fetchCommission(sdk), heroDropGold.fetchIsGoldBuyer(sdk)])
@@ -26,8 +26,11 @@ module.exports = (req, res) => {
         listing,
         orderData,
         providerCommission,
-        // HeroDrop Gold: only the buyer's percent can change here, and only for a Gold member
-        heroDropGold.buyerCommission(customerCommission, isGoldBuyer)
+        // CapeSwap: no buyer fee line is made while the buyer fee in configMoney.js is 0
+        customerCommission,
+        // CapeSwap: Gold member savings, decided by the server only. (The grand opening code is
+        // tried at checkout, not in this price preview.)
+        { goldBuyer: isGoldBuyer === true }
       );
 
       // Because we are using returned lineItems directly in this template we need to use the helper function
