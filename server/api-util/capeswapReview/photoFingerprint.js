@@ -27,8 +27,9 @@ const TOLERANCE = 2;
 const MIN_DIFFERENCES = 8;
 
 // Two fingerprints this close or closer are the same photo (resized, saved again, a little
-// brighter or cropped a little). Different photos differ in 20 or more of the 64.
-const MATCH_DISTANCE = 6;
+// brighter or cropped a little). Tried on Sharetribe's own photos: a smaller copy saved again
+// at low quality was 1 to 5 apart; different photos are 20 or more apart.
+const MATCH_DISTANCE = 8;
 
 class JpegError extends Error {}
 
