@@ -44,6 +44,12 @@ describe('findMenuFor()', () => {
     );
   });
 
+  it('prefers the same text to the same address', () => {
+    // New listings also opens /s
+    expect(findMenuFor({ text: 'Universes', href: '/s' }).id).toEqual('universes');
+    expect(findMenuFor({ text: 'Everything', href: '/s' }).id).toEqual('newListings');
+  });
+
   it('leaves other links plain, and all of them while menus are off', () => {
     expect(findMenuFor({ text: 'About', href: '/p/about' })).toBeNull();
     expect(findMenuFor({ text: 'Comics' }, { ...configMegaMenu, enabled: false })).toBeNull();

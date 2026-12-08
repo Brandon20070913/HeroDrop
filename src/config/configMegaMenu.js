@@ -15,7 +15,8 @@
 //
 // WHICH BAR ITEM OPENS A MENU
 // The bar items are the links in Console (Build > Content > Top bar). An item opens the menu
-// whose `barLink` matches it: the same link text (capitals do not matter) or the same address.
+// whose `barLink` matches it: the same link text (capitals do not matter) or, if no menu has
+// that text, the same address.
 // A bar item with no matching menu is a plain link, as before. A menu with no matching bar
 // item is not shown anywhere: Deals and Universes are ready here and show up as soon as a Top
 // bar link called "Deals" or "Universes" is added in Console.

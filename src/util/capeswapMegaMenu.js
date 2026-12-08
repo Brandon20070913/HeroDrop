@@ -22,7 +22,8 @@ const sameAddress = (a, b) =>
 
 /**
  * The menu a shop bar item opens: the one whose `barLink` has the same text (capitals do not
- * matter) or the same address as the item.
+ * matter), else the one with the same address. The text wins, so a "Universes" item that opens
+ * /s gets the Universes menu, not the New listings menu (whose address is also /s).
  *
  * @param {Object?} linkConfig a Top bar link from Console: { text, href, ... }
  * @param {Object?} settings config/configMegaMenu.js
@@ -33,11 +34,11 @@ export const findMenuFor = (linkConfig, settings = configMegaMenu) => {
     return null;
   }
   const menus = Array.isArray(settings.menus) ? settings.menus : [];
+  const barOf = menu => menu?.barLink || {};
   return (
-    menus.find(menu => {
-      const bar = menu?.barLink || {};
-      return sameText(bar.text, linkConfig.text) || sameAddress(bar.address, linkConfig.href);
-    }) || null
+    menus.find(menu => sameText(barOf(menu).text, linkConfig.text)) ||
+    menus.find(menu => sameAddress(barOf(menu).address, linkConfig.href)) ||
+    null
   );
 };
 
