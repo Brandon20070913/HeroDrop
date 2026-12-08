@@ -135,6 +135,15 @@ describe('buildMenu()', () => {
   });
 });
 
+describe('pickPromo()', () => {
+  it('shows the Premium card only while Premium is on', () => {
+    const menu = menuById('newListings');
+    expect(pickPromo(menu, { premium: true }).id).toEqual('promo');
+    expect(pickPromo(menu, { premium: false }).id).toEqual('promoFresh');
+    expect(pickPromo({ promo: { id: 'p', needs: 'premium' } }, {})).toBeNull();
+  });
+});
+
 describe('photoSearchOf()', () => {
   it('keeps the listing fields and keywords of the "Shop all" address', () => {
     expect(photoSearchOf({ shopAllLink: '/s?pub_categoryLevel1=comics&sort=createdAt' })).toEqual({

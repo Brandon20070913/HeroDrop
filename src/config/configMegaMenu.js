@@ -81,6 +81,45 @@ const configMegaMenu = {
   closeDelayMs: 200,
 
   menus: [
+    // ===== NEW LISTINGS =====
+    {
+      id: 'newListings',
+      barLink: { text: 'New listings', address: '/s' },
+      emoji: '✨',
+      shopAllLink: '/s?sort=createdAt',
+      columns: [
+        {
+          id: 'top',
+          links: [
+            // The search cannot pick "today" only: this is every listing, the newest first
+            { id: 'justListed', link: '/s?sort=createdAt' },
+            { id: 'comics', link: '/s?pub_categoryLevel1=comics&sort=createdAt' },
+            { id: 'actionFigures', link: '/s?pub_categoryLevel1=action-figures&sort=createdAt' },
+            { id: 'statues', link: '/s?pub_categoryLevel1=statues&sort=createdAt' },
+            { id: 'tradingCards', link: '/s?pub_categoryLevel1=trading-cards&sort=createdAt' },
+            { id: 'legoSets', link: '/s?pub_categoryLevel1=lego-sets&sort=createdAt' },
+            { id: 'vinylFigures', link: '/s?pub_categoryLevel1=vinyl-figures&sort=createdAt' },
+            { id: 'apparel', link: '/s?pub_categoryLevel1=apparel&sort=createdAt' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            {
+              id: 'gradedComics',
+              link: '/s?pub_categoryLevel1=comics&pub_condition=graded&sort=createdAt',
+            },
+            { id: 'sealedInBox', link: '/s?pub_box=sealed&sort=createdAt' },
+            { id: 'under50', link: '/s?price=0,50&sort=createdAt' },
+            { id: 'over500', link: `/s?price=500,${PRICE_TOP}&sort=createdAt` },
+          ],
+        },
+      ],
+      universes: ALL_UNIVERSES,
+      promo: { id: 'promo', needs: 'premium', buttonLink: 'premium', image: '' },
+      promoWhenOff: { id: 'promoFresh', buttonLink: '/s?sort=createdAt', image: '' },
+    },
+
     // ===== COMICS =====
     {
       id: 'comics',
@@ -119,6 +158,44 @@ const configMegaMenu = {
       promo: { id: 'promo', buttonLink: categoryLink('comics'), image: '' },
     },
 
+    // ===== ACTION FIGURES =====
+    {
+      id: 'actionFigures',
+      barLink: { text: 'Action figures', address: categoryLink('action-figures') },
+      emoji: '🦸',
+      shopAllLink: categoryLink('action-figures'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'sixInch', keywords: '6 inch' },
+            { id: 'sixthScale', keywords: 'sixth scale' },
+            { id: 'twelveInch', keywords: '12 inch' },
+            { id: 'threeSeventyFive', keywords: '3.75 inch' },
+            { id: 'vintage', keywords: 'vintage' },
+            { id: 'sealed', link: '/s?pub_categoryLevel1=action-figures&pub_box=sealed' },
+            { id: 'loose', link: '/s?pub_categoryLevel1=action-figures&pub_box=opened,no-box' },
+            { id: 'lots', link: lotsLink, keywords: 'figures' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'marvelLegends', keywords: 'Marvel Legends' },
+            { id: 'dcMultiverse', keywords: 'DC Multiverse' },
+            { id: 'blackSeries', keywords: 'Black Series' },
+            { id: 'vintageCollection', keywords: 'Vintage Collection' },
+            { id: 'hotToys', keywords: 'Hot Toys' },
+            { id: 'mafex', keywords: 'Mafex' },
+            { id: 'figuarts', keywords: 'Figuarts' },
+            { id: 'mcfarlane', keywords: 'McFarlane' },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'star-wars', 'disney', 'pixar', 'harry-potter', 'image'],
+      promo: { id: 'promo', buttonLink: categoryLink('action-figures'), image: '' },
+    },
+
     // ===== STATUES =====
     {
       id: 'statues',
@@ -155,6 +232,110 @@ const configMegaMenu = {
       ],
       universes: ['marvel', 'dc', 'star-wars', 'disney', 'harry-potter'],
       promo: { id: 'promo', buttonLink: categoryLink('statues'), image: '' },
+    },
+
+    // ===== TRADING CARDS =====
+    {
+      id: 'tradingCards',
+      barLink: { text: 'Trading cards', address: categoryLink('trading-cards') },
+      emoji: '🃏',
+      shopAllLink: categoryLink('trading-cards'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'graded', link: '/s?pub_categoryLevel1=trading-cards&pub_condition=graded' },
+            // Not graded, and out of the pack
+            { id: 'raw', link: '/s?pub_categoryLevel1=trading-cards&pub_condition=like-new,good' },
+            { id: 'sealed', link: '/s?pub_categoryLevel1=trading-cards&pub_box=sealed' },
+            { id: 'chase', keywords: 'chase parallel' },
+            { id: 'autographed', keywords: 'autograph' },
+            { id: 'sketch', keywords: 'sketch card' },
+            { id: 'lots', link: lotsLink, keywords: 'cards' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'lorcana', keywords: 'Lorcana' },
+            { id: 'starWarsUnlimited', keywords: 'Star Wars Unlimited' },
+            { id: 'mtgMarvel', keywords: 'Magic Gathering Marvel' },
+            { id: 'masterpieces', keywords: 'Marvel Masterpieces' },
+            { id: 'toppsChrome', keywords: 'Topps Chrome Star Wars' },
+            { id: 'upperDeck', keywords: 'Upper Deck Marvel' },
+            { id: 'dcCards', link: '/s?pub_categoryLevel1=trading-cards&pub_universe=dc' },
+            {
+              id: 'harryPotterCards',
+              link: '/s?pub_categoryLevel1=trading-cards&pub_universe=harry-potter',
+            },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'star-wars', 'disney', 'harry-potter'],
+      promo: { id: 'promo', buttonLink: categoryLink('trading-cards'), image: '' },
+    },
+
+    // ===== VINYL FIGURES =====
+    {
+      id: 'vinylFigures',
+      barLink: { text: 'Vinyl figures', address: categoryLink('vinyl-figures') },
+      emoji: '🧸',
+      shopAllLink: categoryLink('vinyl-figures'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'funkoPop', keywords: 'Funko Pop' },
+            { id: 'convention', keywords: 'convention exclusive' },
+            { id: 'chase', keywords: 'chase' },
+            { id: 'glowFlocked', keywords: 'glow flocked' },
+            { id: 'jumbo', keywords: '10 inch jumbo' },
+            { id: 'ridesMoments', keywords: 'Pop Rides Moments' },
+            { id: 'mini', keywords: 'mini vinyl' },
+            { id: 'lots', link: lotsLink, keywords: 'vinyl' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            // Each universe's Pops: the universe filter and the word "Pop"
+            {
+              id: 'marvel',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=marvel',
+              keywords: 'Pop',
+            },
+            {
+              id: 'dc',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=dc',
+              keywords: 'Pop',
+            },
+            {
+              id: 'starWars',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=star-wars',
+              keywords: 'Pop',
+            },
+            {
+              id: 'disney',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=disney',
+              keywords: 'Pop',
+            },
+            {
+              id: 'pixar',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=pixar',
+              keywords: 'Pop',
+            },
+            {
+              id: 'harryPotter',
+              link: '/s?pub_categoryLevel1=vinyl-figures&pub_universe=harry-potter',
+              keywords: 'Pop',
+            },
+            { id: 'vaulted', keywords: 'vaulted' },
+            { id: 'signed', keywords: 'signed' },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'star-wars', 'disney', 'pixar', 'harry-potter'],
+      promo: { id: 'promo', buttonLink: categoryLink('vinyl-figures'), image: '' },
     },
   ],
 };
