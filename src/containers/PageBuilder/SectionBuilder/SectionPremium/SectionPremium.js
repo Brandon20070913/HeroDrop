@@ -108,8 +108,10 @@ const SectionPremium = props => {
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
   const currentUser = useSelector(state => state.user?.currentUser);
 
-  // The server knows whether a visitor is signed in, but not who they are. So what depends on
-  // the member is drawn only once the page runs in the browser. Until then its place is empty.
+  // The server does not look up who is signed in: it draws every visitor as signed out. The
+  // browser knows before the page wakes up, and its first drawing must match the server's, or
+  // React redraws the whole page. So the button is drawn only once the page runs in the
+  // browser, for every visitor. Until then its place is empty.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -124,7 +126,7 @@ const SectionPremium = props => {
   const pagePath = getPremiumPagePath(premiumConfig);
   const showJoin = canShowPremiumJoinButtons(premiumConfig);
 
-  const isWaitingForUser = isAuthenticated && !mounted;
+  const isWaitingForUser = !mounted;
   const isMember = isAuthenticated && mounted && isPremiumMember(currentUser, premiumConfig);
   // Only a member sees this link. Their email is filled in, so Stripe's page knows who to
   // send the sign-in link to.

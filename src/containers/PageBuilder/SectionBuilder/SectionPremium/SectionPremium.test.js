@@ -1,5 +1,7 @@
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
 import { useLocation } from 'react-router-dom';
 import '@testing-library/jest-dom';
 
@@ -295,8 +297,9 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     });
   });
 
-  // The server knows that a visitor is signed in, but not who they are. What it draws must be
-  // the same as the first thing the browser draws, so it leaves the button's place empty.
+  // The server does not look up who is signed in: it draws every visitor as signed out. The
+  // browser learns it before the page wakes up. So the first thing the browser draws must not
+  // depend on the visitor, or React finds a difference and redraws the whole page.
   describe('as the server draws it', () => {
     // The test set-up's own wrappers warn about drawing on the server. That is not about the
     // panel, so it is kept out of the test output.
@@ -308,15 +311,15 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       consoleError.mockRestore();
     });
 
-    const serverHtml = state =>
-      renderToString(
-        <TestProvider initialState={state} messages={premiumWords}>
-          <SectionPremium sectionId="premium" premiumConfig={settings()} />
-        </TestProvider>
-      );
+    const panelFor = state => (
+      <TestProvider initialState={state} messages={premiumWords}>
+        <SectionPremium sectionId="premium" premiumConfig={settings()} />
+      </TestProvider>
+    );
+    const serverHtml = state => renderToString(panelFor(state));
 
-    it('for a signed-in visitor: the place of the button, with nothing in it yet', () => {
-      [signedInAs(freeUser), signedInAs(member), signedInAs(null)].forEach(state => {
+    it('for every visitor: the place of the button, with nothing in it yet', () => {
+      [signedOut, signedInAs(freeUser), signedInAs(member), signedInAs(null)].forEach(state => {
         const html = serverHtml(state);
         expect(html).toContain('CapeSwap Premium');
         expect(html).toContain('<div class="action"></div>');
@@ -326,10 +329,45 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       });
     });
 
-    it('for a signed-out visitor: the "Create account to join" button right away', () => {
-      const html = serverHtml(signedOut);
-      expect(html).toContain('Create account to join');
-      expect(html).toContain('href="/signup"');
+    it('wakes up in a signed-in browser without React redrawing it', async () => {
+      // What the server sends: drawn signed out
+      const container = document.createElement('div');
+      container.innerHTML = serverHtml(signedOut);
+      document.body.appendChild(container);
+
+      // The browser already knows the visitor is signed in when the page wakes up
+      const recoverableErrors = [];
+      let root;
+      await act(async () => {
+        root = hydrateRoot(container, panelFor(signedInAs(freeUser)), {
+          onRecoverableError: e => recoverableErrors.push(e),
+        });
+      });
+
+      expect(recoverableErrors).toEqual([]);
+      expect(within(container).getByRole('link', { name: 'Join Premium' })).toBeInTheDocument();
+      act(() => root.unmount());
+      container.remove();
+    });
+
+    it('wakes up in a signed-out browser with the "Create account to join" button', async () => {
+      const container = document.createElement('div');
+      container.innerHTML = serverHtml(signedOut);
+      document.body.appendChild(container);
+
+      const recoverableErrors = [];
+      let root;
+      await act(async () => {
+        root = hydrateRoot(container, panelFor(signedOut), {
+          onRecoverableError: e => recoverableErrors.push(e),
+        });
+      });
+
+      expect(recoverableErrors).toEqual([]);
+      const button = within(container).getByRole('link', { name: 'Create account to join' });
+      expect(button.getAttribute('href')).toBe('/signup');
+      act(() => root.unmount());
+      container.remove();
     });
   });
 
