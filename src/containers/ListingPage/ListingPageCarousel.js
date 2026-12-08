@@ -87,6 +87,7 @@ import TranslateListing from './CapeSwapTranslate/TranslateListing';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 import useRememberViewed from './useRememberViewed';
+import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -222,7 +223,8 @@ export const ListingPageComponent = props => {
 
   // HeroDrop: what the breadcrumb, the chips and the "Item details" list show.
   // All of it is read from the listing's own Console fields and categories.
-  const listingFields = listingConfig.listingFields;
+  // CapeSwap 20 Firsts: their fields have their own lines on the page (util/capeswapFirstsFields.js)
+  const listingFields = withoutFirstsFields(listingConfig.listingFields);
   const categoryPath = getListingCategoryPath(config.categoryConfiguration, publicData);
   const category = categoryPath.length > 0 ? categoryPath[categoryPath.length - 1] : null;
   const universeLabel = getListingFieldLabel(listingFields, LISTING_FIELD_UNIVERSE, publicData);
@@ -470,7 +472,7 @@ export const ListingPageComponent = props => {
               sectionRootClassName={itemCss.extraSection}
               publicData={publicData}
               metadata={metadata}
-              listingFieldConfigs={listingConfig.listingFields}
+              listingFieldConfigs={withoutFirstsFields(listingConfig.listingFields)}
               categoryConfiguration={config.categoryConfiguration}
               intl={intl}
             />

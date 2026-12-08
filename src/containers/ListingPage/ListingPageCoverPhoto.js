@@ -61,6 +61,7 @@ import ListingPageAccessWrapper from './ListingPageAccessWrapper';
 import useRememberViewed from './useRememberViewed';
 
 import css from './ListingPage.module.css';
+import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -328,7 +329,7 @@ export const ListingPageComponent = props => {
             <CustomListingFields
               publicData={publicData}
               metadata={metadata}
-              listingFieldConfigs={listingConfig.listingFields}
+              listingFieldConfigs={withoutFirstsFields(listingConfig.listingFields)}
               categoryConfiguration={config.categoryConfiguration}
               intl={intl}
             />
