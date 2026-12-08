@@ -4,7 +4,7 @@
  * - Care (4) comes after Photos, because its "lit up" photo joins the listing photos.
  * - Box condition (1) comes after Care, because its dots point at the listing photos. It is
  *   there only for an item with a box (not loose, not a graded slab).
- * - Proof (Batch 2) comes last: the sticker or seal close-up (5).
+ * - Proof (Batch 2) comes last: the sticker or seal close-up (5) and the edition number (6).
  *
  * The last step of a new listing publishes it, so with these steps on, Photos says "Next".
  * Each step shows only while its switch is on.
@@ -26,7 +26,7 @@ export const BOX_CONDITION = 'box-condition';
 export const PROOF = 'proof';
 
 // The features with a part in the Proof step
-const PROOF_FEATURES = ['stickerCheck'];
+const PROOF_FEATURES = ['stickerCheck', 'editionGuard'];
 
 // The Console answers that mean there is no box to map (a loose item, a graded slab)
 export const BOX_MAP_RULES = {
@@ -56,6 +56,7 @@ export const firstsTabsAfterPhotos = (firsts, listing, listingFields) => {
  * The parts of the Proof step this listing gets.
  *
  * - 'sticker': Sticker & Seal Check (5), when the listing's brand is on the sticker list.
+ * - 'edition': Edition Number Guard (6), the optional edition number and size.
  *
  * @param {Object} firsts the switches
  * @param {Object} listing
@@ -72,7 +73,10 @@ export const proofPartsOf = (firsts, listing, listingFields) => {
     brandNamesOf(publicData, listingFields),
     configFirsts.stickerBrands
   );
-  return [...(on.stickerCheck && stickerBrand ? ['sticker'] : [])];
+  return [
+    ...(on.stickerCheck && stickerBrand ? ['sticker'] : []),
+    ...(on.editionGuard ? ['edition'] : []),
+  ];
 };
 
 /**

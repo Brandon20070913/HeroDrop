@@ -385,3 +385,32 @@ legend.groupTitle {
 .closeUp {
   display: inline-flex;
 }
+
+/* Edition Number Guard (6): "123 of 1,000", two small boxes side by side */
+.editionRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.numberField {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+
+  & .fieldLabel {
+    margin-top: 0;
+  }
+}
+
+.numberInput {
+  composes: textInput;
+}
+
+.editionOf {
+  padding-bottom: 11px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}

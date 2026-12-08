@@ -144,6 +144,21 @@
   color: var(--hd-text-2);
 }
 
+/* Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */
+.edition {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.editionUnique {
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
 /* In-Hand Promise (8): near the Buy button. The box keeps its height while the browser works
    out the date, so nothing below it moves. */
 .inHand {

@@ -25,6 +25,9 @@
  *
  *   matureCheck: { hash, at }
  *
+ * Edition Number Guard (6): editionGuard.js closes the newer of two listings with the same
+ * edition number and sends both to the Edition duplicates queue.
+ *
  * Changes are written with the Integration API, which the listing watcher skips, so a change
  * made here never sets off another check.
  */
@@ -36,6 +39,7 @@ const { updateListingMetadata } = require('./integration');
 const budget = require('../capeswapAi/budget');
 const aiSettings = require('../capeswapAi/settings');
 const { askAboutMature, contentHash, firstPhotoOf } = require('./matureCheck');
+const { editionGuard } = require('./editionGuard');
 
 const IN_HAND_BLOCK = 'inHandBlock';
 const MATURE_CHECK = 'matureCheck';
@@ -47,7 +51,7 @@ const BUDGET_REASON =
 const AI_SAID_MATURE = 'The AI thinks this listing is likely mature.';
 
 // The features whose checks run here; the listing watcher starts while any of them is on
-const GUARDED_FEATURES = ['inHand', 'familyMode'];
+const GUARDED_FEATURES = ['inHand', 'familyMode', 'editionGuard'];
 
 const log = entry => {
   console.log(`[capeswap-firsts-guard] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
@@ -195,7 +199,7 @@ const matureGuard = async ({
 /**
  * Every Firsts check on one listing. A check that fails never stops the others.
  *
- * @returns {Promise<Object>} { inHand, mature }
+ * @returns {Promise<Object>} { inHand, mature, edition }
  */
 const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) => {
   const result = {};
@@ -214,6 +218,14 @@ const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) 
     }
   } catch (e) {
     log({ action: 'mature-failed', listingId, status: e?.status || null });
+  }
+  try {
+    const edition = await editionGuard({ client, listingId, listing, env, now });
+    if (edition) {
+      result.edition = edition;
+    }
+  } catch (e) {
+    log({ action: 'edition-failed', listingId, status: e?.status || null });
   }
   return result;
 };

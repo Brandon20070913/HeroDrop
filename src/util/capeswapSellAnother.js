@@ -36,6 +36,8 @@ export const NOT_COPIED = [
   'boxNoFlaws',
   // Sticker & Seal Check (5): the next one may have its sticker
   'noSticker',
+  // Edition Number Guard (6): each piece has its own number
+  'editionNumber',
 ];
 
 export const SELL_ANOTHER_PARAM = 'copied';

@@ -89,6 +89,14 @@ const configFirsts = {
     { name: 'Medicom Toy' },
     { name: 'Pop Mart' },
   ],
+
+  // Edition Number Guard (6): two live listings with the same edition number and size (and the
+  // same brand, when both have one) are the same piece when their titles are alike: at least
+  // this share of the words match, after these words are left out.
+  editionMinTitleLikeness: 0.6,
+  editionTitleIgnoredWords: ['statue', 'figure', 'exclusive', 'edition', 'scale'],
+  // The largest edition size the sell form accepts
+  editionMaxSize: 1000000,
 };
 
 module.exports = configFirsts;

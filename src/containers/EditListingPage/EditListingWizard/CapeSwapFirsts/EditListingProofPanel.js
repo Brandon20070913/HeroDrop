@@ -12,7 +12,7 @@ import {
   remapPhotoNumbers,
   withImageLabel,
 } from '../../../../util/capeswapFirstsFields';
-import { stickerBrandOf } from '../../../../util/capeswapProofCore';
+import { checkEditionInput, stickerBrandOf } from '../../../../util/capeswapProofCore';
 import { listingImageApiId, listingImageIdString } from '../../EditListingPage.shared';
 
 import { Button, H3, ResponsiveImage } from '../../../../components';
@@ -27,6 +27,8 @@ import css from './CapeSwapFirsts.module.css';
  *   the sticker or seal, or "My item has no sticker". The close-up is cleaned of location
  *   details like every listing photo, joins the listing photos and carries the label "sticker"
  *   (publicData.imageLabels). "My item has no sticker" saves publicData.noSticker.
+ * - Edition Number Guard (6): the optional edition number and size, like 123 of 1,000, saved as
+ *   publicData.editionNumber and editionSize. The number can't be larger than the size.
  */
 
 const imageIdOf = image => listingImageIdString(listingImageApiId(image));
@@ -94,6 +96,17 @@ const EditListingProofPanel = props => {
   const [upload, setUpload] = useState('idle');
   const [showErrors, setShowErrors] = useState(false);
 
+  // Edition Number Guard (6)
+  const [editionNumber, setEditionNumber] = useState(() =>
+    Number.isInteger(publicData.editionNumber) ? `${publicData.editionNumber}` : ''
+  );
+  const [editionSize, setEditionSize] = useState(() =>
+    Number.isInteger(publicData.editionSize) ? `${publicData.editionSize}` : ''
+  );
+  const editionCheck = parts.includes('edition')
+    ? checkEditionInput(editionNumber, editionSize, configFirsts.editionMaxSize)
+    : { ok: true, edition: null };
+
   const stickerPhoto = images.find(img => imageIdOf(img) === stickerPhotoId) || null;
   const stickerMissing = parts.includes('sticker') && !noSticker && !stickerPhoto;
   const variantPrefix = listingImageConfig?.variantPrefix || 'listing-card';
@@ -128,7 +141,7 @@ const EditListingProofPanel = props => {
 
   const handleSubmit = e => {
     e.preventDefault();
-    if (stickerMissing || upload === 'uploading') {
+    if (stickerMissing || !editionCheck.ok || upload === 'uploading') {
       setShowErrors(true);
       return;
     }
@@ -159,9 +172,15 @@ const EditListingProofPanel = props => {
           ),
         }
       : {};
+    const editionValues = parts.includes('edition')
+      ? {
+          editionNumber: editionCheck.edition ? editionCheck.edition.number : null,
+          editionSize: editionCheck.edition ? editionCheck.edition.size : null,
+        }
+      : {};
     onSubmit({
       images: finalImages,
-      publicData: { ...stickerValues, ...remapped },
+      publicData: { ...stickerValues, ...editionValues, ...remapped },
     });
   };
 
@@ -169,6 +188,8 @@ const EditListingProofPanel = props => {
   const submitDisabled = disabled || upload === 'uploading';
   const stickerInputId = 'proof-sticker-photo';
   const stickerErrorId = 'proof-sticker-error';
+  const editionErrorId = 'proof-edition-error';
+  const editionError = showErrors && !editionCheck.ok ? editionCheck.error : null;
 
   return (
     <main className={classNames(css.stepPanel, className)}>
@@ -247,6 +268,60 @@ const EditListingProofPanel = props => {
             {showErrors && stickerMissing ? (
               <p id={stickerErrorId} className={css.error} role="alert">
                 <FormattedMessage id="HeroDrop.firsts.sticker.required" />
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
+
+        {parts.includes('edition') ? (
+          <fieldset
+            className={css.group}
+            aria-describedby={editionError ? editionErrorId : undefined}
+          >
+            <legend className={css.groupTitle}>
+              <FormattedMessage id="HeroDrop.firsts.edition.formTitle" />
+            </legend>
+            <p className={css.hint}>
+              <FormattedMessage id="HeroDrop.firsts.edition.formHint" />
+            </p>
+            <div className={css.editionRow}>
+              <label className={css.numberField}>
+                <span className={css.fieldLabel}>
+                  <FormattedMessage id="HeroDrop.firsts.edition.numberLabel" />
+                </span>
+                <input
+                  className={css.numberInput}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={editionNumber}
+                  placeholder="123"
+                  aria-invalid={editionError ? true : undefined}
+                  onChange={e => setEditionNumber(e.target.value)}
+                />
+              </label>
+              <span className={css.editionOf} aria-hidden="true">
+                <FormattedMessage id="HeroDrop.firsts.edition.of" />
+              </span>
+              <label className={css.numberField}>
+                <span className={css.fieldLabel}>
+                  <FormattedMessage id="HeroDrop.firsts.edition.sizeLabel" />
+                </span>
+                <input
+                  className={css.numberInput}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={editionSize}
+                  placeholder="1,000"
+                  aria-invalid={editionError ? true : undefined}
+                  onChange={e => setEditionSize(e.target.value)}
+                />
+              </label>
+            </div>
+            {editionError ? (
+              <p id={editionErrorId} className={css.error} role="alert">
+                <FormattedMessage id={`HeroDrop.firsts.edition.error.${editionError}`} />
               </p>
             ) : null}
           </fieldset>

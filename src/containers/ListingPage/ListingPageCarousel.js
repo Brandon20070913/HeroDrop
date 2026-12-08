@@ -94,6 +94,7 @@ import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
 import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
+import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
 import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
@@ -413,6 +414,8 @@ export const ListingPageComponent = props => {
                 <BoxFlawsSummary listing={currentListing} />
                 {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
                 <RetailCheck price={price} publicData={publicData} />
+                {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
+                <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
                 {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
                 <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
 

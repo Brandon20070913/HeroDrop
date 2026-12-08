@@ -29,7 +29,8 @@ import {
 } from '../../../components';
 
 import Overlay from './Overlay';
-import { isClosedForReview } from '../../../util/capeswapReview';
+import { editionHoldOf, isClosedForReview } from '../../../util/capeswapReview';
+import { useFirst } from '../../../util/capeswapFirsts';
 import css from './CardThumbnail.module.css';
 
 /**
@@ -154,7 +155,30 @@ const DraftOverlay = props => {
 };
 
 const ClosedOverlay = props => {
-  const { title, listingId, intl, inProgressListingId, onOpenListing, closedForReview } = props;
+  const {
+    title,
+    listingId,
+    intl,
+    inProgressListingId,
+    onOpenListing,
+    closedForReview,
+    editionHold,
+  } = props;
+  // CapeSwap Edition Number Guard (6): held because another listing has the same edition
+  // number, while the team looks (or after they kept it closed, with their reason)
+  if (editionHold) {
+    const id =
+      editionHold.status === 'pending'
+        ? 'HeroDrop.firsts.edition.sellerCardPending'
+        : editionHold.reason
+        ? 'HeroDrop.firsts.edition.sellerCardRejected'
+        : 'HeroDrop.firsts.edition.sellerCardRejectedNoReason';
+    return (
+      <Overlay
+        message={intl.formatMessage({ id }, { listingTitle: title, reason: editionHold.reason })}
+      />
+    );
+  }
   // CapeSwap: a listing a check closed stays closed until the CapeSwap team has looked at it
   if (closedForReview) {
     return (
@@ -314,6 +338,7 @@ const CardThumbnail = props => {
     onDiscardDraft,
   } = props;
 
+  const editionGuardOn = useFirst('editionGuard');
   const listingId = listing.id;
   const title = listing.attributes?.title ?? '';
   const slug = createSlug(title);
@@ -383,6 +408,7 @@ const CardThumbnail = props => {
     onCloseListing,
     hasStockManagementInUse,
     closedForReview: isClosedForReview(listing.attributes?.metadata),
+    editionHold: editionGuardOn ? editionHoldOf(listing.attributes?.metadata) : null,
   };
 
   return (

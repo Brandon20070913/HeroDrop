@@ -74,7 +74,14 @@ describe('CapeSwap Firsts: In-Hand Promise guard (8)', () => {
     const preorder = listingWith({ title: 'Preorder statue' });
     expect(await inHandGuard({ client, listingId: ID, listing: preorder, env: off })).toBe(null);
     expect(client.posts).toEqual([]);
-    expect(anyGuardOn({ ...off, FIRSTS_FAMILY_MODE_ENABLED: 'false' })).toBe(false);
+    expect(
+      anyGuardOn({
+        ...off,
+        FIRSTS_FAMILY_MODE_ENABLED: 'false',
+        FIRSTS_EDITION_GUARD_ENABLED: 'false',
+      })
+    ).toBe(false);
+    expect(anyGuardOn({ ...off, FIRSTS_FAMILY_MODE_ENABLED: 'false' })).toBe(true);
     expect(anyGuardOn(off)).toBe(true);
     expect(anyGuardOn({})).toBe(true);
   });

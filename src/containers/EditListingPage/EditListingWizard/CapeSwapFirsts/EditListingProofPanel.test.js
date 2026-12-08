@@ -50,7 +50,7 @@ describe('EditListingProofPanel: Sticker & Seal Check (5)', () => {
     await user.click(screen.getByRole('button', { name: 'Publish listing' }));
     expect(onSubmit).toHaveBeenCalledWith({
       images,
-      publicData: { noSticker: true, imageLabels: {} },
+      publicData: { noSticker: true, imageLabels: {}, editionNumber: null, editionSize: null },
     });
   });
 
@@ -68,7 +68,12 @@ describe('EditListingProofPanel: Sticker & Seal Check (5)', () => {
     await user.click(screen.getByRole('button', { name: 'Publish listing' }));
     expect(onSubmit).toHaveBeenCalledWith({
       images,
-      publicData: { noSticker: false, imageLabels: { p2: 'sticker' } },
+      publicData: {
+        noSticker: false,
+        imageLabels: { p2: 'sticker' },
+        editionNumber: null,
+        editionSize: null,
+      },
     });
   });
 });
@@ -83,6 +88,14 @@ describe('The Proof step', () => {
     expect(firstsTabsAfterPhotos({}, listingWith({ brand: 'hot-toys' }), [brandField])).toEqual([]);
   });
 
+  it('is there for every listing while Edition Number Guard is on, and done without numbers', () => {
+    const edition = { editionGuard: true };
+    expect(firstsTabsAfterPhotos(edition, listingWith({}), [brandField])).toEqual([PROOF]);
+    expect(isProofDone(listingWith({}), { firsts: edition, listingFields: [brandField] })).toBe(
+      true
+    );
+  });
+
   it('is done with the close-up or "no sticker"', () => {
     const options = { firsts: on, listingFields: [brandField] };
     expect(isProofDone(listingWith({ brand: 'hot-toys' }), options)).toBe(false);
@@ -94,5 +107,58 @@ describe('The Proof step', () => {
     expect(
       isProofDone(listingWith({ brand: 'hot-toys', imageLabels: { p9: 'sticker' } }), options)
     ).toBe(false);
+  });
+});
+
+describe('EditListingProofPanel: Edition Number Guard (6)', () => {
+  const plain = listingWith({});
+
+  it('saves the edition number and size as numbers', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(<Panel onSubmit={onSubmit} listing={plain} />, { messages });
+    expect(screen.queryByText('My item has no sticker')).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Edition number' }), '123');
+    await user.type(screen.getByRole('textbox', { name: 'Edition size' }), '1,000');
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      images,
+      publicData: { editionNumber: 123, editionSize: 1000 },
+    });
+  });
+
+  it('blocks a number larger than the size, or one number without the other', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(<Panel onSubmit={onSubmit} listing={plain} />, { messages });
+    await user.type(screen.getByRole('textbox', { name: 'Edition number' }), '1001');
+    await user.type(screen.getByRole('textbox', { name: 'Edition size' }), '1000');
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "The edition number can't be larger than the edition size."
+    );
+
+    await user.clear(screen.getByRole('textbox', { name: 'Edition size' }));
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Fill in both numbers');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('clears saved numbers when both boxes are emptied', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <Panel onSubmit={onSubmit} listing={listingWith({ editionNumber: 5, editionSize: 50 })} />,
+      { messages }
+    );
+    expect(screen.getByRole('textbox', { name: 'Edition number' })).toHaveValue('5');
+    await user.clear(screen.getByRole('textbox', { name: 'Edition number' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Edition size' }));
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      images,
+      publicData: { editionNumber: null, editionSize: null },
+    });
   });
 });
