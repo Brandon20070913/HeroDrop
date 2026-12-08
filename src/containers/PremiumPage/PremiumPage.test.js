@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import '@testing-library/jest-dom';
 
 import { createCurrentUser } from '../../util/testData';
@@ -348,24 +349,90 @@ describe('PremiumPage', () => {
     });
   });
 
+  // The server does not look up who is signed in: it draws every visitor as signed out. The
+  // browser knows before the page wakes up, so its first drawing must not depend on the visitor,
+  // or React finds a difference and redraws the whole page.
   describe('on the server, where nobody is known yet', () => {
-    it('draws no Stripe join link, no email and no member line for a signed-in visitor', () => {
+    const signedOut = { auth: { isAuthenticated: false }, user: { currentUser: null } };
+    const pageFor = state => (
+      <TestProvider initialState={state} routeConfiguration={getRouteConfiguration()}>
+        <PremiumPageComponent premiumConfig={settings()} />
+      </TestProvider>
+    );
+    const serverHtml = state => {
       const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-      const html = ReactDOMServer.renderToString(
-        <TestProvider
-          initialState={signedIn({ metadata: { premium: true } })}
-          routeConfiguration={getRouteConfiguration()}
-        >
-          <PremiumPageComponent premiumConfig={settings()} />
-        </TestProvider>
-      );
+      const html = ReactDOMServer.renderToString(pageFor(state));
       spy.mockRestore();
+      return html;
+    };
+
+    // What the server sends (drawn signed out), woken up by a browser that knows the visitor
+    const wakeUpAs = async state => {
+      const container = document.createElement('div');
+      container.innerHTML = serverHtml(signedOut);
+      document.body.appendChild(container);
+      const recoverableErrors = [];
+      let root;
+      await act(async () => {
+        root = hydrateRoot(container, pageFor(state), {
+          onRecoverableError: e => recoverableErrors.push(e),
+        });
+      });
+      const cleanUp = () => {
+        act(() => root.unmount());
+        container.remove();
+      };
+      return { container, recoverableErrors, cleanUp };
+    };
+
+    it('draws no Stripe join link, no email and no member line for a signed-in visitor', () => {
+      const html = serverHtml(signedIn({ metadata: { premium: true } }));
 
       expect(html).toContain('HeroDrop.premium.page.title');
       expect(html).not.toContain('buy.stripe.com');
       expect(html).not.toContain(USER_EMAIL);
       expect(html).not.toContain(USER_ID);
       expect(html).not.toContain('HeroDrop.premium.panel.member');
+    });
+
+    it('draws the same page for every visitor, with the buttons not drawn yet', () => {
+      const html = serverHtml(signedOut);
+      expect(serverHtml(signedIn())).toBe(html);
+      expect(serverHtml(signedIn({ metadata: { premium: true } }))).toBe(html);
+      expect(html).not.toContain('HeroDrop.premium.panel.joinSignedOut');
+    });
+
+    it('wakes up in a signed-in browser without React redrawing it', async () => {
+      const { container, recoverableErrors, cleanUp } = await wakeUpAs(signedIn());
+
+      expect(recoverableErrors).toEqual([]);
+      const join = within(container).getByRole('link', {
+        name: 'HeroDrop.premium.page.plan.monthly.join',
+      });
+      expect(join.getAttribute('href').startsWith(MONTHLY)).toBe(true);
+      cleanUp();
+    });
+
+    it("wakes up in a member's browser without React redrawing it", async () => {
+      const { container, recoverableErrors, cleanUp } = await wakeUpAs(
+        signedIn({ metadata: { premium: true } })
+      );
+
+      expect(recoverableErrors).toEqual([]);
+      expect(within(container).getByText('HeroDrop.premium.panel.member')).toBeInTheDocument();
+      cleanUp();
+    });
+
+    it('wakes up in a signed-out browser with the create account buttons', async () => {
+      const { container, recoverableErrors, cleanUp } = await wakeUpAs(signedOut);
+
+      expect(recoverableErrors).toEqual([]);
+      const buttons = within(container).getAllByRole('link', {
+        name: 'HeroDrop.premium.panel.joinSignedOut',
+      });
+      expect(buttons).toHaveLength(2);
+      buttons.forEach(button => expect(button).toHaveAttribute('href', '/signup'));
+      cleanUp();
     });
   });
 });
