@@ -230,6 +230,7 @@
   display: grid;
   grid-template-columns: 112px 1fr;
   margin: 0;
+  padding: 0;
   overflow: hidden;
   background-color: var(--hd-white);
   border: 1px solid var(--hd-line);
