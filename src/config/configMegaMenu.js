@@ -17,7 +17,8 @@
 // The bar items are the links in Console (Build > Content > Top bar). An item opens the menu
 // whose `barLink` matches it: the same link text (capitals do not matter) or the same address.
 // A bar item with no matching menu is a plain link, as before. A menu with no matching bar
-// item is not shown anywhere.
+// item is not shown anywhere: Deals and Universes are ready here and show up as soon as a Top
+// bar link called "Deals" or "Universes" is added in Console.
 //
 // LINKS
 //   id        a short name, used once in its menu. It picks the words in en.json:
@@ -118,6 +119,42 @@ const configMegaMenu = {
       universes: ALL_UNIVERSES,
       promo: { id: 'promo', needs: 'premium', buttonLink: 'premium', image: '' },
       promoWhenOff: { id: 'promoFresh', buttonLink: '/s?sort=createdAt', image: '' },
+    },
+
+    // ===== DEALS (shows once a Top bar link called "Deals" is added in Console) =====
+    {
+      id: 'deals',
+      barLink: { text: 'Deals' },
+      emoji: '🏷️',
+      shopAllLink: '/s?sort=-price',
+      columns: [
+        {
+          id: 'shop',
+          links: [
+            { id: 'under25', link: '/s?price=0,25' },
+            { id: 'under50', link: '/s?price=0,50' },
+            { id: 'under100', link: '/s?price=0,100' },
+            { id: 'bundles', link: lotsLink },
+            { id: 'openBox', link: '/s?pub_box=opened,no-box' },
+          ],
+        },
+        {
+          // Each category, the lowest price first
+          id: 'byType',
+          links: [
+            { id: 'comics', link: '/s?pub_categoryLevel1=comics&sort=-price' },
+            { id: 'figures', link: '/s?pub_categoryLevel1=action-figures&sort=-price' },
+            { id: 'statues', link: '/s?pub_categoryLevel1=statues&sort=-price' },
+            { id: 'cards', link: '/s?pub_categoryLevel1=trading-cards&sort=-price' },
+            { id: 'lego', link: '/s?pub_categoryLevel1=lego-sets&sort=-price' },
+            { id: 'vinyl', link: '/s?pub_categoryLevel1=vinyl-figures&sort=-price' },
+          ],
+        },
+      ],
+      universes: [],
+      // The search page: the grand opening has no page of its own yet
+      promo: { id: 'promo', needs: 'grandOpening', buttonLink: '/s', image: '' },
+      promoWhenOff: { id: 'promoLess', buttonLink: '/s?sort=-price', image: '' },
     },
 
     // ===== COMICS =====
@@ -504,6 +541,42 @@ const configMegaMenu = {
       ],
       universes: ALL_UNIVERSES,
       promo: { id: 'promo', buttonLink: lotsLink, image: '' },
+    },
+
+    // ===== UNIVERSES (shows once a Top bar link called "Universes" is added in Console) =====
+    // A different layout: on the left the colored universe tiles of the home page. They come
+    // from the same list (universeTiles in configHeroDrop.js), so a universe added there shows
+    // here too. Then one column of links and the promo card. No chip row.
+    {
+      id: 'universes',
+      layout: 'universes',
+      barLink: { text: 'Universes' },
+      emoji: '🌌',
+      // This menu has one column, so it may hold 9 links (the others: 8)
+      maxLinksPerColumn: 9,
+      shopAllLink: '/s',
+      columns: [
+        {
+          id: 'teams',
+          links: [
+            { id: 'avengers', link: '/s?pub_universe=marvel', keywords: 'Avengers' },
+            { id: 'xMen', link: '/s?pub_universe=marvel', keywords: 'X-Men' },
+            { id: 'spiderVerse', link: '/s?pub_universe=marvel', keywords: 'Spider-Man' },
+            {
+              id: 'guardians',
+              link: '/s?pub_universe=marvel',
+              keywords: 'Guardians of the Galaxy',
+            },
+            { id: 'justiceLeague', link: '/s?pub_universe=dc', keywords: 'Justice League' },
+            { id: 'gotham', link: '/s?pub_universe=dc', keywords: 'Gotham Batman' },
+            { id: 'mandalorian', link: '/s?pub_universe=star-wars', keywords: 'Mandalorian' },
+            { id: 'hogwarts', link: '/s?pub_universe=harry-potter', keywords: 'Hogwarts' },
+            { id: 'toyStory', link: '/s?pub_universe=pixar', keywords: 'Toy Story' },
+          ],
+        },
+      ],
+      universes: [],
+      promo: { id: 'promo', buttonLink: '/s', image: '' },
     },
   ],
 };

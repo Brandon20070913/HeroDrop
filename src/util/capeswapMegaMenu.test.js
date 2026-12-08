@@ -149,6 +149,18 @@ describe('buildMenu()', () => {
     expect(built.columns[0].title).toBeNull();
     expect(built.chips).toEqual([]);
   });
+
+  it('gives the Universes menu the home page tiles, then All universes', () => {
+    const built = buildMenu(menuById('universes'), { intl, listingFields: [universeField] });
+    expect(built.layout).toEqual('universes');
+    expect(built.tiles.map(t => [t.label, t.href])).toEqual([
+      ['Marvel', '/s?pub_universe=marvel'],
+      ['DC', '/s?pub_universe=dc'],
+      ['Star Wars', '/s?pub_universe=star-wars'],
+      ['All universes', '/s'],
+    ]);
+    expect(built.chips).toEqual([]);
+  });
 });
 
 describe('pickPromo()', () => {
