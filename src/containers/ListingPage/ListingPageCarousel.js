@@ -91,6 +91,7 @@ import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
+import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -442,6 +443,8 @@ export const ListingPageComponent = props => {
               {/* CapeSwap Shipping and returns at a glance, with the guarantee as its last
                   line. While its switch is off, the usual guarantee tile shows here. */}
               <AtAGlance listing={currentListing} />
+              {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
+              <DeliveryHeadsUp listing={currentListing} />
               <ItemSellerCard author={currentListing.author} />
               <ItemInfoTile icon={TILE_CHAT}>
                 <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />

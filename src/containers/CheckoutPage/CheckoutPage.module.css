@@ -487,3 +487,12 @@
 .spinner {
   margin: auto;
 }
+
+/* CapeSwap Delivery Heads-Up (9): the box line, above the payment form */
+.firstsHeadsUp {
+  margin: 0 24px 24px 24px;
+
+  @media (--viewportLarge) {
+    margin: 0 0 32px 0;
+  }
+}

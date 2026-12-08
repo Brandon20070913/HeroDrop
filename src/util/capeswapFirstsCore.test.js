@@ -107,7 +107,8 @@ describe('In-Hand Promise (8): ship-by dates', () => {
 });
 
 describe('Delivery Heads-Up (9)', () => {
-  const rules = { liftPounds: 40, liftLongestInches: 36, signatureFromCents: 50000 };
+  // The site's shipping rule: signature over $500
+  const rules = { liftPounds: 40, liftLongestInches: 36, signatureOverCents: 50000 };
   it('writes the box in both units', () => {
     expect(
       core.boxHeadsUp({ weightLb: 28, lengthIn: 30, widthIn: 20, heightIn: 18 }, 27000, rules)
@@ -123,14 +124,14 @@ describe('Delivery Heads-Up (9)', () => {
   it('adds the tags', () => {
     const heavy = core.boxHeadsUp(
       { weightLb: 40, lengthIn: 20, widthIn: 20, heightIn: 20 },
-      50000,
+      50001,
       rules
     );
     expect(heavy.twoPersonLift).toBe(true);
     expect(heavy.signatureNeeded).toBe(true);
     const long = core.boxHeadsUp(
       { weightLb: 5, lengthIn: 36, widthIn: 8, heightIn: 8 },
-      49999,
+      50000,
       rules
     );
     expect(long.twoPersonLift).toBe(true);

@@ -60,6 +60,8 @@ import StripePaymentForm from './StripePaymentForm/StripePaymentForm';
 import DetailsSideCard from './DetailsSideCard';
 import MobileListingImage from './MobileListingImage';
 import MobileOrderBreakdown from './MobileOrderBreakdown';
+// CapeSwap Delivery Heads-Up (9): the box it arrives in
+import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import PromoCodeBox from './PromoCodeBox';
 
 import css from './CheckoutPage.module.css';
@@ -987,6 +989,9 @@ export const CheckoutPageWithPayment = props => {
             breakdown={breakdown}
             priceVariantName={priceVariantName}
           />
+          {orderData?.deliveryMethod === 'shipping' ? (
+            <DeliveryHeadsUp listing={listing} className={css.firstsHeadsUp} />
+          ) : null}
           <section className={css.paymentContainer}>
             {errorMessages.initiateOrderErrorMessage}
             {errorMessages.listingNotFoundErrorMessage}

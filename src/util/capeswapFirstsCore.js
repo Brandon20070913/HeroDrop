@@ -222,7 +222,8 @@ const CM_PER_IN = 2.54;
  *
  * @param {Object} box { weightLb, lengthIn, widthIn, heightIn }
  * @param {number} priceCents the item price, for "Signature needed"
- * @param {Object} rules { liftPounds, liftLongestInches, signatureFromCents }
+ * @param {Object} rules { liftPounds, liftLongestInches, signatureOverCents }: the signature
+ *   rule is the site's shipping rule (configCapeSwapShipping.js), "over" that price
  * @returns {Object|null} null when any of the four numbers is missing
  */
 const boxHeadsUp = (box, priceCents, rules) => {
@@ -242,8 +243,8 @@ const boxHeadsUp = (box, priceCents, rules) => {
     twoPersonLift: weightLb >= rules.liftPounds || longest >= rules.liftLongestInches,
     signatureNeeded:
       typeof priceCents === 'number' &&
-      typeof rules.signatureFromCents === 'number' &&
-      priceCents >= rules.signatureFromCents,
+      typeof rules.signatureOverCents === 'number' &&
+      priceCents > rules.signatureOverCents,
   };
 };
 

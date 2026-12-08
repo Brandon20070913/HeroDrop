@@ -26,6 +26,8 @@ import {
 
 // Import modules from this directory
 import css from './EditListingDeliveryForm.module.css';
+// CapeSwap Delivery Heads-Up (9): the shipping box size and weight
+import { FirstsBoxFields } from '../CapeSwapFirsts/FirstsBoxFields';
 
 const identity = v => v;
 
@@ -288,6 +290,8 @@ export const EditListingDeliveryForm = props => (
               />
             ) : null}
           </div>
+
+          <FirstsBoxFields formId={formId || 'delivery'} shippingEnabled={shippingEnabled} />
 
           <Button
             className={css.submitButton}
