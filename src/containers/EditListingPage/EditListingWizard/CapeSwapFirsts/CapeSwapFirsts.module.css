@@ -414,3 +414,55 @@ legend.groupTitle {
   line-height: 20px;
   color: var(--hd-text-2);
 }
+
+/* Photo Request (2): the photos buyers asked for, on the photos step */
+.requestPanel {
+  composes: group;
+  margin-top: 16px;
+}
+
+.requestRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requestRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--hd-line);
+
+  & .hint {
+    margin-bottom: 4px;
+  }
+}
+
+.requestRowText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.requestRowAngle {
+  margin: 0 0 2px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.requestAdded {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}

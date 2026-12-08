@@ -97,6 +97,15 @@ const configFirsts = {
   editionTitleIgnoredWords: ['statue', 'figure', 'exclusive', 'edition', 'scale'],
   // The largest edition size the sell form accepts
   editionMaxSize: 1000000,
+
+  // Photo Request (2): the angles a buyer can ask for (their words are in the translation
+  // files, HeroDrop.firsts.photoRequest.angle.<id>), the longest note, and the limits.
+  photoRequestAngles: ['feet', 'back', 'box-bottom', 'sticker', 'flaw', 'other'],
+  photoRequestNoteMax: 60,
+  photoRequestsPerBuyerPerDay: 3,
+  photoRequestsOpenPerListing: 10,
+  // A request the seller hasn't answered closes after this many days
+  photoRequestOpenDays: 7,
 };
 
 module.exports = configFirsts;

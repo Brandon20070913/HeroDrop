@@ -117,3 +117,135 @@ describe('Edition Number Guard (6): alike titles', () => {
     expect(isSameEdition(a, { title: 'Batman Arkham Knight', publicData: {} })).toBe(false);
   });
 });
+
+const {
+  photoNoteError,
+  photoRequestsOf,
+  photoRequestClosesAt,
+  photoRequestLabel,
+  photoRequestAngleOf,
+  myPhotoRequestsOf,
+  addPhotoRequest,
+} = require('./capeswapProofCore');
+
+describe('Photo Request (2): the note', () => {
+  it('allows a short plain note', () => {
+    expect(photoNoteError('')).toBeNull();
+    expect(photoNoteError('The scuff on the left foot')).toBeNull();
+    expect(photoNoteError('Set 75192, base with the number')).toBeNull();
+    expect(photoNoteError('x'.repeat(60))).toBeNull();
+    expect(photoNoteError('x'.repeat(61))).toBe('too-long');
+  });
+
+  it('blocks emails, phone numbers, links, @handles and other apps', () => {
+    [
+      'mail me at a.b@example.com',
+      'call 555-123-4567',
+      '(555) 123 4567',
+      'see https://example.com',
+      'photos on mysite.shop',
+      'ask @shelf_king',
+      'find me on Instagram',
+      'whatsapp me',
+    ].forEach(note => expect(photoNoteError(note)).toBe('contact'));
+  });
+});
+
+describe('Photo Request (2): the requests and their limits', () => {
+  const NOW = Date.parse('2026-12-08T12:00:00.000Z');
+  const hoursAgo = h => new Date(NOW - h * 3600 * 1000).toISOString();
+  const request = (id, angle, extra = {}) => ({
+    id,
+    angle,
+    note: '',
+    count: 1,
+    createdAt: hoursAgo(1),
+    status: 'open',
+    ...extra,
+  });
+  const ask = (requests, mine, angle, newId = 'new000') =>
+    addPhotoRequest({ requests, mine, listingId: 'L', angle, note: '', newId, now: NOW });
+
+  it('reads the saved requests and closes the ones older than 7 days', () => {
+    const saved = {
+      photoRequests: [
+        request('a00001', 'feet'),
+        request('a00002', 'back', { createdAt: hoursAgo(24 * 7) }),
+        request('a00003', 'flaw', { status: 'answered', createdAt: hoursAgo(24 * 9) }),
+        { id: 'bad', angle: 'feet' },
+        null,
+      ],
+    };
+    expect(photoRequestsOf(saved, { now: NOW }).map(r => [r.id, r.status])).toEqual([
+      ['a00001', 'open'],
+      ['a00002', 'closed'],
+      ['a00003', 'answered'],
+    ]);
+    expect(
+      photoRequestClosesAt(request('a', 'feet', { createdAt: '2026-12-01T00:00:00.000Z' }))
+    ).toBe('2026-12-08T00:00:00.000Z');
+  });
+
+  it('labels a photo added on request, and reads the angle back', () => {
+    expect(photoRequestLabel('box-bottom', 'abc123')).toBe('request:box-bottom:abc123');
+    expect(photoRequestAngleOf('request:box-bottom:abc123')).toBe('box-bottom');
+    expect(photoRequestAngleOf('sticker')).toBeNull();
+  });
+
+  it('adds a new request for a new angle', () => {
+    const result = ask([request('a00001', 'feet')], [], 'back');
+    expect(result.ok).toBe(true);
+    expect(result.joined).toBe(false);
+    expect(result.requests.map(r => r.angle)).toEqual(['feet', 'back']);
+    expect(result.mine).toEqual([
+      { listingId: 'L', requestId: 'new000', angle: 'back', createdAt: hoursAgo(0) },
+    ]);
+  });
+
+  it('adds 1 to an open request for the same angle, once per buyer', () => {
+    const result = ask([request('a00001', 'feet')], [], 'feet');
+    expect(result.joined).toBe(true);
+    expect(result.requests).toEqual([request('a00001', 'feet', { count: 2 })]);
+    expect(ask(result.requests, result.mine, 'feet')).toEqual({
+      ok: false,
+      error: 'already-asked',
+    });
+    // An answered request for that angle doesn't count: a new one opens
+    const answered = ask([request('a00001', 'feet', { status: 'answered' })], [], 'feet');
+    expect(answered.joined).toBe(false);
+    expect(answered.requests).toHaveLength(2);
+  });
+
+  it('allows 3 requests per buyer in 24 hours', () => {
+    const mine = [1, 10, 23].map(h => ({
+      listingId: 'other',
+      requestId: `r${h}`,
+      angle: 'feet',
+      createdAt: hoursAgo(h),
+    }));
+    expect(ask([], mine, 'feet')).toEqual({ ok: false, error: 'daily-limit' });
+    mine[2].createdAt = hoursAgo(24);
+    expect(ask([], mine, 'feet').ok).toBe(true);
+  });
+
+  it('allows 10 open requests per listing', () => {
+    const tenOpen = Array.from({ length: 10 }, (_, i) => request(`a0000${i}`, `angle${i}`));
+    expect(ask(tenOpen, [], 'feet')).toEqual({ ok: false, error: 'listing-full' });
+    const nineOpen = tenOpen.map((r, i) => (i === 0 ? { ...r, status: 'closed' } : r));
+    expect(ask(nineOpen, [], 'feet').ok).toBe(true);
+  });
+
+  it("keeps a buyer's own list tidy", () => {
+    const privateData = {
+      myPhotoRequests: [
+        { listingId: 'L', requestId: 'a1', angle: 'feet', createdAt: hoursAgo(1) },
+        { listingId: 'L', requestId: 'a2', angle: 'feet', createdAt: hoursAgo(24 * 40) },
+        { listingId: 'L' },
+      ],
+    };
+    const mine = myPhotoRequestsOf(privateData);
+    expect(mine).toHaveLength(2);
+    // Over 30 days old: left out when the list is saved again
+    expect(ask([], mine, 'back').mine.map(r => r.requestId)).toEqual(['a1', 'new000']);
+  });
+});

@@ -6,6 +6,7 @@
  *   boxes, and which tip goes with it.
  * - Edition Number Guard (6): reading the edition number and size, and whether two listings
  *   look like the same numbered piece.
+ * - Photo Request (2): the requests saved on a listing, the note check and the limits.
  *
  * It is a plain "module.exports" file with no imports, like capeswapFirstsCore.js, so the
  * server can read it without a build step.
@@ -179,6 +180,167 @@ const isSameEdition = (a, b, { minLikeness = 0.6, ignoredWords } = {}) => {
  */
 const editionKeyOf = edition => (edition ? `${edition.number}/${edition.size}` : null);
 
+// ================ Photo Request (2) ================ //
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REQUEST_STATUSES = ['open', 'answered', 'closed'];
+
+const timeOf = value => {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : null;
+};
+
+// The note is not a chat: no email addresses, phone numbers, links, @handles or other apps
+const NOTE_EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+const NOTE_LINK = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|co|io|shop|store|me|ly|uk|ca|gg|tv|app)\b/i;
+const NOTE_HANDLE = /(?:^|[^a-z0-9._%+-])@[a-z0-9_.]{2,}/i;
+// 7 or more digits in a row (spaces, dots, dashes and brackets between them allowed): a phone
+// number. Set numbers (75192) and years stay allowed.
+const NOTE_PHONE = /\+?\d(?:[\s().-]*\d){6,}/;
+const NOTE_APPS = /\b(?:pay ?pal|venmo|zelle|cash ?app|whats ?app|telegram|wechat|discord|snapchat|instagram|insta|facebook|fb|ig|tiktok|text me|call me|email me|e-mail me|dm me)\b/i;
+
+/**
+ * What's wrong with a request note, or null when it is fine (an empty note is fine).
+ *
+ * @param {string} note
+ * @param {number} maxLength
+ * @returns {null|'too-long'|'contact'}
+ */
+const photoNoteError = (note, maxLength = 60) => {
+  const value = `${note == null ? '' : note}`.trim();
+  if (value.length > maxLength) {
+    return 'too-long';
+  }
+  const found = [NOTE_EMAIL, NOTE_LINK, NOTE_HANDLE, NOTE_PHONE, NOTE_APPS].some(rule =>
+    rule.test(value)
+  );
+  return found ? 'contact' : null;
+};
+
+/**
+ * The photo requests saved on a listing (metadata.photoRequests), checked, with an open request
+ * older than `openDays` shown as closed (the seller didn't add the photo in time).
+ *
+ * @param {Object} metadata the listing's metadata
+ * @param {Object} options { now, openDays: 7, angles }
+ * @returns {Array<{ id, angle, note, count, createdAt, status: 'open'|'answered'|'closed' }>}
+ */
+const photoRequestsOf = (metadata, { now = Date.now(), openDays = 7, angles } = {}) => {
+  const list = Array.isArray(metadata?.photoRequests) ? metadata.photoRequests : [];
+  return list
+    .filter(
+      r =>
+        r &&
+        typeof r.id === 'string' &&
+        typeof r.angle === 'string' &&
+        (!angles || angles.includes(r.angle)) &&
+        timeOf(r.createdAt) !== null &&
+        REQUEST_STATUSES.includes(r.status)
+    )
+    .map(r => {
+      const expired = r.status === 'open' && now - timeOf(r.createdAt) >= openDays * DAY_MS;
+      return {
+        id: r.id,
+        angle: r.angle,
+        note: typeof r.note === 'string' ? r.note : '',
+        count: Number.isInteger(r.count) && r.count > 0 ? r.count : 1,
+        createdAt: r.createdAt,
+        status: expired ? 'closed' : r.status,
+      };
+    });
+};
+
+/**
+ * When an open request closes (the ISO time), `openDays` after it was made.
+ */
+const photoRequestClosesAt = (request, openDays = 7) => {
+  const time = timeOf(request?.createdAt);
+  return time === null ? null : new Date(time + openDays * DAY_MS).toISOString();
+};
+
+/**
+ * The label of a photo added on request (publicData.imageLabels): "request:<angle>:<id>".
+ */
+const photoRequestLabel = (angle, requestId) => `request:${angle}:${requestId}`;
+
+/**
+ * The angle of a photo added on request, from its label, or null for any other label.
+ */
+const photoRequestAngleOf = label => {
+  const match = /^request:([a-z-]+):[a-z0-9]+$/.exec(`${label || ''}`);
+  return match ? match[1] : null;
+};
+
+/**
+ * A buyer's own requests (their privateData.myPhotoRequests), checked.
+ *
+ * @returns {Array<{ listingId, requestId, angle, createdAt }>}
+ */
+const myPhotoRequestsOf = privateData =>
+  (Array.isArray(privateData?.myPhotoRequests) ? privateData.myPhotoRequests : []).filter(
+    r =>
+      r &&
+      typeof r.listingId === 'string' &&
+      typeof r.requestId === 'string' &&
+      typeof r.angle === 'string' &&
+      timeOf(r.createdAt) !== null
+  );
+
+/**
+ * A buyer asks for a photo: the rules, with nothing saved. The server saves what this answers.
+ *
+ * - at most `perDay` requests by one buyer in 24 hours,
+ * - one open request per angle per listing: another buyer asking for the same angle adds 1 to
+ *   its count (the same buyer asking twice is told they already asked),
+ * - at most `maxOpen` open requests per listing.
+ *
+ * @param {Object} params
+ * @param {Array} params.requests the listing's requests (photoRequestsOf)
+ * @param {Array} params.mine the buyer's own requests (myPhotoRequestsOf)
+ * @param {string} params.listingId
+ * @param {string} params.angle
+ * @param {string} params.note checked already (photoNoteError)
+ * @param {string} params.newId an ID for a new request
+ * @param {Object} params.rules { perDay, maxOpen, keepDays }
+ * @param {number} params.now
+ * @returns {{ ok: true, requests, mine, request, joined: boolean } | { ok: false, error }}
+ *   error: 'daily-limit', 'already-asked' or 'listing-full'
+ */
+const addPhotoRequest = ({ requests, mine, listingId, angle, note, newId, rules = {}, now }) => {
+  const { perDay = 3, maxOpen = 10, keepDays = 30 } = rules;
+  const at = new Date(now).toISOString();
+  const today = mine.filter(r => now - timeOf(r.createdAt) < DAY_MS);
+  if (today.length >= perDay) {
+    return { ok: false, error: 'daily-limit' };
+  }
+  const open = requests.filter(r => r.status === 'open');
+  const same = open.find(r => r.angle === angle);
+  let request;
+  let nextRequests;
+  if (same) {
+    if (mine.some(r => r.listingId === listingId && r.requestId === same.id)) {
+      return { ok: false, error: 'already-asked' };
+    }
+    request = { ...same, count: same.count + 1 };
+    nextRequests = requests.map(r => (r.id === same.id ? request : r));
+  } else {
+    if (open.length >= maxOpen) {
+      return { ok: false, error: 'listing-full' };
+    }
+    request = { id: newId, angle, note, count: 1, createdAt: at, status: 'open' };
+    nextRequests = [...requests, request];
+  }
+  // Keep the open requests, and the others for `keepDays` (buyers who asked see how it went)
+  const kept = nextRequests.filter(
+    r => r.status === 'open' || now - timeOf(r.createdAt) < keepDays * DAY_MS
+  );
+  const nextMine = [
+    ...mine.filter(r => now - timeOf(r.createdAt) < keepDays * DAY_MS),
+    { listingId, requestId: request.id, angle, createdAt: at },
+  ];
+  return { ok: true, requests: kept, mine: nextMine, request, joined: !!same };
+};
+
 module.exports = {
   comparableName,
   stickerBrandOf,
@@ -188,4 +350,11 @@ module.exports = {
   titleLikeness,
   isSameEdition,
   editionKeyOf,
+  photoNoteError,
+  photoRequestsOf,
+  photoRequestClosesAt,
+  photoRequestLabel,
+  photoRequestAngleOf,
+  myPhotoRequestsOf,
+  addPhotoRequest,
 };

@@ -441,3 +441,249 @@
   line-height: 20px;
   color: var(--colorGrey700);
 }
+
+/* Photo Request (2): "Request a photo" and how the buyer's asks went */
+.photoRequest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.photoRequestTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.photoRequestIntro,
+.photoRequestSent {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.photoRequestSent {
+  color: var(--hd-ink);
+}
+
+.photoRequestList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoRequestItem {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.photoRequestLink {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.photoRequestButton,
+.requestCancel,
+.requestSend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.requestSend {
+  background-color: var(--hd-ink);
+  color: var(--colorWhite);
+
+  &:hover {
+    background-color: var(--hd-ink);
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.requestForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.requestAngles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.requestLegend {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.requestAngle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  cursor: pointer;
+
+  & input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--hd-ink);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--hd-ink);
+  }
+}
+
+.requestAngleText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.requestAngleAsked {
+  font-size: 13px;
+  color: var(--hd-text-2);
+}
+
+.requestNoteLabel {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.requestNote {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--hd-ink);
+
+  &:focus {
+    border-color: var(--hd-ink);
+    outline: none;
+  }
+}
+
+.requestHint {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+.requestError {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.requestButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* The seller's listings page: "2 photo requests" */
+.requestBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorWhite);
+
+  &:hover {
+    text-decoration: none;
+    opacity: 0.9;
+    color: var(--colorWhite);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

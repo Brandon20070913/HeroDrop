@@ -4,6 +4,7 @@ import { savedAltTexts } from '../../util/capeswapAltTextCore';
 import { useIntl } from '../../util/reactIntl';
 import { useFirsts } from '../../util/capeswapFirsts';
 import { imageLabelsOf, LIGHTS_TESTED, STICKER_SHOWN } from '../../util/capeswapFirstsFields';
+import { photoRequestAngleOf } from '../../util/capeswapProofCore';
 
 // CapeSwap 20 Firsts: the photo labels that show words on the photo: their words, and when
 // they show
@@ -32,6 +33,23 @@ const SectionGallery = props => {
   const publicData = listing.attributes?.publicData;
   const imageLabels = Object.entries(imageLabelsOf(publicData)).reduce(
     (shown, [imageId, label]) => {
+      // Photo Request (2): "Added on request: Feet or base"
+      const requestAngle = photoRequestAngleOf(label);
+      if (requestAngle) {
+        return firsts.photoRequest
+          ? {
+              ...shown,
+              [imageId]: intl.formatMessage(
+                { id: 'HeroDrop.firsts.photoRequest.photoLabel' },
+                {
+                  angle: intl.formatMessage({
+                    id: `HeroDrop.firsts.photoRequest.angle.${requestAngle}`,
+                  }),
+                }
+              ),
+            }
+          : shown;
+      }
       const rule = SHOWN_LABELS[label];
       return rule && rule.shows(firsts, publicData)
         ? { ...shown, [imageId]: intl.formatMessage({ id: rule.words }) }

@@ -95,6 +95,7 @@ import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
 import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
 import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
+import PhotoRequest from '../../components/CapeSwapFirsts/PhotoRequest';
 import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
@@ -453,6 +454,13 @@ export const ListingPageComponent = props => {
                 <AddToCartButton listing={currentListing} />
                 {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
                 <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
+                {/* CapeSwap Photo Request (2): "Request a photo", and how the buyer's asks went */}
+                <PhotoRequest
+                  listing={currentListing}
+                  isOwnListing={isOwnListing}
+                  currentUser={currentUser}
+                  onManageDisableScrolling={onManageDisableScrolling}
+                />
 
                 <p className={itemCss.buyerNote}>
                   <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}

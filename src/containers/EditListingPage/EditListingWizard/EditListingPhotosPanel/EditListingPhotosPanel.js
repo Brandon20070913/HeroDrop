@@ -22,6 +22,7 @@ import PhotoProof from '../../../../components/CapeSwapPhotoProof/PhotoProof';
 import { requestShowListing } from '../../EditListingPage.duck';
 // CapeSwap Photo descriptions: the alt text of each photo
 import PhotoDescriptions from './PhotoDescriptions';
+import PhotoRequestsPanel from '../CapeSwapFirsts/PhotoRequestsPanel';
 // CapeSwap Box Condition Map (1): its dots keep pointing at the same photos
 import { remapPhotoNumbers } from '../../../../util/capeswapFirstsFields';
 import { listingImageApiId, listingImageIdString } from '../../EditListingPage.shared';
@@ -119,6 +120,12 @@ const EditListingPhotosPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+
+      {/* CapeSwap Photo Request (2): the photos buyers asked for, each with "Add photo" */}
+      <PhotoRequestsPanel
+        listing={listing}
+        onAdded={() => dispatch(requestShowListing({ id: listing.id }, config))}
+      />
 
       {showAiReview ? (
         <AiReviewBox
