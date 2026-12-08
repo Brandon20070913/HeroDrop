@@ -127,12 +127,14 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     it('once Rewards is on, shows the rewards card first, with the rate and cap from the settings', () => {
       renderPanel({ premiumConfig: settings({ rewardsOn: true }) });
       expect(perkTitles()).toEqual([
-        '5% back in CapeSwap Rewards',
+        '5% back on every purchase',
         'First look at new listings',
         'Premium badge',
         'Featured listings',
       ]);
-      expect(within(panel()).getByText('On what you buy, up to $25 a month.')).toBeInTheDocument();
+      expect(
+        within(panel()).getByText('Paid as CapeSwap Rewards, up to $25 a month.')
+      ).toBeInTheDocument();
     });
 
     it('tells the style how many cards there are, so three or four sit side by side', () => {

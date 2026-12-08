@@ -30,13 +30,17 @@ describe('Ask CapeSwap', () => {
     postJson.mockResolvedValue({
       ok: true,
       sure: true,
-      answer: 'Buyers pay a 5% service fee, at least $2.',
+      answer: 'Buyers pay no fees. The price you see is the price you pay, plus shipping.',
       sources: [{ id: 'fees', page: 'Fees', title: 'Fees', path: '/p/fees' }],
     });
     render(<AskCapeSwap email={EMAIL} />);
     await askQuestion('How much is the buyer fee?');
     await waitFor(() =>
-      expect(screen.getByText('Buyers pay a 5% service fee, at least $2.')).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Buyers pay no fees. The price you see is the price you pay, plus shipping.'
+        )
+      ).toBeInTheDocument()
     );
     expect(screen.getByText('HeroDrop.askCapeSwap.aiLabel')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Fees' })).toHaveAttribute('href', '/p/fees');

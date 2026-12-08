@@ -25,6 +25,19 @@
 // - Buying, selling and account: how the site works today, read from the site's code and the
 //   button words set in Console.
 
+// The fee and membership numbers in the answers come from configMoney.js, so the answers
+// always say what is really charged. The example sums are worked out from those numbers too.
+const money = require('./configMoney');
+
+const sellerFee = money.sellerFeePercent;
+// An amount in dollars as the answers write it: $105, $10.50
+const usd = cents => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
+// The seller fee on an item price, rounded to the nearest cent (the server rounds the same way)
+const feeOn = cents => Math.round((cents * sellerFee) / 100);
+// The example the answers use: a $105 item with $8 shipping
+const EXAMPLE_ITEM = 10500;
+const EXAMPLE_SHIPPING = 800;
+
 const configHeroDropHelp = {
   // The six topics, in the order they show. The id names the topic's icon, color and name.
   topics: [
@@ -36,7 +49,7 @@ const configHeroDropHelp = {
           question: 'How do I buy an item?',
           answer: [
             'Open the item and click Buy now. If you are not signed in yet, we ask you to sign in or create a free account first.',
-            'On the next page you add your shipping address and your card, and you see the full price: the item, shipping and the service fee. Click "Confirm and pay" to place the order. Your card details are handled by Stripe.',
+            'On the next page you add your shipping address and your card, and you see the full price: the item price and shipping. There are no buyer fees. Click "Confirm and pay" to place the order. Your card details are handled by Stripe.',
             'After you pay, you see your order page. You can find it again any time under [Messages](orders).',
           ],
         },
@@ -94,7 +107,7 @@ const configHeroDropHelp = {
           question: 'How do I get paid?',
           answer: [
             'Payments are handled by Stripe. Before your first listing goes live, add your [payout details](payouts): choose your account type and country, click "Save details", then finish on Stripe\'s own page, where you verify your identity and add your bank account.',
-            "CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. The payout is then sent to your bank account, minus the 5% CapeSwap fee.",
+            `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`,
           ],
         },
         {
@@ -223,7 +236,7 @@ const configHeroDropHelp = {
           id: 'refund-amount',
           question: 'What does a full refund include?',
           answer: [
-            'The item price, the shipping you paid and the [service fee](fees). CapeSwap refunds an order in full or not at all: there are no partial refunds.',
+            'Everything you paid: the item price and the shipping. CapeSwap refunds an order in full or not at all: there are no partial refunds.',
           ],
         },
       ],
@@ -285,23 +298,34 @@ const configHeroDropHelp = {
           id: 'how-fees-work',
           question: 'How do CapeSwap fees work?',
           answer: [
-            'Listing on CapeSwap is free. Sellers pay 5% when an item sells. Buyers pay a 5% service fee at checkout.',
+            'Buyers: no buyer fees. The price you see is the price you pay, plus shipping.',
+            `Sellers: listing is free. CapeSwap keeps ${sellerFee}% of the item price when it sells. That's it.`,
           ],
         },
         {
           id: 'buyer-fees',
           question: 'What do I pay as a buyer?',
           answer: [
-            'The item price, the shipping price, and a service fee of 5% of the item price, with a $2 minimum. You always see the fee before you pay. It helps cover payment processing and the [CapeSwap Guarantee](returns).',
-            'For example, a $100 item with $10 shipping costs $115 in all: $100 + $10 + a $5 fee.',
+            'No buyer fees. The price you see is the price you pay, plus shipping. Nothing is added at checkout, and every order is covered by the [CapeSwap Guarantee](returns).',
+            `For example, a ${usd(EXAMPLE_ITEM)} item with ${usd(
+              EXAMPLE_SHIPPING
+            )} shipping costs ${usd(EXAMPLE_ITEM + EXAMPLE_SHIPPING)} in all.`,
+            'An order gets one discount at most: when two could apply, you get the one that saves more. Shipping is never discounted.',
           ],
         },
         {
           id: 'seller-fees',
           question: 'What do I pay as a seller?',
           answer: [
-            'Nothing to list, and no monthly fee. When your item sells, CapeSwap keeps 5% of the item price. There is no fee on the shipping amount you charge. The fee comes out of your payout automatically.',
-            'For example, on a $100 item with $10 shipping, you receive $105: $100 - $5 fee + $10 shipping.',
+            `Listing is free. CapeSwap keeps ${sellerFee}% of the item price when it sells. That's it. There is no monthly fee and no fee on the shipping you charge. The fee comes out of your payout automatically.`,
+            `For example, on a ${usd(EXAMPLE_ITEM)} item with ${usd(
+              EXAMPLE_SHIPPING
+            )} shipping, you receive ${usd(
+              EXAMPLE_ITEM - feeOn(EXAMPLE_ITEM) + EXAMPLE_SHIPPING
+            )}: ${usd(EXAMPLE_ITEM)} − ${usd(feeOn(EXAMPLE_ITEM))} fee + ${usd(
+              EXAMPLE_SHIPPING
+            )} shipping.`,
+            'Discounts never come out of your money. When a buyer gets money off, CapeSwap pays for it and you get the same as on any other sale.',
             'When you get paid: see [How do I get paid?](#get-paid)',
           ],
         },
@@ -314,9 +338,9 @@ const configHeroDropHelp = {
         },
         {
           id: 'fee-refund',
-          question: 'Do I get the fee back if my order is refunded?',
+          question: 'What happens to the fee if an order is refunded?',
           answer: [
-            'Yes. On a full refund the buyer gets the service fee back, and the seller pays no fee.',
+            'On a full refund the buyer gets back everything they paid, and the seller pays no fee.',
           ],
         },
       ],
@@ -360,5 +384,5 @@ const configHeroDropHelp = {
 };
 
 // (The file ends with "module.exports" on purpose: the server reads it too, for the Ask
-// CapeSwap help assistant. Keep it free of imports.)
+// CapeSwap help assistant. Keep it free of imports other than the settings files.)
 module.exports = configHeroDropHelp;

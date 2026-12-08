@@ -1,4 +1,5 @@
 import { getPremiumRewards, isPremiumRewardsOn } from './heroDropPremium';
+import { getMoneyPercents } from './capeswapMoney';
 import { SALES_FOR_TRUSTED_BADGE } from './capeswapSellerStats';
 import { SHIP_DAYS } from './capeswapShop';
 
@@ -10,6 +11,7 @@ import { SHIP_DAYS } from './capeswapShop';
  * than the site does:
  * - Rewards percent: config/configHeroDropPremium.js. The rewards perk shows only while
  *   Rewards is switched on there; while it is off, "Free to list" takes its place.
+ * - Seller fee ("Free to list"): config/configMoney.js.
  * - Trusted Seller seal: the sales count in util/capeswapSellerStatsCore.js.
  * - Shipping: the longest ship time a seller may promise (util/capeswapShop.js).
  *
@@ -45,7 +47,7 @@ export const perksToShow = premiumConfig => {
     { id: PERK_GUARANTEE, values: {} },
     showRewards
       ? { id: PERK_REWARDS, values: { percent: premiumPercent } }
-      : { id: PERK_FREE_TO_LIST, values: {} },
+      : { id: PERK_FREE_TO_LIST, values: { sellerFee: getMoneyPercents().sellerFee } },
     { id: PERK_TRUSTED, values: { sales: SALES_FOR_TRUSTED_BADGE } },
     { id: PERK_SHIPPING, values: { days: maxShipDays() } },
   ];

@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { NamedLink } from '../../../../components';
+import { getMoneyPercents } from '../../../../util/capeswapMoney';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 import Field, { hasDataInFields } from '../../Field';
@@ -73,7 +74,11 @@ const SectionHeroPanel = props => {
               <FormattedMessage id="HeroDrop.home.sellCard.title" />
             </span>
             <span className={css.sellText}>
-              <FormattedMessage id="HeroDrop.home.sellCard.text" />
+              {/* CapeSwap money: the seller fee comes from config/configMoney.js */}
+              <FormattedMessage
+                id="HeroDrop.home.sellCard.text"
+                values={{ sellerFee: getMoneyPercents().sellerFee }}
+              />
             </span>
           </NamedLink>
         </div>
