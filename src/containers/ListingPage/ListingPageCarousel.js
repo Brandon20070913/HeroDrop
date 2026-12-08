@@ -88,6 +88,7 @@ import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 import useRememberViewed from './useRememberViewed';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
+import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -388,6 +389,8 @@ export const ListingPageComponent = props => {
                 isAuthenticated={isAuthenticated}
                 currentUser={currentUser}
               />
+              {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
+              <RetailCheck price={price} publicData={publicData} />
 
               {/*
                 The template's order panel: the order form with the "Buy now" button on desktop,

@@ -1,0 +1,92 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/* CapeSwap 20 Firsts: the sell form's own parts (price step, Care, Box condition, the first
+   step's questions). A plain group with a title and a hint, in the look of the other steps. */
+.group {
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+  min-width: 0;
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.groupTitle {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.hint {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.twoInputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 16px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.fourInputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.input {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 10px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0 0;
+    accent-color: var(--hd-red);
+    cursor: pointer;
+  }
+}
+
+.error {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.radioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}

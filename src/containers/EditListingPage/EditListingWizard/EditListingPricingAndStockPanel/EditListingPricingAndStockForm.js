@@ -27,6 +27,7 @@ import {
 
 // Import modules from this directory
 import { SellPriceBreakdown, TakeHomeBox } from './CapeSwapSellMoney';
+import { FirstsPriceFields } from '../CapeSwapFirsts/FirstsPriceFields';
 import css from './EditListingPricingAndStockForm.module.css';
 
 const { Money } = sdkTypes;
@@ -249,6 +250,9 @@ export const EditListingPricingAndStockForm = props => (
             <SellFeeNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
           </div>
+
+          {/* CapeSwap Retail Check (3): the original retail price and the release year */}
+          <FirstsPriceFields formId={formId} currency={marketplaceCurrency} />
 
           <UpdateStockToInfinityCheckboxMaybe
             formId={formId}

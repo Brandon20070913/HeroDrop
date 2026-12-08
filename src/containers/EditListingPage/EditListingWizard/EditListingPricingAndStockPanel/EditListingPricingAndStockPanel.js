@@ -6,12 +6,14 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { LISTING_STATE_DRAFT, STOCK_INFINITE_ITEMS, propTypes } from '../../../../util/types';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { isValidCurrencyForTransactionProcess } from '../../../../util/fieldHelpers';
+import { useFirst } from '../../../../util/capeswapFirsts';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
 
 // Import modules from this directory
 import EditListingPricingAndStockForm from './EditListingPricingAndStockForm';
+import { firstsPriceInitialValues, firstsPriceUpdate } from '../CapeSwapFirsts/FirstsPriceFields';
 import css from './EditListingPricingAndStockPanel.module.css';
 
 const { Money } = sdkTypes;
@@ -46,7 +48,10 @@ const getInitialValues = props => {
       : 1;
   const stockTypeInfinity = [];
 
-  return { price, stock, stockTypeInfinity };
+  // CapeSwap Retail Check (3): the retail price and release year saved before
+  const firstsValues = firstsPriceInitialValues(publicData, price?.currency || 'USD');
+
+  return { price, stock, stockTypeInfinity, ...firstsValues };
 };
 
 /**
@@ -93,6 +98,7 @@ const EditListingPricingAndStockPanel = props => {
 
   const classes = classNames(rootClassName || css.root, className);
   const initialValues = state.initialValues;
+  const isRetailCheckOn = useFirst('retailCheck');
 
   // Form needs to know data from listingType
   const publicData = listing?.attributes?.publicData;
@@ -174,10 +180,16 @@ const EditListingPricingAndStockPanel = props => {
                   }
                 : {};
 
+            // CapeSwap 20 Firsts: what the price step adds to public data (nothing while off)
+            const firstsPublicData = firstsPriceUpdate(values, isRetailCheckOn);
+            const firstsPublicDataMaybe =
+              Object.keys(firstsPublicData).length > 0 ? { publicData: firstsPublicData } : {};
+
             // New values for listing attributes
             const updateValues = {
               price,
               ...stockUpdateMaybe,
+              ...firstsPublicDataMaybe,
             };
             // Save the initialValues to state
             // Otherwise, re-rendering would overwrite the values during XHR call.
@@ -186,6 +198,8 @@ const EditListingPricingAndStockPanel = props => {
                 price,
                 stock: stockUpdateMaybe?.stockUpdate?.newTotal || stock,
                 stockTypeInfinity,
+                firstsRetailPrice: values.firstsRetailPrice || null,
+                firstsReleaseYear: values.firstsReleaseYear || '',
               },
             });
             onSubmit(updateValues);

@@ -1,0 +1,13 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap 20 Firsts: the listing page's small trust lines and badges. Quiet text in the
+   colors of the price block, outlined icons, nothing that shouts. */
+
+/* Retail Check (3): one line under the price */
+.retailCheck {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
