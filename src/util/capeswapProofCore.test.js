@@ -287,3 +287,87 @@ describe('Receipt on File (7)', () => {
     expect(receiptStatusOf({})).toBeNull();
   });
 });
+
+const {
+  fingerprintSpotsOf,
+  isFingerprintKey,
+  isFingerprintRequired,
+  isReturnPhotoKey,
+  returnLabelDueBy,
+  returnStateOf,
+} = require('./capeswapProofCore');
+
+describe('Return Fingerprint (16)', () => {
+  const fp = c => `fingerprint/${c.repeat(32)}.jpg`;
+  const rp = c => `return-photo/${c.repeat(32)}.png`;
+
+  it('knows its private photo names', () => {
+    expect(isFingerprintKey(fp('a'))).toBe(true);
+    expect(isFingerprintKey(rp('a'))).toBe(false);
+    expect(isFingerprintKey('fingerprint/../receipt.jpg')).toBe(false);
+    expect(isReturnPhotoKey(rp('b'))).toBe(true);
+    expect(isReturnPhotoKey(`receipt/${'b'.repeat(32)}.jpg`)).toBe(false);
+    expect(isReturnPhotoKey(null)).toBe(false);
+  });
+
+  it('reads the 2 spots only when both have a name and a photo', () => {
+    const both = [
+      { name: ' Base number ', photoKey: fp('a') },
+      { name: 'Left boot scuff', photoKey: fp('b') },
+    ];
+    expect(fingerprintSpotsOf({ fingerprint: both })).toEqual([
+      { name: 'Base number', photoKey: fp('a') },
+      { name: 'Left boot scuff', photoKey: fp('b') },
+    ]);
+    expect(fingerprintSpotsOf({ fingerprint: [both[0]] })).toEqual([]);
+    expect(fingerprintSpotsOf({ fingerprint: [both[0], { name: '', photoKey: fp('b') }] })).toEqual(
+      []
+    );
+    expect(
+      fingerprintSpotsOf({ fingerprint: [both[0], { name: 'x', photoKey: rp('b') }] })
+    ).toEqual([]);
+    expect(fingerprintSpotsOf(undefined)).toEqual([]);
+  });
+
+  it('is required from $100', () => {
+    expect(isFingerprintRequired({ amount: 10000 })).toBe(true);
+    expect(isFingerprintRequired({ amount: 9999 })).toBe(false);
+    expect(isFingerprintRequired({ amount: 5000 }, 5000)).toBe(true);
+    expect(isFingerprintRequired(null)).toBe(false);
+    expect(isFingerprintRequired({ amount: '20000' })).toBe(false);
+  });
+
+  it('reads where a return stands, and drops what is not its own', () => {
+    expect(returnStateOf({})).toBeNull();
+    expect(returnStateOf({ returnFingerprint: { status: 'refunded' } })).toBeNull();
+    expect(returnStateOf({ returnFingerprint: 'label-due' })).toBeNull();
+    const state = returnStateOf({
+      returnFingerprint: {
+        status: 'label-due',
+        spots: ['Base', 3, 'Boot'],
+        buyerPhotos: [{ photoKey: rp('c') }, { photoKey: fp('d') }],
+        labelDueBy: '2026-12-09T12:00:00.000Z',
+        photosAt: '2026-12-08T12:00:00.000Z',
+      },
+    });
+    expect(state).toEqual({
+      status: 'label-due',
+      spots: ['Base', 'Boot'],
+      buyerPhotos: [{ photoKey: rp('c') }],
+      labelDueBy: '2026-12-09T12:00:00.000Z',
+      photosAt: '2026-12-08T12:00:00.000Z',
+    });
+    expect(returnStateOf({ returnFingerprint: { status: 'declined' } })).toEqual({
+      status: 'declined',
+      spots: [],
+      buyerPhotos: [],
+      labelDueBy: null,
+    });
+  });
+
+  it('gives the seller 1 day for the label', () => {
+    const now = Date.UTC(2026, 11, 8, 12);
+    expect(returnLabelDueBy(now)).toBe('2026-12-09T12:00:00.000Z');
+    expect(returnLabelDueBy(now, 2)).toBe('2026-12-10T12:00:00.000Z');
+  });
+});

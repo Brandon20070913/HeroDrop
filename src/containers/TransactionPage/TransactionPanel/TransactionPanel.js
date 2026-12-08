@@ -20,6 +20,7 @@ import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
+import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 
 import css from './TransactionPanel.module.css';
 
@@ -81,6 +82,7 @@ const allowShowingExtraInfo = (showExtraInfo, transactionPartyInfo) => {
  * @param {propTypes.user} props.provider - The provider
  * @param {boolean} props.hasTransitions - Whether the transitions are shown
  * @param {propTypes.uuid} props.transactionId - The transaction id
+ * @param {Object} props.transactionMetadata - CapeSwap: the transaction's metadata (Return Fingerprint)
  * @param {Array<propTypes.message>)} props.messages - The messages
  * @param {boolean} props.savePaymentMethodFailed - Whether the save payment method failed
  * @param {propTypes.error} props.fetchMessagesError - The fetch messages error
@@ -131,6 +133,9 @@ export class TransactionPanelComponent extends Component {
       hasViewingRights,
       transactionFieldsComponent,
       sendMessageForm,
+      // CapeSwap Return Fingerprint (16)
+      transactionId,
+      transactionMetadata,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -296,6 +301,12 @@ export class TransactionPanelComponent extends Component {
               // CapeSwap How to pack this: "Ready to ship?" for the seller after a sale
               <PackingGuide listing={listing} variant="card" />
             ) : null}
+            {/* CapeSwap Return Fingerprint (16): the return steps, once the team approved one */}
+            <ReturnFingerprint
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              metadata={transactionMetadata}
+            />
             <FeedSection
               rootClassName={css.feedContainer}
               hasMessages={messages.length > 0}

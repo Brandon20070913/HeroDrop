@@ -515,3 +515,27 @@ legend.groupTitle {
   align-items: baseline;
   gap: 4px 12px;
 }
+
+/* Return Fingerprint (16): the 2 named close-ups */
+.spotList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.spot {
+  & .fieldLabel {
+    margin-top: 0;
+  }
+}
+
+.spotPhotoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+}

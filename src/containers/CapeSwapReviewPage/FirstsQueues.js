@@ -16,8 +16,9 @@ import css from './CapeSwapReviewPage.module.css';
 
 /**
  * CapeSwap 20 Firsts: the four new queues on /admin/review (0.5): Mature flags (10), Edition
- * duplicates (6), Receipts (7) and Return mismatches (16). A queue shows only while its feature
- * is on. The server checks ADMIN_EMAILS for every request; private photos come as 5-minute links.
+ * duplicates (6), Receipts (7) and Returns (16: claims waiting for the return decision, and
+ * returns the seller said aren't the same item). A queue shows only while its feature is on.
+ * The server checks ADMIN_EMAILS for every request; private photos come as 5-minute links.
  */
 
 const QUEUES = ['mature', 'edition', 'receipts', 'returns'];
@@ -87,13 +88,15 @@ const Row = props => {
   const [reason, setReason] = useState('');
   const reasonId = `firsts-reason-${queue}-${item.id}`;
   const askReason = queue === 'edition';
+  // Returns (16): a claim waiting for the return decision has its own words
+  const wordsOf = queue === 'returns' && item.kind === 'approve' ? 'returnsApprove' : queue;
 
   return (
     <OneTapCard as="li" className={css.item}>
       <div className={css.itemHead}>
         <ul className={css.kinds}>
           <li className={css.kind}>
-            <FormattedMessage id={`HeroDrop.firsts.review.kind.${queue}`} />
+            <FormattedMessage id={`HeroDrop.firsts.review.kind.${wordsOf}`} />
           </li>
         </ul>
         <span className={css.date}>{formatDate(intl, item.at)}</span>
@@ -151,7 +154,27 @@ const Row = props => {
         </>
       ) : null}
 
-      {queue === 'returns' ? (
+      {queue === 'returns' && item.kind === 'approve' ? (
+        <>
+          <p className={css.meta}>
+            <FormattedMessage id="HeroDrop.firsts.review.returnClaim" />{' '}
+            <FormattedMessage id="HeroDrop.firsts.review.orderId" values={{ id: item.id }} />
+          </p>
+          <ListingBlock listing={item.listing} />
+          <p className={css.meta}>
+            {(item.spots || []).length > 0 ? (
+              <FormattedMessage
+                id="HeroDrop.firsts.review.returnSpots"
+                values={{ spots: item.spots.map(spot => spot.name).join(' · ') }}
+              />
+            ) : (
+              <FormattedMessage id="HeroDrop.firsts.review.returnNoSpots" />
+            )}
+          </p>
+        </>
+      ) : null}
+
+      {queue === 'returns' && item.kind !== 'approve' ? (
         <>
           <p className={css.meta}>
             <FormattedMessage id="HeroDrop.firsts.review.returnWhy" />{' '}
@@ -159,6 +182,14 @@ const Row = props => {
             <FormattedMessage id="HeroDrop.firsts.review.orderId" values={{ id: item.id }} />
           </p>
           <ListingBlock listing={item.listing} />
+          {item.reason ? (
+            <p className={css.meta}>
+              <FormattedMessage
+                id="HeroDrop.firsts.review.returnSellerSaid"
+                values={{ reason: item.reason }}
+              />
+            </p>
+          ) : null}
           <ul className={css.spotList}>
             {(item.spots || []).map((spot, i) => (
               <li key={i} className={css.sideBySide}>
@@ -199,14 +230,14 @@ const Row = props => {
       ) : null}
       <Actions>
         <PillButton disabled={busy} onClick={() => onDecide(queue, item.id, 'approve')}>
-          <FormattedMessage id={`HeroDrop.firsts.review.approve.${queue}`} />
+          <FormattedMessage id={`HeroDrop.firsts.review.approve.${wordsOf}`} />
         </PillButton>
         <PillButton
           variant="secondary"
           disabled={busy}
           onClick={() => onDecide(queue, item.id, 'reject', reason)}
         >
-          <FormattedMessage id={`HeroDrop.firsts.review.reject.${queue}`} />
+          <FormattedMessage id={`HeroDrop.firsts.review.reject.${wordsOf}`} />
         </PillButton>
       </Actions>
     </OneTapCard>

@@ -110,6 +110,15 @@ const configFirsts = {
   // Receipt on File (7): the longest store name, and the first year the form accepts
   receiptStoreMax: 60,
   receiptFirstYear: 1950,
+
+  // Return Fingerprint (16): the 2 private close-ups are required from this price (in cents of
+  // the marketplace currency) and optional below it. The longest spot name.
+  fingerprintRequiredFromCents: 10000,
+  fingerprintSpotNameMax: 40,
+  // After the buyer's photos are in, the seller sends the prepaid return label within this many
+  // days, and the buyer ships within this many days of getting it.
+  returnLabelDays: 1,
+  returnShipDays: 5,
 };
 
 module.exports = configFirsts;

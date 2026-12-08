@@ -145,3 +145,156 @@ describe('CapeSwap Firsts review queues', () => {
     expect(client.posts).toEqual([]);
   });
 });
+
+describe('CapeSwap Firsts review queues: Return Fingerprint (16)', () => {
+  const TX = '00000000-0000-4000-8000-0000000000e1';
+  const fp = c => `fingerprint/${c.repeat(32)}.jpg`;
+  const sellerListing = (fingerprint = []) => ({
+    id: { uuid: A },
+    type: 'listing',
+    attributes: { title: 'Statue', state: 'closed', privateData: { fingerprint }, metadata: {} },
+    relationships: { images: { data: [] }, author: { data: { id: { uuid: 'u1' } } } },
+  });
+  const twoSpots = [
+    { name: 'Base number', photoKey: fp('a') },
+    { name: 'Left boot scuff', photoKey: fp('b') },
+  ];
+  const order = (attributes = {}) => ({
+    id: { uuid: TX },
+    type: 'transaction',
+    attributes: { lastTransition: 'transition/dispute', metadata: {}, ...attributes },
+    relationships: { listing: { data: { id: { uuid: A }, type: 'listing' } } },
+  });
+  const txClient = (tx, listing) => {
+    const posts = [];
+    return {
+      posts,
+      get: jest.fn(async path => {
+        if (path === 'transactions/query') {
+          return { data: [tx], included: [listing], meta: { totalPages: 1 } };
+        }
+        if (path === 'transactions/show') {
+          return { data: tx, included: [listing] };
+        }
+        if (path === 'listings/query') {
+          return { data: [], included: [], meta: { totalPages: 1 } };
+        }
+        return {};
+      }),
+      post: jest.fn(async (path, body) => {
+        posts.push({ path, body });
+        return { data: {} };
+      }),
+    };
+  };
+  const saved = {};
+  beforeAll(() => {
+    Object.keys(STORAGE).forEach(key => {
+      saved[key] = process.env[key];
+      process.env[key] = STORAGE[key];
+    });
+  });
+  afterAll(() => {
+    Object.keys(STORAGE).forEach(key => {
+      if (saved[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = saved[key];
+      }
+    });
+  });
+  beforeEach(() => queues.clearCacheForTests());
+
+  it('lists a claim for the return decision, with the spot names only', async () => {
+    const value = await queues.listQueues(txClient(order(), sellerListing(twoSpots)), {
+      fresh: true,
+    });
+    expect(value.returns).toEqual([
+      expect.objectContaining({
+        id: TX,
+        kind: 'approve',
+        spots: [{ name: 'Base number' }, { name: 'Left boot scuff' }],
+      }),
+    ]);
+  });
+
+  it('approving the return asks the buyer for photos of the named spots first', async () => {
+    const client = txClient(order(), sellerListing(twoSpots));
+    const now = new Date('2026-12-08T12:00:00.000Z');
+    await queues.decide({ client, queue: 'returns', id: TX, action: 'approve', now });
+    expect(client.posts[0]).toEqual({
+      path: 'transactions/update_metadata',
+      body: {
+        id: TX,
+        metadata: {
+          returnFingerprint: {
+            status: 'photos-needed',
+            spots: ['Base number', 'Left boot scuff'],
+            approvedAt: '2026-12-08T12:00:00.000Z',
+          },
+        },
+      },
+    });
+  });
+
+  it('without a fingerprint, the seller is told to send the label within a day', async () => {
+    const client = txClient(order(), sellerListing([]));
+    const now = new Date('2026-12-08T12:00:00.000Z');
+    await queues.decide({ client, queue: 'returns', id: TX, action: 'approve', now });
+    expect(client.posts[0].body.metadata.returnFingerprint).toEqual({
+      status: 'label-due',
+      spots: [],
+      approvedAt: '2026-12-08T12:00:00.000Z',
+      labelDueBy: '2026-12-09T12:00:00.000Z',
+    });
+
+    const client2 = txClient(order(), sellerListing(twoSpots));
+    await queues.decide({ client: client2, queue: 'returns', id: TX, action: 'reject', now });
+    expect(client2.posts[0].body.metadata.returnFingerprint.status).toBe('declined');
+  });
+
+  it('a mismatch shows both sides, and the team decides', async () => {
+    const mismatch = order({
+      lastTransition: 'transition/dispute',
+      metadata: {
+        returnFingerprint: {
+          status: 'mismatch',
+          spots: ['Base number', 'Left boot scuff'],
+          buyerPhotos: [
+            { photoKey: `return-photo/${'c'.repeat(32)}.jpg` },
+            { photoKey: `return-photo/${'d'.repeat(32)}.jpg` },
+          ],
+          comparedAt: 'x',
+          reason: 'No scuff',
+        },
+      },
+    });
+    const value = await queues.listQueues(txClient(mismatch, sellerListing(twoSpots)), {
+      fresh: true,
+    });
+    const row = value.returns[0];
+    expect(row).toMatchObject({ kind: 'mismatch', reason: 'No scuff' });
+    expect(row.spots[1].name).toBe('Left boot scuff');
+    expect(row.spots[1].sellerUrl).toContain(`fingerprint/${'b'.repeat(32)}.jpg`);
+    expect(row.spots[1].buyerUrl).toContain(`return-photo/${'d'.repeat(32)}.jpg`);
+
+    const client = txClient(mismatch, sellerListing(twoSpots));
+    await queues.decide({ client, queue: 'returns', id: TX, action: 'reject' });
+    expect(client.posts[0].body.metadata.returnFingerprint.status).toBe('cleared');
+  });
+
+  it('leaves orders that are not claims alone', async () => {
+    const delivered = order({ lastTransition: 'transition/mark-delivered' });
+    const value = await queues.listQueues(txClient(delivered, sellerListing(twoSpots)), {
+      fresh: true,
+    });
+    expect(value.returns).toEqual([]);
+    const result = await queues.decide({
+      client: txClient(delivered, sellerListing(twoSpots)),
+      queue: 'returns',
+      id: TX,
+      action: 'approve',
+    });
+    expect(result).toEqual({ ok: false, error: 'nothing-to-review' });
+  });
+});

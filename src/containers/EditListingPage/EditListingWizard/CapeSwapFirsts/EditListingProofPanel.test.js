@@ -252,3 +252,76 @@ describe('EditListingProofPanel: Receipt on File (7)', () => {
     expect(onSubmit).toHaveBeenCalled();
   });
 });
+
+describe('EditListingProofPanel: Return Fingerprint (16)', () => {
+  const fp = c => `fingerprint/${c.repeat(32)}.jpg`;
+  const priced = (amount, privateData = {}) => ({
+    ...listingWith({}),
+    attributes: { publicData: {}, privateData, price: { amount, currency: 'USD' } },
+  });
+  const fingerprintOn = {
+    initialState: {
+      capeswapFirsts: {
+        switches: { returnFingerprint: true, editionGuard: false, receiptOnFile: false },
+        familyMode: false,
+      },
+    },
+  };
+
+  it('requires the 2 close-ups from $100', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(<Panel onSubmit={onSubmit} listing={priced(10000)} />, { messages, ...fingerprintOn });
+    expect(screen.getByText('Return fingerprint')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(screen.getByRole('alert')).toHaveTextContent("they're needed for items of $100 and up");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('is optional below $100, and needs both spots once one is started', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(<Panel onSubmit={onSubmit} listing={priced(9999)} />, { messages, ...fingerprintOn });
+    expect(screen.getByText('Return fingerprint (optional)')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Spot 1' }), 'Base number');
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Give both spots a name and a photo');
+    await user.clear(screen.getByRole('textbox', { name: 'Spot 1' }));
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(onSubmit).toHaveBeenCalledWith({ images, publicData: {} });
+  });
+
+  it('saves renamed spots in the private data', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    const saved = [{ name: 'Base', photoKey: fp('a') }, { name: 'Boot', photoKey: fp('b') }];
+    render(<Panel onSubmit={onSubmit} listing={priced(25000, { fingerprint: saved })} />, {
+      messages,
+      ...fingerprintOn,
+    });
+    expect(screen.getAllByText('Close-up added')).toHaveLength(2);
+    await user.clear(screen.getByRole('textbox', { name: 'Spot 2' }));
+    await user.type(screen.getByRole('textbox', { name: 'Spot 2' }), 'Left boot scuff');
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      images,
+      publicData: {},
+      privateData: {
+        fingerprint: [
+          { name: 'Base', photoKey: fp('a') },
+          { name: 'Left boot scuff', photoKey: fp('b') },
+        ],
+      },
+    });
+  });
+
+  it('keeps the Proof step open until a $100 item has its fingerprint', () => {
+    const options = { firsts: { returnFingerprint: true }, listingFields: [brandField] };
+    expect(isProofDone(priced(10000), options)).toBe(false);
+    expect(isProofDone(priced(9999), options)).toBe(true);
+    const done = priced(10000, {
+      fingerprint: [{ name: 'Base', photoKey: fp('a') }, { name: 'Boot', photoKey: fp('b') }],
+    });
+    expect(isProofDone(done, options)).toBe(true);
+  });
+});

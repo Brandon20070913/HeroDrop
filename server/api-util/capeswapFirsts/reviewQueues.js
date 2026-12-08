@@ -7,8 +7,13 @@
  *             Approve = open the newer listing again. Reject = keep it closed, with a reason.
  *   receipts  Receipts (7): a seller added a receipt.
  *             Approve = "First owner · receipt on file" shows. Reject = nothing shows.
- *   returns   Return mismatches (16): the seller said a returned item is not the same item.
- *             Approve = the seller is right, the refund stays paused. Reject = the refund goes on.
+ *   returns   Returns (16), two kinds of rows:
+ *             - a claim (an order in "disputed") waiting for the team's return decision.
+ *               Approve = approve the return: the buyer photographs the seller's named spots
+ *               first (or, without a fingerprint, the seller sends the label). Reject = not a
+ *               return; the claim goes on in Console as before.
+ *             - a mismatch: the seller said a returned item is not the same item.
+ *               Approve = the seller is right, the refund stays paused. Reject = the refund goes on.
  *
  * Everything is read and written with the Integration API. What each listing or order carries
  * (all in metadata, which only this server writes):
@@ -16,18 +21,23 @@
  *            editionReview { status: 'pending'|'approved'|'rejected', otherListingId, at, reason }
  *            receipt { status: 'pending'|'approved'|'rejected', at, decidedAt, and once approved
  *            store, month } (the seller's privateData.receipt holds the photo, store and month)
- *   order    returnFingerprint { status: 'mismatch'|'confirmed'|'cleared', at, reason }
- *            (the buyer's photos are in the order's protectedData.returnPhotos [{ photoKey }])
+ *   order    returnFingerprint { status, spots: [names], buyerPhotos: [{ photoKey }],
+ *            labelDueBy, approvedAt, comparedAt, reason } (capeswapProofCore.js returnStateOf).
+ *            The seller's close-ups stay in the listing's privateData.fingerprint.
  *
  * Private photos (receipts, fingerprints) are shown to the admin through 5-minute links.
  */
 const { scanListings, includedLookup, imagesOf, idOf } = require('../capeswapReview/listingScan');
 const storage = require('./privateStorage');
+const configFirsts = require('../../../src/config/configFirsts');
+const proofCore = require('../../../src/util/capeswapProofCore');
 const { isFirstOn } = require('./switches');
 
 const PHOTO_VARIANT = 'scaled-small';
 const LIST_CACHE_MS = 30 * 1000;
 const RETURN_SCAN_PAGES = 10;
+// A claim: the buyer (or the team) opened a dispute on a delivered order
+const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/operator-dispute'];
 
 const QUEUES = ['mature', 'edition', 'receipts', 'returns'];
 const QUEUE_FEATURE = {
@@ -135,30 +145,36 @@ const listQueues = async (client, { fresh = false } = {}) => {
       const lookup = includedLookup(res?.included || []);
       (res?.data || []).forEach(tx => {
         const meta = tx.attributes?.metadata || {};
-        if (meta.returnFingerprint?.status !== 'mismatch') {
+        const state = proofCore.returnStateOf(meta);
+        const isClaim = !state && CLAIM_TRANSITIONS.includes(tx.attributes?.lastTransition || '');
+        if (!isClaim && state?.status !== 'mismatch') {
           return;
         }
         const listingId = idOf(tx.relationships?.listing?.data?.id);
         const listing = listingId ? lookup.get(`listing/${listingId}`) : null;
         // The seller's close-ups are on the listing (private data, the seller's only); the
-        // buyer's photos of the same spots are on the order (protected data)
-        const listingPrivate = listing?.attributes?.privateData || {};
-        const sellerSpots = Array.isArray(listingPrivate.fingerprint)
-          ? listingPrivate.fingerprint
-          : [];
-        const protectedData = tx.attributes?.protectedData || {};
-        const buyerPhotos = Array.isArray(protectedData.returnPhotos)
-          ? protectedData.returnPhotos
-          : [];
+        // buyer's photos of the same spots are named in the order's metadata
+        const sellerSpots = proofCore.fingerprintSpotsOf(listing?.attributes?.privateData);
+        if (isClaim) {
+          value.returns.push({
+            id: idOf(tx.id),
+            kind: 'approve',
+            listing: listing ? summaryOf(listing, lookup) : null,
+            at: tx.attributes?.lastTransitionedAt || null,
+            spots: sellerSpots.map(spot => ({ name: spot.name })),
+          });
+          return;
+        }
         value.returns.push({
           id: idOf(tx.id),
+          kind: 'mismatch',
           listing: listing ? summaryOf(listing, lookup) : null,
-          at: meta.returnFingerprint.at || null,
-          reason: meta.returnFingerprint.reason || '',
+          at: state.comparedAt || null,
+          reason: typeof state.reason === 'string' ? state.reason : '',
           spots: sellerSpots.map((spot, i) => ({
-            name: typeof spot?.name === 'string' ? spot.name : '',
-            sellerUrl: linkOf(spot?.photoKey),
-            buyerUrl: linkOf(buyerPhotos[i]?.photoKey),
+            name: spot.name,
+            sellerUrl: linkOf(spot.photoKey),
+            buyerUrl: linkOf(state.buyerPhotos[i]?.photoKey),
           })),
         });
       });
@@ -197,24 +213,42 @@ const decide = async ({ client, queue, id, action, reason, now = new Date() }) =
   const why = cleanReason(reason);
 
   if (queue === 'returns') {
-    const shown = await client.get('transactions/show', { id });
-    const meta = shown?.data?.attributes?.metadata || {};
-    if (meta.returnFingerprint?.status !== 'mismatch') {
+    const shown = await client.get('transactions/show', { id, include: 'listing' });
+    const tx = shown?.data;
+    if (!tx) {
+      return { ok: false, error: 'not-found' };
+    }
+    const meta = tx.attributes?.metadata || {};
+    const state = proofCore.returnStateOf(meta);
+    let returnFingerprint = null;
+    if (!state && CLAIM_TRANSITIONS.includes(tx.attributes?.lastTransition || '')) {
+      // The team's return decision on a claim
+      const listing = (shown.included || []).find(r => r.type === 'listing');
+      const spots = proofCore.fingerprintSpotsOf(listing?.attributes?.privateData);
+      returnFingerprint =
+        action === 'reject'
+          ? { status: 'declined', decidedAt: at }
+          : spots.length > 0
+          ? { status: 'photos-needed', spots: spots.map(spot => spot.name), approvedAt: at }
+          : {
+              status: 'label-due',
+              spots: [],
+              approvedAt: at,
+              labelDueBy: proofCore.returnLabelDueBy(now.getTime(), configFirsts.returnLabelDays),
+            };
+    } else if (state?.status === 'mismatch') {
+      returnFingerprint = {
+        ...meta.returnFingerprint,
+        status: action === 'approve' ? 'confirmed' : 'cleared',
+        decidedAt: at,
+        ...(why ? { decision: why } : {}),
+      };
+    } else {
       return { ok: false, error: 'nothing-to-review' };
     }
-    await client.post('transactions/update_metadata', {
-      id,
-      metadata: {
-        returnFingerprint: {
-          ...meta.returnFingerprint,
-          status: action === 'approve' ? 'confirmed' : 'cleared',
-          decidedAt: at,
-          ...(why ? { decision: why } : {}),
-        },
-      },
-    });
+    await client.post('transactions/update_metadata', { id, metadata: { returnFingerprint } });
     cache = null;
-    log({ queue, action, transactionId: id });
+    log({ queue, action, transactionId: id, status: returnFingerprint.status });
     return { ok: true };
   }
 

@@ -15,7 +15,7 @@
  */
 const { isFirstOn } = require('../../api-util/capeswapFirsts/switches');
 const storage = require('../../api-util/capeswapFirsts/privateStorage');
-const { showListing } = require('../../api-util/capeswapFirsts/integration');
+const { idOf, showListing } = require('../../api-util/capeswapFirsts/integration');
 const {
   createUserLimit,
   isUuid,
@@ -110,12 +110,13 @@ const link = async (req, res) => {
     return null;
   }
   try {
-    const shown = await showListing(listingId);
+    // The author is in the answer only when asked for
+    const shown = await showListing(listingId, { include: 'author' });
     const listing = shown?.data;
     if (!listing) {
       return sendError(res, 'not-found');
     }
-    const authorId = listing.relationships?.author?.data?.id?.uuid;
+    const authorId = idOf(listing.relationships?.author?.data?.id);
     const isSeller = authorId === who.userId;
     const savedHere = listingPhotoKeys(listing.attributes?.privateData).includes(key);
     // The same answer for "not yours" and "no such photo", so names can't be tested

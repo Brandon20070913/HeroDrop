@@ -8,6 +8,7 @@
  *   look like the same numbered piece.
  * - Photo Request (2): the requests saved on a listing, the note check and the limits.
  * - Receipt on File (7): the store and month the seller types, and what the listing may show.
+ * - Return Fingerprint (16): the seller's 2 named close-ups, and where a return stands.
  *
  * It is a plain "module.exports" file with no imports, like capeswapFirstsCore.js, so the
  * server can read it without a build step.
@@ -414,6 +415,87 @@ const receiptShownOf = metadata => {
   return store && month ? { store, ...month } : null;
 };
 
+// ================ Return Fingerprint (16) ================ //
+
+const FINGERPRINT_SPOTS = 2;
+const FINGERPRINT_KEY = /^fingerprint\/[0-9a-f]{32}\.(jpg|png)$/;
+const RETURN_PHOTO_KEY = /^return-photo\/[0-9a-f]{32}\.(jpg|png)$/;
+const RETURN_STATUSES = [
+  'photos-needed',
+  'label-due',
+  'same',
+  'mismatch',
+  'confirmed',
+  'cleared',
+  'declined',
+];
+
+const isFingerprintKey = key => FINGERPRINT_KEY.test(`${key || ''}`);
+const isReturnPhotoKey = key => RETURN_PHOTO_KEY.test(`${key || ''}`);
+
+/**
+ * The seller's close-ups saved on the listing (privateData.fingerprint), when both are complete:
+ * a name and a photo each. Otherwise [].
+ *
+ * @returns {Array<{ name: string, photoKey: string }>}
+ */
+const fingerprintSpotsOf = privateData => {
+  const spots = Array.isArray(privateData?.fingerprint) ? privateData.fingerprint : [];
+  const complete = spots
+    .slice(0, FINGERPRINT_SPOTS)
+    .filter(
+      spot =>
+        spot &&
+        typeof spot.name === 'string' &&
+        spot.name.trim() !== '' &&
+        isFingerprintKey(spot.photoKey)
+    )
+    .map(spot => ({ name: spot.name.trim(), photoKey: spot.photoKey }));
+  return complete.length === FINGERPRINT_SPOTS ? complete : [];
+};
+
+/**
+ * Is the fingerprint required for this price? (From $100 by default; optional below.)
+ *
+ * @param {Object} price { amount } in cents, as Sharetribe saves it
+ * @param {number} fromCents
+ */
+const isFingerprintRequired = (price, fromCents = 10000) =>
+  Number.isFinite(price?.amount) && price.amount >= fromCents;
+
+/**
+ * Where an order's return stands (metadata.returnFingerprint), checked. Null without a return.
+ *
+ *   photos-needed  the team approved the return; the buyer photographs the named spots first
+ *   label-due      the seller sends the prepaid return label (by labelDueBy)
+ *   same           the seller compared the photos: the same item, the refund goes ahead
+ *   mismatch       the seller said it isn't the same item: the refund is paused for the team
+ *   confirmed      the team agreed it isn't the same item
+ *   cleared        the team let the refund go ahead
+ *   declined       the team didn't approve the claim as a return
+ *
+ * @returns {Object|null} { status, spots: [names], buyerPhotos: [{ photoKey }], labelDueBy, ... }
+ */
+const returnStateOf = metadata => {
+  const value = metadata?.returnFingerprint;
+  if (!value || typeof value !== 'object' || !RETURN_STATUSES.includes(value.status)) {
+    return null;
+  }
+  return {
+    ...value,
+    spots: (Array.isArray(value.spots) ? value.spots : []).filter(n => typeof n === 'string'),
+    buyerPhotos: (Array.isArray(value.buyerPhotos) ? value.buyerPhotos : []).filter(p =>
+      isReturnPhotoKey(p?.photoKey)
+    ),
+    labelDueBy: typeof value.labelDueBy === 'string' ? value.labelDueBy : null,
+  };
+};
+
+/**
+ * The date by which the seller sends the return label: `days` after `now`.
+ */
+const returnLabelDueBy = (now, days = 1) => new Date(now + days * DAY_MS).toISOString();
+
 module.exports = {
   comparableName,
   stickerBrandOf,
@@ -434,4 +516,11 @@ module.exports = {
   receiptMonthOf,
   receiptStatusOf,
   receiptShownOf,
+  FINGERPRINT_SPOTS,
+  isFingerprintKey,
+  isReturnPhotoKey,
+  fingerprintSpotsOf,
+  isFingerprintRequired,
+  returnStateOf,
+  returnLabelDueBy,
 };

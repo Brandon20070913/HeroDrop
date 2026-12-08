@@ -723,3 +723,132 @@
   line-height: 18px;
   color: var(--hd-text-2);
 }
+
+/* Return Fingerprint (16): on the order page */
+.returnPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+}
+
+.returnText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.returnSpots,
+.returnCompare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.returnSpot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hd-line);
+}
+
+.returnSpotName {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.returnSpotAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.returnAdded {
+  font-size: 14px;
+  color: var(--hd-text-2);
+}
+
+/* The file input is hidden; its label is the button, so the keyboard reaches the input */
+.returnFileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.returnButtonSmall {
+  composes: requestCancel;
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.returnFileInput:focus-visible + .returnButtonSmall {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+.returnCompareRow {
+  padding-top: 12px;
+  border-top: 1px solid var(--hd-line);
+}
+
+.returnPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.returnFigure {
+  margin: 0;
+}
+
+.returnImage,
+.returnImageMissing {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+  object-fit: cover;
+}
+
+.returnImageMissing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--hd-text-2);
+}
+
+.returnCaption {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}

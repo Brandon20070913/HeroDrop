@@ -19,14 +19,18 @@ import {
   labelledImageOf,
 } from '../../../../util/capeswapFirstsFields';
 import { BOX_FACES, BOX_FLAW_TYPES } from '../../../../util/capeswapFirstsCore';
-import { stickerBrandOf } from '../../../../util/capeswapProofCore';
+import {
+  fingerprintSpotsOf,
+  isFingerprintRequired,
+  stickerBrandOf,
+} from '../../../../util/capeswapProofCore';
 
 export const CARE = 'care';
 export const BOX_CONDITION = 'box-condition';
 export const PROOF = 'proof';
 
 // The features with a part in the Proof step
-const PROOF_FEATURES = ['stickerCheck', 'editionGuard', 'receiptOnFile'];
+const PROOF_FEATURES = ['stickerCheck', 'editionGuard', 'receiptOnFile', 'returnFingerprint'];
 
 // The Console answers that mean there is no box to map (a loose item, a graded slab)
 export const BOX_MAP_RULES = {
@@ -77,6 +81,7 @@ export const proofPartsOf = (firsts, listing, listingFields) => {
     ...(on.stickerCheck && stickerBrand ? ['sticker'] : []),
     ...(on.editionGuard ? ['edition'] : []),
     ...(on.receiptOnFile ? ['receipt'] : []),
+    ...(on.returnFingerprint ? ['fingerprint'] : []),
   ];
 };
 
@@ -131,6 +136,14 @@ export const isProofDone = (listing, { firsts, listingFields } = {}) => {
     if (!stickerDone) {
       return false;
     }
+  }
+  // Return Fingerprint (16): the 2 close-ups are required from $100
+  if (
+    parts.includes('fingerprint') &&
+    isFingerprintRequired(listing?.attributes?.price, configFirsts.fingerprintRequiredFromCents) &&
+    fingerprintSpotsOf(listing?.attributes?.privateData).length === 0
+  ) {
+    return false;
   }
   return true;
 };

@@ -36,6 +36,7 @@ const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
 const firstsPhotoRequests = require('./api/capeswapFirsts/photoRequests');
 const firstsReceipt = require('./api/capeswapFirsts/receipt');
+const firstsReturns = require('./api/capeswapFirsts/returns');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -141,6 +142,13 @@ router.post('/firsts/photo-requests/answer', bodyParser.json({ limit: '2kb' }), 
 );
 router.post('/firsts/receipt', bodyParser.json({ limit: '2kb' }), (req, res) =>
   firstsReceipt.save(req, res)
+);
+router.post('/firsts/returns/photos', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsReturns.photos(req, res)
+);
+router.get('/firsts/returns/compare-photos', (req, res) => firstsReturns.comparePhotos(req, res));
+router.post('/firsts/returns/compare', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsReturns.compare(req, res)
 );
 
 router.get('/capeswap/review', capeswapReview.list);

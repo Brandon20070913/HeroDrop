@@ -19,6 +19,7 @@ import { Button, H3, ResponsiveImage } from '../../../../components';
 
 import { proofPartsOf } from './firstsTabs';
 import ReceiptProofPart, { planReceipt, receiptValuesOf } from './ReceiptProofPart';
+import FingerprintProofPart, { fingerprintValuesOf, planFingerprint } from './FingerprintProofPart';
 import css from './CapeSwapFirsts.module.css';
 
 /**
@@ -32,6 +33,8 @@ import css from './CapeSwapFirsts.module.css';
  *   publicData.editionNumber and editionSize. The number can't be larger than the size.
  * - Receipt on File (7): the optional original receipt (ReceiptProofPart.js), sent to the
  *   server for the team's review before the rest of the step is saved.
+ * - Return Fingerprint (16): 2 private close-ups with their spot names
+ *   (FingerprintProofPart.js), saved in privateData.fingerprint. Required from $100.
  */
 
 const imageIdOf = image => listingImageIdString(listingImageApiId(image));
@@ -119,6 +122,13 @@ const EditListingProofPanel = props => {
     ? planReceipt(receipt, listing)
     : { action: 'none' };
 
+  // Return Fingerprint (16)
+  const [spots, setSpots] = useState(() => fingerprintValuesOf(listing));
+  const [spotsBusy, setSpotsBusy] = useState(false);
+  const fingerprintPlan = parts.includes('fingerprint')
+    ? planFingerprint(spots, listing)
+    : { ok: true, fingerprint: undefined };
+
   const stickerPhoto = images.find(img => imageIdOf(img) === stickerPhotoId) || null;
   const stickerMissing = parts.includes('sticker') && !noSticker && !stickerPhoto;
   const variantPrefix = listingImageConfig?.variantPrefix || 'listing-card';
@@ -153,13 +163,13 @@ const EditListingProofPanel = props => {
 
   const handleSubmit = async e => {
     e.preventDefault();
-    const receiptInvalid = receiptPlan.action === 'invalid';
+    const partsInvalid = receiptPlan.action === 'invalid' || !fingerprintPlan.ok || spotsBusy;
     if (
       stickerMissing ||
       !editionCheck.ok ||
       upload === 'uploading' ||
       receiptBusy ||
-      receiptInvalid
+      partsInvalid
     ) {
       setShowErrors(true);
       return;
@@ -219,14 +229,25 @@ const EditListingProofPanel = props => {
           editionSize: editionCheck.edition ? editionCheck.edition.size : null,
         }
       : {};
+    // Return Fingerprint (16): saved only when it changed
+    const savedFingerprint = listing?.attributes?.privateData?.fingerprint || null;
+    const fingerprintChanged =
+      fingerprintPlan.fingerprint !== undefined &&
+      JSON.stringify(fingerprintPlan.fingerprint) !== JSON.stringify(savedFingerprint);
+    const fingerprintValues = fingerprintChanged
+      ? { privateData: { fingerprint: fingerprintPlan.fingerprint } }
+      : {};
     onSubmit({
       images: finalImages,
       publicData: { ...stickerValues, ...editionValues, ...remapped },
+      ...fingerprintValues,
     });
   };
 
   const { updateListingError, publishListingError, showListingsError } = errors || {};
-  const submitDisabled = disabled || upload === 'uploading' || receiptBusy || receiptSaving;
+  const submitDisabled =
+    disabled || upload === 'uploading' || receiptBusy || receiptSaving || spotsBusy;
+  const fingerprintError = showErrors && !fingerprintPlan.ok ? fingerprintPlan.error : null;
   const receiptError =
     receiptServerError ||
     (showErrors && receiptPlan.action === 'invalid' ? receiptPlan.error : null);
@@ -381,6 +402,16 @@ const EditListingProofPanel = props => {
             }}
             onBusy={setReceiptBusy}
             error={receiptError}
+          />
+        ) : null}
+
+        {parts.includes('fingerprint') ? (
+          <FingerprintProofPart
+            listing={listing}
+            spots={spots}
+            onChange={setSpots}
+            onBusy={setSpotsBusy}
+            error={fingerprintError}
           />
         ) : null}
 
