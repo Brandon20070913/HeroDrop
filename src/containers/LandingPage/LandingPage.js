@@ -67,6 +67,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionType: 'capeswapBuildYourCollection',
     sectionName: 'Build Your Collection',
   },
+  {
+    key: 'crew',
+    sectionId: 'capeswap-crew',
+    sectionType: 'capeswapCrew',
+    sectionName: 'Join the CapeSwap Crew',
+  },
 ];
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
