@@ -12,6 +12,7 @@ import { ensureCurrentUser } from '../../../../util/data';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import { selectCartCount } from '../../../../ducks/cart.duck';
 import { isPremiumOn } from '../../../../util/heroDropPremium';
+import { useAiFeatures } from '../../../../util/capeswapAi';
 
 import {
   AvatarLarge,
@@ -131,6 +132,8 @@ const TopbarMobileMenu = props => {
   } = props;
 
   const { isOn: showCurrency } = useDisplayCurrency();
+  // CapeSwap: "Set up your shop" shows in the menu while Shop set up is switched on
+  const aiFeatures = useAiFeatures();
   // HeroDrop: how many items are in the cart. Read from the user data that is loaded already.
   const cartCount = useSelector(selectCartCount);
   const user = ensureCurrentUser(currentUser);
@@ -253,6 +256,16 @@ const TopbarMobileMenu = props => {
     </li>
   ) : null;
 
+  // CapeSwap: the way back to Shop set up after its banner is gone
+  const shopSetupLinkMaybe =
+    showCreateListingsLink && aiFeatures.shopSetup ? (
+      <li className={classNames(css.navigationLink, currentPageClass('CapeSwapShopSetupPage'))}>
+        <NamedLink name="CapeSwapShopSetupPage">
+          <FormattedMessage id="HeroDrop.shopSetup.menuLink" />
+        </NamedLink>
+      </li>
+    ) : null;
+
   return (
     <div className={css.root}>
       <AvatarLarge className={css.avatar} user={currentUser} />
@@ -291,6 +304,7 @@ const TopbarMobileMenu = props => {
             </NamedLink>
           </li>
           {manageListingsLinkMaybe}
+          {shopSetupLinkMaybe}
           {premiumLinkMaybe}
           <li className={classNames(css.navigationLink, currentPageClass('ProfileSettingsPage'))}>
             <NamedLink name="ProfileSettingsPage">

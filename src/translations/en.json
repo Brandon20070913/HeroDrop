@@ -1533,6 +1533,7 @@
   "HeroDrop.shopSetup.draft": "Draft my shop",
   "HeroDrop.shopSetup.drafting": "Drafting…",
   "HeroDrop.shopSetup.intro": "Answer three questions. We'll draft your shop bio, and your answers become the shipping and returns buyers see on your listings.",
+  "HeroDrop.shopSetup.menuLink": "Set up your shop",
   "HeroDrop.shopSetup.off": "Shop setup isn't turned on right now. You can add a bio in your profile settings.",
   "HeroDrop.shopSetup.pageTitle": "Set up your shop | {marketplaceName}",
   "HeroDrop.shopSetup.payoutNote": "To get paid, set up payouts too.",

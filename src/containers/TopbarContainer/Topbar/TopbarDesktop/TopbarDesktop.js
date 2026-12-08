@@ -6,6 +6,7 @@ import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
 import { showCreateListingLinkForUser } from '../../../../util/userHelpers';
 import { isPremiumOn } from '../../../../util/heroDropPremium';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
+import { useAiFeatures } from '../../../../util/capeswapAi';
 import {
   Avatar,
   CartLink,
@@ -121,7 +122,14 @@ const CreateListingLink = () => {
   );
 };
 
-const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLink, intl }) => {
+const ProfileMenu = ({
+  currentPage,
+  currentUser,
+  onLogout,
+  showManageListingsLink,
+  showShopSetupLink,
+  intl,
+}) => {
   const currentPageClass = page => {
     const isAccountSettingsPage =
       page === 'AccountSettingsPage' && ACCOUNT_SETTINGS_PAGES.includes(currentPage);
@@ -157,6 +165,18 @@ const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLin
             >
               <span className={css.menuItemBorder} />
               <FormattedMessage id="TopbarDesktop.yourListingsLink" />
+            </NamedLink>
+          </MenuItem>
+        ) : null}
+        {/* CapeSwap: the way back to Shop set up after its banner is gone */}
+        {showShopSetupLink ? (
+          <MenuItem key="CapeSwapShopSetupPage">
+            <NamedLink
+              className={classNames(css.menuLink, currentPageClass('CapeSwapShopSetupPage'))}
+              name="CapeSwapShopSetupPage"
+            >
+              <span className={css.menuItemBorder} />
+              <FormattedMessage id="HeroDrop.shopSetup.menuLink" />
             </NamedLink>
           </MenuItem>
         ) : null}
@@ -244,6 +264,8 @@ const TopbarDesktop = props => {
   const [mounted, setMounted] = useState(false);
   // HeroDrop: is the display currency button shown? It decides how much room the row keeps.
   const { isOn: showCurrency } = useDisplayCurrency();
+  // CapeSwap: "Set up your shop" shows in the menu while Shop set up is switched on
+  const aiFeatures = useAiFeatures();
 
   useEffect(() => {
     setMounted(true);
@@ -275,6 +297,7 @@ const TopbarDesktop = props => {
       currentUser={currentUser}
       onLogout={onLogout}
       showManageListingsLink={showCreateListingsLink}
+      showShopSetupLink={!!showCreateListingsLink && !!aiFeatures.shopSetup}
       intl={intl}
     />
   ) : null;
