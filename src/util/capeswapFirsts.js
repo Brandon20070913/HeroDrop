@@ -80,3 +80,31 @@ export const firstsFetch = (path, body) => {
     )
     .catch(() => ({ ok: false, error: 'failed' }));
 };
+
+/**
+ * Sends a private photo (a receipt, a return fingerprint close-up) to this site's server, which
+ * keeps it out of sight (0.4). The file should already be cleaned (cleanPhotoForUpload).
+ *
+ * @param {File} file a JPEG or PNG
+ * @param {'receipt'|'fingerprint'|'return-photo'} purpose
+ * @returns {Promise<Object>} { ok, key } or { ok: false, error }
+ */
+export const firstsUploadPrivatePhoto = (file, purpose) => {
+  if (typeof window === 'undefined' || typeof window.fetch !== 'function' || !file) {
+    return Promise.resolve({ ok: false, error: 'failed' });
+  }
+  return window
+    .fetch(`${apiBaseUrl()}/api/firsts/private-photo?purpose=${encodeURIComponent(purpose)}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': file.type || 'image/jpeg', Accept: 'application/json' },
+      body: file,
+    })
+    .then(res =>
+      res
+        .json()
+        .catch(() => ({}))
+        .then(json => ({ status: res.status, ...json, ok: res.ok && json?.ok !== false }))
+    )
+    .catch(() => ({ ok: false, error: 'failed' }));
+};

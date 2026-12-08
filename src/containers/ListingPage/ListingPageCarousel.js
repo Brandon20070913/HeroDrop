@@ -96,6 +96,7 @@ import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirst
 import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
 import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
 import PhotoRequest from '../../components/CapeSwapFirsts/PhotoRequest';
+import ReceiptOnFile from '../../components/CapeSwapFirsts/ReceiptOnFile';
 import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
@@ -417,6 +418,8 @@ export const ListingPageComponent = props => {
                 <RetailCheck price={price} publicData={publicData} />
                 {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
                 <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
+                {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
+                <ReceiptOnFile listing={currentListing} />
                 {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
                 <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
 

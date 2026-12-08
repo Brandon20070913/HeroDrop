@@ -7,6 +7,7 @@
  * - Edition Number Guard (6): reading the edition number and size, and whether two listings
  *   look like the same numbered piece.
  * - Photo Request (2): the requests saved on a listing, the note check and the limits.
+ * - Receipt on File (7): the store and month the seller types, and what the listing may show.
  *
  * It is a plain "module.exports" file with no imports, like capeswapFirstsCore.js, so the
  * server can read it without a build step.
@@ -341,6 +342,78 @@ const addPhotoRequest = ({ requests, mine, listingId, angle, note, newId, rules 
   return { ok: true, requests: kept, mine: nextMine, request, joined: !!same };
 };
 
+// ================ Receipt on File (7) ================ //
+
+const RECEIPT_MONTH = /^(\d{4})-(\d{2})$/;
+
+/**
+ * The store and the month the item was bought, as the seller typed them, checked.
+ *
+ * @param {Object} values { store, month: 1-12 (number or text), year }
+ * @param {Object} options { now, storeMax: 60, firstYear: 1950 }
+ * @returns {{ ok: true, store, month: 'YYYY-MM' } | { ok: false, error }}
+ *   error: 'store' (missing or too long), 'month' (missing or not a real month) or 'future'
+ */
+const checkReceiptInput = (values, { now = Date.now(), storeMax = 60, firstYear = 1950 } = {}) => {
+  const store = `${values?.store == null ? '' : values.store}`.replace(/\s+/g, ' ').trim();
+  if (store === '' || store.length > storeMax) {
+    return { ok: false, error: 'store' };
+  }
+  const month = Number(values?.month);
+  const year = Number(`${values?.year == null ? '' : values.year}`.trim());
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    return { ok: false, error: 'month' };
+  }
+  if (!Number.isInteger(year) || year < firstYear) {
+    return { ok: false, error: 'month' };
+  }
+  const today = new Date(now);
+  const thisMonth = today.getUTCFullYear() * 12 + today.getUTCMonth();
+  if (year * 12 + (month - 1) > thisMonth) {
+    return { ok: false, error: 'future' };
+  }
+  return { ok: true, store, month: `${year}-${`${month}`.padStart(2, '0')}` };
+};
+
+/**
+ * "2021-03" as { year: 2021, month: 3 }, or null.
+ */
+const receiptMonthOf = value => {
+  const match = RECEIPT_MONTH.exec(`${value || ''}`);
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? { year, month } : null;
+};
+
+/**
+ * Where the receipt review stands (metadata.receipt.status), or null without a receipt.
+ *
+ * @returns {null|'pending'|'approved'|'rejected'}
+ */
+const receiptStatusOf = metadata => {
+  const status = metadata?.receipt?.status;
+  return ['pending', 'approved', 'rejected'].includes(status) ? status : null;
+};
+
+/**
+ * What the listing page shows after the CapeSwap team approved the receipt: the store and the
+ * month. Null before that, after a reject, or when something is missing.
+ *
+ * @returns {{ store: string, year: number, month: number }|null}
+ */
+const receiptShownOf = metadata => {
+  const receipt = metadata?.receipt;
+  if (receiptStatusOf(metadata) !== 'approved') {
+    return null;
+  }
+  const store = typeof receipt.store === 'string' ? receipt.store.trim() : '';
+  const month = receiptMonthOf(receipt.month);
+  return store && month ? { store, ...month } : null;
+};
+
 module.exports = {
   comparableName,
   stickerBrandOf,
@@ -357,4 +430,8 @@ module.exports = {
   photoRequestAngleOf,
   myPhotoRequestsOf,
   addPhotoRequest,
+  checkReceiptInput,
+  receiptMonthOf,
+  receiptStatusOf,
+  receiptShownOf,
 };

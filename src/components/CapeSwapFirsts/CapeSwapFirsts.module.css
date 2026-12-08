@@ -687,3 +687,39 @@
     outline-offset: 2px;
   }
 }
+
+/* Receipt on File (7): "First owner · receipt on file" and "Bought at Sideshow, Mar 2021" */
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.receiptTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.receiptBought {
+  margin: 0 0 0 26px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* The seller's listings page: where the receipt review stands */
+.receiptSeller {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}

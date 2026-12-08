@@ -1,4 +1,4 @@
-const { inHandGuard, matureGuard, anyGuardOn } = require('./listingGuards');
+const { inHandGuard, matureGuard, anyGuardOn, receiptGuard } = require('./listingGuards');
 const { askAboutMature, contentHash } = require('./matureCheck');
 const claudeClient = require('../capeswapAi/claudeClient');
 const { fakeClaude } = require('../capeswapAi/testHelpers');
@@ -225,5 +225,61 @@ describe('CapeSwap Firsts: the AI question for Family Mode (10)', () => {
     const answer = await askAboutMature({ title: 'Card', description: '', photoUrl: null });
     expect(answer.likelyMature).toBe(false);
     expect(fake.calls[0].body.messages[0].content).toHaveLength(1);
+  });
+});
+
+describe('CapeSwap Firsts: Receipt on File (7) guard', () => {
+  const storage = {
+    PRIVATE_STORAGE_ENDPOINT: 'https://storage.example.com',
+    PRIVATE_STORAGE_BUCKET: 'b',
+    PRIVATE_STORAGE_KEY_ID: 'k',
+    PRIVATE_STORAGE_SECRET: 's',
+  };
+  const receipt = {
+    photoKey: `receipt/${'a'.repeat(32)}.jpg`,
+    store: 'Sideshow',
+    month: '2021-03',
+  };
+
+  it('sends a receipt saved on a draft to the queue once the listing is live', async () => {
+    const client = fakeClient();
+    const live = listingWith({ privateData: { receipt } });
+    expect(await receiptGuard({ client, listingId: ID, listing: live, env: storage, now: 0 })).toBe(
+      'queued'
+    );
+    expect(client.posts[0].body.metadata).toEqual({
+      receipt: { status: 'pending', at: '1970-01-01T00:00:00.000Z' },
+    });
+
+    const draft = listingWith({ state: 'draft', privateData: { receipt } });
+    const client2 = fakeClient();
+    expect(
+      await receiptGuard({ client: client2, listingId: ID, listing: draft, env: storage })
+    ).toBe(null);
+    const reviewed = listingWith({
+      privateData: { receipt },
+      metadata: { receipt: { status: 'approved' } },
+    });
+    expect(
+      await receiptGuard({ client: client2, listingId: ID, listing: reviewed, env: storage })
+    ).toBe(null);
+    expect(client2.posts).toEqual([]);
+  });
+
+  it('takes the listing out of the queue when the receipt is gone, and does nothing while off', async () => {
+    const client = fakeClient();
+    const gone = listingWith({ metadata: { receipt: { status: 'pending' } } });
+    expect(await receiptGuard({ client, listingId: ID, listing: gone, env: storage })).toBe(
+      'removed'
+    );
+    expect(client.posts[0].body.metadata).toEqual({ receipt: null });
+
+    const client2 = fakeClient();
+    const live = listingWith({ privateData: { receipt } });
+    // Without storage the feature is off
+    expect(await receiptGuard({ client: client2, listingId: ID, listing: live, env: {} })).toBe(
+      null
+    );
+    expect(client2.posts).toEqual([]);
   });
 });

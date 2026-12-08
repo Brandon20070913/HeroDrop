@@ -106,6 +106,10 @@ const configFirsts = {
   photoRequestsOpenPerListing: 10,
   // A request the seller hasn't answered closes after this many days
   photoRequestOpenDays: 7,
+
+  // Receipt on File (7): the longest store name, and the first year the form accepts
+  receiptStoreMax: 60,
+  receiptFirstYear: 1950,
 };
 
 module.exports = configFirsts;

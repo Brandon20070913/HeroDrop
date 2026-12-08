@@ -26,7 +26,7 @@ export const BOX_CONDITION = 'box-condition';
 export const PROOF = 'proof';
 
 // The features with a part in the Proof step
-const PROOF_FEATURES = ['stickerCheck', 'editionGuard'];
+const PROOF_FEATURES = ['stickerCheck', 'editionGuard', 'receiptOnFile'];
 
 // The Console answers that mean there is no box to map (a loose item, a graded slab)
 export const BOX_MAP_RULES = {
@@ -76,6 +76,7 @@ export const proofPartsOf = (firsts, listing, listingFields) => {
   return [
     ...(on.stickerCheck && stickerBrand ? ['sticker'] : []),
     ...(on.editionGuard ? ['edition'] : []),
+    ...(on.receiptOnFile ? ['receipt'] : []),
   ];
 };
 

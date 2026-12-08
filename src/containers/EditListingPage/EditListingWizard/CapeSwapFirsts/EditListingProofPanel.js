@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import configFirsts from '../../../../config/configFirsts';
 import { FormattedMessage } from '../../../../util/reactIntl';
-import { useFirsts } from '../../../../util/capeswapFirsts';
+import { firstsFetch, useFirsts } from '../../../../util/capeswapFirsts';
 import { cleanPhotoForUpload } from '../../../../util/capeswapPhotos';
 import {
   STICKER_SHOWN,
@@ -18,6 +18,7 @@ import { listingImageApiId, listingImageIdString } from '../../EditListingPage.s
 import { Button, H3, ResponsiveImage } from '../../../../components';
 
 import { proofPartsOf } from './firstsTabs';
+import ReceiptProofPart, { planReceipt, receiptValuesOf } from './ReceiptProofPart';
 import css from './CapeSwapFirsts.module.css';
 
 /**
@@ -29,6 +30,8 @@ import css from './CapeSwapFirsts.module.css';
  *   (publicData.imageLabels). "My item has no sticker" saves publicData.noSticker.
  * - Edition Number Guard (6): the optional edition number and size, like 123 of 1,000, saved as
  *   publicData.editionNumber and editionSize. The number can't be larger than the size.
+ * - Receipt on File (7): the optional original receipt (ReceiptProofPart.js), sent to the
+ *   server for the team's review before the rest of the step is saved.
  */
 
 const imageIdOf = image => listingImageIdString(listingImageApiId(image));
@@ -107,6 +110,15 @@ const EditListingProofPanel = props => {
     ? checkEditionInput(editionNumber, editionSize, configFirsts.editionMaxSize)
     : { ok: true, edition: null };
 
+  // Receipt on File (7)
+  const [receipt, setReceipt] = useState(() => receiptValuesOf(listing));
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [receiptSaving, setReceiptSaving] = useState(false);
+  const [receiptServerError, setReceiptServerError] = useState(null);
+  const receiptPlan = parts.includes('receipt')
+    ? planReceipt(receipt, listing)
+    : { action: 'none' };
+
   const stickerPhoto = images.find(img => imageIdOf(img) === stickerPhotoId) || null;
   const stickerMissing = parts.includes('sticker') && !noSticker && !stickerPhoto;
   const variantPrefix = listingImageConfig?.variantPrefix || 'listing-card';
@@ -139,11 +151,40 @@ const EditListingProofPanel = props => {
     }
   };
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
-    if (stickerMissing || !editionCheck.ok || upload === 'uploading') {
+    const receiptInvalid = receiptPlan.action === 'invalid';
+    if (
+      stickerMissing ||
+      !editionCheck.ok ||
+      upload === 'uploading' ||
+      receiptBusy ||
+      receiptInvalid
+    ) {
       setShowErrors(true);
       return;
+    }
+    // Receipt on File (7): the receipt is saved by the server first; the rest waits for it
+    if (receiptPlan.action === 'save' || receiptPlan.action === 'remove') {
+      setReceiptSaving(true);
+      setReceiptServerError(null);
+      const body = receiptPlan.action === 'remove' ? { remove: true } : receiptPlan.body;
+      const answer = await firstsFetch('/api/firsts/receipt', {
+        listingId: listing?.id?.uuid,
+        ...body,
+      });
+      setReceiptSaving(false);
+      if (!answer.ok) {
+        const known = ['photo', 'store', 'month', 'future'];
+        setReceiptServerError(known.includes(answer.reason) ? answer.reason : 'failed');
+        return;
+      }
+      setReceipt(current => ({
+        ...current,
+        newKey: null,
+        hasSavedPhoto: receiptPlan.action === 'save',
+        remove: false,
+      }));
     }
     const savedIds = new Set((listing?.images || []).map(img => img?.id?.uuid).filter(Boolean));
     const showsSticker = parts.includes('sticker') && !noSticker && !!stickerPhotoId;
@@ -185,7 +226,10 @@ const EditListingProofPanel = props => {
   };
 
   const { updateListingError, publishListingError, showListingsError } = errors || {};
-  const submitDisabled = disabled || upload === 'uploading';
+  const submitDisabled = disabled || upload === 'uploading' || receiptBusy || receiptSaving;
+  const receiptError =
+    receiptServerError ||
+    (showErrors && receiptPlan.action === 'invalid' ? receiptPlan.error : null);
   const stickerInputId = 'proof-sticker-photo';
   const stickerErrorId = 'proof-sticker-error';
   const editionErrorId = 'proof-edition-error';
@@ -327,6 +371,19 @@ const EditListingProofPanel = props => {
           </fieldset>
         ) : null}
 
+        {parts.includes('receipt') ? (
+          <ReceiptProofPart
+            listing={listing}
+            values={receipt}
+            onChange={values => {
+              setReceipt(values);
+              setReceiptServerError(null);
+            }}
+            onBusy={setReceiptBusy}
+            error={receiptError}
+          />
+        ) : null}
+
         {updateListingError ? (
           <p className={css.error} role="alert">
             <FormattedMessage id="HeroDrop.firsts.wizard.saveFailed" />
@@ -341,7 +398,7 @@ const EditListingProofPanel = props => {
         <Button
           className={css.submitButton}
           type="submit"
-          inProgress={updateInProgress}
+          inProgress={updateInProgress || receiptSaving}
           disabled={submitDisabled}
           ready={panelUpdated || ready}
         >

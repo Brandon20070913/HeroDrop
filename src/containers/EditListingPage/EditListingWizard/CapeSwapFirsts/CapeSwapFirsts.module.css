@@ -466,3 +466,52 @@ legend.groupTitle {
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-ink);
 }
+
+/* Receipt on File (7): the receipt photo, the store and the month bought */
+.receiptStatus {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.receiptPhotoLine {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.receiptFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+
+.receiptStore {
+  display: block;
+  flex: 1 1 100%;
+  min-width: 0;
+
+  & .fieldLabel {
+    margin-top: 0;
+  }
+
+  @media (--viewportMedium) {
+    flex-basis: 240px;
+  }
+}
+
+.receiptRemoving {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}

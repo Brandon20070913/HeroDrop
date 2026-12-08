@@ -34,7 +34,31 @@ const fakeClient = listings => {
   };
 };
 
+// Made-up storage settings: the Receipts and Return mismatches queues need storage to be on
+const STORAGE = {
+  PRIVATE_STORAGE_ENDPOINT: 'https://storage.example.com',
+  PRIVATE_STORAGE_BUCKET: 'test-bucket',
+  PRIVATE_STORAGE_KEY_ID: 'test-key-id',
+  PRIVATE_STORAGE_SECRET: 'test-secret',
+};
+
 describe('CapeSwap Firsts review queues', () => {
+  const saved = {};
+  beforeAll(() => {
+    Object.keys(STORAGE).forEach(key => {
+      saved[key] = process.env[key];
+      process.env[key] = STORAGE[key];
+    });
+  });
+  afterAll(() => {
+    Object.keys(STORAGE).forEach(key => {
+      if (saved[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = saved[key];
+      }
+    });
+  });
   beforeEach(() => queues.clearCacheForTests());
 
   it('lists the waiting listings in their queues', async () => {
@@ -84,6 +108,34 @@ describe('CapeSwap Firsts review queues', () => {
       status: 'rejected',
       reason: 'Same photos',
     });
+  });
+
+  it('shows the store and month only to the team, and makes them public on approve', async () => {
+    const receipt = {
+      photoKey: `receipt/${'a'.repeat(32)}.jpg`,
+      store: 'Sideshow',
+      month: '2021-03',
+    };
+    const waiting = () =>
+      listing(A, { receipt: { status: 'pending', at: 'x' } }, { privateData: { receipt } });
+    const value = await queues.listQueues(fakeClient([waiting()]), { fresh: true });
+    expect(value.receipts[0]).toMatchObject({ id: A, store: 'Sideshow', month: '2021-03' });
+
+    const client = fakeClient([waiting()]);
+    await queues.decide({ client, queue: 'receipts', id: A, action: 'approve', now: new Date(0) });
+    expect(client.posts[0].body.metadata.receipt).toEqual({
+      status: 'approved',
+      at: 'x',
+      decidedAt: '1970-01-01T00:00:00.000Z',
+      store: 'Sideshow',
+      month: '2021-03',
+    });
+
+    const client2 = fakeClient([waiting()]);
+    await queues.decide({ client: client2, queue: 'receipts', id: A, action: 'reject' });
+    expect(client2.posts[0].body.metadata.receipt.status).toBe('rejected');
+    expect(client2.posts[0].body.metadata.receipt.store).toBeUndefined();
+    expect(client2.posts[0].body.metadata.receipt.month).toBeUndefined();
   });
 
   it('refuses rows that are not waiting', async () => {

@@ -162,3 +162,93 @@ describe('EditListingProofPanel: Edition Number Guard (6)', () => {
     });
   });
 });
+
+describe('EditListingProofPanel: Receipt on File (7)', () => {
+  const KEY = `receipt/${'a'.repeat(32)}.jpg`;
+  const withReceipt = (privateData, metadata) => ({
+    ...listingWith({}),
+    attributes: { publicData: {}, privateData, metadata },
+  });
+  const receiptOn = {
+    initialState: {
+      capeswapFirsts: { switches: { receiptOnFile: true, editionGuard: false }, familyMode: false },
+    },
+  };
+  afterEach(() => {
+    delete window.fetch;
+  });
+
+  it('asks for the photo when a store or month is typed', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(<Panel onSubmit={onSubmit} listing={listingWith({})} />, { messages, ...receiptOn });
+    await user.type(screen.getByRole('textbox', { name: 'Store' }), 'Sideshow');
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Add a photo of the receipt');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('sends a changed store and month to the server before saving the step', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    window.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, status: 'pending' }),
+    }));
+    const listing = withReceipt(
+      { receipt: { photoKey: KEY, store: 'Sideshow', month: '2021-03' } },
+      { receipt: { status: 'rejected' } }
+    );
+    render(<Panel onSubmit={onSubmit} listing={listing} />, { messages, ...receiptOn });
+    expect(screen.getByText("We couldn't confirm this receipt.")).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Year' })).toHaveValue('2021');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Month bought' }), 'April');
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+
+    expect(JSON.parse(window.fetch.mock.calls[0][1].body)).toEqual({
+      listingId: 'l1',
+      store: 'Sideshow',
+      month: 4,
+      year: 2021,
+    });
+    expect(onSubmit).toHaveBeenCalledWith({ images, publicData: {} });
+  });
+
+  it("doesn't save the step when the server can't save the receipt", async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    window.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 502,
+      json: async () => ({ ok: false, error: 'failed' }),
+    }));
+    const listing = withReceipt(
+      { receipt: { photoKey: KEY, store: 'Sideshow', month: '2021-03' } },
+      {}
+    );
+    render(<Panel onSubmit={onSubmit} listing={listing} />, { messages, ...receiptOn });
+    await user.click(screen.getByRole('button', { name: 'Take the receipt off' }));
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(JSON.parse(window.fetch.mock.calls[0][1].body)).toEqual({
+      listingId: 'l1',
+      remove: true,
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent("The receipt couldn't be saved.");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('leaves an unchanged receipt alone', async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    window.fetch = jest.fn();
+    const listing = withReceipt(
+      { receipt: { photoKey: KEY, store: 'Sideshow', month: '2021-03' } },
+      { receipt: { status: 'approved', store: 'Sideshow', month: '2021-03' } }
+    );
+    render(<Panel onSubmit={onSubmit} listing={listing} />, { messages, ...receiptOn });
+    await user.click(screen.getByRole('button', { name: 'Publish listing' }));
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalled();
+  });
+});

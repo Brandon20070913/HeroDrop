@@ -28,6 +28,10 @@
  * Edition Number Guard (6): editionGuard.js closes the newer of two listings with the same
  * edition number and sends both to the Edition duplicates queue.
  *
+ * Receipt on File (7): a receipt saved on a draft (privateData.receipt) joins the Receipts queue
+ * once the listing is live: receipt: { status: 'pending', at }. A receipt that is no longer on
+ * the listing leaves the queue and the listing.
+ *
  * Changes are written with the Integration API, which the listing watcher skips, so a change
  * made here never sets off another check.
  */
@@ -51,7 +55,7 @@ const BUDGET_REASON =
 const AI_SAID_MATURE = 'The AI thinks this listing is likely mature.';
 
 // The features whose checks run here; the listing watcher starts while any of them is on
-const GUARDED_FEATURES = ['inHand', 'familyMode', 'editionGuard'];
+const GUARDED_FEATURES = ['inHand', 'familyMode', 'editionGuard', 'receiptOnFile'];
 
 const log = entry => {
   console.log(`[capeswap-firsts-guard] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
@@ -201,6 +205,35 @@ const matureGuard = async ({
  *
  * @returns {Promise<Object>} { inHand, mature, edition }
  */
+/**
+ * Receipt on File (7): the queue follows the receipt saved on the listing.
+ *
+ * @returns {Promise<'queued'|'removed'|null>}
+ */
+const receiptGuard = async ({
+  client,
+  listingId,
+  listing,
+  env = process.env,
+  now = Date.now(),
+}) => {
+  if (!isFirstOn('receiptOnFile', env)) {
+    return null;
+  }
+  const { state, privateData = {}, metadata = {} } = listing?.attributes || {};
+  const hasReceipt = typeof privateData.receipt?.photoKey === 'string';
+  if (hasReceipt && !metadata.receipt && LIVE_STATES.includes(state)) {
+    const at = new Date(now).toISOString();
+    await updateListingMetadata(listingId, { receipt: { status: 'pending', at } }, client);
+    return 'queued';
+  }
+  if (!hasReceipt && metadata.receipt) {
+    await updateListingMetadata(listingId, { receipt: null }, client);
+    return 'removed';
+  }
+  return null;
+};
+
 const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) => {
   const result = {};
   try {
@@ -218,6 +251,14 @@ const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) 
     }
   } catch (e) {
     log({ action: 'mature-failed', listingId, status: e?.status || null });
+  }
+  try {
+    const receipt = await receiptGuard({ client, listingId, listing, env, now });
+    if (receipt) {
+      result.receipt = receipt;
+    }
+  } catch (e) {
+    log({ action: 'receipt-failed', listingId, status: e?.status || null });
   }
   try {
     const edition = await editionGuard({ client, listingId, listing, env, now });
@@ -242,5 +283,6 @@ module.exports = {
   inHandGuard,
   matureGuard,
   runFirstsListingGuards,
+  receiptGuard,
   anyGuardOn,
 };

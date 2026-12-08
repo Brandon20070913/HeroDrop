@@ -249,3 +249,41 @@ describe('Photo Request (2): the requests and their limits', () => {
     expect(ask([], mine, 'back').mine.map(r => r.requestId)).toEqual(['a1', 'new000']);
   });
 });
+
+const {
+  checkReceiptInput,
+  receiptMonthOf,
+  receiptStatusOf,
+  receiptShownOf,
+} = require('./capeswapProofCore');
+
+describe('Receipt on File (7)', () => {
+  const now = Date.parse('2026-12-08T12:00:00.000Z');
+
+  it('checks the store and the month bought', () => {
+    expect(
+      checkReceiptInput({ store: '  Sideshow   Collectibles ', month: '3', year: '2021' }, { now })
+    ).toEqual({ ok: true, store: 'Sideshow Collectibles', month: '2021-03' });
+    expect(checkReceiptInput({ store: 'S', month: 12, year: 2026 }, { now }).ok).toBe(true);
+    expect(checkReceiptInput({ store: 'S', month: 1, year: 2027 }, { now }).error).toBe('future');
+    expect(checkReceiptInput({ store: '', month: 1, year: 2020 }, { now }).error).toBe('store');
+    expect(checkReceiptInput({ store: 'x'.repeat(61), month: 1, year: 2020 }, { now }).error).toBe(
+      'store'
+    );
+    expect(checkReceiptInput({ store: 'S', month: '', year: 2020 }, { now }).error).toBe('month');
+    expect(checkReceiptInput({ store: 'S', month: 2, year: '20' }, { now }).error).toBe('month');
+  });
+
+  it('shows the store and month only after approval', () => {
+    expect(receiptMonthOf('2021-03')).toEqual({ year: 2021, month: 3 });
+    expect(receiptMonthOf('2021-13')).toBeNull();
+    const approved = { receipt: { status: 'approved', store: 'Sideshow', month: '2021-03' } };
+    expect(receiptStatusOf(approved)).toBe('approved');
+    expect(receiptShownOf(approved)).toEqual({ store: 'Sideshow', year: 2021, month: 3 });
+    expect(
+      receiptShownOf({ receipt: { status: 'pending', store: 'Sideshow', month: '2021-03' } })
+    ).toBeNull();
+    expect(receiptShownOf({ receipt: { status: 'approved' } })).toBeNull();
+    expect(receiptStatusOf({})).toBeNull();
+  });
+});

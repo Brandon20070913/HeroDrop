@@ -14,7 +14,8 @@
  * (all in metadata, which only this server writes):
  *   listing  matureFlag: 'pending' | 'confirmed' | 'cleared', matureReview { at, reason }
  *            editionReview { status: 'pending'|'approved'|'rejected', otherListingId, at, reason }
- *            receipt { status: 'pending'|'approved'|'rejected', store, month, at }
+ *            receipt { status: 'pending'|'approved'|'rejected', at, decidedAt, and once approved
+ *            store, month } (the seller's privateData.receipt holds the photo, store and month)
  *   order    returnFingerprint { status: 'mismatch'|'confirmed'|'cleared', at, reason }
  *            (the buyer's photos are in the order's protectedData.returnPhotos [{ photoKey }])
  *
@@ -110,11 +111,12 @@ const listQueues = async (client, { fresh = false } = {}) => {
       }
       if (on.includes('receipts') && meta.receipt?.status === 'pending') {
         const priv = listing.attributes?.privateData || {};
+        // The store and the month stay private until the team approves
         value.receipts.push({
           id: idOf(listing.id),
           listing: summaryOf(listing, lookup),
-          store: meta.receipt.store || '',
-          month: meta.receipt.month || '',
+          store: typeof priv.receipt?.store === 'string' ? priv.receipt.store : '',
+          month: typeof priv.receipt?.month === 'string' ? priv.receipt.month : '',
           at: meta.receipt.at || null,
           receiptUrl: linkOf(priv.receipt?.photoKey),
         });
@@ -254,16 +256,27 @@ const decide = async ({ client, queue, id, action, reason, now = new Date() }) =
       await client.post('listings/open', { id });
     }
   } else if (queue === 'receipts') {
-    if (meta.receipt?.status !== 'pending') {
+    const receipt = listing.attributes?.privateData?.receipt;
+    if (meta.receipt?.status !== 'pending' || !receipt) {
       return { ok: false, error: 'nothing-to-review' };
     }
+    // Approve: the listing shows "Bought at [store], [Mon YYYY]", so they become public now.
+    // Reject: nothing shows on the listing.
+    const shown =
+      action === 'approve'
+        ? {
+            store: typeof receipt.store === 'string' ? receipt.store : '',
+            month: typeof receipt.month === 'string' ? receipt.month : '',
+          }
+        : {};
     await client.post('listings/update', {
       id,
       metadata: {
         receipt: {
-          ...meta.receipt,
           status: action === 'approve' ? 'approved' : 'rejected',
+          at: meta.receipt.at || null,
           decidedAt: at,
+          ...shown,
         },
       },
     });
