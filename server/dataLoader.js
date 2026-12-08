@@ -1,6 +1,7 @@
 const { URL } = require('node:url');
 const log = require('./log');
 const { getRootURL } = require('./api-util/rootURL');
+const { firstsSwitches } = require('./api-util/capeswapFirsts/switches');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
 
@@ -28,6 +29,8 @@ exports.loadData = function(requestUrl, sdk, appInfo) {
   let mergeConfig = null;
 
   const store = configureStore({ initialState: {}, sdk });
+  // CapeSwap 20 Firsts: the on/off answers go to the browser with the page (src/ducks/capeswapFirsts.duck.js)
+  store.dispatch({ type: 'app/capeswapFirsts/SET_SWITCHES', payload: firstsSwitches() });
 
   if (PREVENT_DATA_LOADING_IN_SSR) {
     // This might help certain temporary scenarios, where DDOS attack adds load to server.
