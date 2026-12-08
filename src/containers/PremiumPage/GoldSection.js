@@ -64,8 +64,8 @@ const IconMember = () => (
  * @param {Object?} props.goldConfig the Gold settings. Defaults to configHeroDropGold.js
  * @param {boolean} props.isAuthenticated true when the visitor is signed in
  * @param {Object?} props.currentUser the signed-in user
- * @param {boolean} props.mounted true once the page runs in the browser. The server knows
- *   whether a visitor is signed in, but not who they are
+ * @param {boolean} props.mounted true once the page runs in the browser. The server draws every
+ *   visitor as signed out
  * @param {string} props.pagePath the address of the membership page, for example "/premium"
  * @param {boolean} props.showJoin false hides the join button (the site-wide switch for
  *   buttons that lead to a payment, in config/configHeroDropPremium.js)
@@ -95,7 +95,9 @@ const GoldSection = props => {
   const minimumInCents = getGoldMinimumFeeInCents(goldConfig);
   const example = getGoldExample(goldConfig);
 
-  const isWaitingForUser = isAuthenticated && !mounted;
+  // Until the page runs in the browser, the button's place is kept empty for every visitor, so
+  // the server's drawing and the browser's first one are the same
+  const isWaitingForUser = !mounted;
   const isMember = isAuthenticated && mounted && isGoldMember(currentUser, goldConfig);
   const canJoin = showJoin && hasGoldJoinLink(goldConfig);
   const manageUrl = mounted

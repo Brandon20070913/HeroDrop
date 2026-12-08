@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import '@testing-library/jest-dom';
 
 import { createCurrentUser } from '../../util/testData';
@@ -350,27 +351,72 @@ describe('The membership page and HeroDrop Gold', () => {
     });
   });
 
+  // The server does not look up who is signed in: it draws every visitor as signed out. The
+  // browser knows before the page wakes up, so its first drawing must not depend on the visitor.
   describe('on the server', () => {
-    it('draws the same card for a signed-out visitor as the browser does first', () => {
-      const html = ReactDOMServer.renderToString(
-        <TestProvider>
-          <PremiumPageComponent premiumConfig={premium()} goldConfig={gold()} />
-        </TestProvider>
+    const signedOut = { auth: { isAuthenticated: false }, user: { currentUser: null } };
+    const pageFor = state => (
+      <TestProvider initialState={state} messages={messages}>
+        <PremiumPageComponent premiumConfig={premium()} goldConfig={gold()} />
+      </TestProvider>
+    );
+    const serverHtml = state => ReactDOMServer.renderToString(pageFor(state));
+
+    // What the server sends (drawn signed out), woken up by a browser that knows the visitor
+    const wakeUpAs = async state => {
+      const container = document.createElement('div');
+      container.innerHTML = serverHtml(signedOut);
+      document.body.appendChild(container);
+      const recoverableErrors = [];
+      let root;
+      await act(async () => {
+        root = hydrateRoot(container, pageFor(state), {
+          onRecoverableError: e => recoverableErrors.push(e),
+        });
+      });
+      const cleanUp = () => {
+        act(() => root.unmount());
+        container.remove();
+      };
+      return { card: goldCard(container), recoverableErrors, cleanUp };
+    };
+
+    it("keeps the button's place empty for every visitor until the page runs in the browser", () => {
+      [signedOut, signedIn({ metadata: {} }), signedIn({ metadata: { gold: true } })].forEach(
+        state => {
+          const html = serverHtml(state);
+          expect(html).toContain('id="gold"');
+          expect(html).not.toContain('HeroDrop.gold.page.member');
+          expect(html).not.toContain('HeroDrop.gold.page.join"');
+          expect(html).not.toContain('HeroDrop.gold.page.joinSignedOut');
+          expect(html).not.toContain(JOIN);
+        }
       );
-      expect(html).toContain('id="gold"');
-      expect(html).toContain('HeroDrop.gold.page.joinSignedOut');
     });
 
-    it("keeps the button's place empty for a signed-in visitor until the browser knows who", () => {
-      const html = ReactDOMServer.renderToString(
-        <TestProvider initialState={signedIn({ metadata: { gold: true } })}>
-          <PremiumPageComponent premiumConfig={premium()} goldConfig={gold()} />
-        </TestProvider>
+    it('wakes up in a signed-in browser without React redrawing it', async () => {
+      const { card, recoverableErrors, cleanUp } = await wakeUpAs(signedIn({ metadata: {} }));
+      expect(recoverableErrors).toEqual([]);
+      const button = within(card).getByRole('link', { name: 'HeroDrop.gold.page.join' });
+      expect(button.getAttribute('href').startsWith(JOIN)).toBe(true);
+      cleanUp();
+    });
+
+    it("wakes up in a Gold member's browser without React redrawing it", async () => {
+      const { card, recoverableErrors, cleanUp } = await wakeUpAs(
+        signedIn({ metadata: { gold: true } })
       );
-      expect(html).toContain('id="gold"');
-      expect(html).not.toContain('HeroDrop.gold.page.member');
-      expect(html).not.toContain('HeroDrop.gold.page.join"');
-      expect(html).not.toContain(JOIN);
+      expect(recoverableErrors).toEqual([]);
+      expect(within(card).getByText('HeroDrop.gold.page.member')).toBeInTheDocument();
+      cleanUp();
+    });
+
+    it('wakes up in a signed-out browser with the create account button', async () => {
+      const { card, recoverableErrors, cleanUp } = await wakeUpAs(signedOut);
+      expect(recoverableErrors).toEqual([]);
+      const button = within(card).getByRole('link', { name: 'HeroDrop.gold.page.joinSignedOut' });
+      expect(button).toHaveAttribute('href', '/signup');
+      cleanUp();
     });
   });
 });
