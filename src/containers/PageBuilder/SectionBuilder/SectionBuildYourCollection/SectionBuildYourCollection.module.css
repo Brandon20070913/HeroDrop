@@ -1,0 +1,134 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap Build Your Collection: a light warm gray band whose top edge rises gently from left
+ * to right, and a grid of dark rounded buttons.
+ *
+ *   --warm-gray  the band's color. The site palette has no warm gray, so it is set here.
+ *   --slant      how much higher the right end of the top edge is than the left end
+ */
+.root {
+  --warm-gray: #f1eee9;
+  --slant: clamp(18px, 3vw, 44px);
+
+  margin-top: 64px;
+}
+
+.band {
+  position: relative;
+  padding: var(--slant) 0 64px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-color: var(--warm-gray);
+    clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+  }
+
+  @media (--viewportMedium) {
+    padding-bottom: 80px;
+  }
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 44px var(--hd-page-gutter) 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+}
+
+.item {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* On a phone, a last button on its own takes the whole row */
+@media (max-width: 767px) {
+  .item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+
+  background-color: var(--hd-ink);
+  border-radius: 14px;
+  color: var(--hd-white);
+  text-decoration: none;
+  transition: background-color 200ms ease, transform 200ms ease;
+
+  &:hover {
+    background-color: #2b2833;
+    color: var(--hd-white);
+    text-decoration: none;
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-blue);
+    outline-offset: 3px;
+  }
+
+  @media (--viewportMedium) {
+    gap: 14px;
+    min-height: 68px;
+    padding: 14px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+  .button:hover {
+    transform: none;
+  }
+}
+
+.emoji {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+
+  @media (--viewportMedium) {
+    font-size: 26px;
+  }
+}
+
+.label {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+
+  @media (--viewportMedium) {
+    font-size: 16px;
+  }
+}
