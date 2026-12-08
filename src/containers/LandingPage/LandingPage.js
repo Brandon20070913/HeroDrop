@@ -15,6 +15,7 @@ import { getListingsById } from '../../ducks/marketplaceData.duck';
 import { getFeaturedListingsProps } from '../../util/data';
 import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 import { isPremiumOn } from '../../util/heroDropPremium';
+import configHomeSections from '../../config/configHomeSections';
 
 const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
@@ -31,6 +32,18 @@ const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 const SECTION_ID_PREMIUM = 'premium';
 // The "Premium picks" shelf: a "Listings" section the owner adds in Console with this Section ID
 const SECTION_ID_PREMIUM_PICKS = 'premium-picks';
+
+// CapeSwap home sections, in the order they are shown. The site draws them itself; their
+// settings are in config/configHomeSections.js ("key" is the name of each one's on/off switch
+// there). Keep the IDs the same as in PageBuilder/SectionBuilder/SectionBuilder.js.
+export const CAPESWAP_HOME_SECTIONS = [
+  {
+    key: 'freshDrops',
+    sectionId: 'fresh-drops',
+    sectionType: 'capeswapFreshDrops',
+    sectionName: 'Fresh Drops',
+  },
+];
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;
 
@@ -144,102 +157,103 @@ export const withTilesSection = pageData => {
 };
 
 /**
- * HeroDrop Premium: while Premium is switched on, the home page gets the dark Premium panel
- * directly under the New listings shelf. The site writes the panel itself from
- * config/configHeroDropPremium.js, so nothing has to be set up in Console for it.
+ * CapeSwap home sections: the block of sections under the universe tiles, in this order:
+ * Fresh Drops (in place of the New listings shelf), the Premium panel and the "Premium picks"
+ * shelf while Premium is on, then Picked For You, Collect For Less, Why Collectors Pick
+ * CapeSwap, Build Your Collection and Join the CapeSwap Crew.
  *
- * The New listings shelf is the first "Listings" section that shows the newest listings. If the
- * page has none, the panel goes under the first "Listings" section of any kind, or else under
- * the universe tiles (then the grand opening block, the cream panel, the slider), and last on a
- * page that has none of those.
- * If Console already has a section with the ID "premium", nothing is added: that section is the
- * panel's place.
+ * The block goes where Console has the New listings shelf (the first "Listings" section that
+ * shows the newest listings), or else right after the slider, the cream panel, the grand
+ * opening block and the tiles. Every other Console section keeps its own order: the ones above
+ * that place stay above the block, the ones below it come after the block.
  *
- * @param {Object?} pageData the home page content, with the other HeroDrop places already added
+ * A section switched off in config/configHomeSections.js is left out. With Fresh Drops off, the
+ * New listings shelf from Console stays at the top of the block. A Console section with one of
+ * the block's IDs is used as that section's place.
+ *
+ * @param {Object?} pageData the home page content, with the slider, the grand opening block and
+ *   the tiles already added
  * @param {boolean} premiumIsOn true while Premium is switched on
- * @returns {Object?} the same content, with the panel's place added when needed
+ * @param {Object?} switches the on/off switches from configHomeSections.js
+ * @returns {Object?} the content the home page draws
  */
-export const withPremiumSection = (pageData, premiumIsOn) => {
-  const sections = pageData?.sections;
-  const hasPlace = sections?.some(s => s?.sectionId === SECTION_ID_PREMIUM);
-  if (!premiumIsOn || !hasSections(pageData) || hasPlace) {
+export const withCapeSwapSections = (pageData, premiumIsOn, switches = {}) => {
+  if (!hasSections(pageData)) {
     return pageData;
   }
-
-  const place = {
-    sectionType: 'heroDropPremium',
-    sectionId: SECTION_ID_PREMIUM,
-    sectionName: 'HeroDrop Premium',
-  };
-  // The "Premium picks" shelf is not counted: it follows the panel, not the other way round
-  const isShelf = s => s?.sectionType === 'listings' && s?.sectionId !== SECTION_ID_PREMIUM_PICKS;
-  const indexOf = id => sections.findIndex(s => s?.sectionId === id);
-  const after = [
-    sections.findIndex(s => isShelf(s) && s.listingSelection === 'newest'),
-    sections.findIndex(isShelf),
-    ...[SECTION_ID_TILES, SECTION_ID_GRAND_OPENING, SECTION_ID_HERO, SECTION_ID_NEWS].map(indexOf),
-  ].find(index => index >= 0);
-  const at = after >= 0 ? after + 1 : sections.length;
-  return { ...pageData, sections: [...sections.slice(0, at), place, ...sections.slice(at)] };
-};
-
-/**
- * HeroDrop Premium: the "Premium picks" shelf. The owner adds it in Console as a "Listings"
- * section with the Section ID "premium-picks", showing the listings he picked by hand.
- * Wherever it sits in Console, the site draws it right under the Premium panel. While Premium
- * is switched off the shelf is left out, like everything else about Premium.
- * It is an ordinary "Listings" section, so it looks like the other shelves, and it hides itself
- * while it has no listings.
- *
- * @param {Object?} pageData the home page content, with the Premium panel's place already added
- * @param {boolean} premiumIsOn true while Premium is switched on
- * @returns {Object?} the same content, with the shelf moved or left out
- */
-export const withPremiumPicksSection = (pageData, premiumIsOn) => {
-  const sections = pageData?.sections;
+  const sections = pageData.sections;
+  const isOn = key => switches?.[key] !== false;
+  const withId = id => sections.find(s => s?.sectionId === id);
   const isPicks = s => s?.sectionId === SECTION_ID_PREMIUM_PICKS;
-  if (!Array.isArray(sections) || !sections.some(isPicks)) {
-    return pageData;
-  }
+  const isNewestShelf = s =>
+    s?.sectionType === 'listings' && s?.listingSelection === 'newest' && !isPicks(s);
+  const blockIds = [
+    ...CAPESWAP_HOME_SECTIONS.map(d => d.sectionId),
+    SECTION_ID_PREMIUM,
+    SECTION_ID_PREMIUM_PICKS,
+  ];
+  const isInBlock = s => blockIds.includes(s?.sectionId);
 
-  const picks = sections.find(isPicks);
-  const others = sections.filter(s => !isPicks(s));
-  if (!premiumIsOn) {
-    return { ...pageData, sections: others };
-  }
+  // Where the block goes
+  const shelfAt = sections.findIndex(isNewestShelf);
+  const topAt = Math.max(
+    ...[SECTION_ID_NEWS, SECTION_ID_HERO, SECTION_ID_GRAND_OPENING, SECTION_ID_TILES].map(id =>
+      sections.findIndex(s => s?.sectionId === id)
+    )
+  );
+  const splitAt = shelfAt >= 0 ? shelfAt : topAt + 1;
+  const before = sections.slice(0, splitAt).filter(s => !isInBlock(s));
+  const after = sections.slice(splitAt).filter(s => !isInBlock(s) && s !== sections[shelfAt]);
 
-  const panelAt = others.findIndex(s => s?.sectionId === SECTION_ID_PREMIUM);
-  if (panelAt < 0) {
-    // No panel on this page: the shelf stays where Console has it
-    return pageData;
-  }
-  return {
-    ...pageData,
-    sections: [...others.slice(0, panelAt + 1), picks, ...others.slice(panelAt + 1)],
-  };
+  const placeOf = def =>
+    withId(def.sectionId) || {
+      sectionType: def.sectionType,
+      sectionId: def.sectionId,
+      sectionName: def.sectionName,
+    };
+  const [freshDrops, ...others] = CAPESWAP_HOME_SECTIONS;
+  const first = isOn(freshDrops.key)
+    ? [placeOf(freshDrops)]
+    : shelfAt >= 0
+    ? [sections[shelfAt]]
+    : [];
+  const premium = premiumIsOn
+    ? [
+        withId(SECTION_ID_PREMIUM) || {
+          sectionType: 'heroDropPremium',
+          sectionId: SECTION_ID_PREMIUM,
+          sectionName: 'HeroDrop Premium',
+        },
+        ...sections.filter(isPicks),
+      ]
+    : [];
+  const rest = others.filter(def => isOn(def.key)).map(placeOf);
+
+  return { ...pageData, sections: [...before, ...first, ...premium, ...rest, ...after] };
 };
 
 /**
- * Everything HeroDrop does to the home page content from Console, in order: the old dark hero
+ * Everything the site does to the home page content from Console, in order: the old dark hero
  * is left out, the news slider gets its place at the top, the grand opening block gets its
- * place while the offer is on, the universe tiles get theirs under it, the Premium panel gets
- * its place under the New listings shelf while Premium is on, and the "Premium picks" shelf
- * goes right under the panel.
+ * place while the offer is on, the universe tiles get theirs under it, and the CapeSwap
+ * sections (with the Premium panel right under Fresh Drops) come after that.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
  * @param {boolean?} premiumIsOn true while Premium is switched on
+ * @param {Object?} switches the on/off switches from config/configHomeSections.js
  * @returns {Object?} the content the home page draws
  */
-export const withHomeSections = (pageData, promoIsOn, premiumIsOn = false) =>
-  withPremiumPicksSection(
-    withPremiumSection(
-      withTilesSection(
-        withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn)
-      ),
-      premiumIsOn
-    ),
-    premiumIsOn
+export const withHomeSections = (
+  pageData,
+  promoIsOn,
+  premiumIsOn = false,
+  switches = configHomeSections.sections
+) =>
+  withCapeSwapSections(
+    withTilesSection(withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn)),
+    premiumIsOn,
+    switches
   );
 
 export const LandingPageComponent = props => {

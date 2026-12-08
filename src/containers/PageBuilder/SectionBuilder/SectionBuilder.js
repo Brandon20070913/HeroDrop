@@ -20,6 +20,8 @@ import { SectionSteps, SectionTrust } from './SectionCards';
 import SectionNews from './SectionNews';
 import SectionPremium from './SectionPremium';
 import SectionPolicy from './SectionPolicy';
+// CapeSwap home sections (config/configHomeSections.js)
+import SectionFreshDrops from './SectionFreshDrops';
 
 // Styles
 // Note: these contain
@@ -90,6 +92,10 @@ export const SECTION_ID_PREMIUM = 'premium';
 // gets the policy look. Its block with the ID "short-version" is the summary box, and the
 // "On this page" list is built from the headings of its text.
 export const SECTION_ID_POLICY = 'policy';
+// CapeSwap home sections. The home page adds their places by itself (LandingPage.js, where the
+// same IDs are listed in CAPESWAP_HOME_SECTIONS); their settings are in
+// config/configHomeSections.js.
+export const SECTION_ID_FRESH_DROPS = 'fresh-drops';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -107,6 +113,7 @@ const sectionComponentsById = {
   [SECTION_ID_HOW_IT_WORKS]: { component: SectionSteps },
   [SECTION_ID_TRUST]: { component: SectionTrust },
   [SECTION_ID_PREMIUM]: { component: SectionPremium },
+  [SECTION_ID_FRESH_DROPS]: { component: SectionFreshDrops },
   [SECTION_ID_POLICY]: {
     component: SectionPolicy,
     // Only an "Article" section: any other section type keeps its own look

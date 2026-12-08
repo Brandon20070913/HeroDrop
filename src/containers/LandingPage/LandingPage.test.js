@@ -8,8 +8,6 @@ import {
   withGrandOpeningSection,
   withHomeSections,
   withNewsSection,
-  withPremiumPicksSection,
-  withPremiumSection,
   withTilesSection,
   withoutOldHero,
 } from './LandingPage';
@@ -30,6 +28,22 @@ jest.mock('../../config/heroDropPromo', () => ({
 jest.mock('../../config/configHeroDropPremium', () => ({
   __esModule: true,
   default: { premiumOn: false },
+}));
+
+// The CapeSwap home sections are switched off for these tests, so they check what Console and
+// the older HeroDrop places make of the page. LandingPage.homeSections.test.js has them on.
+jest.mock('../../config/configHomeSections', () => ({
+  __esModule: true,
+  default: {
+    sections: {
+      freshDrops: false,
+      pickedForYou: false,
+      collectForLess: false,
+      whyCapeSwap: false,
+      buildYourCollection: false,
+      crew: false,
+    },
+  },
 }));
 
 const { screen, waitFor } = testingLibrary;
@@ -369,134 +383,6 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
   });
 });
 
-describe('withPremiumSection(): where the Premium panel goes on the home page', () => {
-  const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
-  const shelf = (sectionId, listingSelection) => ({
-    ...section('listings', sectionId),
-    listingSelection,
-  });
-  const ids = pageData => pageData.sections.map(s => s.sectionId);
-
-  it('puts the panel right under the New listings shelf', () => {
-    const page = {
-      title: 'Home',
-      sections: [section('carousel', 'news'), shelf('new', 'newest'), section('columns', 'shop')],
-    };
-    const result = withPremiumSection(page, true);
-
-    expect(ids(result)).toEqual(['news', 'new', 'premium', 'shop']);
-    expect(result.sections[2]).toEqual({
-      sectionType: 'heroDropPremium',
-      sectionId: 'premium',
-      sectionName: 'HeroDrop Premium',
-    });
-    // The rest of the page is kept, and the content from Console is not changed
-    expect(result.title).toBe('Home');
-    expect(ids(page)).toEqual(['news', 'new', 'shop']);
-  });
-
-  it('finds the New listings shelf when it has no ID of its own, as it is in Console today', () => {
-    const page = {
-      sections: [section('carousel', 'news'), shelf('', 'newest'), section('columns', '')],
-    };
-    expect(ids(withPremiumSection(page, true))).toEqual(['news', '', 'premium', '']);
-  });
-
-  it('with more than one shelf, goes under the one that shows the newest listings', () => {
-    const page = {
-      sections: [
-        shelf('picked', 'queryString'),
-        section('columns', 'shop'),
-        shelf('new', 'newest'),
-      ],
-    };
-    expect(ids(withPremiumSection(page, true))).toEqual(['picked', 'shop', 'new', 'premium']);
-  });
-
-  it('with two "newest" shelves, goes under the first', () => {
-    const page = { sections: [shelf('new', 'newest'), shelf('new-again', 'newest')] };
-    expect(ids(withPremiumSection(page, true))).toEqual(['new', 'premium', 'new-again']);
-  });
-
-  it('with no "newest" shelf, goes under the first shelf of any kind', () => {
-    const page = {
-      sections: [
-        section('carousel', 'news'),
-        shelf('picked', 'queryString'),
-        section('columns', 'x'),
-      ],
-    };
-    expect(ids(withPremiumSection(page, true))).toEqual(['news', 'picked', 'premium', 'x']);
-  });
-
-  it('with no shelf at all, goes under the universe tiles', () => {
-    const page = {
-      sections: [
-        section('carousel', 'news'),
-        section('heroDropBanner', 'grand-opening'),
-        section('heroDropTiles', 'tiles'),
-        section('columns', 'shop'),
-      ],
-    };
-    expect(ids(withPremiumSection(page, true))).toEqual([
-      'news',
-      'grand-opening',
-      'tiles',
-      'premium',
-      'shop',
-    ]);
-  });
-
-  it('with no shelf and no tiles: under the grand opening block, then the cream panel, then the slider', () => {
-    const banner = section('heroDropBanner', 'grand-opening');
-    const hero = section('hero', 'hero');
-    const news = section('carousel', 'news');
-    const rest = section('columns', 'shop');
-
-    expect(ids(withPremiumSection({ sections: [news, hero, banner, rest] }, true))).toEqual([
-      'news',
-      'hero',
-      'grand-opening',
-      'premium',
-      'shop',
-    ]);
-    expect(ids(withPremiumSection({ sections: [news, hero, rest] }, true))).toEqual([
-      'news',
-      'hero',
-      'premium',
-      'shop',
-    ]);
-    expect(ids(withPremiumSection({ sections: [news, rest] }, true))).toEqual([
-      'news',
-      'premium',
-      'shop',
-    ]);
-  });
-
-  it('goes last on a page that has none of them', () => {
-    const page = { sections: [section('columns', 'shop'), section('article', 'about')] };
-    expect(ids(withPremiumSection(page, true))).toEqual(['shop', 'about', 'premium']);
-  });
-
-  it('adds nothing when Console already has a "premium" section: that one is the place', () => {
-    const page = { sections: [section('columns', 'premium'), shelf('new', 'newest')] };
-    expect(withPremiumSection(page, true)).toBe(page);
-  });
-
-  it('adds nothing while Premium is switched off', () => {
-    const page = { sections: [section('carousel', 'news'), shelf('new', 'newest')] };
-    expect(withPremiumSection(page, false)).toBe(page);
-    expect(withPremiumSection(page, undefined)).toBe(page);
-  });
-
-  it('leaves a page without sections, or no page at all, as it is', () => {
-    const empty = { sections: [] };
-    expect(withPremiumSection(empty, true)).toBe(empty);
-    expect(withPremiumSection(undefined, true)).toBe(undefined);
-    expect(withPremiumSection(null, true)).toBe(null);
-  });
-});
-
 describe('withGrandOpeningSection(): where the grand opening block goes on the home page', () => {
   const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
   const ids = pageData => pageData.sections.map(s => s.sectionId);
@@ -561,91 +447,5 @@ describe('withGrandOpeningSection(): where the grand opening block goes on the h
     expect(withGrandOpeningSection(undefined, true)).toBe(undefined);
     expect(withGrandOpeningSection(null, true)).toBe(null);
     expect(withGrandOpeningSection({}, true)).toEqual({});
-  });
-});
-
-describe('withPremiumPicksSection(): the "Premium picks" shelf on the home page', () => {
-  const section = (sectionType, sectionId) => ({ sectionType, sectionId, sectionName: sectionId });
-  const shelf = (sectionId, listingSelection) => ({
-    ...section('listings', sectionId),
-    listingSelection,
-  });
-  const picks = { ...shelf('premium-picks', 'queryString'), listingSearchQuery: 'meta_x=yes' };
-  const ids = pageData => pageData.sections.map(s => s.sectionId);
-
-  it('goes right under the Premium panel, wherever Console has it', () => {
-    const page = {
-      title: 'Home',
-      sections: [
-        section('carousel', 'news'),
-        shelf('new', 'newest'),
-        section('columns', 'shop'),
-        picks,
-      ],
-    };
-    const result = withHomeSections(page, false, true);
-
-    expect(ids(result)).toEqual(['news', 'tiles', 'new', 'premium', 'premium-picks', 'shop']);
-    // The shelf itself is passed on as Console has it
-    expect(result.sections[4]).toEqual(picks);
-    expect(result.title).toBe('Home');
-    expect(ids(page)).toEqual(['news', 'new', 'shop', 'premium-picks']);
-  });
-
-  it('stays under the panel when Console has it above the New listings shelf', () => {
-    const page = { sections: [picks, shelf('new', 'newest'), section('columns', 'shop')] };
-
-    expect(ids(withPremiumPicksSection(withPremiumSection(page, true), true))).toEqual([
-      'new',
-      'premium',
-      'premium-picks',
-      'shop',
-    ]);
-  });
-
-  it('follows the panel when the owner gave the panel its own place in Console', () => {
-    const page = {
-      sections: [
-        shelf('new', 'newest'),
-        picks,
-        section('columns', 'shop'),
-        section('columns', 'premium'),
-      ],
-    };
-
-    expect(ids(withPremiumPicksSection(withPremiumSection(page, true), true))).toEqual([
-      'new',
-      'shop',
-      'premium',
-      'premium-picks',
-    ]);
-  });
-
-  it('is not what the panel is placed under, on a page with no other shelf', () => {
-    const page = { sections: [section('carousel', 'news'), picks, section('columns', 'shop')] };
-
-    expect(ids(withPremiumPicksSection(withPremiumSection(page, true), true))).toEqual([
-      'news',
-      'premium',
-      'premium-picks',
-      'shop',
-    ]);
-  });
-
-  it('is left out while Premium is switched off', () => {
-    const page = { sections: [shelf('new', 'newest'), picks, section('columns', 'shop')] };
-
-    expect(ids(withPremiumPicksSection(page, false))).toEqual(['new', 'shop']);
-    expect(ids(withHomeSections(page, false, false))).not.toContain('premium-picks');
-    expect(ids(withHomeSections(page, false))).not.toContain('premium-picks');
-  });
-
-  it('changes nothing on a page without the shelf, or without content', () => {
-    const page = { sections: [shelf('new', 'newest'), section('columns', 'shop')] };
-
-    expect(withPremiumPicksSection(page, true)).toBe(page);
-    expect(withPremiumPicksSection(page, false)).toBe(page);
-    expect(withPremiumPicksSection(undefined, true)).toBe(undefined);
-    expect(withPremiumPicksSection(null, false)).toBe(null);
   });
 });

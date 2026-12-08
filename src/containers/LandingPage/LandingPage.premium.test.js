@@ -36,6 +36,21 @@ jest.mock('../../config/heroDropPromo', () => ({
   timeZone: 'America/Los_Angeles',
 }));
 
+// The CapeSwap home sections are off here: these tests are about the Premium panel
+jest.mock('../../config/configHomeSections', () => ({
+  __esModule: true,
+  default: {
+    sections: {
+      freshDrops: false,
+      pickedForYou: false,
+      collectForLess: false,
+      whyCapeSwap: false,
+      buildYourCollection: false,
+      crew: false,
+    },
+  },
+}));
+
 const { screen, within, waitFor } = testingLibrary;
 
 const columns = (sectionId, title) => ({
@@ -78,7 +93,7 @@ describe('LandingPage with Premium switched on', () => {
     expect(sectionIds).toEqual(['news', 'premium', 'shop', 'why']);
   });
 
-  it('uses a section with the ID "premium" from Console as the place, and writes its own words', async () => {
+  it('uses a section with the ID "premium" from Console, writes its own words, and keeps it at the top of the CapeSwap sections', async () => {
     const data = {
       sections: [
         columns('shop', 'Shop by category'),
@@ -103,6 +118,8 @@ describe('LandingPage with Premium switched on', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('A Console title that is not shown')).not.toBeInTheDocument();
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
-    expect(sectionIds).toEqual(['news', 'shop', 'premium']);
+    // The panel always sits right under Fresh Drops (here switched off), above the other
+    // Console sections
+    expect(sectionIds).toEqual(['news', 'premium', 'shop']);
   });
 });
