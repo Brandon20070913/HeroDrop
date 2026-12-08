@@ -24,7 +24,8 @@ import EditListingStylePanel from './EditListingStylePanel/EditListingStylePanel
 // CapeSwap 20 Firsts: the sell form's own steps
 import EditListingCarePanel from './CapeSwapFirsts/EditListingCarePanel';
 import EditListingBoxPanel from './CapeSwapFirsts/EditListingBoxPanel';
-import { CARE, BOX_CONDITION } from './CapeSwapFirsts/firstsTabs';
+import EditListingProofPanel from './CapeSwapFirsts/EditListingProofPanel';
+import { CARE, BOX_CONDITION, PROOF } from './CapeSwapFirsts/firstsTabs';
 
 import css from './EditListingWizardTab.module.css';
 
@@ -37,7 +38,7 @@ export const LOCATION = 'location';
 export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
-export { CARE, BOX_CONDITION };
+export { CARE, BOX_CONDITION, PROOF };
 
 // EditListingWizardTab component supports these tabs
 export const SUPPORTED_TABS = [
@@ -52,6 +53,7 @@ export const SUPPORTED_TABS = [
   STYLE,
   CARE,
   BOX_CONDITION,
+  PROOF,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -374,6 +376,18 @@ const EditListingWizardTab = props => {
           images={images}
           onImageUpload={onImageUpload}
           listingImageConfig={config.layout.listingImage}
+        />
+      );
+    }
+    case PROOF: {
+      // CapeSwap 20 Firsts, Batch 2: the sticker close-up joins the listing photos
+      return (
+        <EditListingProofPanel
+          {...panelProps(PROOF)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
+          listingFields={config.listing.listingFields}
         />
       );
     }

@@ -88,6 +88,27 @@ export const imageIdWithLabel = (publicData, label) => {
 
 // Care Badges (4): the label of the photo of the item lit up
 export const LIGHTS_TESTED = 'lights-tested';
+// Sticker & Seal Check (5): the label of the close-up of the sticker or seal
+export const STICKER_SHOWN = 'sticker';
+
+/**
+ * Sticker & Seal Check (5): the listing's brand, as the names it can be matched by: the option
+ * ID saved on the listing and, when Console holds the "brand" field, that option's label.
+ *
+ * @param {Object} publicData the listing's public data
+ * @param {Array<Object>} listingFields config.listing.listingFields
+ * @returns {Array<string>} [] when the listing has no brand
+ */
+export const brandNamesOf = (publicData, listingFields) => {
+  const brand = publicData?.brand;
+  if (typeof brand !== 'string' || brand.trim() === '') {
+    return [];
+  }
+  const option = (firstsFieldConfig(listingFields, 'brand')?.enumOptions || []).find(
+    o => o?.option === brand
+  );
+  return option?.label ? [brand, option.label] : [brand];
+};
 
 /**
  * The listing photo that carries this label, or null. A label left on a photo that was later

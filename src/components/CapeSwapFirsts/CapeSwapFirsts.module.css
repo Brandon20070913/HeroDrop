@@ -81,6 +81,69 @@
   opacity: 1;
 }
 
+/* Sticker & Seal Check (5): a chip that opens the close-up, and the tip in a small info box */
+.sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.stickerChip,
+.stickerChipPlain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 12px 4px 10px;
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+.stickerChip {
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.stickerTip {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.stickerTipTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.stickerTipText {
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--hd-text-2);
+}
+
 /* In-Hand Promise (8): near the Buy button. The box keeps its height while the browser works
    out the date, so nothing below it moves. */
 .inHand {

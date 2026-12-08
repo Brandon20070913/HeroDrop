@@ -1,0 +1,280 @@
+import React, { useRef, useState } from 'react';
+import classNames from 'classnames';
+
+import configFirsts from '../../../../config/configFirsts';
+import { FormattedMessage } from '../../../../util/reactIntl';
+import { useFirsts } from '../../../../util/capeswapFirsts';
+import { cleanPhotoForUpload } from '../../../../util/capeswapPhotos';
+import {
+  STICKER_SHOWN,
+  brandNamesOf,
+  labelledImageOf,
+  remapPhotoNumbers,
+  withImageLabel,
+} from '../../../../util/capeswapFirstsFields';
+import { stickerBrandOf } from '../../../../util/capeswapProofCore';
+import { listingImageApiId, listingImageIdString } from '../../EditListingPage.shared';
+
+import { Button, H3, ResponsiveImage } from '../../../../components';
+
+import { proofPartsOf } from './firstsTabs';
+import css from './CapeSwapFirsts.module.css';
+
+/**
+ * CapeSwap 20 Firsts, Batch 2: the "Proof" step of the sell form.
+ *
+ * - Sticker & Seal Check (5): for a brand on the sticker list (configFirsts.js), a close-up of
+ *   the sticker or seal, or "My item has no sticker". The close-up is cleaned of location
+ *   details like every listing photo, joins the listing photos and carries the label "sticker"
+ *   (publicData.imageLabels). "My item has no sticker" saves publicData.noSticker.
+ */
+
+const imageIdOf = image => listingImageIdString(listingImageApiId(image));
+
+const PhotoPreview = ({ image, variantPrefix, alt }) => {
+  const variants = image?.attributes?.variants || {};
+  const names = Object.keys(variants).filter(name => name.startsWith(variantPrefix));
+  return (
+    <div className={css.photoPreview}>
+      {names.length > 0 ? (
+        <ResponsiveImage
+          rootClassName={css.photoPreviewImage}
+          image={image}
+          variants={names}
+          alt={alt}
+          sizes="160px"
+        />
+      ) : (
+        <span className={css.photoPreviewEmpty} role="img" aria-label={alt} />
+      )}
+    </div>
+  );
+};
+
+/**
+ * @component
+ * @param {Object} props panel props from EditListingWizardTab, with images, onImageUpload,
+ *   listingImageConfig and listingFields
+ * @returns {JSX.Element}
+ */
+const EditListingProofPanel = props => {
+  const {
+    className,
+    listing,
+    images = [],
+    onImageUpload,
+    listingImageConfig,
+    listingFields,
+    disabled,
+    ready,
+    onSubmit,
+    submitButtonText,
+    panelUpdated,
+    updateInProgress,
+    errors = {},
+    updatePageTitle: UpdatePageTitle,
+    intl,
+  } = props;
+
+  const firsts = useFirsts();
+  const publicData = listing?.attributes?.publicData || {};
+  const parts = proofPartsOf(firsts, listing, listingFields);
+  const stickerBrand = stickerBrandOf(
+    brandNamesOf(publicData, listingFields),
+    configFirsts.stickerBrands
+  );
+
+  // Sticker & Seal Check (5)
+  const [noSticker, setNoSticker] = useState(() => publicData.noSticker === true);
+  const [stickerPhotoId, setStickerPhotoId] = useState(
+    () => labelledImageOf(listing, STICKER_SHOWN)?.id?.uuid || null
+  );
+  // Photos uploaded here and then changed for another: they are not saved
+  const replacedIds = useRef(new Set());
+  const [upload, setUpload] = useState('idle');
+  const [showErrors, setShowErrors] = useState(false);
+
+  const stickerPhoto = images.find(img => imageIdOf(img) === stickerPhotoId) || null;
+  const stickerMissing = parts.includes('sticker') && !noSticker && !stickerPhoto;
+  const variantPrefix = listingImageConfig?.variantPrefix || 'listing-card';
+
+  const onPickStickerPhoto = async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file || typeof onImageUpload !== 'function') {
+      return;
+    }
+    setUpload('uploading');
+    try {
+      const clean = await cleanPhotoForUpload(file, images.length + 1);
+      const result = await onImageUpload(
+        { id: `sticker_${Date.now()}`, file: clean },
+        listingImageConfig
+      );
+      const newId = imageIdOf(result?.data);
+      if (!newId) {
+        throw new Error('no-image');
+      }
+      if (stickerPhotoId) {
+        replacedIds.current.add(stickerPhotoId);
+      }
+      replacedIds.current.delete(newId);
+      setStickerPhotoId(newId);
+      setUpload('idle');
+    } catch (err) {
+      setUpload('failed');
+    }
+  };
+
+  const handleSubmit = e => {
+    e.preventDefault();
+    if (stickerMissing || upload === 'uploading') {
+      setShowErrors(true);
+      return;
+    }
+    const savedIds = new Set((listing?.images || []).map(img => img?.id?.uuid).filter(Boolean));
+    const showsSticker = parts.includes('sticker') && !noSticker && !!stickerPhotoId;
+    // A close-up uploaded here is saved only while it is still the sticker photo
+    const keepImage = img => {
+      const id = imageIdOf(img);
+      if (replacedIds.current.has(id)) {
+        return false;
+      }
+      return id !== stickerPhotoId || savedIds.has(id) || showsSticker;
+    };
+    const finalImages = images.filter(keepImage);
+    // Box Condition Map (1): a changed photo must not move the dots to other photos
+    const remapped = remapPhotoNumbers(
+      publicData,
+      (listing?.images || []).map(img => img?.id?.uuid),
+      finalImages.map(imageIdOf)
+    );
+    const stickerValues = parts.includes('sticker')
+      ? {
+          noSticker,
+          imageLabels: withImageLabel(
+            publicData,
+            STICKER_SHOWN,
+            showsSticker ? stickerPhotoId : null
+          ),
+        }
+      : {};
+    onSubmit({
+      images: finalImages,
+      publicData: { ...stickerValues, ...remapped },
+    });
+  };
+
+  const { updateListingError, publishListingError, showListingsError } = errors || {};
+  const submitDisabled = disabled || upload === 'uploading';
+  const stickerInputId = 'proof-sticker-photo';
+  const stickerErrorId = 'proof-sticker-error';
+
+  return (
+    <main className={classNames(css.stepPanel, className)}>
+      <UpdatePageTitle panelHeading={intl.formatMessage({ id: 'HeroDrop.firsts.proof.title' })} />
+      <H3 as="h1">
+        <FormattedMessage id="HeroDrop.firsts.proof.title" />
+      </H3>
+      <p className={css.hint}>
+        <FormattedMessage id="HeroDrop.firsts.proof.intro" />
+      </p>
+
+      <form className={css.panelForm} onSubmit={handleSubmit} noValidate>
+        {parts.includes('sticker') ? (
+          <fieldset
+            className={css.group}
+            aria-describedby={showErrors && stickerMissing ? stickerErrorId : undefined}
+          >
+            <legend className={css.groupTitle}>
+              <FormattedMessage id="HeroDrop.firsts.sticker.formTitle" />
+            </legend>
+            <p className={css.hint}>
+              <FormattedMessage
+                id="HeroDrop.firsts.sticker.formHint"
+                values={{ brand: stickerBrand?.name }}
+              />
+            </p>
+            {!noSticker ? (
+              <div className={css.photoRow}>
+                {stickerPhoto ? (
+                  <PhotoPreview
+                    image={stickerPhoto}
+                    variantPrefix={variantPrefix}
+                    alt={intl.formatMessage({ id: 'HeroDrop.firsts.sticker.photoAlt' })}
+                  />
+                ) : null}
+                <div>
+                  <input
+                    id={stickerInputId}
+                    className={css.fileInput}
+                    type="file"
+                    accept="image/*"
+                    onChange={onPickStickerPhoto}
+                  />
+                  <label htmlFor={stickerInputId} className={css.photoButton}>
+                    <FormattedMessage
+                      id={
+                        stickerPhoto
+                          ? 'HeroDrop.firsts.sticker.photoChange'
+                          : 'HeroDrop.firsts.sticker.photoAdd'
+                      }
+                    />
+                  </label>
+                  {upload === 'uploading' ? (
+                    <p className={css.hint} role="status">
+                      <FormattedMessage id="HeroDrop.firsts.sticker.photoUploading" />
+                    </p>
+                  ) : null}
+                  {upload === 'failed' ? (
+                    <p className={css.error} role="alert">
+                      <FormattedMessage id="HeroDrop.firsts.sticker.photoFailed" />
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+            <label className={css.checkRow}>
+              <input
+                type="checkbox"
+                checked={noSticker}
+                onChange={e => setNoSticker(e.target.checked)}
+              />
+              <span>
+                <FormattedMessage id="HeroDrop.firsts.sticker.noSticker" />
+              </span>
+            </label>
+            {showErrors && stickerMissing ? (
+              <p id={stickerErrorId} className={css.error} role="alert">
+                <FormattedMessage id="HeroDrop.firsts.sticker.required" />
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
+
+        {updateListingError ? (
+          <p className={css.error} role="alert">
+            <FormattedMessage id="HeroDrop.firsts.wizard.saveFailed" />
+          </p>
+        ) : null}
+        {publishListingError || showListingsError ? (
+          <p className={css.error} role="alert">
+            <FormattedMessage id="HeroDrop.firsts.wizard.publishFailed" />
+          </p>
+        ) : null}
+
+        <Button
+          className={css.submitButton}
+          type="submit"
+          inProgress={updateInProgress}
+          disabled={submitDisabled}
+          ready={panelUpdated || ready}
+        >
+          {submitButtonText}
+        </Button>
+      </form>
+    </main>
+  );
+};
+
+export default EditListingProofPanel;

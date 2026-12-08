@@ -93,6 +93,7 @@ import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
+import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
 import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
@@ -393,6 +394,12 @@ export const ListingPageComponent = props => {
                 <CareBadges listing={currentListing} />
                 {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
                 <PhotoProofBadge listing={currentListing} />
+                {/* CapeSwap Sticker & Seal Check (5): "Sticker shown" and the tip */}
+                <StickerCheck
+                  listing={currentListing}
+                  listingFields={listingConfig.listingFields}
+                  onManageDisableScrolling={onManageDisableScrolling}
+                />
                 <ItemPrice
                   price={price}
                   publicData={publicData}

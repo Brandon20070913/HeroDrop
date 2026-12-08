@@ -34,6 +34,8 @@ export const NOT_COPIED = [
   // Box Condition Map (1): this box's own flaws, on photos that aren't copied
   'boxFlaws',
   'boxNoFlaws',
+  // Sticker & Seal Check (5): the next one may have its sticker
+  'noSticker',
 ];
 
 export const SELL_ANOTHER_PARAM = 'copied';
