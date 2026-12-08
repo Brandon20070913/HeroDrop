@@ -1,10 +1,9 @@
 import React from 'react';
 import classNames from 'classnames';
 
-import configHeroDrop from '../../../../config/configHeroDrop';
 import { useConfiguration } from '../../../../context/configurationContext';
 import { useIntl } from '../../../../util/reactIntl';
-import { constructQueryParamName } from '../../../../util/search';
+import { getUniverseTiles, universeColorName } from '../../../../util/capeswapUniverses';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 import { validProps } from '../../Field';
@@ -15,23 +14,16 @@ import SectionHeader from '../SectionHeader';
 
 import css from './SectionTiles.module.css';
 
-// Tile colors by name (the owner's list of 2026-12-04). Any other name, ALL included, gets the
-// ink tile with yellow text.
-const TILE_COLORS = {
-  MARVEL: css.red,
-  DC: css.blue,
-  IMAGE: css.ink,
-  'DARK HORSE': css.yellow,
-  INDIE: css.purple,
-  DISNEY: css.gray,
-  PIXAR: css.purple,
-  // red with yellow letters
-  'HARRY POTTER': css.redYellow,
-  'STAR WARS': css.blue,
+// The tile colors, by the color names in util/capeswapUniverses.js
+const COLOR_CLASSES = {
+  red: css.red,
+  redYellow: css.redYellow,
+  blue: css.blue,
+  purple: css.purple,
+  yellow: css.yellow,
+  gray: css.gray,
+  ink: css.ink,
 };
-
-// The listing field in Console that the universe tiles filter by
-const UNIVERSE_FIELD_KEY = 'universe';
 
 // Longer labels get smaller letters, so they fit the tile
 const getSizeClass = label =>
@@ -55,42 +47,8 @@ export const getTiles = (blocks = [], fieldOptions) =>
     })
     .filter(tile => !!tile);
 
-/**
- * The universe tiles the site draws by itself: one for each universe named in
- * config/configHeroDrop.js that is a real option of the "Universe" listing field in Console.
- * The label is the option's label from Console, and the tile opens the browse page filtered
- * to that option.
- *
- * A universe that is not an option in Console is left out, since its tile would find nothing.
- * When the field is missing, or the owner has not made it a filter, there are no tiles at all.
- *
- * @param {Array<Object>} listingFields config.listing.listingFields
- * @param {Array<string>?} universeIds option IDs in tile order. Defaults to config/configHeroDrop.js
- * @returns {Array<{ key: string, label: string, colorKey: string, href: string }>} tiles in order
- */
-export const getUniverseTiles = (listingFields, universeIds = configHeroDrop.universeTiles) => {
-  const field = (listingFields || []).find(f => f?.key === UNIVERSE_FIELD_KEY);
-  const canFilter = field?.schemaType === 'enum' && field?.filterConfig?.indexForSearch === true;
-  if (!canFilter) {
-    return [];
-  }
-  const param = constructQueryParamName(field.key, field.scope || 'public');
-  const options = field.enumOptions || [];
-  return (universeIds || [])
-    .map(id => {
-      const option = options.find(o => o?.option === id);
-      return option?.label
-        ? {
-            key: id,
-            label: option.label,
-            // "dark-horse" -> "DARK HORSE": the color goes by the ID, whatever the label says
-            colorKey: id.replace(/-/g, ' ').toUpperCase(),
-            href: `/s?${param}=${encodeURIComponent(id)}`,
-          }
-        : null;
-    })
-    .filter(tile => !!tile);
-};
+// The universe tiles live in util/capeswapUniverses.js, so the shop bar's menus can use them too
+export { getUniverseTiles };
 
 /**
  * HeroDrop: the colored tile row of the home page.
@@ -192,7 +150,7 @@ const SectionTiles = props => {
         <ul className={css.tiles}>
           {tiles.map(tile => {
             const label = tile.label.toUpperCase();
-            const colorClass = TILE_COLORS[tile.colorKey || label] || css.ink;
+            const colorClass = COLOR_CLASSES[universeColorName(tile.colorKey || label)];
             return (
               <li key={tile.key} className={css.tileItem}>
                 <Link

@@ -1,0 +1,162 @@
+// CapeSwap shop bar menus: the big panel that drops down when you rest the mouse on an item of
+// the white shop bar (New listings, Comics, Action figures and so on). On phones the same links
+// are in the slide-out menu, where each item opens like a drawer.
+//
+// WHERE THINGS ARE
+// - The WORDS (headings, link names, the promo card's headline, line and button) are in
+//   src/translations/en.json, in the lines whose name starts with "HeroDrop.megaMenu.".
+//   Each menu's words start with "HeroDrop.megaMenu.<the menu's id>.", for example
+//   "HeroDrop.megaMenu.comics.hot.absoluteBatman": "Absolute Batman".
+// - Everything else is in this file: which bar item opens which menu, the links, the universe
+//   chips and the promo card's button and picture.
+//
+// After changing a value, save the file. On your own computer the page updates by itself.
+// The online site needs a new deploy.
+//
+// WHICH BAR ITEM OPENS A MENU
+// The bar items are the links in Console (Build > Content > Top bar). An item opens the menu
+// whose `barLink` matches it: the same link text (capitals do not matter) or the same address.
+// A bar item with no matching menu is a plain link, as before. A menu with no matching bar
+// item is not shown anywhere.
+//
+// LINKS
+//   id        a short name, used once in its menu. It picks the words in en.json:
+//             "HeroDrop.megaMenu.<menu id>.<column id>.<link id>".
+//             A link without words in en.json is left out.
+//   link      the page it opens: the part of the address after the site name, for example
+//             "/s?pub_categoryLevel1=comics&pub_condition=graded". Search addresses use the same
+//             form as the search page: open the search page, pick the filters you want, and copy
+//             the part of the address from "/s" on.
+//   keywords  instead of a full link: a keyword search, inside the menu's own category (its
+//             `shopAllLink`). Use it for things the filters cannot find yet, such as a scale,
+//             a maker or a comic title. With both `link` and `keywords`, the words are searched
+//             inside that link's filters.
+//
+// THE CHANGE EVERY MONTH: the "Hot right now" lists are the `hot` columns below. To swap a link,
+// change its `keywords` (or `link`) here and its name in en.json. Keep at most 8 links a column.
+//
+// UNIVERSE CHIPS: the row "Shop by universe:" at the bottom of a menu. Each name is the ID of an
+// option of the "Universe" listing field in Console. A chip opens the menu's category filtered to
+// that universe. Leave the list empty ([]) for no row.
+//
+// THE PROMO CARD (on the right of the panel; not on phones)
+//   buttonLink  the page the dark button opens. 'premium' means the Premium page.
+//   image       optional picture, for example '/static/mega-menu/comics.jpg' (put the file in
+//               public/static/mega-menu/). About 480 x 480 pixels. Never publisher or studio
+//               logos, or pictures of known characters.
+//               Empty (''): the newest listing of the menu's category with a photo is shown,
+//               with its price. With no such listing, the menu's emoji is shown instead.
+//   needs       optional: 'premium' shows this card only while Premium is on
+//               (configHeroDropPremium.js); 'grandOpening' only while the grand opening offer
+//               is on (heroDropPromo.js). While it is off, `promoWhenOff` is shown instead.
+//
+// THE ORDER of the menus here does not matter: the bar's order is set in Console.
+
+// The search page's price filter goes up to this many dollars (Console > Listings > Listing search)
+const PRICE_TOP = 10000;
+
+const categoryLink = id => `/s?pub_categoryLevel1=${id}`;
+const lotsLink = '/s?pub_categoryLevel1=bundles-lots';
+
+const ALL_UNIVERSES = [
+  'marvel',
+  'dc',
+  'star-wars',
+  'disney',
+  'pixar',
+  'harry-potter',
+  'image',
+  'dark-horse',
+  'indie',
+];
+
+const configMegaMenu = {
+  // false switches every menu off: the bar's items are plain links again, and the phone menu's
+  // items are plain links too
+  enabled: true,
+
+  // How long the mouse rests on a bar item before its menu opens, and how long a menu stays
+  // open after the mouse leaves it, in thousandths of a second
+  openDelayMs: 120,
+  closeDelayMs: 200,
+
+  menus: [
+    // ===== COMICS =====
+    {
+      id: 'comics',
+      barLink: { text: 'Comics', address: categoryLink('comics') },
+      emoji: '📚',
+      shopAllLink: categoryLink('comics'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'keyIssues', keywords: 'key issue' },
+            { id: 'graded', link: '/s?pub_categoryLevel1=comics&pub_condition=graded' },
+            { id: 'modernAge', keywords: 'modern age' },
+            { id: 'bronzeSilver', keywords: 'bronze silver age' },
+            { id: 'goldenAge', keywords: 'golden age' },
+            { id: 'collected', keywords: 'trade paperback hardcover' },
+            { id: 'variants', keywords: 'variant cover' },
+            { id: 'lots', link: lotsLink, keywords: 'comics' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'absoluteBatman', keywords: 'Absolute Batman' },
+            { id: 'supermanSpiderMan', keywords: 'Superman Spider-Man' },
+            { id: 'midnightSpiderMan', keywords: 'Midnight Spider-Man' },
+            { id: 'midnightXMen', keywords: 'Midnight X-Men' },
+            { id: 'absoluteCatwoman', keywords: 'Absolute Catwoman' },
+            { id: 'absoluteSuperman', keywords: 'Absolute Superman' },
+            { id: 'absoluteWonderWoman', keywords: 'Absolute Wonder Woman' },
+            { id: 'daredevil2026', keywords: 'Daredevil 2026' },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'image', 'dark-horse', 'indie', 'star-wars', 'disney'],
+      promo: { id: 'promo', buttonLink: categoryLink('comics'), image: '' },
+    },
+
+    // ===== STATUES =====
+    {
+      id: 'statues',
+      barLink: { text: 'Statues', address: categoryLink('statues') },
+      emoji: '🗿',
+      shopAllLink: categoryLink('statues'),
+      columns: [
+        {
+          id: 'top',
+          links: [
+            { id: 'premiumFormat', keywords: 'premium format' },
+            { id: 'sixthTenth', keywords: '1/6 1/10 scale' },
+            { id: 'busts', keywords: 'bust' },
+            { id: 'dioramas', keywords: 'diorama' },
+            { id: 'mini', keywords: 'mini statue' },
+            { id: 'numbered', keywords: 'numbered edition' },
+            { id: 'exclusive', keywords: 'exclusive edition' },
+            { id: 'under200', link: '/s?pub_categoryLevel1=statues&price=0,200' },
+          ],
+        },
+        {
+          id: 'hot',
+          links: [
+            { id: 'sideshow', keywords: 'Sideshow' },
+            { id: 'ironStudios', keywords: 'Iron Studios' },
+            { id: 'prime1', keywords: 'Prime 1' },
+            { id: 'xmStudios', keywords: 'XM Studios' },
+            { id: 'queenStudios', keywords: 'Queen Studios' },
+            { id: 'artfx', keywords: 'Kotobukiya ARTFX' },
+            { id: 'diamondSelect', keywords: 'Diamond Select Gallery' },
+            { id: 'weta', keywords: 'Weta' },
+          ],
+        },
+      ],
+      universes: ['marvel', 'dc', 'star-wars', 'disney', 'harry-potter'],
+      promo: { id: 'promo', buttonLink: categoryLink('statues'), image: '' },
+    },
+  ],
+};
+
+export default configMegaMenu;

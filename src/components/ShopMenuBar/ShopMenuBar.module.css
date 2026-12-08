@@ -14,6 +14,8 @@
 /* The link row is for desktop widths. On phones the same links are in the slide-out menu. */
 .menu {
   display: none;
+  /* The big menus (MegaMenuPanel) hang from the bottom of this row */
+  position: relative;
 
   background-color: var(--hd-white);
   border-bottom: 1px solid var(--hd-line);
@@ -53,6 +55,9 @@
   margin: 0 -8px;
   padding: 0 8px;
 
+  /* For the underline of an open menu */
+  position: relative;
+
   font-size: 14px;
   line-height: 1.3;
   font-weight: var(--fontWeightSemiBold);
@@ -69,6 +74,19 @@
     outline-offset: -4px;
     border-radius: 10px;
   }
+}
+
+/* The item whose big menu is open: a thick red line under its words */
+.linkOpen::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 3px;
+
+  background-color: var(--hd-red);
+  border-radius: 3px 3px 0 0;
 }
 
 /* "Deals" stands out in red */

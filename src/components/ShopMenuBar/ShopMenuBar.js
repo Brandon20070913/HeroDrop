@@ -1,23 +1,87 @@
 import React from 'react';
 import classNames from 'classnames';
+import { Link } from 'react-router-dom';
 
 import configHeroDrop from '../../config/configHeroDrop';
+import configMegaMenu from '../../config/configMegaMenu';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getResolvedCustomLinks } from '../../util/customLinks';
+import { buildMenu, findMenuFor } from '../../util/capeswapMegaMenu';
+import { findRouteByRouteName, pathByRouteName } from '../../util/routes';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 
 import ExternalLink from '../ExternalLink/ExternalLink';
 import NamedLink from '../NamedLink/NamedLink';
+import MegaMenuPanel from '../MegaMenu/MegaMenuPanel';
+import { useMegaMenu } from '../MegaMenu/useMegaMenu';
 
 import css from './ShopMenuBar.module.css';
 
 // A link with exactly this text is shown in red
 const DEALS_TEXT = 'Deals';
 
-const ShopMenuLink = ({ linkConfig }) => {
+/**
+ * A bar item that opens a menu. It is the same link as the others (same address, same look),
+ * and says whether its menu is open (aria-expanded) and which panel that is (aria-controls).
+ */
+const MenuBarLink = props => {
+  const { linkConfig, className, isOpen, panelId, linkProps } = props;
+  const routeConfiguration = useRouteConfiguration();
   const { text, type, href, route } = linkConfig;
-  const classes = classNames(css.link, { [css.dealsLink]: text === DEALS_TEXT });
+  const ariaProps = {
+    'aria-expanded': isOpen,
+    ...(isOpen ? { 'aria-controls': panelId } : {}),
+  };
+
+  if (type === 'internal' && route) {
+    const { name, params, to } = route;
+    const pathname = pathByRouteName(name, routeConfiguration, params);
+    // Like the other links: the next page starts loading when the mouse is over the link
+    const preload = () => {
+      const Page = findRouteByRouteName(name, routeConfiguration)?.component;
+      if (Page?.preload) {
+        Page.preload();
+      }
+    };
+    return (
+      <Link
+        to={{ pathname, ...to }}
+        className={className}
+        onMouseOver={preload}
+        onTouchStart={preload}
+        {...ariaProps}
+        {...linkProps}
+      >
+        {text}
+      </Link>
+    );
+  }
+  // A link to another site, as ExternalLink makes it (a new tab), with the menu's attributes
+  return (
+    <a
+      href={href}
+      className={className}
+      target="_blank"
+      rel="noopener noreferrer"
+      {...ariaProps}
+      {...linkProps}
+    >
+      {text}
+    </a>
+  );
+};
+
+const ShopMenuLink = ({ linkConfig, menuProps }) => {
+  const { text, type, href, route } = linkConfig;
+  const classes = classNames(css.link, {
+    [css.dealsLink]: text === DEALS_TEXT,
+    [css.linkOpen]: menuProps?.isOpen,
+  });
+
+  if (menuProps) {
+    return <MenuBarLink linkConfig={linkConfig} className={classes} {...menuProps} />;
+  }
 
   // Note: if the config contains 'route' keyword,
   // then in-app linking config has been resolved already.
@@ -43,6 +107,8 @@ const ShopMenuLink = ({ linkConfig }) => {
  *    (Content > Top bar), in the order they have in Console. When there are too many
  *    links for one line, the row wraps onto a second line. It is for desktop widths:
  *    on phones the same links are in the slide-out menu.
+ *    An item with a menu in config/configMegaMenu.js opens a big panel under the row
+ *    (MegaMenuPanel). How it opens and closes is in MegaMenu/useMegaMenu.js.
  * 2. The gray guarantee strip: one short line. It is shown when showGuaranteeStrip
  *    is true in config/configHeroDrop.js.
  *
@@ -65,6 +131,10 @@ const ShopMenuBar = props => {
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
+  const megaMenu = useMegaMenu({
+    openDelayMs: configMegaMenu.openDelayMs,
+    closeDelayMs: configMegaMenu.closeDelayMs,
+  });
 
   // Console order: the list is used as it comes from Console.
   const links = getResolvedCustomLinks(config?.topbar?.customLinks, routeConfiguration);
@@ -80,15 +150,42 @@ const ShopMenuBar = props => {
     <div className={classes}>
       {hasLinks ? (
         <nav
+          ref={megaMenu.navRef}
           className={css.menu}
           aria-label={intl.formatMessage({ id: 'HeroDrop.shopMenu.label' })}
+          {...megaMenu.navProps}
         >
           <ul className={css.links}>
-            {links.map((linkConfig, index) => (
-              <li className={css.item} key={`${linkConfig.text}_${index}`}>
-                <ShopMenuLink linkConfig={linkConfig} />
-              </li>
-            ))}
+            {links.map((linkConfig, index) => {
+              const key = `${index}`;
+              const menu = findMenuFor(linkConfig);
+              const isOpen = !!menu && megaMenu.openKey === key;
+              const panelId = `shop-menu-${menu?.id || key}`;
+              const menuProps = menu
+                ? { isOpen, panelId, linkProps: megaMenu.itemProps(key, true) }
+                : null;
+              return (
+                <li
+                  className={css.item}
+                  key={`${linkConfig.text}_${index}`}
+                  {...megaMenu.itemWrapperProps(key, !!menu)}
+                >
+                  <ShopMenuLink linkConfig={linkConfig} menuProps={menuProps} />
+                  {isOpen ? (
+                    <MegaMenuPanel
+                      id={panelId}
+                      menu={menu}
+                      built={buildMenu(menu, {
+                        intl,
+                        listingFields: config?.listing?.listingFields,
+                      })}
+                      animate={megaMenu.animate}
+                      {...megaMenu.panelProps}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </nav>
       ) : null}

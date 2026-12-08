@@ -1,0 +1,467 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap: the big panel under the shop bar. It floats over the page, so nothing under it moves.
+ * It lines up with the page content, like the bar's links.
+ */
+.root {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  /* Over the page, under the dark header row that stays at the top of the window */
+  z-index: calc(var(--zIndexTopbar) - 1);
+
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  /* The 8px strip above the card is part of the panel, so the mouse never crosses a gap */
+  padding: 8px var(--hd-page-gutter) 0;
+
+  text-align: left;
+}
+
+.card {
+  padding: 24px 28px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(22, 20, 28, 0.14), 0 2px 8px rgba(22, 20, 28, 0.06);
+}
+
+/* Fade and slide down when it opens; not when it takes over from another menu */
+.animate .card {
+  animation: megaMenuIn 150ms ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes megaMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ================ Columns ================ */
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: 32px;
+  /* The promo card is as tall as the link columns */
+  align-items: stretch;
+}
+
+/* Universes: the tiles take the room of the first column */
+.bodyUniverses {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1.55fr);
+}
+
+.column {
+  min-width: 0;
+}
+
+.heading {
+  margin: 0 0 8px;
+  padding: 0;
+
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: block;
+  padding: 5px 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* ================ Shop all and the promo card ================ */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.shopAll {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  /* Level with the column headings */
+  margin-top: -1px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+.chevron {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.promo {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 188px;
+  padding: 18px;
+
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.promoText {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+}
+
+.promoTitle {
+  margin: 0;
+  padding: 0;
+
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: var(--fontWeightHeavy);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.promoLine {
+  margin: 8px 0 16px;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
+.promoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--hd-text-2);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.promoPhoto {
+  flex: 0 0 176px;
+  display: flex;
+}
+
+/* The listing photo (or the owner's picture), square, with the price at the bottom left */
+.photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+  overflow: hidden;
+
+  background-color: var(--hd-white);
+  border-radius: 16px;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.photoImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.priceChip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 2px 8px;
+  overflow: hidden;
+
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* While the listing is on its way */
+.shimmer {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+
+  background: linear-gradient(90deg, #e9e7ee 0%, var(--hd-white) 50%, #e9e7ee 100%);
+  background-size: 200% 100%;
+  border-radius: 16px;
+  animation: shimmer 1.2s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: #e9e7ee;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* No listing with a photo yet: the menu's emoji on a plain card */
+.emojiCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+
+  background-color: var(--hd-tint-yellow);
+  border-radius: 16px;
+
+  font-size: 64px;
+  line-height: 1;
+}
+
+/* ================ Universe chips ================ */
+
+.chipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+
+  border-top: 1px solid var(--hd-line);
+}
+
+.chipsLabel {
+  margin: 0;
+  padding: 0;
+
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line-strong);
+  border-radius: 999px;
+
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  &:hover {
+    border-color: var(--hd-ink);
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ Universe tiles (the Universes menu) ================ */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tileItem {
+  display: flex;
+  min-width: 0;
+}
+
+/* "All universes" fills the last row */
+.tileItemAll {
+  grid-column: 1 / -1;
+}
+
+/* The colored tiles of the home page, a little smaller */
+.tile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+
+  font-family: var(--hd-font-comic);
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-weight: var(--fontWeightRegular);
+  text-align: center;
+  text-transform: uppercase;
+
+  border-radius: 12px;
+  transition: transform var(--transitionStyleButton);
+
+  &:hover {
+    text-decoration: none;
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+.tileRed,
+.tileRed:hover {
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+}
+.tileRedYellow,
+.tileRedYellow:hover {
+  background-color: var(--hd-red);
+  color: var(--hd-yellow);
+}
+.tileBlue,
+.tileBlue:hover {
+  background-color: var(--hd-blue);
+  color: var(--hd-white);
+}
+.tilePurple,
+.tilePurple:hover {
+  background-color: var(--hd-purple);
+  color: var(--hd-white);
+}
+.tileInk,
+.tileInk:hover {
+  background-color: var(--hd-ink);
+  color: var(--hd-yellow);
+}
+.tileYellow,
+.tileYellow:hover {
+  background-color: var(--hd-yellow);
+  color: var(--hd-ink);
+}
+.tileGray,
+.tileGray:hover {
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+}
