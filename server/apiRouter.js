@@ -33,6 +33,7 @@ const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
 const capeswapReview = require('./api/capeswap-review');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
+const firstsReview = require('./api/capeswapFirsts/review');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -128,6 +129,8 @@ router.post(
   firstsPrivatePhotos.upload
 );
 router.get('/firsts/private-photo/link', firstsPrivatePhotos.link);
+router.get('/firsts/review', firstsReview.list);
+router.post('/firsts/review/decide', bodyParser.json({ limit: '5kb' }), firstsReview.decide);
 
 router.get('/capeswap/review', capeswapReview.list);
 router.post('/capeswap/review/approve', bodyParser.json({ limit: '5kb' }), capeswapReview.approve);

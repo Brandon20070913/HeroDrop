@@ -1,0 +1,280 @@
+/**
+ * CapeSwap 20 Firsts: the four queues on /admin/review (0.5).
+ *
+ *   mature    Mature flags (10): the AI thought a listing is likely mature, the seller said no.
+ *             Approve = treat it as mature. Reject = clear the flag.
+ *   edition   Edition duplicates (6, 17): another listing has the same edition number.
+ *             Approve = open the newer listing again. Reject = keep it closed, with a reason.
+ *   receipts  Receipts (7): a seller added a receipt.
+ *             Approve = "First owner · receipt on file" shows. Reject = nothing shows.
+ *   returns   Return mismatches (16): the seller said a returned item is not the same item.
+ *             Approve = the seller is right, the refund stays paused. Reject = the refund goes on.
+ *
+ * Everything is read and written with the Integration API. What each listing or order carries
+ * (all in metadata, which only this server writes):
+ *   listing  matureFlag: 'pending' | 'confirmed' | 'cleared', matureReview { at, reason }
+ *            editionReview { status: 'pending'|'approved'|'rejected', otherListingId, at, reason }
+ *            receipt { status: 'pending'|'approved'|'rejected', store, month, at }
+ *   order    returnFingerprint { status: 'mismatch'|'confirmed'|'cleared', at, reason }
+ *            (the buyer's photos are in the order's protectedData.returnPhotos [{ photoKey }])
+ *
+ * Private photos (receipts, fingerprints) are shown to the admin through 5-minute links.
+ */
+const { scanListings, includedLookup, imagesOf, idOf } = require('../capeswapReview/listingScan');
+const storage = require('./privateStorage');
+const { isFirstOn } = require('./switches');
+
+const PHOTO_VARIANT = 'scaled-small';
+const LIST_CACHE_MS = 30 * 1000;
+const RETURN_SCAN_PAGES = 10;
+
+const QUEUES = ['mature', 'edition', 'receipts', 'returns'];
+const QUEUE_FEATURE = {
+  mature: 'familyMode',
+  edition: 'editionGuard',
+  receipts: 'receiptOnFile',
+  returns: 'returnFingerprint',
+};
+const REASON_MAX = 200;
+
+let cache = null; // { at, value }
+
+const log = entry => {
+  // Queue, action and IDs only. Never a person's details.
+  console.log(`[capeswap-firsts-review] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
+const summaryOf = (listing, lookup) => {
+  const attributes = listing.attributes || {};
+  const authorId = idOf(listing.relationships?.author?.data?.id);
+  const author = authorId ? lookup.get(`user/${authorId}`) : null;
+  const pub = attributes.publicData || {};
+  return {
+    id: idOf(listing.id),
+    title: attributes.title || '',
+    state: attributes.state,
+    createdAt: attributes.createdAt,
+    authorName: author?.attributes?.profile?.displayName || '',
+    photos: imagesOf(listing, lookup, PHOTO_VARIANT),
+    brand: typeof pub.brand === 'string' ? pub.brand : null,
+    editionNumber: Number.isFinite(pub.editionNumber) ? pub.editionNumber : null,
+    editionSize: Number.isFinite(pub.editionSize) ? pub.editionSize : null,
+    mature: typeof pub.mature === 'boolean' ? pub.mature : null,
+  };
+};
+
+const linkOf = key => (storage.isStoredKey(key) ? storage.privatePhotoLink(key) : null);
+
+/**
+ * Which listings and orders are waiting, by queue. Only the queues whose feature is on.
+ *
+ * @param {Object} client the Integration API client
+ * @param {Object?} options { fresh: true to skip the 30-second saved copy }
+ */
+const listQueues = async (client, { fresh = false } = {}) => {
+  if (!fresh && cache && Date.now() - cache.at < LIST_CACHE_MS) {
+    return cache.value;
+  }
+  const on = QUEUES.filter(q => isFirstOn(QUEUE_FEATURE[q]));
+  const value = { mature: [], edition: [], receipts: [], returns: [], on };
+
+  const needsListings = on.some(q => q !== 'returns');
+  if (needsListings) {
+    const { data, included } = await scanListings(client, {
+      states: 'published,closed,pendingApproval',
+      include: 'images,author',
+      'fields.image': `variants.${PHOTO_VARIANT}`,
+    });
+    const lookup = includedLookup(included);
+    const byId = new Map(data.map(l => [idOf(l.id), l]));
+
+    data.forEach(listing => {
+      const meta = listing.attributes?.metadata || {};
+      if (on.includes('mature') && meta.matureFlag === 'pending') {
+        value.mature.push({
+          id: idOf(listing.id),
+          listing: summaryOf(listing, lookup),
+          reason: meta.matureReview?.reason || '',
+          at: meta.matureReview?.at || null,
+        });
+      }
+      if (on.includes('edition') && meta.editionReview?.status === 'pending') {
+        const other = byId.get(meta.editionReview.otherListingId);
+        value.edition.push({
+          id: idOf(listing.id),
+          listing: summaryOf(listing, lookup),
+          other: other ? summaryOf(other, lookup) : null,
+          kind: meta.editionReview.kind || 'duplicate',
+          at: meta.editionReview.at || null,
+        });
+      }
+      if (on.includes('receipts') && meta.receipt?.status === 'pending') {
+        const priv = listing.attributes?.privateData || {};
+        value.receipts.push({
+          id: idOf(listing.id),
+          listing: summaryOf(listing, lookup),
+          store: meta.receipt.store || '',
+          month: meta.receipt.month || '',
+          at: meta.receipt.at || null,
+          receiptUrl: linkOf(priv.receipt?.photoKey),
+        });
+      }
+    });
+  }
+
+  if (on.includes('returns')) {
+    for (let page = 1; page <= RETURN_SCAN_PAGES; page += 1) {
+      const res = await client.get('transactions/query', {
+        include: 'listing,listing.images',
+        'fields.image': `variants.${PHOTO_VARIANT}`,
+        perPage: 100,
+        page,
+      });
+      const lookup = includedLookup(res?.included || []);
+      (res?.data || []).forEach(tx => {
+        const meta = tx.attributes?.metadata || {};
+        if (meta.returnFingerprint?.status !== 'mismatch') {
+          return;
+        }
+        const listingId = idOf(tx.relationships?.listing?.data?.id);
+        const listing = listingId ? lookup.get(`listing/${listingId}`) : null;
+        // The seller's close-ups are on the listing (private data, the seller's only); the
+        // buyer's photos of the same spots are on the order (protected data)
+        const listingPrivate = listing?.attributes?.privateData || {};
+        const sellerSpots = Array.isArray(listingPrivate.fingerprint)
+          ? listingPrivate.fingerprint
+          : [];
+        const protectedData = tx.attributes?.protectedData || {};
+        const buyerPhotos = Array.isArray(protectedData.returnPhotos)
+          ? protectedData.returnPhotos
+          : [];
+        value.returns.push({
+          id: idOf(tx.id),
+          listing: listing ? summaryOf(listing, lookup) : null,
+          at: meta.returnFingerprint.at || null,
+          reason: meta.returnFingerprint.reason || '',
+          spots: sellerSpots.map((spot, i) => ({
+            name: typeof spot?.name === 'string' ? spot.name : '',
+            sellerUrl: linkOf(spot?.photoKey),
+            buyerUrl: linkOf(buyerPhotos[i]?.photoKey),
+          })),
+        });
+      });
+      const totalPages = res?.meta?.totalPages || 1;
+      if (page >= totalPages) {
+        break;
+      }
+    }
+  }
+
+  const newestFirst = (a, b) => ((a.at || '') < (b.at || '') ? 1 : -1);
+  QUEUES.forEach(q => value[q].sort(newestFirst));
+  cache = { at: Date.now(), value };
+  return value;
+};
+
+const cleanReason = reason =>
+  typeof reason === 'string' ? reason.trim().slice(0, REASON_MAX) : '';
+
+/**
+ * The admin's decision on one row.
+ *
+ * @param {Object} params
+ * @param {Object} params.client
+ * @param {string} params.queue one of QUEUES
+ * @param {string} params.id the listing ID (the order ID for returns)
+ * @param {'approve'|'reject'} params.action
+ * @param {string?} params.reason
+ * @returns {Promise<{ ok: boolean, error?: string }>}
+ */
+const decide = async ({ client, queue, id, action, reason, now = new Date() }) => {
+  if (!QUEUES.includes(queue) || !['approve', 'reject'].includes(action)) {
+    return { ok: false, error: 'bad-request' };
+  }
+  const at = now.toISOString();
+  const why = cleanReason(reason);
+
+  if (queue === 'returns') {
+    const shown = await client.get('transactions/show', { id });
+    const meta = shown?.data?.attributes?.metadata || {};
+    if (meta.returnFingerprint?.status !== 'mismatch') {
+      return { ok: false, error: 'nothing-to-review' };
+    }
+    await client.post('transactions/update_metadata', {
+      id,
+      metadata: {
+        returnFingerprint: {
+          ...meta.returnFingerprint,
+          status: action === 'approve' ? 'confirmed' : 'cleared',
+          decidedAt: at,
+          ...(why ? { decision: why } : {}),
+        },
+      },
+    });
+    cache = null;
+    log({ queue, action, transactionId: id });
+    return { ok: true };
+  }
+
+  const shown = await client.get('listings/show', { id });
+  const listing = shown?.data;
+  if (!listing) {
+    return { ok: false, error: 'not-found' };
+  }
+  const meta = listing.attributes?.metadata || {};
+  const state = listing.attributes?.state;
+
+  if (queue === 'mature') {
+    if (meta.matureFlag !== 'pending') {
+      return { ok: false, error: 'nothing-to-review' };
+    }
+    await client.post('listings/update', {
+      id,
+      metadata: {
+        matureFlag: action === 'approve' ? 'confirmed' : 'cleared',
+        matureReview: { ...(meta.matureReview || {}), decidedAt: at },
+      },
+    });
+  } else if (queue === 'edition') {
+    if (meta.editionReview?.status !== 'pending') {
+      return { ok: false, error: 'nothing-to-review' };
+    }
+    await client.post('listings/update', {
+      id,
+      metadata: {
+        editionReview: {
+          ...meta.editionReview,
+          status: action === 'approve' ? 'approved' : 'rejected',
+          decidedAt: at,
+          ...(action === 'reject' ? { reason: why } : {}),
+        },
+      },
+    });
+    if (action === 'approve' && state === 'closed' && meta.editionReview.closedByReview) {
+      await client.post('listings/open', { id });
+    }
+  } else if (queue === 'receipts') {
+    if (meta.receipt?.status !== 'pending') {
+      return { ok: false, error: 'nothing-to-review' };
+    }
+    await client.post('listings/update', {
+      id,
+      metadata: {
+        receipt: {
+          ...meta.receipt,
+          status: action === 'approve' ? 'approved' : 'rejected',
+          decidedAt: at,
+        },
+      },
+    });
+  }
+  cache = null;
+  log({ queue, action, listingId: id });
+  return { ok: true };
+};
+
+const clearCacheForTests = () => {
+  cache = null;
+};
+
+module.exports = { listQueues, decide, QUEUES, QUEUE_FEATURE, clearCacheForTests };
