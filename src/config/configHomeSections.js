@@ -67,15 +67,17 @@ const configHomeSections = {
     // The four tiles, in order: tall left, tall middle, short right top, short right bottom.
     // Their words are in en.json ("HeroDrop.homeSections.collectForLess.tile.<id>...").
     //
-    //   id     a short name, used once (it picks the words)
-    //   link   the page the tile opens
-    //   image  the picture. Tall tiles: 800 x 1040 pixels. Short tiles: 800 x 500 pixels.
+    //   id        a short name, used once (it picks the words)
+    //   link      the page the tile opens
+    //   maxPrice  instead of a link: the search for prices from $0 up to this many US dollars.
+    //             The label shows the same number ("Under $25").
+    //   image     the picture. Tall tiles: 800 x 1040 pixels. Short tiles: 800 x 500 pixels.
     //
-    // The "grand-opening" tile shows only while the grand opening offer is on
+    // The "grandOpening" tile shows only while the grand opening offer is on
     // (src/config/heroDropPromo.js). While the offer is off, the "fresh" tile takes its place.
     tiles: [
       {
-        id: 'grand-opening',
+        id: 'grandOpening',
         // There is no grand opening page yet, so this opens the search page.
         // When a grand opening page exists, put its address here.
         link: '/s',
@@ -83,7 +85,7 @@ const configHomeSections = {
       },
       {
         id: 'under25',
-        link: '/s?price=0,25',
+        maxPrice: 25,
         image: '/static/home/collect-under-25.jpg',
       },
       {
@@ -101,7 +103,7 @@ const configHomeSections = {
         image: '/static/home/collect-bundles.jpg',
       },
     ],
-    // Takes the place of the "grand-opening" tile while the offer is off
+    // Takes the place of the "grandOpening" tile while the offer is off
     tileWhenOfferIsOff: {
       id: 'fresh',
       link: '/s?sort=createdAt',
@@ -121,16 +123,18 @@ const configHomeSections = {
   // ===== 5. BUILD YOUR COLLECTION =====
   // The gray band with nine dark buttons. The year in the title is always the current year.
   //
-  //   id     a short name, used once (it picks the words in en.json)
-  //   emoji  the small picture in front of the words
-  //   link   the page it opens. Two special values:
-  //            'collection'  the visitor's own collection (the create account page when signed out)
-  //            'premium'     the Premium page (the button hides while Premium is off)
+  //   id        a short name, used once (it picks the words in en.json)
+  //   emoji     the small picture in front of the words
+  //   link      the page it opens. Two special values:
+  //               'collection'  the visitor's own collection (the create account page when signed out)
+  //               'premium'     the Premium page (the button hides while Premium is off)
+  //   maxPrice  instead of a link: the search for prices from $0 up to this many US dollars.
+  //             The label shows the same number ("Under $25").
   buildYourCollection: {
     buttons: [
       { id: 'freshDrops', emoji: '🔥', link: '/s?sort=createdAt' },
-      { id: 'under25', emoji: '💸', link: '/s?price=0,25' },
-      { id: 'giftsUnder50', emoji: '🎁', link: '/s?price=0,50' },
+      { id: 'under25', emoji: '💸', maxPrice: 25 },
+      { id: 'giftsUnder50', emoji: '🎁', maxPrice: 50 },
       // "Box" listing field: Sealed
       { id: 'stillSealed', emoji: '📦', link: '/s?pub_box=sealed' },
       // "Box" listing field: Opened or No box

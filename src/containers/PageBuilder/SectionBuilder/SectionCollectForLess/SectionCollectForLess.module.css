@@ -1,0 +1,280 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap Collect For Less: a full-width dark band with slanted top and bottom edges that rise
+ * from left to right. The four photo tiles hang over the band's bottom edge.
+ *
+ *   --slant     how much higher the right end of an edge is than the left end
+ *   --overhang  how much of the tiles hangs below the band
+ */
+.root {
+  --slant: clamp(28px, 5vw, 72px);
+  --overhang: 96px;
+
+  margin-top: 56px;
+
+  @media (--viewportMedium) {
+    --overhang: 150px;
+  }
+}
+
+.band {
+  position: relative;
+  padding-top: calc(var(--slant) + 36px);
+
+  /* The dark band itself: it stops --overhang above the bottom, so the tiles hang over it */
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: var(--overhang);
+    z-index: 0;
+    background-color: var(--hd-ink);
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+  }
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 0 var(--hd-page-gutter);
+}
+
+/* ================ Title, sentence and "SEE ALL" ================ */
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 980px;
+  margin: 0 auto 32px;
+  text-align: center;
+  color: var(--hd-white);
+
+  @media (--viewportMedium) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 40px;
+    margin-bottom: 40px;
+    text-align: left;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--hd-white);
+}
+
+/* "Collect" and "for less" on two lines from tablet width up */
+.titleLine {
+  @media (--viewportMedium) {
+    display: block;
+  }
+}
+
+.text {
+  max-width: 480px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-on-dark-2);
+
+  @media (--viewportMedium) {
+    margin: 0 auto;
+    text-align: center;
+  }
+}
+
+/* The underlined "SEE ALL", in the accent color */
+.seeAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+
+  color: var(--hd-white);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: var(--hd-red);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+
+  &:hover {
+    color: var(--hd-yellow);
+    text-decoration: underline;
+    text-decoration-color: var(--hd-red);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-white);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* ================ The four tiles ================ */
+
+/**
+ * Phone: the two tall tiles side by side, then the two short ones side by side.
+ * Tablet and up: tall, tall, and two short ones stacked at the right.
+ */
+.mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 120px 120px 150px;
+  gap: 10px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: clamp(170px, 20vw, 250px) clamp(170px, 20vw, 250px);
+    gap: 12px;
+  }
+}
+
+.tileItem {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.tallLeft {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.tallMiddle {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.shortTop {
+  grid-column: 1;
+  grid-row: 3;
+
+  @media (--viewportMedium) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+.shortBottom {
+  grid-column: 2;
+  grid-row: 3;
+
+  @media (--viewportMedium) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+
+  border-radius: 16px;
+  background-color: var(--hd-purple);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.5px);
+  background-size: 10px 10px;
+  color: var(--hd-white);
+  text-decoration: none;
+
+  /* The dark fade at the bottom, under the words */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(22, 20, 28, 0.85) 0%, rgba(22, 20, 28, 0) 55%);
+    pointer-events: none;
+  }
+
+  &:hover {
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-yellow);
+    outline-offset: 3px;
+  }
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 200ms ease;
+}
+
+/* A slight zoom on the photo while the pointer is on the tile */
+.tile:hover .image {
+  transform: scale(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image {
+    transition: none;
+  }
+  .tile:hover .image {
+    transform: none;
+  }
+}
+
+.words {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  @media (--viewportMedium) {
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+  }
+}
+
+.label {
+  font-size: clamp(14px, 1.6vw, 19px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--hd-text-on-dark-2);
+}

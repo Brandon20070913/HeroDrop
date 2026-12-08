@@ -4,6 +4,7 @@ import {
   eventsToShow,
   isSiteLink,
   isWebLink,
+  linkOfItem,
   matchesSeed,
   newsToShow,
   parseDay,
@@ -35,6 +36,15 @@ describe('links', () => {
     expect(isSiteLink('s')).toBe(false);
     expect(isSiteLink('')).toBe(false);
     expect(isSiteLink(null)).toBe(false);
+  });
+
+  it('makes the price search from a maxPrice, or else uses the link', () => {
+    expect(linkOfItem({ maxPrice: 25 })).toBe('/s?price=0,25');
+    expect(linkOfItem({ maxPrice: 25, link: '/s' })).toBe('/s?price=0,25');
+    expect(linkOfItem({ link: ' /l/new ' })).toBe('/l/new');
+    expect(linkOfItem({ maxPrice: -1, link: '/s' })).toBe('/s');
+    expect(linkOfItem({ link: 'https://example.com' })).toBe(null);
+    expect(linkOfItem(undefined)).toBe(null);
   });
 
   it('takes only https addresses for the Discord link', () => {

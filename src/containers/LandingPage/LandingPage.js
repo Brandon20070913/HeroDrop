@@ -49,6 +49,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionType: 'capeswapPickedForYou',
     sectionName: 'Picked For You',
   },
+  {
+    key: 'collectForLess',
+    sectionId: 'collect-for-less',
+    sectionType: 'capeswapCollectForLess',
+    sectionName: 'Collect For Less',
+  },
 ];
 
 const hasSections = pageData => Array.isArray(pageData?.sections) && pageData.sections.length > 0;

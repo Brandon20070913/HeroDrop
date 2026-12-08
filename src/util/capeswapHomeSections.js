@@ -38,6 +38,22 @@ export const isSiteLink = link => typeof link === 'string' && /^\/(?![/\\])\S*$/
  */
 export const isWebLink = link => typeof link === 'string' && /^https:\/\/\S+$/i.test(link.trim());
 
+/**
+ * The page a tile or button of the settings opens: the price search when it has a `maxPrice`
+ * (prices from $0 up to that many dollars, the search page's own address form), else its `link`
+ * when that is a page of this site.
+ *
+ * @param {Object?} item a tile or button from configHomeSections.js
+ * @returns {string|null} the link, or null when there is none to use
+ */
+export const linkOfItem = item => {
+  const maxPrice = item?.maxPrice;
+  if (typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0) {
+    return `/s?price=0,${maxPrice}`;
+  }
+  return isSiteLink(item?.link) ? item.link.trim() : null;
+};
+
 // ================ Dates ================ //
 
 /**
