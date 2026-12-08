@@ -60,7 +60,10 @@ import EditListingWizardTab, {
   AVAILABILITY,
   PHOTOS,
   STYLE,
+  CARE,
 } from './EditListingWizardTab';
+import { firstsTabsAfterPhotos, isCareDone } from './CapeSwapFirsts/firstsTabs';
+import { useFirsts } from '../../../util/capeswapFirsts';
 import css from './EditListingWizard.module.css';
 
 // This is the initial tab on editlisting wizard.
@@ -82,9 +85,10 @@ const STRIPE_ONBOARDING_RETURN_URL_FAILURE = 'failure';
  *
  * @param {string} processName - The name of the process
  * @param {Object} listingTypeConfig - The listing type configuration
+ * @param {Object} [firsts] - CapeSwap 20 Firsts switches, for the steps after Photos
  * @returns {Array<string>} - The allowed tabs for the given process and listing type configuration
  */
-const tabsForListingType = (processName, listingTypeConfig) => {
+const tabsForListingType = (processName, listingTypeConfig, firsts) => {
   const locationMaybe = displayLocation(listingTypeConfig) ? [LOCATION] : [];
   const pricingMaybe = displayPrice(listingTypeConfig) ? [PRICING] : [];
   const deliveryMaybe =
@@ -92,6 +96,8 @@ const tabsForListingType = (processName, listingTypeConfig) => {
       ? [DELIVERY]
       : [];
   const styleOrPhotosTab = requireListingImage(listingTypeConfig) ? [PHOTOS] : [STYLE];
+  // CapeSwap 20 Firsts: Care (4) after Photos, for items that are bought
+  const firstsAfterPhotos = styleOrPhotosTab[0] === PHOTOS ? firstsTabsAfterPhotos(firsts) : [];
 
   // You can reorder these panels.
   // Note 1: You need to change save button translations for new listing flow
@@ -103,7 +109,13 @@ const tabsForListingType = (processName, listingTypeConfig) => {
   //         that it is clear to the user why the 'publish' button is disabled during verification
   const tabs = {
     ['default-booking']: [DETAILS, ...locationMaybe, PRICING, AVAILABILITY, ...styleOrPhotosTab],
-    ['default-purchase']: [DETAILS, PRICING_AND_STOCK, ...deliveryMaybe, ...styleOrPhotosTab],
+    ['default-purchase']: [
+      DETAILS,
+      PRICING_AND_STOCK,
+      ...deliveryMaybe,
+      ...styleOrPhotosTab,
+      ...firstsAfterPhotos,
+    ],
     ['default-negotiation']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-inquiry']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-download']: [DETAILS, ...locationMaybe, FILES, ...pricingMaybe, ...styleOrPhotosTab],
@@ -119,10 +131,24 @@ const tabsForListingType = (processName, listingTypeConfig) => {
  * @param {string} tab name of the tab/panel in the wizard
  * @param {boolean} isNewListingFlow
  * @param {string} processName
+ * @param {boolean} isLastTab CapeSwap: the last step of a new listing publishes it
  */
-const tabLabelAndSubmit = (intl, tab, isNewListingFlow, isPriceDisabled, processName) => {
+const tabLabelAndSubmit = (
+  intl,
+  tab,
+  isNewListingFlow,
+  isPriceDisabled,
+  processName,
+  isLastTab = true
+) => {
   const processNameString = isNewListingFlow ? `${processName}.` : '';
   const newOrEdit = isNewListingFlow ? 'new' : 'edit';
+  // CapeSwap 20 Firsts: the words of the steps after Photos, and "Next" on Photos before them
+  const firstsSubmitKey = !isNewListingFlow
+    ? 'HeroDrop.firsts.wizard.save'
+    : isLastTab
+    ? 'HeroDrop.firsts.wizard.publish'
+    : 'HeroDrop.firsts.wizard.next';
 
   let labelKey = null;
   let submitButtonKey = null;
@@ -152,10 +178,16 @@ const tabLabelAndSubmit = (intl, tab, isNewListingFlow, isPriceDisabled, process
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveAvailability`;
   } else if (tab === PHOTOS) {
     labelKey = 'EditListingWizard.tabLabelPhotos';
-    submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.savePhotos`;
+    submitButtonKey =
+      isNewListingFlow && !isLastTab
+        ? firstsSubmitKey
+        : `EditListingWizard.${processNameString}${newOrEdit}.savePhotos`;
   } else if (tab === STYLE) {
     labelKey = 'EditListingWizard.tabLabelStyle';
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveStyle`;
+  } else if (tab === CARE) {
+    labelKey = 'HeroDrop.firsts.care.tabLabel';
+    submitButtonKey = firstsSubmitKey;
   }
 
   return {
@@ -285,6 +317,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
       return images && images.length > 0;
     case STYLE:
       return !!cardStyle;
+    case CARE:
+      return isCareDone(listing);
     default:
       return false;
   }
@@ -548,6 +582,7 @@ class EditListingWizard extends Component {
       onUploadFile,
       onClearUploadedFiles,
       onDownloadFile,
+      firsts,
       ...rest
     } = this.props;
 
@@ -593,7 +628,7 @@ class EditListingWizard extends Component {
     const tabs =
       isNewListingFlow && (invalidExistingListingType || !hasListingTypeSelected)
         ? TABS_DETAILS_ONLY
-        : tabsForListingType(processName, listingTypeConfig);
+        : tabsForListingType(processName, listingTypeConfig, firsts);
 
     // Check if wizard tab is active / linkable.
     // When creating a new listing, we don't allow users to access next tab until the current one is completed.
@@ -717,7 +752,8 @@ class EditListingWizard extends Component {
               tab,
               isNewListingFlow,
               isPriceDisabled,
-              resolveLatestProcessName(processName)
+              resolveLatestProcessName(processName),
+              tab === tabs[tabs.length - 1]
             );
             return (
               <EditListingWizardTab
@@ -838,11 +874,14 @@ const EnhancedEditListingWizard = props => {
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
+  // CapeSwap 20 Firsts: the switches decide which of their steps the form has
+  const firsts = useFirsts();
   return (
     <EditListingWizard
       config={config}
       routeConfiguration={routeConfiguration}
       intl={intl}
+      firsts={firsts}
       {...props}
     />
   );

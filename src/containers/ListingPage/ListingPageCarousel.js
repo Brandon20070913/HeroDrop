@@ -89,6 +89,7 @@ import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge
 import useRememberViewed from './useRememberViewed';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
+import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -378,6 +379,8 @@ export const ListingPageComponent = props => {
                   />
                 ) : null}
               </div>
+              {/* CapeSwap Care Badges (4): smoke-free, pet-free ... under the title */}
+              <CareBadges listing={currentListing} />
               {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
               <PhotoProofBadge listing={currentListing} />
               <ItemPrice

@@ -166,6 +166,7 @@ const getFirstImageAspectRatio = (firstImage, scaledVariant) => {
  * @param {number} [props.aspectWidth] - Hosted listing-image crop aspect width (for thumbnails)
  * @param {number} [props.aspectHeight] - Hosted listing-image crop aspect height (for thumbnails)
  * @param {Object} [props.altTexts] - CapeSwap Photo descriptions: { imageId: text }
+ * @param {Object} [props.imageLabels] - CapeSwap 20 Firsts: words shown on a photo, { imageId: text }
  * @returns {JSX.Element} listing image gallery component
  */
 const ListingImageGallery = props => {
@@ -180,6 +181,7 @@ const ListingImageGallery = props => {
     aspectWidth: listingImageAspectWidth = 1,
     aspectHeight: listingImageAspectHeight = 1,
     altTexts = {},
+    imageLabels = {},
   } = props;
   const thumbVariants = thumbnailVariants || imageVariants;
   // imageVariants are scaled variants (main slide uses natural image aspect, capped).
@@ -202,6 +204,7 @@ const ListingImageGallery = props => {
     .join('|');
   const thumbVariantsKey = thumbVariants.join(',');
   const altTextsKey = JSON.stringify(altTexts);
+  const imageLabelsKey = JSON.stringify(imageLabels);
   const items = useMemo(
     () =>
       images.map((img, i) => {
@@ -227,11 +230,13 @@ const ListingImageGallery = props => {
           ),
           thumbnail,
           image: img,
+          // CapeSwap 20 Firsts: "Lights tested" on the photo of the item lit up
+          label: imageLabels[(img.id?.uuid)] || null,
         };
       }),
     // images / thumbVariants are read from the render that changed these keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by gallery composition
-    [imagesKey, thumbVariantsKey, altTextsKey, intl]
+    [imagesKey, thumbVariantsKey, altTextsKey, imageLabelsKey, intl]
   );
   // HeroDrop: match the item page's photo column. One column with 16px gutters below 768px;
   // one column, at most 720px wide, until the two columns fit side by side at 1072px;
@@ -260,6 +265,7 @@ const ListingImageGallery = props => {
             {...imageSizesMaybe}
             {...(isLcpImage ? { fetchpriority: 'high' } : {})}
           />
+          {item.label ? <span className={css.imageLabel}>{item.label}</span> : null}
         </div>
       </AspectRatioWrapper>
     );

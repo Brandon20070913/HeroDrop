@@ -21,6 +21,9 @@ import EditListingPhotosPanel from './EditListingPhotosPanel/EditListingPhotosPa
 import EditListingPricingPanel from './EditListingPricingPanel/EditListingPricingPanel';
 import EditListingPricingAndStockPanel from './EditListingPricingAndStockPanel/EditListingPricingAndStockPanel';
 import EditListingStylePanel from './EditListingStylePanel/EditListingStylePanel';
+// CapeSwap 20 Firsts: the sell form's own steps
+import EditListingCarePanel from './CapeSwapFirsts/EditListingCarePanel';
+import { CARE } from './CapeSwapFirsts/firstsTabs';
 
 import css from './EditListingWizardTab.module.css';
 
@@ -33,6 +36,7 @@ export const LOCATION = 'location';
 export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
+export { CARE };
 
 // EditListingWizardTab component supports these tabs
 export const SUPPORTED_TABS = [
@@ -45,6 +49,7 @@ export const SUPPORTED_TABS = [
   AVAILABILITY,
   PHOTOS,
   STYLE,
+  CARE,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -345,6 +350,17 @@ const EditListingWizardTab = props => {
           allFilesUploadedAndVerified={allFilesUploadedAndVerified}
           filesTabParams={filesTabParams}
           filesRequired={filesRequired}
+        />
+      );
+    }
+    case CARE: {
+      // CapeSwap Care Badges (4): its photo of the item lit up joins the listing photos
+      return (
+        <EditListingCarePanel
+          {...panelProps(CARE)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
         />
       );
     }

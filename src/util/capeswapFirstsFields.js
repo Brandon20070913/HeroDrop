@@ -86,6 +86,37 @@ export const imageIdWithLabel = (publicData, label) => {
   return entry ? entry[0] : null;
 };
 
+// Care Badges (4): the label of the photo of the item lit up
+export const LIGHTS_TESTED = 'lights-tested';
+
+/**
+ * The listing photo that carries this label, or null. A label left on a photo that was later
+ * removed from the listing doesn't count.
+ *
+ * @param {Object} listing with its images
+ * @param {string} label e.g. LIGHTS_TESTED
+ * @returns {Object|null} the image
+ */
+export const labelledImageOf = (listing, label) => {
+  const labels = imageLabelsOf(listing?.attributes?.publicData);
+  return (
+    (listing?.images || []).find(img => img?.id?.uuid && labels[img.id.uuid] === label) || null
+  );
+};
+
+/**
+ * The image labels with one label moved to a photo, or taken off every photo.
+ *
+ * @param {Object} publicData the listing's public data
+ * @param {string} label
+ * @param {string?} imageId the photo's image ID (a uuid string), or null to take the label off
+ * @returns {Object} the whole new imageLabels object
+ */
+export const withImageLabel = (publicData, label, imageId) => {
+  const kept = Object.entries(imageLabelsOf(publicData)).filter(([, l]) => l !== label);
+  return Object.fromEntries(imageId ? [...kept, [imageId, label]] : kept);
+};
+
 /**
  * The Firsts values of a listing, checked: anything of the wrong kind reads as missing.
  *

@@ -72,10 +72,12 @@ export const FirstsPriceFields = props => {
           id={`${formId}.firstsReleaseYear`}
           name="firstsReleaseYear"
           className={css.input}
-          type="number"
+          // A plain box with the number keypad: a year needs no up and down arrows
+          type="text"
           inputMode="numeric"
-          min={FIRST_RELEASE_YEAR}
-          max={lastReleaseYear()}
+          pattern="[0-9]*"
+          maxLength={4}
+          autoComplete="off"
           label={intl.formatMessage({ id: 'HeroDrop.firsts.retail.yearLabel' })}
           placeholder={intl.formatMessage({ id: 'HeroDrop.firsts.retail.yearPlaceholder' })}
           validate={yearCheck}
