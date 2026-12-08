@@ -15,6 +15,9 @@ import css from './CapeSwapFirsts.module.css';
  * - In-Hand Promise (8): the required "I have this item in hand" tick, and no "preorder",
  *   "pre-order", "presale", "pre-sale" or "coming soon" in the title or description. The
  *   server checks the words too (listingGuards.js).
+ * - Family Mode (10): the required "Mature content (nudity, suggestive poses or gore)" Yes or
+ *   No. The server also asks the AI, and sends a listing the AI thinks is mature to
+ *   /admin/review when the seller said No (listingGuards.js).
  *
  * Each shows only while its feature is on.
  */
@@ -66,6 +69,70 @@ const CheckboxRow = ({ input, meta, id, label, required }) => {
   );
 };
 
+const MATURE_OPTIONS = ['yes', 'no'];
+
+/**
+ * Family Mode (10): "Mature content (nudity, suggestive poses or gore)", Yes or No.
+ */
+const MatureQuestion = ({ formId, intl }) => {
+  const required = value =>
+    MATURE_OPTIONS.includes(value)
+      ? undefined
+      : intl.formatMessage({ id: 'HeroDrop.firsts.mature.required' });
+  const errorId = `${formId}.firstsMature-error`;
+  const hintId = `${formId}.firstsMature-hint`;
+  return (
+    <fieldset className={css.group}>
+      <legend className={css.groupTitle}>
+        {intl.formatMessage({ id: 'HeroDrop.firsts.mature.label' })}
+      </legend>
+      <p id={hintId} className={css.hint}>
+        {intl.formatMessage({ id: 'HeroDrop.firsts.mature.hint' })}
+      </p>
+      <Field name="firstsMature" subscription={{ error: true, touched: true }}>
+        {({ meta }) => {
+          const showError = !!meta.error && meta.touched;
+          return (
+            <>
+              <div className={css.radioRow}>
+                {MATURE_OPTIONS.map(option => (
+                  <Field
+                    key={option}
+                    name="firstsMature"
+                    type="radio"
+                    value={option}
+                    validate={required}
+                    render={({ input }) => (
+                      <label className={css.checkRow} htmlFor={`${formId}.firstsMature.${option}`}>
+                        <input
+                          {...input}
+                          id={`${formId}.firstsMature.${option}`}
+                          type="radio"
+                          aria-required="true"
+                          aria-invalid={showError ? 'true' : undefined}
+                          aria-describedby={showError ? `${hintId} ${errorId}` : hintId}
+                        />
+                        <span>
+                          {intl.formatMessage({ id: `HeroDrop.firsts.mature.${option}` })}
+                        </span>
+                      </label>
+                    )}
+                  />
+                ))}
+              </div>
+              {showError ? (
+                <p id={errorId} className={css.error} role="alert">
+                  {meta.error}
+                </p>
+              ) : null}
+            </>
+          );
+        }}
+      </Field>
+    </fieldset>
+  );
+};
+
 /**
  * @component
  * @param {Object} props
@@ -77,7 +144,8 @@ export const FirstsDetailsFields = props => {
   const { formId, transactionProcessAlias } = props;
   const intl = useIntl();
   const inHandOn = useFirst('inHand');
-  if (!isPurchase(transactionProcessAlias) || !inHandOn) {
+  const familyModeOn = useFirst('familyMode');
+  if (!isPurchase(transactionProcessAlias) || (!inHandOn && !familyModeOn)) {
     return null;
   }
   const inHandRequired = value =>
@@ -86,24 +154,29 @@ export const FirstsDetailsFields = props => {
       : intl.formatMessage({ id: 'HeroDrop.firsts.inHand.checkboxRequired' });
 
   return (
-    <div className={css.group}>
-      <Field
-        name="firstsInHand"
-        type="checkbox"
-        validate={inHandRequired}
-        render={fieldProps => (
-          <CheckboxRow
-            {...fieldProps}
-            id={`${formId}.firstsInHand`}
-            required
-            label={intl.formatMessage(
-              { id: 'HeroDrop.firsts.inHand.checkboxLabel' },
-              { days: configFirsts.shipBusinessDays }
+    <>
+      {familyModeOn ? <MatureQuestion formId={formId} intl={intl} /> : null}
+      {inHandOn ? (
+        <div className={css.group}>
+          <Field
+            name="firstsInHand"
+            type="checkbox"
+            validate={inHandRequired}
+            render={fieldProps => (
+              <CheckboxRow
+                {...fieldProps}
+                id={`${formId}.firstsInHand`}
+                required
+                label={intl.formatMessage(
+                  { id: 'HeroDrop.firsts.inHand.checkboxLabel' },
+                  { days: configFirsts.shipBusinessDays }
+                )}
+              />
             )}
           />
-        )}
-      />
-    </div>
+        </div>
+      ) : null}
+    </>
   );
 };
 
@@ -112,6 +185,8 @@ export const FirstsDetailsFields = props => {
  */
 export const firstsDetailsInitialValues = publicData => ({
   firstsInHand: publicData?.inHand === true,
+  firstsMature:
+    publicData?.mature === true ? 'yes' : publicData?.mature === false ? 'no' : undefined,
 });
 
 /**
@@ -119,12 +194,16 @@ export const firstsDetailsInitialValues = publicData => ({
  * feature is off, or for a listing that isn't bought.
  *
  * @param {Object} values the form values
- * @param {Object} switches { inHand: true, ... }
+ * @param {Object} switches { inHand: true, familyMode: true, ... }
  * @returns {Object} public data keys
  */
 export const firstsDetailsUpdate = (values, switches) => {
   if (!isPurchase(values?.transactionProcessAlias)) {
     return {};
   }
-  return switches?.inHand ? { inHand: values.firstsInHand === true } : {};
+  const answered = MATURE_OPTIONS.includes(values.firstsMature);
+  return {
+    ...(switches?.inHand ? { inHand: values.firstsInHand === true } : {}),
+    ...(switches?.familyMode && answered ? { mature: values.firstsMature === 'yes' } : {}),
+  };
 };

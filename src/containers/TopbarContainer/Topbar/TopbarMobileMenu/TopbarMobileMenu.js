@@ -26,6 +26,8 @@ import {
 } from '../../../../components';
 
 import IconGlobe from '../IconGlobe';
+import FamilyModeSwitch from '../../../../components/CapeSwapFirsts/FamilyModeSwitch';
+import { useFirst } from '../../../../util/capeswapFirsts';
 
 import css from './TopbarMobileMenu.module.css';
 
@@ -141,6 +143,7 @@ const TopbarMobileMenu = props => {
   } = props;
 
   const { isOn: showCurrency } = useDisplayCurrency();
+  const familyModeOn = useFirst('familyMode');
   // CapeSwap: "Set up your shop" shows in the menu while Shop set up is switched on
   const aiFeatures = useAiFeatures();
   // HeroDrop: how many items are in the cart. Read from the user data that is loaded already.
@@ -157,12 +160,14 @@ const TopbarMobileMenu = props => {
     );
   });
 
-  // HeroDrop: "Translate" and the display currency button share one row near the bottom
+  // HeroDrop: "Translate", the display currency button and CapeSwap Family Mode (10) share
+  // one row near the bottom
   const translateLinkMaybe =
-    translateLink || showCurrency ? (
+    translateLink || showCurrency || familyModeOn ? (
       <div className={css.translate}>
         <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
         <CurrencyPicker buttonClassName={css.translateLink} />
+        <FamilyModeSwitch className={css.translateLink} tone="light" />
       </div>
     ) : null;
 

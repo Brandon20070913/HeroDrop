@@ -7,6 +7,11 @@ import { useEstimateFormatter } from '../../../../context/displayCurrencyContext
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { createSlug } from '../../../../util/urlHelpers';
 import { makeGetListingsByIdSelector } from '../../../../ducks/marketplaceData.duck';
+import {
+  useFamilyMode,
+  useFamilyModeMark,
+  withoutFamilyHidden,
+} from '../../../../util/capeswapFamilyMode';
 import { selectFavoriteIds } from '../../../../ducks/favorites.duck';
 import {
   formatSellerName,
@@ -34,6 +39,7 @@ const CARD_IMAGE_SIZES = '(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 200
 
 const PickCard = props => {
   const { listing, intl, config, formatEstimate } = props;
+  const familyModeMark = useFamilyModeMark(listing);
   const id = listing.id.uuid;
   const title = listing.attributes?.title || '';
   const publicData = listing.attributes?.publicData || {};
@@ -54,7 +60,7 @@ const PickCard = props => {
   const tints = [css.tintBlue, css.tintRed, css.tintYellow, css.tintPurple];
 
   return (
-    <div className={css.card}>
+    <div className={css.card} {...familyModeMark}>
       <NamedLink
         className={css.cardLink}
         name="ListingPage"
@@ -163,7 +169,10 @@ const SectionPickedForYou = props => {
 
   const getListings = useMemo(makeGetListingsByIdSelector, []);
   const ids = picks?.ids || NO_IDS;
-  const listings = useSelector(state => getListings(state, ids));
+  const allPicks = useSelector(state => getListings(state, ids));
+  // CapeSwap Family Mode (10): while it is on, mature listings are left out
+  const familyMode = useFamilyMode();
+  const listings = useMemo(() => withoutFamilyHidden(allPicks, familyMode), [allPicks, familyMode]);
   const isLoading = picks === null;
   const carousel = useCarousel(isLoading ? SKELETON_CARDS : listings.length);
 

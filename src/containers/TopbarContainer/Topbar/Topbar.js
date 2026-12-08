@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useDispatch } from 'react-redux';
 import classNames from 'classnames';
 
 import appSettings from '../../../config/settings';
@@ -24,6 +25,7 @@ import {
 import { getSearchPageResourceLocatorStringParams } from '../../SearchPage/SearchPage.shared';
 import { sayItSearchParams } from '../../SearchPage/SayItChips/sayItParams';
 import { useAiFeatures } from '../../../util/capeswapAi';
+import { loadFamilyMode } from '../../../ducks/capeswapFirsts.duck';
 
 import MenuIcon from './MenuIcon';
 import SearchIcon from './SearchIcon';
@@ -150,6 +152,16 @@ const TopbarComponent = props => {
     routeConfiguration,
   } = props;
   const aiFeatures = useAiFeatures();
+
+  // CapeSwap Family Mode (10): read the visitor's choice once the page runs, and again when
+  // someone signs in or out (a member's account remembers it)
+  const dispatch = useDispatch();
+  const currentUserId = currentUser?.id?.uuid || null;
+  useEffect(() => {
+    dispatch(loadFamilyMode(currentUser));
+    // Only when the signed-in member changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUserId]);
 
   const handleSubmit = values => {
     const { currentSearchParams, history, location, config, routeConfiguration } = props;

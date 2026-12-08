@@ -13,6 +13,18 @@
  * Once the words are gone, the note is removed and a listing this closed opens again (unless
  * a review on /admin/review keeps it closed).
  *
+ * Family Mode (10): when a live listing's title, description or first photo changed and the
+ * seller did not say it is mature, the AI looks at it (matureCheck.js). If the AI thinks it is
+ * likely mature, the listing goes to the Mature flags queue on /admin/review:
+ *
+ *   matureFlag: 'pending', matureReview: { at, reason }
+ *
+ * Approve there sets 'confirmed' (treated as mature), Reject sets 'cleared'. While the daily AI
+ * budget is used up, the AI is skipped and the listing goes to the queue for a person to look.
+ * What was looked at is noted as a short fingerprint, so the same content is never sent twice:
+ *
+ *   matureCheck: { hash, at }
+ *
  * Changes are written with the Integration API, which the listing watcher skips, so a change
  * made here never sets off another check.
  */
@@ -21,12 +33,21 @@ const { findPreorderWords } = require('../../../src/util/capeswapFirstsCore');
 const flags = require('../capeswapReview/flags');
 const { isFirstOn } = require('./switches');
 const { updateListingMetadata } = require('./integration');
+const budget = require('../capeswapAi/budget');
+const aiSettings = require('../capeswapAi/settings');
+const { askAboutMature, contentHash, firstPhotoOf } = require('./matureCheck');
 
 const IN_HAND_BLOCK = 'inHandBlock';
+const MATURE_CHECK = 'matureCheck';
 const LIVE_STATES = ['published', 'pendingApproval'];
+// Mature flags that already hide a listing: waiting for the team, or the team agreed
+const MATURE_HIDDEN_FLAGS = ['pending', 'confirmed'];
+const BUDGET_REASON =
+  'The daily AI budget was used up, so the AI did not look at this listing. Please check it by eye.';
+const AI_SAID_MATURE = 'The AI thinks this listing is likely mature.';
 
 // The features whose checks run here; the listing watcher starts while any of them is on
-const GUARDED_FEATURES = ['inHand'];
+const GUARDED_FEATURES = ['inHand', 'familyMode'];
 
 const log = entry => {
   console.log(`[capeswap-firsts-guard] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
@@ -87,9 +108,94 @@ const inHandGuard = async ({ client, listingId, listing, env = process.env, now 
 };
 
 /**
+ * Family Mode (10) on one listing.
+ *
+ * @param {Object} params
+ * @param {Object} params.client the Integration API client
+ * @param {string} params.listingId
+ * @param {Object} params.listing the listing as listings/show returns it (data)
+ * @param {Object?} params.deps tests: { ask, budgetReached, keySet, photoOf }
+ * @returns {Promise<'flagged'|'queued'|'checked'|null>} what was done
+ */
+const matureGuard = async ({
+  client,
+  listingId,
+  listing,
+  env = process.env,
+  now = Date.now(),
+  deps = {},
+}) => {
+  if (!isFirstOn('familyMode', env)) {
+    return null;
+  }
+  const { title = '', description = '', state, publicData = {}, metadata = {} } =
+    listing?.attributes || {};
+  // Only live listings. A listing the seller called mature, or one the team has, needs no look.
+  if (
+    !LIVE_STATES.includes(state) ||
+    publicData.mature === true ||
+    MATURE_HIDDEN_FLAGS.includes(metadata.matureFlag)
+  ) {
+    return null;
+  }
+  const {
+    ask = askAboutMature,
+    budgetReached = () => budget.isReached(env),
+    keySet = () => aiSettings.hasKey(env),
+    photoOf = firstPhotoOf,
+  } = deps;
+
+  const photo = await photoOf(client, listingId);
+  const hash = contentHash({ title, description, imageId: photo.imageId });
+  if (metadata[MATURE_CHECK]?.hash === hash) {
+    return null;
+  }
+  const at = new Date(now).toISOString();
+  const toQueue = reason =>
+    updateListingMetadata(
+      listingId,
+      { matureFlag: 'pending', matureReview: { at, reason }, [MATURE_CHECK]: { hash, at } },
+      client
+    );
+
+  if (budgetReached()) {
+    await toQueue(BUDGET_REASON);
+    log({ action: 'mature-queued-no-ai', listingId });
+    return 'queued';
+  }
+  if (!keySet()) {
+    // No AI key on this server: nothing is sent, and the listing is looked at once there is one
+    log({ action: 'mature-skipped-no-key', listingId });
+    return null;
+  }
+
+  let answer;
+  try {
+    answer = await ask({ title, description, photoUrl: photo.url });
+  } catch (e) {
+    if (e?.code === 'budget') {
+      await toQueue(BUDGET_REASON);
+      log({ action: 'mature-queued-no-ai', listingId });
+      return 'queued';
+    }
+    // Looked at again on the next change
+    log({ action: 'mature-ai-failed', listingId, code: e?.code || null });
+    return null;
+  }
+
+  if (answer?.likelyMature) {
+    await toQueue(answer.reason || AI_SAID_MATURE);
+    log({ action: 'mature-flagged', listingId });
+    return 'flagged';
+  }
+  await updateListingMetadata(listingId, { [MATURE_CHECK]: { hash, at } }, client);
+  return 'checked';
+};
+
+/**
  * Every Firsts check on one listing. A check that fails never stops the others.
  *
- * @returns {Promise<Object>} { inHand }
+ * @returns {Promise<Object>} { inHand, mature }
  */
 const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) => {
   const result = {};
@@ -101,6 +207,14 @@ const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) 
   } catch (e) {
     log({ action: 'in-hand-failed', listingId, status: e?.status || null });
   }
+  try {
+    const mature = await matureGuard({ client, listingId, listing, env, now });
+    if (mature) {
+      result.mature = mature;
+    }
+  } catch (e) {
+    log({ action: 'mature-failed', listingId, status: e?.status || null });
+  }
   return result;
 };
 
@@ -111,8 +225,10 @@ const anyGuardOn = (env = process.env) => GUARDED_FEATURES.some(id => isFirstOn(
 
 module.exports = {
   IN_HAND_BLOCK,
+  MATURE_CHECK,
   GUARDED_FEATURES,
   inHandGuard,
+  matureGuard,
   runFirstsListingGuards,
   anyGuardOn,
 };

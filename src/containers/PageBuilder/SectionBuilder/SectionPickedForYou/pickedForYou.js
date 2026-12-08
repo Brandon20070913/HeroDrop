@@ -31,6 +31,9 @@ const listingFields = [
   'deleted',
   'publicData.listingType',
   'publicData.transactionProcessAlias',
+  // CapeSwap Family Mode (10): mature listings are hidden while it is on
+  'publicData.mature',
+  'metadata.matureFlag',
   'publicData.unitType',
   'publicData.priceVariationsEnabled',
   'publicData.priceVariants',

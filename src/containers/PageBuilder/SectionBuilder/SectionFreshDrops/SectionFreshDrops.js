@@ -8,6 +8,11 @@ import { useEstimateFormatter } from '../../../../context/displayCurrencyContext
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { createSlug } from '../../../../util/urlHelpers';
 import { makeGetListingsByIdSelector } from '../../../../ducks/marketplaceData.duck';
+import {
+  useFamilyMode,
+  useFamilyModeMark,
+  withoutFamilyHidden,
+} from '../../../../util/capeswapFamilyMode';
 import { getPlaceholderTintIndex } from '../../../../util/heroDropListing';
 import { timeAgo, isSiteLink } from '../../../../util/capeswapHomeSections';
 import { altTextFor } from '../../../../util/capeswapAltTextCore';
@@ -42,6 +47,7 @@ const useAgeMoment = loadedAt => {
 
 const FreshDropTile = props => {
   const { listing, moment, intl, config, formatEstimate } = props;
+  const familyModeMark = useFamilyModeMark(listing);
   const id = listing.id.uuid;
   const title = listing.attributes?.title || '';
   const { priceMessage, priceTooltip } = getListingCardTranslations(
@@ -63,7 +69,7 @@ const FreshDropTile = props => {
   const tints = [css.tintBlue, css.tintRed, css.tintYellow, css.tintPurple];
 
   return (
-    <div className={css.tile}>
+    <div className={css.tile} {...familyModeMark}>
       <NamedLink
         className={css.tileLink}
         name="ListingPage"
@@ -137,7 +143,13 @@ const SectionFreshDrops = props => {
   const landing = useSelector(state => state.LandingPage) || {};
   const ids = landing.freshDropIds || NO_IDS;
   const getListings = useMemo(makeGetListingsByIdSelector, []);
-  const listings = useSelector(state => getListings(state, ids));
+  const allListings = useSelector(state => getListings(state, ids));
+  // CapeSwap Family Mode (10): while it is on, mature listings are left out
+  const familyMode = useFamilyMode();
+  const listings = useMemo(() => withoutFamilyHidden(allListings, familyMode), [
+    allListings,
+    familyMode,
+  ]);
   const moment = useAgeMoment(landing.freshDropsAt);
 
   const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : '/l/new';

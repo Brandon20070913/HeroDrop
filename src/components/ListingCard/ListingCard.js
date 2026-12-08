@@ -26,6 +26,7 @@ import { getListingCardTranslations } from './ListingCard.helpers';
 import { isCollectionItem } from '../../util/capeswapCollection';
 // CapeSwap Photo descriptions: the first photo's description is its alt text
 import { altTextFor } from '../../util/capeswapAltTextCore';
+import { useFamilyModeMark } from '../../util/capeswapFamilyMode';
 
 import css from './ListingCard.module.css';
 
@@ -132,6 +133,8 @@ export const ListingCard = props => {
 
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
   const formatEstimate = useEstimateFormatter(intl);
+  // CapeSwap Family Mode (10): a mature listing's card is marked, so it can be hidden
+  const familyModeMark = useFamilyModeMark(listing);
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
   const translations = getListingCardTranslations(listing, config, intl, formatEstimate, {
     soldText,
@@ -189,7 +192,7 @@ export const ListingCard = props => {
   // HeroDrop: the card is a box that holds two things side by side: the link to the listing
   // (the photo and all the texts) and the heart. A button cannot sit inside a link.
   return (
-    <div className={classes}>
+    <div className={classes} {...familyModeMark}>
       <NamedLink
         className={css.link}
         name="ListingPage"

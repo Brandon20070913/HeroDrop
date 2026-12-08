@@ -40,6 +40,12 @@
   }
 }
 
+/* CapeSwap Family Mode (10): holds the listing, without changing the layout. Hidden while the
+   visitor has Family Mode on and the listing is mature (src/styles/capeswapFamilyMode.css). */
+.familyContent {
+  display: contents;
+}
+
 /* The dark bar a seller sees on their own listing ("Edit listing") */
 .actionBar {
   width: 100%;

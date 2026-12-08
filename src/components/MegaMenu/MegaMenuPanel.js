@@ -16,6 +16,7 @@ import { universeColorName } from '../../util/capeswapUniverses';
 import { isSiteLink } from '../../util/capeswapHomeSections';
 import { menuKeys, pickPromo } from '../../util/capeswapMegaMenu';
 import { getListingCardTranslations } from '../ListingCard/ListingCard.helpers';
+import { useFamilyMode } from '../../util/capeswapFamilyMode';
 import NamedLink from '../NamedLink/NamedLink';
 import ResponsiveImage from '../ResponsiveImage/ResponsiveImage';
 
@@ -50,14 +51,21 @@ const PromoPhoto = props => {
   const formatEstimate = useEstimateFormatter(intl);
   const hasOwnImage = typeof image === 'string' && image.trim() !== '';
 
-  const [photo, setPhoto] = useState(() => peekMegaMenuPhoto(menu.id));
+  // CapeSwap Family Mode (10): while it is on, the photo is never of a mature listing
+  const familyMode = useFamilyMode();
+  const [photo, setPhoto] = useState(() => peekMegaMenuPhoto(menu.id, familyMode));
 
   useEffect(() => {
-    if (hasOwnImage || photo.done) {
+    if (hasOwnImage) {
+      return undefined;
+    }
+    const loaded = peekMegaMenuPhoto(menu.id, familyMode);
+    if (loaded.done) {
+      setPhoto(loaded);
       return undefined;
     }
     let isCurrent = true;
-    dispatch(loadMegaMenuPhoto({ menu, config })).then(listing => {
+    dispatch(loadMegaMenuPhoto({ menu, config, familyMode })).then(listing => {
       if (isCurrent) {
         setPhoto({ done: true, listing: listing || null });
       }
@@ -65,9 +73,9 @@ const PromoPhoto = props => {
     return () => {
       isCurrent = false;
     };
-    // Only when the menu changes: the photo is asked for once
+    // When the menu or Family Mode changes: the photos are asked for once per menu
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menu.id, hasOwnImage]);
+  }, [menu.id, hasOwnImage, familyMode]);
 
   if (hasOwnImage) {
     return (

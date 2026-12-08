@@ -478,6 +478,9 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'state',
         'publicData.listingType',
         'publicData.transactionProcessAlias',
+        // CapeSwap Family Mode (10): mature listings are hidden while it is on
+        'publicData.mature',
+        'metadata.matureFlag',
         'publicData.unitType',
         'publicData.cardStyle',
         // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag

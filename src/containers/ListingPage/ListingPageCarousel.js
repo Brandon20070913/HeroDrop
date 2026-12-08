@@ -93,6 +93,9 @@ import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
+import FamilyModeNotice, {
+  useFamilyModeGate,
+} from '../../components/CapeSwapFirsts/FamilyModeNotice';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -186,6 +189,8 @@ export const ListingPageComponent = props => {
 
   // CapeSwap Picked For You: the home page picks listings like the ones looked at here
   useRememberViewed(currentListing, isOwnListing);
+  // CapeSwap Family Mode (10): a mature listing shows "Hidden by Family Mode" while it is on
+  const familyGate = useFamilyModeGate(currentListing, isOwnListing);
 
   const topbar = <TopbarContainer />;
 
@@ -346,170 +351,177 @@ export const ListingPageComponent = props => {
               tab: listingTab,
             }}
           />
-          <ItemBreadcrumb categoryPath={categoryPath} universe={universeCrumb} title={title} />
+          {familyGate.gated ? <FamilyModeNotice onShowAnyway={familyGate.showAnyway} /> : null}
+          <div className={itemCss.familyContent} {...familyGate.contentAttributes}>
+            <ItemBreadcrumb categoryPath={categoryPath} universe={universeCrumb} title={title} />
 
-          <div className={classNames(itemCss.top, { [itemCss.topWithPhotos]: showListingImage })}>
-            {showListingImage ? (
-              <div className={itemCss.photoColumn}>
-                <SectionGallery
-                  rootClassName={itemCss.gallery}
-                  listing={currentListing}
-                  variantPrefix={config.layout.listingImage.variantPrefix}
-                  aspectWidth={config.layout.listingImage.aspectWidth}
-                  aspectHeight={config.layout.listingImage.aspectHeight}
-                />
-                {isNew ? (
-                  <span className={itemCss.newTag}>
-                    <FormattedMessage id="HeroDrop.listingCard.newTag" />
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className={itemCss.infoColumn}>
-              <ItemChips chips={chips} />
-              {/* The title, with the heart that saves the listing at its right */}
-              <div className={itemCss.titleRow}>
-                <h1 className={itemCss.title}>
-                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                </h1>
-                {canBeSaved ? (
-                  <FavoriteButton
-                    className={itemCss.favorite}
-                    listingId={currentListing.id.uuid}
-                    listingTitle={title}
-                    variant="round"
+            <div className={classNames(itemCss.top, { [itemCss.topWithPhotos]: showListingImage })}>
+              {showListingImage ? (
+                <div className={itemCss.photoColumn}>
+                  <SectionGallery
+                    rootClassName={itemCss.gallery}
+                    listing={currentListing}
+                    variantPrefix={config.layout.listingImage.variantPrefix}
+                    aspectWidth={config.layout.listingImage.aspectWidth}
+                    aspectHeight={config.layout.listingImage.aspectHeight}
                   />
-                ) : null}
-              </div>
-              {/* CapeSwap Care Badges (4): smoke-free, pet-free ... under the title */}
-              <CareBadges listing={currentListing} />
-              {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
-              <PhotoProofBadge listing={currentListing} />
-              <ItemPrice
-                price={price}
-                publicData={publicData}
-                validListingTypes={config.listing.listingTypes}
-                marketplaceCurrency={config.currency}
-                showPromoNote={isGrandOpeningPromoOn()}
-                isAuthenticated={isAuthenticated}
-                currentUser={currentUser}
-              />
-              {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
-              <BoxFlawsSummary listing={currentListing} />
-              {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
-              <RetailCheck price={price} publicData={publicData} />
-              {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
-              <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
+                  {isNew ? (
+                    <span className={itemCss.newTag}>
+                      <FormattedMessage id="HeroDrop.listingCard.newTag" />
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
 
-              {/*
+              <div className={itemCss.infoColumn}>
+                <ItemChips chips={chips} />
+                {/* The title, with the heart that saves the listing at its right */}
+                <div className={itemCss.titleRow}>
+                  <h1 className={itemCss.title}>
+                    <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
+                  </h1>
+                  {canBeSaved ? (
+                    <FavoriteButton
+                      className={itemCss.favorite}
+                      listingId={currentListing.id.uuid}
+                      listingTitle={title}
+                      variant="round"
+                    />
+                  ) : null}
+                </div>
+                {/* CapeSwap Care Badges (4): smoke-free, pet-free ... under the title */}
+                <CareBadges listing={currentListing} />
+                {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
+                <PhotoProofBadge listing={currentListing} />
+                <ItemPrice
+                  price={price}
+                  publicData={publicData}
+                  validListingTypes={config.listing.listingTypes}
+                  marketplaceCurrency={config.currency}
+                  showPromoNote={isGrandOpeningPromoOn()}
+                  isAuthenticated={isAuthenticated}
+                  currentUser={currentUser}
+                />
+                {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
+                <BoxFlawsSummary listing={currentListing} />
+                {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
+                <RetailCheck price={price} publicData={publicData} />
+                {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
+                <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
+
+                {/*
                 The template's order panel: the order form with the "Buy now" button on desktop,
                 and the fixed "Buy now" bar with the order modal on a phone.
                 The page shows the title, the price and the seller itself, so the panel leaves
                 them out. No onContactUser is handed to it: the form then has no "contact" link.
               */}
-              <OrderPanel
-                className={itemCss.orderPanel}
-                listing={currentListing}
-                isOwnListing={isOwnListing}
-                onSubmit={handleOrderSubmit}
-                title={
-                  <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                }
-                titleDesktop={false}
-                priceInModalOnly
-                hideAuthorInfo
-                sectionHeadingAs="h2"
-                payoutDetailsWarning={payoutDetailsWarning}
-                author={ensuredAuthor}
-                onManageDisableScrolling={onManageDisableScrolling}
-                {...restOfProps}
-                validListingTypes={config.listing.listingTypes}
-                marketplaceCurrency={config.currency}
-                dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
-                marketplaceName={config.marketplaceName}
-                showListingImage
-              />
+                <OrderPanel
+                  className={itemCss.orderPanel}
+                  listing={currentListing}
+                  isOwnListing={isOwnListing}
+                  onSubmit={handleOrderSubmit}
+                  title={
+                    <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
+                  }
+                  titleDesktop={false}
+                  priceInModalOnly
+                  hideAuthorInfo
+                  sectionHeadingAs="h2"
+                  payoutDetailsWarning={payoutDetailsWarning}
+                  author={ensuredAuthor}
+                  onManageDisableScrolling={onManageDisableScrolling}
+                  {...restOfProps}
+                  validListingTypes={config.listing.listingTypes}
+                  marketplaceCurrency={config.currency}
+                  dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
+                  marketplaceName={config.marketplaceName}
+                  showListingImage
+                />
 
-              {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
+                {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
                   is still paid for one at a time through the checkout above. */}
-              <AddToCartButton listing={currentListing} />
-              {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
-              <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
+                <AddToCartButton listing={currentListing} />
+                {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
+                <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
 
-              <p className={itemCss.buyerNote}>
-                <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}
-                <NamedLink name="TermsOfServicePage" className={itemCss.buyerNoteLink}>
-                  <FormattedMessage id="HeroDrop.item.buyerNoteLink" />
-                </NamedLink>
-              </p>
-              {/* CapeSwap Shipping and returns at a glance, with the guarantee as its last
+                <p className={itemCss.buyerNote}>
+                  <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}
+                  <NamedLink name="TermsOfServicePage" className={itemCss.buyerNoteLink}>
+                    <FormattedMessage id="HeroDrop.item.buyerNoteLink" />
+                  </NamedLink>
+                </p>
+                {/* CapeSwap Shipping and returns at a glance, with the guarantee as its last
                   line. While its switch is off, the usual guarantee tile shows here. */}
-              <AtAGlance listing={currentListing} />
-              {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
-              <DeliveryHeadsUp listing={currentListing} />
-              <ItemSellerCard author={currentListing.author} />
-              <ItemInfoTile icon={TILE_CHAT}>
-                <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
-              </ItemInfoTile>
-              {/* CapeSwap: Add photo proof, for the seller on their own live listing */}
-              {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
-            </div>
+                <AtAGlance listing={currentListing} />
+                {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
+                <DeliveryHeadsUp listing={currentListing} />
+                <ItemSellerCard author={currentListing.author} />
+                <ItemInfoTile icon={TILE_CHAT}>
+                  <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
+                </ItemInfoTile>
+                {/* CapeSwap: Add photo proof, for the seller on their own live listing */}
+                {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
+              </div>
 
-            {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
+              {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
                 seller's own listing, and only on a published one. Hidden while it's off.
                 With two columns it sits in the photo column, under the photos; when the
                 columns stack it comes after the buy column, right before Details. */}
-            <AskThisItem
-              className={itemCss.ask}
-              listingId={currentListing.id?.uuid}
-              show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
-            />
-          </div>
+              <AskThisItem
+                className={itemCss.ask}
+                listingId={currentListing.id?.uuid}
+                show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
+              />
+            </div>
 
-          <div className={itemCss.below}>
-            <ClosestMatches listing={currentListing} isOwnListing={isOwnListing} config={config} />
-            {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
-            <TranslateListing
-              listing={currentListing}
-              show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
-            />
-            <ItemDetails
-              heading={<FormattedMessage id="ListingPage.detailsTitle" />}
-              description={showDescription ? description : null}
-              details={details}
-            />
-            {/* CapeSwap: the seller's condition answers and what's in the box */}
-            <ItemFacts publicData={publicData} />
-            {/* CapeSwap Box Condition Map (1): the box drawing with the seller's dots */}
-            <BoxConditionMap
-              listing={currentListing}
-              onManageDisableScrolling={onManageDisableScrolling}
-            />
-            {/* Console fields that are not part of the list above: long texts, option lists, videos */}
-            <CustomListingFields
-              showDetails={false}
-              sectionRootClassName={itemCss.extraSection}
-              publicData={publicData}
-              metadata={metadata}
-              listingFieldConfigs={withoutFirstsFields(listingConfig.listingFields)}
-              categoryConfiguration={config.categoryConfiguration}
-              intl={intl}
-            />
-            <SectionMapMaybe
-              rootClassName={itemCss.mapSection}
-              geolocation={geolocation}
-              publicData={publicData}
-              listingId={currentListing.id}
-              mapsConfig={config.maps}
-            />
-            <SectionReviews
-              rootClassName={itemCss.reviews}
-              headingClassName={itemCss.reviewsTitle}
-              hideWhenEmpty
-              reviews={reviews}
-              fetchReviewsError={fetchReviewsError}
-            />
+            <div className={itemCss.below}>
+              <ClosestMatches
+                listing={currentListing}
+                isOwnListing={isOwnListing}
+                config={config}
+              />
+              {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
+              <TranslateListing
+                listing={currentListing}
+                show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
+              />
+              <ItemDetails
+                heading={<FormattedMessage id="ListingPage.detailsTitle" />}
+                description={showDescription ? description : null}
+                details={details}
+              />
+              {/* CapeSwap: the seller's condition answers and what's in the box */}
+              <ItemFacts publicData={publicData} />
+              {/* CapeSwap Box Condition Map (1): the box drawing with the seller's dots */}
+              <BoxConditionMap
+                listing={currentListing}
+                onManageDisableScrolling={onManageDisableScrolling}
+              />
+              {/* Console fields that are not part of the list above: long texts, option lists, videos */}
+              <CustomListingFields
+                showDetails={false}
+                sectionRootClassName={itemCss.extraSection}
+                publicData={publicData}
+                metadata={metadata}
+                listingFieldConfigs={withoutFirstsFields(listingConfig.listingFields)}
+                categoryConfiguration={config.categoryConfiguration}
+                intl={intl}
+              />
+              <SectionMapMaybe
+                rootClassName={itemCss.mapSection}
+                geolocation={geolocation}
+                publicData={publicData}
+                listingId={currentListing.id}
+                mapsConfig={config.maps}
+              />
+              <SectionReviews
+                rootClassName={itemCss.reviews}
+                headingClassName={itemCss.reviewsTitle}
+                hideWhenEmpty
+                reviews={reviews}
+                fetchReviewsError={fetchReviewsError}
+              />
+            </div>
           </div>
         </div>
       </LayoutSingleColumn>

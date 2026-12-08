@@ -124,6 +124,10 @@ describe('EditListingDetailsForm', () => {
       screen.getByRole('checkbox', { name: 'HeroDrop.firsts.inHand.checkboxLabel' })
     );
 
+    // CapeSwap Family Mode (10): and the mature question answered
+    expect(screen.getByRole('button', { name: saveActionMsg })).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: 'HeroDrop.firsts.mature.no' }));
+
     // Test that save button is enabled
     expect(screen.getByRole('button', { name: saveActionMsg })).toBeEnabled();
   });

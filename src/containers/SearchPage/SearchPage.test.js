@@ -294,6 +294,9 @@ const getSearchParams = config => {
       'state',
       'publicData.listingType',
       'publicData.transactionProcessAlias',
+      // CapeSwap Family Mode (10)
+      'publicData.mature',
+      'metadata.matureFlag',
       'publicData.unitType',
       'publicData.cardStyle',
       // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag
