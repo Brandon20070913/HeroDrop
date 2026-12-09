@@ -885,3 +885,124 @@
   line-height: 20px;
   color: var(--colorGrey100);
 }
+
+/* CapeSwap "Report this listing" (fix #42): a quiet link at the end of the item page, and its
+   window with the reasons */
+.reportListing {
+  margin: 32px 0 0 0;
+}
+
+.reportListingLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+  text-decoration: underline;
+
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.reportListingWindow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reportListingTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.reportListingText,
+.reportListingNote {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.reportListingNote {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.reportListingEmail {
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.reportListingForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reportListingReasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.reportListingLegend {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.reportListingReason {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--hd-ink);
+  }
+}
+
+.reportListingError {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}

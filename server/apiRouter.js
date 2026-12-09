@@ -38,6 +38,8 @@ const capeswapPriceHelp = require('./api/capeswapPriceHelp');
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
 const capeswapReportWindow = require('./api/capeswapReportWindow');
+// CapeSwap listing reports (fix #42): "Report this listing" and its queue on /admin/review
+const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -151,6 +153,13 @@ router.post(
 );
 router.post('/capeswap/order-arrived', bodyParser.json({ limit: '1kb' }), (req, res) =>
   capeswapReportWindow.arrived(req, res)
+);
+router.post('/capeswap/listing-report', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  capeswapListingReports.report(req, res)
+);
+router.get('/capeswap/listing-reports', (req, res) => capeswapListingReports.list(req, res));
+router.post('/capeswap/listing-reports/decide', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  capeswapListingReports.decide(req, res)
 );
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
 // CapeSwap 20 Firsts (server/api/capeswapFirsts/). Each address answers 404 while its feature is off.

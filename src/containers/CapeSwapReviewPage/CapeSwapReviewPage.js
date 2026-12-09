@@ -18,6 +18,7 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import FirstsQueues from './FirstsQueues';
+import ListingReportsQueue from './ListingReportsQueue';
 import css from './CapeSwapReviewPage.module.css';
 
 /**
@@ -288,6 +289,8 @@ const CapeSwapReviewPage = () => {
             </p>
           </header>
           {body}
+          {/* CapeSwap (fix #42): listings members reported with "Report this listing" */}
+          <ListingReportsQueue />
           {/* CapeSwap 20 Firsts: Mature flags, Edition duplicates, Receipts, Return mismatches */}
           <FirstsQueues />
         </div>

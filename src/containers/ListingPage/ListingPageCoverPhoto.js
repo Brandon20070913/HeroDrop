@@ -61,6 +61,7 @@ import ListingPageAccessWrapper from './ListingPageAccessWrapper';
 import useRememberViewed from './useRememberViewed';
 import useCountListingView from './useCountListingView';
 
+import ReportListing from './ReportListing';
 import css from './ListingPage.module.css';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 
@@ -354,6 +355,13 @@ export const ListingPageComponent = props => {
               sendInquiryError={sendInquiryError}
               sendInquiryInProgress={sendInquiryInProgress}
               onSubmitInquiry={onSubmitInquiry}
+              currentUser={currentUser}
+              onManageDisableScrolling={onManageDisableScrolling}
+            />
+            {/* CapeSwap (fix #42): "Report this listing", last on the page */}
+            <ReportListing
+              listing={currentListing}
+              isOwnListing={isOwnListing}
               currentUser={currentUser}
               onManageDisableScrolling={onManageDisableScrolling}
             />

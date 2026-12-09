@@ -78,6 +78,7 @@ import {
 } from './ItemParts';
 
 import css from './ListingPage.module.css';
+import ReportListing from './ReportListing';
 import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
@@ -610,6 +611,13 @@ export const ListingPageComponent = props => {
                 hideWhenEmpty
                 reviews={reviews}
                 fetchReviewsError={fetchReviewsError}
+              />
+              {/* CapeSwap (fix #42): "Report this listing", last on the page */}
+              <ReportListing
+                listing={currentListing}
+                isOwnListing={isOwnListing}
+                currentUser={currentUser}
+                onManageDisableScrolling={onManageDisableScrolling}
               />
             </div>
           </div>
