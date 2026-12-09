@@ -1,5 +1,6 @@
 const helmet = require('helmet');
 const crypto = require('crypto');
+const { privateStorageOrigin } = require('./api-util/capeswapFirsts/privateStorage');
 
 const dev = process.env.REACT_APP_ENV === 'development';
 const self = "'self'";
@@ -155,9 +156,14 @@ exports.csp = (reportUri, reportOnly) => {
   // const { imgSrc = [self] } = defaultDirectives;
   // const exampleImgSrc = imgSrc.concat('my-custom-domain.example.com');
 
+  // CapeSwap 20 Firsts: receipts and return close-ups are shown through 5-minute links to the
+  // private photo storage (PRIVATE_STORAGE_ENDPOINT), so pages may show pictures from there.
+  const privateStorage = privateStorageOrigin();
+
   const customDirectives = {
     // Example: Add custom directive override
     // imgSrc: exampleImgSrc,
+    ...(privateStorage ? { imgSrc: defaultDirectives.imgSrc.concat(privateStorage) } : {}),
   };
 
   // ================ END CUSTOM CSP URLs ================ //

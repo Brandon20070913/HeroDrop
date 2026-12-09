@@ -16,6 +16,8 @@
  * sure), 'photo-reuse' (8. Reused photo catcher), 'snap-knockoff' (Snap and list's warning).
  * The reason is a short plain sentence about the listing. Never a person's details.
  */
+const { isFirstOn } = require('../capeswapFirsts/switches');
+
 const REVIEW_KEY = 'capeswapReview';
 const FLAG_KINDS = ['knockoff', 'photo-proof', 'photo-reuse', 'snap-knockoff'];
 const MAX_FLAGS = 10;
@@ -152,8 +154,17 @@ const isOpenReview = metadata => reviewOf(metadata).state === STATE_OPEN;
  */
 const mustStayClosed = metadata => {
   const review = reviewOf(metadata);
+  // CapeSwap Edition Number Guard (6): a listing it closed stays closed while the team looks at
+  // it, and after they decided to keep it closed (while the feature is on)
+  const edition = metadata?.editionReview;
+  const closedForEdition =
+    !!edition &&
+    (isFirstOn('editionGuard') || (edition.kind === 'history' && isFirstOn('capeswapHistory'))) &&
+    edition.closedByReview === true &&
+    (edition.status === 'pending' || edition.status === 'rejected');
   return (
-    review.closedByReview && (review.state === STATE_OPEN || review.state === STATE_KEPT_CLOSED)
+    closedForEdition ||
+    (review.closedByReview && (review.state === STATE_OPEN || review.state === STATE_KEPT_CLOSED))
   );
 };
 

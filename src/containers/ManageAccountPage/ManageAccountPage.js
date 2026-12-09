@@ -27,6 +27,8 @@ import DeleteAccountForm from './DeleteAccountForm/DeleteAccountForm';
 
 import { deleteAccount, resetPassword, updateProfile } from './ManageAccountPage.duck';
 import css from './ManageAccountPage.module.css';
+import { ShelfBudgetSetting } from '../../components/CapeSwapFirsts/ShelfBudget';
+import { useShelfBudget } from '../../util/capeswapShelfBudget';
 import PrivateDetailsForm from './PrivateDetailsForm/PrivateDetailsForm';
 
 /**
@@ -45,6 +47,8 @@ export const ManageAccountPageComponent = props => {
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
+  // CapeSwap Shelf Budget (11): "Set a monthly shelf budget", for the signed-in member only
+  const shelfBudget = useShelfBudget();
   const {
     deleteAccountError,
     deleteAccountInProgress,
@@ -141,6 +145,7 @@ export const ManageAccountPageComponent = props => {
           <H3 as="h1">
             <FormattedMessage id="ManageAccountPage.heading" />
           </H3>
+          {user.id ? <ShelfBudgetSetting budget={shelfBudget} idPrefix="account" /> : null}
           {hasUserTypeFields ? (
             <>
               <PrivateDetailsForm

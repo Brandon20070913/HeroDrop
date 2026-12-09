@@ -136,3 +136,29 @@
     padding: 0;
   }
 }
+
+/* CapeSwap Add a Protector (13): "+ $4.00 Pop protector, shipped with it" */
+.protectorField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 16px 24px 0 24px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--hd-ink);
+  }
+
+  @media (--viewportMedium) {
+    margin: 16px 0 0 0;
+  }
+}

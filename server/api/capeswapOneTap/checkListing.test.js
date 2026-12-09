@@ -36,6 +36,8 @@ beforeEach(() => {
     ...env,
     ANTHROPIC_API_KEY: 'fake-key',
     KNOCKOFF_CHECK_ENABLED: 'true',
+    // CapeSwap Family Mode (10) asks the AI too; these tests count only the knockoff calls
+    FIRSTS_FAMILY_MODE_ENABLED: 'false',
     SHARETRIBE_INTEGRATION_CLIENT_ID: 'fake-id',
     SHARETRIBE_INTEGRATION_CLIENT_SECRET: 'fake-secret',
   };
@@ -185,6 +187,25 @@ describe('POST /api/ai/check-listing', () => {
     const res = await check(SNAP);
     expect(res.body).toMatchObject({ underReview: true, closed: false });
     expect(attributesOf(SNAP).metadata.capeswapReview.flags[0].kind).toBe('snap-knockoff');
+  });
+
+  it('sends a listing the AI thinks is mature to the Mature flags queue (Family Mode, 10)', async () => {
+    process.env.FIRSTS_FAMILY_MODE_ENABLED = 'true';
+    const fake = fakeClaude(body =>
+      body.system[0].text.includes('Family Mode')
+        ? { likelyMature: true, reason: 'A nude figure.' }
+        : { verdict: 'not-knockoff', reason: '' }
+    );
+    claudeClient.setTransportForTests(fake.transport);
+    const res = await check(WAND);
+    expect(res.body).toMatchObject({ underReview: false, closed: false });
+    const metadata = attributesOf(WAND).metadata;
+    expect(metadata.matureFlag).toBe('pending');
+    expect(metadata.matureReview.reason).toBe('A nude figure.');
+    // The same title, description and photo are never sent again
+    listingChecks.clearForTests();
+    await check(WAND);
+    expect(fake.calls).toHaveLength(1);
   });
 
   it("refuses another seller's listing, and is off with the switch off", async () => {

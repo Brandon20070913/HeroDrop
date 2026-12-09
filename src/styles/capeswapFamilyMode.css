@@ -1,0 +1,19 @@
+/*
+  CapeSwap Family Mode (10). While a visitor has it on, <html> has the class
+  "capeswapFamilyMode" (set before the page is drawn, see server/renderer.js), and anything
+  marked data-capeswap-mature="true" is hidden: listing cards, the list item around a card, and
+  a mature listing's page. Once the page runs, the lists leave those listings out as well.
+*/
+html.capeswapFamilyMode [data-capeswap-mature='true'],
+html.capeswapFamilyMode li:has(> [data-capeswap-mature='true']) {
+  display: none !important;
+}
+
+/* "Hidden by Family Mode", on a mature listing's page: only while Family Mode is on */
+[data-capeswap-family-notice] {
+  display: none;
+}
+
+html.capeswapFamilyMode [data-capeswap-family-notice] {
+  display: block;
+}

@@ -21,6 +21,13 @@ import PackingGuide from '../../../../components/CapeSwapPackingGuide/PackingGui
 
 // Import modules from this directory
 import EditListingDeliveryForm from './EditListingDeliveryForm';
+// CapeSwap Delivery Heads-Up (9): the shipping box size and weight
+import { useFirst } from '../../../../util/capeswapFirsts';
+import {
+  firstsBoxInitialValues,
+  firstsBoxUpdate,
+  pickBoxValues,
+} from '../CapeSwapFirsts/FirstsBoxFields';
 import css from './EditListingDeliveryPanel.module.css';
 
 const { Money } = sdkTypes;
@@ -77,6 +84,7 @@ const getInitialValues = props => {
     deliveryOptions,
     shippingPriceInSubunitsOneItem: shippingOneItemAsMoney,
     shippingPriceInSubunitsAdditionalItems: shippingAdditionalItemsAsMoney,
+    ...firstsBoxInitialValues(publicData),
   };
 };
 
@@ -106,6 +114,7 @@ const EditListingDeliveryPanel = props => {
   // CapeSwap Shipping price helper: the form starts again (keeping what was typed) when the
   // seller uses the suggested price, because the price box only reads its value at the start
   const aiFeatures = useAiFeatures();
+  const headsUpOn = useFirst('deliveryHeadsUp');
   const formApiRef = useRef(null);
   const [formVersion, setFormVersion] = useState(0);
 
@@ -221,6 +230,8 @@ const EditListingDeliveryPanel = props => {
                 ...pickupDataMaybe,
                 shippingEnabled,
                 ...shippingDataMaybe,
+                // CapeSwap Delivery Heads-Up (9)
+                ...firstsBoxUpdate(values, headsUpOn, shippingEnabled),
               },
             };
 
@@ -234,6 +245,7 @@ const EditListingDeliveryPanel = props => {
                 shippingPriceInSubunitsOneItem,
                 shippingPriceInSubunitsAdditionalItems,
                 deliveryOptions,
+                ...pickBoxValues(values),
               },
             });
             onSubmit(updateValues);

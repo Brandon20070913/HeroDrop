@@ -64,6 +64,21 @@
                             </tr>
                           </tbody>
                         </table>
+                        {{/eq}}{{#eq "line-item/protector" code}}
+                        <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <td>
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px">{{#eq "pop-protector" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.PopProtector" "Pop protector"}}{{else}}{{#eq "bag-and-board" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.BagAndBoard" "Bag and board"}}{{else}}{{#eq "top-loader" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.TopLoader" "Top loader"}}{{else}}{{#eq "box-protector" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.BoxProtector" "Box protector"}}{{else}}{{t "CapeSwapEmails.Protector.Other" "Protector"}}{{/eq}}{{/eq}}{{/eq}}{{/eq}}</p>
+                                </td>
+                                <td style="text-align:right">
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px">{{> format-money money=line-total}}</p>
+                                </td>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                         {{/eq}}{{#eq "line-item/pickup-fee" code}}
                         <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
                           <tbody>
@@ -120,7 +135,10 @@
                   </p>
                 <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;font-weight:700">
                   {{t "PurchaseNewOrder.MarkAsShipped" "If the order has not been marked as shipped within two weeks, it will expire automatically and you won't get paid."}}
-                  </p>
+                  </p>{{#if protected-data.shipAfterLabel}}
+                <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;font-weight:700">
+                  {{t "PurchaseNewOrder.ShipAfter" "Buyer asked you to ship after {day}. Ship it by {shipBy}." day=protected-data.shipAfterLabel shipBy=protected-data.shipByLabel}}
+                  </p>{{/if}}
                 {{else}}
                 <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848">
                   {{t "PurchaseNewOrder.DeliveryDetails" "Once {customerDisplayName} has picked up {listingTitle}, remember to mark it as delivered from <salelink>order details</salelink> to receive your payment." customerDisplayName=customer.display-name listingTitle=listing.title salelink=(html-tag "a" target=(concat "_blank") style=(concat "text-decoration:none;color:" (asset "design/branding.json" "marketplaceColors.notificationPrimaryButton" "#6938EF")) href=(concat marketplace.url "/sale/" (url-encode id) "/"))}}

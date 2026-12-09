@@ -13,6 +13,7 @@ const {
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
 const heroDropPromo = require('../api-util/heroDropPromo');
 const heroDropGold = require('../api-util/heroDropGold');
+const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 
 const { Money } = sharetribeSdk.types;
 
@@ -62,11 +63,15 @@ module.exports = (req, res) => {
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
   }
+  // CapeSwap Pick Your Arrival (12): a "Ship after" day the buyer couldn't pick is dropped
+  bodyParams = firstsCheckout.withCheckedChoices(bodyParams);
   const transitionName = bodyParams.transition;
   // Share one cookie token store so a refresh during listings.show is reused for exchangeToken.
   const tokenStore = createCookieTokenStore(req, res);
   const sdk = getSdk(req, res, tokenStore);
   let lineItems = null;
+  // CapeSwap Add a Protector (13): the listing, for the protector's type
+  let orderListing = null;
   let metadataMaybe = {};
 
   // HeroDrop grand opening offer: an order that sends a promo code is checked here on the
@@ -91,6 +96,7 @@ module.exports = (req, res) => {
   ])
     .then(([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
+      orderListing = listing;
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
       const currency = listing.attributes.price?.currency || orderData.currency;
@@ -119,6 +125,10 @@ module.exports = (req, res) => {
     })
     .then(trustedSdk => {
       const { params } = bodyParams;
+      const promoProtectedDataMaybe = heroDropPromo.promoProtectedDataMaybe(
+        params?.protectedData,
+        lineItems
+      );
 
       // Add lineItems to the body params
       const body = {
@@ -126,7 +136,13 @@ module.exports = (req, res) => {
         params: {
           ...params,
           // HeroDrop: a note about the offer on coupon orders. Nothing changes on other orders.
-          ...heroDropPromo.promoProtectedDataMaybe(params?.protectedData, lineItems),
+          ...promoProtectedDataMaybe,
+          // CapeSwap Add a Protector (13): the protector's type, on orders with a protector
+          ...firstsCheckout.protectorProtectedDataMaybe(
+            promoProtectedDataMaybe.protectedData || params?.protectedData,
+            lineItems,
+            orderListing
+          ),
           lineItems,
           ...metadataMaybe,
         },

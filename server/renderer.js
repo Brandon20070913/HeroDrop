@@ -5,6 +5,7 @@ const { types } = require('sharetribe-flex-sdk');
 
 const heroDropPromoSettings = require('../src/config/heroDropPromo');
 const heroDropPromoCore = require('../src/util/heroDropPromoCore');
+const { isFirstOn } = require('./api-util/capeswapFirsts/switches');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
 
@@ -23,6 +24,16 @@ const heroDropPromoBarScript = nonceMaybe => {
   );
   return `<script ${nonceMaybe}>try{if(window.localStorage.getItem('heroDropPromoBarClosed')===${key}){document.documentElement.classList.add('hdPromoBarClosed')}}catch(e){}</script>`;
 };
+
+// CapeSwap Family Mode (10): a visitor who turned it on should never see a mature listing
+// flash before the page runs. This tiny script runs before the page is drawn. It only reads the
+// browser's own note and puts a class on <html>, which src/styles/capeswapFamilyMode.css hides
+// mature listings by. The names must stay the same as in src/util/capeswapFamilyMode.js
+// (FAMILY_MODE_STORAGE_KEY and FAMILY_MODE_CLASS). Nothing is added while the feature is off.
+const capeswapFamilyModeScript = nonceMaybe =>
+  isFirstOn('familyMode')
+    ? `<script ${nonceMaybe}>try{if(window.localStorage.getItem('capeswapFamilyMode')==='on'){document.documentElement.classList.add('capeswapFamilyMode')}}catch(e){}</script>`
+    : '';
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 
@@ -156,7 +167,9 @@ exports.render = function(requestUrl, context, data, renderApp, webExtractor, no
       title: head.title.toString(),
       link: head.link.toString(),
       meta: head.meta.toString(),
-      script: `${heroDropPromoBarScript(nonceMaybe)}${head.script.toString()}`,
+      script: `${heroDropPromoBarScript(nonceMaybe)}${capeswapFamilyModeScript(
+        nonceMaybe
+      )}${head.script.toString()}`,
       preloadedStateScript,
       ssrStyles: webExtractor.getStyleTags(),
       ssrLinks: webExtractor.getLinkTags(),

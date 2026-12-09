@@ -28,6 +28,8 @@ import SearchResultsPanel from './SearchResultsPanel/SearchResultsPanel';
 import NoSearchResultsMaybe from './NoSearchResultsMaybe/NoSearchResultsMaybe';
 import SearchPageAccessWrapper from './SearchPageAccessWrapper';
 import SearchErrors from './SearchErrors';
+import FamilyModeSearchLine from '../../components/CapeSwapFirsts/FamilyModeSearchLine';
+import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 import SayItChips from './SayItChips/SayItChips';
 import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
 
@@ -363,6 +365,8 @@ export class SearchPageComponent extends Component {
                   searchListingsError={searchListingsError}
                   isValidDatesFilter={isValidDatesFilter}
                 />
+                {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
+                <FamilyModeSearchLine />
                 <SearchResultsPanel
                   className={css.searchListingsPanel}
                   listings={listings}
@@ -398,9 +402,16 @@ const SearchPage = props => {
   const { pagination, searchInProgress, searchListingsError, searchParams } = useSelector(
     state => state.SearchPage
   );
-  const listings = useSelector(state =>
+  const allListings = useSelector(state =>
     selectListingsById(state, state.SearchPage.currentPageResultIds)
   );
+  // CapeSwap Family Mode (10): while it is on, mature listings are left out of the results and
+  // the map. Sharetribe can't search on metadata, so they are left out after loading.
+  const familyMode = useFamilyMode();
+  const listings = useMemo(() => withoutFamilyHidden(allListings, familyMode), [
+    allListings,
+    familyMode,
+  ]);
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
 
   const onManageDisableScrolling = useCallback(

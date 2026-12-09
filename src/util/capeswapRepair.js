@@ -1,0 +1,71 @@
+/**
+ * CapeSwap Repair Desk (20): the partners from src/config/configRepairPartners.js, checked, and
+ * which listings get "Something broke later? Fix it instead".
+ */
+import configFirsts from '../config/configFirsts';
+import { cleanBoxFlaws } from './capeswapFirstsCore';
+
+const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,59}$/;
+const PHOTO_PATTERN = /^(\/static\/[A-Za-z0-9/_.-]+|https:\/\/[^\s"'<>]+)$/;
+const CONTACT_PATTERN = /^(https:\/\/[^\s"'<>]+|mailto:[^\s"'<>@]+@[^\s"'<>@]+)$/;
+const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+
+/**
+ * The partners that can show: a name, what they fix and a contact link at least.
+ *
+ * @param {Array<Object>} partners configRepairPartners.partners
+ * @returns {Array<Object>} { id, name, fixes, area, mailIn, startingPriceCents|null,
+ *   photo|null, contact }
+ */
+export const cleanPartners = partners => {
+  const seen = new Set();
+  return (Array.isArray(partners) ? partners : [])
+    .map((p, i) => {
+      const name = text(p?.name, 80);
+      const fixes = text(p?.fixes, 240);
+      const contact = text(p?.contact, 300);
+      if (!name || !fixes || !CONTACT_PATTERN.test(contact)) {
+        return null;
+      }
+      const id = ID_PATTERN.test(p.id || '') ? p.id : `partner-${i + 1}`;
+      if (seen.has(id)) {
+        return null;
+      }
+      seen.add(id);
+      const cents = p.startingPriceCents;
+      const photo = text(p.photo, 300);
+      return {
+        id,
+        name,
+        fixes,
+        area: text(p.area, 80),
+        mailIn: p.mailIn === true,
+        startingPriceCents: Number.isInteger(cents) && cents > 0 ? cents : null,
+        photo: PHOTO_PATTERN.test(photo) ? photo : null,
+        contact,
+      };
+    })
+    .filter(Boolean);
+};
+
+// Conditions at Like new or better (graded items are on their own scale)
+const LIKE_NEW_OR_BETTER = ['new-sealed', 'new', 'like-new', 'graded'];
+
+/**
+ * True for a listing with box flaws marked, or a condition below Like new.
+ *
+ * @param {Object} listing
+ * @returns {boolean}
+ */
+export const showsRepairLink = listing => {
+  const publicData = listing?.attributes?.publicData || {};
+  const flaws = cleanBoxFlaws(publicData.boxFlaws, {
+    maxDots: configFirsts.boxMapMaxDots,
+    noteMax: configFirsts.boxMapNoteMaxLength,
+    imageCount: (listing?.images || []).length || Infinity,
+  });
+  const condition = publicData.condition;
+  const belowLikeNew =
+    typeof condition === 'string' && !!condition && !LIKE_NEW_OR_BETTER.includes(condition);
+  return flaws.length > 0 || belowLikeNew;
+};

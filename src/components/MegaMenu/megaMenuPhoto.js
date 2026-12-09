@@ -3,6 +3,7 @@ import { createImageVariantConfig } from '../../util/sdkLoader';
 import { validListingTypeParams } from '../../util/capeswapCollection';
 import { photoSearchOf } from '../../util/capeswapMegaMenu';
 import * as log from '../../util/log';
+import { isHiddenByFamilyMode } from '../../util/capeswapFamilyMode';
 
 // How many of the newest listings are read to find one with a photo
 const POOL = 8;
@@ -13,6 +14,9 @@ const LISTING_FIELDS = [
   'price',
   'publicData.listingType',
   'publicData.transactionProcessAlias',
+  // CapeSwap Family Mode (10): mature listings are hidden while it is on
+  'publicData.mature',
+  'metadata.matureFlag',
   'publicData.unitType',
   'publicData.priceVariationsEnabled',
   'publicData.priceVariants',
@@ -32,15 +36,20 @@ export const clearMegaMenuPhotos = () => {
   results.clear();
 };
 
+// CapeSwap Family Mode (10): while a visitor has it on, the photo is never of a mature listing
+const pickPhoto = (entry, familyMode) =>
+  (familyMode ? entry?.familyListing : entry?.listing) || null;
+
 /**
  * A menu's photo, when it was loaded already during this visit.
  *
  * @param {string} menuId
+ * @param {boolean?} familyMode the visitor has Family Mode on
  * @returns {{ done: boolean, listing: Object|null }} done is false while it was never loaded
  */
-export const peekMegaMenuPhoto = menuId =>
+export const peekMegaMenuPhoto = (menuId, familyMode = false) =>
   results.has(menuId)
-    ? { done: true, listing: results.get(menuId) }
+    ? { done: true, listing: pickPhoto(results.get(menuId), familyMode) }
     : { done: false, listing: null };
 
 /**
@@ -51,16 +60,21 @@ export const peekMegaMenuPhoto = menuId =>
  * @param {Object} params
  * @param {Object} params.menu a menu of config/configMegaMenu.js
  * @param {Object} params.config the app configuration
+ * @param {boolean?} params.familyMode the visitor has Family Mode on
  * @returns {Function} a thunk. It resolves to the listing (with its first image), or to null
  *   when there is none or it could not be loaded.
  */
-export const loadMegaMenuPhoto = ({ menu, config }) => (dispatch, getState, sdk) => {
+export const loadMegaMenuPhoto = ({ menu, config, familyMode = false }) => (
+  dispatch,
+  getState,
+  sdk
+) => {
   const key = menu?.id;
   if (!key) {
     return Promise.resolve(null);
   }
   if (cache.has(key)) {
-    return cache.get(key);
+    return cache.get(key).then(entry => pickPhoto(entry, familyMode));
   }
 
   const { aspectWidth = 1, aspectHeight = 1, variantPrefix = 'listing-card' } =
@@ -86,10 +100,13 @@ export const loadMegaMenuPhoto = ({ menu, config }) => (dispatch, getState, sdk)
       })
     )
     .then(response => {
-      const listings = denormalisedResponseEntities(response);
-      const listing = listings.find(l => l?.images?.length > 0) || null;
-      results.set(key, listing);
-      return listing;
+      const withPhotos = denormalisedResponseEntities(response).filter(l => l?.images?.length > 0);
+      const entry = {
+        listing: withPhotos[0] || null,
+        familyListing: withPhotos.find(l => !isHiddenByFamilyMode(l)) || null,
+      };
+      results.set(key, entry);
+      return entry;
     })
     .catch(e => {
       log.error(e, 'capeswap-mega-menu-photo-failed', { menu: key });
@@ -99,5 +116,5 @@ export const loadMegaMenuPhoto = ({ menu, config }) => (dispatch, getState, sdk)
     });
 
   cache.set(key, promise);
-  return promise;
+  return promise.then(entry => pickPhoto(entry, familyMode));
 };

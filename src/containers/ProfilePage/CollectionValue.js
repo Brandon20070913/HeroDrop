@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { useIntl } from '../../util/reactIntl';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { useFirst } from '../../util/capeswapFirsts';
+import { NamedLink } from '../../components';
 import {
   OTHER_CATEGORY,
   chartLine,
@@ -149,6 +151,7 @@ const CollectionValue = props => {
     now = new Date(),
   } = props;
   const intl = useIntl();
+  const insuranceOn = useFirst('insuranceReport');
   const money = cents => formatValueAmount(intl, cents, { display, whole: true });
   const t = (id, values) => intl.formatMessage({ id: `HeroDrop.profile.value.${id}` }, values);
 
@@ -220,6 +223,12 @@ const CollectionValue = props => {
           {t('notAppraisals')}
           {totalText.converted ? ` ${t('convertedNote', { code: display.code })}` : null}
         </p>
+        {/* CapeSwap Insurance Report (18): the printable report, for the owner */}
+        {insuranceOn ? (
+          <NamedLink className={css.reportLink} name="InsuranceReportPage">
+            <FormattedMessage id="HeroDrop.firsts.insurance.download" />
+          </NamedLink>
+        ) : null}
       </div>
 
       {isEmpty ? null : (

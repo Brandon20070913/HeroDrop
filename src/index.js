@@ -20,6 +20,8 @@ import { loadableReady } from '@loadable/component';
 // This ensures that the styles in marketplaceDefaults.css are included
 // as first ones in the final build CSS build file.
 import './styles/marketplaceDefaults.css';
+// CapeSwap Family Mode (10): hides mature listings while a visitor has it on
+import './styles/capeswapFamilyMode.css';
 
 // Configs and store setup
 import appSettings from './config/settings';

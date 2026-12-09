@@ -17,6 +17,7 @@ import {
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
+import FirstsQueues from './FirstsQueues';
 import css from './CapeSwapReviewPage.module.css';
 
 /**
@@ -287,6 +288,8 @@ const CapeSwapReviewPage = () => {
             </p>
           </header>
           {body}
+          {/* CapeSwap 20 Firsts: Mature flags, Edition duplicates, Receipts, Return mismatches */}
+          <FirstsQueues />
         </div>
       </LayoutSingleColumn>
     </Page>

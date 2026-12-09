@@ -125,6 +125,7 @@
 }
 
 .itemCentering {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -276,4 +277,19 @@
 
 .closeIcon {
   composes: marketplaceModalCloseIcon from global;
+}
+
+/* CapeSwap 20 Firsts: words on a photo, such as "Lights tested" (Care Badges) */
+.imageLabel {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: rgba(22, 20, 28, 0.78);
+  color: var(--colorWhite);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  pointer-events: none;
 }

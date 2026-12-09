@@ -36,6 +36,12 @@ import ShopSetupBanner from '../../../../components/CapeSwapShopSetup/ShopSetupB
 import { StatusLine } from '../../../../components/CapeSwapOneTap/CapeSwapOneTap';
 import { SELL_ANOTHER_PARAM, isSellAnotherCopy } from '../../../../util/capeswapSellAnother';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
+import { withoutFirstsFields } from '../../../../util/capeswapFirstsFields';
+import { useFirsts } from '../../../../util/capeswapFirsts';
+import {
+  firstsDetailsInitialValues,
+  firstsDetailsUpdate,
+} from '../CapeSwapFirsts/FirstsDetailsFields';
 
 /**
  * CapeSwap AI: what is saved in the listing's private data (only the seller and the
@@ -320,6 +326,8 @@ const getInitialValues = (
       nestedCategories,
       listingFields
     ),
+    // CapeSwap 20 Firsts: "I have this item in hand" (8)
+    ...firstsDetailsInitialValues(publicData),
   };
 };
 
@@ -377,7 +385,10 @@ const EditListingDetailsPanel = props => {
   const classes = classNames(rootClassName || css.root, className);
   const { publicData, state } = listing?.attributes || {};
   const listingTypes = config.listing.listingTypes;
-  const listingFields = config.listing.listingFields;
+  // CapeSwap 20 Firsts: fields the Firsts steps draw themselves are left out here, so they
+  // never show twice and saving this step never wipes them (util/capeswapFirstsFields.js)
+  const listingFields = withoutFirstsFields(config.listing.listingFields);
+  const firstsSwitches = useFirsts();
   const listingCategories = config.categoryConfiguration.categories;
   const categoryKey = config.categoryConfiguration.key;
 
@@ -680,6 +691,8 @@ const EditListingDetailsPanel = props => {
                 ...extraPublicData,
                 ...cleanedNestedCategories,
                 ...publicListingFields,
+                // CapeSwap 20 Firsts: "I have this item in hand" (8)
+                ...firstsDetailsUpdate(values, firstsSwitches),
               },
               privateData: { ...privateListingFields, ...aiPrivateDataMaybe },
               ...setNoAvailabilityForUnbookableListings(transactionProcessAlias),

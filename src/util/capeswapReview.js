@@ -21,3 +21,29 @@ export const isClosedForReview = metadata => {
   const review = reviewOf(metadata);
   return review.closedByReview === true && ['open', 'kept-closed'].includes(review.state);
 };
+
+/**
+ * CapeSwap Edition Number Guard (6): is this listing held because another listing has the
+ * same edition number? (server/api-util/capeswapFirsts/editionGuard.js writes
+ * metadata.editionReview.)
+ *
+ * @param {Object} metadata the listing's metadata
+ * @returns {{ status: 'pending'|'rejected', reason: string }|null} null when it isn't held
+ */
+export const editionHoldOf = metadata => {
+  const review = metadata?.editionReview;
+  if (!review || typeof review !== 'object') {
+    return null;
+  }
+  // CapeSwap History (17): a changed edition number waiting for the team leaves the listing open
+  if (review.status === 'pending' && review.kind === 'history') {
+    return null;
+  }
+  if (review.status === 'pending') {
+    return { status: 'pending', reason: '' };
+  }
+  if (review.status === 'rejected') {
+    return { status: 'rejected', reason: typeof review.reason === 'string' ? review.reason : '' };
+  }
+  return null;
+};

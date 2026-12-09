@@ -22,6 +22,10 @@ import PhotoProof from '../../../../components/CapeSwapPhotoProof/PhotoProof';
 import { requestShowListing } from '../../EditListingPage.duck';
 // CapeSwap Photo descriptions: the alt text of each photo
 import PhotoDescriptions from './PhotoDescriptions';
+import PhotoRequestsPanel from '../CapeSwapFirsts/PhotoRequestsPanel';
+// CapeSwap Box Condition Map (1): its dots keep pointing at the same photos
+import { remapPhotoNumbers } from '../../../../util/capeswapFirstsFields';
+import { listingImageApiId, listingImageIdString } from '../../EditListingPage.shared';
 
 const getInitialValues = params => {
   const { images = [] } = params;
@@ -117,6 +121,12 @@ const EditListingPhotosPanel = props => {
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
 
+      {/* CapeSwap Photo Request (2): the photos buyers asked for, each with "Add photo" */}
+      <PhotoRequestsPanel
+        listing={listing}
+        onAdded={() => dispatch(requestShowListing({ id: listing.id }, config))}
+      />
+
       {showAiReview ? (
         <AiReviewBox
           meta={aiMeta}
@@ -146,7 +156,14 @@ const EditListingPhotosPanel = props => {
                 },
               }
             : {};
-          onSubmit({ ...updateValues, ...aiReviewedMaybe });
+          // CapeSwap Box Condition Map (1): reordered or removed photos keep the dots right
+          const remapped = remapPhotoNumbers(
+            listing?.attributes?.publicData,
+            (listing?.images || []).map(img => img?.id?.uuid),
+            (updateValues.images || []).map(img => listingImageIdString(listingImageApiId(img)))
+          );
+          const remappedMaybe = Object.keys(remapped).length > 0 ? { publicData: remapped } : {};
+          onSubmit({ ...updateValues, ...aiReviewedMaybe, ...remappedMaybe });
         }}
         onRemoveImage={onRemoveImage}
         saveActionMsg={submitButtonText}

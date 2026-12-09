@@ -27,6 +27,9 @@ const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../cont
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
+const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
+const ShelfCardPage = loadable(() => import(/* webpackChunkName: "ShelfCardPage" */ '../containers/ShelfCardPage/ShelfCardPage'));
+const InsuranceReportPage = loadable(() => import(/* webpackChunkName: "InsuranceReportPage" */ '../containers/InsuranceReportPage/InsuranceReportPage'));
 const FavoriteListingsPage = loadable(() => import(/* webpackChunkName: "FavoriteListingsPage" */ '../containers/FavoriteListingsPage/FavoriteListingsPage'));
 const InboxPage = loadable(() => import(/* webpackChunkName: "InboxPage" */ '../containers/InboxPage/InboxPage'));
 const MakeOfferPage = loadable(() => import(/* webpackChunkName: "MakeOfferPage" */ '../containers/MakeOfferPage/MakeOfferPage'));
@@ -409,6 +412,24 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: CapeSwapReviewPage,
     },
+    // CapeSwap Insurance Report (18): the signed-in owner's collection, ready to print. Shows
+    // "not found" while the feature is switched off.
+    {
+      path: '/collection/insurance-report',
+      name: 'InsuranceReportPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: InsuranceReportPage,
+    },
+    // CapeSwap Shelf Card (19): print cards for delivered orders, ?orders=id,id. Shows "not
+    // found" while the feature is switched off.
+    {
+      path: '/shelf-cards',
+      name: 'ShelfCardPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: ShelfCardPage,
+    },
     // HeroDrop: the listings a signed-in user saved with the heart
     {
       path: '/favorites',
@@ -510,6 +531,13 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/customer-service',
       name: 'CustomerServicePage',
       component: CustomerServicePage,
+    },
+    // CapeSwap Repair Desk (20): "Fix it instead", the repair partners
+    // (config/configRepairPartners.js). Shows "not found" while the feature is switched off.
+    {
+      path: '/repair',
+      name: 'RepairPage',
+      component: RepairPage,
     },
     // CapeSwap: the perks page, opened by "SEE ALL THE PERKS" on the home page
     {

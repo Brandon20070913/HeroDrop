@@ -21,6 +21,11 @@ import EditListingPhotosPanel from './EditListingPhotosPanel/EditListingPhotosPa
 import EditListingPricingPanel from './EditListingPricingPanel/EditListingPricingPanel';
 import EditListingPricingAndStockPanel from './EditListingPricingAndStockPanel/EditListingPricingAndStockPanel';
 import EditListingStylePanel from './EditListingStylePanel/EditListingStylePanel';
+// CapeSwap 20 Firsts: the sell form's own steps
+import EditListingCarePanel from './CapeSwapFirsts/EditListingCarePanel';
+import EditListingBoxPanel from './CapeSwapFirsts/EditListingBoxPanel';
+import EditListingProofPanel from './CapeSwapFirsts/EditListingProofPanel';
+import { CARE, BOX_CONDITION, PROOF } from './CapeSwapFirsts/firstsTabs';
 
 import css from './EditListingWizardTab.module.css';
 
@@ -33,6 +38,7 @@ export const LOCATION = 'location';
 export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
+export { CARE, BOX_CONDITION, PROOF };
 
 // EditListingWizardTab component supports these tabs
 export const SUPPORTED_TABS = [
@@ -45,6 +51,9 @@ export const SUPPORTED_TABS = [
   AVAILABILITY,
   PHOTOS,
   STYLE,
+  CARE,
+  BOX_CONDITION,
+  PROOF,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -345,6 +354,40 @@ const EditListingWizardTab = props => {
           allFilesUploadedAndVerified={allFilesUploadedAndVerified}
           filesTabParams={filesTabParams}
           filesRequired={filesRequired}
+        />
+      );
+    }
+    case CARE: {
+      // CapeSwap Care Badges (4): its photo of the item lit up joins the listing photos
+      return (
+        <EditListingCarePanel
+          {...panelProps(CARE)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
+        />
+      );
+    }
+    case BOX_CONDITION: {
+      // CapeSwap Box Condition Map (1): its close-up photos join the listing photos
+      return (
+        <EditListingBoxPanel
+          {...panelProps(BOX_CONDITION)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
+        />
+      );
+    }
+    case PROOF: {
+      // CapeSwap 20 Firsts, Batch 2: the sticker close-up joins the listing photos
+      return (
+        <EditListingProofPanel
+          {...panelProps(PROOF)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
+          listingFields={config.listing.listingFields}
         />
       );
     }

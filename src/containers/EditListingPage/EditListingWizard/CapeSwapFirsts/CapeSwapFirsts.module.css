@@ -1,0 +1,541 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/* CapeSwap 20 Firsts: the sell form's own parts (price step, Care, Box condition, the first
+   step's questions). A plain group with a title and a hint, in the look of the other steps. */
+.group {
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+  min-width: 0;
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.groupTitle {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.hint {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.twoInputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 16px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.fourInputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.input {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 10px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0 0;
+    accent-color: var(--hd-red);
+    cursor: pointer;
+  }
+}
+
+.error {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.radioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+/* A whole Firsts step (Care, Box condition): the wizard gives it the gray tile */
+.stepPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.panelForm {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+/* fieldset and legend without the browser's own frame */
+fieldset.group {
+  min-inline-size: 0;
+}
+
+legend.groupTitle {
+  float: left;
+  width: 100%;
+  margin: 0 0 8px 0;
+  padding: 0;
+
+  & + * {
+    clear: left;
+  }
+}
+
+/* Care (4): the photo of the item lit up */
+.photoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.photoPreview {
+  width: 120px;
+  height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--hd-tile);
+  border: 1px solid var(--hd-line);
+}
+
+.photoPreviewImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoPreviewEmpty {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The file input is hidden; its label is the button, so the keyboard reaches the input */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.photoButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+}
+
+.fileInput:focus-visible + .photoButton {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+.submitButton {
+  margin-top: 8px;
+  margin-bottom: 8px;
+
+  @media (--viewportLarge) {
+    display: inline-block;
+    width: 241px;
+  }
+}
+
+/* Box Condition Map (1) */
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.smallButton,
+.toggleButton {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--hd-line-strong);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-tile);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.toggleButton {
+  min-height: 44px;
+  padding: 0 18px;
+  border-color: var(--hd-ink);
+}
+
+.toggleOn {
+  background-color: var(--hd-ink);
+  color: var(--colorWhite);
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-ink);
+  }
+}
+
+.noFlawsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  & .hint {
+    margin: 0;
+  }
+}
+
+.dotList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dotCard {
+  scroll-margin-top: 96px;
+}
+
+.dotCardSelected {
+  border-color: var(--hd-ink);
+  box-shadow: 0 0 0 1px var(--hd-ink);
+}
+
+.dotHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+
+  & .groupTitle {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.linkButton {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-2);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 12px 0 6px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.select,
+.textInput {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--hd-line-strong);
+  border-radius: 10px;
+  background-color: var(--colorWhite);
+  font-size: 15px;
+  color: var(--hd-ink);
+}
+
+.thumbRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--hd-tile);
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.thumbPicked {
+  border-color: var(--hd-red);
+}
+
+.thumbRadio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbEmpty {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.thumbNumber {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background-color: rgba(22, 20, 28, 0.78);
+  color: var(--colorWhite);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.closeUp {
+  display: inline-flex;
+}
+
+/* Edition Number Guard (6): "123 of 1,000", two small boxes side by side */
+.editionRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.numberField {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+
+  & .fieldLabel {
+    margin-top: 0;
+  }
+}
+
+.numberInput {
+  composes: textInput;
+}
+
+.editionOf {
+  padding-bottom: 11px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* Photo Request (2): the photos buyers asked for, on the photos step */
+.requestPanel {
+  composes: group;
+  margin-top: 16px;
+}
+
+.requestRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requestRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--hd-line);
+
+  & .hint {
+    margin-bottom: 4px;
+  }
+}
+
+.requestRowText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.requestRowAngle {
+  margin: 0 0 2px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.requestAdded {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* Receipt on File (7): the receipt photo, the store and the month bought */
+.receiptStatus {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.receiptPhotoLine {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.receiptFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+
+.receiptStore {
+  display: block;
+  flex: 1 1 100%;
+  min-width: 0;
+
+  & .fieldLabel {
+    margin-top: 0;
+  }
+
+  @media (--viewportMedium) {
+    flex-basis: 240px;
+  }
+}
+
+.receiptRemoving {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+/* Return Fingerprint (16): the 2 named close-ups */
+.spotList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.spot {
+  & .fieldLabel {
+    margin-top: 0;
+  }
+}
+
+.spotPhotoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+}

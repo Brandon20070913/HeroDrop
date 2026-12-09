@@ -24,6 +24,8 @@ import {
 import IconGlobe from '../IconGlobe';
 import TopbarSearchForm from '../TopbarSearchForm/TopbarSearchForm';
 
+import FamilyModeSwitch from '../../../../components/CapeSwapFirsts/FamilyModeSwitch';
+
 import css from './TopbarDesktop.module.css';
 
 const SignupLink = () => {
@@ -347,6 +349,8 @@ const TopbarDesktop = props => {
           <TranslateLink linkConfig={translateLink} intl={intl} marketplaceName={marketplaceName} />
           {/* HeroDrop: the display currency button, right next to "Translate" */}
           <CurrencyPicker buttonClassName={css.topbarLink} />
+          {/* CapeSwap Family Mode (10): hides mature listings while it is on */}
+          <FamilyModeSwitch className={css.topbarLink} />
           {inboxLinkMaybe}
           {profileMenuMaybe}
           {signupLinkMaybe}

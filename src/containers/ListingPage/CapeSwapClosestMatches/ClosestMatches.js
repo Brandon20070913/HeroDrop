@@ -12,6 +12,7 @@ import {
   soldOrClosed,
 } from '../../../util/capeswapClosestMatches';
 import { makeGetListingsByIdSelector } from '../../../ducks/marketplaceData.duck';
+import { useFamilyMode, withoutFamilyHidden } from '../../../util/capeswapFamilyMode';
 import { types as sdkTypes } from '../../../util/sdkLoader';
 import { ListingCard, NamedLink } from '../../../components';
 
@@ -100,7 +101,13 @@ const ClosestMatches = ({ listing, isOwnListing, config }) => {
   const ids = found.listingId === listingId ? found.ids : NO_IDS;
   const listingIds = useMemo(() => ids.map(id => new UUID(id)), [ids]);
   const selectListingsById = useMemo(makeGetListingsByIdSelector, []);
-  const listings = useSelector(state => selectListingsById(state, listingIds));
+  const allMatches = useSelector(state => selectListingsById(state, listingIds));
+  // CapeSwap Family Mode (10): while it is on, mature listings are left out
+  const familyMode = useFamilyMode();
+  const listings = useMemo(() => withoutFamilyHidden(allMatches, familyMode), [
+    allMatches,
+    familyMode,
+  ]);
 
   if (!show) {
     return null;

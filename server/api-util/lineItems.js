@@ -6,8 +6,44 @@ const {
   getCustomerCommissionMaybe,
 } = require('./lineItemHelpers');
 const capeswapMoney = require('./capeswapMoney');
+const configFirsts = require('../../src/config/configFirsts');
+const { PROTECTOR_LINE_CODE, protectorOf } = require('../../src/util/capeswapFirstsCore');
+const { isFirstOn } = require('./capeswapFirsts/switches');
 const { types } = require('sharetribe-flex-sdk');
 const { Money } = types;
+
+/**
+ * CapeSwap Add a Protector (13): the protector line, when the buyer ticked "+ $4.00 Pop
+ * protector" (orderData.protector === true) and the listing offers one. The price comes from
+ * the listing's saved data only. It goes to the seller in full: the CapeSwap fee is worked out
+ * on the item line alone, and the Gold and grand opening discounts too.
+ *
+ * @param {Object} orderData
+ * @param {Object} publicData the listing's public data
+ * @param {number} quantity how many items are bought: one protector for each
+ * @param {string} currency
+ * @param {Object} [env] the server settings (FIRSTS_PROTECTOR_ENABLED), for tests
+ * @returns {Array} the line, or nothing
+ */
+const getProtectorLineItemMaybe = (orderData, publicData, quantity, currency, env) => {
+  if (orderData?.protector !== true || !isFirstOn('protector', env)) {
+    return [];
+  }
+  const protector = protectorOf(publicData, {
+    types: configFirsts.protectorTypes,
+    maxCents: configFirsts.protectorMaxCents,
+  });
+  return protector && Number.isInteger(quantity) && quantity > 0
+    ? [
+        {
+          code: PROTECTOR_LINE_CODE,
+          unitPrice: new Money(protector.priceCents, currency),
+          quantity,
+          includeFor: ['customer', 'provider'],
+        },
+      ]
+    : [];
+};
 
 /**
  * Get quantity and add extra line-items that are related to delivery method
@@ -150,6 +186,8 @@ const getDateRangeQuantityAndLineItems = (orderData, code) => {
  *   may set this, from server/api-util/heroDropGold.js. Never read from orderData.
  * @param {Object} [options.moneySettings] - CapeSwap: the money settings (tests pass their own).
  *   Defaults to src/config/configMoney.js.
+ * @param {Object} [options.env] - CapeSwap: the server settings that switch the 20 Firsts on
+ *   and off (tests pass their own). Defaults to process.env.
  * @returns {Array} lineItems
  */
 exports.transactionLineItems = (
@@ -260,9 +298,16 @@ exports.transactionLineItems = (
   const moneySettings = options?.moneySettings;
   const buyerCommission = capeswapMoney.customerCommissionToUse(customerCommission, moneySettings);
 
+  // CapeSwap Add a Protector (13): only with "item" listings (bought, then shipped or picked up)
+  const protectorLineMaybe =
+    unitType === 'item'
+      ? getProtectorLineItemMaybe(orderData, publicData, quantity, currency, options?.env)
+      : [];
+
   const lineItems = [
     order,
     ...extraLineItems,
+    ...protectorLineMaybe,
     ...getProviderCommissionMaybe(providerCommission, order, currency),
     ...getCustomerCommissionMaybe(buyerCommission, order, currency),
   ];

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Form as FinalForm, FormSpy } from 'react-final-form';
+import { Field, Form as FinalForm, FormSpy } from 'react-final-form';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
@@ -17,6 +17,7 @@ import {
 } from '../../../components';
 
 import EstimatedCustomerBreakdownMaybe from '../EstimatedCustomerBreakdownMaybe';
+import { useProtectorWords } from '../../CapeSwapFirsts/ProtectorChoice';
 
 import FetchLineItemsError from '../FetchLineItemsError/FetchLineItemsError.js';
 
@@ -30,6 +31,7 @@ const MAX_QUANTITY_FOR_DROPDOWN = 100;
 const handleFetchLineItems = ({
   quantity,
   deliveryMethod,
+  protector,
   displayDeliveryMethod,
   listingId,
   isOwnListing,
@@ -46,7 +48,12 @@ const handleFetchLineItems = ({
     !fetchLineItemsInProgress
   ) {
     onFetchTransactionLineItems({
-      orderData: { stockReservationQuantity, ...deliveryMethodMaybe },
+      // CapeSwap Add a Protector (13): the server prices the protector from the listing
+      orderData: {
+        stockReservationQuantity,
+        ...deliveryMethodMaybe,
+        ...(protector === true ? { protector: true } : {}),
+      },
       listingId,
       isOwnListing,
     });
@@ -110,6 +117,26 @@ const DeliveryMethodMaybe = props => {
   );
 };
 
+/**
+ * CapeSwap Add a Protector (13): "+ $4.00 Pop protector, shipped with it." The order form's
+ * value "protector" goes with the order to checkout.
+ */
+const ProtectorField = props => {
+  const { formId, offer } = props;
+  const words = useProtectorWords(offer);
+  const id = `${formId}.protector`;
+  return words ? (
+    <Field name="protector" type="checkbox">
+      {({ input }) => (
+        <label className={css.protectorField} htmlFor={id}>
+          <input id={id} {...input} />
+          <span>{words}</span>
+        </label>
+      )}
+    </Field>
+  ) : null;
+};
+
 const renderForm = formRenderProps => {
   const [mounted, setMounted] = useState(false);
   const {
@@ -136,6 +163,7 @@ const renderForm = formRenderProps => {
     marketplaceName,
     values,
     sectionHeadingAs = 'h3',
+    protectorOffer,
   } = formRenderProps;
 
   // Note: don't add custom logic before useEffect
@@ -143,11 +171,12 @@ const renderForm = formRenderProps => {
     setMounted(true);
 
     // Side-effect: fetch line-items after mounting if possible
-    const { quantity, deliveryMethod } = values;
+    const { quantity, deliveryMethod, protector } = values;
     if (quantity && !formRenderProps.hasMultipleDeliveryMethods) {
       handleFetchLineItems({
         quantity,
         deliveryMethod,
+        protector,
         displayDeliveryMethod,
         listingId,
         isOwnListing,
@@ -159,11 +188,12 @@ const renderForm = formRenderProps => {
 
   // If form values change, update line-items for the order breakdown
   const handleOnChange = formValues => {
-    const { quantity, deliveryMethod } = formValues.values;
+    const { quantity, deliveryMethod, protector } = formValues.values;
     if (mounted) {
       handleFetchLineItems({
         quantity,
         deliveryMethod,
+        protector,
         listingId,
         isOwnListing,
         fetchLineItemsInProgress,
@@ -262,6 +292,10 @@ const renderForm = formRenderProps => {
         sectionHeadingAs={sectionHeadingAs}
       />
 
+      {protectorOffer && hasStock ? (
+        <ProtectorField formId={formId} offer={protectorOffer} />
+      ) : null}
+
       {showBreakdown ? (
         <div className={css.breakdownWrapper}>
           <H6 as={sectionHeadingAs} className={css.bookingBreakdownTitle}>
@@ -274,6 +308,7 @@ const renderForm = formRenderProps => {
             currency={price.currency}
             marketplaceName={marketplaceName}
             processName={PURCHASE_PROCESS_NAME}
+            protectorType={protectorOffer?.type}
           />
         </div>
       ) : null}
@@ -327,6 +362,8 @@ const renderForm = formRenderProps => {
  * @param {propTypes.error} props.fetchLineItemsError - The error for fetching the line items
  * @param {Function} props.onContactUser - The function to contact the user
  * @param {'h2'|'h3'} [props.sectionHeadingAs='h3'] - Semantic heading level for form section titles
+ * @param {Object?} [props.protectorOffer] - CapeSwap Add a Protector (13): { type, price } the
+ *   listing offers, from useProtectorOffer (null while off or when it offers none)
  * @returns {JSX.Element}
  */
 const ProductOrderForm = props => {

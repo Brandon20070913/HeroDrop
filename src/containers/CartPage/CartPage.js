@@ -38,6 +38,9 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import { handleSubmit as startCheckout } from '../ListingPage/ListingPage.shared';
 
 import { loadCartListingsThunk } from './CartPage.duck';
+import { CartShelfBudget } from '../../components/CapeSwapFirsts/ShelfBudget';
+import { useShelfBudget } from '../../util/capeswapShelfBudget';
+
 import css from './CartPage.module.css';
 
 const { UUID } = sdkTypes;
@@ -208,6 +211,8 @@ export const CartPage = () => {
   const history = useHistory();
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
   const formatEstimate = useEstimateFormatter(intl);
+  // CapeSwap Shelf Budget (11): the signed-in buyer's monthly budget and what's left
+  const shelfBudget = useShelfBudget();
 
   const scrollingDisabled = useSelector(isScrollingDisabled);
   const currentUserId = useSelector(state => state.user.currentUser?.id?.uuid);
@@ -319,6 +324,8 @@ export const CartPage = () => {
               ) : null}
             </span>
           </p>
+
+          <CartShelfBudget budget={shelfBudget} />
 
           {showLoading ? (
             <p className={css.status} role="status">

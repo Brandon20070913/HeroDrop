@@ -21,6 +21,8 @@ import { isBookingProcessAlias, isPurchaseProcessAlias } from '../../../transact
 
 import { NamedLink, IconSpinner } from '../../../components';
 import SellAnotherButton from '../../../components/CapeSwapSellAnother/SellAnotherButton';
+import PhotoRequestsBadge from '../../../components/CapeSwapFirsts/PhotoRequestsBadge';
+import { ReceiptSellerStatus } from '../../../components/CapeSwapFirsts/ReceiptOnFile';
 import { useAiFeatures } from '../../../util/capeswapAi';
 import { canSellAnother } from '../../../util/capeswapSellAnother';
 
@@ -256,6 +258,10 @@ export const ManageListingCard = props => {
           <div className={css.titleWrapper}>
             <LinkedListingTitle state={state} id={id} slug={slug} title={title} />
           </div>
+          {/* CapeSwap Photo Request (2): "2 photo requests", to the photos step */}
+          <PhotoRequestsBadge listing={currentListing} />
+          {/* CapeSwap Receipt on File (7): "We couldn't confirm this receipt." */}
+          <ReceiptSellerStatus listing={currentListing} />
         </div>
 
         <div className={css.manageLinks}>

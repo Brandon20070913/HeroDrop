@@ -9,6 +9,7 @@ import { pickFieldOptions } from '../../PageBuilder.helpers';
 
 // Import shared components
 import { ListingCard, IconSpinner, ErrorMessage } from '../../../../components';
+import { useFamilyMode, withoutFamilyHidden } from '../../../../util/capeswapFamilyMode';
 
 import SectionContainer from '../SectionContainer';
 import SectionHeader from '../SectionHeader';
@@ -189,14 +190,19 @@ const SectionListings = props => {
   } = featuredListings;
 
   const listingIds = featuredListingData?.[sectionId]?.listingIds;
-  const listingEntities = listingIds ? getListingEntitiesById(listingIds) : [];
+  // CapeSwap Family Mode (10): while it is on, mature listings are left out
+  const familyMode = useFamilyMode();
+  const listingEntities = withoutFamilyHidden(
+    listingIds ? getListingEntitiesById(listingIds) : [],
+    familyMode
+  );
 
   const fetched = featuredListingData?.[sectionId]?.fetched || false;
   const inProgress = featuredListingData?.[sectionId]?.inProgress;
 
   const error = featuredListingData?.[sectionId]?.error;
 
-  const numberOfListings = listingEntities?.length > 0 ? listingIds?.length : 0;
+  const numberOfListings = listingEntities?.length || 0;
 
   // The width of the row of cards (the page column), once it is on the page
   const [rowWidth, setRowWidth] = useState(null);

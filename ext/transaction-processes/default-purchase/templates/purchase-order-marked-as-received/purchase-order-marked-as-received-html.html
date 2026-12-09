@@ -64,6 +64,21 @@
                             </tr>
                           </tbody>
                         </table>
+                        {{/eq}}{{#eq "line-item/protector" code}}
+                        <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <td>
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px">{{#eq "pop-protector" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.PopProtector" "Pop protector"}}{{else}}{{#eq "bag-and-board" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.BagAndBoard" "Bag and board"}}{{else}}{{#eq "top-loader" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.TopLoader" "Top loader"}}{{else}}{{#eq "box-protector" @root.transaction.protected-data.protectorType}}{{t "CapeSwapEmails.Protector.BoxProtector" "Box protector"}}{{else}}{{t "CapeSwapEmails.Protector.Other" "Protector"}}{{/eq}}{{/eq}}{{/eq}}{{/eq}}</p>
+                                </td>
+                                <td style="text-align:right">
+                                  <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;margin-top:1px;margin-bottom:1px">{{> format-money money=line-total}}</p>
+                                </td>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                         {{/eq}}{{#eq "line-item/pickup-fee" code}}
                         <table align="center" border="0" cellPadding="0" cellSpacing="0" role="presentation" width="100%">
                           <tbody>

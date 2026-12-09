@@ -32,6 +32,14 @@ const oneTapSeo = require('./api/capeswapOneTap/seo');
 const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
 const capeswapReview = require('./api/capeswap-review');
+const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
+const firstsReview = require('./api/capeswapFirsts/review');
+const firstsPhotoRequests = require('./api/capeswapFirsts/photoRequests');
+const firstsReceipt = require('./api/capeswapFirsts/receipt');
+const firstsReturns = require('./api/capeswapFirsts/returns');
+const firstsWeather = require('./api/capeswapFirsts/weatherAlert');
+const firstsPacking = require('./api/capeswapFirsts/packingScore');
+const firstsHistory = require('./api/capeswapFirsts/history');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -120,6 +128,48 @@ router.post(
 // CapeSwap collection values: the owner's own collection, brought up to date (no body)
 router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
+// CapeSwap 20 Firsts (server/api/capeswapFirsts/). Each address answers 404 while its feature is off.
+router.post(
+  '/firsts/private-photo',
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
+  firstsPrivatePhotos.upload
+);
+router.get('/firsts/private-photo/link', firstsPrivatePhotos.link);
+router.get('/firsts/review', firstsReview.list);
+router.post('/firsts/review/decide', bodyParser.json({ limit: '5kb' }), firstsReview.decide);
+router.post('/firsts/photo-requests', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsPhotoRequests.ask(req, res)
+);
+router.post('/firsts/photo-requests/answer', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsPhotoRequests.answer(req, res)
+);
+router.post('/firsts/receipt', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsReceipt.save(req, res)
+);
+router.post('/firsts/returns/photos', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsReturns.photos(req, res)
+);
+router.get('/firsts/returns/compare-photos', (req, res) => firstsReturns.comparePhotos(req, res));
+router.post('/firsts/returns/compare', bodyParser.json({ limit: '2kb' }), (req, res) =>
+  firstsReturns.compare(req, res)
+);
+// CapeSwap Heat & Rain Alert (14): the seller's forecast check, and their ship-from ZIP
+router.get('/firsts/weather', (req, res) => firstsWeather.check(req, res));
+router.post('/firsts/weather/ship-from', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsWeather.saveShipFrom(req, res)
+);
+// CapeSwap Packing Score (15): the buyer rates the packing of a delivered order
+router.post('/firsts/packing', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsPacking.rate(req, res)
+);
+// CapeSwap History (17): "Sell this on CapeSwap" on a completed order
+router.post('/firsts/history/start', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsHistory.start(req, res)
+);
+router.post('/firsts/history/link', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsHistory.link(req, res)
+);
+
 router.get('/capeswap/review', capeswapReview.list);
 router.post('/capeswap/review/approve', bodyParser.json({ limit: '5kb' }), capeswapReview.approve);
 router.post(

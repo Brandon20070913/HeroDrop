@@ -20,6 +20,12 @@ import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
+import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
+import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
+import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
+import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
+import { SellThisAgain } from '../../../components/CapeSwapFirsts/CapeSwapHistory';
+import { ShelfCardLink } from '../../../components/CapeSwapFirsts/ShelfCard';
 
 import css from './TransactionPanel.module.css';
 
@@ -81,6 +87,7 @@ const allowShowingExtraInfo = (showExtraInfo, transactionPartyInfo) => {
  * @param {propTypes.user} props.provider - The provider
  * @param {boolean} props.hasTransitions - Whether the transitions are shown
  * @param {propTypes.uuid} props.transactionId - The transaction id
+ * @param {Object} props.transactionMetadata - CapeSwap: the transaction's metadata (Return Fingerprint)
  * @param {Array<propTypes.message>)} props.messages - The messages
  * @param {boolean} props.savePaymentMethodFailed - Whether the save payment method failed
  * @param {propTypes.error} props.fetchMessagesError - The fetch messages error
@@ -131,6 +138,9 @@ export class TransactionPanelComponent extends Component {
       hasViewingRights,
       transactionFieldsComponent,
       sendMessageForm,
+      // CapeSwap Return Fingerprint (16)
+      transactionId,
+      transactionMetadata,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -289,6 +299,18 @@ export class TransactionPanelComponent extends Component {
                 />
               </div>
             ) : null}
+            {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
+              // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."
+              <ShipAfterNote protectedData={protectedData} transactionRole={transactionRole} />
+            ) : null}
+            {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
+              // CapeSwap Heat & Rain Alert (14): the forecast before the seller ships
+              <WeatherAlert
+                transactionId={transactionId?.uuid}
+                transactionRole={transactionRole}
+                metadata={transactionMetadata}
+              />
+            ) : null}
             {isProvider &&
             stateData.processState === 'purchased' &&
             deliveryMethod === 'shipping' &&
@@ -296,6 +318,35 @@ export class TransactionPanelComponent extends Component {
               // CapeSwap How to pack this: "Ready to ship?" for the seller after a sale
               <PackingGuide listing={listing} variant="card" />
             ) : null}
+            {/* CapeSwap Packing Score (15): "How was the packing?" for the buyer, once it arrived */}
+            <PackingScore
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              transitions={transitions}
+              deliveryMethod={deliveryMethod}
+              metadata={transactionMetadata}
+            />
+            {/* CapeSwap Shelf Card (19): "Print your shelf card" for the buyer, once delivered */}
+            <ShelfCardLink
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              processState={stateData.processState}
+            />
+            {/* CapeSwap History (17): "Sell this on CapeSwap" for the buyer, once completed */}
+            <SellThisAgain
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              processState={stateData.processState}
+              listing={listing}
+              listingFields={config?.listing?.listingFields}
+              categoryKey={config?.categoryConfiguration?.key}
+            />
+            {/* CapeSwap Return Fingerprint (16): the return steps, once the team approved one */}
+            <ReturnFingerprint
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              metadata={transactionMetadata}
+            />
             <FeedSection
               rootClassName={css.feedContainer}
               hasMessages={messages.length > 0}

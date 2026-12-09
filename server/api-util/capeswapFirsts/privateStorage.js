@@ -1,0 +1,332 @@
+/**
+ * CapeSwap 20 Firsts: private photo storage (receipts for Receipt on File, close-ups for Return
+ * Fingerprint). These photos are never public: they are not listing photos, never in a page's
+ * HTML, and only ever shown through a link this server makes after checking who is asking.
+ * Each link works for 5 minutes.
+ *
+ * Any S3-compatible bucket works, for example Cloudflare R2 (free up to 10 GB). Four settings in
+ * the server's environment (.env on your computer, Render > Environment online):
+ *
+ *   PRIVATE_STORAGE_ENDPOINT   the bucket service's address, e.g. https://<account>.r2.cloudflarestorage.com
+ *   PRIVATE_STORAGE_BUCKET     the bucket's name, e.g. capeswap-private
+ *   PRIVATE_STORAGE_KEY_ID     the access key ID of a key that can read and write that bucket
+ *   PRIVATE_STORAGE_SECRET     that key's secret
+ *
+ * Optional: PRIVATE_STORAGE_REGION (default "auto", which is what R2 wants).
+ *
+ * Without all four, Receipt on File and Return Fingerprint stay off (switches.js).
+ *
+ * The requests are signed here with Node's own crypto (AWS Signature Version 4), so the site
+ * needs no new package. The secret never leaves this server and is never logged.
+ */
+const crypto = require('crypto');
+const { hasPrivateStorage } = require('./switches');
+const core = require('../../../src/util/capeswapPhotoCore');
+
+const LINK_SECONDS = 5 * 60;
+const MAX_BYTES = 10 * 1024 * 1024;
+const PURPOSES = ['receipt', 'fingerprint', 'return-photo'];
+
+const sha256Hex = data =>
+  crypto
+    .createHash('sha256')
+    .update(data)
+    .digest('hex');
+const hmac = (key, data) =>
+  crypto
+    .createHmac('sha256', key)
+    .update(data)
+    .digest();
+
+// S3 wants every character but A-Z a-z 0-9 - _ . ~ written as %XX (and "/" kept in paths)
+const encode = (text, keepSlash = false) =>
+  encodeURIComponent(text)
+    .replace(
+      /[!'()*]/g,
+      c =>
+        `%${c
+          .charCodeAt(0)
+          .toString(16)
+          .toUpperCase()}`
+    )
+    .replace(/%2F/g, keepSlash ? '/' : '%2F');
+
+const amzDates = date => {
+  const iso = date.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  return { amzDate: iso, day: iso.slice(0, 8) };
+};
+
+const signingKey = (secret, day, region, service = 's3') => {
+  const kDate = hmac(`AWS4${secret}`, day);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, service);
+  return hmac(kService, 'aws4_request');
+};
+
+const settingsFrom = (env = process.env) => {
+  if (!hasPrivateStorage(env)) {
+    return null;
+  }
+  const endpoint = new URL(env.PRIVATE_STORAGE_ENDPOINT.trim());
+  return {
+    protocol: endpoint.protocol,
+    host: endpoint.host,
+    bucket: env.PRIVATE_STORAGE_BUCKET.trim(),
+    keyId: env.PRIVATE_STORAGE_KEY_ID.trim(),
+    secret: env.PRIVATE_STORAGE_SECRET.trim(),
+    region: (env.PRIVATE_STORAGE_REGION || 'auto').trim(),
+  };
+};
+
+/**
+ * Where the 5-minute links point, e.g. "https://<account>.r2.cloudflarestorage.com". The site's
+ * content policy (server/csp.js) lets pages show pictures from there. Null when the storage isn't
+ * set up or its address can't be read.
+ */
+const privateStorageOrigin = (env = process.env) => {
+  try {
+    const settings = settingsFrom(env);
+    return settings ? `${settings.protocol}//${settings.host}` : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+/**
+ * A link that opens one stored file for a short time (query-string signing).
+ *
+ * @param {Object} params
+ * @param {string} params.host e.g. "examplebucket.s3.amazonaws.com"
+ * @param {string} params.path e.g. "/test.txt" (path-style: "/bucket/key")
+ * @param {string} params.keyId
+ * @param {string} params.secret
+ * @param {string} params.region
+ * @param {Date} params.date
+ * @param {number} params.expiresSeconds
+ * @param {string?} params.protocol default "https:"
+ * @returns {string} the link
+ */
+const presign = ({ host, path, keyId, secret, region, date, expiresSeconds, protocol }) => {
+  const { amzDate, day } = amzDates(date);
+  const scope = `${day}/${region}/s3/aws4_request`;
+  const query = {
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': `${keyId}/${scope}`,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': `${expiresSeconds}`,
+    'X-Amz-SignedHeaders': 'host',
+  };
+  const canonicalQuery = Object.keys(query)
+    .sort()
+    .map(k => `${encode(k)}=${encode(query[k])}`)
+    .join('&');
+  const canonicalPath = encode(path, true);
+  const canonicalRequest = [
+    'GET',
+    canonicalPath,
+    canonicalQuery,
+    `host:${host}\n`,
+    'host',
+    'UNSIGNED-PAYLOAD',
+  ].join('\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
+  const signature = crypto
+    .createHmac('sha256', signingKey(secret, day, region))
+    .update(stringToSign)
+    .digest('hex');
+  return `${protocol ||
+    'https:'}//${host}${canonicalPath}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+};
+
+/**
+ * The headers of a signed request with a body (PUT) or none (DELETE).
+ */
+const signedHeaders = ({ method, host, path, keyId, secret, region, date, body, contentType }) => {
+  const { amzDate, day } = amzDates(date);
+  const scope = `${day}/${region}/s3/aws4_request`;
+  const payloadHash = sha256Hex(body || '');
+  const headers = {
+    host,
+    'x-amz-content-sha256': payloadHash,
+    'x-amz-date': amzDate,
+    ...(contentType ? { 'content-type': contentType } : {}),
+  };
+  const names = Object.keys(headers).sort();
+  const canonicalRequest = [
+    method,
+    encode(path, true),
+    '',
+    names.map(n => `${n}:${headers[n]}\n`).join(''),
+    names.join(';'),
+    payloadHash,
+  ].join('\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
+  const signature = crypto
+    .createHmac('sha256', signingKey(secret, day, region))
+    .update(stringToSign)
+    .digest('hex');
+  const { host: _host, ...rest } = headers;
+  return {
+    ...rest,
+    authorization: `AWS4-HMAC-SHA256 Credential=${keyId}/${scope}, SignedHeaders=${names.join(
+      ';'
+    )}, Signature=${signature}`,
+  };
+};
+
+/**
+ * Checks and cleans a photo before it is stored: JPEG or PNG only, at most 10 MB, and with no
+ * location, camera or other details left in it (the same cleaning the listing photos get).
+ * HEIC photos are turned into JPEG by the browser before they are sent (capeswapPhotos.js).
+ *
+ * @param {Buffer|Uint8Array} bytes
+ * @returns {{ ok: true, bytes: Uint8Array, contentType: string } | { ok: false, error: string }}
+ */
+const cleanPrivatePhoto = bytes => {
+  if (!bytes || bytes.length === 0) {
+    return { ok: false, error: 'bad-request' };
+  }
+  if (bytes.length > MAX_BYTES) {
+    return { ok: false, error: 'too-large' };
+  }
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const kind = core.photoKind(data);
+  if (kind !== 'jpeg' && kind !== 'png') {
+    return { ok: false, error: 'bad-type' };
+  }
+  const stripped = core.stripPhotoDetails(data);
+  if (!stripped || core.detailsLeft(stripped.bytes).length > 0) {
+    return { ok: false, error: 'not-clean' };
+  }
+  return {
+    ok: true,
+    bytes: stripped.bytes,
+    contentType: kind === 'png' ? 'image/png' : 'image/jpeg',
+  };
+};
+
+/**
+ * A new random name for a stored photo, e.g. "receipt/3f0c...e1.jpg". Nothing in it says
+ * who sent it.
+ */
+const newKey = (purpose, contentType) =>
+  `${purpose}/${crypto.randomBytes(16).toString('hex')}.${
+    contentType === 'image/png' ? 'png' : 'jpg'
+  }`;
+
+const isStoredKey = key =>
+  typeof key === 'string' &&
+  /^(receipt|fingerprint|return-photo)\/[0-9a-f]{32}\.(jpg|png)$/.test(key);
+
+/**
+ * Stores a cleaned photo. Answers its new name.
+ *
+ * @param {Object} params
+ * @param {Uint8Array} params.bytes already cleaned (cleanPrivatePhoto)
+ * @param {string} params.contentType
+ * @param {string} params.purpose one of PURPOSES
+ * @param {Function?} params.transport tests: (url, options) => Promise<Response>
+ * @returns {Promise<string>} the key
+ */
+const putPrivatePhoto = async ({ bytes, contentType, purpose, env, transport, now }) => {
+  const settings = settingsFrom(env);
+  if (!settings) {
+    throw new Error('setup-needed');
+  }
+  if (!PURPOSES.includes(purpose)) {
+    throw new Error('bad-request');
+  }
+  const key = newKey(purpose, contentType);
+  const path = `/${settings.bucket}/${key}`;
+  const body = Buffer.from(bytes);
+  const headers = signedHeaders({
+    method: 'PUT',
+    host: settings.host,
+    path,
+    keyId: settings.keyId,
+    secret: settings.secret,
+    region: settings.region,
+    date: now ? now() : new Date(),
+    body,
+    contentType,
+  });
+  const send = transport || ((url, options) => fetch(url, options));
+  const res = await send(`${settings.protocol}//${settings.host}${encode(path, true)}`, {
+    method: 'PUT',
+    headers,
+    body,
+  });
+  if (!res.ok) {
+    // The answer is not logged: it could repeat what was sent
+    throw new Error(`storage-${res.status}`);
+  }
+  return key;
+};
+
+/**
+ * A 5-minute link to a stored photo. Only call this after checking who is asking.
+ *
+ * @param {string} key
+ * @returns {string|null} null when the storage isn't set up or the name isn't one of ours
+ */
+const privatePhotoLink = (key, { env, now } = {}) => {
+  const settings = settingsFrom(env);
+  if (!settings || !isStoredKey(key)) {
+    return null;
+  }
+  return presign({
+    host: settings.host,
+    path: `/${settings.bucket}/${key}`,
+    keyId: settings.keyId,
+    secret: settings.secret,
+    region: settings.region,
+    date: now ? now() : new Date(),
+    expiresSeconds: LINK_SECONDS,
+    protocol: settings.protocol,
+  });
+};
+
+/**
+ * Deletes a stored photo (a seller who removes their receipt). Errors are ignored.
+ */
+const deletePrivatePhoto = async (key, { env, transport, now } = {}) => {
+  const settings = settingsFrom(env);
+  if (!settings || !isStoredKey(key)) {
+    return false;
+  }
+  const path = `/${settings.bucket}/${key}`;
+  const headers = signedHeaders({
+    method: 'DELETE',
+    host: settings.host,
+    path,
+    keyId: settings.keyId,
+    secret: settings.secret,
+    region: settings.region,
+    date: now ? now() : new Date(),
+    body: '',
+  });
+  const send = transport || ((url, options) => fetch(url, options));
+  try {
+    const res = await send(`${settings.protocol}//${settings.host}${encode(path, true)}`, {
+      method: 'DELETE',
+      headers,
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+};
+
+module.exports = {
+  cleanPrivatePhoto,
+  deletePrivatePhoto,
+  isStoredKey,
+  presign,
+  privatePhotoLink,
+  privateStorageOrigin,
+  putPrivatePhoto,
+  signedHeaders,
+  LINK_SECONDS,
+  MAX_BYTES,
+  PURPOSES,
+};
