@@ -66,6 +66,8 @@
   font-size: 16px;
   line-height: 1.5;
   color: var(--hd-text-2);
+  /* No lone word on the last line */
+  text-wrap: pretty;
 
   @media (--viewportMedium) {
     font-size: 18px;
