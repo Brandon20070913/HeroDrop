@@ -6,6 +6,7 @@ import classNames from 'classnames';
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
+import { useFirst } from '../../util/capeswapFirsts';
 import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
 
@@ -123,6 +124,7 @@ const CustomerServicePage = () => {
   const history = useHistory();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const isSignedIn = useSelector(state => !!state.auth?.isAuthenticated);
+  const repairOn = useFirst('repairDesk');
   const firstName = useSelector(
     state => state.user?.currentUser?.attributes?.profile?.firstName || null
   );
@@ -318,6 +320,14 @@ const CustomerServicePage = () => {
                     <HelpIcon name="arrow" size={18} className={css.arrowIcon} />
                   </PolicyPageLink>
                 </li>
+                {/* CapeSwap Repair Desk (20) */}
+                {repairOn ? (
+                  <li>
+                    <ArrowLink name="RepairPage">
+                      <FormattedMessage id="HeroDrop.firsts.repair.link" />
+                    </ArrowLink>
+                  </li>
+                ) : null}
               </ul>
             </section>
           </div>

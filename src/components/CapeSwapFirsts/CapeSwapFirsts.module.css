@@ -1247,3 +1247,25 @@
 .shelfCardHint {
   color: var(--hd-text-3);
 }
+
+/* Repair Desk (20): "Something broke later? Fix it instead" */
+.repairLine {
+  margin: 12px 0 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.repairLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+}
+
+.repairNote {
+  color: var(--hd-text-3);
+}

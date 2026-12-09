@@ -27,6 +27,7 @@ const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../cont
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
+const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
 const ShelfCardPage = loadable(() => import(/* webpackChunkName: "ShelfCardPage" */ '../containers/ShelfCardPage/ShelfCardPage'));
 const InsuranceReportPage = loadable(() => import(/* webpackChunkName: "InsuranceReportPage" */ '../containers/InsuranceReportPage/InsuranceReportPage'));
 const FavoriteListingsPage = loadable(() => import(/* webpackChunkName: "FavoriteListingsPage" */ '../containers/FavoriteListingsPage/FavoriteListingsPage'));
@@ -529,6 +530,13 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/customer-service',
       name: 'CustomerServicePage',
       component: CustomerServicePage,
+    },
+    // CapeSwap Repair Desk (20): "Fix it instead", the repair partners
+    // (config/configRepairPartners.js). Shows "not found" while the feature is switched off.
+    {
+      path: '/repair',
+      name: 'RepairPage',
+      component: RepairPage,
     },
     // CapeSwap: the perks page, opened by "SEE ALL THE PERKS" on the home page
     {

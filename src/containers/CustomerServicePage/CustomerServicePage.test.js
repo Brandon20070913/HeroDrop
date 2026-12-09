@@ -180,7 +180,8 @@ describe('CustomerServicePage', () => {
     await renderPage();
 
     const card = section('HeroDrop.customerService.options.title');
-    expect(hrefsIn(card)).toEqual([ORDERS, ORDERS, '/p/returns-and-refunds']);
+    // The last one: CapeSwap Repair Desk (20), "Something broke later? Fix it instead"
+    expect(hrefsIn(card)).toEqual([ORDERS, ORDERS, '/p/returns-and-refunds', '/repair']);
   });
 
   it('shows the matching questions as the visitor types', async () => {

@@ -96,6 +96,7 @@ import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirst
 import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
 import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
 import { HistoryPanel } from '../../components/CapeSwapFirsts/CapeSwapHistory';
+import { ListingRepairLink } from '../../components/CapeSwapFirsts/RepairLink';
 import PhotoRequest from '../../components/CapeSwapFirsts/PhotoRequest';
 import ReceiptOnFile from '../../components/CapeSwapFirsts/ReceiptOnFile';
 import FamilyModeNotice, {
@@ -470,6 +471,9 @@ export const ListingPageComponent = props => {
                   currentUser={currentUser}
                   onManageDisableScrolling={onManageDisableScrolling}
                 />
+
+                {/* CapeSwap Repair Desk (20): with box flaws or a condition below Like new */}
+                <ListingRepairLink listing={currentListing} />
 
                 <p className={itemCss.buyerNote}>
                   <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}

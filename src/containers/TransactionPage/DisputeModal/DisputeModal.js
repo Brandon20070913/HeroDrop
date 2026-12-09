@@ -8,6 +8,7 @@ import { propTypes } from '../../../util/types';
 import { required } from '../../../util/validators';
 
 import { FieldTextInput, Form, IconDisputeOrder, Modal, Button } from '../../../components';
+import { RepairLink } from '../../../components/CapeSwapFirsts/RepairLink';
 
 import css from './DisputeModal.module.css';
 
@@ -76,6 +77,8 @@ const DisputeInfo = props => {
       <p className={css.modalMessage}>
         <FormattedMessage id="DisputeModal.description" values={{ marketplaceName }} />
       </p>
+      {/* CapeSwap Repair Desk (20): an extra option, it doesn't change the claim or refund */}
+      <RepairLink withRefundNote />
       <DisputeForm
         onSubmit={props.onDisputeOrder}
         disputeSubmitted={props.disputeSubmitted}
