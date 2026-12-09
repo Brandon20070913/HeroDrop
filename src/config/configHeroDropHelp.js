@@ -28,9 +28,13 @@
 // The fee and membership numbers in the answers come from configMoney.js, so the answers
 // always say what is really charged. The example sums are worked out from those numbers too.
 const money = require('./configMoney');
+// The claim numbers ("within 3 days of delivery") come from configCapeSwapGuarantee.js
+const guarantee = require('./configCapeSwapGuarantee');
 
 const sellerFee = money.sellerFeePercent;
 // An amount in dollars as the answers write it: $105, $10.50
+// A number of days as the answers write it: 1 day, 3 days
+const days = n => (n === 1 ? '1 day' : `${n} days`);
 const usd = cents => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
 // The seller fee on an item price, rounded to the nearest cent (the server rounds the same way)
 const feeOn = cents => Math.round((cents * sellerFee) / 100);
@@ -204,7 +208,9 @@ const configHeroDropHelp = {
           id: 'report-problem',
           question: 'How do I report a fake or damaged item?',
           answer: [
-            'Report it within 3 days of delivery, and always before you mark the order received. On your order page, click "Dispute order", explain what is wrong and send it.',
+            `Report it within ${days(
+              guarantee.reportDays
+            )} of delivery, and always before you mark the order received. On your order page, click "Dispute order", explain what is wrong and send it.`,
             'Then [email us](email) the photos: the item, the box and the shipping label. For a fake, add what shows it is fake. For an item that is not as described, add photos of it next to the listing photos.',
             'See [How does a claim work?](#claim-steps)',
           ],
@@ -214,10 +220,18 @@ const configHeroDropHelp = {
           question: 'How does a claim work?',
           answer: [
             [
-              'You report it within 3 days of delivery, with photos of the item, the box and the shipping label. When an item never arrived, you send the tracking instead of photos.',
-              'The seller has 2 days to answer with their side and their photos.',
-              'CapeSwap decides within 2 days by comparing the photos with the listing.',
-              'You send the item back within 5 days of the decision, with tracking, in the condition it arrived. When the seller pays the return shipping, they send you a prepaid return label. Nothing is sent back when an item never arrived.',
+              `You report it within ${days(
+                guarantee.reportDays
+              )} of delivery, with photos of the item, the box and the shipping label. When an item never arrived, you send the tracking instead of photos.`,
+              `The seller has ${days(
+                guarantee.sellerAnswerDays
+              )} to answer with their side and their photos.`,
+              `CapeSwap decides within ${days(
+                guarantee.decideDays
+              )} by comparing the photos with the listing.`,
+              `You send the item back within ${days(
+                guarantee.sendBackDays
+              )} of the decision, with tracking, in the condition it arrived. When the seller pays the return shipping, they send you a prepaid return label. Nothing is sent back when an item never arrived.`,
               'When tracking shows the return is on its way, CapeSwap cancels the order and your refund is sent.',
             ],
             'If CapeSwap decides for the seller, the order is marked received and the seller is paid.',

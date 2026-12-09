@@ -81,6 +81,7 @@ import itemCss from './ItemPage.module.css';
 // in the style guide, so the build doesn't warn about the order of style files.
 import ArrivalEstimate from '../../components/ArrivalEstimate/ArrivalEstimate';
 import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
+import GuaranteeBadge from './GuaranteeBadge/GuaranteeBadge';
 import { TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
 import { useAiFeatures } from '../../util/capeswapAi';
@@ -488,6 +489,11 @@ export const ListingPageComponent = props => {
                   showListingImage
                 />
 
+                {/* CapeSwap (fix #23): the "CapeSwap Guarantee" badge by the Buy button, with the
+                  3 steps of a claim */}
+                {!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+                  <GuaranteeBadge />
+                ) : null}
                 {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
                   is still paid for one at a time through the checkout above. */}
                 <AddToCartButton listing={currentListing} />

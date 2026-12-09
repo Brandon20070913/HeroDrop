@@ -4,7 +4,14 @@
  * Taken from the site's "Shipping rules" and "Returns and refunds" pages (December 2026).
  * When those pages change in Console, change this text too, so answers stay true. Contact
  * details and links are left out on purpose: the answers never give any.
+ *
+ * The claim numbers come from src/config/configCapeSwapGuarantee.js (fix #23 of the "50 fixes"
+ * job), like the Guarantee panel on the item page.
  */
+
+const guarantee = require('../../../src/config/configCapeSwapGuarantee');
+
+const days = n => (n === 1 ? '1 day' : `${n} days`);
 
 const SHIPPING_RULES = `CapeSwap shipping rules:
 - Sellers ship every order themselves and set the shipping price on their listing. The shipping price is shown on the listing.
@@ -18,7 +25,9 @@ const SHIPPING_RULES = `CapeSwap shipping rules:
 const REFUND_RULES = `CapeSwap refund rules (the CapeSwap Guarantee):
 - The buyer gets a full refund if the item never arrives (tracking shows no delivery 10 days after it shipped), is fake or a bootleg, is not what the listing said (wrong item, damage that was not shown, or missing parts), or arrives broken. Except when it never arrived, the buyer sends the item back first and the seller pays the return shipping.
 - A full refund is everything the buyer paid: the item price and the shipping. Buyers pay no CapeSwap fee.
-- Problems are reported from the order page within 3 days of delivery, and before the buyer marks the order received. An order completes 14 days after the seller marks it shipped. A completed sale is final.
+- Problems are reported from the order page within ${days(
+  guarantee.reportDays
+)} of delivery, and before the buyer marks the order received. An order completes 14 days after the seller marks it shipped. A completed sale is final.
 - A change of mind is not covered: if nothing is wrong with the item, the sale is final, unless the seller accepts returns and says so on the listing. Then the buyer pays the return shipping.
 - CapeSwap does not do exchanges or partial refunds. Items paid for outside CapeSwap are not covered.`;
 
