@@ -33,6 +33,36 @@ const AnswerItem = props => {
 };
 
 /**
+ * CapeSwap (fix #15 of the "50 fixes" job): "Ask about this item", next to "Request a photo"
+ * under the Buy button. It takes the shopper to the question box and puts the cursor in it.
+ * The page shows it only where the box itself shows.
+ *
+ * @component
+ * @param {Object} props
+ * @param {string?} props.className more style rules
+ * @returns {JSX.Element} the button
+ */
+export const AskJumpButton = props => {
+  const { className } = props;
+  const onClick = () => {
+    const input =
+      typeof document !== 'undefined' ? document.getElementById('ask-this-item-question') : null;
+    if (!input) {
+      return;
+    }
+    const reduceMotion =
+      !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    input.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    input.focus({ preventScroll: true });
+  };
+  return (
+    <button type="button" className={classNames(css.jumpButton, className)} onClick={onClick}>
+      <FormattedMessage id="HeroDrop.ai.ask.jump" />
+    </button>
+  );
+};
+
+/**
  * The box itself, without the on/off check, so the style guide can show it.
  *
  * @param {Object} props

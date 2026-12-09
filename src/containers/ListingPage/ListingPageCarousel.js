@@ -79,7 +79,8 @@ import css from './ListingPage.module.css';
 import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
-import AskThisItem from './AskThisItem/AskThisItem';
+import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
+import { useAiFeatures } from '../../util/capeswapAi';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 import AtAGlance from './CapeSwapItemFacts/AtAGlance';
 import ClosestMatches, { ClosestMatchesLink } from './CapeSwapClosestMatches/ClosestMatches';
@@ -109,6 +110,8 @@ const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 const boldText = chunks => <strong>{chunks}</strong>;
 
 export const ListingPageComponent = props => {
+  // CapeSwap AI: whether "Ask about this item" is on (fix #15 puts its button by the Buy button)
+  const aiFeatures = useAiFeatures();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -465,11 +468,19 @@ export const ListingPageComponent = props => {
                 {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
                 <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
                 {/* CapeSwap Photo Request (2): "Request a photo", and how the buyer's asks went */}
+                {/* Fix #15: "Ask about this item" and "Request a photo" side by side */}
                 <PhotoRequest
                   listing={currentListing}
                   isOwnListing={isOwnListing}
                   currentUser={currentUser}
                   onManageDisableScrolling={onManageDisableScrolling}
+                  askButton={
+                    aiFeatures.ask &&
+                    !isOwnListing &&
+                    currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+                      <AskJumpButton />
+                    ) : null
+                  }
                 />
 
                 {/* CapeSwap Repair Desk (20): with box flaws or a condition below Like new */}

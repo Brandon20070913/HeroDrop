@@ -258,3 +258,31 @@
   border: 0;
   white-space: nowrap;
 }
+
+/* "Ask about this item" under the Buy button, next to "Request a photo" (fix #15) */
+.jumpButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-yellow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

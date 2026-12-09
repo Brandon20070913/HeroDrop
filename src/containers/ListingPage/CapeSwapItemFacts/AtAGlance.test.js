@@ -94,10 +94,11 @@ describe('Shipping and returns at a glance', () => {
     expect(screen.queryByText('HeroDrop.atAGlance.ship.paid')).toBe(null);
   });
 
-  it('shows only the usual guarantee tile while the switch is off', () => {
+  it('still shows the box with its plain lines while the switch is off (fix #15)', () => {
     useAiFeatures.mockReturnValue({ atAGlance: false });
     render(<AtAGlance listing={listing} />);
-    expect(screen.queryByText('HeroDrop.atAGlance.title')).toBe(null);
+    expect(screen.getByText('HeroDrop.atAGlance.title')).toBeInTheDocument();
+    expect(document.querySelector('[data-line="guarantee"]')).toBeInTheDocument();
     expect(postJson).not.toHaveBeenCalled();
   });
 });

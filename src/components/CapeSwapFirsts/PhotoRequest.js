@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 
 import configFirsts from '../../config/configFirsts';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -14,6 +15,7 @@ import {
 import { fetchCurrentUser } from '../../ducks/user.duck';
 
 import Modal from '../Modal/Modal';
+import NamedLink from '../NamedLink/NamedLink';
 import ListingPhotoWindow from './ListingPhotoWindow';
 import css from './CapeSwapFirsts.module.css';
 
@@ -162,8 +164,9 @@ const KNOWN_ERRORS = ['daily-limit', 'listing-full', 'already-asked', 'not-open'
  * @returns {JSX.Element|null}
  */
 const PhotoRequest = props => {
-  const { listing, isOwnListing, currentUser, onManageDisableScrolling } = props;
+  const { listing, isOwnListing, currentUser, onManageDisableScrolling, askButton = null } = props;
   const intl = useIntl();
+  const location = useLocation();
   const dispatch = useDispatch();
   const isOn = useFirst('photoRequest');
   // What the server answered last (newer than the listing and the user on the page)
@@ -175,8 +178,35 @@ const PhotoRequest = props => {
   const [photoOf, setPhotoOf] = useState(null);
 
   const listingId = listing?.id?.uuid;
+  // Fix #15: with "Ask about this item" beside it, the section is "Questions before you buy"
+  const title = (
+    <h2 id="photo-request-title" className={css.photoRequestTitle}>
+      <FormattedMessage
+        id={askButton ? 'HeroDrop.item.questionsTitle' : 'HeroDrop.firsts.photoRequest.title'}
+      />
+    </h2>
+  );
   if (!isOn || !listingId || isOwnListing || !currentUser?.id) {
-    return null;
+    // A visitor who isn't signed in gets "Request a photo" too: it asks them to log in first
+    const loginToAsk =
+      isOn && !!listingId && !isOwnListing && listing.attributes?.state === 'published';
+    return askButton || loginToAsk ? (
+      <section className={css.photoRequest} aria-labelledby="photo-request-title">
+        {title}
+        <div className={css.photoRequestActions}>
+          {askButton}
+          {loginToAsk ? (
+            <NamedLink
+              name="LoginPage"
+              to={{ state: { from: location } }}
+              className={css.photoRequestButton}
+            >
+              <FormattedMessage id="HeroDrop.firsts.photoRequest.button" />
+            </NamedLink>
+          ) : null}
+        </div>
+      </section>
+    ) : null;
   }
 
   const now = Date.now();
@@ -222,9 +252,7 @@ const PhotoRequest = props => {
 
   return (
     <section className={css.photoRequest} aria-labelledby="photo-request-title">
-      <h2 id="photo-request-title" className={css.photoRequestTitle}>
-        <FormattedMessage id="HeroDrop.firsts.photoRequest.title" />
-      </h2>
+      {title}
 
       {myRequests.length > 0 ? (
         <ul className={css.photoRequestList}>
@@ -285,18 +313,21 @@ const PhotoRequest = props => {
         </p>
       ) : null}
 
-      {canAsk ? (
-        <button
-          type="button"
-          className={css.photoRequestButton}
-          onClick={() => {
-            setError(null);
-            setFormOpen(true);
-          }}
-        >
-          <FormattedMessage id="HeroDrop.firsts.photoRequest.button" />
-        </button>
-      ) : null}
+      <div className={css.photoRequestActions}>
+        {askButton}
+        {canAsk ? (
+          <button
+            type="button"
+            className={css.photoRequestButton}
+            onClick={() => {
+              setError(null);
+              setFormOpen(true);
+            }}
+          >
+            <FormattedMessage id="HeroDrop.firsts.photoRequest.button" />
+          </button>
+        ) : null}
+      </div>
 
       <Modal
         id="CapeSwapPhotoRequest"

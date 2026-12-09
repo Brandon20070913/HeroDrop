@@ -7,7 +7,7 @@ import { postJson } from '../../../util/capeswapOneTap';
 import { useAiFeatures } from '../../../util/capeswapAi';
 import { shippingSettings } from '../../../util/capeswapShipping';
 import { glanceFacts, glanceLineIds, wordingFacts } from '../../../util/capeswapAtAGlanceCore';
-import { ItemInfoTile, ItemGuaranteeText, TILE_GUARANTEE } from '../ItemParts';
+import { ItemGuaranteeText } from '../ItemParts';
 
 import css from './AtAGlance.module.css';
 
@@ -70,7 +70,8 @@ const PlainLine = ({ id, facts, shipPrice, limit }) => {
  * plain lines once it arrives (the server checked each one against the facts). The guarantee
  * line is never reworded.
  *
- * While the switch (AI_AT_A_GLANCE_ENABLED) is off, only the usual guarantee tile shows.
+ * Fix #15 of the "50 fixes" job: the box is "Good to know" and shows on every listing. While the
+ * switch (AI_AT_A_GLANCE_ENABLED) is off, it keeps the plain lines.
  *
  * @component
  * @param {Object} props
@@ -99,20 +100,12 @@ const AtAGlance = ({ listing }) => {
     };
   }, [on, sentKey]);
 
-  if (!on) {
-    return (
-      <ItemInfoTile icon={TILE_GUARANTEE}>
-        <ItemGuaranteeText />
-      </ItemInfoTile>
-    );
-  }
-
   const shipPrice = shipPriceText(intl, facts.ship);
   const limit = formatMoneyShort(
     intl,
     new Money(shippingSettings.signatureAndInsuranceOverUSD * 100, 'USD')
   );
-  const aiLines = wording && wording.key === sentKey ? wording.lines : {};
+  const aiLines = on && wording && wording.key === sentKey ? wording.lines : {};
   const aiLine = id => {
     const line = typeof aiLines[id] === 'string' ? aiLines[id] : null;
     if (!line) {

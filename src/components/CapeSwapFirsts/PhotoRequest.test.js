@@ -68,13 +68,27 @@ const Part = props => (
 );
 
 describe('PhotoRequest (2) on the listing page', () => {
-  it('shows "Request a photo" to a signed-in buyer, not to the seller or a visitor', () => {
+  it('shows "Request a photo" to a signed-in buyer, and nothing to the seller', () => {
     const { rerender, container } = render(<Part />, { messages });
     expect(screen.getByRole('button', { name: 'Request a photo' })).toBeInTheDocument();
     rerender(<Part isOwnListing />);
     expect(container).toBeEmptyDOMElement();
-    rerender(<Part currentUser={null} />);
-    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('asks a visitor who is not signed in to log in first (fix #15)', () => {
+    render(<Part currentUser={null} />, { messages });
+    expect(screen.getByRole('link', { name: 'Request a photo' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: 'Request a photo' })).not.toBeInTheDocument();
+  });
+
+  it('puts "Ask about this item" beside it, under "Questions before you buy" (fix #15)', () => {
+    render(<Part askButton={<button type="button">Ask about this item</button>} />, { messages });
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Questions before you buy' })
+    ).toBeInTheDocument();
+    const ask = screen.getByRole('button', { name: 'Ask about this item' });
+    const request = screen.getByRole('button', { name: 'Request a photo' });
+    expect(ask.parentElement).toBe(request.parentElement);
   });
 
   it('sends the angle and the note, and shows the answer', async () => {

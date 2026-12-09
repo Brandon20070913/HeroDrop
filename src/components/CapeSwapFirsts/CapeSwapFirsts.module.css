@@ -508,6 +508,17 @@
   }
 }
 
+/* "Ask about this item" and "Request a photo", side by side (fix #15) */
+.photoRequestActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .photoRequestButton,
 .requestCancel,
 .requestSend {
