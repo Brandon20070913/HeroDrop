@@ -50,6 +50,7 @@ const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const { startListingWatcher } = require('./api-util/capeswapReview/listingWatcher');
 const { startListingStats } = require('./api-util/capeswapListingStats');
+const { startAwayMode } = require('./api-util/capeswapAway');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -379,6 +380,8 @@ const server = app.listen(PORT, () => {
   startListingWatcher();
   // CapeSwap listing stats (fix #33): saves view counts, reads hearts
   startListingStats();
+  // CapeSwap away mode (fix #34): opens listings again when a seller's away date comes
+  startAwayMode();
   // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
   // when they differ. It only reads, and never stops the server.
   checkConsoleFees();

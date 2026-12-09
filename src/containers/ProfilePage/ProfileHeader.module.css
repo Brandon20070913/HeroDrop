@@ -181,3 +181,20 @@
     outline-offset: 2px;
   }
 }
+
+/* CapeSwap away mode (fix #34): "Away until Jan 5" */
+.away {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  width: fit-content;
+  margin: 0 0 8px 0;
+  padding: 4px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background: var(--colorGrey50);
+  border: 1px solid var(--colorGrey100);
+  border-radius: 999px;
+}

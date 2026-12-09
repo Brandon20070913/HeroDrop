@@ -50,3 +50,88 @@
 
   flex-shrink: 0;
 }
+
+/* CapeSwap away mode (fix #34) */
+.away {
+  margin: 40px 0 0 0;
+  padding: 24px 0 0 0;
+  border-top: 1px solid var(--colorGrey100);
+}
+
+.awayTitle {
+  scroll-margin-top: 96px;
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.awayForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.awayText {
+  margin: 0 0 16px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--colorGrey700);
+}
+
+.awayLabel {
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.awayInput {
+  width: 100%;
+  max-width: 240px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
+  border: 1.5px solid var(--colorGrey300);
+  border-radius: 10px;
+  background: var(--colorWhite);
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.awayHelp {
+  margin: 8px 0 16px 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--colorGrey700);
+}
+
+.awayButton {
+  composes: buttonSecondaryInline from global;
+
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.awayStatus {
+  margin: 12px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+
+  &:empty {
+    display: none;
+  }
+}

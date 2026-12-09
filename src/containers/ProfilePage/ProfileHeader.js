@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { richText } from '../../util/richText';
 import { formatSellerName } from '../../util/heroDropListing';
 import { statsLineParts } from '../../util/capeswapSellerStats';
 import { profileShareUrl } from '../../util/capeswapShare';
+import { awayUntilOf, formatAwayDate } from '../../util/capeswapAway';
 
 import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../components';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
@@ -32,6 +33,29 @@ export const StatsLine = props => {
           <span className={css.statsPart}>{intl.formatMessage({ id: part.id }, part.values)}</span>
         </React.Fragment>
       ))}
+    </p>
+  );
+};
+
+/**
+ * CapeSwap away mode (fix #34): "Away until Jan 5" under the name. Drawn after the page loads,
+ * because whether the date has passed depends on the visitor's clock.
+ */
+export const AwayNote = props => {
+  const { user } = props;
+  const intl = useIntl();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const until = mounted ? awayUntilOf(user) : null;
+  if (!until) {
+    return null;
+  }
+  return (
+    <p className={css.away}>
+      {intl.formatMessage(
+        { id: 'HeroDrop.away.profileNote' },
+        { date: formatAwayDate(intl, until) }
+      )}
     </p>
   );
 };
@@ -90,6 +114,7 @@ const ProfileHeader = props => {
           {/* CapeSwap Packing Score (15): "Packs like a pro · 4.9", from 3 ratings */}
           <PackingBadge user={user} />
         </div>
+        <AwayNote user={user} />
         {bioWithLinks ? <p className={css.bio}>{bioWithLinks}</p> : null}
         <StatsLine
           user={user}

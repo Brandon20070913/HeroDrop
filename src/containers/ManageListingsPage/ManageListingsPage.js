@@ -39,6 +39,7 @@ import css from './ManageListingsPage.module.css';
 import DiscardDraftModal from './DiscardDraftModal/DiscardDraftModal';
 import EbayReminder from './EbayReminder';
 import useListingStats from './useListingStats';
+import AwayListingsNote from './AwayListingsNote';
 
 const Heading = props => {
   const { listingsAreLoaded, pagination } = props;
@@ -256,9 +257,12 @@ export const ManageListingsPageComponent = props => {
             </p>
           ) : null}
 
-          {/* CapeSwap "Also on eBay?" (fix #32) */}
+          {/* CapeSwap "Also on eBay?" (fix #32) and "You're away until..." (fix #34) */}
           {listingsAreLoaded ? (
-            <EbayReminder listings={listings} currentUser={currentUser} />
+            <>
+              <EbayReminder listings={listings} currentUser={currentUser} />
+              <AwayListingsNote currentUser={currentUser} />
+            </>
           ) : null}
 
           <ul className={css.listingCards}>
