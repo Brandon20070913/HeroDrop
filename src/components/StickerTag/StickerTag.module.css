@@ -31,11 +31,11 @@
   border-radius: 8px;
 }
 
-/* Ink label with yellow lettering */
+/* Ink label with white lettering (fix #10: yellow is only ever a background behind dark text) */
 .ink {
   font-size: 15px;
   padding: 1px 9px 0;
-  color: var(--hd-yellow);
+  color: var(--hd-white);
   background-color: var(--hd-ink);
   border: none;
 }

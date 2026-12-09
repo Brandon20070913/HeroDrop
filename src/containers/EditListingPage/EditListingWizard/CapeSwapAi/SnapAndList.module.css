@@ -316,8 +316,9 @@
 
   font-size: 13px;
   font-weight: var(--fontWeightBold);
-  color: var(--hd-yellow);
-  background-color: var(--hd-ink);
+  color: var(--hd-ink);
+  background-color: var(--hd-yellow);
+  border: 1.5px solid var(--hd-ink);
   border-radius: 999px;
 }
 

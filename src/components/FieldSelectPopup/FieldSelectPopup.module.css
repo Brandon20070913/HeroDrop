@@ -60,7 +60,7 @@
 }
 .trigger:disabled {
   opacity: 0.5;
-  color: var(--colorGrey300);
+  color: var(--hd-text-4);
 
   &:hover {
     cursor: not-allowed;
@@ -149,7 +149,7 @@
   background-color: var(--colorGrey100);
 }
 .popupOptionDisabled {
-  color: var(--colorGrey300);
+  color: var(--hd-text-4);
   cursor: not-allowed;
 }
 .popupOptionSelected {

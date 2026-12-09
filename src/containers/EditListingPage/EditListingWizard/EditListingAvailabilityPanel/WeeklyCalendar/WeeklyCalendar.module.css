@@ -256,7 +256,7 @@
   color: var(--colorGrey600);
 
   & .timeRange {
-    color: var(--colorGrey300);
+    color: var(--hd-text-4);
   }
 
   &:hover .exception > .timeRange {

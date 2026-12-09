@@ -119,10 +119,12 @@
   color: var(--hd-white);
   transition: var(--transitionStyleButton);
 
-  /* Blue is too faint on the dark header, so links turn yellow */
+  /* Blue is too faint on the dark header, so links stay white and get a line under them
+     (fix #10: no yellow letters) */
   &:hover {
-    color: var(--hd-yellow);
-    text-decoration: none;
+    color: var(--hd-white);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   &:focus-visible {
     outline: 2px solid var(--hd-yellow);
@@ -143,8 +145,11 @@
 
 /* The link of the page the user is on */
 .topbarLinkCurrent {
-  color: var(--hd-yellow);
+  color: var(--hd-white);
   font-weight: var(--fontWeightBold);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .topbarLinkLabel {

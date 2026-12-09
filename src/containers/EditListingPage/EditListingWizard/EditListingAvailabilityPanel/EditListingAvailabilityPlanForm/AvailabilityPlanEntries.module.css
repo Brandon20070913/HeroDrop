@@ -233,7 +233,7 @@
   }
 }
 .notSelected {
-  color: var(--colorGrey300);
+  color: var(--hd-text-4);
 }
 
 /* Visually hidden but still reachable by assistive tech, unlike `visibility: hidden`, which

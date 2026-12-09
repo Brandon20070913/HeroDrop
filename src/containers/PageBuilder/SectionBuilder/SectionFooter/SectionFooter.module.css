@@ -296,7 +296,7 @@
   transition: color var(--transitionStyleButton), background-color var(--transitionStyleButton);
 
   &:hover {
-    color: var(--hd-yellow);
+    color: var(--hd-white);
     background-color: var(--hd-line-on-dark);
     text-decoration: none;
   }

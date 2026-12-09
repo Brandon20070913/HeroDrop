@@ -60,7 +60,7 @@
 }
 
 .statusText {
-  color: var(--colorGrey500);
+  color: var(--hd-text-4);
   white-space: nowrap;
 
   @media (min-width: 500px) {

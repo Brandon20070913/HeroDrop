@@ -387,7 +387,7 @@
 }
 
 .bookingNoActionNeeded {
-  color: var(--colorGrey300);
+  color: var(--hd-text-4);
 }
 
 .lastTransitionedAtEmphasized {
@@ -396,7 +396,7 @@
 }
 
 .lastTransitionedAtNotEmphasized {
-  color: var(--colorGrey300);
+  color: var(--hd-text-4);
 }
 
 .bannedUserLink {

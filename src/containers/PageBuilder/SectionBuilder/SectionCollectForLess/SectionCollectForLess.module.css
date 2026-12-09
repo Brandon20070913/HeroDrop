@@ -117,9 +117,9 @@
   text-underline-offset: 6px;
 
   &:hover {
-    color: var(--hd-yellow);
+    color: var(--hd-white);
     text-decoration: underline;
-    text-decoration-color: var(--hd-red);
+    text-decoration-color: var(--hd-white);
   }
 
   &:focus-visible {

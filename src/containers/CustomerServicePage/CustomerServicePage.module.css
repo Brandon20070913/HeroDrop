@@ -219,8 +219,8 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--hd-ink);
-    color: var(--hd-yellow);
+    background-color: var(--hd-white);
+    color: var(--hd-ink);
   }
 
   &:focus-visible {

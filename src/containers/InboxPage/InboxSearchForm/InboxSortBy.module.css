@@ -67,7 +67,7 @@
   }
 
   &:disabled {
-    color: var(--colorGrey300);
+    color: var(--hd-text-4);
     cursor: default;
   }
   &:disabled:hover .menuItemBorder {

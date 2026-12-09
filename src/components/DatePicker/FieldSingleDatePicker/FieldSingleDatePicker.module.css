@@ -4,7 +4,7 @@
 }
 
 .labelDisabled {
-  color: var(--colorGrey500);
+  color: var(--hd-text-4);
 }
 /**
  * Mobile margins mean that labels, inputs (incl separate borders) get margins,
