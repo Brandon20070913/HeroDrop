@@ -25,6 +25,8 @@
 const configHomeSections = {
   // ON/OFF for each section. false hides that section from the home page.
   sections: {
+    // the hero at the very top: headline, trust points, "Shop now" and "Start selling"
+    hero: true,
     freshDrops: true,
     // the "Picked for you" tab of Fresh Drops
     pickedForYou: true,

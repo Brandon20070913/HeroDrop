@@ -88,9 +88,9 @@ describe('LandingPage with Premium switched on', () => {
     ).toHaveAttribute('href', '/signup');
     expect(within(panel).getAllByRole('listitem')).toHaveLength(3);
 
-    // This page has no shelf, so the panel goes first
+    // This page has no shelf, so the panel goes first, right under the hero
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
-    expect(sectionIds).toEqual(['premium', 'shop', 'why']);
+    expect(sectionIds).toEqual(['capeswap-hero', 'premium', 'shop', 'why']);
   });
 
   it('uses a section with the ID "premium" from Console, writes its own words, and keeps it at the top of the CapeSwap sections', async () => {
@@ -120,6 +120,6 @@ describe('LandingPage with Premium switched on', () => {
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
     // The panel always sits right under Fresh Drops (here switched off), above the other
     // Console sections
-    expect(sectionIds).toEqual(['premium', 'shop']);
+    expect(sectionIds).toEqual(['capeswap-hero', 'premium', 'shop']);
   });
 });

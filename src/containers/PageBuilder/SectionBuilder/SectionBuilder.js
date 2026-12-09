@@ -21,6 +21,7 @@ import SectionNews from './SectionNews';
 import SectionPremium from './SectionPremium';
 import SectionPolicy from './SectionPolicy';
 // CapeSwap home sections (config/configHomeSections.js)
+import SectionCapeSwapHero from './SectionCapeSwapHero';
 import SectionFreshDrops from './SectionFreshDrops';
 import SectionPickedForYou from './SectionPickedForYou';
 import SectionCollectForLess from './SectionCollectForLess';
@@ -100,6 +101,7 @@ export const SECTION_ID_POLICY = 'policy';
 // CapeSwap home sections. The home page adds their places by itself (LandingPage.js, where the
 // same IDs are listed in CAPESWAP_HOME_SECTIONS); their settings are in
 // config/configHomeSections.js.
+export const SECTION_ID_CAPESWAP_HERO = 'capeswap-hero';
 export const SECTION_ID_FRESH_DROPS = 'fresh-drops';
 export const SECTION_ID_PICKED_FOR_YOU = 'picked-for-you';
 export const SECTION_ID_COLLECT_FOR_LESS = 'collect-for-less';
@@ -123,6 +125,7 @@ const sectionComponentsById = {
   [SECTION_ID_HOW_IT_WORKS]: { component: SectionSteps },
   [SECTION_ID_TRUST]: { component: SectionTrust },
   [SECTION_ID_PREMIUM]: { component: SectionPremium },
+  [SECTION_ID_CAPESWAP_HERO]: { component: SectionCapeSwapHero },
   [SECTION_ID_FRESH_DROPS]: { component: SectionFreshDrops },
   [SECTION_ID_PICKED_FOR_YOU]: { component: SectionPickedForYou },
   [SECTION_ID_COLLECT_FOR_LESS]: { component: SectionCollectForLess },

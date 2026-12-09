@@ -143,10 +143,10 @@ describe('LandingPage', () => {
     });
     expect(screen.queryByText('Find your next heroic haul')).not.toBeInTheDocument();
 
-    // No slider: the grand opening block, then the rest of the page from Console
+    // No slider: the CapeSwap hero, the grand opening block, then the rest of the page from Console
     expect(screen.queryByRole('region', { name: 'HeroDrop.news.label' })).not.toBeInTheDocument();
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
-    expect(sectionIds).toEqual(['grand-opening', 'why']);
+    expect(sectionIds).toEqual(['capeswap-hero', 'grand-opening', 'why']);
   });
 });
 
@@ -253,6 +253,7 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
       sections: [section('hero', ''), section('columns', 'shop'), section('listings', 'new')],
     };
     expect(ids(withHomeSections(page, true))).toEqual([
+      'capeswap-hero',
       'grand-opening',
       'tiles',
       'shop',
@@ -260,10 +261,10 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     ]);
   });
 
-  it('with the cream panel set up in Console: panel, grand opening block, tiles, the rest', () => {
+  it('with the cream panel set up in Console: the CapeSwap hero takes its place', () => {
     const page = { sections: [section('hero', 'hero'), section('listings', 'new')] };
     expect(ids(withHomeSections(page, true))).toEqual([
-      'hero',
+      'capeswap-hero',
       'grand-opening',
       'tiles',
       'new',
@@ -274,7 +275,7 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     const page = { sections: [section('hero', 'hero'), section('columns', 'tiles')] };
     const result = withHomeSections(page, true);
 
-    expect(ids(result)).toEqual(['hero', 'grand-opening', 'tiles']);
+    expect(ids(result)).toEqual(['capeswap-hero', 'grand-opening', 'tiles']);
     expect(result.sections[2].sectionType).toBe('columns');
   });
 
@@ -282,12 +283,18 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     const page = {
       sections: [section('carousel', 'news'), section('hero', ''), section('columns', 'shop')],
     };
-    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'tiles', 'shop']);
+    expect(ids(withHomeSections(page, true))).toEqual([
+      'capeswap-hero',
+      'news',
+      'grand-opening',
+      'tiles',
+      'shop',
+    ]);
   });
 
-  it('after the offer: no grand opening block, and the tiles go first', () => {
+  it('after the offer: no grand opening block, and the tiles come right after the hero', () => {
     const page = { sections: [section('hero', ''), section('columns', 'shop')] };
-    expect(ids(withHomeSections(page, false))).toEqual(['tiles', 'shop']);
+    expect(ids(withHomeSections(page, false))).toEqual(['capeswap-hero', 'tiles', 'shop']);
   });
 
   it('leaves it alone when there is no page yet', () => {
@@ -314,6 +321,7 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     };
     // The grand opening block moves right under the New listings shelf
     expect(ids(withHomeSections(page, true, true))).toEqual([
+      'capeswap-hero',
       'tiles',
       'new',
       'grand-opening',
@@ -329,6 +337,7 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
       sections: [section('hero', ''), shelf('new', 'newest'), section('columns', 'x')],
     };
     expect(ids(withHomeSections(page, false, true))).toEqual([
+      'capeswap-hero',
       'tiles',
       'new',
       'premium',

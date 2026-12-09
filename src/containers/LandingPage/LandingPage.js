@@ -30,6 +30,7 @@ const SECTION_ID_GRAND_OPENING = 'grand-opening';
 const SECTION_ID_TILES = 'tiles';
 const SECTION_TYPE_TILES_PLACE = 'heroDropTiles';
 const SECTION_ID_PREMIUM = 'premium';
+const SECTION_ID_CAPESWAP_HERO = 'capeswap-hero';
 // The "Premium picks" shelf: a "Listings" section the owner adds in Console with this Section ID
 const SECTION_ID_PREMIUM_PICKS = 'premium-picks';
 
@@ -278,10 +279,39 @@ export const withGrandOpeningUnderFreshDrops = pageData => {
 };
 
 /**
+ * CapeSwap hero (fix #8 of the "50 fixes" job): the home page starts with the CapeSwap hero
+ * (headline, line, trust points, "Shop now" and "Start selling"). The site draws it itself.
+ *
+ * It goes first on the page. The cream panel (a Console section with the ID "hero") is left
+ * out while the hero is on, so the page never has two heroes. A Console section with the ID
+ * "capeswap-hero" is used as the hero's place instead, wherever Console has it.
+ * With the switch off (config/configHomeSections.js, sections.hero) nothing changes.
+ *
+ * @param {Object?} pageData the home page content, with the other CapeSwap places added
+ * @param {boolean} heroIsOn the hero switch
+ * @returns {Object?} the same content, with the hero's place first
+ */
+export const withCapeSwapHero = (pageData, heroIsOn = true) => {
+  if (!heroIsOn || !hasSections(pageData)) {
+    return pageData;
+  }
+  const sections = pageData.sections.filter(s => s?.sectionId !== SECTION_ID_HERO);
+  if (sections.some(s => s?.sectionId === SECTION_ID_CAPESWAP_HERO)) {
+    return { ...pageData, sections };
+  }
+  const place = {
+    sectionType: 'capeswapHero',
+    sectionId: SECTION_ID_CAPESWAP_HERO,
+    sectionName: 'CapeSwap hero',
+  };
+  return { ...pageData, sections: [place, ...sections] };
+};
+
+/**
  * Everything the site does to the home page content from Console, in order: the old dark hero
  * is left out, the grand opening block gets a place while the offer is on, the universe tiles
- * get theirs, the CapeSwap sections (with the Premium panel under Fresh Drops) come after that,
- * and last the grand opening block moves right under Fresh Drops.
+ * get theirs, the CapeSwap sections (with the Premium panel under Why CapeSwap) come after that,
+ * the grand opening block moves right under Fresh Drops, and last the CapeSwap hero goes first.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
@@ -295,12 +325,15 @@ export const withHomeSections = (
   premiumIsOn = false,
   switches = configHomeSections.sections
 ) =>
-  withGrandOpeningUnderFreshDrops(
-    withCapeSwapSections(
-      withTilesSection(withGrandOpeningSection(withoutOldHero(pageData), promoIsOn)),
-      premiumIsOn,
-      switches
-    )
+  withCapeSwapHero(
+    withGrandOpeningUnderFreshDrops(
+      withCapeSwapSections(
+        withTilesSection(withGrandOpeningSection(withoutOldHero(pageData), promoIsOn)),
+        premiumIsOn,
+        switches
+      )
+    ),
+    switches?.hero !== false
   );
 
 export const LandingPageComponent = props => {

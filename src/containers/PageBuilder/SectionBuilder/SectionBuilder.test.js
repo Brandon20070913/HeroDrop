@@ -344,7 +344,7 @@ describe('SectionBuilder, HeroDrop looks', () => {
     );
   });
 
-  it('shows the section with the ID "tiles" as one colored tile for each block', () => {
+  it('shows the section with the ID "tiles" as one tile for each block, all in one look', () => {
     render(
       <SectionBuilder
         sections={[
@@ -366,12 +366,9 @@ describe('SectionBuilder, HeroDrop looks', () => {
     // The label is the block title, and the tile goes where the block's button goes
     expect(tiles[0]).toHaveTextContent('Marvel');
     expect(tiles[0]).toHaveAttribute('href', '/s?pub_universe=marvel');
-    expect(tiles[0]).toHaveClass('tile', 'red');
-    // A long label gets smaller letters. This one is red with yellow letters.
     expect(tiles[1]).toHaveAttribute('href', '/s?pub_universe=harry-potter');
-    expect(tiles[1]).toHaveClass('tile', 'redYellow', 'small');
-    // A label without a color of its own gets the ink tile
-    expect(tiles[2]).toHaveClass('tile', 'ink');
+    // Every tile has the same CapeSwap look: no studio colors (fix #4)
+    tiles.forEach(tile => expect(tile.className).toBe('tile'));
 
     expect(screen.queryByText('No address')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.blockCard')).toHaveLength(0);
