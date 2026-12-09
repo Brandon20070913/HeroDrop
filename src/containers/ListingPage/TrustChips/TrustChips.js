@@ -76,6 +76,12 @@ export const TrustDetails = props => {
   // null: nobody chose yet, the screen width decides
   const [open, setOpen] = useState(openForSeller ? true : null);
   const [wide, setWide] = useState(false);
+  // The seller's own listing is only known once the page has loaded: open it then
+  useEffect(() => {
+    if (openForSeller) {
+      setOpen(true);
+    }
+  }, [openForSeller]);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) {
       return undefined;

@@ -201,6 +201,10 @@ export const ListingPageComponent = props => {
   } = derivedData;
 
   // CapeSwap Picked For You: the home page picks listings like the ones looked at here
+  // The server never knows whose listing this is, so parts that only the seller (or only a
+  // shopper) sees wait until the page has loaded. Otherwise the first browser draw differs from
+  // the server's and React redraws the whole page.
+  const isOwnAfterMount = mounted && isOwnListing;
   useRememberViewed(currentListing, isOwnListing);
   // CapeSwap Family Mode (10): a mature listing shows "Hidden by Family Mode" while it is on
   const familyGate = useFamilyModeGate(currentListing, isOwnListing);
@@ -430,7 +434,7 @@ export const ListingPageComponent = props => {
                   author={ensuredAuthor}
                   listingFields={listingConfig.listingFields}
                 />
-                <TrustDetails openForSeller={isOwnListing}>
+                <TrustDetails openForSeller={isOwnAfterMount}>
                   {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10" */}
                   <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
                   {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
@@ -491,7 +495,8 @@ export const ListingPageComponent = props => {
 
                 {/* CapeSwap (fix #23): the "CapeSwap Guarantee" badge by the Buy button, with the
                   3 steps of a claim */}
-                {!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+                {!isOwnAfterMount &&
+                currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
                   <GuaranteeBadge />
                 ) : null}
                 {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import React, { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 
 import configFirsts from '../../config/configFirsts';
@@ -166,6 +166,12 @@ const KNOWN_ERRORS = ['daily-limit', 'listing-full', 'already-asked', 'not-open'
 const PhotoRequest = props => {
   const { listing, isOwnListing, currentUser, onManageDisableScrolling, askButton = null } = props;
   const intl = useIntl();
+  // Signed in at all. Only the browser knows: the server draws every page as signed out.
+  const isAuthenticated = useSelector(state => !!state.auth?.isAuthenticated);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const location = useLocation();
   const dispatch = useDispatch();
   const isOn = useFirst('photoRequest');
@@ -186,10 +192,21 @@ const PhotoRequest = props => {
       />
     </h2>
   );
-  if (!isOn || !listingId || isOwnListing || !currentUser?.id) {
-    // A visitor who isn't signed in gets "Request a photo" too: it asks them to log in first
+  // Until the page has loaded, draw what the server drew: the server never knows who is signed
+  // in, so the user, "own listing" and the log-in link wait for the browser (like the template's
+  // top bar). Otherwise React redraws the whole page.
+  const user = mounted ? currentUser : null;
+  const isOwn = mounted && isOwnListing;
+  if (!isOn || !listingId || isOwn || !user?.id) {
+    // A visitor who isn't signed in gets "Request a photo" too: it asks them to log in first.
+    // Someone signed in whose details are still loading gets nothing yet.
     const loginToAsk =
-      isOn && !!listingId && !isOwnListing && listing.attributes?.state === 'published';
+      mounted &&
+      isOn &&
+      !!listingId &&
+      !isAuthenticated &&
+      !isOwn &&
+      listing.attributes?.state === 'published';
     return askButton || loginToAsk ? (
       <section className={css.photoRequest} aria-labelledby="photo-request-title">
         {title}

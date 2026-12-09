@@ -72,4 +72,22 @@ describe('TrustDetails (fix #18)', () => {
       'true'
     );
   });
+
+  it('opens once the page knows it is the seller’s own listing', () => {
+    // The page first draws like the server (nobody's listing), then learns it's the seller's
+    const { rerender } = render(
+      <TrustDetails openForSeller={false}>
+        <p>In hand is paused</p>
+      </TrustDetails>,
+      { messages }
+    );
+    const button = screen.getByRole('button', { name: 'Trust details' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    rerender(
+      <TrustDetails openForSeller>
+        <p>In hand is paused</p>
+      </TrustDetails>
+    );
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
 });

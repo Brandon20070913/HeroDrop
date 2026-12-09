@@ -1,7 +1,13 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import { renderToString } from 'react-dom/server';
+
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  TestProvider,
+} from '../../util/testHelpers';
 
 import messages from '../../translations/en.json';
 import PhotoRequest from './PhotoRequest';
@@ -79,6 +85,22 @@ describe('PhotoRequest (2) on the listing page', () => {
     render(<Part currentUser={null} />, { messages });
     expect(screen.getByRole('link', { name: 'Request a photo' })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('button', { name: 'Request a photo' })).not.toBeInTheDocument();
+  });
+
+  it('draws what the server draws until the page has loaded (fix #15)', () => {
+    // The server draws every page as signed out. The browser already knows who is signed in on
+    // its first draw, and that draw must match the server's, or React redraws the whole page.
+    const drawn = (props, initialState) =>
+      renderToString(
+        <TestProvider initialState={initialState} messages={messages}>
+          <Part {...props} />
+        </TestProvider>
+      );
+    const signedIn = { auth: { isAuthenticated: true } };
+    const onServer = drawn({ currentUser: null });
+    expect(drawn({ isOwnListing: true }, signedIn)).toEqual(onServer);
+    expect(drawn({}, signedIn)).toEqual(onServer);
+    expect(drawn({ currentUser: null })).toEqual(onServer);
   });
 
   it('puts "Ask about this item" beside it, under "Questions before you buy" (fix #15)', () => {
