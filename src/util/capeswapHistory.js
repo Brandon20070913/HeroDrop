@@ -10,13 +10,17 @@ const ITEM_KEYS = [
   'unitType',
   'editionNumber',
   'editionSize',
+  // Retail Check (3): the item's release year and retail price
+  'releaseYear',
+  'retailPrice',
 ];
 // What the earlier seller said about it: the new seller says it again
 const SELLER_SAYS_AGAIN = ['condition'];
 
 /**
  * The new listing's title and public data, from the listing the order was for: the title, the
- * listing type, the categories, the edition number and the item's listing fields. Not the
+ * listing type, the categories, the edition number, the release year and retail price, and the
+ * item's listing fields. Not the
  * price, the photos, the description, the condition or anything the earlier seller added about
  * their own copy (care, box flaws, receipts and so on).
  *

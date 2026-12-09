@@ -38,6 +38,8 @@ const orderListing = {
       condition: 'like-new',
       editionNumber: 123,
       editionSize: 1000,
+      releaseYear: 2019,
+      retailPrice: 235,
       careBadges: ['smoke-free'],
       boxFlaws: [{ spot: 'corner' }],
       shippingPriceInSubunitsOneItem: 2500,
@@ -63,6 +65,8 @@ describe('CapeSwap History (17): what the new listing starts with', () => {
         brand: 'Any brand',
         editionNumber: 123,
         editionSize: 1000,
+        releaseYear: 2019,
+        retailPrice: 235,
       },
     });
   });
