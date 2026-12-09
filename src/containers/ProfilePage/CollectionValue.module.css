@@ -189,6 +189,29 @@
   color: var(--hd-text-3);
 }
 
+/* CapeSwap Insurance Report (18): "Download insurance report", for the owner */
+.reportLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-blue);
+    outline-offset: 3px;
+  }
+}
+
 .emptyState {
   display: flex;
   flex-direction: column;

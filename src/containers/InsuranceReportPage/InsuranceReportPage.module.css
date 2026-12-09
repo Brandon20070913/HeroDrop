@@ -1,0 +1,332 @@
+/* CapeSwap Insurance Report (18): a plain, print-ready page. Black on white. */
+
+.root {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--hd-ink);
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    padding: 32px;
+  }
+}
+
+/* Not printed: back, print, the note about added items */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 20px 0;
+}
+
+.back {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}
+
+.printButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorWhite);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.toolbarHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.addedNote {
+  margin: 0 0 20px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 14px 0;
+  border-bottom: 2px solid #000;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 6px;
+}
+
+.owner,
+.date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+
+.metaLabel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hd-text-3);
+}
+
+.ownerInput {
+  width: 100%;
+  max-width: 320px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--hd-line);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: #000;
+
+  &:focus {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 1px;
+  }
+}
+
+.status {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+
+  & dt {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: var(--fontWeightSemiBold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hd-text-3);
+  }
+
+  & dd {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: var(--fontWeightBold);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.smallNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+
+/* On a phone the table scrolls sideways; printed, it fits the page */
+.tableWrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 18px;
+
+  & th,
+  & td {
+    padding: 8px 8px;
+    border-bottom: 1px solid #c9c9c9;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & thead th {
+    border-bottom: 1px solid #000;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: var(--fontWeightSemiBold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #333;
+    white-space: nowrap;
+  }
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.photoCell {
+  width: 56px;
+}
+
+.photo {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid #c9c9c9;
+}
+
+.noPhoto {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border: 1px dashed #c9c9c9;
+}
+
+.itemName {
+  font-weight: var(--fontWeightSemiBold);
+  min-width: 160px;
+}
+
+.source {
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  color: #555;
+}
+
+.order {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.foot {
+  padding: 12px 0 0 0;
+  border-top: 1px solid #000;
+
+  & p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+.privateNote {
+  margin-top: 4px !important;
+  color: var(--hd-text-3);
+}
+
+@media print {
+  .root {
+    max-width: none;
+    padding: 0;
+  }
+
+  .toolbar,
+  .addedNote,
+  .privateNote {
+    display: none;
+  }
+
+  .ownerInput {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+  }
+
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .table {
+    min-width: 0;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+}
+
+@page {
+  size: letter landscape;
+  margin: 0.5in;
+}

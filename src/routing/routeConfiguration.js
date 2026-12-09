@@ -27,6 +27,7 @@ const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../cont
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
+const InsuranceReportPage = loadable(() => import(/* webpackChunkName: "InsuranceReportPage" */ '../containers/InsuranceReportPage/InsuranceReportPage'));
 const FavoriteListingsPage = loadable(() => import(/* webpackChunkName: "FavoriteListingsPage" */ '../containers/FavoriteListingsPage/FavoriteListingsPage'));
 const InboxPage = loadable(() => import(/* webpackChunkName: "InboxPage" */ '../containers/InboxPage/InboxPage'));
 const MakeOfferPage = loadable(() => import(/* webpackChunkName: "MakeOfferPage" */ '../containers/MakeOfferPage/MakeOfferPage'));
@@ -407,6 +408,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapReviewPage,
+    },
+    // CapeSwap Insurance Report (18): the signed-in owner's collection, ready to print. Shows
+    // "not found" while the feature is switched off.
+    {
+      path: '/collection/insurance-report',
+      name: 'InsuranceReportPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: InsuranceReportPage,
     },
     // HeroDrop: the listings a signed-in user saved with the heart
     {
