@@ -19,7 +19,9 @@ import { isBookingProcessAlias } from '../../../../transactions/transaction';
 import { useAiFeatures, buildAiFormValues } from '../../../../util/capeswapAi';
 
 // Import shared components
-import { H3, ListingLink, NamedLink } from '../../../../components';
+import { H3, ListingLink } from '../../../../components';
+import { useRouteConfiguration } from '../../../../context/routeConfigurationContext';
+import { pathByRouteName } from '../../../../util/routes';
 
 // Import modules from this directory
 import ErrorMessage from './ErrorMessage';
@@ -351,6 +353,7 @@ const getInitialValues = (
  * @returns {JSX.Element}
  */
 const EditListingDetailsPanel = props => {
+  const routeConfiguration = useRouteConfiguration();
   const {
     className,
     rootClassName,
@@ -537,16 +540,17 @@ const EditListingDetailsPanel = props => {
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
 
-      {/* "What you can't sell" (fix #39), in a new tab so the listing isn't lost */}
+      {/* "What you can't sell" (fix #39), in a new tab so the listing isn't lost. A plain link:
+          NamedLink doesn't pass on target or aria-label. */}
       <p className={css.prohibitedLink}>
-        <NamedLink
-          name="ProhibitedItemsPage"
+        <a
+          href={pathByRouteName('ProhibitedItemsPage', routeConfiguration)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={intl.formatMessage({ id: 'HeroDrop.prohibitedItems.editorLinkLabel' })}
         >
           <FormattedMessage id="HeroDrop.prohibitedItems.editorLink" />
-        </NamedLink>
+        </a>
       </p>
 
       {!listing?.id ? (

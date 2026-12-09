@@ -496,6 +496,11 @@ describe('EditListingPage', () => {
       // Tab: panel title
       expect(getByText('EditListingDetailsPanel.createListingTitle')).toBeInTheDocument();
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
+      // "What you can't sell" (fix #39) opens in a new tab, and says so to screen readers
+      const cantSell = getByRole('link', { name: 'HeroDrop.prohibitedItems.editorLinkLabel' });
+      expect(cantSell).toHaveAttribute('href', '/prohibited-items');
+      expect(cantSell).toHaveAttribute('target', '_blank');
+      expect(cantSell).toHaveAttribute('rel', 'noopener noreferrer');
       // Check description exists
       expect(
         getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
