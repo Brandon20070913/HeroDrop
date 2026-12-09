@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Form as FinalForm } from 'react-final-form';
 import classNames from 'classnames';
 
@@ -28,6 +28,7 @@ import {
 import css from './EditListingDeliveryForm.module.css';
 // CapeSwap Delivery Heads-Up (9): the shipping box size and weight
 import { FirstsBoxFields } from '../CapeSwapFirsts/FirstsBoxFields';
+import ShippingPresets from './ShippingPresets';
 
 const identity = v => v;
 
@@ -135,6 +136,13 @@ export const EditListingDeliveryForm = props => (
         [css.hidden]: !displayShipping,
       });
       const currencyConfig = appSettings.getCurrencyFormatting(marketplaceCurrency);
+      // CapeSwap shipping presets (fix #38): a preset puts a new fee in the box. The box keeps
+      // what it shows to itself, so it is drawn afresh with the new fee.
+      const [feeBoxKey, setFeeBoxKey] = useState(0);
+      const pickPreset = fee => {
+        form.change('shippingPriceInSubunitsOneItem', fee);
+        setFeeBoxKey(k => k + 1);
+      };
 
       return (
         <Form className={classes} onSubmit={handleSubmit}>
@@ -218,6 +226,12 @@ export const EditListingDeliveryForm = props => (
           />
 
           <div className={shippingClasses}>
+            <ShippingPresets
+              currency={marketplaceCurrency}
+              value={values.shippingPriceInSubunitsOneItem}
+              disabled={!shippingEnabled}
+              onPick={pickPreset}
+            />
             <FieldCurrencyInput
               id={
                 formId
@@ -250,7 +264,7 @@ export const EditListingDeliveryForm = props => (
               // changes, thus reregistering this field (and its
               // validation function) with Final Form.
               // See example: https://codesandbox.io/s/changing-field-level-validators-zc8ei
-              key={shippingEnabled ? 'oneItemValidation' : 'noOneItemValidation'}
+              key={`${shippingEnabled ? 'oneItemValidation' : 'noOneItemValidation'}-${feeBoxKey}`}
             />
 
             {allowOrdersOfMultipleItems ? (

@@ -88,3 +88,66 @@
     margin-top: 32px;
   }
 }
+
+/* Shipping presets (fix #38): "Comic or card $5" ... above the shipping fee */
+.presets {
+  margin: 0 0 16px 0;
+}
+
+.presetsTitle {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.presetButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.presetButton {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+
+  &:hover:not(:disabled) {
+    border-color: var(--hd-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--marketplaceColor);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--hd-ink);
+    background-color: var(--hd-ink);
+    color: var(--colorWhite);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.presetsNote {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--hd-text-3);
+}

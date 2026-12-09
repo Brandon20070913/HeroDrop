@@ -58,6 +58,18 @@ const configCapeSwapShipping = {
       url: 'https://www.fedex.com/en-us/shipping/create-shipping-label.html',
     },
   ],
+
+  // Shipping presets on the shipping step (fix #38): one tap puts the amount in "Shipping fee",
+  // and the seller can still change it. Amounts are US dollars; change them here. The names
+  // shown are in src/translations/en.json under "HeroDrop.shippingPresets.<id>", so a new id
+  // also needs a name there.
+  presets: [
+    { id: 'comicCard', usd: 5 },
+    { id: 'smallFigure', usd: 8 },
+    { id: 'boxedFigure', usd: 12 },
+    { id: 'statue', usd: 25 },
+    { id: 'largeStatue', usd: 45 },
+  ],
 };
 
 module.exports = configCapeSwapShipping;
