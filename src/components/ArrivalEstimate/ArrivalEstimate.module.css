@@ -1,0 +1,19 @@
+/* "Arrives about Dec 15 to 18." and its "Estimate" label (fix #21) */
+.root {
+  min-height: 24px;
+  margin: 12px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--hd-ink);
+}
+
+.line {
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.label {
+  font-size: 13px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-3);
+}

@@ -212,6 +212,38 @@ const shipByDate = ({ now, timeZone, businessDays, countdownHours, shipAfterDay 
   };
 };
 
+/**
+ * Arrival estimate (fix #21 of the "50 fixes" job): the ship-by date for an order placed now,
+ * or after the buyer's "Ship after" day, then a few business days in transit. It is for orders
+ * inside the United States only, and the site always labels it an estimate.
+ *
+ * @param {Object} params
+ * @param {Date} params.now
+ * @param {string?} params.timeZone the buyer's time zone
+ * @param {number} params.shipDays business days the seller has to ship
+ * @param {number} params.minTransitDays business days in transit, at least
+ * @param {number} params.maxTransitDays business days in transit, at most
+ * @param {string?} params.shipAfterDay "YYYY-MM-DD" when the buyer asked to ship later (12)
+ * @returns {{ shipBy: string, from: string, to: string }} "YYYY-MM-DD" days
+ */
+const arrivalWindow = ({
+  now,
+  timeZone,
+  shipDays,
+  minTransitDays,
+  maxTransitDays,
+  shipAfterDay,
+}) => {
+  const { day } = wallClock(now, timeZone);
+  const startDay = shipAfterDay && shipAfterDay > day ? shipAfterDay : day;
+  const shipBy = addBusinessDays(startDay, shipDays);
+  return {
+    shipBy,
+    from: addBusinessDays(shipBy, minTransitDays),
+    to: addBusinessDays(shipBy, maxTransitDays),
+  };
+};
+
 // ================ Pick Your Arrival (12) ================ //
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -412,6 +444,7 @@ module.exports = {
   addBusinessDays,
   wallClock,
   shipByDate,
+  arrivalWindow,
   addCalendarDays,
   isCalendarDay,
   shipAfterRange,

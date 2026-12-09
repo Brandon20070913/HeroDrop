@@ -79,6 +79,8 @@ import css from './ListingPage.module.css';
 import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
+import ArrivalEstimate from '../../components/ArrivalEstimate/ArrivalEstimate';
+import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import { TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
 import { useAiFeatures } from '../../util/capeswapAi';
@@ -237,6 +239,18 @@ export const ListingPageComponent = props => {
     );
   }
   const unitType = publicData.unitType;
+  // CapeSwap (fix #21): the arrival estimate, for an item that ships and can still be bought.
+  // The seller's business days to ship are the ones the "Good to know" box shows.
+  const arrivalStock = currentListing.currentStock?.attributes?.quantity;
+  const arrivalShipDays =
+    currentListing.attributes?.state === LISTING_STATE_PUBLISHED &&
+    (typeof arrivalStock !== 'number' || arrivalStock > 0)
+      ? glanceFacts({
+          publicData,
+          price,
+          authorPublicData: ensuredAuthor?.attributes?.profile?.publicData,
+        }).ship?.days || null
+      : null;
   const isNegotiation = processType === 'negotiation';
 
   const commonParams = { params, history, routes: routeConfiguration };
@@ -442,6 +456,8 @@ export const ListingPageComponent = props => {
                     listingFields={listingConfig.listingFields}
                   />
                 </TrustDetails>
+                {/* CapeSwap (fix #21): "Arrives about Dec 15 to 18. Estimate for US addresses" */}
+                {arrivalShipDays ? <ArrivalEstimate shipDays={arrivalShipDays} /> : null}
 
                 {/*
                 The template's order panel: the order form with the "Buy now" button on desktop,

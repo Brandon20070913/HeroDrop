@@ -9,6 +9,11 @@
   margin-bottom: 40px;
 }
 
+/* CapeSwap (fix #21): "Arrives about Dec 15 to 18. Estimate", under the shipping address */
+.arrival {
+  margin: -16px 0 32px 0;
+}
+
 /* HeroDrop: section headings of the form ("Payment", "Billing details"), one size above the
    "Credit card" heading inside the payment section */
 .heading {

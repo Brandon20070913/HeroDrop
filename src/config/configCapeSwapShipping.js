@@ -41,6 +41,11 @@ const configCapeSwapShipping = {
   // How fast a seller ships when they never said (in business days). Their own answer from
   // "Set up your shop" wins.
   defaultShipDays: 3,
+
+  // "Arrives about Dec 15 to 18" on the listing and at checkout: the business days a parcel
+  // takes inside the United States, counted from the ship-by date. Always shown as an
+  // estimate, and never for addresses outside the United States.
+  domesticTransitDays: { min: 2, max: 5 },
 };
 
 module.exports = configCapeSwapShipping;

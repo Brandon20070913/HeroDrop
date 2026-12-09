@@ -62,6 +62,7 @@ import MobileListingImage from './MobileListingImage';
 import MobileOrderBreakdown from './MobileOrderBreakdown';
 // CapeSwap Delivery Heads-Up (9): the box it arrives in
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
+import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import ShipAfterChoice from '../../components/CapeSwapFirsts/ShipAfterChoice';
 import {
   OverBudgetNote,
@@ -827,6 +828,15 @@ export const CheckoutPageWithPayment = props => {
     !hasTransactionPassedPendingPayment(existingTransaction, process);
 
   const listingLocation = listing?.attributes?.publicData?.location;
+  // CapeSwap (fix #21): the seller's business days to ship, for the arrival estimate under
+  // the shipping address (the same days the item page's "Good to know" box shows)
+  const arrivalShipDays = askShippingDetails
+    ? glanceFacts({
+        publicData: listing?.attributes?.publicData,
+        price: listing?.attributes?.price,
+        authorPublicData: listing?.author?.attributes?.profile?.publicData,
+      }).ship?.days || null
+    : null;
   const showPickUpLocation = isPurchase && orderData?.deliveryMethod === 'pickup';
   const showLocation = (isBooking || isNegotiation) && listingLocation?.address;
 
@@ -1183,6 +1193,8 @@ export const CheckoutPageWithPayment = props => {
                 checkoutPaymentOptions={checkoutPaymentOptions}
                 checkoutPaymentMethod={checkoutPaymentMethod}
                 onCheckoutPaymentMethodChange={setCheckoutPaymentMethod}
+                arrivalShipDays={arrivalShipDays}
+                arrivalShipAfter={shipAfter}
               />
             ) : null}
 
