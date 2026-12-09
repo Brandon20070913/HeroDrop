@@ -875,6 +875,19 @@ export const TransactionPageComponent = props => {
       showBookingLocation={showBookingLocation}
       hasViewingRights={hasViewingRights}
       showListingImage={showListingImage}
+      // CapeSwap Shipping help (fix #31): the tracking box sends its number as a chat message
+      onSendTracking={
+        showSendMessageForm
+          ? message =>
+              onSendMessage(transaction.id, message, config, null).then(resp => {
+                if (resp?.payload?.uuid) {
+                  scrollToMessage(resp.payload.uuid);
+                }
+                return resp;
+              })
+          : null
+      }
+      sendTrackingInProgress={sendMessageInProgress}
       sendMessageForm={
         showSendMessageForm ? (
           <SendMessageForm

@@ -20,6 +20,7 @@ import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
+import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
@@ -93,6 +94,8 @@ const allowShowingExtraInfo = (showExtraInfo, transactionPartyInfo) => {
  * @param {propTypes.error} props.fetchMessagesError - The fetch messages error
  * @param {Function} props.onOpenDisputeModal - The on open dispute modal function
  * @param {React.ReactNode} props.sendMessageForm - Pre-rendered SendMessageForm (or null when messaging is not allowed)
+ * @param {Function?} props.onSendTracking - CapeSwap (fix #31): sends a tracking number message (null when messaging is not allowed)
+ * @param {boolean?} props.sendTrackingInProgress - CapeSwap (fix #31)
  * @param {stateDataShape} props.stateData - The state data
  * @param {boolean} props.showBookingLocation - Whether the booking location is shown
  * @param {React.ReactNode} props.activityFeed - The activity feed
@@ -138,6 +141,8 @@ export class TransactionPanelComponent extends Component {
       hasViewingRights,
       transactionFieldsComponent,
       sendMessageForm,
+      onSendTracking = null,
+      sendTrackingInProgress = false,
       // CapeSwap Return Fingerprint (16)
       transactionId,
       transactionMetadata,
@@ -309,6 +314,16 @@ export class TransactionPanelComponent extends Component {
                 transactionId={transactionId?.uuid}
                 transactionRole={transactionRole}
                 metadata={transactionMetadata}
+              />
+            ) : null}
+            {isProvider &&
+            stateData.processState === 'purchased' &&
+            deliveryMethod === 'shipping' ? (
+              // CapeSwap Shipping help (fix #31): label pages, a packing tip, the tracking box
+              <ShipHelp
+                listing={listing}
+                onSendTracking={onSendTracking}
+                sendInProgress={sendTrackingInProgress}
               />
             ) : null}
             {isProvider &&

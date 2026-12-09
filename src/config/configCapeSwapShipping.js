@@ -46,6 +46,18 @@ const configCapeSwapShipping = {
   // takes inside the United States, counted from the ship-by date. Always shown as an
   // estimate, and never for addresses outside the United States.
   domesticTransitDays: { min: 2, max: 5 },
+
+  // "Time to ship" on the seller's order page: the carriers' own pages for buying a label.
+  // CapeSwap doesn't sell labels yet; the seller buys one on the carrier's site.
+  labelPages: [
+    { id: 'usps', name: 'USPS', url: 'https://cns.usps.com/' },
+    { id: 'ups', name: 'UPS', url: 'https://www.ups.com/ship' },
+    {
+      id: 'fedex',
+      name: 'FedEx',
+      url: 'https://www.fedex.com/en-us/shipping/create-shipping-label.html',
+    },
+  ],
 };
 
 module.exports = configCapeSwapShipping;
