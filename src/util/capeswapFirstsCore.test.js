@@ -178,3 +178,41 @@ describe('Box Condition Map (1)', () => {
     ]);
   });
 });
+
+describe('Pick Your Arrival (12): the "Ship after" days', () => {
+  const rules = {
+    maxDays: configFirsts.shipAfterMaxDays,
+    cancelDays: configFirsts.autoCancelDays,
+    marginDays: configFirsts.shipAfterMarginDays,
+    businessDays: configFirsts.shipBusinessDays,
+  };
+
+  it('keeps the ship-by date at least a day before the 14-day automatic cancel', () => {
+    // Tue, Dec 8: the latest day is Wed, Dec 16, which ships by Mon, Dec 21 (cancel: Dec 22)
+    expect(core.shipAfterRange({ ...rules, today: '2026-12-08' })).toEqual({
+      first: '2026-12-09',
+      last: '2026-12-16',
+    });
+    // Christmas (Fri) and the weekend are skipped: Mon, Dec 28 ships by Thu, Dec 31
+    expect(core.shipAfterRange({ ...rules, today: '2026-12-21' })).toEqual({
+      first: '2026-12-22',
+      last: '2026-12-28',
+    });
+  });
+
+  it('never goes past the most days ahead, and says when no later day fits', () => {
+    const long = { ...rules, cancelDays: 60 };
+    expect(core.shipAfterRange({ ...long, today: '2026-12-08' }).last).toBe('2026-12-22');
+    expect(core.shipAfterRange({ ...rules, cancelDays: 4, today: '2026-12-08' })).toBe(null);
+  });
+
+  it('checks a day, and writes it for the emails', () => {
+    expect(core.isShipAfterAllowed('2026-12-16', { ...rules, today: '2026-12-08' })).toBe(true);
+    expect(core.isShipAfterAllowed('2026-12-17', { ...rules, today: '2026-12-08' })).toBe(false);
+    expect(core.isShipAfterAllowed('2026-12-08', { ...rules, today: '2026-12-08' })).toBe(false);
+    expect(core.isCalendarDay('2026-02-30')).toBe(false);
+    expect(core.isCalendarDay('2026-12-21')).toBe(true);
+    expect(core.dayLabel('2026-12-21')).toBe('Mon, Dec 21');
+    expect(core.addCalendarDays('2026-12-30', 3)).toBe('2027-01-02');
+  });
+});

@@ -62,6 +62,7 @@ import MobileListingImage from './MobileListingImage';
 import MobileOrderBreakdown from './MobileOrderBreakdown';
 // CapeSwap Delivery Heads-Up (9): the box it arrives in
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
+import ShipAfterChoice from '../../components/CapeSwapFirsts/ShipAfterChoice';
 import PromoCodeBox from './PromoCodeBox';
 
 import css from './CheckoutPage.module.css';
@@ -316,7 +317,16 @@ export const loadInitialDataForStripePayments = ({
   );
 };
 
-const handleSubmit = (values, process, props, stripe, submitting, setSubmitting, promoCode) => {
+const handleSubmit = (
+  values,
+  process,
+  props,
+  stripe,
+  submitting,
+  setSubmitting,
+  promoCode,
+  firstsChoices = {}
+) => {
   if (submitting) {
     return;
   }
@@ -457,8 +467,16 @@ const handleSubmit = (values, process, props, stripe, submitting, setSubmitting,
   const hasDiscountOnPage = !!getPromoDiscountLine(breakdownTx);
   const promoCodeMaybe = promoCode && hasDiscountOnPage ? { promoCode } : {};
 
+  // CapeSwap Pick Your Arrival (12): "Ship after" a day, for orders that are shipped. The
+  // server checks the day again (server/api-util/capeswapFirsts/checkoutChoices.js).
+  const shipAfterMaybe =
+    firstsChoices.shipAfter && baseOrderParams.deliveryMethod === 'shipping'
+      ? { shipAfter: firstsChoices.shipAfter }
+      : {};
+
   const orderParams = {
     ...baseOrderParams,
+    protectedData: { ...baseOrderParams.protectedData, ...shipAfterMaybe },
     ...expectedPayinTotalMaybe,
     ...promoCodeMaybe,
   };
@@ -613,6 +631,8 @@ export const CheckoutPageWithPayment = props => {
   // HeroDrop grand opening offer: what the promo code box knows.
   // promoCode is the code the server accepted for this buyer (null when there is none).
   const [promoCode, setPromoCode] = useState(null);
+  // CapeSwap Pick Your Arrival (12): the "Ship after" day, or null for "Ship now"
+  const [shipAfter, setShipAfter] = useState(null);
   const [promoChecking, setPromoChecking] = useState(false);
   // Why the last code was refused: { reason, notCharged } or null
   const [promoProblem, setPromoProblem] = useState(null);
@@ -999,6 +1019,14 @@ export const CheckoutPageWithPayment = props => {
             {errorMessages.retrievePaymentIntentErrorMessage}
             {errorMessages.paymentExpiredMessage}
 
+            {showPaymentForm && orderData?.deliveryMethod === 'shipping' ? (
+              <ShipAfterChoice
+                value={shipAfter}
+                onChange={setShipAfter}
+                disabled={submitting || hasRequestedOrder}
+              />
+            ) : null}
+
             {showPromoBox ? (
               <PromoCodeBox
                 appliedCode={promoAppliedCode}
@@ -1018,7 +1046,18 @@ export const CheckoutPageWithPayment = props => {
               <StripePaymentForm
                 className={css.paymentForm}
                 onSubmit={values =>
-                  handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode)
+                  handleSubmit(
+                    values,
+                    process,
+                    props,
+                    stripe,
+                    submitting,
+                    setSubmitting,
+                    promoCode,
+                    {
+                      shipAfter,
+                    }
+                  )
                 }
                 // HeroDrop: no paying while a promo code is being checked or the price refreshes
                 inProgress={submitting || promoBusy}

@@ -21,6 +21,7 @@ const {
 } = require('../api-util/sdk');
 const heroDropPromo = require('../api-util/heroDropPromo');
 const heroDropGold = require('../api-util/heroDropGold');
+const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 
 const { Money } = sharetribeSdk.types;
 
@@ -127,6 +128,9 @@ module.exports = (req, res) => {
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
   }
+
+  // CapeSwap Pick Your Arrival (12): a "Ship after" day the buyer couldn't pick is dropped
+  bodyParams = firstsCheckout.withCheckedChoices(bodyParams);
 
   // Share one cookie token store so a refresh during transactions.show is reused for exchangeToken.
   const tokenStore = createCookieTokenStore(req, res);

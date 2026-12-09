@@ -13,6 +13,7 @@ const {
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
 const heroDropPromo = require('../api-util/heroDropPromo');
 const heroDropGold = require('../api-util/heroDropGold');
+const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 
 const { Money } = sharetribeSdk.types;
 
@@ -62,6 +63,8 @@ module.exports = (req, res) => {
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
   }
+  // CapeSwap Pick Your Arrival (12): a "Ship after" day the buyer couldn't pick is dropped
+  bodyParams = firstsCheckout.withCheckedChoices(bodyParams);
   const transitionName = bodyParams.transition;
   // Share one cookie token store so a refresh during listings.show is reused for exchangeToken.
   const tokenStore = createCookieTokenStore(req, res);

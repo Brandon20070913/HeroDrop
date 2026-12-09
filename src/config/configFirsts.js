@@ -57,6 +57,14 @@ const configFirsts = {
   // the ship-by date moves to the next business day).
   shipBusinessDays: 3,
   countdownHours: 6,
+  // Pick Your Arrival (12): how far ahead a buyer may ask the seller to wait before shipping.
+  // The order process cancels and refunds an order that isn't marked shipped this many days
+  // after it was placed (ext/transaction-processes/default-purchase/process.edn, "auto-cancel",
+  // P14D), so the latest "Ship after" day keeps its ship-by date (that day + shipBusinessDays)
+  // at least shipAfterMarginDays before that. With 14 and 14 that is about 8 days ahead.
+  shipAfterMaxDays: 14,
+  autoCancelDays: 14,
+  shipAfterMarginDays: 1,
   // The words that mean an item isn't in hand yet. Matched in the title and the description,
   // upper or lower case, with or without the hyphen.
   preorderWords: ['preorder', 'pre-order', 'presale', 'pre-sale', 'coming soon'],

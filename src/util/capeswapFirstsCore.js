@@ -212,6 +212,89 @@ const shipByDate = ({ now, timeZone, businessDays, countdownHours, shipAfterDay 
   };
 };
 
+// ================ Pick Your Arrival (12) ================ //
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A calendar day plus (or minus) some days.
+ *
+ * @param {string} day "YYYY-MM-DD"
+ * @param {number} days
+ * @returns {string} "YYYY-MM-DD"
+ */
+const addCalendarDays = (day, days) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return keyOf(addDays(dayUtc(y, m, d), days));
+};
+
+/**
+ * Is this a real calendar day written "YYYY-MM-DD"?
+ */
+const isCalendarDay = day => {
+  if (typeof day !== 'string' || !DAY_PATTERN.test(day)) {
+    return false;
+  }
+  const [y, m, d] = day.split('-').map(Number);
+  return keyOf(dayUtc(y, m, d)) === day;
+};
+
+/**
+ * The days a buyer may pick for "Ship after": from tomorrow to the latest day whose ship-by
+ * date (that day + the business days to ship) is still at least `marginDays` before the order
+ * process cancels an order that wasn't marked shipped (`cancelDays` after it was placed), and
+ * never more than `maxDays` ahead.
+ *
+ * @param {Object} params
+ * @param {string} params.today "YYYY-MM-DD", the buyer's today
+ * @param {number} params.maxDays the spec's limit (14)
+ * @param {number} params.cancelDays the order process's automatic cancel (14)
+ * @param {number} params.marginDays room left before that cancel (1)
+ * @param {number} params.businessDays business days to ship (3)
+ * @returns {{ first: string, last: string }|null} null when no later day fits
+ */
+const shipAfterRange = ({ today, maxDays, cancelDays, marginDays, businessDays }) => {
+  const first = addCalendarDays(today, 1);
+  const shipByLimit = addCalendarDays(today, cancelDays - marginDays);
+  let last = addCalendarDays(today, maxDays);
+  while (last >= first && addBusinessDays(last, businessDays) > shipByLimit) {
+    last = addCalendarDays(last, -1);
+  }
+  return last >= first ? { first, last } : null;
+};
+
+/**
+ * May the buyer ask for this "Ship after" day? `today` may be a day off (time zones), so
+ * the server passes the range of days the buyer's today can be.
+ *
+ * @param {string} day "YYYY-MM-DD"
+ * @param {Object} rules as shipAfterRange, with `today`
+ * @returns {boolean}
+ */
+const isShipAfterAllowed = (day, rules) => {
+  if (!isCalendarDay(day)) {
+    return false;
+  }
+  const range = shipAfterRange(rules);
+  return !!range && day >= range.first && day <= range.last;
+};
+
+/**
+ * "Mon, Dec 21" for a calendar day, in English (the order emails are in English).
+ *
+ * @param {string} day "YYYY-MM-DD"
+ * @returns {string}
+ */
+const dayLabel = day => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(dayUtc(y, m, d));
+};
+
 // ================ Delivery Heads-Up (9) ================ //
 
 const KG_PER_LB = 0.45359237;
@@ -307,6 +390,11 @@ module.exports = {
   addBusinessDays,
   wallClock,
   shipByDate,
+  addCalendarDays,
+  isCalendarDay,
+  shipAfterRange,
+  isShipAfterAllowed,
+  dayLabel,
   boxHeadsUp,
   BOX_FACES,
   BOX_FLAW_TYPES,

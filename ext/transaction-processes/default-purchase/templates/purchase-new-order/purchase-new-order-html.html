@@ -120,7 +120,10 @@
                   </p>
                 <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;font-weight:700">
                   {{t "PurchaseNewOrder.MarkAsShipped" "If the order has not been marked as shipped within two weeks, it will expire automatically and you won't get paid."}}
-                  </p>
+                  </p>{{#if protected-data.shipAfterLabel}}
+                <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848;font-weight:700">
+                  {{t "PurchaseNewOrder.ShipAfter" "Buyer asked you to ship after {day}. Ship it by {shipBy}." day=protected-data.shipAfterLabel shipBy=protected-data.shipByLabel}}
+                  </p>{{/if}}
                 {{else}}
                 <p style="font-size:16px;line-height:1.4;margin:16px 0;color:#484848">
                   {{t "PurchaseNewOrder.DeliveryDetails" "Once {customerDisplayName} has picked up {listingTitle}, remember to mark it as delivered from <salelink>order details</salelink> to receive your payment." customerDisplayName=customer.display-name listingTitle=listing.title salelink=(html-tag "a" target=(concat "_blank") style=(concat "text-decoration:none;color:" (asset "design/branding.json" "marketplaceColors.notificationPrimaryButton" "#6938EF")) href=(concat marketplace.url "/sale/" (url-encode id) "/"))}}

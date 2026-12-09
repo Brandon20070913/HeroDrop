@@ -21,6 +21,7 @@ import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
+import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 
 import css from './TransactionPanel.module.css';
 
@@ -293,6 +294,10 @@ export class TransactionPanelComponent extends Component {
                   showBookingLocation={showBookingLocation}
                 />
               </div>
+            ) : null}
+            {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
+              // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."
+              <ShipAfterNote protectedData={protectedData} transactionRole={transactionRole} />
             ) : null}
             {isProvider &&
             stateData.processState === 'purchased' &&
