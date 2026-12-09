@@ -15,6 +15,7 @@ import {
   PERK_TRUSTED,
   perksToShow,
 } from '../../util/capeswapPerks';
+import { QUALIFYING_SALE_MIN_CENTS } from '../../util/capeswapSellerStats';
 import configCapeSwapShipping from '../../config/configCapeSwapShipping';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
@@ -109,6 +110,7 @@ const WhyCapeSwapPage = () => {
   const moreValues = {
     [PERK_REWARDS]: { cap: monthlyCap },
     [PERK_SHIPPING]: { limit: usd(configCapeSwapShipping.signatureAndInsuranceOverUSD) },
+    [PERK_TRUSTED]: { amount: usd(QUALIFYING_SALE_MIN_CENTS / 100) },
   };
 
   const perks = perksToShow();

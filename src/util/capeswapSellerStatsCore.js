@@ -4,8 +4,12 @@
  * website (which shows them), so both always follow the same rule.
  *
  * - A successful sale: an order the seller sold that reached "completed" and was never
- *   cancelled or refunded.
- * - The Trusted Seller badge: 10 or more successful sales.
+ *   cancelled or refunded. The profile shows how many.
+ * - A qualifying sale (fix #36 of the "50 fixes" job): a successful sale with an item price of
+ *   $20 or more, sent to an address the seller hasn't used for their own orders. Each buyer
+ *   counts once. (A claim is the order's "dispute": an order with an open claim isn't completed,
+ *   so it never counts while the claim is open.)
+ * - The Trusted Seller badge: 10 or more qualifying sales, so 10 different buyers.
  * - The rating: the average of the public 1 to 5 star reviews buyers gave the seller, with one
  *   decimal, and how many there are.
  * - "Ships in about N days": the average time from payment to "marked shipped" over the seller's
@@ -17,8 +21,10 @@
 
 // ================ The rules ================ //
 
-// Successful sales a seller needs for the Trusted Seller badge
+// Qualifying sales (each from a different buyer) a seller needs for the Trusted Seller badge
 const SALES_FOR_TRUSTED_BADGE = 10;
+// The smallest item price that counts toward the badge, in cents (shipping not included)
+const QUALIFYING_SALE_MIN_CENTS = 2000;
 
 // "Ships in about N days" looks at this many of the seller's most recent shipped orders ...
 const SHIP_TIME_ORDERS = 20;
@@ -35,6 +41,7 @@ const NEW_SELLER_STATUS = 'new-seller';
 const METADATA_KEYS = {
   sellerStatus: 'sellerStatus',
   successfulSales: 'successfulSales',
+  qualifyingSales: 'qualifyingSales',
   sellerRating: 'sellerRating',
   shipDays: 'shipDays',
   statsUpdatedAt: 'statsUpdatedAt',
@@ -117,14 +124,80 @@ const isSuccessfulSale = tx => {
  */
 const countSuccessfulSales = txs => (Array.isArray(txs) ? txs.filter(isSuccessfulSale).length : 0);
 
+// ================ Qualifying sales (fix #36) ================ //
+
+const ITEM_LINE_CODES = ['line-item/item', 'line-item/offer'];
+
+const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
+
 /**
- * Has a seller with this many successful sales earned the Trusted Seller badge?
+ * The item price of an order in cents: the item (or accepted offer) lines, without shipping,
+ * a protector or fees.
+ */
+const itemCentsOf = tx =>
+  (tx?.attributes?.lineItems || [])
+    .filter(line => ITEM_LINE_CODES.includes(line?.code) && !line?.reversal)
+    .reduce((sum, line) => {
+      const amount = line?.lineTotal?.amount;
+      return sum + (Number.isFinite(amount) ? amount : 0);
+    }, 0);
+
+/**
+ * An address as one comparable text: the street line and the ZIP code, small letters and digits
+ * only. Null when either is missing.
+ *
+ * @param {Object?} address { line1, postalCode, ... }
+ * @returns {string|null}
+ */
+const addressKeyOf = address => {
+  const clean = v => (typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9]/g, '') : '');
+  const line1 = clean(address?.line1);
+  const postalCode = clean(address?.postalCode);
+  return line1 && postalCode ? `${line1}|${postalCode}` : null;
+};
+
+// The address an order was sent to (saved on the order at checkout)
+const shippingAddressKeyOf = tx =>
+  addressKeyOf(tx?.attributes?.protectedData?.shippingDetails?.address);
+
+const customerIdOf = tx => idOf(tx?.relationships?.customer?.data?.id);
+
+/**
+ * How many qualifying sales: different buyers with at least one completed order of $20 or more
+ * that wasn't sent to one of the seller's own addresses.
+ *
+ * @param {Array<Object>} txs orders where the user is the seller, with the customer included
+ * @param {Object?} options
+ * @param {Array<string>?} options.sellerAddressKeys addressKeyOf the addresses the seller had
+ *   their own orders sent to
+ * @returns {number}
+ */
+const countQualifyingSales = (txs, options = {}) => {
+  const own = new Set((options.sellerAddressKeys || []).filter(Boolean));
+  const buyers = new Set();
+  (Array.isArray(txs) ? txs : []).forEach(tx => {
+    const buyer = customerIdOf(tx);
+    const addressKey = shippingAddressKeyOf(tx);
+    if (
+      buyer &&
+      isSuccessfulSale(tx) &&
+      itemCentsOf(tx) >= QUALIFYING_SALE_MIN_CENTS &&
+      !(addressKey && own.has(addressKey))
+    ) {
+      buyers.add(buyer);
+    }
+  });
+  return buyers.size;
+};
+
+/**
+ * Has a seller with this many qualifying sales earned the Trusted Seller badge?
  *
  * @param {number} successfulSales
  * @returns {boolean}
  */
-const earnsTrustedBadge = successfulSales =>
-  Number.isFinite(successfulSales) && successfulSales >= SALES_FOR_TRUSTED_BADGE;
+const earnsTrustedBadge = qualifyingSales =>
+  Number.isFinite(qualifyingSales) && qualifyingSales >= SALES_FOR_TRUSTED_BADGE;
 
 // ================ Ratings ================ //
 
@@ -226,18 +299,21 @@ const shipDaysToShow = shipDays => {
 /**
  * The numbers for one seller, from all the orders they sold.
  *
- * @param {Array<Object>} txs orders where the user is the seller
+ * @param {Array<Object>} txs orders where the user is the seller (with the customer included)
  * @param {Array<Object>} reviews reviews on those orders
  * @param {string?} sellerId the seller's user ID
+ * @param {Object?} options { sellerAddressKeys }, see countQualifyingSales
  * @returns {Object} the metadata to save (without the time stamp)
  */
-const sellerStatsFromOrders = (txs, reviews, sellerId) => {
+const sellerStatsFromOrders = (txs, reviews, sellerId, options = {}) => {
   const successfulSales = countSuccessfulSales(txs);
+  const qualifyingSales = countQualifyingSales(txs, options);
   return {
-    [METADATA_KEYS.sellerStatus]: earnsTrustedBadge(successfulSales)
+    [METADATA_KEYS.sellerStatus]: earnsTrustedBadge(qualifyingSales)
       ? TRUSTED_SELLER_STATUS
       : NEW_SELLER_STATUS,
     [METADATA_KEYS.successfulSales]: successfulSales,
+    [METADATA_KEYS.qualifyingSales]: qualifyingSales,
     [METADATA_KEYS.sellerRating]: sellerRatingFromReviews(reviews, { sellerId }),
     [METADATA_KEYS.shipDays]: shipDaysFromOrders(txs),
   };
@@ -266,6 +342,10 @@ const metadataUpdate = (currentMetadata, stats, now) => {
 
 module.exports = {
   SALES_FOR_TRUSTED_BADGE,
+  QUALIFYING_SALE_MIN_CENTS,
+  countQualifyingSales,
+  addressKeyOf,
+  itemCentsOf,
   SHIP_TIME_ORDERS,
   SHIP_TIME_MIN_ORDERS,
   TRUSTED_SELLER_STATUS,

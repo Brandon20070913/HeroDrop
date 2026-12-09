@@ -40,6 +40,7 @@ const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle } = {}) =>
     ...(Number.isInteger(sales)
       ? {
           successfulSales: sales,
+          qualifyingSales: sales,
           sellerStatus: sales >= 10 ? 'trusted-seller' : 'new-seller',
         }
       : {}),
@@ -187,7 +188,7 @@ describe('CapeSwap profile: who sees what', () => {
     expect(tabNames()).toEqual(['For sale (1)', 'Collection (1)', 'Wishlist (0)', 'Reviews (0)']);
     // Not earned yet: the progress card
     expect(
-      screen.getByText('7 of 10 successful sales to your Trusted Seller badge.')
+      screen.getByText('7 of 10 qualifying sales to your Trusted Seller badge.')
     ).toBeInTheDocument();
     // The value cards, with the owner's own total
     expect(screen.getByRole('heading', { name: 'Your collection is worth' })).toBeInTheDocument();
@@ -445,7 +446,7 @@ describe('CapeSwap profile: stats line and badge', () => {
     expect(screen.queryByText('Trusted Seller')).toBeNull();
     expect(screen.getByText('9 successful sales')).toBeInTheDocument();
     expect(
-      screen.getByText('9 of 10 successful sales to your Trusted Seller badge.')
+      screen.getByText('9 of 10 qualifying sales to your Trusted Seller badge.')
     ).toBeInTheDocument();
   });
 
@@ -474,7 +475,7 @@ describe('CapeSwap profile: stats line and badge', () => {
     expect(screen.getByText('You earned it. Pick your mini hero.')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Sellers get this badge after 10 successful sales. You have 42. It shows right after your @name on your shop and on every listing.'
+        'Sellers get this badge after 10 qualifying sales. You have 42. It shows right after your @name on your shop and on every listing.'
       )
     ).toBeInTheDocument();
     expect(screen.getByText('Trusted Seller badge · Jet')).toBeInTheDocument();
@@ -551,9 +552,14 @@ describe('CapeSwap profile: fields never shown', () => {
   const { isHiddenUserField } = require('./ProfilePage');
 
   it('hides the badge style, the seller stats and anything about where someone lives', () => {
-    ['badgeStyle', 'sellerStatus', 'successfulSales', 'sellerRating', 'shipDays'].forEach(key =>
-      expect(isHiddenUserField(key)).toBe(true)
-    );
+    [
+      'badgeStyle',
+      'sellerStatus',
+      'successfulSales',
+      'qualifyingSales',
+      'sellerRating',
+      'shipDays',
+    ].forEach(key => expect(isHiddenUserField(key)).toBe(true));
     [
       'city',
       'homeCity',

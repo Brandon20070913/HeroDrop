@@ -11,6 +11,7 @@ import { REVIEW_TYPE_OF_PROVIDER } from './types';
 
 export const {
   SALES_FOR_TRUSTED_BADGE,
+  QUALIFYING_SALE_MIN_CENTS,
   SHIP_TIME_MIN_ORDERS,
   METADATA_KEYS,
   averageRating,
@@ -36,6 +37,18 @@ const isRating = r =>
  */
 export const successfulSalesOf = user => {
   const n = metadataOf(user)[METADATA_KEYS.successfulSales];
+  return Number.isInteger(n) && n >= 0 ? n : null;
+};
+
+/**
+ * The seller's qualifying sales (fix #36: completed, $20 or more, each buyer once, not sent to
+ * the seller's own address) as counted by the server, or null when not counted yet.
+ *
+ * @param {Object?} user
+ * @returns {number|null}
+ */
+export const qualifyingSalesOf = user => {
+  const n = metadataOf(user)[METADATA_KEYS.qualifyingSales];
   return Number.isInteger(n) && n >= 0 ? n : null;
 };
 
@@ -75,11 +88,11 @@ export const shipDaysOf = user => shipDaysToShow(metadataOf(user)[METADATA_KEYS.
  * Where the seller stands with the Trusted Seller badge.
  *
  * @param {Object?} user
- * @returns {{earned: boolean, sales: number|null, needed: number}}
+ * @returns {{earned: boolean, sales: number|null, needed: number}} sales: qualifying sales
  */
 export const badgeProgressOf = user => ({
   earned: isTrustedSeller(user),
-  sales: successfulSalesOf(user),
+  sales: qualifyingSalesOf(user),
   needed: SALES_FOR_TRUSTED_BADGE,
 });
 

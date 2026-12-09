@@ -2,6 +2,12 @@ import React, { useId, useState } from 'react';
 import classNames from 'classnames';
 
 import { useIntl } from '../../util/reactIntl';
+import { formatMoneyShort } from '../../util/currency';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import {
+  QUALIFYING_SALE_MIN_CENTS,
+  SALES_FOR_TRUSTED_BADGE,
+} from '../../util/capeswapSellerStatsCore';
 import { getBadgeDrawing, isTrustedSeller } from '../../util/heroDropBadges';
 import { isPremiumMember } from '../../util/heroDropPremium';
 
@@ -67,7 +73,13 @@ const UserBadges = props => {
   // On a listing card the badge sits inside the card's link, where a button cannot go: there
   // the explanation is the badge's hover text. Elsewhere it is a small button with a tip.
   const canExplain = sizeName === 'item' || sizeName === 'title';
-  const explanation = intl.formatMessage({ id: 'HeroDrop.badge.explain' });
+  const explanation = intl.formatMessage(
+    { id: 'HeroDrop.badge.explain' },
+    {
+      needed: SALES_FOR_TRUSTED_BADGE,
+      amount: formatMoneyShort(intl, new sdkTypes.Money(QUALIFYING_SALE_MIN_CENTS, 'USD')),
+    }
+  );
   const badgeImage = isTrusted ? (
     <img
       className={css.badge}

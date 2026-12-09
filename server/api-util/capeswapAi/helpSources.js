@@ -17,10 +17,13 @@ const premium = require('../../../src/config/configHeroDropPremium');
 const gold = require('../../../src/config/configHeroDropGold');
 const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
+const {
+  SALES_FOR_TRUSTED_BADGE,
+  QUALIFYING_SALE_MIN_CENTS,
+} = require('../../../src/util/capeswapSellerStatsCore');
 
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_PAGE_CHARS = 12000;
-const TRUSTED_SELLER_SALES = 10;
 
 const POLICY_NAMES = { fees: 'Fees', shipping: 'Shipping rules', returns: 'Returns and refunds' };
 const TERMS = { id: 'terms', page: 'Terms of Service', path: '/terms-of-service' };
@@ -126,14 +129,18 @@ const siteSources = () => {
       ),
     });
   }
+  const trustedValues = {
+    needed: SALES_FOR_TRUSTED_BADGE,
+    amount: usd(QUALIFYING_SALE_MIN_CENTS / 100),
+  };
   sources.push({
     id: 'trusted-seller',
     page: 'Trusted Seller badge',
     title: 'The Trusted Seller badge',
     path: null,
     text: [
-      messages['HeroDrop.badge.explain'],
-      fill(messages['HeroDrop.profile.badge.progressText'], { needed: TRUSTED_SELLER_SALES }),
+      fill(messages['HeroDrop.badge.explain'], trustedValues),
+      fill(messages['HeroDrop.profile.badge.progressText'], trustedValues),
     ]
       .filter(Boolean)
       .join('\n'),

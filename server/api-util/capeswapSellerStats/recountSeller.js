@@ -2,7 +2,9 @@
  * CapeSwap: count one seller's numbers again from Sharetribe and save them in their metadata.
  *
  * 1. Read the seller (users/show). Banned or deleted sellers are left alone.
- * 2. Read every order they sold (transactions/query with providerId), with the reviews on them.
+ * 2. Read every order they sold (transactions/query with providerId), with the reviews and the
+ *    buyer on them, and the addresses their own purchases were sent to (customerId), so an
+ *    order sent to the seller's own address doesn't count toward the Trusted Seller badge.
  * 3. Work out the numbers with the shared rules in src/util/capeswapSellerStatsCore.js.
  * 4. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
  *    metadata key by key, so the owner's own keys (premium, gold, ...) are never touched.
@@ -10,6 +12,7 @@
 const {
   sellerStatsFromOrders,
   metadataUpdate,
+  addressKeyOf,
 } = require('../../../src/util/capeswapSellerStatsCore');
 
 const PER_PAGE = 100;
@@ -32,7 +35,7 @@ const fetchSellerOrders = async (client, sellerId) => {
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const res = await client.get('transactions/query', {
       providerId: sellerId,
-      include: 'reviews',
+      include: 'reviews,customer',
       perPage: PER_PAGE,
       page,
     });
@@ -47,6 +50,38 @@ const fetchSellerOrders = async (client, sellerId) => {
     }
   }
   return { txs, reviews };
+};
+
+/**
+ * The addresses the seller had their own purchases sent to, as comparable keys.
+ *
+ * @param {Object} client from createIntegrationClient
+ * @param {string} sellerId
+ * @returns {Promise<Array<string>>}
+ */
+const fetchOwnAddressKeys = async (client, sellerId) => {
+  const keys = new Set();
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const res = await client.get('transactions/query', {
+      customerId: sellerId,
+      perPage: PER_PAGE,
+      page,
+    });
+    (res?.data || []).forEach(tx => {
+      const key = addressKeyOf(tx?.attributes?.protectedData?.shippingDetails?.address);
+      if (key) {
+        keys.add(key);
+      }
+    });
+    const totalPages = res?.meta?.totalPages || 1;
+    const lastPage = res?.meta?.paginationLimit
+      ? Math.min(totalPages, res.meta.paginationLimit)
+      : totalPages;
+    if (page >= lastPage) {
+      break;
+    }
+  }
+  return [...keys];
 };
 
 /**
@@ -66,7 +101,10 @@ const recountSeller = async (client, sellerId, options = {}) => {
   }
 
   const { txs, reviews } = await fetchSellerOrders(client, sellerId);
-  const stats = sellerStatsFromOrders(txs, reviews, idOf(user.id) || sellerId);
+  const sellerAddressKeys = await fetchOwnAddressKeys(client, sellerId);
+  const stats = sellerStatsFromOrders(txs, reviews, idOf(user.id) || sellerId, {
+    sellerAddressKeys,
+  });
   const update = metadataUpdate(profile?.metadata, stats, now().toISOString());
   const changed = Object.keys(update);
   if (changed.length > 0) {
@@ -75,4 +113,4 @@ const recountSeller = async (client, sellerId, options = {}) => {
   return { sellerId, changed, stats };
 };
 
-module.exports = { recountSeller, fetchSellerOrders, idOf };
+module.exports = { recountSeller, fetchSellerOrders, fetchOwnAddressKeys, idOf };

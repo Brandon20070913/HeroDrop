@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import classNames from 'classnames';
 
 import { useIntl } from '../../util/reactIntl';
+import { formatMoneyShort } from '../../util/currency';
+import { types as sdkTypes } from '../../util/sdkLoader';
 import { BADGE_DRAWINGS, getBadgeDrawing } from '../../util/heroDropBadges';
-import { badgeProgressOf } from '../../util/capeswapSellerStats';
+import { QUALIFYING_SALE_MIN_CENTS, badgeProgressOf } from '../../util/capeswapSellerStats';
 
 import capeDrawing from '../../assets/badges/badge-cape.svg';
 import jetDrawing from '../../assets/badges/badge-jet.svg';
@@ -70,7 +72,16 @@ const BadgeCard = props => {
                   )}
             </h2>
             <p className={css.body}>
-              {intl.formatMessage({ id: 'HeroDrop.profile.badge.progressText' }, { needed })}
+              {intl.formatMessage(
+                { id: 'HeroDrop.profile.badge.progressText' },
+                {
+                  needed,
+                  amount: formatMoneyShort(
+                    intl,
+                    new sdkTypes.Money(QUALIFYING_SALE_MIN_CENTS, 'USD')
+                  ),
+                }
+              )}
             </p>
           </div>
         </div>

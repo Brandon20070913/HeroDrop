@@ -16,7 +16,12 @@ const day = n => new Date(Date.UTC(2026, 10, 1 + n)).toISOString();
 
 // An order with its steps. kind: 'completed', 'reviewed', 'refunded', 'cancelled',
 // 'disputed-refunded', 'shipped' (not finished yet), 'expired'
-const order = (n, kind, { shipAfterDays = 2, rating } = {}) => {
+// Each order has its own buyer, a $50 item and its own address, unless told otherwise
+const order = (
+  n,
+  kind,
+  { shipAfterDays = 2, rating, buyer = `buyer-${n}`, itemCents = 5000, address } = {}
+) => {
   const paid = [
     { transition: 'transition/request-payment', createdAt: day(n) },
     { transition: 'transition/confirm-payment', createdAt: day(n) },
@@ -64,8 +69,21 @@ const order = (n, kind, { shipAfterDays = 2, rating } = {}) => {
         processName: 'default-purchase',
         lastTransition: steps[steps.length - 1].transition,
         transitions: steps,
+        lineItems: [
+          {
+            code: 'line-item/item',
+            lineTotal: { amount: itemCents, currency: 'USD' },
+            includeFor: ['customer', 'provider'],
+          },
+        ],
+        protectedData: {
+          shippingDetails: { address: address || { line1: `${n} Main St`, postalCode: '10001' } },
+        },
       },
-      relationships: rating ? { reviews: { data: [{ id: reviewId, type: 'review' }] } } : {},
+      relationships: {
+        customer: { data: { id: buyer, type: 'user' } },
+        ...(rating ? { reviews: { data: [{ id: reviewId, type: 'review' }] } } : {}),
+      },
     },
     review: rating
       ? {
@@ -77,7 +95,13 @@ const order = (n, kind, { shipAfterDays = 2, rating } = {}) => {
   };
 };
 
-const fakeSharetribe = ({ orders = [], metadata = {}, user = {}, events = [] } = {}) => {
+const fakeSharetribe = ({
+  orders = [],
+  ownPurchases = [],
+  metadata = {},
+  user = {},
+  events = [],
+} = {}) => {
   const calls = [];
   const client = {
     get: jest.fn(async (p, query) => {
@@ -90,6 +114,9 @@ const fakeSharetribe = ({ orders = [], metadata = {}, user = {}, events = [] } =
             attributes: { banned: false, deleted: false, ...user, profile: { metadata } },
           },
         };
+      }
+      if (p === 'transactions/query' && query.customerId) {
+        return { data: ownPurchases, meta: { totalPages: 1, page: 1 } };
       }
       if (p === 'transactions/query') {
         const pageSize = query.perPage;
@@ -180,21 +207,66 @@ describe('Trusted Seller badge: counted on the server', () => {
     const { client, calls } = fakeSharetribe({ orders: many(142, 'completed') });
     const result = await recountSeller(client, SELLER, { now: NOW });
     expect(result.stats.successfulSales).toBe(142);
-    expect(calls.filter(c => c[1] === 'transactions/query')).toHaveLength(2);
+    expect(
+      calls.filter(c => c[1] === 'transactions/query' && c[2].providerId === SELLER)
+    ).toHaveLength(2);
   });
 
-  it('reads only orders the user sold, never as the buyer', async () => {
+  it('counts the orders the user sold, and reads their own purchases only for addresses', async () => {
     const { client, calls } = fakeSharetribe({ orders: many(1, 'completed') });
     await recountSeller(client, SELLER, { now: NOW });
-    const query = calls.find(c => c[1] === 'transactions/query')[2];
-    expect(query.providerId).toBe(SELLER);
-    expect(query.customerId).toBeUndefined();
+    const queries = calls.filter(c => c[1] === 'transactions/query').map(c => c[2]);
+    expect(queries[0]).toEqual(expect.objectContaining({ providerId: SELLER }));
+    expect(queries[0].include).toBe('reviews,customer');
+    expect(queries[1]).toEqual(expect.objectContaining({ customerId: SELLER }));
+  });
+
+  it('fix #36: each buyer counts once', async () => {
+    const orders = [
+      ...many(9, 'completed'),
+      ...Array.from({ length: 5 }, (_, i) => order(20 + i, 'completed', { buyer: 'buyer-0' })),
+    ];
+    const { client } = fakeSharetribe({ orders });
+    const result = await recountSeller(client, SELLER, { now: NOW });
+    expect(result.stats.successfulSales).toBe(14);
+    expect(result.stats.qualifyingSales).toBe(9);
+    expect(result.stats.sellerStatus).toBe('new-seller');
+  });
+
+  it('fix #36: only items of $20 or more count', async () => {
+    const orders = [...many(9, 'completed'), order(30, 'completed', { itemCents: 1999 })];
+    const { client } = fakeSharetribe({ orders });
+    const result = await recountSeller(client, SELLER, { now: NOW });
+    expect(result.stats.qualifyingSales).toBe(9);
+    const twenty = fakeSharetribe({
+      orders: [...many(9, 'completed'), order(30, 'completed', { itemCents: 2000 })],
+    });
+    const counted = await recountSeller(twenty.client, SELLER, { now: NOW });
+    expect(counted.stats.qualifyingSales).toBe(10);
+    expect(counted.stats.sellerStatus).toBe('trusted-seller');
+  });
+
+  it("fix #36: an order sent to an address the seller used for their own order doesn't count", async () => {
+    const home = { line1: '24 Oak Ave.', postalCode: '92562' };
+    const orders = [
+      ...many(9, 'completed'),
+      order(40, 'completed', { address: { line1: '24 oak ave', postalCode: '92562-' } }),
+    ];
+    const ownPurchases = [
+      { id: 'mine-1', attributes: { protectedData: { shippingDetails: { address: home } } } },
+    ];
+    const { client } = fakeSharetribe({ orders, ownPurchases });
+    const result = await recountSeller(client, SELLER, { now: NOW });
+    expect(result.stats.successfulSales).toBe(10);
+    expect(result.stats.qualifyingSales).toBe(9);
+    expect(result.stats.sellerStatus).toBe('new-seller');
   });
 
   it('writes nothing when the numbers did not change', async () => {
     const metadata = {
       sellerStatus: 'new-seller',
       successfulSales: 2,
+      qualifyingSales: 2,
       sellerRating: null,
       shipDays: { average: 2, orders: 2 },
       statsUpdatedAt: '2026-12-01T00:00:00.000Z',

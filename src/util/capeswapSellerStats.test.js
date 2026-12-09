@@ -5,6 +5,7 @@ import {
   shipDaysOf,
   statsLineParts,
   successfulSalesOf,
+  qualifyingSalesOf,
 } from './capeswapSellerStats';
 
 const seller = metadata => ({ attributes: { profile: { metadata, publicData: {} } } });
@@ -36,25 +37,20 @@ describe('seller rating', () => {
   });
 });
 
-describe('badge progress', () => {
-  it('0, 9 and 42 sales', () => {
-    expect(badgeProgressOf(seller({ successfulSales: 0, sellerStatus: 'new-seller' }))).toEqual({
-      earned: false,
-      sales: 0,
-      needed: 10,
-    });
-    expect(badgeProgressOf(seller({ successfulSales: 9, sellerStatus: 'new-seller' }))).toEqual({
-      earned: false,
-      sales: 9,
-      needed: 10,
-    });
-    expect(
-      badgeProgressOf(seller({ successfulSales: 42, sellerStatus: 'trusted-seller' }))
-    ).toEqual({ earned: true, sales: 42, needed: 10 });
+describe('badge progress (fix #36: qualifying sales)', () => {
+  it('0, 7 and 42 qualifying sales', () => {
+    const progress = (qualifyingSales, sellerStatus = 'new-seller') =>
+      badgeProgressOf(seller({ successfulSales: 50, qualifyingSales, sellerStatus }));
+    expect(progress(0)).toEqual({ earned: false, sales: 0, needed: 10 });
+    expect(progress(7)).toEqual({ earned: false, sales: 7, needed: 10 });
+    expect(progress(42, 'trusted-seller')).toEqual({ earned: true, sales: 42, needed: 10 });
   });
 
   it('does not invent a count the server has not made', () => {
     expect(successfulSalesOf(seller({}))).toBeNull();
+    // Counted before fix #36: successful sales only, so the progress waits for a recount
+    expect(qualifyingSalesOf(seller({ successfulSales: 9 }))).toBeNull();
+    expect(badgeProgressOf(seller({ successfulSales: 9 })).sales).toBeNull();
   });
 });
 
