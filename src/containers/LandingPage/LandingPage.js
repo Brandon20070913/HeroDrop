@@ -61,6 +61,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionName: 'Why Collectors Pick CapeSwap',
   },
   {
+    key: 'foundingSellers',
+    sectionId: 'founding-sellers',
+    sectionType: 'capeswapFoundingSellers',
+    sectionName: 'Founding sellers',
+  },
+  {
     key: 'crew',
     sectionId: 'capeswap-crew',
     sectionType: 'capeswapCrew',

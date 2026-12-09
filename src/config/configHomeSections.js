@@ -34,6 +34,8 @@ const configHomeSections = {
     whyCapeSwap: true,
     // the shortcut buttons under the Collect For Less tiles
     buildYourCollection: true,
+    // real seller shops, shown once enough sellers have live listings (foundingSellers below)
+    foundingSellers: true,
     crew: true,
   },
 
@@ -153,6 +155,19 @@ const configHomeSections = {
       { id: 'legoSets', emoji: '🧱', link: '/s?pub_categoryLevel1=lego-sets' },
       { id: 'collectionWorth', emoji: '📈', link: 'collection' },
     ],
+  },
+
+  // ===== FOUNDING SELLERS =====
+  // Real seller shops: picture, name, the Trusted Seller seal when earned and the number of
+  // live listings. Nothing shows until enough sellers have enough live listings. The
+  // "JOIN OUR DISCORD" link under it is crew.discordLink below.
+  foundingSellers: {
+    // Live listings a seller needs to be shown
+    minListings: 3,
+    // Sellers with that many needed before the strip shows at all
+    minSellers: 4,
+    // The most sellers shown
+    max: 8,
   },
 
   // ===== 6. JOIN THE CAPESWAP CREW =====

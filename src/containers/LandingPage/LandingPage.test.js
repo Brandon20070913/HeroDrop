@@ -41,6 +41,7 @@ jest.mock('../../config/configHomeSections', () => ({
       collectForLess: false,
       whyCapeSwap: false,
       buildYourCollection: false,
+      foundingSellers: false,
       crew: false,
     },
   },

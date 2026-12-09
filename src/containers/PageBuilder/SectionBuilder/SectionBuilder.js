@@ -28,6 +28,7 @@ import SectionCollectForLess from './SectionCollectForLess';
 import SectionWhyCapeSwap from './SectionWhyCapeSwap';
 import SectionBuildYourCollection from './SectionBuildYourCollection';
 import SectionCrew from './SectionCrew';
+import SectionFoundingSellers from './SectionFoundingSellers';
 
 // Styles
 // Note: these contain
@@ -108,6 +109,7 @@ export const SECTION_ID_COLLECT_FOR_LESS = 'collect-for-less';
 export const SECTION_ID_WHY_CAPESWAP = 'why-capeswap';
 export const SECTION_ID_BUILD_YOUR_COLLECTION = 'build-your-collection';
 export const SECTION_ID_CREW = 'capeswap-crew';
+export const SECTION_ID_FOUNDING_SELLERS = 'founding-sellers';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -132,6 +134,7 @@ const sectionComponentsById = {
   [SECTION_ID_WHY_CAPESWAP]: { component: SectionWhyCapeSwap },
   [SECTION_ID_BUILD_YOUR_COLLECTION]: { component: SectionBuildYourCollection },
   [SECTION_ID_CREW]: { component: SectionCrew },
+  [SECTION_ID_FOUNDING_SELLERS]: { component: SectionFoundingSellers },
   [SECTION_ID_POLICY]: {
     component: SectionPolicy,
     // Only an "Article" section: any other section type keeps its own look
