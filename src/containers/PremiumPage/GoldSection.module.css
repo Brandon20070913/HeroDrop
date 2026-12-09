@@ -296,6 +296,24 @@
   }
 }
 
+/* Fix #27: "Based on your last 12 months, Gold would have saved you $X." */
+.pastSaving {
+  max-width: none;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: var(--hd-tint-yellow);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 10px 14px;
+  }
+}
+
 /* A white box inside the card */
 .example {
   display: flex;

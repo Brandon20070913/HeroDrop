@@ -214,3 +214,108 @@ export const getGoldManageUrlFor = (currentUser, settings = goldSettings) => {
   const link = getGoldManageUrl(settings);
   return link ? withParams(link, { prefilled_email: emailOf(currentUser) }) : null;
 };
+
+// ================ What Gold is worth (fix #27 of the "50 fixes" job) ================ //
+
+/**
+ * How much a year of item prices makes Gold pay for itself: the yearly price divided by the
+ * Gold percent. With $300 a year and 3% off, that is $10,000.
+ *
+ * @param {Object?} settings the Gold settings
+ * @returns {number|null} cents of a US dollar, or null while Gold is off or has no price
+ */
+export const getGoldBreakEvenInCents = (settings = goldSettings) => {
+  const percent = core.goldPercent(settings);
+  const { yearlyInCents } = getGoldPrices(settings);
+  if (!core.isGoldOn(settings) || !(percent > 0) || !yearlyInCents) {
+    return null;
+  }
+  return Math.ceil((yearlyInCents * 100) / percent);
+};
+
+// The last steps of an order that was paid and not cancelled or disputed: only those count
+export const GOLD_COUNTED_TRANSITIONS = [
+  'transition/confirm-payment',
+  'transition/mark-delivered',
+  'transition/operator-mark-delivered',
+  'transition/mark-received-from-purchased',
+  'transition/mark-received',
+  'transition/auto-mark-received',
+  'transition/mark-received-from-disputed',
+  'transition/auto-complete',
+  'transition/review-1-by-provider',
+  'transition/review-2-by-provider',
+  'transition/review-1-by-customer',
+  'transition/review-2-by-customer',
+  'transition/expire-review-period',
+  'transition/expire-provider-review-period',
+  'transition/expire-customer-review-period',
+];
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const LINE_ITEM_ITEM = 'line-item/item';
+
+/**
+ * What Gold would have saved a buyer on their orders of the last 12 months: the Gold saving
+ * of each order's item price (shipping is never discounted), added up. Only paid orders that
+ * weren't cancelled or disputed, in US dollars, count.
+ *
+ * @param {Array<Object>} orders the buyer's transactions, with their line items
+ * @param {Object} options
+ * @param {Date} options.now
+ * @param {Object?} options.settings the Gold settings
+ * @returns {{ orderCount: number, savingInCents: number }}
+ */
+export const goldSavingsFromOrders = (orders, { now, settings = goldSettings } = {}) => {
+  const since = now.getTime() - YEAR_MS;
+  return (orders || []).reduce(
+    (total, tx) => {
+      const { createdAt, lastTransition, lineItems = [] } = tx?.attributes || {};
+      const created = createdAt instanceof Date ? createdAt.getTime() : Date.parse(createdAt);
+      if (!(created >= since) || !GOLD_COUNTED_TRANSITIONS.includes(lastTransition)) {
+        return total;
+      }
+      const itemCents = lineItems
+        .filter(
+          li =>
+            li?.code === LINE_ITEM_ITEM &&
+            (li.includeFor || []).includes('customer') &&
+            li.lineTotal?.currency === 'USD'
+        )
+        .reduce((sum, li) => sum + li.lineTotal.amount, 0);
+      if (!(itemCents > 0)) {
+        return total;
+      }
+      return {
+        orderCount: total.orderCount + 1,
+        savingInCents: total.savingInCents + getGoldSavingInCents(itemCents, settings),
+      };
+    },
+    { orderCount: 0, savingInCents: 0 }
+  );
+};
+
+/**
+ * The signed-in buyer's counted orders, newest first, up to 500. A thunk: the store hands it
+ * the SDK. Read with the buyer's own account, so only their own orders come back.
+ *
+ * @returns {Function} a thunk that answers the orders
+ */
+export const loadGoldOrders = () => async (dispatch, getState, sdk) => {
+  const orders = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const res = await sdk.transactions.query({
+      only: 'order',
+      lastTransitions: GOLD_COUNTED_TRANSITIONS,
+      'fields.transaction': ['createdAt', 'lastTransition', 'lineItems'],
+      perPage: 100,
+      page,
+    });
+    orders.push(...(res?.data?.data || []));
+    const totalPages = res?.data?.meta?.totalPages || 1;
+    if (page >= totalPages) {
+      break;
+    }
+  }
+  return orders;
+};

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
 
 import configHeroDropGold from '../../config/configHeroDropGold';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -7,15 +8,18 @@ import { types as sdkTypes } from '../../util/sdkLoader';
 import { getMoneyPercents } from '../../util/capeswapMoney';
 import {
   GOLD_ANCHOR,
+  getGoldBreakEvenInCents,
   getGoldExample,
   getGoldJoinUrl,
   getGoldManageUrl,
   getGoldManageUrlFor,
   getGoldPercents,
   getGoldPrices,
+  goldSavingsFromOrders,
   hasGoldJoinLink,
   isGoldMember,
   isGoldOn,
+  loadGoldOrders,
 } from '../../util/heroDropGold';
 import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 
@@ -85,6 +89,34 @@ const GoldSection = props => {
     rewardsOn,
   } = props;
   const intl = useIntl();
+  const dispatch = useDispatch();
+
+  // Fix #27 of the "50 fixes" job: what Gold would have saved a signed-in buyer who isn't a
+  // member, from their own paid orders of the last 12 months. Nothing shows until it is known.
+  const [pastSaving, setPastSaving] = useState(null);
+  const canShowPastSaving =
+    isGoldOn(goldConfig) &&
+    mounted &&
+    isAuthenticated &&
+    !!currentUser?.id &&
+    !isGoldMember(currentUser, goldConfig);
+  useEffect(() => {
+    let active = true;
+    if (canShowPastSaving) {
+      Promise.resolve(dispatch(loadGoldOrders()))
+        .then(orders => {
+          if (active) {
+            setPastSaving(goldSavingsFromOrders(orders, { now: new Date(), settings: goldConfig }));
+          }
+        })
+        .catch(() => {
+          // No line when the orders can't be read
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [canShowPastSaving, dispatch, goldConfig]);
 
   if (!isGoldOn(goldConfig)) {
     return null;
@@ -95,6 +127,7 @@ const GoldSection = props => {
   const { gold: percent } = getGoldPercents(goldConfig);
   const { yearlyInCents, monthlyInCents } = getGoldPrices(goldConfig);
   const example = getGoldExample(goldConfig);
+  const breakEvenInCents = getGoldBreakEvenInCents(goldConfig);
 
   // Until the page runs in the browser, the button's place is kept empty for every visitor, so
   // the server's drawing and the browser's first one are the same
@@ -225,6 +258,22 @@ const GoldSection = props => {
           <p className={css.feeText}>
             <FormattedMessage id="HeroDrop.gold.page.discount.text" values={values} />
           </p>
+          {breakEvenInCents ? (
+            <p className={css.feeText}>
+              <FormattedMessage
+                id="HeroDrop.gold.page.breakEven"
+                values={{ amount: usd(breakEvenInCents) }}
+              />
+            </p>
+          ) : null}
+          {canShowPastSaving && pastSaving && pastSaving.savingInCents > 0 ? (
+            <p className={css.pastSaving}>
+              <FormattedMessage
+                id="HeroDrop.gold.page.pastSaving"
+                values={{ amount: usd(pastSaving.savingInCents) }}
+              />
+            </p>
+          ) : null}
 
           {example ? (
             <div className={css.example}>
