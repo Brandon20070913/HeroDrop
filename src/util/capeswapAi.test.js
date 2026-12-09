@@ -185,7 +185,8 @@ describe('fetchAiFeatures', () => {
   it('treats everything as off when the server cannot be reached', async () => {
     window.fetch = jest.fn(() => Promise.reject(new Error('offline')));
     const features = await fetchAiFeatures();
-    expect(Object.keys(features).length).toBe(24);
+    // The first four, the 20 one-tap features and the price estimate (fix #37)
+    expect(Object.keys(features).length).toBe(25);
     expect(Object.values(features).every(on => on === false)).toBe(true);
   });
 

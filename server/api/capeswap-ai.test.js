@@ -86,8 +86,9 @@ describe('CapeSwap AI addresses', () => {
     const res = mockRes();
     capeswapAi.features({}, res);
     expect(res.body).toMatchObject({ snap: true, import: false, ask: false, photoMatch: false });
-    // One answer for each feature: the first four and the 20 one-tap features, all off here
-    expect(Object.keys(res.body)).toHaveLength(24);
+    // One answer for each feature: the first four, the 20 one-tap features and the price
+    // estimate (fix #37), all off here
+    expect(Object.keys(res.body)).toHaveLength(25);
     expect(Object.values(res.body).filter(Boolean)).toEqual([true]);
     expect(res.headers['Cache-Control']).toBe('no-store');
   });
