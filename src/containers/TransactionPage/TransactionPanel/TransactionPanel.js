@@ -20,6 +20,7 @@ import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
 import ReportWindow from './ReportWindow';
+import PayoutDate from './PayoutDate';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
@@ -334,6 +335,12 @@ export class TransactionPanelComponent extends Component {
               // CapeSwap How to pack this: "Ready to ship?" for the seller after a sale
               <PackingGuide listing={listing} variant="card" />
             ) : null}
+            {/* CapeSwap payout date (fix #29): "You'll be paid about [date]" for the seller */}
+            <PayoutDate
+              transactionRole={transactionRole}
+              lastTransition={transitions?.[transitions.length - 1]?.transition}
+              transitions={transitions}
+            />
             {/* CapeSwap report window (fix #19): "It arrived", then the days left to report */}
             <ReportWindow
               transactionId={transactionId?.uuid}

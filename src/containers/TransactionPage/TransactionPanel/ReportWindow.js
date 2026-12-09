@@ -85,18 +85,18 @@ const ReportWindow = props => {
 
   const titleId = `report-window-${transactionId}`;
   return (
-    <section className={css.reportWindow} aria-labelledby={titleId}>
-      <h2 className={css.reportWindowTitle} id={titleId}>
+    <section className={css.orderCard} aria-labelledby={titleId}>
+      <h2 className={css.orderCardTitle} id={titleId}>
         <FormattedMessage id="HeroDrop.reportWindow.title" values={{ days: reportDays }} />
       </h2>
       {state.status === 'waiting' ? (
         <>
-          <p className={css.reportWindowText}>
+          <p className={css.orderCardText}>
             <FormattedMessage id="HeroDrop.reportWindow.waiting" values={{ days: reportDays }} />
           </p>
           <button
             type="button"
-            className={css.reportWindowButton}
+            className={css.orderCardButton}
             onClick={markArrived}
             disabled={busy}
           >
@@ -105,18 +105,18 @@ const ReportWindow = props => {
         </>
       ) : state.status === 'open' ? (
         <>
-          <p className={css.reportWindowLeft}>
+          <p className={css.orderCardBig}>
             <FormattedMessage
               id="HeroDrop.reportWindow.left"
               values={{ time: <TimeLeft msLeft={state.msLeft} /> }}
             />
           </p>
-          <p className={css.reportWindowText}>
+          <p className={css.orderCardText}>
             <FormattedMessage id="HeroDrop.reportWindow.how" />
           </p>
         </>
       ) : (
-        <p className={css.reportWindowText}>
+        <p className={css.orderCardText}>
           <FormattedMessage
             id="HeroDrop.reportWindow.ended"
             values={{
@@ -127,7 +127,7 @@ const ReportWindow = props => {
         </p>
       )}
       {failed ? (
-        <p className={css.reportWindowError} role="alert">
+        <p className={css.orderCardError} role="alert">
           <FormattedMessage id="HeroDrop.reportWindow.failed" />
         </p>
       ) : null}

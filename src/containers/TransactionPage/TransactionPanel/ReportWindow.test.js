@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 // The time left is a phrase inside the sentence, so the sentence is read as a whole
-const leftText = () => document.querySelector('p.reportWindowLeft')?.textContent;
+const leftText = () => document.querySelector('p.orderCardBig')?.textContent;
 
 const renderWindow = (props = {}) =>
   render(

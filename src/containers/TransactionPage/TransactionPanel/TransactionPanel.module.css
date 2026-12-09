@@ -560,8 +560,9 @@
   vertical-align: -2px;
 }
 
-/* CapeSwap report window (fix #19): the buyer's countdown to report a problem, a white card */
-.reportWindow {
+/* CapeSwap order cards: the buyer's report window (fix #19) and the seller's payout date (fix
+   #29), white cards above the activity feed */
+.orderCard {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -577,7 +578,7 @@
   }
 }
 
-.reportWindowTitle {
+.orderCardTitle {
   margin: 0;
   padding: 0;
   font-size: 15px;
@@ -586,7 +587,7 @@
   color: var(--hd-ink);
 }
 
-.reportWindowLeft {
+.orderCardBig {
   margin: 0;
   padding: 0;
   font-size: 18px;
@@ -595,7 +596,7 @@
   color: var(--hd-ink);
 }
 
-.reportWindowText {
+.orderCardText {
   margin: 0;
   padding: 0;
   font-size: 15px;
@@ -603,7 +604,7 @@
   color: var(--hd-text-2);
 }
 
-.reportWindowButton {
+.orderCardButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -634,7 +635,7 @@
   }
 }
 
-.reportWindowError {
+.orderCardError {
   margin: 0;
   font-size: 14px;
   line-height: 20px;
