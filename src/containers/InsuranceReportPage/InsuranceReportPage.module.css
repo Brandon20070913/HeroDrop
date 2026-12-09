@@ -1,6 +1,10 @@
 /* CapeSwap Insurance Report (18): a plain, print-ready page. Black on white. */
 
 .root {
+  /* The page sits in a flex box: without min-width 0 a wide table would widen the whole page
+     on a phone, instead of scrolling inside its own box */
+  width: 100%;
+  min-width: 0;
   max-width: 1100px;
   margin: 0 auto;
   padding: 16px;
