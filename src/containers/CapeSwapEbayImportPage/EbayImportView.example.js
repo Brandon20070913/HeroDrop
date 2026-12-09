@@ -1,5 +1,6 @@
 /**
- * CapeSwap AI: Bring my eBay store, for the style guide. Nothing here calls the AI or eBay.
+ * CapeSwap AI: Import your listings, for the style guide. Nothing here calls the AI, and
+ * CapeSwap never contacts eBay.
  */
 import React from 'react';
 import { types as sdkTypes } from '../../util/sdkLoader';
@@ -80,10 +81,18 @@ const view = props => ({
 
 export const EbayImportStart = view({});
 
-export const EbayImportFileChosen = view({ file: { name: 'eBay-active-listings-2026-12-06.csv' } });
+// A file is chosen, but "Make drafts" waits for the tick
+export const EbayImportFileChosen = view({ file: { name: 'active-listings-2026-12-06.csv' } });
+
+// File chosen and the box ticked: "Make drafts" works
+export const EbayImportReady = view({
+  file: { name: 'active-listings-2026-12-06.csv' },
+  confirmed: true,
+});
 
 export const EbayImportRefused = view({
   file: { name: 'orders.csv' },
+  confirmed: true,
   readError: 'HeroDrop.ai.error.badFile',
 });
 

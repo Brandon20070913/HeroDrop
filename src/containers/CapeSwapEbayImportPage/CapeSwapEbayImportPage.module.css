@@ -1,7 +1,7 @@
 @import '../../styles/customMediaQueries.css';
 
 /**
- * CapeSwap AI: Bring my eBay store. The page width and title size of the cart page. The upload
+ * CapeSwap AI: Import your listings. The page width and title size of the cart page. The upload
  * card uses the sell form's white card (1px --hd-line border, 20px corners) and the photo
  * step's dashed box; the side notes sit on gray and cream tiles; the drafts are rows in one
  * white box, like the cart.
@@ -275,6 +275,90 @@
   font-size: 14px;
   line-height: 20px;
   color: var(--colorFail);
+}
+
+/* ---------- The seller's promise, ticked before any drafts are made ---------- */
+
+.confirm {
+  position: relative;
+  margin: 0 0 10px 0;
+}
+
+.confirmInput {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* The whole row is the tap area, at least 44px tall */
+.confirmLabel {
+  display: flex;
+  align-items: flex-start;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.confirmTick {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 2px 12px 0 0;
+
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-field-border);
+  border-radius: 6px;
+}
+
+.confirmText {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+.confirmInput:hover + .confirmLabel .confirmTick,
+.confirmInput:focus + .confirmLabel .confirmTick {
+  border-color: var(--hd-ink);
+}
+
+.confirmInput:focus-visible + .confirmLabel .confirmTick {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+.confirmInput:checked + .confirmLabel .confirmTick {
+  background-color: var(--hd-ink);
+  border-color: var(--hd-ink);
+}
+
+.confirmHint {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+/* "Please don't mention CapeSwap in your eBay listings or eBay messages." */
+.noMentionNote {
+  margin: 0 0 16px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* In the result card the card's own gap spaces it */
+.result .noMentionNote {
+  margin: 0;
 }
 
 .startButton {

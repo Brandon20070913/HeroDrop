@@ -20,9 +20,9 @@ const DEFAULT_MODEL = 'claude-opus-5-5';
 // The switches. A feature is on only when its variable says "true" (and, for a feature that
 // needs the AI, an ANTHROPIC_API_KEY is set). Off, or no key: its button is not shown and the
 // site works as before. Every switch is off until it is set.
-// photoMatch is the AI part of "Add all your photos at once" on the eBay import page: when it is
-// off, the photo area still works (photos named for a draft still find it), and the seller sorts
-// the rest by hand.
+// photoMatch is the AI part of "Add all your photos at once" on the Import your listings page:
+// when it is off, the photo area still works (photos named for a draft still find it), and the
+// seller sorts the rest by hand.
 const SWITCH_NAMES = {
   snap: 'AI_SNAP_ENABLED',
   import: 'AI_IMPORT_ENABLED',
@@ -76,7 +76,7 @@ const DEFAULT_DAILY_BUDGET_USD = 5;
 const LIMITS = {
   // Snap and list: photo checks per seller per day
   snapPerSellerPerDay: 30,
-  // Bring my eBay store: files per seller per day, and rows read from one file
+  // Import your listings: files per seller per day, and rows read from one file
   importFilesPerSellerPerDay: 3,
   importRowsPerFile: 200,
   // Ask this item: questions per visitor per day, and per minute
@@ -168,7 +168,7 @@ const TIMEOUTS_MS = {
   seo: 30 * 1000,
 };
 
-// Rows of an eBay file sent to Claude in one call
+// Rows of an imported listings file sent to Claude in one call
 const IMPORT_ROWS_PER_CALL = 20;
 
 // Saved answers to repeat questions about the same listing are kept this long

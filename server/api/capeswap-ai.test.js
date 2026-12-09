@@ -156,7 +156,7 @@ describe('CapeSwap AI addresses', () => {
   });
 });
 
-describe('Bring my eBay store addresses', () => {
+describe('Import your listings addresses', () => {
   const env = process.env;
 
   // Two LEGO rows and one Pokémon row; an extra buyer column that must never be read
@@ -213,15 +213,29 @@ describe('Bring my eBay store addresses', () => {
   it('do nothing when the import is off', async () => {
     process.env.AI_IMPORT_ENABLED = 'false';
     const res = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, res);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, res);
     expect(res.statusCode).toBe(404);
     expect(res.body.error).toBe('off');
+  });
+
+  it("read nothing until the seller has ticked that it's their own photos and words", async () => {
+    getSdk.mockReturnValue(fakeSdk('seller-9'));
+    for (const body of [{ csv }, { csv, confirmed: false }, { csv, confirmed: 'yes' }]) {
+      const req = { body };
+      const res = mockRes();
+      await capeswapAi.importRead(req, res);
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBe('bad-request');
+      // The file is still dropped from the request
+      expect(req.body.csv).toBe(null);
+    }
+    expect(capeswapAi.importSessionsForTests.size).toBe(0);
   });
 
   it('ask a visitor to log in', async () => {
     getSdk.mockReturnValue(fakeSdk(null));
     const res = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, res);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, res);
     expect(res.statusCode).toBe(401);
   });
 
@@ -229,15 +243,15 @@ describe('Bring my eBay store addresses', () => {
     getSdk.mockReturnValue(fakeSdk('seller-10'));
     for (let i = 0; i < 4; i += 1) {
       const res = mockRes();
-      await capeswapAi.importRead({ body: { csv: 'Name,Amount\nA,1' } }, res);
+      await capeswapAi.importRead({ body: { csv: 'Name,Amount\nA,1', confirmed: true } }, res);
       expect(res.body.error).toBe('bad-file');
     }
     const empty = mockRes();
-    await capeswapAi.importRead({ body: { csv: 'Title,Price\n' } }, empty);
+    await capeswapAi.importRead({ body: { csv: 'Title,Price\n', confirmed: true } }, empty);
     expect(empty.body.error).toBe('empty-file');
     // Still three files left today
     const res = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, res);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, res);
     expect(res.body.ok).toBe(true);
     expect(res.body.left).toBe(2);
   });
@@ -246,18 +260,18 @@ describe('Bring my eBay store addresses', () => {
     getSdk.mockReturnValue(fakeSdk('seller-11'));
     for (let i = 0; i < 3; i += 1) {
       const res = mockRes();
-      await capeswapAi.importRead({ body: { csv } }, res);
+      await capeswapAi.importRead({ body: { csv, confirmed: true } }, res);
       expect(res.body.ok).toBe(true);
     }
     const res = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, res);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, res);
     expect(res.statusCode).toBe(429);
     expect(res.body.error).toBe('limit-day');
   });
 
   it('drop the file from the request and keep no buyer details', async () => {
     getSdk.mockReturnValue(fakeSdk('seller-12'));
-    const req = { body: { csv } };
+    const req = { body: { csv, confirmed: true } };
     const res = mockRes();
     await capeswapAi.importRead(req, res);
     expect(req.body.csv).toBe(null);
@@ -275,7 +289,7 @@ describe('Bring my eBay store addresses', () => {
     claudeClient.setTransportForTests(fake.transport);
 
     const read = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, read);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, read);
     const { importId } = read.body;
 
     const res = mockRes();
@@ -300,7 +314,11 @@ describe('Bring my eBay store addresses', () => {
 
     // Drafts only, never published, and the buyer column never reached Claude
     expect(createDraft).toHaveBeenCalledTimes(2);
-    createDraft.mock.calls.forEach(([draft]) => expect(draft.state).toBeUndefined());
+    createDraft.mock.calls.forEach(([draft]) => {
+      expect(draft.state).toBeUndefined();
+      // The seller's tick is kept with each draft
+      expect(draft.privateData.capeswapAi.ownWorkConfirmedAt).toEqual(expect.any(String));
+    });
     expect(JSON.stringify(fake.calls[0].body)).not.toContain('Jane');
 
     // The rows are gone once the last group is done
@@ -314,7 +332,7 @@ describe('Bring my eBay store addresses', () => {
   it("never let a seller use another seller's import", async () => {
     getSdk.mockReturnValue(fakeSdk('seller-14'));
     const read = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, read);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, read);
 
     getSdk.mockReturnValue(sellerSdk('seller-15', jest.fn()));
     const res = mockRes();
@@ -327,7 +345,7 @@ describe('Bring my eBay store addresses', () => {
     getSdk.mockReturnValue(sellerSdk('seller-16', createDraft));
 
     const read = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, read);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, read);
     const { importId } = read.body;
 
     // Anthropic fails: the seller is told, and the same group can be tried again
@@ -350,7 +368,7 @@ describe('Bring my eBay store addresses', () => {
   it('refuse a group that does not exist', async () => {
     getSdk.mockReturnValue(fakeSdk('seller-17'));
     const read = mockRes();
-    await capeswapAi.importRead({ body: { csv } }, read);
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, read);
     const res = mockRes();
     await capeswapAi.importMap({ body: { importId: read.body.importId, offset: 7 } }, res);
     expect(res.body.error).toBe('bad-request');

@@ -1,11 +1,12 @@
 /**
  * CapeSwap AI features: Add all your photos at once.
  *
- * After an eBay import the seller drops in all their photos. The browser first sorts what it
- * can without the AI (a file name with the eBay item number or custom label) and groups photos
- * taken together. For each group left, this asks Claude one question: which of the seller's
- * drafts do these one or two small photos show, and how sure is it? "none" and unsure answers
- * send the photos to Unsorted, where the seller places them by hand.
+ * After importing their listings the seller drops in all their own photo files. The browser
+ * first sorts what it can without the AI (a file name with the item number or custom label from
+ * the listings file) and groups photos taken together. For each group left, this asks Claude
+ * one question: which of the seller's drafts do these one or two small photos show, and how
+ * sure is it? "none" and unsure answers send the photos to Unsorted, where the seller places
+ * them by hand. No photo ever comes from eBay: only files the seller adds.
  *
  * Only small copies (at most 512 pixels, with no camera or location details) are sent, and
  * only to match them. Claude is not asked to describe or judge anything.
@@ -16,7 +17,7 @@ const core = require('../../../src/util/capeswapPhotoCore');
 
 const CONFIDENCE = ['high', 'medium', 'low'];
 const CATEGORY_KEY = 'categoryLevel';
-// The most drafts the AI chooses from (the seller's newest eBay drafts)
+// The most drafts the AI chooses from (the seller's newest imported drafts)
 const MAX_DRAFTS = 300;
 
 const SYSTEM_RULES = `You sort a seller's photos into their draft listings on CapeSwap, a marketplace for collectibles. You get one or two photos of one item, taken one after the other, and the seller's drafts (below). Say which draft the photos show.

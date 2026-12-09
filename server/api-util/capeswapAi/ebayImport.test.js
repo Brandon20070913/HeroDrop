@@ -1,5 +1,5 @@
 /**
- * CapeSwap AI features: Bring my eBay store. Fake AI answers only.
+ * CapeSwap AI features: Import your listings. Fake AI answers only.
  */
 const fs = require('fs');
 const path = require('path');
@@ -82,6 +82,63 @@ describe('reading the eBay file', () => {
     expect(read.rows[0].details).toEqual([{ name: 'Brand', value: 'LEGO' }]);
     // And nothing of it goes to the AI either
     expect(JSON.stringify(rowForAi(read.rows[0]))).not.toContain('Jane');
+  });
+
+  it('never reads picture or link columns, so nothing from eBay is ever opened', () => {
+    const csv = [
+      'Item number,Title,Description,Price,PicURL,Picture URL,Item photo URL,Gallery URL,Product:IncludeStockPhotoURL,C:Brand,C:Photo,C:Website',
+      '"100000000009","Hot Toys Iron Man Mark 85 1/6 figure","<p>Boxed figure.</p><img src=""https://i.ebayimg.com/images/g/abc/s-l1600.jpg"">",450.00,https://i.ebayimg.com/00/s/MTYwMA/z/abc/$_57.JPG,https://i.ebayimg.com/images/g/def/s-l500.jpg|https://i.ebayimg.com/images/g/ghi/s-l500.jpg,http://example.com/me.jpg,https://i.ebayimg.com/thumbs/x.jpg,true,Hot Toys,https://i.ebayimg.com/y.jpg,www.ebay.com/str/myshop',
+    ].join('\n');
+    const read = readEbayCsv(csv, { maxRows: 200 });
+    const everything = JSON.stringify(read);
+    ['ebayimg', 'http', 'www.', 'ebay.com', '.jpg', 'JPG'].forEach(part =>
+      expect(everything).not.toContain(part)
+    );
+    expect(read.rows[0].title).toBe('Hot Toys Iron Man Mark 85 1/6 figure');
+    expect(read.rows[0].description).toBe('Boxed figure.');
+    expect(read.rows[0].details).toEqual([{ name: 'Brand', value: 'Hot Toys' }]);
+    expect(JSON.stringify(rowForAi(read.rows[0]))).not.toContain('ebayimg');
+  });
+
+  it("never reads eBay catalog data: product numbers, stock photos or eBay's categories", () => {
+    const csv = [
+      'Item number,Title,Price,Condition,eBay category 1 name,eBay category 1 number,eBay Product ID(ePID),Product:EPID,Product reference ID,P:UPC,P:EAN,P:ISBN,P:MPN,C:UPC,C:MPN,C:Brand,C:Theme,CD:Professional Grader - (ID: 27501),CD:Grade - (ID: 27502),CDA:Certification Number - (ID: 27503)',
+      // Tied to an eBay catalog product: its item details may be eBay's, so only its own
+      // condition details are kept
+      '200000000001,LEGO Star Wars 75192 Millennium Falcon,849.99,New,Complete Sets & Packs,19006,9031235829,9031235829,,673419267656,5702015869935,,75192,673419267656,75192,LEGO,Star Wars,,,',
+      // No catalog product: the seller typed the item details
+      '200000000002,Amazing Spider-Man #300 CGC 9.6,1200.00,Graded,Comics & Graphic Novels,259104,,,,Does not apply,,,,,,Marvel,Spider-Man,CGC,9.6,4012345001',
+    ].join('\n');
+    const read = readEbayCsv(csv, { maxRows: 200 });
+    const everything = JSON.stringify(read);
+    ['9031235829', '673419267656', '5702015869935', 'Complete Sets', '19006', 'Comics &', '259104'].forEach(
+      value => expect(everything).not.toContain(value)
+    );
+    expect(read.rows[0].title).toBe('LEGO Star Wars 75192 Millennium Falcon');
+    expect(read.rows[0].details).toEqual([]);
+    expect(read.rows[1].details).toEqual([
+      { name: 'Brand', value: 'Marvel' },
+      { name: 'Theme', value: 'Spider-Man' },
+      { name: 'Professional Grader', value: 'CGC' },
+      { name: 'Grade', value: '9.6' },
+      { name: 'Certification Number', value: '4012345001' },
+    ]);
+    expect(read.rows[0].category).toBeUndefined();
+    expect(Object.keys(rowForAi(read.rows[1]))).toEqual([
+      'row',
+      'title',
+      'condition',
+      'itemDetails',
+    ]);
+  });
+
+  it("keeps a catalog-tied row's condition details", () => {
+    const csv = [
+      'Title,Price,eBay Product ID(ePID),C:Brand,CD:Card Condition',
+      'Wolverine 1991 Impel card,12.00,1234567,Impel,Near mint or better',
+    ].join('\n');
+    const { rows } = readEbayCsv(csv, { maxRows: 200 });
+    expect(rows[0].details).toEqual([{ name: 'Card Condition', value: 'Near mint or better' }]);
   });
 
   it('reads at most 200 rows and says how many the file had', () => {

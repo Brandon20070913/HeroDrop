@@ -60,8 +60,8 @@ const PhotoThumb = props => {
 };
 
 /**
- * "Selling on eBay already? Bring my eBay store ›": under Snap and list, or on its own when
- * Snap and list is off.
+ * "Moving from eBay? Import your listings ›": under Snap and list, or on its own when Snap and
+ * list is off.
  */
 export const EbayImportLink = ({ standalone }) => (
   <p className={classNames(css.importRow, { [css.importRowStandalone]: standalone })}>
@@ -188,7 +188,7 @@ export const SnapSummary = props => {
  *
  * @param {Object} props
  * @param {'new'|'gaps'} props.mode 'gaps': an imported draft that still needs photos
- * @param {boolean} props.showImportLink show "Bring my eBay store" next to it
+ * @param {boolean} props.showImportLink show "Import your listings" next to it
  * @param {Function} props.onImageUpload the sell form's photo upload ({ id, file }, config)
  * @param {Object} props.listingImageConfig
  * @param {Function} props.onFill (suggestion) => number of fields filled

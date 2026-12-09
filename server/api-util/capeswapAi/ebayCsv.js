@@ -1,13 +1,18 @@
 /**
- * CapeSwap AI features: reads the CSV file of active listings a seller downloads from eBay
- * Seller Hub (Reports). Nothing is ever fetched from eBay.
+ * CapeSwap AI features: Import your listings. Reads the CSV file of active listings a seller
+ * downloads from eBay Seller Hub (Reports). CapeSwap never contacts eBay: no page, picture or
+ * address in the file is ever opened or fetched.
  *
- * Only these columns are read: title, description, price, currency, condition, quantity,
- * category, item number, custom label (the seller's own SKU) and item details (eBay's "C:Brand"
- * style columns). Every other column
- * (buyer names, addresses, order or payment details, if a file has them) is never read, never
- * sent to the AI and never saved. The file itself is not stored anywhere: it is read in memory
- * and dropped.
+ * Only the seller's own words and numbers are read: title, description, price, currency,
+ * quantity, condition, item number, custom label (the seller's own SKU) and the item details
+ * the seller typed (eBay's "C:Brand" style columns). These are never read:
+ * - picture and link columns (photo addresses, stock photos, gallery pictures),
+ * - eBay catalog data: catalog and product numbers (ePID, product reference, UPC, EAN, ISBN,
+ *   MPN, GTIN) and eBay's own categories. A row tied to an eBay catalog product keeps only its
+ *   condition details: the rest of its item details may have come from eBay's catalog,
+ * - buyer names, addresses, order or payment details, if a file has them.
+ * None of it is sent to the AI or saved. The file itself is not stored anywhere: it is read in
+ * memory and dropped.
  */
 
 const { removeContactDetails } = require('./textGuards');
@@ -95,15 +100,41 @@ const COLUMNS = {
   condition: [/^condition$/, /^item condition$/, /^condition id$/, /^conditionid$/],
   conditionNote: [/^condition description$/, /^condition note$/],
   quantity: [/^available quantity$/, /^quantity available$/, /^quantity$/],
-  category: [/^ebay category 1 name$/, /^category name$/, /^category$/, /^primary category$/],
+  // The seller's eBay item number: kept private with the draft, so photo files named with it
+  // find their draft. It is never turned into a link.
   itemNumber: [/^item number$/, /^item id$/, /^itemid$/],
   // "Custom label (SKU)": the seller's own code, which photo file names often carry
   customLabel: [/^custom label$/, /^custom label sku$/, /^sku$/],
-  format: [/^format$/, /^listing format$/],
 };
 
-// Columns that are never read, even as item details
+// Columns that are never read, even as item details: buyers, addresses, orders and payments
 const NEVER_READ = /\b(buyer|ship to|shipping address|address|street|city|state|zip|postal|post code|phone|e ?mail|order|orders|sales record|transaction|paid|payment|tracking|feedback|user id|recipient|name of buyer)\b/;
+
+// Columns that are never read because they are not the seller's own words: pictures and links
+// (CapeSwap never opens them), and eBay catalog data (catalog and product numbers, stock
+// photos, eBay's categories). Checked on the column name with and without its brackets, so
+// "eBay Product ID(ePID)" is caught too.
+const NOT_SELLERS_OWN = /\b(pic ?urls?|pictures?|photos?|images?|gallery|thumbnails?|urls?|links?|epid|catalog(ue)?|product (ids?|references?|ref|identifiers?)|upc|ean|isbn|mpn|gtin|categor(y|ies))\b/;
+const isNotSellersOwn = header => {
+  const raw = `${header || ''}`.toLowerCase();
+  return (
+    NOT_SELLERS_OWN.test(normalize(header)) ||
+    NOT_SELLERS_OWN.test(raw.replace(/[()_:*-]+/g, ' ')) ||
+    // eBay's product columns: "Product:EPID", "P:UPC", "Product:IncludeStockPhotoURL" ...
+    /^\*?(p|product)\s*:/i.test(`${header || ''}`.trim())
+  );
+};
+
+// A column naming the eBay catalog product a row is tied to (its ePID or product reference)
+const CATALOG_PRODUCT = /\b(epid|product id|product reference|product ref)\b/;
+const isCatalogProductColumn = header => {
+  const raw = `${header || ''}`.toLowerCase().replace(/[()_:*-]+/g, ' ');
+  return (
+    CATALOG_PRODUCT.test(normalize(header)) ||
+    CATALOG_PRODUCT.test(raw) ||
+    /^\*?product\s*:\s*(epid|product ?reference)/i.test(`${header || ''}`.trim())
+  );
+};
 
 const pickColumns = headers => {
   const names = headers.map(normalize);
@@ -114,7 +145,12 @@ const pickColumns = headers => {
     const indexes = [];
     patterns.forEach(pattern => {
       names.forEach((name, index) => {
-        if (pattern.test(name) && !NEVER_READ.test(name) && !indexes.includes(index)) {
+        if (
+          pattern.test(name) &&
+          !NEVER_READ.test(name) &&
+          !isNotSellersOwn(headers[index]) &&
+          !indexes.includes(index)
+        ) {
           indexes.push(index);
         }
       });
@@ -123,7 +159,8 @@ const pickColumns = headers => {
       picked[key] = indexes;
     }
   });
-  // Item details: eBay writes them as "C:Brand", "C:Character", "CD:Grade" ...
+  // Item details: eBay writes them as "C:Brand", "C:Character", "CD:Grade" ... "CD:" and
+  // "CDA:" columns describe this copy's condition (grader, grade, certificate number).
   const specifics = headers
     .map((header, index) => ({ header: `${header || ''}`.trim(), index }))
     .filter(({ header }) => /^c(d|da)?:/i.test(header))
@@ -133,9 +170,17 @@ const pickColumns = headers => {
         .replace(/\s*-?\s*\(ID:.*?\)\s*$/i, '')
         .trim(),
       index,
+      conditionDetail: /^cda?:/i.test(header),
     }))
-    .filter(({ name }) => name && !NEVER_READ.test(normalize(name)));
-  return { picked, specifics };
+    .filter(
+      ({ name }) => name && !NEVER_READ.test(normalize(name)) && !isNotSellersOwn(name)
+    );
+  // Where the row says which eBay catalog product it is tied to (only to know which rows'
+  // item details may have come from eBay's catalog: the value itself is never kept)
+  const catalogProduct = headers
+    .map((header, index) => (isCatalogProductColumn(header) ? index : -1))
+    .filter(index => index >= 0);
+  return { picked, specifics, catalogProduct };
 };
 
 // eBay's "*Action(SiteID=US|Country=US|Currency=USD|Version=...)" header carries the currency
@@ -205,6 +250,12 @@ const PLAIN_CODE = /^[A-Z0-9][A-Z0-9-]{0,39}$/i;
 const cleanDetailValue = (name, value) =>
   CODE_DETAIL.test(name) && PLAIN_CODE.test(value) ? value : removeContactDetails(value);
 
+// A value that is (or holds) a web address: never kept, never opened
+const HAS_ADDRESS = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|co|io|uk|de|ca|au|fr|it)\b)/i;
+
+// An eBay catalog product number in a row ("0", "N/A" and "Does not apply" mean none)
+const NO_PRODUCT = /^(0|n\/?a|none|does not apply|not applicable|-)$/i;
+
 const stripHtml = text =>
   `${text || ''}`
     .replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, ' ')
@@ -222,7 +273,7 @@ const stripHtml = text =>
     .trim();
 
 /**
- * Reads an eBay listings file.
+ * Reads a listings file downloaded from eBay.
  *
  * @param {string} text the file's contents
  * @param {Object} options
@@ -245,7 +296,7 @@ const readEbayCsv = (text, { maxRows }) => {
     throw error;
   }
   const headers = table[headerIndex];
-  const { picked, specifics } = pickColumns(headers);
+  const { picked, specifics, catalogProduct } = pickColumns(headers);
   const fileCurrency = currencyFromHeaders(headers);
   const cell = (row, key) => {
     const found = (picked[key] || [])
@@ -257,19 +308,29 @@ const readEbayCsv = (text, { maxRows }) => {
 
   const rows = dataRows.slice(0, maxRows).map((row, index) => {
     const conditionRaw = cell(row, 'condition');
+    // A row tied to an eBay catalog product keeps only its condition details
+    const fromCatalog = catalogProduct.some(i => {
+      const value = `${row[i] || ''}`.trim();
+      return value !== '' && !NO_PRODUCT.test(value);
+    });
     const details = specifics
+      .filter(({ conditionDetail }) => conditionDetail || !fromCatalog)
       .map(({ name, index: i }) => ({ name, value: `${row[i] || ''}`.trim() }))
-      .filter(d => d.value)
+      .filter(d => d.value && !HAS_ADDRESS.test(d.value))
       .slice(0, 20)
       .map(d => ({
         name: d.name.slice(0, 60),
         value: cleanDetailValue(d.name, d.value).slice(0, 120),
       }))
       .filter(d => d.value);
+    const customLabel = cell(row, 'customLabel');
     return {
       row: index,
-      itemNumber: cell(row, 'itemNumber').slice(0, 30),
-      customLabel: cell(row, 'customLabel').slice(0, 50),
+      // Only a plain number or code: never an address
+      itemNumber: cell(row, 'itemNumber')
+        .replace(/[^A-Za-z0-9-]/g, '')
+        .slice(0, 30),
+      customLabel: HAS_ADDRESS.test(customLabel) ? '' : customLabel.slice(0, 50),
       // Email addresses, phone numbers and links are taken out here, before anything else
       title: removeContactDetails(cell(row, 'title')).slice(0, 200),
       description: removeContactDetails(stripHtml(cell(row, 'description'))).slice(0, 1500),
@@ -277,8 +338,6 @@ const readEbayCsv = (text, { maxRows }) => {
       condition: (CONDITION_IDS[conditionRaw] || conditionRaw).slice(0, 80),
       conditionNote: removeContactDetails(cell(row, 'conditionNote')).slice(0, 300),
       quantity: parseInt(cell(row, 'quantity'), 10) || null,
-      category: cell(row, 'category').slice(0, 120),
-      format: cell(row, 'format').slice(0, 30),
       details,
     };
   });
