@@ -201,3 +201,38 @@
   line-height: 20px;
   color: var(--hd-ink);
 }
+
+/* CapeSwap listing stats (fix #33) */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 6px 0 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--colorGrey700);
+}
+
+.statsItem:not(:last-child)::after {
+  content: '\00B7';
+  padding: 0 6px;
+  color: var(--colorGrey300);
+}
+
+/* A button that looks like the links above ("Sold somewhere else", "Undo") */
+.manageButton {
+  composes: manageLink;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

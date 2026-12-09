@@ -18,6 +18,7 @@ const crypto = require('crypto');
 const { types } = require('sharetribe-flex-sdk');
 
 const { getSdk } = require('../api-util/sdk');
+const { listingStats } = require('../api-util/capeswapListingStats');
 const settings = require('../api-util/capeswapAi/settings');
 const { AiError } = require('../api-util/capeswapAi/claudeClient');
 const { createLimiter } = require('../api-util/capeswapAi/limits');
@@ -623,6 +624,8 @@ const askAboutItem = async (req, res) => {
         retryAfterSeconds: allowed.retryAfterSeconds,
       });
     }
+    // CapeSwap listing stats (fix #33): one more question asked about this item
+    listingStats().recordQuestion(listingId);
     return sendAnswer(res, fixed);
   }
 
@@ -661,6 +664,7 @@ const askAboutItem = async (req, res) => {
         retryAfterSeconds: allowed.retryAfterSeconds,
       });
     }
+    listingStats().recordQuestion(listingId);
     return sendAnswer(res, savedAnswer, { saved: true });
   }
 
@@ -678,6 +682,7 @@ const askAboutItem = async (req, res) => {
       question,
     });
     ask.save(key, result);
+    listingStats().recordQuestion(listingId);
     return sendAnswer(res, result, { left: limiters.ask.left(who) });
   } catch (e) {
     const error = errorFor(e);

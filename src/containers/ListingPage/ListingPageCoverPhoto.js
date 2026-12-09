@@ -59,6 +59,7 @@ import CustomListingFields from './CustomListingFields';
 import Notifications from './Notifications/Notifications';
 import ListingPageAccessWrapper from './ListingPageAccessWrapper';
 import useRememberViewed from './useRememberViewed';
+import useCountListingView from './useCountListingView';
 
 import css from './ListingPage.module.css';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
@@ -154,6 +155,8 @@ export const ListingPageComponent = props => {
 
   // CapeSwap Picked For You: the home page picks listings like the ones looked at here
   useRememberViewed(currentListing, isOwnListing);
+  // CapeSwap listing stats (fix #33): one view for the seller's numbers
+  useCountListingView(currentListing, isOwnListing);
 
   const topbar = <TopbarContainer />;
 

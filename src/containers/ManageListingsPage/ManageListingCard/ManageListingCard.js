@@ -29,6 +29,7 @@ import { useAiFeatures } from '../../../util/capeswapAi';
 import { canSellAnother } from '../../../util/capeswapSellAnother';
 
 import CardMenu from './CardMenu';
+import ListingStats from './ListingStats';
 import CardThumbnail from './CardThumbnail';
 import Overlay from './Overlay';
 import PriceInfo from './PriceInfo';
@@ -199,6 +200,7 @@ export const ManageListingCard = props => {
     onSoldElsewhere = null,
     onUndoSoldElsewhere = null,
     soldElsewhereClosed = false,
+    stats = null,
   } = props;
   const aiFeatures = useAiFeatures();
   const classes = classNames(rootClassName || css.root, className);
@@ -267,6 +269,13 @@ export const ManageListingCard = props => {
           <PhotoRequestsBadge listing={currentListing} />
           {/* CapeSwap Receipt on File (7): "We couldn't confirm this receipt." */}
           <ReceiptSellerStatus listing={currentListing} />
+          {/* CapeSwap listing stats (fix #33): views, hearts, photo requests, AI questions */}
+          <ListingStats
+            listing={currentListing}
+            counting={!!stats?.counting}
+            hearts={stats?.hearts ?? null}
+            showQuestions={!!aiFeatures.ask}
+          />
         </div>
 
         <div className={css.manageLinks}>
@@ -299,7 +308,7 @@ export const ManageListingCard = props => {
             <>
               <span className={css.manageLinksSeparator}>{' • '}</span>
               <InlineTextButton
-                rootClassName={css.manageLink}
+                rootClassName={css.manageButton}
                 type="button"
                 disabled={!!thisListingInProgress}
                 onClick={() => onSoldElsewhere(currentListing.id)}
@@ -317,7 +326,7 @@ export const ManageListingCard = props => {
           <p className={css.soldElsewhereNote} role="status">
             <FormattedMessage id="HeroDrop.soldElsewhere.closed" />{' '}
             <InlineTextButton
-              rootClassName={css.manageLink}
+              rootClassName={css.manageButton}
               type="button"
               disabled={!!thisListingInProgress}
               onClick={() => onUndoSoldElsewhere(currentListing.id)}

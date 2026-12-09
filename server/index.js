@@ -49,6 +49,7 @@ const { getSDKProxy } = require('./api-util/sdkCacheProxy');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const { startListingWatcher } = require('./api-util/capeswapReview/listingWatcher');
+const { startListingStats } = require('./api-util/capeswapListingStats');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -376,6 +377,8 @@ const server = app.listen(PORT, () => {
   // keeping a listing under review closed). Off unless its switch and the Integration API keys
   // are set (server/api-util/capeswapReview/listingWatcher.js).
   startListingWatcher();
+  // CapeSwap listing stats (fix #33): saves view counts, reads hearts
+  startListingStats();
   // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
   // when they differ. It only reads, and never stops the server.
   checkConsoleFees();

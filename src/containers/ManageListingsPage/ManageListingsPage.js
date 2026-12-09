@@ -38,6 +38,7 @@ import { useAiFeatures } from '../../util/capeswapAi';
 import css from './ManageListingsPage.module.css';
 import DiscardDraftModal from './DiscardDraftModal/DiscardDraftModal';
 import EbayReminder from './EbayReminder';
+import useListingStats from './useListingStats';
 
 const Heading = props => {
   const { listingsAreLoaded, pagination } = props;
@@ -134,6 +135,8 @@ export const ManageListingsPageComponent = props => {
     scrollingDisabled,
     onManageDisableScrolling,
   } = props;
+  // CapeSwap listing stats (fix #33): views counted, and the hearts on these listings
+  const listingStats = useListingStats(listings);
 
   useEffect(() => {
     if (isErrorNoPermissionToPostListings(openingListingError?.error)) {
@@ -276,6 +279,10 @@ export const ManageListingsPageComponent = props => {
                   onSoldElsewhere={handleSoldElsewhere}
                   onUndoSoldElsewhere={handleUndoSoldElsewhere}
                   soldElsewhereClosed={soldElsewhereIds.includes(l.id.uuid)}
+                  stats={{
+                    counting: listingStats.counting,
+                    hearts: listingStats.hearts ? listingStats.hearts[l.id.uuid] ?? 0 : null,
+                  }}
                 />
               </li>
             ))}

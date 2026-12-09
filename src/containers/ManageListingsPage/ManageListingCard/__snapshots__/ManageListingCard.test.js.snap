@@ -205,6 +205,16 @@ exports[`ManageListingCard matches snapshot (purchase) 1`] = `
            title
         </a>
       </div>
+      <ul
+        aria-label="HeroDrop.listingStats.label"
+        class="stats"
+      >
+        <li
+          class="statsItem"
+        >
+          HeroDrop.listingStats.photoRequests
+        </li>
+      </ul>
     </div>
     <div
       class="manageLinks"

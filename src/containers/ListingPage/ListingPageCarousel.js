@@ -93,6 +93,7 @@ import TranslateListing from './CapeSwapTranslate/TranslateListing';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
 import useRememberViewed from './useRememberViewed';
+import useCountListingView from './useCountListingView';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
@@ -207,6 +208,8 @@ export const ListingPageComponent = props => {
   // the server's and React redraws the whole page.
   const isOwnAfterMount = mounted && isOwnListing;
   useRememberViewed(currentListing, isOwnListing);
+  // CapeSwap listing stats (fix #33): one view for the seller's numbers
+  useCountListingView(currentListing, isOwnListing);
   // CapeSwap Family Mode (10): a mature listing shows "Hidden by Family Mode" while it is on
   const familyGate = useFamilyModeGate(currentListing, isOwnListing);
 

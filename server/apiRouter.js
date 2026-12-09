@@ -31,6 +31,7 @@ const oneTapAltText = require('./api/capeswapOneTap/altText');
 const oneTapSeo = require('./api/capeswapOneTap/seo');
 const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
+const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapReview = require('./api/capeswap-review');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -127,6 +128,9 @@ router.post(
 );
 // CapeSwap collection values: the owner's own collection, brought up to date (no body)
 router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
+// CapeSwap listing stats (fix #33): one item page view; the hearts on the seller's listings
+router.post('/capeswap/listing-view', bodyParser.json({ limit: '1kb' }), capeswapListingStats.view);
+router.get('/capeswap/listing-stats', capeswapListingStats.stats);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
 // CapeSwap 20 Firsts (server/api/capeswapFirsts/). Each address answers 404 while its feature is off.
 router.post(
