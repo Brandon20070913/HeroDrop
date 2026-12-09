@@ -256,7 +256,9 @@ describe('CartPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Your cart' })).toBeInTheDocument();
     expect(screen.getByText('3 items')).toBeInTheDocument();
     expect(
-      screen.getByText('Items are paid for one at a time and are not reserved until you buy them.')
+      screen.getByText(
+        "Each item is its own order, with its own shipping and its own charge. Items aren't reserved until you buy them."
+      )
     ).toBeInTheDocument();
 
     // The helmet was added last, so its seller comes first
@@ -274,6 +276,10 @@ describe('CartPage', () => {
         .map(row => row.querySelector('.rowTitle').textContent);
     expect(titlesIn(groups[0])).toEqual(['Silver helmet', 'Blue shield']);
     expect(titlesIn(groups[1])).toEqual(['Red cape']);
+    // Each group adds up its items (fix #14)
+    groups.forEach(group =>
+      expect(within(group).getByTestId('cart-group-totals')).toHaveTextContent(/subtotal/i)
+    );
   });
 
   it('shows the title, universe and condition, price, seller, "Buy now" and "Remove"', async () => {
@@ -387,7 +393,9 @@ describe('CartPage', () => {
     expect(screen.queryByTestId('cart-row')).not.toBeInTheDocument();
     // The note about paying one at a time is always there
     expect(
-      screen.getByText('Items are paid for one at a time and are not reserved until you buy them.')
+      screen.getByText(
+        "Each item is its own order, with its own shipping and its own charge. Items aren't reserved until you buy them."
+      )
     ).toBeInTheDocument();
   });
 

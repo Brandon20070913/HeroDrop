@@ -11,7 +11,12 @@ import { pathByRouteName } from '../../util/routes';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { createSlug } from '../../util/urlHelpers';
 import { formatSellerName, getPlaceholderTintIndex } from '../../util/heroDropListing';
-import { getDirectBuyValues, groupCartBySeller, isListingGone } from '../../util/heroDropCart';
+import {
+  getDirectBuyValues,
+  groupCartBySeller,
+  isListingGone,
+  sellerGroupTotals,
+} from '../../util/heroDropCart';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { getListingsById } from '../../ducks/marketplaceData.duck';
 import { initializeCardPaymentData } from '../../ducks/stripe.duck';
@@ -39,11 +44,43 @@ import { handleSubmit as startCheckout } from '../ListingPage/ListingPage.shared
 
 import { loadCartListingsThunk } from './CartPage.duck';
 import { CartShelfBudget } from '../../components/CapeSwapFirsts/ShelfBudget';
+import { useFirstsPrice } from '../../components/CapeSwapFirsts/firstsPrice';
 import { useShelfBudget } from '../../util/capeswapShelfBudget';
 
 import css from './CartPage.module.css';
 
-const { UUID } = sdkTypes;
+const { UUID, Money } = sdkTypes;
+
+/**
+ * CapeSwap (fix #14): one line under a seller's group, "2 items: $300 plus $32 shipping.
+ * Subtotal $332". Each item is still paid for on its own; this only adds them up.
+ */
+const GroupTotals = props => {
+  const { totals, intl } = props;
+  const price = useFirstsPrice(intl);
+  if (!totals) {
+    return null;
+  }
+  const { count, itemsCents, shippingCents, shipsCount, currency } = totals;
+  const money = cents => price(new Money(cents, currency));
+  const values = {
+    count,
+    items: money(itemsCents),
+    shipping: money(shippingCents),
+    total: money(itemsCents + shippingCents),
+  };
+  const id =
+    shipsCount === 0
+      ? 'HeroDrop.cart.page.groupTotalNoShipping'
+      : shippingCents === 0
+      ? 'HeroDrop.cart.page.groupTotalFreeShipping'
+      : 'HeroDrop.cart.page.groupTotal';
+  return (
+    <p className={css.groupTotals} data-testid="cart-group-totals">
+      <FormattedMessage id={id} values={values} />
+    </p>
+  );
+};
 
 // How long a "could not update" note stays on the page
 const ERROR_SHOWN_MS = 8000;
@@ -411,6 +448,15 @@ export const CartPage = () => {
                         />
                       ))}
                     </ul>
+                    <GroupTotals
+                      intl={intl}
+                      totals={sellerGroupTotals(
+                        group.listings,
+                        l =>
+                          !isListingGone(l) &&
+                          !(currentUserId && l.author?.id?.uuid === currentUserId)
+                      )}
+                    />
                   </section>
                 );
               })

@@ -15,6 +15,7 @@ import {
   groupCartBySeller,
   isListingGone,
   justBoughtListingId,
+  sellerGroupTotals,
 } from './heroDropCart';
 
 const { Money, UUID } = sdkTypes;
@@ -275,5 +276,38 @@ describe('heroDropCart', () => {
       expect(justBoughtListingId(order({ processName: 'default-booking' }), buyer, now)).toBeNull();
       expect(justBoughtListingId(null, buyer, now)).toBeNull();
     });
+  });
+});
+
+describe('sellerGroupTotals() (fix #14)', () => {
+  const item = (cents, publicData = {}) => ({
+    id: { uuid: `${cents}-${Object.keys(publicData).length}` },
+    attributes: { state: 'published', price: { amount: cents, currency: 'USD' }, publicData },
+  });
+  const ships = cents => ({ shippingEnabled: true, shippingPriceInSubunitsOneItem: cents });
+
+  it('adds up the items and the shipping of the items that ship', () => {
+    const listings = [item(20000, ships(3200)), item(10000, ships(0)), item(5000, {})];
+    expect(sellerGroupTotals(listings, () => true)).toEqual({
+      count: 3,
+      itemsCents: 35000,
+      shippingCents: 3200,
+      shipsCount: 2,
+      currency: 'USD',
+    });
+  });
+
+  it('leaves out what the buyer cannot buy', () => {
+    const listings = [item(20000, ships(3200)), item(10000, ships(500))];
+    const totals = sellerGroupTotals(listings, l => l.attributes.price.amount !== 10000);
+    expect(totals).toEqual(expect.objectContaining({ count: 1, itemsCents: 20000 }));
+  });
+
+  it('gives nothing when nothing can be bought, or the currencies differ', () => {
+    expect(sellerGroupTotals([item(100)], () => false)).toBeNull();
+    expect(sellerGroupTotals([], () => true)).toBeNull();
+    const euro = item(100);
+    euro.attributes.price = { amount: 100, currency: 'EUR' };
+    expect(sellerGroupTotals([item(100), euro], () => true)).toBeNull();
   });
 });

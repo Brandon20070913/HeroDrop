@@ -100,6 +100,18 @@
   overflow-wrap: anywhere;
 }
 
+/* "2 items: $300 plus $32 shipping. Subtotal $332" under a seller's group (fix #14) */
+.groupTotals {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-2);
+  text-align: right;
+}
+
 .rows {
   margin: 0;
   padding: 0 16px;

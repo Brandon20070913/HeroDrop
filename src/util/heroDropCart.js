@@ -167,6 +167,41 @@ export const groupCartBySeller = (cartIds, listings) => {
   return groups;
 };
 
+/**
+ * CapeSwap (fix #14 of the "50 fixes" job): what buying every item in one seller's group would
+ * cost. Each item is still its own order with its own charge; this only adds them up. Items the
+ * buyer can't buy (sold, closed, their own) are left out, and so is a group with mixed currencies.
+ *
+ * @param {Array<Object>} listings the group's listings
+ * @param {Function} [canBuy] (listing) => boolean. Defaults to "not sold or closed".
+ * @returns {Object|null} { count, itemsCents, shippingCents, shipsCount, currency }, or null
+ *   when nothing in the group can be bought
+ */
+export const sellerGroupTotals = (listings, canBuy = l => !isListingGone(l)) => {
+  const buyable = (listings || []).filter(l => l?.attributes?.price && canBuy(l));
+  if (buyable.length === 0) {
+    return null;
+  }
+  const currency = buyable[0].attributes.price.currency;
+  if (buyable.some(l => l.attributes.price.currency !== currency)) {
+    return null;
+  }
+  return buyable.reduce(
+    (totals, l) => {
+      const { shippingEnabled, shippingPriceInSubunitsOneItem: shipping } =
+        l.attributes.publicData || {};
+      const ships = !!shippingEnabled && typeof shipping === 'number';
+      return {
+        ...totals,
+        itemsCents: totals.itemsCents + l.attributes.price.amount,
+        shippingCents: totals.shippingCents + (ships ? shipping : 0),
+        shipsCount: totals.shipsCount + (ships ? 1 : 0),
+      };
+    },
+    { count: buyable.length, itemsCents: 0, shippingCents: 0, shipsCount: 0, currency }
+  );
+};
+
 // An order page that is opened this long after the payment still counts as "just bought"
 const JUST_BOUGHT_MS = 30 * 60 * 1000;
 
