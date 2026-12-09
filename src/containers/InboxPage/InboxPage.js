@@ -57,6 +57,7 @@ import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 import InboxSearchForm from './InboxSearchForm/InboxSearchForm';
 
 import { stateDataShape, getStateData } from './InboxPage.stateData';
+import SalesReport from './SalesReport';
 import css from './InboxPage.module.css';
 
 // Check if the transaction line-items use booking-related units
@@ -461,6 +462,8 @@ export const InboxPageComponent = props => {
             <FormattedMessage id="InboxPage.fetchFailed" />
           </p>
         ) : null}
+        {/* CapeSwap yearly sales report (fix #35): "Download 2026 sales (CSV)" */}
+        {tab === 'sales' ? <SalesReport /> : null}
         <ul className={css.itemList}>
           {!fetchInProgress ? (
             transactions.map(toTxItem)

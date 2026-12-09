@@ -406,3 +406,62 @@
     color: var(--hd-text-3);
   }
 }
+
+/* CapeSwap yearly sales report (fix #35) */
+.salesReport {
+  margin: 16px 0 8px 0;
+  padding: 16px;
+  border: 1px solid var(--colorGrey100);
+  border-radius: 12px;
+  background: var(--colorGrey50);
+}
+
+.salesReportTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.salesReportText {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorGrey700);
+}
+
+.salesReportLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+}
+
+.salesReportButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.salesReportButton {
+  composes: buttonSecondaryInline from global;
+
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.salesReportStatus {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+
+  &:empty {
+    display: none;
+  }
+}

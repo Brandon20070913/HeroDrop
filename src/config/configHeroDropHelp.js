@@ -134,6 +134,16 @@ const configHeroDropHelp = {
             'Open your profile menu at the top of the page and choose [Your listings](listings). Each listing has "Edit listing", and its menu has "Close listing". A closed listing is hidden from the shop until you click "Open listing".',
           ],
         },
+        {
+          id: 'tax-form',
+          question: 'Will I get a tax form for my sales?',
+          answer: [
+            'If you sell more than $20,000 and more than 200 items in a year, Stripe sends you a 1099-K tax form.',
+            'You can download a list of your completed sales for any year from your [sales](sales): the date, the item, the sale price, the shipping, the CapeSwap fee and the amount paid out to you.',
+          ],
+          check:
+            'Fix #35: the 1099-K sentence is the wording you gave. Some states send the form from lower amounts, and Stripe sends it only once 1099 tax forms are set up for connected accounts in the Stripe Dashboard. Ask your accountant whether to add a line about state rules.',
+        },
       ],
     },
     {
