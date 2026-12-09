@@ -930,3 +930,36 @@
   line-height: 22px;
   color: var(--hd-ink);
 }
+
+/* Heat & Rain Alert (14) on the seller's order page */
+.weatherPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 24px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.weatherZip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weatherZipRow {
+  display: flex;
+  gap: 8px;
+  max-width: 320px;
+
+  & input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  & button {
+    flex-shrink: 0;
+  }
+}

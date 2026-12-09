@@ -37,6 +37,7 @@ const firstsReview = require('./api/capeswapFirsts/review');
 const firstsPhotoRequests = require('./api/capeswapFirsts/photoRequests');
 const firstsReceipt = require('./api/capeswapFirsts/receipt');
 const firstsReturns = require('./api/capeswapFirsts/returns');
+const firstsWeather = require('./api/capeswapFirsts/weatherAlert');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -149,6 +150,11 @@ router.post('/firsts/returns/photos', bodyParser.json({ limit: '2kb' }), (req, r
 router.get('/firsts/returns/compare-photos', (req, res) => firstsReturns.comparePhotos(req, res));
 router.post('/firsts/returns/compare', bodyParser.json({ limit: '2kb' }), (req, res) =>
   firstsReturns.compare(req, res)
+);
+// CapeSwap Heat & Rain Alert (14): the seller's forecast check, and their ship-from ZIP
+router.get('/firsts/weather', (req, res) => firstsWeather.check(req, res));
+router.post('/firsts/weather/ship-from', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsWeather.saveShipFrom(req, res)
 );
 
 router.get('/capeswap/review', capeswapReview.list);

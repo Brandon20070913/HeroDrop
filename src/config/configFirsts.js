@@ -70,6 +70,18 @@ const configFirsts = {
   // HeroDrop.firsts.protector.type.<id>.
   protectorTypes: ['pop-protector', 'bag-and-board', 'top-loader', 'box-protector'],
   protectorMaxCents: 1000,
+  // Heat & Rain Alert (14): the seller's order page checks the US weather service's forecast
+  // (api.weather.gov, free, no key) for the next weatherForecastDays days at the buyer's ZIP
+  // and the seller's ship-from ZIP. Heat: a day at weatherHeatF or more. Rain: a
+  // weatherRainPercent or higher chance of rain at the buyer's on the expected delivery day
+  // (the day it ships + weatherDeliveryBusinessDays). Each place's forecast is kept for
+  // weatherCacheHours. The weather service asks for a contact in each request: weatherContact.
+  weatherForecastDays: 4,
+  weatherHeatF: 90,
+  weatherRainPercent: 60,
+  weatherDeliveryBusinessDays: 2,
+  weatherCacheHours: 3,
+  weatherContact: 'support@capeswap.com',
   // The words that mean an item isn't in hand yet. Matched in the title and the description,
   // upper or lower case, with or without the hyphen.
   preorderWords: ['preorder', 'pre-order', 'presale', 'pre-sale', 'coming soon'],

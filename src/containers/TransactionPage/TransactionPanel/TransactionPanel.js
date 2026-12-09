@@ -22,6 +22,7 @@ import PanelHeading from './PanelHeading';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
+import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
 
 import css from './TransactionPanel.module.css';
 
@@ -298,6 +299,14 @@ export class TransactionPanelComponent extends Component {
             {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
               // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."
               <ShipAfterNote protectedData={protectedData} transactionRole={transactionRole} />
+            ) : null}
+            {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
+              // CapeSwap Heat & Rain Alert (14): the forecast before the seller ships
+              <WeatherAlert
+                transactionId={transactionId?.uuid}
+                transactionRole={transactionRole}
+                metadata={transactionMetadata}
+              />
             ) : null}
             {isProvider &&
             stateData.processState === 'purchased' &&
