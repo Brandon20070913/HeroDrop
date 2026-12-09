@@ -87,8 +87,6 @@ import * as ReviewRating from './components/ReviewRating/ReviewRating.example';
 import * as Reviews from './components/Reviews/Reviews.example';
 import * as ShopMenuBar from './components/ShopMenuBar/ShopMenuBar.example';
 import * as StickerTag from './components/StickerTag/StickerTag.example';
-import * as ShipHelp from './components/CapeSwapShipHelp/ShipHelp.example';
-import * as StripeSetupExplainer from './components/StripeSetupExplainer/StripeSetupExplainer.example';
 import * as PaymentMethodPicker from './components/PaymentMethodPicker/PaymentMethodPicker.example';
 import * as TabNav from './components/TabNav/TabNav.example';
 import * as TabNavHorizontal from './components/TabNavHorizontal/TabNavHorizontal.example';
@@ -271,8 +269,6 @@ export {
   SendMessageForm,
   SignupForm,
   StickerTag,
-  ShipHelp,
-  StripeSetupExplainer,
   StripePaymentForm,
   TabNav,
   TabNavHorizontal,
