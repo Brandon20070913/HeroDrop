@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
@@ -6,7 +6,8 @@ import configMegaMenu from '../../config/configMegaMenu';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getResolvedCustomLinks } from '../../util/customLinks';
-import { buildMenu, findMenuFor } from '../../util/capeswapMegaMenu';
+import { buildMenu, findMenuFor, menuSearchLinks } from '../../util/capeswapMegaMenu';
+import { findsNothing, useSearchCounts } from '../../util/capeswapSearchCounts';
 import { findRouteByRouteName, pathByRouteName } from '../../util/routes';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 
@@ -123,11 +124,7 @@ const ShopMenuLink = ({ linkConfig, menuProps }) => {
  * @returns {JSX.Element|null} the bar, or nothing when there are no links and the strip is off
  */
 const ShopMenuBar = props => {
-  const {
-    className,
-    rootClassName,
-    showGuaranteeStrip = false,
-  } = props;
+  const { className, rootClassName, showGuaranteeStrip = false } = props;
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
@@ -139,6 +136,24 @@ const ShopMenuBar = props => {
   // Console order: the list is used as it comes from Console.
   const links = getResolvedCustomLinks(config?.topbar?.customLinks, routeConfiguration);
   const hasLinks = links.length > 0;
+  const listingFields = config?.listing?.listingFields;
+
+  // CapeSwap (fix #3): menu links that find nothing are left out. Their counts are asked for
+  // a few seconds after the page loads, so the page itself comes first.
+  const linksKey = links.map(l => `${l.text}|${l.href}`).join(',');
+  const searchLinks = useMemo(
+    () =>
+      links
+        .map(linkConfig => findMenuFor(linkConfig))
+        .filter(Boolean)
+        .flatMap(menu => menuSearchLinks(buildMenu(menu, { intl, listingFields }))),
+    [linksKey, listingFields, intl]
+  );
+  useSearchCounts(
+    searchLinks,
+    { listingTypes: config?.listing?.listingTypes, currency: config?.currency },
+    { delayMs: 2500 }
+  );
 
   if (!hasLinks && !showGuaranteeStrip) {
     return null;
@@ -175,10 +190,7 @@ const ShopMenuBar = props => {
                     <MegaMenuPanel
                       id={panelId}
                       menu={menu}
-                      built={buildMenu(menu, {
-                        intl,
-                        listingFields: config?.listing?.listingFields,
-                      })}
+                      built={buildMenu(menu, { intl, listingFields, findsNothing })}
                       animate={megaMenu.animate}
                       {...megaMenu.panelProps}
                     />

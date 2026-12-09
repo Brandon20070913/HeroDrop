@@ -34,6 +34,8 @@ const capeswapCollection = require('./api/capeswap-collection');
 const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapAway = require('./api/capeswapAway');
 const capeswapPriceHelp = require('./api/capeswapPriceHelp');
+// CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
+const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 const capeswapReview = require('./api/capeswap-review');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -140,6 +142,11 @@ router.post('/capeswap/away/on', bodyParser.json({ limit: '1kb' }), capeswapAway
 router.post('/capeswap/away/off', bodyParser.json({ limit: '1kb' }), capeswapAway.turnOff);
 // CapeSwap price help (fix #37): CapeSwap sales of the same item, for the price step
 router.get('/capeswap/price-help', capeswapPriceHelp.sales);
+router.post(
+  '/capeswap/search-counts',
+  bodyParser.json({ limit: '96kb' }),
+  capeswapSearchCounts.counts
+);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
 // CapeSwap 20 Firsts (server/api/capeswapFirsts/). Each address answers 404 while its feature is off.
 router.post(

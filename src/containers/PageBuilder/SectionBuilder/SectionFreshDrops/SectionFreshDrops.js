@@ -111,8 +111,14 @@ const FreshDropTile = props => {
   );
 };
 
-const SellTile = ({ link }) => (
-  <Link className={css.sellTile} to={link}>
+// CapeSwap (fix #3): the spots left empty in a short row each get this card. Only the first is
+// read out and reached with Tab; the others repeat it for the eye.
+const SellTile = ({ link, isCopy = false }) => (
+  <Link
+    className={css.sellTile}
+    to={link}
+    {...(isCopy ? { 'aria-hidden': true, tabIndex: -1 } : {})}
+  >
     <span className={css.sellTitle}>
       <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellTitle" />
     </span>
@@ -138,8 +144,8 @@ const SellTile = ({ link }) => (
  * the bottom with the title and the price, and the heart at the bottom right.
  *
  * The listings are loaded with the page (LandingPage.duck.js), also on the server, so the tiles
- * are in the page as it arrives. With fewer than four listings, a "Got something to sell?"
- * tile is added. The settings are in config/configHomeSections.js.
+ * are in the page as it arrives. With fewer than four listings, the empty spots are filled
+ * with "Be the first to list one" cards that open the sell flow (fix #3). The settings are in config/configHomeSections.js.
  *
  * @component
  * @param {Object} props
@@ -180,11 +186,11 @@ const SectionFreshDrops = props => {
 
   const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : '/l/new';
   const seeAllLink = isSiteLink(settings.seeAllLink) ? settings.seeAllLink : '/s?sort=createdAt';
-  const showSellTile = landing.freshDropsFetched && listings.length < MIN_TILES;
-  const freshCount = listings.length + (showSellTile ? 1 : 0);
+  const sellTiles = landing.freshDropsFetched ? Math.max(0, MIN_TILES - listings.length) : 0;
+  const freshCount = listings.length + sellTiles;
   const rowListings = showing === TAB_PICKED ? picked.listings : listings;
-  const rowHasSellTile = showing === TAB_FRESH && showSellTile;
-  const carousel = useCarousel(`${showing}-${rowListings.length + (rowHasSellTile ? 1 : 0)}`);
+  const rowSellTiles = showing === TAB_FRESH ? sellTiles : 0;
+  const carousel = useCarousel(`${showing}-${rowListings.length + rowSellTiles}`);
 
   // Nothing to show: the listings failed to load, or are still on their way
   if (configHomeSections.sections?.freshDrops === false || freshCount === 0) {
@@ -297,11 +303,15 @@ const SectionFreshDrops = props => {
                 />
               </li>
             ))}
-            {rowHasSellTile ? (
-              <li className={homeSectionCss.item}>
-                <SellTile link={sellLink} />
+            {Array.from({ length: rowSellTiles }, (_, i) => (
+              <li
+                key={`sell-${i}`}
+                className={homeSectionCss.item}
+                {...(i > 0 ? { 'aria-hidden': true } : {})}
+              >
+                <SellTile link={sellLink} isCopy={i > 0} />
               </li>
-            ) : null}
+            ))}
           </ul>
         </div>
         <SeeAllButton to={seeAll.to} ariaLabel={intl.formatMessage({ id: seeAll.label })}>

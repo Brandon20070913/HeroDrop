@@ -106,13 +106,17 @@ export const menuKeys = menuId => ({
  * out, and so are empty columns. A column shows at most 8 links (or the menu's
  * maxLinksPerColumn).
  *
+ * Links that are known to find nothing (fix #3: counted by the server at most once an hour) are
+ * left out too, and so are columns left with no links. "Shop all" and the ALL tile always show.
+ *
  * @param {Object} menu a menu of configMegaMenu.js
  * @param {Object} params
  * @param {Object} params.intl
  * @param {Array<Object>} params.listingFields config.listing.listingFields
+ * @param {Function?} params.findsNothing (href) => true for a link known to find nothing
  * @returns {Object} { id, shopAllLink, shopAllText, columns, chips, tiles }
  */
-export const buildMenu = (menu, { intl, listingFields }) => {
+export const buildMenu = (menu, { intl, listingFields, findsNothing = () => false }) => {
   const keys = menuKeys(menu.id);
   const shopAllLink = shopAllOf(menu);
   const maxLinks = Number.isInteger(menu.maxLinksPerColumn)
@@ -125,7 +129,7 @@ export const buildMenu = (menu, { intl, listingFields }) => {
         .map(item => {
           const href = linkOfItem(item, menu);
           const textId = keys.link(column.id, item?.id);
-          return href && item?.id && hasText(intl, textId)
+          return href && item?.id && hasText(intl, textId) && !findsNothing(href)
             ? { key: item.id, href, text: intl.formatMessage({ id: textId }) }
             : null;
         })
@@ -143,8 +147,9 @@ export const buildMenu = (menu, { intl, listingFields }) => {
     ? (Array.isArray(menu.universes) ? menu.universes : [])
         .map(id => {
           const option = field.options.find(o => o?.option === id);
-          return option?.label
-            ? { key: id, text: option.label, href: withSearchParam(shopAllLink, field.param, id) }
+          const href = withSearchParam(shopAllLink, field.param, id);
+          return option?.label && !findsNothing(href)
+            ? { key: id, text: option.label, href }
             : null;
         })
         .filter(Boolean)
@@ -155,7 +160,7 @@ export const buildMenu = (menu, { intl, listingFields }) => {
   const tiles =
     universeTiles.length > 0
       ? [
-          ...universeTiles,
+          ...universeTiles.filter(tile => !findsNothing(tile.href)),
           {
             key: 'all',
             label: intl.formatMessage({ id: `${KEY_PREFIX}.allUniverses` }),
@@ -176,6 +181,19 @@ export const buildMenu = (menu, { intl, listingFields }) => {
     tiles,
   };
 };
+
+/**
+ * Every search link a built menu shows (its column links, chips and universe tiles, but not
+ * "Shop all" or the ALL tile), for counting.
+ *
+ * @param {Object} built what buildMenu returned
+ * @returns {Array<string>} the addresses
+ */
+export const menuSearchLinks = built => [
+  ...(built?.columns || []).flatMap(column => column.links.map(link => link.href)),
+  ...(built?.chips || []).map(chip => chip.href),
+  ...(built?.tiles || []).filter(tile => tile.key !== 'all').map(tile => tile.href),
+];
 
 /**
  * The promo card a menu shows now: its `promo`, or `promoWhenOff` while what the promo needs

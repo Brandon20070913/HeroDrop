@@ -6,6 +6,7 @@ import {
   findMenuFor,
   linkOfItem,
   menuKeys,
+  menuSearchLinks,
   photoSearchOf,
   pickPromo,
   withSearchParam,
@@ -166,6 +167,56 @@ describe('buildMenu()', () => {
       ['All universes', '/s'],
     ]);
     expect(built.chips).toEqual([]);
+  });
+
+  it('leaves out links, chips and tiles known to find nothing, and empty columns (fix #3)', () => {
+    const empty = new Set([
+      '/s?pub_categoryLevel1=comics&pub_condition=graded',
+      '/s?pub_categoryLevel1=comics&pub_universe=dc',
+      '/s?pub_universe=marvel',
+    ]);
+    const findsNothing = href => empty.has(href);
+    const comics = buildMenu(menuById('comics'), {
+      intl,
+      listingFields: [universeField],
+      findsNothing,
+    });
+    const links = comics.columns.flatMap(c => c.links.map(l => l.href));
+    expect(links).not.toContain('/s?pub_categoryLevel1=comics&pub_condition=graded');
+    expect(links.length).toBeGreaterThan(3);
+    expect(comics.chips.map(c => c.key)).toEqual(['marvel', 'star-wars']);
+    expect(comics.shopAllLink).toEqual('/s?pub_categoryLevel1=comics');
+
+    const universes = buildMenu(menuById('universes'), {
+      intl,
+      listingFields: [universeField],
+      findsNothing,
+    });
+    expect(universes.tiles.map(t => t.key)).toEqual(['dc', 'star-wars', 'all']);
+
+    // A column whose links all find nothing goes too
+    const allEmpty = buildMenu(menuById('comics'), {
+      intl,
+      listingFields: [universeField],
+      findsNothing: () => true,
+    });
+    expect(allEmpty.columns).toEqual([]);
+    expect(allEmpty.chips).toEqual([]);
+  });
+
+  it('lists every search link of a built menu for counting, but not Shop all or ALL', () => {
+    const built = buildMenu(menuById('universes'), { intl, listingFields: [universeField] });
+    const links = menuSearchLinks(built);
+    // Its column links, then its tiles; not the ALL tile (/s)
+    expect(links.slice(-3)).toEqual([
+      '/s?pub_universe=marvel',
+      '/s?pub_universe=dc',
+      '/s?pub_universe=star-wars',
+    ]);
+    expect(links).toContain('/s?pub_universe=dc&keywords=Justice%20League');
+    expect(links).not.toContain('/s');
+    const comics = buildMenu(menuById('comics'), { intl, listingFields: [universeField] });
+    expect(menuSearchLinks(comics)).toContain('/s?pub_categoryLevel1=comics&pub_universe=dc');
   });
 });
 

@@ -441,8 +441,13 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(seeAll).toHaveAttribute('href', '/s');
     expect(seeAll).toHaveClass('seeAllLink');
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    // 2 cards, then "Be the first to list one" (fix #3): one read out, one copy for the eye
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByText('listing1 title')).toBeInTheDocument();
+    const first = screen.getByRole('link', { name: /HeroDrop.emptyStates.firstToList/ });
+    expect(first).toHaveAttribute('href', '/l/new');
+    const copies = document.querySelectorAll('li[aria-hidden="true"] a[tabindex="-1"]');
+    expect(copies).toHaveLength(1);
   });
 
   it('leaves a listings section out of the page when it has no listings', () => {

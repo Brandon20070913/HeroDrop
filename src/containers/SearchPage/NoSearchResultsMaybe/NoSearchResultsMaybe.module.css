@@ -86,3 +86,54 @@
     border-radius: 6px;
   }
 }
+
+/* CapeSwap (fix #3): "Try one of these", searches that find something, as white pills */
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.suggestionsTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--hd-text-2);
+}
+
+.suggestionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: none;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+
+  &:hover {
+    border-color: var(--hd-ink);
+    text-decoration: none;
+    color: var(--hd-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}

@@ -145,3 +145,64 @@
   font-weight: var(--fontWeightBold);
   color: var(--hd-ink);
 }
+
+/**
+ * CapeSwap (fix #3): "Be the first to list one", filling the empty places of a short shelf.
+ * The same size as a card's photo, in the dotted yellow of the home page's sell card.
+ */
+.firstToList {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 18px;
+
+  background-color: var(--hd-yellow);
+  background-image: radial-gradient(rgba(22, 20, 28, 0.08) 1.2px, transparent 1.5px);
+  background-size: 10px 10px;
+  border-radius: 12px;
+  color: var(--hd-ink);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: none;
+    color: var(--hd-ink);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-ink);
+    outline-offset: 3px;
+  }
+}
+
+.firstToListTitle {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.firstToListText {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.firstToListButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0 16px;
+
+  background-color: var(--hd-red);
+  border-radius: 999px;
+  color: var(--hd-white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.firstToList:hover .firstToListButton {
+  background-color: var(--hd-red-dark);
+}

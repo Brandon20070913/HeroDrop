@@ -92,7 +92,7 @@ describe('SectionFreshDrops', () => {
       within(first).getByRole('button', { name: 'HeroDrop.favorites.save' })
     ).toBeInTheDocument();
 
-    // No "Got something to sell?" tile with 4 listings or more
+    // No "Be the first to list one" card with 4 listings or more
     expect(
       screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')
     ).not.toBeInTheDocument();
@@ -103,19 +103,31 @@ describe('SectionFreshDrops', () => {
     ).toHaveAttribute('href', '/s?sort=createdAt');
   });
 
-  it('adds a "Got something to sell?" tile when there are fewer than 4 listings', () => {
+  it('fills the empty spots of a short row with "Be the first to list one" cards (fix #3)', () => {
     const listings = [listingWithPhoto('a', 1), listingWithPhoto('b', 2)];
-    render(<SectionFreshDrops sectionId="fresh-drops" />, { initialState: stateWith(listings) });
+    const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+      initialState: stateWith(listings),
+    });
 
+    // 2 listings and 2 cards; only the first card is read out and reached with Tab
+    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(4);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    const sell = screen.getByText('HeroDrop.homeSections.freshDrops.sellTitle').closest('a');
-    expect(sell).toHaveAttribute('href', '/l/new');
+    const cards = screen.getAllByText('HeroDrop.homeSections.freshDrops.sellTitle', {
+      ignore: false,
+    });
+    expect(cards).toHaveLength(2);
+    expect(cards[0].closest('a')).toHaveAttribute('href', '/l/new');
+    expect(cards[0].closest('a')).not.toHaveAttribute('tabindex');
+    expect(cards[1].closest('a')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getAllByRole('link', { name: /sellTitle/ })).toHaveLength(1);
   });
 
   it('with no listings at all, still offers to list one', () => {
-    render(<SectionFreshDrops sectionId="fresh-drops" />, { initialState: stateWith([]) });
+    const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+      initialState: stateWith([]),
+    });
+    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(4);
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeInTheDocument();
   });
 
   it('draws nothing while the listings have not loaded', () => {

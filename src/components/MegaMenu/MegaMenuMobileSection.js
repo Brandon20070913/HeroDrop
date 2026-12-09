@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
-import { buildMenu } from '../../util/capeswapMegaMenu';
+import { buildMenu, menuSearchLinks } from '../../util/capeswapMegaMenu';
+import { findsNothing, useSearchCounts } from '../../util/capeswapSearchCounts';
 
 import css from './MegaMenuMobileSection.module.css';
 
@@ -27,9 +28,14 @@ const MegaMenuMobileSection = props => {
   const [isOpen, setIsOpen] = useState(false);
 
   const drawerId = `phone-menu-${menu.id}`;
-  const built = isOpen
-    ? buildMenu(menu, { intl, listingFields: config?.listing?.listingFields })
-    : null;
+  const listingFields = config?.listing?.listingFields;
+  // CapeSwap (fix #3): links that find nothing are left out (counts asked for when it opens)
+  useSearchCounts(
+    isOpen ? menuSearchLinks(buildMenu(menu, { intl, listingFields })) : [],
+    { listingTypes: config?.listing?.listingTypes, currency: config?.currency },
+    { enabled: isOpen }
+  );
+  const built = isOpen ? buildMenu(menu, { intl, listingFields, findsNothing }) : null;
 
   // The Universes menu's tiles and the other menus' chips are both shown as chips here
   const universeChips = built
