@@ -390,7 +390,12 @@
   grid-column: 1 / -1;
 }
 
-/* The colored tiles of the home page, a little smaller */
+/* The home page's universe tiles, a little smaller: one CapeSwap look for all (fix #4) */
+.tile,
+.tile:hover {
+  color: var(--hd-ink);
+}
+
 .tile {
   flex: 1;
   display: flex;
@@ -400,20 +405,19 @@
   min-height: 48px;
   padding: 4px 8px;
 
-  font-family: var(--hd-font-comic);
-  font-size: 18px;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  font-weight: var(--fontWeightRegular);
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: var(--fontWeightBold);
   text-align: center;
-  text-transform: uppercase;
 
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
   border-radius: 12px;
-  transition: transform var(--transitionStyleButton);
+  transition: background-color var(--transitionStyleButton);
 
   &:hover {
     text-decoration: none;
-    transform: translateY(-2px);
+    background-color: var(--hd-yellow);
   }
 
   &:focus-visible {
@@ -423,45 +427,16 @@
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-
-    &:hover {
-      transform: none;
-    }
   }
 }
 
-.tileRed,
-.tileRed:hover {
-  background-color: var(--hd-red);
-  color: var(--hd-white);
-}
-.tileRedYellow,
-.tileRedYellow:hover {
-  background-color: var(--hd-red);
-  color: var(--hd-yellow);
-}
-.tileBlue,
-.tileBlue:hover {
-  background-color: var(--hd-blue);
-  color: var(--hd-white);
-}
-.tilePurple,
-.tilePurple:hover {
-  background-color: var(--hd-purple);
-  color: var(--hd-white);
-}
-.tileInk,
-.tileInk:hover {
+/* "All universes": filled with ink */
+.tileAll,
+.tileAll:hover {
   background-color: var(--hd-ink);
-  color: var(--hd-yellow);
+  color: var(--hd-white);
 }
-.tileYellow,
-.tileYellow:hover {
-  background-color: var(--hd-yellow);
-  color: var(--hd-ink);
-}
-.tileGray,
-.tileGray:hover {
-  background-color: var(--hd-tile);
-  color: var(--hd-ink);
+
+.tileAll:hover {
+  background-color: #2b2833;
 }

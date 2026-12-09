@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import { useConfiguration } from '../../../../context/configurationContext';
 import { useIntl } from '../../../../util/reactIntl';
-import { getUniverseTiles, universeColorName } from '../../../../util/capeswapUniverses';
+import { getUniverseTiles } from '../../../../util/capeswapUniverses';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 import { validProps } from '../../Field';
@@ -13,21 +13,6 @@ import SectionContainer from '../SectionContainer';
 import SectionHeader from '../SectionHeader';
 
 import css from './SectionTiles.module.css';
-
-// The tile colors, by the color names in util/capeswapUniverses.js
-const COLOR_CLASSES = {
-  red: css.red,
-  redYellow: css.redYellow,
-  blue: css.blue,
-  purple: css.purple,
-  yellow: css.yellow,
-  gray: css.gray,
-  ink: css.ink,
-};
-
-// Longer labels get smaller letters, so they fit the tile
-const getSizeClass = label =>
-  label.length <= 8 ? null : label.length <= 10 ? css.medium : css.small;
 
 /**
  * The tiles a section can show: one for each block that has a title and a button with an address.
@@ -51,13 +36,14 @@ export const getTiles = (blocks = [], fieldOptions) =>
 export { getUniverseTiles };
 
 /**
- * HeroDrop: the colored tile row of the home page.
+ * CapeSwap: the universe tile row of the home page. Every tile has the same CapeSwap look:
+ * white, an ink border and the name in plain text (fix #4: no studio colors or lettering).
  *
  * Without anything set up in Console, the home page adds this row by itself (LandingPage.js)
- * and it shows the universe tiles: MARVEL, DC and so on, then ALL. See getUniverseTiles().
+ * and it shows the universe tiles: Marvel, DC and so on, then All. See getUniverseTiles().
  *
  * A section whose ID in Console is "tiles" takes over: it shows each of its blocks as one tile.
- * The block title in capitals is the label, and the address of the block's button is where the
+ * The block title is the label, and the address of the block's button is where the
  * tile goes. That section's title and description, if it has them, show as the heading row above
  * the tiles.
  *
@@ -148,20 +134,16 @@ const SectionTiles = props => {
       />
       <nav {...navLabelMaybe}>
         <ul className={css.tiles}>
-          {tiles.map(tile => {
-            const label = tile.label.toUpperCase();
-            const colorClass = COLOR_CLASSES[universeColorName(tile.colorKey || label)];
-            return (
-              <li key={tile.key} className={css.tileItem}>
-                <Link
-                  rootClassName={classNames(css.tile, colorClass, getSizeClass(label))}
-                  href={tile.href}
-                >
-                  {tile.label}
-                </Link>
-              </li>
-            );
-          })}
+          {tiles.map(tile => (
+            <li key={tile.key} className={css.tileItem}>
+              <Link
+                rootClassName={classNames(css.tile, { [css.tileAll]: tile.key === 'all' })}
+                href={tile.href}
+              >
+                {tile.label}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
     </SectionContainer>

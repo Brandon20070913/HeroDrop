@@ -12,7 +12,6 @@ import { types as sdkTypes } from '../../util/sdkLoader';
 import { altTextFor } from '../../util/capeswapAltTextCore';
 import { getPremiumPagePath, isPremiumOn } from '../../util/heroDropPremium';
 import { getPromo, isGrandOpeningPromoOn } from '../../util/heroDropPromo';
-import { universeColorName } from '../../util/capeswapUniverses';
 import { isSiteLink } from '../../util/capeswapHomeSections';
 import { menuKeys, pickPromo } from '../../util/capeswapMegaMenu';
 import { getListingCardTranslations } from '../ListingCard/ListingCard.helpers';
@@ -26,17 +25,6 @@ import css from './MegaMenuPanel.module.css';
 const { Money } = sdkTypes;
 
 const PHOTO_SIZES = '176px';
-
-// The universe tile colors, by the color names in util/capeswapUniverses.js
-const TILE_COLOR_CLASSES = {
-  red: css.tileRed,
-  redYellow: css.tileRedYellow,
-  blue: css.tileBlue,
-  purple: css.tilePurple,
-  yellow: css.tileYellow,
-  gray: css.tileGray,
-  ink: css.tileInk,
-};
 
 /**
  * The picture on the right of the promo card. A picture set in configMegaMenu.js, else the
@@ -224,10 +212,7 @@ const MegaMenuPanel = forwardRef((props, ref) => {
                   className={classNames(css.tileItem, { [css.tileItemAll]: tile.key === 'all' })}
                 >
                   <Link
-                    className={classNames(
-                      css.tile,
-                      TILE_COLOR_CLASSES[universeColorName(tile.colorKey)]
-                    )}
+                    className={classNames(css.tile, { [css.tileAll]: tile.key === 'all' })}
                     to={tile.href}
                   >
                     {tile.label}

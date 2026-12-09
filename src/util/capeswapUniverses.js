@@ -10,28 +10,10 @@ import { constructQueryParamName } from './search';
 // The listing field in Console that the universes filter by
 export const UNIVERSE_FIELD_KEY = 'universe';
 
-// Tile colors by name (the owner's list of 2026-12-04). Any other name, ALL included, is "ink":
-// the dark tile with yellow letters.
-const TILE_COLOR_NAMES = {
-  MARVEL: 'red',
-  DC: 'blue',
-  IMAGE: 'ink',
-  'DARK HORSE': 'yellow',
-  INDIE: 'purple',
-  DISNEY: 'gray',
-  PIXAR: 'purple',
-  // red with yellow letters
-  'HARRY POTTER': 'redYellow',
-  'STAR WARS': 'blue',
-};
-
-/**
- * The color of a universe tile.
- *
- * @param {string?} colorKey the universe in capitals, for example "DARK HORSE"
- * @returns {string} red, redYellow, blue, purple, yellow, gray or ink
- */
-export const universeColorName = colorKey => TILE_COLOR_NAMES[colorKey] || 'ink';
+// Every universe tile has the same CapeSwap look (fix #4 of the "50 fixes" job): white with an
+// ink border and the universe's name in plain text. Until then each tile had a color of its
+// own (red MARVEL, blue DC and so on) in comic letters, which looked too much like the studios'
+// own logos. The look is in the tiles' style files (SectionTiles and MegaMenuPanel).
 
 /**
  * The "Universe" field and the name of its search parameter, when the field can be searched.

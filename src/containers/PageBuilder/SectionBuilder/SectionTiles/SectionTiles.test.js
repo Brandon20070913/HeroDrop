@@ -89,35 +89,27 @@ describe('SectionTiles: the universe tiles the site draws by itself', () => {
     ]);
   });
 
-  it("gives each tile the color from the owner's list", () => {
+  it('gives every tile the same CapeSwap look: no studio colors, the name in plain text', () => {
     renderTiles();
-    const color = name => screen.getByRole('link', { name });
-
-    expect(color('Marvel')).toHaveClass('tile', 'red');
-    expect(color('DC')).toHaveClass('tile', 'blue');
-    expect(color('Image')).toHaveClass('tile', 'ink');
-    expect(color('Dark Horse')).toHaveClass('tile', 'yellow');
-    expect(color('Indie')).toHaveClass('tile', 'purple');
-    expect(color('Disney')).toHaveClass('tile', 'gray');
-    expect(color('Pixar')).toHaveClass('tile', 'purple');
-    // Red with yellow letters, not the plain red tile
-    expect(color('Harry Potter')).toHaveClass('tile', 'redYellow');
-    expect(color('Harry Potter')).not.toHaveClass('red');
-    expect(color('Star Wars')).toHaveClass('tile', 'blue');
-    expect(color('All')).toHaveClass('tile', 'ink');
-  });
-
-  it('gives the long names smaller letters: 19px for two of them, 17px for the longest', () => {
-    renderTiles();
-    const tile = name => screen.getByRole('link', { name });
-
-    ['Marvel', 'DC', 'Image', 'Indie', 'Disney', 'Pixar', 'All'].forEach(name => {
-      expect(tile(name)).not.toHaveClass('medium');
-      expect(tile(name)).not.toHaveClass('small');
+    const names = [
+      'Marvel',
+      'DC',
+      'Image',
+      'Dark Horse',
+      'Indie',
+      'Disney',
+      'Pixar',
+      'Harry Potter',
+      'Star Wars',
+    ];
+    names.forEach(name => {
+      const tile = screen.getByRole('link', { name });
+      expect(tile.className).toBe('tile');
+      // Written as Console writes the universe, not in capitals
+      expect(tile).toHaveTextContent(name);
     });
-    expect(tile('Dark Horse')).toHaveClass('medium');
-    expect(tile('Star Wars')).toHaveClass('medium');
-    expect(tile('Harry Potter')).toHaveClass('small');
+    // "All" is the same tile filled with ink
+    expect(screen.getByRole('link', { name: 'All' })).toHaveClass('tile', 'tileAll');
   });
 
   it('has no heading, and the names are plain text: no pictures or logos', () => {
@@ -128,13 +120,13 @@ describe('SectionTiles: the universe tiles the site draws by itself', () => {
     expect(container.querySelector('section')).toHaveAttribute('id', 'tiles');
   });
 
-  it('writes the name as Console has it, and keeps the color of the universe', () => {
+  it('writes the name as Console has it', () => {
     const renamed = universeField({
       enumOptions: [{ option: 'marvel', label: 'Marvel Comics' }, { option: 'dc', label: 'DC' }],
     });
     renderTiles({}, consoleSettings(renamed));
 
-    expect(screen.getByRole('link', { name: 'Marvel Comics' })).toHaveClass('tile', 'red');
+    expect(screen.getByRole('link', { name: 'Marvel Comics' })).toHaveClass('tile');
   });
 
   it('skips a universe that is not an option in Console, since its tile would find nothing', () => {

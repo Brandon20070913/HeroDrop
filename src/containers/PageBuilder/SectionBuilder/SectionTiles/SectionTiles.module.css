@@ -1,8 +1,10 @@
 @import '../../../../styles/customMediaQueries.css';
 
 /**
- * HeroDrop: the colored tile row of the home page.
- * Each tile is 58px tall with 14px corners and comic lettering in capitals.
+ * CapeSwap: the universe tile row of the home page (fix #4 of the "50 fixes" job).
+ * Every tile has the same CapeSwap look: white, a 1.5px ink border, 14px corners and the
+ * universe's name in plain Inter letters, as Console writes it. No studio colors or lettering.
+ * On hover the tile turns yellow (ink letters on yellow, as everywhere on CapeSwap).
  * The row wraps by itself: no tile gets narrower than 104px.
  */
 
@@ -33,87 +35,56 @@
   padding: 0;
 }
 
+.tile,
+.tile:hover {
+  color: var(--hd-ink);
+}
+
 .tile {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 58px;
-  padding: 4px 8px;
+  min-height: 52px;
+  padding: 6px 10px;
 
-  font-family: var(--hd-font-comic);
-  font-size: 22px;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  font-weight: var(--fontWeightRegular);
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: var(--fontWeightBold);
   text-align: center;
-  text-transform: uppercase;
   text-decoration: none;
 
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
   border-radius: 14px;
-  transition: transform var(--transitionStyleButton);
+  transition: background-color var(--transitionStyleButton);
 
   &:hover {
     text-decoration: none;
-    transform: translateY(-2px);
+    background-color: var(--hd-yellow);
   }
   &:focus-visible {
     outline: 2px solid var(--hd-ink);
     outline-offset: 2px;
   }
 
+  @media (--viewportMedium) {
+    font-size: 16px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-
-    &:hover {
-      transform: none;
-    }
   }
 }
 
-/* Two-word labels */
-.medium {
-  font-size: 19px;
-}
-.small {
-  font-size: 17px;
+/* "All": the same tile, filled with ink, so it reads as "everything" */
+.tileAll,
+.tileAll:hover {
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
 }
 
-/* Tile colors (the owner's list of 2026-12-04) */
-.red,
-.red:hover {
-  background-color: var(--hd-red);
-  color: var(--hd-white);
-}
-/* HARRY POTTER: red with yellow letters */
-.redYellow,
-.redYellow:hover {
-  background-color: var(--hd-red);
-  color: var(--hd-yellow);
-}
-.blue,
-.blue:hover {
-  background-color: var(--hd-blue);
-  color: var(--hd-white);
-}
-.purple,
-.purple:hover {
-  background-color: var(--hd-purple);
-  color: var(--hd-white);
-}
-.ink,
-.ink:hover {
-  background-color: var(--hd-ink);
-  color: var(--hd-yellow);
-}
-.yellow,
-.yellow:hover {
-  background-color: var(--hd-yellow);
-  color: var(--hd-ink);
-}
-.gray,
-.gray:hover {
-  background-color: var(--hd-tile);
-  color: var(--hd-ink);
+.tileAll:hover {
+  background-color: #2b2833;
 }
