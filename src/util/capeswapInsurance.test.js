@@ -20,6 +20,7 @@ const orderListing = (extra = {}) => ({
       categoryLevel1: 'statues',
       condition: 'like-new',
       brand: 'Any brand',
+      line: 'Arkham',
       editionNumber: 123,
       editionSize: 1000,
       releaseYear: 2019,
@@ -103,7 +104,7 @@ describe('Insurance Report (18): things bought on CapeSwap join the collection',
       },
       privateData: {
         paidPrice: { amount: 45000, currency: 'USD' },
-        itemIdentity: { brand: 'Any brand', edition: '123/1000' },
+        itemIdentity: { brand: 'Any brand', line: 'Arkham', edition: '123/1000' },
         releaseYear: 2019,
         capeswapOrder: {
           id: T1,

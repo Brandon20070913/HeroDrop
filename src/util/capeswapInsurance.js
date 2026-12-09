@@ -18,6 +18,7 @@ import {
   COLLECTION_LISTING_TYPE,
   VALUE_CURRENCY,
   currentValueOf,
+  identityOf,
   isActiveItem,
 } from './capeswapCollection';
 import { isOrderCompleted } from './capeswapHistoryCore';
@@ -92,8 +93,8 @@ export const paidForItemOf = tx => {
 };
 
 /**
- * The collection item for an order: the listing's title, category, condition, brand, edition
- * and year, and the price paid, kept private.
+ * The collection item for an order: the listing's title, category, condition, brand, line,
+ * item number, edition and year, and the price paid, kept private.
  *
  * @param {Object} tx a completed order with its listing
  * @param {string} categoryKey config.categoryConfiguration.key, e.g. 'categoryLevel'
@@ -102,10 +103,15 @@ export const paidForItemOf = tx => {
 export const collectionItemFromOrder = (tx, categoryKey = 'categoryLevel') => {
   const listing = tx.listing;
   const { title, publicData = {}, metadata = {} } = listing.attributes;
+  // Brand, line, item number and edition from the listing's fields (as CapeSwap value reads
+  // them), the edition from Edition Guard's numbers when it gave them
   const edition = editionOf(publicData);
+  const found = identityOf(listing);
   const identity = withoutEmptyKeys({
-    brand: typeof publicData.brand === 'string' ? publicData.brand.slice(0, 80) : null,
-    edition: edition ? `${edition.number}/${edition.size}` : null,
+    brand: found.brand.slice(0, 80),
+    line: found.line.slice(0, 80),
+    itemNumber: found.itemNumber.slice(0, 80),
+    edition: edition ? `${edition.number}/${edition.size}` : found.edition.slice(0, 80),
   });
   return {
     title,
