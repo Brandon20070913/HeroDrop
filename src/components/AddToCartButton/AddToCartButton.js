@@ -15,6 +15,7 @@ import {
 import { NamedLink } from '../../components';
 
 import css from './AddToCartButton.module.css';
+import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
 
 // How long a "could not add" note stays under the button
 const ERROR_SHOWN_MS = 8000;
@@ -107,6 +108,8 @@ export const AddToCartButton = props => {
 
   const onClick = () => {
     dispatch(addToCart(listing));
+    // CapeSwap (fix #46): the "Added to cart" analytics event
+    trackEvent(EVENTS.addedToCart);
   };
 
   const errorMessage = hasError

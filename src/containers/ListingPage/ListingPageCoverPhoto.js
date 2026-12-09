@@ -60,6 +60,7 @@ import Notifications from './Notifications/Notifications';
 import ListingPageAccessWrapper from './ListingPageAccessWrapper';
 import useRememberViewed from './useRememberViewed';
 import useCountListingView from './useCountListingView';
+import { useTrackListingViewed } from '../../util/capeswapAnalytics';
 
 import ReportListing from './ReportListing';
 import css from './ListingPage.module.css';
@@ -158,6 +159,8 @@ export const ListingPageComponent = props => {
   useRememberViewed(currentListing, isOwnListing);
   // CapeSwap listing stats (fix #33): one view for the seller's numbers
   useCountListingView(currentListing, isOwnListing);
+  // CapeSwap (fix #46): the "Listing viewed" analytics event
+  useTrackListingViewed(currentListing, isOwnListing);
 
   const topbar = <TopbarContainer />;
 

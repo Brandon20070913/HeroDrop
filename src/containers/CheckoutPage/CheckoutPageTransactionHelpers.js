@@ -5,6 +5,7 @@ import { formatMoney } from '../../util/currency';
 import { PAYMENT_METHOD_CARD } from '../../transactions/paymentMethods';
 import { isStripePushPaymentMethod } from '../../transactions/transaction';
 import { storeData } from './CheckoutPageSessionHelpers';
+import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
 
 // Stripe PaymentIntent statuses where customer actions are already completed
 // https://stripe.com/docs/payments/payment-intents/status
@@ -467,6 +468,8 @@ export const completeCheckoutNavigation = ({
 
   setOrderPageInitialValues({ savePaymentMethodFailed }, routeConfiguration, dispatch);
   onSubmitCallback();
+  // CapeSwap (fix #46): the "Order placed" analytics event
+  trackEvent(EVENTS.orderPlaced, orderId.uuid);
 
   const orderDetailsPath = pathByRouteName('OrderDetailsPage', routeConfiguration, {
     id: orderId.uuid,

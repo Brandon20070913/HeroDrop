@@ -77,6 +77,7 @@ import { LINE_ITEM_PROTECTOR } from '../../util/types';
 import PromoCodeBox from './PromoCodeBox';
 
 import css from './CheckoutPage.module.css';
+import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
 
 /**
  * Payment naming in checkout (three different concepts):
@@ -575,6 +576,8 @@ const handleSubmit = (
             });
             setOrderPageInitialValues({}, routeConfiguration, dispatch);
             onSubmitCallback();
+            // CapeSwap (fix #46): the "Order placed" analytics event (once per order)
+            trackEvent(EVENTS.orderPlaced, tx.id.uuid);
             history.push(orderDetailsPath);
           }
         })
@@ -647,6 +650,13 @@ const onStripeInitialized = (stripe, process, props) => {
  */
 export const CheckoutPageWithPayment = props => {
   const [submitting, setSubmitting] = useState(false);
+  // CapeSwap (fix #46): the "Checkout started" analytics event, once per item and tab
+  const checkoutListingId = props.pageData?.listing?.id?.uuid;
+  useEffect(() => {
+    if (checkoutListingId) {
+      trackEvent(EVENTS.checkoutStarted, checkoutListingId);
+    }
+  }, [checkoutListingId]);
   // Initialized stripe library is saved to state - if it's needed at some point here too.
   const [stripe, setStripe] = useState(null);
   const [checkoutPaymentMethod, setCheckoutPaymentMethod] = useState(PAYMENT_METHOD_CARD);
