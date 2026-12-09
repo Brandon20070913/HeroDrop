@@ -112,4 +112,18 @@ describe('AuthenticationPage with SSO', () => {
       screen.getByRole('button', { name: 'AuthenticationPage.loginWithGoogle' })
     ).toBeInTheDocument();
   });
+
+  it('puts Google sign-in on top, above Facebook and the email form (fix #24)', () => {
+    process.env = Object.assign(process.env, { REACT_APP_FACEBOOK_APP_ID: 'test-fb' });
+    process.env = Object.assign(process.env, { REACT_APP_GOOGLE_CLIENT_ID: 'test-google' });
+
+    render(<AuthenticationPage {...props} />);
+
+    const google = screen.getByRole('button', { name: 'AuthenticationPage.loginWithGoogle' });
+    const facebook = screen.getByRole('button', { name: 'AuthenticationPage.loginWithFacebook' });
+    const email = document.querySelector('input[name="email"]');
+    const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(google, facebook)).toBe(true);
+    expect(follows(facebook, email)).toBe(true);
+  });
 });

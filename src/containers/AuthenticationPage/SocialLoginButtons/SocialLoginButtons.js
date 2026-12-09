@@ -69,11 +69,18 @@ const SocialLoginButtons = props => {
 
   return showSocialLogins ? (
     <div className={css.root}>
-      <div className={css.socialButtonsOr}>
-        <span className={css.socialButtonsOrText}>
-          <FormattedMessage id="AuthenticationPage.or" />
-        </span>
-      </div>
+      {/* CapeSwap (fix #24 of the "50 fixes" job): the sign-in buttons come first, above the
+        form, Google on top; "or" then leads to the email form */}
+      {showGoogleLogin ? (
+        <div className={css.socialButtonWrapper}>
+          <SocialLoginButton onClick={() => authWithGoogle()}>
+            <span className={css.buttonIcon}>
+              <GoogleLogo ariaLabelledBy="google-authentication-msg" />
+            </span>
+            <span id="google-authentication-msg">{googleAuthenticationMessage}</span>
+          </SocialLoginButton>
+        </div>
+      ) : null}
 
       {showFacebookLogin ? (
         <div className={css.socialButtonWrapper}>
@@ -86,16 +93,11 @@ const SocialLoginButtons = props => {
         </div>
       ) : null}
 
-      {showGoogleLogin ? (
-        <div className={css.socialButtonWrapper}>
-          <SocialLoginButton onClick={() => authWithGoogle()}>
-            <span className={css.buttonIcon}>
-              <GoogleLogo ariaLabelledBy="google-authentication-msg" />
-            </span>
-            <span id="google-authentication-msg">{googleAuthenticationMessage}</span>
-          </SocialLoginButton>
-        </div>
-      ) : null}
+      <div className={css.socialButtonsOr}>
+        <span className={css.socialButtonsOrText}>
+          <FormattedMessage id="AuthenticationPage.or" />
+        </span>
+      </div>
     </div>
   ) : null;
 };

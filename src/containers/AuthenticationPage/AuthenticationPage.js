@@ -374,6 +374,15 @@ export const AuthenticationPageComponent = props => {
                 signupError={signupError}
               />
 
+              {/* CapeSwap (fix #24): Google and Facebook sign-in, when set up, above the form */}
+              <SocialLoginButtons
+                isLogin={isLogin}
+                showFacebookLogin={!!process.env.REACT_APP_FACEBOOK_APP_ID}
+                showGoogleLogin={!!process.env.REACT_APP_GOOGLE_CLIENT_ID}
+                {...fromMaybe}
+                {...userTypeMaybe}
+              />
+
               {showLoginForm ? (
                 <LoginForm
                   className={css.loginForm}
@@ -395,14 +404,6 @@ export const AuthenticationPageComponent = props => {
                   userFields={userFields}
                 />
               )}
-
-              <SocialLoginButtons
-                isLogin={isLogin}
-                showFacebookLogin={!!process.env.REACT_APP_FACEBOOK_APP_ID}
-                showGoogleLogin={!!process.env.REACT_APP_GOOGLE_CLIENT_ID}
-                {...fromMaybe}
-                {...userTypeMaybe}
-              />
             </div>
           ) : null}
 
