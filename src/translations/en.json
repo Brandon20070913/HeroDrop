@@ -2208,7 +2208,7 @@
   "HeroDrop.profile.value.whereEmpty": "Add what your items are worth to see where the value is.",
   "HeroDrop.profile.value.whereTitle": "Where the value is",
   "HeroDrop.profile.valueForm.capeswap": "CapeSwap value",
-  "HeroDrop.profile.valueForm.capeswapNone": "None yet. A CapeSwap value shows when {sales} or more of the same item sold on CapeSwap in the last {days} days. Adding the item details in Edit helps match it.",
+  "HeroDrop.profile.valueForm.capeswapNone": "Values appear after {sales} sales of the same item. Only CapeSwap sales from the last {days} days count, and adding the item details in Edit helps match it.",
   "HeroDrop.profile.valueForm.capeswapWithAmount": "CapeSwap value: {amount}",
   "HeroDrop.profile.valueForm.estimate": "Your estimate",
   "HeroDrop.profile.valueForm.estimateHelp": "What you think it is worth. CapeSwap never changes it.",
