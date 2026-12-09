@@ -5,7 +5,7 @@
  *
  * The buyer of a shipped order rates the packing once the order is received (or 2 days after it
  * was marked delivered), and can change it for 7 days (src/util/capeswapPackingScoreCore.js). The
- * rating goes in the order's metadata.packingScore. Then the seller's average is counted again
+ * rating goes in the order's metadata.packing. Then the seller's average is counted again
  * from all their orders and saved in their profile metadata.packingScore { avg, count }, which
  * the profile and listing pages show from 3 ratings.
  *
@@ -44,7 +44,7 @@ const recountPacking = async (client, sellerId) => {
     fetchSellerOrders(client, sellerId),
     client.get('users/show', { id: sellerId }),
   ]);
-  const average = core.packingAverageOf(txs.map(tx => tx?.attributes?.metadata?.packingScore));
+  const average = core.packingAverageOf(txs.map(tx => tx?.attributes?.metadata?.packing));
   const before = shown?.data?.attributes?.profile?.metadata?.packingScore || null;
   const same =
     (average === null && before === null) ||
@@ -93,14 +93,14 @@ const rate = async (req, res, { now = Date.now() } = {}) => {
       lastTransition,
       transitions,
       deliveryMethod: protectedData?.deliveryMethod,
-      saved: metadata?.packingScore,
+      saved: metadata?.packing,
       now,
     });
     if (state.status !== 'open') {
       return sendError(res, 'conflict', { reason: state.status });
     }
     const nowIso = new Date(now).toISOString();
-    const packingScore = {
+    const packing = {
       score,
       chips,
       ratedAt: state.saved?.ratedAt || nowIso,
@@ -108,7 +108,7 @@ const rate = async (req, res, { now = Date.now() } = {}) => {
     };
     await client.post('transactions/update_metadata', {
       id: transactionId,
-      metadata: { packingScore },
+      metadata: { packing },
     });
     log({ event: state.saved ? 'changed' : 'rated', score });
 
@@ -123,10 +123,10 @@ const rate = async (req, res, { now = Date.now() } = {}) => {
       lastTransition,
       transitions,
       deliveryMethod: protectedData?.deliveryMethod,
-      saved: packingScore,
+      saved: packing,
       now,
     });
-    return sendOk(res, { packingScore, changeUntil: after.changeUntil });
+    return sendOk(res, { packing, changeUntil: after.changeUntil });
   } catch (e) {
     log({ event: 'failed', status: e?.status || null });
     return sendError(res, 'failed');

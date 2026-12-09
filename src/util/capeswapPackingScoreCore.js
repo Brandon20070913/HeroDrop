@@ -4,7 +4,7 @@
  * - The buyer of a shipped order is asked "How was the packing?" once the order is marked
  *   received, or 2 days after it was marked delivered. 1 to 5 boxes, and optional chips.
  * - The answer can be changed for 7 days after it was first given.
- * - The order keeps it in metadata.packingScore { score, chips, ratedAt, changedAt }; the seller
+ * - The order keeps it in metadata.packing { score, chips, ratedAt, changedAt }; the seller
  *   keeps the average in their profile metadata.packingScore { avg, count }.
  * - The seller's line shows from 3 ratings: "Packs like a pro · 4.9" at 4.5 or more, otherwise
  *   "Packing 4.1 (12 ratings)".
@@ -47,7 +47,7 @@ const timeOf = value => {
 /**
  * A rating as saved on an order, or null.
  *
- * @param {*} value metadata.packingScore
+ * @param {*} value the order's metadata.packing
  * @returns {{ score: number, chips: Array<string>, ratedAt: string, changedAt: string }|null}
  */
 const savedPackingOf = value => {
@@ -110,7 +110,7 @@ const packingOpensAt = transitions => {
  * @param {string} params.lastTransition
  * @param {Array<Object>} params.transitions
  * @param {string} params.deliveryMethod
- * @param {*} params.saved metadata.packingScore
+ * @param {*} params.saved the order's metadata.packing
  * @param {number|Date} params.now
  * @returns {{ status: string, saved: Object|null, changeUntil: string|null }}
  */
@@ -141,7 +141,7 @@ const packingStateOf = ({ lastTransition, transitions, deliveryMethod, saved, no
 /**
  * A seller's average from their orders' ratings.
  *
- * @param {Array<*>} ratings each order's metadata.packingScore
+ * @param {Array<*>} ratings each order's metadata.packing
  * @returns {{ avg: number, count: number }|null} avg to 2 decimals; null without ratings
  */
 const packingAverageOf = ratings => {

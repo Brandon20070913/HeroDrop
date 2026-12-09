@@ -53,14 +53,14 @@ const dayOf = (intl, iso) =>
  * @param {'customer'|'provider'} props.transactionRole
  * @param {Array<Object>} props.transitions the order's transitions
  * @param {string?} props.deliveryMethod
- * @param {Object?} props.metadata the order's metadata (packingScore)
+ * @param {Object?} props.metadata the order's metadata (packing)
  * @returns {JSX.Element|null}
  */
 export const PackingScore = props => {
   const { transactionId, transactionRole, transitions = [], deliveryMethod, metadata } = props;
   const intl = useIntl();
   const isOn = useFirst('packingScore');
-  const [saved, setSaved] = useState(metadata?.packingScore || null);
+  const [saved, setSaved] = useState(metadata?.packing || null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -91,8 +91,8 @@ export const PackingScore = props => {
       chips: nextChips,
     }).then(answer => {
       setBusy(false);
-      if (answer.ok && answer.packingScore) {
-        setSaved(answer.packingScore);
+      if (answer.ok && answer.packing) {
+        setSaved(answer.packing);
       } else {
         setFailed(true);
       }

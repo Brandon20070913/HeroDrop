@@ -51,10 +51,10 @@ const rating = score => ({
 });
 
 // The seller's other orders, with their ratings
-const otherOrders = [rating(5), rating(4), null].map((packingScore, i) => ({
+const otherOrders = [rating(5), rating(4), null].map((packing, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i}`,
   type: 'transaction',
-  attributes: { metadata: packingScore ? { packingScore } : {} },
+  attributes: { metadata: packing ? { packing } : {} },
 }));
 
 const fakeClient = (attributes, { sellerMetadata = {} } = {}) => {
@@ -119,7 +119,7 @@ describe('POST /api/firsts/packing', () => {
     signedIn(BUYER);
     const res = await run({ transactionId: TX, score: 3, chips: ['box-crushed'] });
 
-    const packingScore = {
+    const packing = {
       score: 3,
       chips: ['box-crushed'],
       ratedAt: '2026-12-08T18:00:00.000Z',
@@ -127,11 +127,11 @@ describe('POST /api/firsts/packing', () => {
     };
     expect(res.body).toEqual({
       ok: true,
-      packingScore,
+      packing,
       changeUntil: '2026-12-15T18:00:00.000Z',
     });
     expect(client.posts).toEqual([
-      { path: 'transactions/update_metadata', body: { id: TX, metadata: { packingScore } } },
+      { path: 'transactions/update_metadata', body: { id: TX, metadata: { packing } } },
       // (5 + 4 + 3) / 3
       {
         path: 'users/update_profile',
@@ -142,13 +142,13 @@ describe('POST /api/firsts/packing', () => {
 
   it('a change keeps the first day, and the average is not written again when it is the same', async () => {
     const before = { ...rating(4), ratedAt: '2026-12-06T10:00:00Z' };
-    const client = fakeClient(received({ packingScore: before }), {
+    const client = fakeClient(received({ packing: before }), {
       sellerMetadata: { packingScore: { avg: 4.67, count: 3 } },
     });
     setIntegrationClientForTests(client);
     signedIn(BUYER);
     const res = await run({ transactionId: TX, score: 5 });
-    expect(res.body.packingScore.ratedAt).toBe('2026-12-06T10:00:00Z');
+    expect(res.body.packing.ratedAt).toBe('2026-12-06T10:00:00Z');
     expect(res.body.changeUntil).toBe('2026-12-13T10:00:00.000Z');
     // (5 + 4 + 5) / 3 = 4.67, already saved
     expect(client.posts.map(p => p.path)).toEqual(['transactions/update_metadata']);
@@ -157,7 +157,7 @@ describe('POST /api/firsts/packing', () => {
   it('can’t be changed after 7 days, or before the order is delivered', async () => {
     const old = { ...rating(4), ratedAt: '2026-12-01T10:00:00Z' };
     for (const attributes of [
-      received({ packingScore: old }),
+      received({ packing: old }),
       received({}, { lastTransition: 'transition/confirm-payment' }),
     ]) {
       const client = fakeClient(attributes);

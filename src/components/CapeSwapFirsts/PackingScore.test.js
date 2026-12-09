@@ -45,7 +45,7 @@ describe('Packing Score (15) on the order page', () => {
       .fn()
       .mockImplementationOnce(() =>
         answer({
-          packingScore: {
+          packing: {
             score: 4,
             chips: [],
             ratedAt: '2026-12-08T15:00:00.000Z',
@@ -55,7 +55,7 @@ describe('Packing Score (15) on the order page', () => {
       )
       .mockImplementationOnce(() =>
         answer({
-          packingScore: {
+          packing: {
             score: 4,
             chips: ['double-boxed'],
             ratedAt: '2026-12-08T15:00:00.000Z',
@@ -93,7 +93,7 @@ describe('Packing Score (15) on the order page', () => {
 
   it('after 7 days it shows the rating without changing it', () => {
     const metadata = {
-      packingScore: {
+      packing: {
         score: 2,
         chips: ['box-crushed'],
         ratedAt: '2026-11-30T10:00:00Z',
