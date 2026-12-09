@@ -39,6 +39,7 @@ const firstsReceipt = require('./api/capeswapFirsts/receipt');
 const firstsReturns = require('./api/capeswapFirsts/returns');
 const firstsWeather = require('./api/capeswapFirsts/weatherAlert');
 const firstsPacking = require('./api/capeswapFirsts/packingScore');
+const firstsHistory = require('./api/capeswapFirsts/history');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -160,6 +161,13 @@ router.post('/firsts/weather/ship-from', bodyParser.json({ limit: '1kb' }), (req
 // CapeSwap Packing Score (15): the buyer rates the packing of a delivered order
 router.post('/firsts/packing', bodyParser.json({ limit: '1kb' }), (req, res) =>
   firstsPacking.rate(req, res)
+);
+// CapeSwap History (17): "Sell this on CapeSwap" on a completed order
+router.post('/firsts/history/start', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsHistory.start(req, res)
+);
+router.post('/firsts/history/link', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  firstsHistory.link(req, res)
 );
 
 router.get('/capeswap/review', capeswapReview.list);

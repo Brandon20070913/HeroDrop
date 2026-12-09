@@ -5,6 +5,9 @@
  *             Approve = treat it as mature. Reject = clear the flag.
  *   edition   Edition duplicates (6, 17): another listing has the same edition number.
  *             Approve = open the newer listing again. Reject = keep it closed, with a reason.
+ *             Also (17) a listing whose edition number changed since its last sale here
+ *             (kind 'history', still open). Approve = fine as it is. Reject = close it, with a
+ *             reason. Shown next to the earlier listing (its privateData.historyFrom).
  *   receipts  Receipts (7): a seller added a receipt.
  *             Approve = "First owner · receipt on file" shows. Reject = nothing shows.
  *   returns   Returns (16), two kinds of rows:
@@ -40,9 +43,10 @@ const RETURN_SCAN_PAGES = 10;
 const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/operator-dispute'];
 
 const QUEUES = ['mature', 'edition', 'receipts', 'returns'];
+// The feature (or features) a queue follows; it shows while any of them is on
 const QUEUE_FEATURE = {
   mature: 'familyMode',
-  edition: 'editionGuard',
+  edition: ['editionGuard', 'capeswapHistory'],
   receipts: 'receiptOnFile',
   returns: 'returnFingerprint',
 };
@@ -86,7 +90,7 @@ const listQueues = async (client, { fresh = false } = {}) => {
   if (!fresh && cache && Date.now() - cache.at < LIST_CACHE_MS) {
     return cache.value;
   }
-  const on = QUEUES.filter(q => isFirstOn(QUEUE_FEATURE[q]));
+  const on = QUEUES.filter(q => [].concat(QUEUE_FEATURE[q]).some(id => isFirstOn(id)));
   const value = { mature: [], edition: [], receipts: [], returns: [], on };
 
   const needsListings = on.some(q => q !== 'returns');
@@ -110,7 +114,11 @@ const listQueues = async (client, { fresh = false } = {}) => {
         });
       }
       if (on.includes('edition') && meta.editionReview?.status === 'pending') {
-        const other = byId.get(meta.editionReview.otherListingId);
+        const otherId =
+          meta.editionReview.kind === 'history'
+            ? listing.attributes?.privateData?.historyFrom?.listingId
+            : meta.editionReview.otherListingId;
+        const other = byId.get(otherId);
         value.edition.push({
           id: idOf(listing.id),
           listing: summaryOf(listing, lookup),
@@ -275,6 +283,9 @@ const decide = async ({ client, queue, id, action, reason, now = new Date() }) =
     if (meta.editionReview?.status !== 'pending') {
       return { ok: false, error: 'nothing-to-review' };
     }
+    // CapeSwap History (17): rejecting a changed edition number closes the open listing
+    const closeNow =
+      action === 'reject' && meta.editionReview.kind === 'history' && state === 'published';
     await client.post('listings/update', {
       id,
       metadata: {
@@ -283,9 +294,13 @@ const decide = async ({ client, queue, id, action, reason, now = new Date() }) =
           status: action === 'approve' ? 'approved' : 'rejected',
           decidedAt: at,
           ...(action === 'reject' ? { reason: why } : {}),
+          ...(closeNow ? { closedByReview: true } : {}),
         },
       },
     });
+    if (closeNow) {
+      await client.post('listings/close', { id });
+    }
     if (action === 'approve' && state === 'closed' && meta.editionReview.closedByReview) {
       await client.post('listings/open', { id });
     }

@@ -24,6 +24,7 @@ import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerpr
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
 import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
+import { SellThisAgain } from '../../../components/CapeSwapFirsts/CapeSwapHistory';
 
 import css from './TransactionPanel.module.css';
 
@@ -323,6 +324,15 @@ export class TransactionPanelComponent extends Component {
               transitions={transitions}
               deliveryMethod={deliveryMethod}
               metadata={transactionMetadata}
+            />
+            {/* CapeSwap History (17): "Sell this on CapeSwap" for the buyer, once completed */}
+            <SellThisAgain
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              processState={stateData.processState}
+              listing={listing}
+              listingFields={config?.listing?.listingFields}
+              categoryKey={config?.categoryConfiguration?.key}
             />
             {/* CapeSwap Return Fingerprint (16): the return steps, once the team approved one */}
             <ReturnFingerprint

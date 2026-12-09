@@ -95,6 +95,7 @@ import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
 import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
 import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
+import { HistoryPanel } from '../../components/CapeSwapFirsts/CapeSwapHistory';
 import PhotoRequest from '../../components/CapeSwapFirsts/PhotoRequest';
 import ReceiptOnFile from '../../components/CapeSwapFirsts/ReceiptOnFile';
 import FamilyModeNotice, {
@@ -420,6 +421,11 @@ export const ListingPageComponent = props => {
                 <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
                 {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
                 <ReceiptOnFile listing={currentListing} />
+                {/* CapeSwap History (17): "Sold on CapeSwap in Feb 2027 · Like new then · ..." */}
+                <HistoryPanel
+                  listing={currentListing}
+                  listingFields={listingConfig.listingFields}
+                />
                 {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
                 <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
 

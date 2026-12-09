@@ -12,6 +12,9 @@
  *   editionReview: { status: 'pending', otherListingId, kind: 'duplicate', closedByReview, at }
  *                  on the newer listing only. Approve opens it again; Reject keeps it closed,
  *                  with a short reason for the seller (reviewQueues.js).
+ *   editionHandedOn: { key, at } on a listing whose buyer listed the item again (CapeSwap
+ *                  History, 17). That listing no longer counts for the same numbers, so the
+ *                  same item, sold and listed again, is not taken for a duplicate.
  *
  * Listings are read page by page (the edition fields aren't searchable), at most
  * MAX_PAGES x 100 listings.
@@ -39,10 +42,18 @@ const rules = () => ({
   ignoredWords: configFirsts.editionTitleIgnoredWords,
 });
 
+// The item was sold and its buyer listed it again (17): this listing no longer counts for
+// these numbers
+const isHandedOn = attributes => {
+  const handedOn = attributes?.metadata?.editionHandedOn;
+  const edition = editionOf(attributes?.publicData);
+  return !!handedOn && !!edition && handedOn.key === editionKeyOf(edition);
+};
+
 // Open (published, waiting for approval) or held (closed by this check, waiting for a decision)
 const isOpenOrHeld = listing => {
   const attributes = listing?.attributes || {};
-  if (attributes.publicData?.listingType === COLLECTION_LISTING_TYPE) {
+  if (attributes.publicData?.listingType === COLLECTION_LISTING_TYPE || isHandedOn(attributes)) {
     return false;
   }
   return (
@@ -82,7 +93,7 @@ const editionGuard = async ({
   if (!edition || !LIVE_STATES.includes(state)) {
     return null;
   }
-  if (publicData.listingType === COLLECTION_LISTING_TYPE) {
+  if (publicData.listingType === COLLECTION_LISTING_TYPE || isHandedOn(attributes)) {
     return null;
   }
   const key = editionKeyOf(edition);

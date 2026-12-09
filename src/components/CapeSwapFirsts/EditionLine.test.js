@@ -61,6 +61,15 @@ describe('EditionLine', () => {
     expect(container.textContent).toBe('#123 of 1,000');
   });
 
+  it('CapeSwap History (17): a changed edition number waiting for the team keeps the line', () => {
+    const waiting = { editionReview: { status: 'pending', kind: 'history', key: '123' } };
+    const { container } = render(
+      <EditionLine listing={listingWith(numbered, waiting)} isOwnListing />,
+      { messages }
+    );
+    expect(container.textContent).toBe('#123 of 1,000');
+  });
+
   it('is hidden without numbers, and while switched off', () => {
     const { container } = render(<EditionLine listing={listingWith({})} />, { messages });
     expect(container).toBeEmptyDOMElement();

@@ -159,7 +159,7 @@ const mustStayClosed = metadata => {
   const edition = metadata?.editionReview;
   const closedForEdition =
     !!edition &&
-    isFirstOn('editionGuard') &&
+    (isFirstOn('editionGuard') || (edition.kind === 'history' && isFirstOn('capeswapHistory'))) &&
     edition.closedByReview === true &&
     (edition.status === 'pending' || edition.status === 'rejected');
   return (

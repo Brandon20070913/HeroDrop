@@ -1,4 +1,10 @@
-const { inHandGuard, matureGuard, anyGuardOn, receiptGuard } = require('./listingGuards');
+const {
+  inHandGuard,
+  matureGuard,
+  anyGuardOn,
+  receiptGuard,
+  historyGuard,
+} = require('./listingGuards');
 const { askAboutMature, contentHash } = require('./matureCheck');
 const claudeClient = require('../capeswapAi/claudeClient');
 const { fakeClaude } = require('../capeswapAi/testHelpers');
@@ -79,6 +85,7 @@ describe('CapeSwap Firsts: In-Hand Promise guard (8)', () => {
         ...off,
         FIRSTS_FAMILY_MODE_ENABLED: 'false',
         FIRSTS_EDITION_GUARD_ENABLED: 'false',
+        FIRSTS_CAPESWAP_HISTORY_ENABLED: 'false',
       })
     ).toBe(false);
     expect(anyGuardOn({ ...off, FIRSTS_FAMILY_MODE_ENABLED: 'false' })).toBe(true);
@@ -281,5 +288,72 @@ describe('CapeSwap Firsts: Receipt on File (7) guard', () => {
       null
     );
     expect(client2.posts).toEqual([]);
+  });
+});
+
+describe('CapeSwap History (17) guard', () => {
+  const NOW = Date.parse('2027-03-01T10:00:00.000Z');
+  const AT = '2027-03-01T10:00:00.000Z';
+  const history = [{ monthYear: '2027-02', conditionThen: 'like-new', editionNumber: 123 }];
+  const resold = (publicData, metadata = {}) =>
+    listingWith({ publicData, metadata: { history, ...metadata } });
+  const run = (listing, env = {}) => {
+    const client = fakeClient();
+    return historyGuard({ client, listingId: ID, listing, env, now: NOW }).then(done => ({
+      done,
+      posts: client.posts,
+    }));
+  };
+
+  it('sends a listing whose edition number changed since the last sale to the queue, open', async () => {
+    const { done, posts } = await run(resold({ editionNumber: 124, editionSize: 1000 }));
+    expect(done).toBe('queued');
+    expect(posts).toEqual([
+      {
+        path: 'listings/update',
+        body: {
+          id: ID,
+          metadata: {
+            editionReview: {
+              status: 'pending',
+              kind: 'history',
+              closedByReview: false,
+              key: '124',
+              at: AT,
+            },
+          },
+        },
+      },
+    ]);
+    expect(posts.some(p => p.path === 'listings/close')).toBe(false);
+  });
+
+  it('not again for the same number, and not over a duplicate review', async () => {
+    const sent = { status: 'approved', kind: 'history', key: '124' };
+    expect((await run(resold({ editionNumber: 124 }, { editionReview: sent }))).posts).toEqual([]);
+    // A new number goes to the team again
+    expect((await run(resold({ editionNumber: 125 }, { editionReview: sent }))).done).toBe(
+      'queued'
+    );
+    const duplicate = { status: 'pending', kind: 'duplicate', otherListingId: 'x' };
+    expect((await run(resold({ editionNumber: 124 }, { editionReview: duplicate }))).posts).toEqual(
+      []
+    );
+  });
+
+  it('takes a waiting review away once the numbers match again', async () => {
+    const waiting = { status: 'pending', kind: 'history', key: '124' };
+    const { done, posts } = await run(resold({ editionNumber: 123 }, { editionReview: waiting }));
+    expect(done).toBe('cleared');
+    expect(posts[0].body.metadata).toEqual({ editionReview: null });
+  });
+
+  it('leaves the same number, drafts, listings without history and the switch off alone', async () => {
+    expect((await run(resold({ editionNumber: 123 }))).posts).toEqual([]);
+    const draft = listingWith({ state: 'draft', publicData: {}, metadata: { history } });
+    expect((await run(draft)).posts).toEqual([]);
+    expect((await run(listingWith({ publicData: { editionNumber: 9 } }))).posts).toEqual([]);
+    const off = { FIRSTS_CAPESWAP_HISTORY_ENABLED: 'false' };
+    expect((await run(resold({ editionNumber: 124 }), off)).posts).toEqual([]);
   });
 });

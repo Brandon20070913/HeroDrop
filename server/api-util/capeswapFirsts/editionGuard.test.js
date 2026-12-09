@@ -160,3 +160,36 @@ describe('CapeSwap Firsts: Edition Number Guard (6)', () => {
     expect(client.posts).toEqual([]);
   });
 });
+
+describe('Edition Number Guard (6) with CapeSwap History (17)', () => {
+  it('a sold listing whose buyer listed the item again doesn’t count as a duplicate', async () => {
+    // B was bought here; its buyer listed the same item again as A
+    const sold = listing(B, {
+      createdAt: '2026-10-01T00:00:00.000Z',
+      metadata: { editionHandedOn: { key: '123/1000', at: AT } },
+    });
+    const self = listing(A, { metadata: { history: [{ monthYear: '2026-11' }] } });
+    const client = fakeClient([self, sold]);
+    expect(await editionGuard({ client, listingId: A, listing: self, env: {}, now: NOW })).toBe(
+      'unique'
+    );
+    // And saving the sold listing doesn't hold the new one either
+    const client2 = fakeClient([self, sold]);
+    expect(
+      await editionGuard({ client: client2, listingId: B, listing: sold, env: {}, now: NOW })
+    ).toBe(null);
+    expect(client2.posts).toEqual([]);
+  });
+
+  it('only for the numbers it was handed on with', async () => {
+    const changed = listing(B, {
+      createdAt: '2026-10-01T00:00:00.000Z',
+      metadata: { editionHandedOn: { key: '5/1000', at: AT } },
+    });
+    const self = listing(A);
+    const client = fakeClient([self, changed]);
+    expect(await editionGuard({ client, listingId: A, listing: self, env: {}, now: NOW })).toBe(
+      'held'
+    );
+  });
+});

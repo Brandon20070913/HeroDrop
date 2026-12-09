@@ -5,8 +5,9 @@
  *   GET  /api/firsts/review          { ok, on, mature, edition, receipts, returns }
  *   POST /api/firsts/review/decide   { queue, id, action: 'approve'|'reject', reason? }
  *
- * Each queue belongs to one feature (reviewQueues.js QUEUE_FEATURE). The list answers 404 while
- * all four features are off, and a decision answers 404 while its queue's feature is off.
+ * Each queue belongs to a feature (reviewQueues.js QUEUE_FEATURE; Edition duplicates to two). The
+ * list answers 404 while all of them are off, and a decision answers 404 while its queue's
+ * features are off.
  */
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const queues = require('../../api-util/capeswapFirsts/reviewQueues');
@@ -21,7 +22,8 @@ const {
 
 const decideLimit = createUserLimit({ perMinute: 30, perDay: 2000 });
 
-const queueOn = queue => isFirstOn(queues.QUEUE_FEATURE[queue]);
+// A queue shows while any of its features is on (Edition duplicates: 6 and 17)
+const queueOn = queue => [].concat(queues.QUEUE_FEATURE[queue]).some(id => isFirstOn(id));
 
 const list = async (req, res) => {
   if (!queues.QUEUES.some(queueOn)) {

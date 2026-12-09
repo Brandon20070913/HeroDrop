@@ -1146,3 +1146,82 @@
   width: 18px;
   height: 18px;
 }
+
+/* CapeSwap History (17): "Sell this on CapeSwap" on the buyer's completed order */
+.sellAgain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+}
+
+.sellAgainButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorWhite);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+/* The listing page's "CapeSwap History" panel */
+.history {
+  margin: 16px 0 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.historyTitle {
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.historyChanged {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}

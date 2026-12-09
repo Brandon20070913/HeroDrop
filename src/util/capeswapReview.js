@@ -35,6 +35,10 @@ export const editionHoldOf = metadata => {
   if (!review || typeof review !== 'object') {
     return null;
   }
+  // CapeSwap History (17): a changed edition number waiting for the team leaves the listing open
+  if (review.status === 'pending' && review.kind === 'history') {
+    return null;
+  }
   if (review.status === 'pending') {
     return { status: 'pending', reason: '' };
   }

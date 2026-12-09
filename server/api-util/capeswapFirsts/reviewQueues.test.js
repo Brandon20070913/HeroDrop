@@ -110,6 +110,44 @@ describe('CapeSwap Firsts review queues', () => {
     });
   });
 
+  it('CapeSwap History (17): a changed edition number shows next to the earlier listing', async () => {
+    const changed = listing(
+      C,
+      { editionReview: { status: 'pending', kind: 'history', closedByReview: false, key: '9' } },
+      { privateData: { historyFrom: { listingId: B } } }
+    );
+    const client = fakeClient([listing(B, {}), changed]);
+    const value = await queues.listQueues(client, { fresh: true });
+    expect(value.edition).toHaveLength(1);
+    expect(value.edition[0]).toMatchObject({ id: C, kind: 'history' });
+    expect(value.edition[0].other.id).toBe(B);
+  });
+
+  it('CapeSwap History (17): approve leaves it open, reject closes it with the reason', async () => {
+    const changed = listing(C, {
+      editionReview: { status: 'pending', kind: 'history', closedByReview: false, key: '9' },
+    });
+    const client = fakeClient([changed]);
+    await queues.decide({ client, queue: 'edition', id: C, action: 'approve' });
+    expect(client.posts.map(p => p.path)).toEqual(['listings/update']);
+    expect(client.posts[0].body.metadata.editionReview.status).toBe('approved');
+
+    const client2 = fakeClient([changed]);
+    await queues.decide({
+      client: client2,
+      queue: 'edition',
+      id: C,
+      action: 'reject',
+      reason: 'Not the same piece',
+    });
+    expect(client2.posts.map(p => p.path)).toEqual(['listings/update', 'listings/close']);
+    expect(client2.posts[0].body.metadata.editionReview).toMatchObject({
+      status: 'rejected',
+      reason: 'Not the same piece',
+      closedByReview: true,
+    });
+  });
+
   it('shows the store and month only to the team, and makes them public on approve', async () => {
     const receipt = {
       photoKey: `receipt/${'a'.repeat(32)}.jpg`,

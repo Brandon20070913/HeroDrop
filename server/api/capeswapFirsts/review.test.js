@@ -14,6 +14,8 @@ const OFF = [
   'FIRSTS_EDITION_GUARD_ENABLED',
   'FIRSTS_RECEIPT_ON_FILE_ENABLED',
   'FIRSTS_RETURN_FINGERPRINT_ENABLED',
+  // CapeSwap History (17) also uses the Edition duplicates queue
+  'FIRSTS_CAPESWAP_HISTORY_ENABLED',
 ];
 
 const fakeRes = () => {
@@ -49,7 +51,7 @@ describe('CapeSwap Firsts review routes and the switches', () => {
     });
   });
 
-  it('answers 404 to the list while all four queue features are off', async () => {
+  it('answers 404 to the list while all the queue features are off', async () => {
     OFF.forEach(key => {
       process.env[key] = 'false';
     });

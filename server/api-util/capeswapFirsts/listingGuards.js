@@ -28,6 +28,15 @@
  * Edition Number Guard (6): editionGuard.js closes the newer of two listings with the same
  * edition number and sends both to the Edition duplicates queue.
  *
+ * CapeSwap History (17): a listing whose history (metadata.history, written when a buyer sells
+ * on what they bought here) gives a different edition number for the last sale than the
+ * listing gives now joins the Edition duplicates queue, without closing it:
+ *
+ *   editionReview: { status: 'pending', kind: 'history', closedByReview: false, key, at }
+ *
+ * key is the edition number it was sent for ('none' when the listing gives none), so a later
+ * change goes to the team again. Once the numbers match again, a waiting review is removed.
+ *
  * Receipt on File (7): a receipt saved on a draft (privateData.receipt) joins the Receipts queue
  * once the listing is live: receipt: { status: 'pending', at }. A receipt that is no longer on
  * the listing leaves the queue and the listing.
@@ -37,6 +46,7 @@
  */
 const configFirsts = require('../../../src/config/configFirsts');
 const { findPreorderWords } = require('../../../src/util/capeswapFirstsCore');
+const historyCore = require('../../../src/util/capeswapHistoryCore');
 const flags = require('../capeswapReview/flags');
 const { isFirstOn } = require('./switches');
 const { updateListingMetadata } = require('./integration');
@@ -55,7 +65,13 @@ const BUDGET_REASON =
 const AI_SAID_MATURE = 'The AI thinks this listing is likely mature.';
 
 // The features whose checks run here; the listing watcher starts while any of them is on
-const GUARDED_FEATURES = ['inHand', 'familyMode', 'editionGuard', 'receiptOnFile'];
+const GUARDED_FEATURES = [
+  'inHand',
+  'familyMode',
+  'editionGuard',
+  'receiptOnFile',
+  'capeswapHistory',
+];
 
 const log = entry => {
   console.log(`[capeswap-firsts-guard] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
@@ -234,6 +250,47 @@ const receiptGuard = async ({
   return null;
 };
 
+/**
+ * CapeSwap History (17): the Edition duplicates queue gets a look when the edition number
+ * changed since the last sale here.
+ *
+ * @returns {Promise<'queued'|'cleared'|null>}
+ */
+const historyGuard = async ({
+  client,
+  listingId,
+  listing,
+  env = process.env,
+  now = Date.now(),
+}) => {
+  if (!isFirstOn('capeswapHistory', env)) {
+    return null;
+  }
+  const { state, publicData = {}, metadata = {} } = listing?.attributes || {};
+  if (historyCore.cleanHistory(metadata.history).length === 0 || !LIVE_STATES.includes(state)) {
+    return null;
+  }
+  const review = metadata.editionReview;
+  const isHistoryReview = review?.kind === 'history';
+  if (historyCore.historyEditionChanged(metadata.history, publicData)) {
+    const key = Number.isInteger(publicData.editionNumber) ? `${publicData.editionNumber}` : 'none';
+    // Already sent for this number, or a duplicate review is under way (that one comes first)
+    if ((isHistoryReview && review.key === key) || (review && !isHistoryReview)) {
+      return null;
+    }
+    const at = new Date(now).toISOString();
+    const editionReview = { status: 'pending', kind: 'history', closedByReview: false, key, at };
+    await updateListingMetadata(listingId, { editionReview }, client);
+    log({ action: 'history-edition-changed', listingId });
+    return 'queued';
+  }
+  if (isHistoryReview && review.status === 'pending') {
+    await updateListingMetadata(listingId, { editionReview: null }, client);
+    return 'cleared';
+  }
+  return null;
+};
+
 const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) => {
   const result = {};
   try {
@@ -260,6 +317,15 @@ const runFirstsListingGuards = async ({ client, listingId, listing, env, now }) 
   } catch (e) {
     log({ action: 'receipt-failed', listingId, status: e?.status || null });
   }
+  // Before the duplicate check: a duplicate found next replaces this review
+  try {
+    const history = await historyGuard({ client, listingId, listing, env, now });
+    if (history) {
+      result.history = history;
+    }
+  } catch (e) {
+    log({ action: 'history-failed', listingId, status: e?.status || null });
+  }
   try {
     const edition = await editionGuard({ client, listingId, listing, env, now });
     if (edition) {
@@ -284,5 +350,6 @@ module.exports = {
   matureGuard,
   runFirstsListingGuards,
   receiptGuard,
+  historyGuard,
   anyGuardOn,
 };
