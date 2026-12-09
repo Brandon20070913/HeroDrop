@@ -109,6 +109,13 @@ const SectionCollectForLess = props => {
                     <img
                       className={css.image}
                       src={tile.image}
+                      {...(isSiteLink(tile.imageSmall)
+                        ? {
+                            // Phones get the 400px photo (fix #12)
+                            srcSet: `${tile.imageSmall} 400w, ${tile.image} 800w`,
+                            sizes: '(max-width: 767px) 50vw, 330px',
+                          }
+                        : {})}
                       alt=""
                       loading="lazy"
                       decoding="async"

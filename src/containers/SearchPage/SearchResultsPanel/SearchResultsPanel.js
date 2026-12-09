@@ -8,6 +8,9 @@ import { ITEM_NUMBER_FIELD, isExactMatch } from '../../../util/capeswapExactItem
 
 import css from './SearchResultsPanel.module.css';
 
+// CapeSwap (fix #12): how many search results get their photo right away (about one row)
+const EAGER_CARD_IMAGES = 4;
+
 /**
  * SearchResultsPanel component
  *
@@ -80,12 +83,15 @@ const SearchResultsPanel = props => {
   return (
     <div className={classes}>
       <ul className={isMapVariant ? css.listingCardsMapVariant : css.listingCards}>
-        {listings.map(l => (
+        {listings.map((l, i) => (
           <li key={l.id.uuid} className={css.resultItem}>
             <ListingCard
               className={css.listingCard}
               listing={l}
               renderSizes={cardRenderSizes(isMapVariant)}
+              // CapeSwap (fix #12): the first row's photos are in the page from the start, so
+              // they show without waiting for the page's code. The rest load as they come near.
+              lazyLoadImage={i >= EAGER_CARD_IMAGES}
               setActiveListing={setActiveListing}
               isExactMatch={
                 !!exactNumber &&

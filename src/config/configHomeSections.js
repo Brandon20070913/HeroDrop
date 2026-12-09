@@ -85,6 +85,8 @@ const configHomeSections = {
     // The "grandOpening" tile shows only while the grand opening offer is on
     // (src/config/heroDropPromo.js). While the offer is off, the "fresh" tile takes its place.
     //
+    // imageSmall: the same photo 400px wide, for phones (fix #12 of the "50 fixes" job).
+    // Leave it out and phones get the big photo.
     // A "grandOpening" tile (link and image like the others) shows the offer's numbers. Since
     // the "50 fixes" job (#1) it is not used: the big grand opening block sits right above this
     // section, so the first tile is "Gifts under $50" instead.
@@ -93,17 +95,20 @@ const configHomeSections = {
         id: 'giftsUnder50',
         maxPrice: 50,
         image: '/static/home/collect-grand-opening.jpg',
+        imageSmall: '/static/home/collect-grand-opening-400.jpg',
       },
       {
         id: 'under25',
         maxPrice: 25,
         image: '/static/home/collect-under-25.jpg',
+        imageSmall: '/static/home/collect-under-25-400.jpg',
       },
       {
         // "Box" listing field: Opened or No box
         id: 'openBox',
         link: '/s?pub_box=opened,no-box',
         image: '/static/home/collect-open-box.jpg',
+        imageSmall: '/static/home/collect-open-box-400.jpg',
       },
       {
         // The "Bundles and lots" listing category (ID bundles-lots), set in
@@ -111,6 +116,7 @@ const configHomeSections = {
         id: 'bundles',
         link: '/s?pub_categoryLevel1=bundles-lots',
         image: '/static/home/collect-bundles.jpg',
+        imageSmall: '/static/home/collect-bundles-400.jpg',
       },
     ],
     // Takes the place of the "grandOpening" tile while the offer is off
@@ -118,6 +124,7 @@ const configHomeSections = {
       id: 'fresh',
       link: '/s?sort=createdAt',
       image: '/static/home/collect-grand-opening.jpg',
+      imageSmall: '/static/home/collect-grand-opening-400.jpg',
     },
   },
 

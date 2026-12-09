@@ -67,8 +67,11 @@ export const IncludeScripts = props => {
     : {};
 
   const { mapProvider, googleMapsAPIKey, mapboxAccessToken } = maps || {};
-  const isGoogleMapsInUse = mapProvider === 'googleMaps';
-  const isMapboxInUse = mapProvider === 'mapbox';
+  // CapeSwap (fix #12 of the "50 fixes" job): the map scripts load only when the map provider
+  // has its key or token (from Console or .env). Without one no map can work, and the Mapbox
+  // script alone is about 370 KB on every page; on the item page it also held up the first paint.
+  const isGoogleMapsInUse = mapProvider === 'googleMaps' && !!googleMapsAPIKey;
+  const isMapboxInUse = mapProvider === 'mapbox' && !!mapboxAccessToken;
 
   // Add Google Analytics script if correct id exists (it should start with 'G-' prefix)
   // See: https://developers.google.com/analytics/devguides/collection/gtagjs
