@@ -32,6 +32,10 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  /* A button is as wide as its whole file name unless told otherwise. Without this, a long
+     name made the message, and the whole order page, wider than a phone screen. Now the name's
+     beginning is shortened ("pexels-introspec....jpg"), as FileName already does. */
+  max-width: 100%;
   cursor: default;
 
   /* Reset native button styles when this element is a <button> */
