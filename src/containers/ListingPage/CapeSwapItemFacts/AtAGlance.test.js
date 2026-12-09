@@ -53,9 +53,12 @@ describe('Shipping and returns at a glance', () => {
       'signature',
       'international',
       'returns',
+      'returnShipping',
       'guarantee',
     ]);
     expect(screen.getByText('HeroDrop.atAGlance.ship.paid')).toBeInTheDocument();
+    // Fix #22: who pays return shipping, on every listing, never sent to the AI
+    expect(screen.getByText('HeroDrop.atAGlance.returnShipping')).toBeInTheDocument();
     expect(screen.getByText('HeroDrop.atAGlance.international.no')).toBeInTheDocument();
     expect(screen.getByText('HeroDrop.atAGlance.returns.no')).toBeInTheDocument();
     await waitFor(() => expect(postJson).toHaveBeenCalled());

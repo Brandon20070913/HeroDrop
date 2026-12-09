@@ -14,6 +14,16 @@ import css from './AtAGlance.module.css';
 const { Money } = sdkTypes;
 const PRICE_TOKEN = '{price}';
 
+// Fix #22 of the "50 fixes" job: "If it's not as described, the seller pays return shipping."
+// A CapeSwap rule for every order, so it is on every listing, just before the guarantee line,
+// and the AI never rewords it (the server's list of lines doesn't have it).
+const RETURN_SHIPPING = 'returnShipping';
+const lineIdsOf = facts => {
+  const ids = glanceLineIds(facts);
+  const guarantee = ids.indexOf('guarantee');
+  return [...ids.slice(0, guarantee), RETURN_SHIPPING, ...ids.slice(guarantee)];
+};
+
 /**
  * The facts of one listing, ready for the box.
  */
@@ -52,6 +62,9 @@ const PlainLine = ({ id, facts, shipPrice, limit }) => {
   if (id === 'signature') {
     return <FormattedMessage id="HeroDrop.atAGlance.signature" values={{ limit }} />;
   }
+  if (id === RETURN_SHIPPING) {
+    return <FormattedMessage id="HeroDrop.atAGlance.returnShipping" />;
+  }
   if (id === 'international' || id === 'returns') {
     const answer = facts[id] ? 'yes' : 'no';
     return <FormattedMessage id={`HeroDrop.atAGlance.${id}.${answer}`} />;
@@ -62,8 +75,8 @@ const PlainLine = ({ id, facts, shipPrice, limit }) => {
 /**
  * CapeSwap Shipping and returns at a glance (AI feature 14), in the listing page's buy column:
  * how fast it ships and for how much, signature and insurance over $500, whether it ships
- * outside the United States, whether the seller takes change-of-mind returns, and the CapeSwap
- * Guarantee.
+ * outside the United States, whether the seller takes change-of-mind returns, who pays return
+ * shipping when an item is not as described, and the CapeSwap Guarantee.
  *
  * Every line comes from the listing's settings, the seller's shop answers and the shipping
  * rules, in plain words. When the AI is on, smoother wording for the same facts replaces the
@@ -123,7 +136,7 @@ const AtAGlance = ({ listing }) => {
         <FormattedMessage id="HeroDrop.atAGlance.title" />
       </h2>
       <ul className={css.lines}>
-        {glanceLineIds(facts).map(id => (
+        {lineIdsOf(facts).map(id => (
           <li key={id} className={id === 'guarantee' ? css.guaranteeLine : css.line} data-line={id}>
             {id === 'guarantee' ? (
               <ItemGuaranteeText />

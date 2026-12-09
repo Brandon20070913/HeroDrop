@@ -727,6 +727,7 @@
   "HeroDrop.atAGlance.international.no": "Ships only within the United States.",
   "HeroDrop.atAGlance.international.yes": "Ships outside the United States too.",
   "HeroDrop.atAGlance.pickup": "Local pickup is available.",
+  "HeroDrop.atAGlance.returnShipping": "If it's not as described, the seller pays return shipping.",
   "HeroDrop.atAGlance.returns.no": "No change-of-mind returns from this seller.",
   "HeroDrop.atAGlance.returns.yes": "The seller takes change-of-mind returns.",
   "HeroDrop.atAGlance.ship.free": "Ships within {days, plural, one {# business day} other {# business days}}. Shipping is free.",
