@@ -22,6 +22,8 @@ import {
   itemNumberVariants,
   normalizeItemNumber,
 } from '../../util/capeswapExactItemCore';
+import { widenKeywords } from '../../util/capeswapSearchWords';
+import { getUniverseField } from '../../util/capeswapUniverses';
 
 // CapeSwap Exactly this item: the exact search keeps to the item number, not the words
 const omitKeywords = ({ keywords, ...rest }) => rest;
@@ -333,6 +335,15 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
     ...sortMaybe,
     perPage,
   };
+
+  // CapeSwap (fix #17): nicknames ("spidey") and small typos of known names ("marvl") also look
+  // for the full name. The visitor's own words stay as they are.
+  if (typeof params.keywords === 'string') {
+    const universeNames = (getUniverseField(config?.listing?.listingFields)?.options || []).map(
+      o => o?.label
+    );
+    params.keywords = widenKeywords(params.keywords, { extraNames: universeNames });
+  }
 
   // CapeSwap Exactly this item: only listings whose item number field is the searched number
   // (any of the ways a seller may have typed it), whatever other words the search had. Should
