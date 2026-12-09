@@ -994,7 +994,6 @@
   "HeroDrop.currency.nameAndCode": "{name} ({code})",
   "HeroDrop.currency.noResults": "No currency matches \"{query}\".",
   "HeroDrop.currency.priceFilterLabel": "{label} ({currency})",
-  "HeroDrop.currency.priceForScreenReader": "about {estimate}, {price} in US dollars",
   "HeroDrop.currency.ratesFailed": "Exchange rates are not available right now, so prices show in US dollars. Please try again later.",
   "HeroDrop.currency.realPrice": "{price} {currency} at checkout",
   "HeroDrop.currency.realPriceTooltip": "Real price: {price} {currency}",

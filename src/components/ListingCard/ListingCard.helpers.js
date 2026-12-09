@@ -18,17 +18,18 @@ const priceData = (price, currency, intl, formatEstimate) => {
     // estimate in it. The real price stays one hover away, and in the card's spoken label.
     const estimate = formatEstimate ? formatEstimate(price) : null;
     if (estimate) {
+      const priceTooltip = intl.formatMessage(
+        { id: 'HeroDrop.currency.realPriceTooltip' },
+        { price: formattedPrice, currency }
+      );
       return {
         formattedPrice: estimate,
         isEstimate: true,
-        priceTooltip: intl.formatMessage(
-          { id: 'HeroDrop.currency.realPriceTooltip' },
-          { price: formattedPrice, currency }
-        ),
-        pricePlain: intl.formatMessage(
-          { id: 'HeroDrop.currency.priceForScreenReader' },
-          { estimate, price: formattedPrice }
-        ),
+        priceTooltip,
+        // The label says the estimate as the card shows it ("About €184.30"), and the real price
+        // last, in the hover note's words (fix #50: the shown words stay together in the label)
+        pricePlain: intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: estimate }),
+        realPriceText: priceTooltip,
       };
     }
     return { formattedPrice, priceTooltip: formattedPrice };
@@ -59,6 +60,7 @@ const priceData = (price, currency, intl, formatEstimate) => {
  * @param {Object?} options
  * @param {string?} options.soldText - HeroDrop: the text of the "Sold" sticker when the card
  *   shows one. It takes the place of the NEW tag in the card's label.
+ * @param {string?} options.exactText - CapeSwap: the text of the "Exact match" sticker, when shown
  * @returns {Object} translations and derived values:
  *   - titlePlain: raw title string (for aria/alt)
  *   - titleFormatted: React nodes from richText(title) for display
@@ -66,7 +68,8 @@ const priceData = (price, currency, intl, formatEstimate) => {
  *   - priceTooltip: string for the price element's title attribute (tooltip on hover)
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
  *   - cardAriaLabel: ready-to-use aria-label for the card link, in the order shown (sold, exact
- *     match or NEW tag, listing title, meta line, plain price line, seller and the seller's badges)
+ *     match or NEW tag, listing title, meta line, plain price line, seller and the seller's badges,
+ *     then the real price when the card shows an estimate in another currency)
  *   - authorName: "ListingCard.author" string containing the seller's name, or '' when it is not known
  *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
  *   - isNew: true when the listing was posted in the last 7 days
@@ -90,7 +93,7 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
   const listingTypeConfig = validListingTypes.find(conf => conf.listingType === listingType);
 
   const showPrice = displayPrice(listingTypeConfig);
-  const { formattedPrice, priceTooltip, isEstimate, pricePlain } = priceData(
+  const { formattedPrice, priceTooltip, isEstimate, pricePlain, realPriceText } = priceData(
     price,
     config.currency,
     intl,
@@ -158,6 +161,7 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     // The PREMIUM sticker is the only badge with words, right after the name, so it comes first
     premiumText,
     trustedText,
+    showPrice ? realPriceText : null,
   ]
     .filter(part => !!part)
     .join(', ');

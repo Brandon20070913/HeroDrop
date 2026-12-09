@@ -129,7 +129,6 @@ describe('display currency around the site', () => {
       const messages = {
         'ListingCard.price': '{priceValue} {pricePerUnit}',
         'ListingCard.screenreader.label': '{listingTitle}, {formattedPrice}',
-        'HeroDrop.currency.priceForScreenReader': 'about {estimate}, {price} in US dollars',
         'HeroDrop.currency.realPriceTooltip': 'Real price: {price} {currency}',
         'HeroDrop.currency.about': 'About {price}',
       };
@@ -140,7 +139,8 @@ describe('display currency around the site', () => {
       expect(estimate).toHaveTextContent('About CA$77.00');
       expect(estimate.closest('[title]')).toHaveAttribute('title', 'Real price: $55 USD');
       expect(screen.getByRole('link')).toHaveAccessibleName(
-        'listing1 title, about CA$77.00, $55 in US dollars, ListingCard.author'
+        // the estimate as shown, then the real price last (fix #50)
+        'listing1 title, About CA$77.00, ListingCard.author, Real price: $55 USD'
       );
     });
 
