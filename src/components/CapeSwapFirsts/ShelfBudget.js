@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { budgetStanding, dollarsToCents } from '../../util/capeswapShelfBudgetCore';
-import { useFirstsPrice } from './firstsPrice';
+import { formatMoney, formatMoneyShort } from '../../util/currency';
+import { useEstimateFormatter } from '../../context/displayCurrencyContext';
 
 import css from './CapeSwapFirsts.module.css';
 
@@ -27,6 +28,30 @@ const monthName = (intl, month) =>
     : '';
 
 const usd = cents => new Money(cents, 'USD');
+
+/**
+ * Budget amounts in a sentence: in the display currency the visitor picked, with "about" said
+ * once in the sentence (the keys ending in "Approx"), or else in dollars ("$180").
+ *
+ * @param {Object} intl
+ * @returns {{ money: Function, approx: boolean }}
+ */
+const useBudgetMoney = intl => {
+  const formatEstimate = useEstimateFormatter(intl);
+  const approx = !!formatEstimate(usd(100));
+  const money = cents => {
+    const estimate = formatEstimate(usd(cents));
+    if (estimate) {
+      return estimate;
+    }
+    try {
+      return formatMoneyShort(intl, usd(cents));
+    } catch (e) {
+      return formatMoney(intl, usd(cents));
+    }
+  };
+  return { money, approx };
+};
 
 // How far over the budget an order would put the buyer, in cents (0 when it fits or no budget)
 const overByCents = (budget, orderCents) => {
@@ -184,22 +209,20 @@ export const ShelfBudgetSetting = props => {
 export const ShelfBudgetMeter = props => {
   const { budget, children } = props;
   const intl = useIntl();
-  const price = useFirstsPrice(intl);
+  const { money, approx } = useBudgetMoney(intl);
   const { isOn, signedIn, budgetCents, spentCents, month } = budget;
   if (!isOn || !signedIn || !budgetCents || spentCents == null) {
     return null;
   }
   const { leftCents, overCents } = budgetStanding({ budgetCents, spentCents });
   const values = {
-    left: price(usd(leftCents)),
-    budget: price(usd(budgetCents)),
-    over: price(usd(overCents)),
+    left: money(leftCents),
+    budget: money(budgetCents),
+    over: money(overCents),
     month: monthName(intl, month),
   };
-  const words = intl.formatMessage(
-    { id: overCents > 0 ? 'HeroDrop.firsts.budget.over' : 'HeroDrop.firsts.budget.left' },
-    values
-  );
+  const key = overCents > 0 ? 'HeroDrop.firsts.budget.over' : 'HeroDrop.firsts.budget.left';
+  const words = intl.formatMessage({ id: approx ? `${key}Approx` : key }, values);
   const usedPercent = Math.min(100, Math.round((spentCents / budgetCents) * 100));
   return (
     <div className={css.budget}>
@@ -237,7 +260,7 @@ export const ShelfBudgetMeter = props => {
 export const OverBudgetNote = props => {
   const { budget, orderCents, onBuyAnyway, onNotNow } = props;
   const intl = useIntl();
-  const price = useFirstsPrice(intl);
+  const { money, approx } = useBudgetMoney(intl);
   const noteRef = useRef(null);
   const afterOrderOverCents = overByCents(budget, orderCents);
   const shown = afterOrderOverCents > 0;
@@ -260,8 +283,8 @@ export const OverBudgetNote = props => {
     <div className={css.budgetNote} role="status" tabIndex={-1} ref={noteRef}>
       <p className={css.returnText}>
         <FormattedMessage
-          id="HeroDrop.firsts.budget.overNote"
-          values={{ over: price(usd(afterOrderOverCents)), month: monthName(intl, budget.month) }}
+          id={approx ? 'HeroDrop.firsts.budget.overNoteApprox' : 'HeroDrop.firsts.budget.overNote'}
+          values={{ over: money(afterOrderOverCents), month: monthName(intl, budget.month) }}
         />
       </p>
       <div className={css.requestButtons}>

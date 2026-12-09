@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
 import { fetchRecentOrders, saveBudget } from '../../util/capeswapShelfBudget';
 
+import * as displayCurrency from '../../context/displayCurrencyContext';
 import messages from '../../translations/en.json';
 import {
   CartShelfBudget,
@@ -37,6 +38,15 @@ describe('Shelf Budget (11)', () => {
   it('says so when the buyer is already over', () => {
     render(<ShelfBudgetMeter budget={budgetOf({ spentCents: 32500 })} />, { messages });
     expect(screen.getByText("You're $25 over your December budget.")).toBeInTheDocument();
+  });
+
+  it('in another display currency, says "about" once', () => {
+    const spy = jest
+      .spyOn(displayCurrency, 'useEstimateFormatter')
+      .mockImplementation(() => money => `€${(money.amount * 0.92) / 100}`);
+    render(<ShelfBudgetMeter budget={budgetOf()} />, { messages });
+    expect(screen.getByText('About €165.6 of €276 left in December.')).toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it('before an order that goes over: "Buy anyway" or "Not now"', async () => {
