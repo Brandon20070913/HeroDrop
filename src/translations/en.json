@@ -2440,6 +2440,7 @@
   "HeroDrop.topbar.searchButton": "Search",
   "HeroDrop.topbar.translate": "Translate",
   "HeroDrop.topbar.translateLabel": "Translate {marketplaceName} into your language",
+  "HeroDrop.tracking.linkLabel": "Track {number} with {carrier}",
   "HeroDrop.translate.backToShopping": "Back to shopping",
   "HeroDrop.translate.browsersNote": "Pick your browser.",
   "HeroDrop.translate.browsersTitle": "Turn on translation.",

@@ -173,3 +173,14 @@
 .fileAttachmentIconOwnMessageUnverified {
   color: var(--hd-white);
 }
+
+/* CapeSwap (fix #26): a tracking number, linked to the carrier's tracking page */
+.trackingLink {
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
