@@ -27,11 +27,20 @@ import {
   homeSectionCss,
   useCarousel,
 } from '../HomeSectionParts/HomeSectionParts';
+import { PICKS_FROM_HEARTS, PICKS_FROM_VIEWED } from '../SectionPickedForYou/pickedForYou';
+import usePickedForYou from '../SectionPickedForYou/usePickedForYou';
 import css from './SectionFreshDrops.module.css';
 
 // With fewer listings than this, a "Got something to sell?" tile is added
 const MIN_TILES = 4;
 const NO_IDS = [];
+// The two tabs: the newest listings, and the ones picked for this visitor
+const TAB_FRESH = 'fresh';
+const TAB_PICKED = 'picked';
+const TABS = [TAB_FRESH, TAB_PICKED];
+// Only picks that come from this visitor's own hearts or views get a tab of their own. The
+// "trending" picks for a new visitor are new listings too, so they would repeat Fresh Drops.
+const OWN_PICKS = [PICKS_FROM_HEARTS, PICKS_FROM_VIEWED];
 const TILE_IMAGE_SIZES = '(max-width: 767px) 82vw, (max-width: 1023px) 46vw, 300px';
 
 /**
@@ -120,6 +129,11 @@ const SellTile = ({ link }) => (
  * CapeSwap Fresh Drops: the newest listings as big photo tiles in a row that scrolls sideways.
  * Four tiles across on a computer, two on a tablet, and on a phone one with the next peeking in.
  *
+ * Since the "50 fixes" job (#2) this is also where Picked For You lives: a visitor who hearted
+ * or looked at listings gets two tabs over the row, "Fresh drops" and "Picked for you", with a
+ * line that says why. The picks are found once the page runs in the browser (pickedForYou.js);
+ * the tab shows only with enough picks (configHomeSections.js, pickedForYou.minimum).
+ *
  * Each tile: the listing's photo, "Listed 2h ago" at the top left, a dark see-through band at
  * the bottom with the title and the price, and the heart at the bottom right.
  *
@@ -152,20 +166,101 @@ const SectionFreshDrops = props => {
   ]);
   const moment = useAgeMoment(landing.freshDropsAt);
 
+  // Picked For You, as a second tab
+  const pickedSettings = configHomeSections.pickedForYou || {};
+  const pickedIsOn = configHomeSections.sections?.pickedForYou !== false;
+  const picked = usePickedForYou({ enabled: pickedIsOn });
+  const hasPicks =
+    pickedIsOn &&
+    !picked.isLoading &&
+    OWN_PICKS.includes(picked.picks?.kind) &&
+    picked.listings.length >= (pickedSettings.minimum || 4);
+  const [tab, setTab] = useState(TAB_FRESH);
+  const showing = hasPicks && tab === TAB_PICKED ? TAB_PICKED : TAB_FRESH;
+
   const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : '/l/new';
   const seeAllLink = isSiteLink(settings.seeAllLink) ? settings.seeAllLink : '/s?sort=createdAt';
   const showSellTile = landing.freshDropsFetched && listings.length < MIN_TILES;
-  const itemCount = listings.length + (showSellTile ? 1 : 0);
-  const carousel = useCarousel(itemCount);
+  const freshCount = listings.length + (showSellTile ? 1 : 0);
+  const rowListings = showing === TAB_PICKED ? picked.listings : listings;
+  const rowHasSellTile = showing === TAB_FRESH && showSellTile;
+  const carousel = useCarousel(`${showing}-${rowListings.length + (rowHasSellTile ? 1 : 0)}`);
 
   // Nothing to show: the listings failed to load, or are still on their way
-  if (configHomeSections.sections?.freshDrops === false || itemCount === 0) {
+  if (configHomeSections.sections?.freshDrops === false || freshCount === 0) {
     return null;
   }
 
   const titleId = `${sectionId}-title`;
   const trackId = `${sectionId}-row`;
+  const panelId = `${sectionId}-panel`;
+  const tabId = t => `${sectionId}-tab-${t}`;
   const title = intl.formatMessage({ id: 'HeroDrop.homeSections.freshDrops.title' });
+
+  // Left and right arrows (and Home and End) move between the tabs, as in every tab list
+  const handleTabKey = event => {
+    const at = TABS.indexOf(showing);
+    const next =
+      event.key === 'ArrowRight'
+        ? TABS[(at + 1) % TABS.length]
+        : event.key === 'ArrowLeft'
+        ? TABS[(at - 1 + TABS.length) % TABS.length]
+        : event.key === 'Home'
+        ? TABS[0]
+        : event.key === 'End'
+        ? TABS[TABS.length - 1]
+        : null;
+    if (next) {
+      event.preventDefault();
+      setTab(next);
+      document.getElementById(tabId(next))?.focus();
+    }
+  };
+
+  const tabs = hasPicks ? (
+    <div className={css.tabs} role="tablist" aria-label={title}>
+      {TABS.map(t => (
+        <button
+          key={t}
+          id={tabId(t)}
+          type="button"
+          role="tab"
+          aria-selected={showing === t}
+          aria-controls={panelId}
+          tabIndex={showing === t ? 0 : -1}
+          className={classNames(css.tab, { [css.tabActive]: showing === t })}
+          onClick={() => setTab(t)}
+          onKeyDown={handleTabKey}
+        >
+          <FormattedMessage
+            id={
+              t === TAB_PICKED
+                ? 'HeroDrop.homeSections.pickedForYou.title'
+                : 'HeroDrop.homeSections.freshDrops.tab'
+            }
+          />
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  const pickedReason =
+    showing !== TAB_PICKED ? null : picked.picks.kind === PICKS_FROM_HEARTS ? (
+      <FormattedMessage
+        id="HeroDrop.homeSections.pickedForYou.because"
+        values={{ title: picked.picks.title }}
+      />
+    ) : (
+      <FormattedMessage id="HeroDrop.homeSections.pickedForYou.viewed" />
+    );
+
+  const seeAll =
+    showing === TAB_PICKED
+      ? {
+          to: isSiteLink(pickedSettings.seeAllLink) ? pickedSettings.seeAllLink : seeAllLink,
+          label: 'HeroDrop.homeSections.pickedForYou.seeAllLabel',
+        }
+      : { to: seeAllLink, label: 'HeroDrop.homeSections.freshDrops.seeAllLabel' };
 
   return (
     <section
@@ -179,33 +274,37 @@ const SectionFreshDrops = props => {
           title={title}
           arrows={<CarouselArrows carousel={carousel} label={title} controlsId={trackId} />}
         />
-        <ul
-          id={trackId}
-          ref={carousel.trackRef}
-          className={classNames(homeSectionCss.track, css.track)}
-          role="list"
+        {tabs}
+        <div
+          id={panelId}
+          {...(hasPicks ? { role: 'tabpanel', 'aria-labelledby': tabId(showing) } : {})}
         >
-          {listings.map(listing => (
-            <li key={listing.id.uuid} className={homeSectionCss.item}>
-              <FreshDropTile
-                listing={listing}
-                moment={moment}
-                intl={intl}
-                config={config}
-                formatEstimate={formatEstimate}
-              />
-            </li>
-          ))}
-          {showSellTile ? (
-            <li className={homeSectionCss.item}>
-              <SellTile link={sellLink} />
-            </li>
-          ) : null}
-        </ul>
-        <SeeAllButton
-          to={seeAllLink}
-          ariaLabel={intl.formatMessage({ id: 'HeroDrop.homeSections.freshDrops.seeAllLabel' })}
-        >
+          {pickedReason ? <p className={css.reason}>{pickedReason}</p> : null}
+          <ul
+            id={trackId}
+            ref={carousel.trackRef}
+            className={classNames(homeSectionCss.track, css.track)}
+            role="list"
+          >
+            {rowListings.map(listing => (
+              <li key={listing.id.uuid} className={homeSectionCss.item}>
+                <FreshDropTile
+                  listing={listing}
+                  moment={moment}
+                  intl={intl}
+                  config={config}
+                  formatEstimate={formatEstimate}
+                />
+              </li>
+            ))}
+            {rowHasSellTile ? (
+              <li className={homeSectionCss.item}>
+                <SellTile link={sellLink} />
+              </li>
+            ) : null}
+          </ul>
+        </div>
+        <SeeAllButton to={seeAll.to} ariaLabel={intl.formatMessage({ id: seeAll.label })}>
           <FormattedMessage id="HeroDrop.homeSections.seeAll" />
         </SeeAllButton>
       </div>

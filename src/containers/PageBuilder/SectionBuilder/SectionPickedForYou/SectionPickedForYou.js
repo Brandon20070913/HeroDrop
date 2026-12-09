@@ -1,24 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React from 'react';
 import classNames from 'classnames';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useConfiguration } from '../../../../context/configurationContext';
 import { useEstimateFormatter } from '../../../../context/displayCurrencyContext';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { createSlug } from '../../../../util/urlHelpers';
-import { makeGetListingsByIdSelector } from '../../../../ducks/marketplaceData.duck';
-import {
-  useFamilyMode,
-  useFamilyModeMark,
-  withoutFamilyHidden,
-} from '../../../../util/capeswapFamilyMode';
-import { selectFavoriteIds } from '../../../../ducks/favorites.duck';
+import { useFamilyModeMark } from '../../../../util/capeswapFamilyMode';
 import {
   formatSellerName,
   getListingCategoryPath,
   getPlaceholderTintIndex,
 } from '../../../../util/heroDropListing';
-import { isSiteLink, readRecentlyViewed } from '../../../../util/capeswapHomeSections';
+import { isSiteLink } from '../../../../util/capeswapHomeSections';
 import { altTextFor } from '../../../../util/capeswapAltTextCore';
 import configHomeSections from '../../../../config/configHomeSections';
 import { FavoriteButton, NamedLink, ResponsiveImage, UserBadges } from '../../../../components';
@@ -31,7 +24,8 @@ import {
   homeSectionCss,
   useCarousel,
 } from '../HomeSectionParts/HomeSectionParts';
-import { PICKS_FROM_HEARTS, PICKS_FROM_VIEWED, loadPicks } from './pickedForYou';
+import { PICKS_FROM_HEARTS, PICKS_FROM_VIEWED } from './pickedForYou';
+import usePickedForYou from './usePickedForYou';
 import css from './SectionPickedForYou.module.css';
 
 const SKELETON_CARDS = 6;
@@ -105,8 +99,6 @@ const SkeletonCard = () => (
   </span>
 );
 
-const NO_IDS = [];
-
 /**
  * CapeSwap Picked For You: a row of cards picked for this visitor, with a line under the title
  * that says why: "Because you hearted …", "Based on what you've looked at", or new listings
@@ -126,53 +118,12 @@ const SectionPickedForYou = props => {
   const { sectionId = 'picked-for-you', className } = props;
   const intl = useIntl();
   const config = useConfiguration();
-  const dispatch = useDispatch();
   const formatEstimate = useEstimateFormatter(intl);
   const settings = configHomeSections.pickedForYou || {};
 
-  const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
-  const currentUser = useSelector(state => state.user?.currentUser);
-  const heartedIds = useSelector(selectFavoriteIds);
-  const ownUserId = currentUser?.id?.uuid || null;
-  // A signed-in visitor's hearts are known once their account has loaded
-  const isUserKnown = !isAuthenticated || !!ownUserId;
-
-  // { kind, title, ids } once the picks are found; null while they are being found
-  const [picks, setPicks] = useState(null);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  // The picks are found once for each visitor: hearting a card does not reshuffle the row
-  const loadedFor = useRef(null);
-  useEffect(() => {
-    const visitor = ownUserId || 'signed-out';
-    if (!mounted || !isUserKnown || loadedFor.current === visitor) {
-      return;
-    }
-    loadedFor.current = visitor;
-    setPicks(null);
-    dispatch(
-      loadPicks({
-        config,
-        ownUserId,
-        heartedIds: ownUserId ? heartedIds : [],
-        viewedIds: readRecentlyViewed(settings.recentlyViewedKept || 20),
-        settings,
-      })
-    ).then(result => {
-      // A visitor who signed in or out meanwhile gets their own picks instead
-      if (loadedFor.current === visitor) {
-        setPicks(result);
-      }
-    });
-  }, [mounted, isUserKnown, ownUserId]);
-
-  const getListings = useMemo(makeGetListingsByIdSelector, []);
-  const ids = picks?.ids || NO_IDS;
-  const allPicks = useSelector(state => getListings(state, ids));
-  // CapeSwap Family Mode (10): while it is on, mature listings are left out
-  const familyMode = useFamilyMode();
-  const listings = useMemo(() => withoutFamilyHidden(allPicks, familyMode), [allPicks, familyMode]);
+  const { picks, listings } = usePickedForYou({
+    enabled: configHomeSections.sections?.pickedForYou !== false,
+  });
   const isLoading = picks === null;
   const carousel = useCarousel(isLoading ? SKELETON_CARDS : listings.length);
 

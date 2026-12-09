@@ -1,7 +1,9 @@
-// CapeSwap home page: the six sections under the universe tiles.
+// CapeSwap home page: the sections under the universe tiles.
 //
-//   Fresh Drops, Picked For You, Collect For Less, Why Collectors Pick CapeSwap,
-//   Build Your Collection, and Join the CapeSwap Crew.
+//   Fresh Drops (with a "Picked for you" tab), Collect For Less (with the Build Your Collection
+//   buttons under its tiles), Why Collectors Pick CapeSwap, and Join the CapeSwap Crew.
+//   Since the "50 fixes" job (#2) Picked For You and Build Your Collection are no longer
+//   sections of their own; their switches below now turn that tab and those buttons on or off.
 //
 // WHERE THINGS ARE
 // - The WORDS of these sections (titles, lines, button labels) are in
@@ -24,9 +26,11 @@ const configHomeSections = {
   // ON/OFF for each section. false hides that section from the home page.
   sections: {
     freshDrops: true,
+    // the "Picked for you" tab of Fresh Drops
     pickedForYou: true,
     collectForLess: true,
     whyCapeSwap: true,
+    // the shortcut buttons under the Collect For Less tiles
     buildYourCollection: true,
     crew: true,
   },
@@ -43,8 +47,9 @@ const configHomeSections = {
   },
 
   // ===== 2. PICKED FOR YOU =====
-  // A row of cards picked for each visitor: from their hearts, else from what they looked at,
-  // else what is new across the universes.
+  // The second tab of Fresh Drops: listings picked for each visitor from their hearts, else
+  // from what they looked at. A visitor with neither gets no tab (the picks would be new
+  // listings, the same as Fresh Drops).
   pickedForYou: {
     // How many cards at most
     count: 12,
@@ -75,12 +80,14 @@ const configHomeSections = {
     //
     // The "grandOpening" tile shows only while the grand opening offer is on
     // (src/config/heroDropPromo.js). While the offer is off, the "fresh" tile takes its place.
+    //
+    // A "grandOpening" tile (link and image like the others) shows the offer's numbers. Since
+    // the "50 fixes" job (#1) it is not used: the big grand opening block sits right above this
+    // section, so the first tile is "Gifts under $50" instead.
     tiles: [
       {
-        id: 'grandOpening',
-        // There is no grand opening page yet, so this opens the search page.
-        // When a grand opening page exists, put its address here.
-        link: '/s',
+        id: 'giftsUnder50',
+        maxPrice: 50,
         image: '/static/home/collect-grand-opening.jpg',
       },
       {
@@ -120,7 +127,15 @@ const configHomeSections = {
   },
 
   // ===== 5. BUILD YOUR COLLECTION =====
-  // The gray band with nine dark buttons. The year in the title is always the current year.
+  // Dark shortcut buttons, shown under the Collect For Less tiles. Since the "50 fixes" job (#2)
+  // only the ones that no other part of the home page already has are listed. These were taken
+  // out, and can be put back by copying a line:
+  //   { id: 'freshDrops', emoji: '🔥', link: '/s?sort=createdAt' },
+  //   { id: 'under25', emoji: '💸', maxPrice: 25 },
+  //   { id: 'giftsUnder50', emoji: '🎁', maxPrice: 50 },
+  //   { id: 'looseDisplayed', emoji: '🧸', link: '/s?pub_box=opened,no-box' },
+  //   { id: 'goPremium', emoji: '⭐', link: 'premium' },
+  //   { id: 'startSelling', emoji: '🚀', link: '/l/new' },
   //
   //   id        a short name, used once (it picks the words in en.json)
   //   emoji     the small picture in front of the words
@@ -131,17 +146,10 @@ const configHomeSections = {
   //             The label shows the same number ("Under $25").
   buildYourCollection: {
     buttons: [
-      { id: 'freshDrops', emoji: '🔥', link: '/s?sort=createdAt' },
-      { id: 'under25', emoji: '💸', maxPrice: 25 },
-      { id: 'giftsUnder50', emoji: '🎁', maxPrice: 50 },
       // "Box" listing field: Sealed
       { id: 'stillSealed', emoji: '📦', link: '/s?pub_box=sealed' },
-      // "Box" listing field: Opened or No box
-      { id: 'looseDisplayed', emoji: '🧸', link: '/s?pub_box=opened,no-box' },
       { id: 'legoSets', emoji: '🧱', link: '/s?pub_categoryLevel1=lego-sets' },
       { id: 'collectionWorth', emoji: '📈', link: 'collection' },
-      { id: 'goPremium', emoji: '⭐', link: 'premium' },
-      { id: 'startSelling', emoji: '🚀', link: '/l/new' },
     ],
   },
 

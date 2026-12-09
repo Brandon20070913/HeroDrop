@@ -222,3 +222,55 @@
 .sellTile:hover .sellButton {
   background-color: var(--hd-red-dark);
 }
+
+/* ================ The two tabs: Fresh drops and Picked for you ================ */
+
+/* Quiet pills, centered under the title. The tab on show is ink with white words. */
+.tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 20px;
+}
+
+.tab {
+  min-height: 44px;
+  padding: 0 18px;
+
+  border: none;
+  border-radius: 999px;
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-line);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.tabActive {
+  background-color: var(--hd-ink);
+  color: var(--hd-white);
+
+  &:hover {
+    background-color: var(--hd-ink);
+  }
+}
+
+/* "Because you hearted …" under the tabs */
+.reason {
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--hd-text-3);
+}

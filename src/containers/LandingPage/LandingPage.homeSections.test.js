@@ -22,6 +22,12 @@ const ids = pageData => pageData.sections.map(s => s.sectionId);
 const ALL_ON = CAPESWAP_HOME_SECTIONS.reduce((all, d) => ({ ...all, [d.key]: true }), {});
 const FRESH = 'fresh-drops';
 const AFTER_FRESH = CAPESWAP_HOME_SECTIONS.slice(1).map(d => d.sectionId);
+// The same, with the Premium panel (and the shelves that go with it) after Why Collectors Pick
+// CapeSwap
+const withPremium = (list, extra = ['premium']) => {
+  const at = list.indexOf('why-capeswap');
+  return [...list.slice(0, at + 1), ...extra, ...list.slice(at + 1)];
+};
 
 // The home page in Dev today: the old dark hero, the New listings shelf (no ID of its own),
 // and three column sections
@@ -43,8 +49,7 @@ describe('withHomeSections(): the CapeSwap sections on the home page', () => {
       'tiles',
       FRESH,
       'grand-opening',
-      'premium',
-      ...AFTER_FRESH,
+      ...withPremium(AFTER_FRESH),
       'shop',
       'how',
       'why',
@@ -113,8 +118,7 @@ describe('withCapeSwapSections(): where the block goes', () => {
       'grand-opening',
       'tiles',
       FRESH,
-      'premium',
-      ...AFTER_FRESH,
+      ...withPremium(AFTER_FRESH),
       'marvel',
       'how',
     ]);
@@ -159,9 +163,9 @@ describe('withCapeSwapSections(): the switches', () => {
     });
   });
 
-  it('with Fresh Drops off, the New listings shelf from Console stays, with Premium under it', () => {
+  it('with Fresh Drops off, the New listings shelf from Console stays in its place', () => {
     const result = withCapeSwapSections(devToday(), true, { ...ALL_ON, freshDrops: false });
-    expect(ids(result)).toEqual(['', '', 'premium', ...AFTER_FRESH, 'shop', 'how', 'why']);
+    expect(ids(result)).toEqual(['', '', ...withPremium(AFTER_FRESH), 'shop', 'how', 'why']);
     expect(result.sections[1]).toEqual(shelf('', 'newest'));
   });
 
@@ -186,8 +190,14 @@ describe('withCapeSwapSections(): the switches', () => {
 });
 
 describe('withCapeSwapSections(): the Premium panel and the "Premium picks" shelf', () => {
-  it('puts the Premium panel right under Fresh Drops', () => {
+  it('puts the Premium panel right under Why Collectors Pick CapeSwap', () => {
     const result = withCapeSwapSections(devToday(), true, ALL_ON);
+    const at = ids(result).indexOf('why-capeswap');
+    expect(ids(result)[at + 1]).toBe('premium');
+  });
+
+  it('with Why Collectors Pick CapeSwap off, puts it right under Fresh Drops', () => {
+    const result = withCapeSwapSections(devToday(), true, { ...ALL_ON, whyCapeSwap: false });
     const at = ids(result).indexOf(FRESH);
     expect(ids(result)[at + 1]).toBe('premium');
   });
@@ -196,14 +206,14 @@ describe('withCapeSwapSections(): the Premium panel and the "Premium picks" shel
     expect(ids(withCapeSwapSections(devToday(), false, ALL_ON))).not.toContain('premium');
   });
 
-  it('uses a "premium" section from Console as the panel, moved under Fresh Drops', () => {
+  it('uses a "premium" section from Console as the panel, moved into the block', () => {
     const consolePremium = { ...section('columns', 'premium'), title: 'From Console' };
     const page = {
       sections: [section('columns', 'shop'), consolePremium, shelf('new', 'newest')],
     };
     const result = withCapeSwapSections(page, true, ALL_ON);
-    expect(ids(result)).toEqual(['shop', FRESH, 'premium', ...AFTER_FRESH]);
-    expect(result.sections[2]).toBe(consolePremium);
+    expect(ids(result)).toEqual(['shop', FRESH, ...withPremium(AFTER_FRESH)]);
+    expect(result.sections[ids(result).indexOf('premium')]).toBe(consolePremium);
   });
 
   it('puts the "Premium picks" shelf right under the panel, wherever Console has it', () => {
@@ -212,17 +222,20 @@ describe('withCapeSwapSections(): the Premium panel and the "Premium picks" shel
       sections: [picks, section('columns', 'shop'), shelf('new', 'newest'), section('x', 'x')],
     };
     const result = withCapeSwapSections(page, true, ALL_ON);
-    expect(ids(result)).toEqual(['shop', FRESH, 'premium', 'premium-picks', ...AFTER_FRESH, 'x']);
-    expect(result.sections[3]).toBe(picks);
+    expect(ids(result)).toEqual([
+      'shop',
+      FRESH,
+      ...withPremium(AFTER_FRESH, ['premium', 'premium-picks']),
+      'x',
+    ]);
+    expect(result.sections[ids(result).indexOf('premium-picks')]).toBe(picks);
   });
 
   it('never takes the "Premium picks" shelf for the New listings shelf', () => {
     const page = { sections: [shelf('premium-picks', 'newest'), section('columns', 'a')] };
     expect(ids(withCapeSwapSections(page, true, ALL_ON))).toEqual([
       FRESH,
-      'premium',
-      'premium-picks',
-      ...AFTER_FRESH,
+      ...withPremium(AFTER_FRESH, ['premium', 'premium-picks']),
       'a',
     ]);
   });

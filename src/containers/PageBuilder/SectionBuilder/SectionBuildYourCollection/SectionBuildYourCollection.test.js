@@ -34,22 +34,16 @@ describe('buttonLink()', () => {
 });
 
 describe('SectionBuildYourCollection', () => {
-  it('signed out: the title with the year and nine buttons', () => {
+  it('signed out: the title with the year and the buttons no other part of the home page has', () => {
     render(<SectionBuildYourCollection sectionId="build-your-collection" />);
 
     expect(
       screen.getByRole('region', { name: 'HeroDrop.homeSections.buildYourCollection.title' })
     ).toBeInTheDocument();
     expect(buttonsOf()).toEqual([
-      [`🔥${KEY}.freshDrops`, '/s?sort=createdAt'],
-      [`💸${KEY}.under25`, '/s?price=0,25'],
-      [`🎁${KEY}.giftsUnder50`, '/s?price=0,50'],
       [`📦${KEY}.stillSealed`, '/s?pub_box=sealed'],
-      [`🧸${KEY}.looseDisplayed`, '/s?pub_box=opened,no-box'],
       [`🧱${KEY}.legoSets`, '/s?pub_categoryLevel1=lego-sets'],
       [`📈${KEY}.collectionWorth`, '/signup'],
-      [`⭐${KEY}.goPremium`, '/premium'],
-      [`🚀${KEY}.startSelling`, '/l/new'],
     ]);
   });
 

@@ -6,10 +6,19 @@ import { createListing } from '../../../../util/testData';
 import { updatedEntities } from '../../../../util/data';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 
+import { loadPicks } from '../SectionPickedForYou/pickedForYou';
 import SectionFreshDrops from './SectionFreshDrops';
 
+// The "Picked for you" search is tested in pickedForYou.test.js. Here it answers what each test
+// needs: by default the picks a new visitor gets (new listings, which would repeat this row).
+jest.mock('../SectionPickedForYou/pickedForYou', () => ({
+  ...jest.requireActual('../SectionPickedForYou/pickedForYou'),
+  loadPicks: jest.fn(),
+}));
+
 const { UUID } = sdkTypes;
-const { screen, within } = testingLibrary;
+const { screen, within, waitFor, userEvent } = testingLibrary;
+const answer = result => () => () => Promise.resolve(result);
 
 const NOW = Date.parse('2026-12-07T20:00:00Z');
 const HOUR = 60 * 60 * 1000;
@@ -58,9 +67,11 @@ const stateWith = listings => ({
 describe('SectionFreshDrops', () => {
   beforeEach(() => {
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    loadPicks.mockImplementation(answer({ kind: 'trending', ids: [] }));
   });
   afterEach(() => {
     jest.restoreAllMocks();
+    loadPicks.mockReset();
   });
 
   it('shows a big tile for each listing, with its age, title, price and heart', () => {
@@ -126,5 +137,61 @@ describe('SectionFreshDrops', () => {
     expect(
       screen.getByRole('button', { name: 'HeroDrop.homeSections.carousel.forward' })
     ).toHaveAttribute('aria-controls', 'fresh-drops-row');
+  });
+
+  it('a new visitor gets no tabs: their picks would be new listings, like this row', async () => {
+    const listings = ['a', 'b', 'c', 'd', 'e'].map((id, i) => listingWithPhoto(id, i + 2));
+    loadPicks.mockImplementation(answer({ kind: 'trending', ids: listings.map(l => l.id) }));
+    render(<SectionFreshDrops sectionId="fresh-drops" />, { initialState: stateWith(listings) });
+
+    await waitFor(() => expect(loadPicks).toHaveBeenCalled());
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('a visitor with hearts gets a "Picked for you" tab that shows their picks', async () => {
+    const fresh = ['a', 'b', 'c', 'd'].map((id, i) => listingWithPhoto(id, i + 2));
+    const picks = ['p1', 'p2', 'p3', 'p4'].map((id, i) => listingWithPhoto(id, i + 30));
+    const state = stateWith([...fresh, ...picks]);
+    state.LandingPage.freshDropIds = fresh.map(l => l.id);
+    loadPicks.mockImplementation(
+      answer({ kind: 'hearts', title: 'Iron statue', ids: picks.map(l => l.id) })
+    );
+    render(<SectionFreshDrops sectionId="fresh-drops" />, { initialState: state });
+
+    const pickedTab = await screen.findByRole('tab', {
+      name: 'HeroDrop.homeSections.pickedForYou.title',
+    });
+    const freshTab = screen.getByRole('tab', { name: 'HeroDrop.homeSections.freshDrops.tab' });
+    expect(freshTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Listing a')).toBeInTheDocument();
+
+    await userEvent.click(pickedTab);
+    expect(pickedTab).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('aria-labelledby', 'fresh-drops-tab-picked');
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(panel).getByText('Listing p1')).toBeInTheDocument();
+    expect(screen.queryByText('Listing a')).not.toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.homeSections.pickedForYou.because')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'HeroDrop.homeSections.pickedForYou.seeAllLabel' })
+    ).toBeInTheDocument();
+
+    // The arrow keys move between the tabs
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(freshTab).toHaveAttribute('aria-selected', 'true');
+    expect(freshTab).toHaveFocus();
+  });
+
+  it('gives no tab for fewer hearted picks than the minimum', async () => {
+    const fresh = ['a', 'b', 'c', 'd'].map((id, i) => listingWithPhoto(id, i + 2));
+    const picks = ['p1', 'p2'].map((id, i) => listingWithPhoto(id, i + 30));
+    const state = stateWith([...fresh, ...picks]);
+    state.LandingPage.freshDropIds = fresh.map(l => l.id);
+    loadPicks.mockImplementation(answer({ kind: 'viewed', ids: picks.map(l => l.id) }));
+    render(<SectionFreshDrops sectionId="fresh-drops" />, { initialState: state });
+
+    await waitFor(() => expect(loadPicks).toHaveBeenCalled());
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 });

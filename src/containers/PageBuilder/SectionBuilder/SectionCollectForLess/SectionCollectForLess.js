@@ -11,6 +11,7 @@ import { isSiteLink, linkOfItem } from '../../../../util/capeswapHomeSections';
 import configHomeSections from '../../../../config/configHomeSections';
 
 import { homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
+import { CollectionButtons } from '../SectionBuildYourCollection/SectionBuildYourCollection';
 import css from './SectionCollectForLess.module.css';
 
 const { Money } = sdkTypes;
@@ -36,6 +37,9 @@ const tilesOf = (settings, offerIsOn) =>
  *
  * The grand opening tile names the offer's real numbers (config/heroDropPromo.js) and is swapped
  * for "Fresh drops" while the offer is off. Links and pictures: config/configHomeSections.js.
+ *
+ * Since the "50 fixes" job (#2) the Build Your Collection shortcut buttons sit under the tiles,
+ * in this same section (switch: sections.buildYourCollection in configHomeSections.js).
  *
  * @component
  * @param {Object} props
@@ -132,6 +136,13 @@ const SectionCollectForLess = props => {
           </ul>
         </div>
       </div>
+      {configHomeSections.sections?.buildYourCollection === false ? null : (
+        <div className={css.buttons}>
+          <CollectionButtons
+            label={intl.formatMessage({ id: 'HeroDrop.homeSections.collectForLess.moreWays' })}
+          />
+        </div>
+      )}
     </section>
   );
 };
