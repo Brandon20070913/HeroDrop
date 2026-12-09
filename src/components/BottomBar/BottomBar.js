@@ -84,18 +84,30 @@ const BottomBar = props => {
   const { className, routeName } = props;
   const intl = useIntl();
   const routeConfiguration = useRouteConfiguration();
+  // A tab whose page is not in the route list (a cut-down list in a test, say) is left out
+  // instead of breaking the whole page.
+  const tabs = TABS.map(tab => {
+    try {
+      return { ...tab, path: pathByRouteName(tab.to, routeConfiguration) };
+    } catch (e) {
+      return null;
+    }
+  }).filter(Boolean);
+  if (tabs.length === 0) {
+    return null;
+  }
   return (
     <nav
       className={classNames(css.root, className)}
       aria-label={intl.formatMessage({ id: 'HeroDrop.bottomBar.label' })}
     >
       <ul className={css.tabs}>
-        {TABS.map(tab => {
+        {tabs.map(tab => {
           const isCurrent = tab.current.includes(routeName);
           return (
             <li key={tab.id} className={css.tab}>
               <Link
-                to={pathByRouteName(tab.to, routeConfiguration)}
+                to={tab.path}
                 className={classNames(css.link, { [css.current]: isCurrent })}
                 aria-current={isCurrent ? 'page' : undefined}
               >

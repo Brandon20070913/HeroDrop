@@ -31,6 +31,17 @@ describe('BottomBar', () => {
   });
 });
 
+describe('BottomBar with pages missing from the route list', () => {
+  it('leaves out a tab whose page is missing instead of breaking the page', () => {
+    const routeConfiguration = [
+      { path: '/', name: 'LandingPage', component: () => null },
+      { path: '/favorites', name: 'FavoriteListingsPage', component: () => null },
+    ];
+    render(<BottomBar routeName="LandingPage" />, { messages, routeConfiguration });
+    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['Home', 'Hearts']);
+  });
+});
+
 describe('showsBottomBar()', () => {
   it('shows on browsing pages', () => {
     ['LandingPage', 'SearchPage', 'ProfilePage', 'FavoriteListingsPage', 'CMSPage'].forEach(name =>

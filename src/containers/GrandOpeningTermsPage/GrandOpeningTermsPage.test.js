@@ -32,7 +32,7 @@ describe('GrandOpeningTermsPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Grand opening offer' })
     ).toBeInTheDocument();
-    const list = screen.getByRole('list', { name: '' });
+    const list = screen.getByRole('list', { name: 'The terms' });
     const terms = within(list)
       .getAllByRole('listitem')
       .map(item => item.textContent);

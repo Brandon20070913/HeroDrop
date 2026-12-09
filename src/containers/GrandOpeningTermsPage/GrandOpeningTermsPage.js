@@ -97,7 +97,7 @@ const GrandOpeningTermsPage = () => {
             <h2 id="grand-opening-terms-list" className={css.cardTitle}>
               <FormattedMessage id="HeroDrop.grandOpeningTerms.termsTitle" />
             </h2>
-            <ul className={css.terms}>
+            <ul className={css.terms} aria-labelledby="grand-opening-terms-list">
               {terms.map(term => (
                 <li key={term} className={css.term}>
                   <FormattedMessage
