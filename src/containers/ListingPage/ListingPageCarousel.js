@@ -31,6 +31,7 @@ import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 
 // Shared components
 import {
+  ArrivalEstimate,
   AddToCartButton,
   FavoriteButton,
   Page,
@@ -79,7 +80,6 @@ import css from './ListingPage.module.css';
 import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
-import ArrivalEstimate from '../../components/ArrivalEstimate/ArrivalEstimate';
 import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import GuaranteeBadge from './GuaranteeBadge/GuaranteeBadge';
 import { TrustChips, TrustDetails } from './TrustChips/TrustChips';

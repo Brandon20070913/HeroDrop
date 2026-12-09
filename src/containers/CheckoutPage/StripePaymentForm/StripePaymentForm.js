@@ -27,6 +27,7 @@ import {
 } from '../../../transactions/transaction';
 
 import {
+  ArrivalEstimate,
   Heading,
   Form,
   PrimaryButton,
@@ -40,7 +41,6 @@ import {
 } from '../../../components';
 
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
-import ArrivalEstimate from '../../../components/ArrivalEstimate/ArrivalEstimate';
 
 import css from './StripePaymentForm.module.css';
 

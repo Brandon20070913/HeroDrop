@@ -62,6 +62,7 @@ export { default as NotificationBadge } from './NotificationBadge/NotificationBa
 export { default as ListingCardThumbnail } from './ListingCardThumbnail/ListingCardThumbnail';
 export { default as OutsideClickHandler } from './OutsideClickHandler/OutsideClickHandler';
 export { default as StickerTag } from './StickerTag/StickerTag';
+export { default as ArrivalEstimate } from './ArrivalEstimate/ArrivalEstimate';
 export { default as UserBadges } from './UserBadges/UserBadges';
 export { default as ShareMenu } from './ShareMenu/ShareMenu';
 export { default as AnnouncementBar } from './AnnouncementBar/AnnouncementBar';
