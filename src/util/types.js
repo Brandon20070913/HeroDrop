@@ -417,6 +417,8 @@ export const LINE_ITEM_GRAND_OPENING_DISCOUNT = 'line-item/grand-opening-discoun
 export const LINE_ITEM_HERODROP_OWES_SELLER = 'line-item/herodrop-owes-seller';
 // CapeSwap: a Gold member's savings on an order. Only the buyer's side carries it.
 export const LINE_ITEM_GOLD_SAVINGS = 'line-item/gold-member-savings';
+// CapeSwap Add a Protector (13): a protector the buyer added. It goes to the seller in full.
+export const LINE_ITEM_PROTECTOR = 'line-item/protector';
 
 export const LINE_ITEMS = [
   LINE_ITEM_NIGHT,
@@ -434,6 +436,7 @@ export const LINE_ITEMS = [
   LINE_ITEM_GRAND_OPENING_DISCOUNT,
   LINE_ITEM_HERODROP_OWES_SELLER,
   LINE_ITEM_GOLD_SAVINGS,
+  LINE_ITEM_PROTECTOR,
 ];
 export const LISTING_UNIT_TYPES = [
   LINE_ITEM_NIGHT,

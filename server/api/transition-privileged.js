@@ -137,6 +137,8 @@ module.exports = (req, res) => {
   const sdk = getSdk(req, res, tokenStore);
   const transitionName = bodyParams.transition;
   let lineItems = null;
+  // CapeSwap Add a Protector (13): the listing, for the protector's type
+  let orderListing = null;
   let metadataMaybe = {};
 
   // HeroDrop grand opening offer: see the same lines in initiate-privileged.js.
@@ -163,6 +165,7 @@ module.exports = (req, res) => {
       const [showTransactionResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer] = responses;
       const transaction = showTransactionResponse.data.data;
       const listing = getListingRelationShip(showTransactionResponse.data);
+      orderListing = listing;
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
       const existingMetadata = transaction?.attributes?.metadata;
@@ -209,6 +212,10 @@ module.exports = (req, res) => {
       const roleBasedBodyParams = getRoleBasedBodyParams(orderData, bodyParams);
       // Omit listingId from params (transition/request-payment-after-inquiry does not need it)
       const { listingId, ...restParams } = roleBasedBodyParams?.params || {};
+      const promoProtectedDataMaybe = heroDropPromo.promoProtectedDataMaybe(
+        restParams.protectedData,
+        lineItems
+      );
 
       // Add lineItems to the body params
       const body = {
@@ -216,7 +223,13 @@ module.exports = (req, res) => {
         params: {
           ...restParams,
           // HeroDrop: a note about the offer on coupon orders. Nothing changes on other orders.
-          ...heroDropPromo.promoProtectedDataMaybe(restParams.protectedData, lineItems),
+          ...promoProtectedDataMaybe,
+          // CapeSwap Add a Protector (13): the protector's type, on orders with a protector
+          ...firstsCheckout.protectorProtectedDataMaybe(
+            promoProtectedDataMaybe.protectedData || restParams.protectedData,
+            lineItems,
+            orderListing
+          ),
           lineItems,
           ...metadataMaybe,
         },

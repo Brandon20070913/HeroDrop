@@ -1,4 +1,8 @@
-const { cleanShipAfter, withCheckedChoices } = require('./checkoutChoices');
+const {
+  cleanShipAfter,
+  withCheckedChoices,
+  protectorProtectedDataMaybe,
+} = require('./checkoutChoices');
 
 // Tue, Dec 8 2026, noon UTC
 const now = Date.UTC(2026, 11, 8, 12);
@@ -53,5 +57,23 @@ describe('Pick Your Arrival (12): the server checks the "Ship after" day', () =>
         on
       )
     ).toEqual({ transition: 't', params: { listingId: 'x', protectedData: {} } });
+  });
+});
+
+describe('Add a Protector (13): the protector type on the order', () => {
+  const listing = { attributes: { publicData: { protectorType: 'top-loader' } } };
+  const protectorLine = { code: 'line-item/protector', includeFor: ['customer', 'provider'] };
+
+  it('is set by the server from the listing, on orders with a protector line', () => {
+    expect(
+      protectorProtectedDataMaybe({ deliveryMethod: 'shipping' }, [protectorLine], listing)
+    ).toEqual({ protectedData: { deliveryMethod: 'shipping', protectorType: 'top-loader' } });
+    expect(protectorProtectedDataMaybe({ deliveryMethod: 'shipping' }, [], listing)).toEqual({});
+  });
+
+  it('is never taken from the browser', () => {
+    expect(cleanShipAfter({ deliveryMethod: 'shipping', protectorType: 'x' }, on)).toEqual({
+      deliveryMethod: 'shipping',
+    });
   });
 });

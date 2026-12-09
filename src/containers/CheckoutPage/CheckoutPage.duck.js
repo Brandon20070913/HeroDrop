@@ -30,6 +30,7 @@ const initiateOrderPayloadCreator = (
     bookingDates,
     expectedPayinTotal,
     promoCode,
+    protector,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
@@ -38,10 +39,13 @@ const initiateOrderPayloadCreator = (
   // Parameters only for client app's server
   // HeroDrop: promoCode is the grand opening code the buyer applied, if any. It only asks for
   // the discount: the server decides by itself whether this buyer gets it.
+  // CapeSwap Add a Protector (13): protector asks for the listing's protector; the server
+  // prices it from the listing.
   const orderData = {
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(expectedPayinTotal ? { expectedPayinTotal } : {}),
     ...(promoCode ? { promoCode } : {}),
+    ...(protector === true ? { protector: true } : {}),
   };
 
   // Parameters for Marketplace API
@@ -313,6 +317,7 @@ const speculateTransactionPayloadCreator = (
     quantity,
     bookingDates,
     promoCode,
+    protector,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
@@ -320,10 +325,12 @@ const speculateTransactionPayloadCreator = (
 
   // Parameters only for client app's server
   // HeroDrop: promoCode is the grand opening code the buyer applied, if any (see initiateOrder).
+  // CapeSwap Add a Protector (13): see initiateOrder.
   const orderData = {
     ...(deliveryMethod ? { deliveryMethod } : {}),
     ...(priceVariantName ? { priceVariantName } : {}),
     ...(promoCode ? { promoCode } : {}),
+    ...(protector === true ? { protector: true } : {}),
   };
 
   // Card pull speculation needs a placeholder cardToken for the Marketplace API.

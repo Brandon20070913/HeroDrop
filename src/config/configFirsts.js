@@ -65,6 +65,11 @@ const configFirsts = {
   shipAfterMaxDays: 14,
   autoCancelDays: 14,
   shipAfterMarginDays: 1,
+  // Add a Protector (13): the protectors a seller can offer, and the highest price in cents
+  // ($10). The words for each are in Console > Content > Marketplace texts,
+  // HeroDrop.firsts.protector.type.<id>.
+  protectorTypes: ['pop-protector', 'bag-and-board', 'top-loader', 'box-protector'],
+  protectorMaxCents: 1000,
   // The words that mean an item isn't in hand yet. Matched in the title and the description,
   // upper or lower case, with or without the hyphen.
   preorderWords: ['preorder', 'pre-order', 'presale', 'pre-sale', 'coming soon'],

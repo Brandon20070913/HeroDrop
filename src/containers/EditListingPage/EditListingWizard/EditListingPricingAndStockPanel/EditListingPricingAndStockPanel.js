@@ -48,7 +48,7 @@ const getInitialValues = props => {
       : 1;
   const stockTypeInfinity = [];
 
-  // CapeSwap Retail Check (3): the retail price and release year saved before
+  // CapeSwap Retail Check (3) and Add a Protector (13): what was saved before
   const firstsValues = firstsPriceInitialValues(publicData, price?.currency || 'USD');
 
   return { price, stock, stockTypeInfinity, ...firstsValues };
@@ -99,6 +99,7 @@ const EditListingPricingAndStockPanel = props => {
   const classes = classNames(rootClassName || css.root, className);
   const initialValues = state.initialValues;
   const isRetailCheckOn = useFirst('retailCheck');
+  const isProtectorOn = useFirst('protector');
 
   // Form needs to know data from listingType
   const publicData = listing?.attributes?.publicData;
@@ -181,7 +182,10 @@ const EditListingPricingAndStockPanel = props => {
                 : {};
 
             // CapeSwap 20 Firsts: what the price step adds to public data (nothing while off)
-            const firstsPublicData = firstsPriceUpdate(values, isRetailCheckOn);
+            const firstsPublicData = firstsPriceUpdate(values, {
+              retailCheck: isRetailCheckOn,
+              protector: isProtectorOn,
+            });
             const firstsPublicDataMaybe =
               Object.keys(firstsPublicData).length > 0 ? { publicData: firstsPublicData } : {};
 
@@ -200,6 +204,10 @@ const EditListingPricingAndStockPanel = props => {
                 stockTypeInfinity,
                 firstsRetailPrice: values.firstsRetailPrice || null,
                 firstsReleaseYear: values.firstsReleaseYear || '',
+                firstsProtectorType: values.firstsProtectorType || '',
+                firstsProtectorPrice: values.firstsProtectorType
+                  ? values.firstsProtectorPrice || null
+                  : null,
               },
             });
             onSubmit(updateValues);

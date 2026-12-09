@@ -33,6 +33,7 @@ import LineItemUnknownItemsMaybe from './LineItemUnknownItemsMaybe';
 import LineItemGrandOpeningDiscountMaybe from './LineItemGrandOpeningDiscountMaybe';
 import LineItemHeroDropOwedMaybe from './LineItemHeroDropOwedMaybe';
 import LineItemGoldSavingsMaybe from './LineItemGoldSavingsMaybe';
+import LineItemProtectorMaybe from './LineItemProtectorMaybe';
 import { formatMoney } from '../../util/currency';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 import { getBaseCurrency } from '../../util/displayCurrency';
@@ -51,6 +52,7 @@ export const OrderBreakdownComponent = props => {
     marketplaceName,
     intl,
     buyerRewards,
+    protectorType: protectorTypeFromPage,
   } = props;
 
   const isCustomer = userRole === 'customer';
@@ -91,6 +93,13 @@ export const OrderBreakdownComponent = props => {
   // CapeSwap Premium: "You'll earn $2.10 back." The page that shows the breakdown works out the
   // amount (only for a Premium member, while Rewards is switched on).
   const showRewards = isCustomer && buyerRewards?.amount > 0;
+
+  // CapeSwap Add a Protector (13): the protector's type, saved on the order by the server, or
+  // the listing's when the order isn't made yet
+  const protectorType =
+    transaction.attributes.protectedData?.protectorType ||
+    transaction.listing?.attributes?.publicData?.protectorType ||
+    protectorTypeFromPage;
 
   const classes = classNames(rootClassName || css.root, className);
 
@@ -149,6 +158,7 @@ export const OrderBreakdownComponent = props => {
       />
       <LineItemShippingFeeMaybe lineItems={lineItems} intl={intl} />
       <LineItemPickupFeeMaybe lineItems={lineItems} intl={intl} />
+      <LineItemProtectorMaybe lineItems={lineItems} protectorType={protectorType} intl={intl} />
       <LineItemGrandOpeningDiscountMaybe lineItems={lineItems} intl={intl} />
       <LineItemGoldSavingsMaybe lineItems={lineItems} intl={intl} />
       <LineItemUnknownItemsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
@@ -227,6 +237,8 @@ export const OrderBreakdownComponent = props => {
  * @param {DATE_TYPE_DATE | DATE_TYPE_TIME | DATE_TYPE_DATETIME} props.dateType
  * @param {Object?} props.buyerRewards CapeSwap Premium: the rewards (Money) the buyer earns on
  *   this order, from getBuyerRewards() in util/capeswapMoney.js. Shown to the buyer only.
+ * @param {string?} props.protectorType CapeSwap Add a Protector (13): the listing's protector
+ *   type, for a price preview (an order made already carries its own).
  * @returns {JSX.Element} the order breakdown component
  */
 const OrderBreakdown = props => {

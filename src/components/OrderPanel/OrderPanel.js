@@ -41,6 +41,7 @@ import {
 import { ModalInMobile, PrimaryButton, AvatarSmall, H1, H2 } from '../../components';
 import PriceVariantPicker from './PriceVariantPicker/PriceVariantPicker';
 import SubmitFinePrint from './SubmitFinePrint/SubmitFinePrint';
+import { useProtectorOffer } from '../CapeSwapFirsts/ProtectorChoice';
 
 import css from './OrderPanel.module.css';
 
@@ -342,6 +343,9 @@ const OrderPanel = props => {
     priceInModalOnly = false,
   } = props;
 
+  // CapeSwap Add a Protector (13): the protector the listing offers, while the feature is on
+  const protectorOffer = useProtectorOffer(listing);
+
   const publicData = listing?.attributes?.publicData || {};
   const { listingType, unitType, transactionProcessAlias = '', priceVariants, startTimeInterval } =
     publicData || {};
@@ -571,6 +575,7 @@ const OrderPanel = props => {
           <ProductOrderForm
             formId="OrderPanelProductOrderForm"
             currentStock={currentStock}
+            protectorOffer={protectorOffer}
             allowOrdersOfMultipleItems={allowOrdersOfMultipleItems}
             pickupEnabled={pickupEnabled && displayPickup}
             shippingEnabled={shippingEnabled && displayShipping}

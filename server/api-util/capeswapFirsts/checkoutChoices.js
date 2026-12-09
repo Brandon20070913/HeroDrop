@@ -7,8 +7,13 @@
  * shipAfterRange). The server adds the words for the seller's emails: shipAfterLabel
  * ("Mon, Dec 21") and shipByLabel (3 business days later, "Thu, Dec 24"). Anything else is
  * dropped, so the order ships as usual.
+ *
+ * Add a Protector (13): the order's protectedData.protectorType is set by the server only, from
+ * the listing, when the order has a protector line, so the order page and the emails can say
+ * "Pop protector" even if the seller changes the listing later.
  */
 const configFirsts = require('../../../src/config/configFirsts');
+const { PROTECTOR_LINE_CODE } = require('../../../src/util/capeswapFirstsCore');
 const core = require('../../../src/util/capeswapFirstsCore');
 const { isFirstOn } = require('./switches');
 
@@ -31,9 +36,16 @@ const cleanShipAfter = (protectedData, { now = Date.now(), env = process.env } =
   if (!protectedData || typeof protectedData !== 'object') {
     return protectedData;
   }
-  const { shipAfter, shipAfterLabel, shipByLabel, ...rest } = protectedData;
-  if (shipAfter === undefined && shipAfterLabel === undefined && shipByLabel === undefined) {
+  // protectorType is the server's to set (protectedDataWithProtector)
+  const { shipAfter, shipAfterLabel, shipByLabel, protectorType, ...rest } = protectedData;
+  const changed = [shipAfter, shipAfterLabel, shipByLabel, protectorType].some(
+    v => v !== undefined
+  );
+  if (!changed) {
     return protectedData;
+  }
+  if (shipAfter === undefined) {
+    return rest;
   }
   if (!isFirstOn('pickArrival', env)) {
     return rest;
@@ -73,4 +85,20 @@ const withCheckedChoices = (bodyParams, options) => {
   };
 };
 
-module.exports = { cleanShipAfter, withCheckedChoices };
+/**
+ * The order's protected data with the protector's type, when the order has a protector line.
+ *
+ * @param {Object?} protectedData the checked protected data of the request
+ * @param {Array} lineItems the order's line items, worked out by the server
+ * @param {Object} listing the listing (its publicData.protectorType)
+ * @returns {Object} { protectedData } to add to the request's params, or {}
+ */
+const protectorProtectedDataMaybe = (protectedData, lineItems, listing) => {
+  const hasProtector = (lineItems || []).some(l => l.code === PROTECTOR_LINE_CODE);
+  const protectorType = listing?.attributes?.publicData?.protectorType;
+  return hasProtector && protectorType
+    ? { protectedData: { ...(protectedData || {}), protectorType } }
+    : {};
+};
+
+module.exports = { cleanShipAfter, withCheckedChoices, protectorProtectedDataMaybe };

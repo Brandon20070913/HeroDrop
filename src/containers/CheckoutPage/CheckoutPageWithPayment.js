@@ -63,6 +63,10 @@ import MobileOrderBreakdown from './MobileOrderBreakdown';
 // CapeSwap Delivery Heads-Up (9): the box it arrives in
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import ShipAfterChoice from '../../components/CapeSwapFirsts/ShipAfterChoice';
+import ProtectorChoice, {
+  useProtectorOffer,
+} from '../../components/CapeSwapFirsts/ProtectorChoice';
+import { LINE_ITEM_PROTECTOR } from '../../util/types';
 import PromoCodeBox from './PromoCodeBox';
 
 import css from './CheckoutPage.module.css';
@@ -173,6 +177,8 @@ const getOrderParams = (
   const priceVariantMaybe = priceVariant ? prefixPriceVariantProperties(priceVariant) : {};
 
   const customerDefaultMessageMaybe = customerDefaultMessage ? { customerDefaultMessage } : {};
+  // CapeSwap Add a Protector (13): the buyer ticked the protector on the listing page
+  const protectorMaybe = pageData.orderData?.protector === true ? { protector: true } : {};
 
   // Persist checkoutPaymentMethod only when more than one Stripe method is offered.
   // Card-only checkouts omit the field; readers fall back to card.
@@ -216,12 +222,17 @@ const getOrderParams = (
     ...seatsMaybe,
     ...bookingDatesMaybe(pageData.orderData?.bookingDates),
     ...priceVariantNameMaybe,
+    ...protectorMaybe,
     ...protectedDataMaybe,
     ...pushPaymentMaybe,
     ...optionalPaymentParams,
   };
   return orderParams;
 };
+
+// CapeSwap Add a Protector (13): does this order (or price preview) have the protector line?
+const hasProtectorLine = tx =>
+  !!tx?.attributes?.lineItems?.some(l => l.code === LINE_ITEM_PROTECTOR && !l.reversal);
 
 const fetchSpeculatedTransactionIfNeeded = (
   orderParams,
@@ -467,6 +478,11 @@ const handleSubmit = (
   const hasDiscountOnPage = !!getPromoDiscountLine(breakdownTx);
   const promoCodeMaybe = promoCode && hasDiscountOnPage ? { promoCode } : {};
 
+  // CapeSwap Add a Protector (13): the same rule. The protector is asked for only when the total
+  // on this page includes it, so the buyer pays exactly what the page showed.
+  const hasProtectorOnPage = hasProtectorLine(breakdownTx);
+  const { protector: ignoredProtector, ...baseOrderParamsWithoutProtector } = baseOrderParams;
+
   // CapeSwap Pick Your Arrival (12): "Ship after" a day, for orders that are shipped. The
   // server checks the day again (server/api-util/capeswapFirsts/checkoutChoices.js).
   const shipAfterMaybe =
@@ -475,7 +491,8 @@ const handleSubmit = (
       : {};
 
   const orderParams = {
-    ...baseOrderParams,
+    ...baseOrderParamsWithoutProtector,
+    ...(hasProtectorOnPage ? { protector: true } : {}),
     protectedData: { ...baseOrderParams.protectedData, ...shipAfterMaybe },
     ...expectedPayinTotalMaybe,
     ...promoCodeMaybe,
@@ -633,6 +650,11 @@ export const CheckoutPageWithPayment = props => {
   const [promoCode, setPromoCode] = useState(null);
   // CapeSwap Pick Your Arrival (12): the "Ship after" day, or null for "Ship now"
   const [shipAfter, setShipAfter] = useState(null);
+  // CapeSwap Add a Protector (13): the protector the buyer asked for last (at first, the
+  // listing page's choice), and whether the price with that choice is on its way. The
+  // checkbox shows what the price on the page includes.
+  const protectorWantedRef = useRef(props.pageData?.orderData?.protector === true);
+  const [protectorPending, setProtectorPending] = useState(false);
   const [promoChecking, setPromoChecking] = useState(false);
   // Why the last code was refused: { reason, notCharged } or null
   const [promoProblem, setPromoProblem] = useState(null);
@@ -670,6 +692,14 @@ export const CheckoutPageWithPayment = props => {
     history,
     setPageData,
   } = props;
+
+  // CapeSwap Add a Protector (13): the protector the listing offers, while the feature is on
+  const protectorOffer = useProtectorOffer(pageData?.listing);
+  // Every new price asks for the protector the buyer chose last
+  const withProtectorChoice = orderParams => {
+    const { protector, ...rest } = orderParams;
+    return protectorWantedRef.current ? { ...rest, protector: true } : rest;
+  };
 
   // HeroDrop grand opening offer: when the server refuses a promo code, that is an answer for
   // the promo code box, not a broken checkout. Such an error is taken out here, so the payment
@@ -719,6 +749,7 @@ export const CheckoutPageWithPayment = props => {
         currency={config.currency}
         marketplaceName={config.marketplaceName}
         buyerRewards={getBuyerRewards(currentUser, tx.attributes.lineItems)}
+        protectorType={listing?.attributes?.publicData?.protectorType}
       />
     ) : null;
 
@@ -839,7 +870,7 @@ export const CheckoutPageWithPayment = props => {
     );
     fetchSpeculatedTransactionIfNeeded(
       // HeroDrop: an applied promo code stays applied when the payment method changes
-      promoCode ? { ...orderParams, promoCode } : orderParams,
+      withProtectorChoice(promoCode ? { ...orderParams, promoCode } : orderParams),
       pageData,
       fetchSpeculatedTransaction,
       checkoutPaymentMethod
@@ -871,7 +902,7 @@ export const CheckoutPageWithPayment = props => {
       checkoutPaymentMethod
     );
     fetchSpeculatedTransactionIfNeeded(
-      code ? { ...orderParams, promoCode: code } : orderParams,
+      withProtectorChoice(code ? { ...orderParams, promoCode: code } : orderParams),
       pageData,
       fetchSpeculatedTransaction,
       checkoutPaymentMethod
@@ -947,6 +978,29 @@ export const CheckoutPageWithPayment = props => {
     fetchPriceWithPromo(null);
   }, [speculateTransactionErrorFromStore, initiateOrderErrorFromStore]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ================ CapeSwap Add a Protector (13) at checkout ================ //
+
+  // Ticking or unticking the protector asks the server for the price again
+  const onProtectorChange = wanted => {
+    if (!process) {
+      return;
+    }
+    protectorWantedRef.current = wanted;
+    setProtectorPending(true);
+    fetchPriceWithPromo(promoCode);
+  };
+
+  // The new price arrived (or no request was made): the checkbox follows the price again
+  useEffect(() => {
+    if (protectorPending && !speculateTransactionInProgress) {
+      setProtectorPending(false);
+    }
+  }, [protectorPending, speculateTransactionInProgress]);
+
+  const txHasProtector = hasProtectorLine(tx);
+  const showProtectorChoice =
+    isPurchase && showPaymentForm && !!protectorOffer && (!hasRequestedOrder || txHasProtector);
+
   const promoState = getPromoState();
   const showPromoBox =
     isPurchase &&
@@ -1019,6 +1073,22 @@ export const CheckoutPageWithPayment = props => {
             {errorMessages.retrievePaymentIntentErrorMessage}
             {errorMessages.paymentExpiredMessage}
 
+            {showProtectorChoice ? (
+              <ProtectorChoice
+                id="CheckoutPage.protector"
+                offer={protectorOffer}
+                checked={protectorPending ? protectorWantedRef.current : txHasProtector}
+                onChange={onProtectorChange}
+                busy={protectorPending}
+                disabled={
+                  submitting ||
+                  hasRequestedOrder ||
+                  protectorPending ||
+                  speculateTransactionInProgress
+                }
+              />
+            ) : null}
+
             {showPaymentForm && orderData?.deliveryMethod === 'shipping' ? (
               <ShipAfterChoice
                 value={shipAfter}
@@ -1060,7 +1130,9 @@ export const CheckoutPageWithPayment = props => {
                   )
                 }
                 // HeroDrop: no paying while a promo code is being checked or the price refreshes
-                inProgress={submitting || promoBusy}
+                // (CapeSwap Add a Protector (13): also while the price with or without the
+                // protector is on its way)
+                inProgress={submitting || promoBusy || protectorPending}
                 formId="CheckoutPagePaymentForm"
                 providerDisplayName={providerDisplayName}
                 showInitialMessageInput={showInitialMessageInput}

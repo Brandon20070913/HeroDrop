@@ -295,6 +295,28 @@ const dayLabel = day => {
   }).format(dayUtc(y, m, d));
 };
 
+// ================ Add a Protector (13) ================ //
+
+const PROTECTOR_LINE_CODE = 'line-item/protector';
+
+/**
+ * The protector a listing offers: { type, priceCents }, or null when it offers none or the
+ * saved values aren't valid (a type from the list, a price of 1 cent up to maxCents).
+ *
+ * @param {Object?} publicData the listing's public data (protectorType, protectorPrice)
+ * @param {Object} rules { types: Array<string>, maxCents: number } from configFirsts.js
+ * @returns {{ type: string, priceCents: number }|null}
+ */
+const protectorOf = (publicData, { types, maxCents }) => {
+  const { protectorType, protectorPrice } = publicData || {};
+  const isValid =
+    types.includes(protectorType) &&
+    Number.isInteger(protectorPrice) &&
+    protectorPrice > 0 &&
+    protectorPrice <= maxCents;
+  return isValid ? { type: protectorType, priceCents: protectorPrice } : null;
+};
+
 // ================ Delivery Heads-Up (9) ================ //
 
 const KG_PER_LB = 0.45359237;
@@ -395,6 +417,8 @@ module.exports = {
   shipAfterRange,
   isShipAfterAllowed,
   dayLabel,
+  PROTECTOR_LINE_CODE,
+  protectorOf,
   boxHeadsUp,
   BOX_FACES,
   BOX_FLAW_TYPES,
