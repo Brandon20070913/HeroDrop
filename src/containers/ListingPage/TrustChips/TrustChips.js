@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from 'react';
+import classNames from 'classnames';
+
+import { FormattedMessage, useIntl } from '../../../util/reactIntl';
+import { useFirst } from '../../../util/capeswapFirsts';
+import { trustChipsOf } from '../../../util/capeswapTrustChips';
+
+import css from './TrustChips.module.css';
+
+/**
+ * CapeSwap (fix #18 of the "50 fixes" job): at most 3 short trust chips next to the price, in
+ * the owner's order (see util/capeswapTrustChips.js). They are plain words, not buttons: the
+ * "Trust details" panel right under them has the full parts.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.listing the listing, with its author, images and current stock
+ * @param {Object?} props.author the seller
+ * @param {Array<Object>?} props.listingFields Console listing fields
+ * @returns {JSX.Element|null} the chips, or nothing when none apply
+ */
+export const TrustChips = props => {
+  const { listing, author, listingFields } = props;
+  const intl = useIntl();
+  const switches = {
+    inHand: useFirst('inHand'),
+    boxMap: useFirst('boxMap'),
+    stickerCheck: useFirst('stickerCheck'),
+    editionGuard: useFirst('editionGuard'),
+    receiptOnFile: useFirst('receiptOnFile'),
+    packingScore: useFirst('packingScore'),
+    retailCheck: useFirst('retailCheck'),
+  };
+  const chips = trustChipsOf({ listing, author, listingFields, isOn: name => !!switches[name] });
+  if (chips.length === 0) {
+    return null;
+  }
+  return (
+    <ul className={css.chips} aria-label={intl.formatMessage({ id: 'HeroDrop.trust.chipsLabel' })}>
+      {chips.map(chip => (
+        <li key={chip.id} className={css.chip}>
+          {chip.id === 'boxFlaws' ? (
+            <FormattedMessage
+              id={
+                chip.count > 0 ? 'HeroDrop.trust.chip.boxFlaws' : 'HeroDrop.trust.chip.boxNoFlaws'
+              }
+              values={{ count: chip.count }}
+            />
+          ) : (
+            <FormattedMessage id={`HeroDrop.trust.chip.${chip.id}`} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+// The panel is open by default from this width up (the item page's two columns)
+const WIDE_QUERY = '(min-width: 1024px)';
+
+/**
+ * CapeSwap (fix #18): "Trust details", one panel for every trust part of the listing. Open by
+ * default on a desktop, closed on a phone. Until someone opens or closes it, the screen width
+ * decides (in the style file, so the page doesn't jump while it loads). A panel with nothing in
+ * it is not shown. On the seller's own listing it starts open, because the seller's notices
+ * (an In hand pause, an edition check) are in it.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Node} props.children the trust parts
+ * @param {boolean?} props.openForSeller start open (the seller's own listing)
+ * @returns {JSX.Element} the panel
+ */
+export const TrustDetails = props => {
+  const { children, openForSeller = false } = props;
+  // null: nobody chose yet, the screen width decides
+  const [open, setOpen] = useState(openForSeller ? true : null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return undefined;
+    }
+    const query = window.matchMedia(WIDE_QUERY);
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+  const isOpen = open === null ? wide : open;
+
+  return (
+    <section className={css.details} aria-labelledby="trust-details-title">
+      <h2 className={css.detailsTitle} id="trust-details-title">
+        <button
+          type="button"
+          className={css.toggle}
+          aria-expanded={isOpen}
+          aria-controls="trust-details-body"
+          onClick={() => setOpen(!isOpen)}
+        >
+          <FormattedMessage id="HeroDrop.trust.details" />
+          <svg
+            className={classNames(css.chevron, { [css.chevronOpen]: isOpen })}
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M3 5l4 4 4-4" fill="none" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      </h2>
+      <div
+        id="trust-details-body"
+        className={classNames(css.body, {
+          [css.bodyOpen]: open === true,
+          [css.bodyClosed]: open === false,
+        })}
+      >
+        {children}
+      </div>
+    </section>
+  );
+};
+
+export default TrustChips;

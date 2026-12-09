@@ -79,6 +79,7 @@ import css from './ListingPage.module.css';
 import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
+import { TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
 import { useAiFeatures } from '../../util/capeswapAi';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
@@ -398,16 +399,6 @@ export const ListingPageComponent = props => {
                     />
                   ) : null}
                 </div>
-                {/* CapeSwap Care Badges (4): smoke-free, pet-free ... under the title */}
-                <CareBadges listing={currentListing} />
-                {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
-                <PhotoProofBadge listing={currentListing} />
-                {/* CapeSwap Sticker & Seal Check (5): "Sticker shown" and the tip */}
-                <StickerCheck
-                  listing={currentListing}
-                  listingFields={listingConfig.listingFields}
-                  onManageDisableScrolling={onManageDisableScrolling}
-                />
                 <ItemPrice
                   price={price}
                   publicData={publicData}
@@ -417,21 +408,40 @@ export const ListingPageComponent = props => {
                   isAuthenticated={isAuthenticated}
                   currentUser={currentUser}
                 />
-                {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
-                <BoxFlawsSummary listing={currentListing} />
-                {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
-                <RetailCheck price={price} publicData={publicData} />
-                {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
-                <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
-                {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
-                <ReceiptOnFile listing={currentListing} />
-                {/* CapeSwap History (17): "Sold on CapeSwap in Feb 2027 · Like new then · ..." */}
-                <HistoryPanel
+                {/* CapeSwap (fix #18): at most 3 trust chips next to the price, in the owner's
+                  order. Everything else is in "Trust details" just below. */}
+                <TrustChips
                   listing={currentListing}
+                  author={ensuredAuthor}
                   listingFields={listingConfig.listingFields}
                 />
-                {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10", by Buy now */}
-                <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
+                <TrustDetails openForSeller={isOwnListing}>
+                  {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10" */}
+                  <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
+                  {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
+                  <BoxFlawsSummary listing={currentListing} />
+                  {/* CapeSwap Sticker & Seal Check (5): "Sticker shown" and the tip */}
+                  <StickerCheck
+                    listing={currentListing}
+                    listingFields={listingConfig.listingFields}
+                    onManageDisableScrolling={onManageDisableScrolling}
+                  />
+                  {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
+                  <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
+                  {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
+                  <ReceiptOnFile listing={currentListing} />
+                  {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
+                  <RetailCheck price={price} publicData={publicData} />
+                  {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
+                  <PhotoProofBadge listing={currentListing} />
+                  {/* CapeSwap Care Badges (4): smoke-free, pet-free ... */}
+                  <CareBadges listing={currentListing} />
+                  {/* CapeSwap History (17): "Sold on CapeSwap in Feb 2027 · Like new then · ..." */}
+                  <HistoryPanel
+                    listing={currentListing}
+                    listingFields={listingConfig.listingFields}
+                  />
+                </TrustDetails>
 
                 {/*
                 The template's order panel: the order form with the "Buy now" button on desktop,
