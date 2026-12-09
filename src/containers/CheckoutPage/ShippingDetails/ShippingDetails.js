@@ -60,7 +60,8 @@ const ShippingDetails = props => {
         disabled={disabled}
         className={css.fieldFullWidth}
         type="text"
-        autoComplete="shipping phoneNumber"
+        // "tel" is the autofill word browsers know for a phone number (fix #50)
+        autoComplete="shipping tel"
         label={intl.formatMessage(
           { id: 'ShippingDetails.recipientPhoneNumberLabel' },
           { optionalText: optionalText }

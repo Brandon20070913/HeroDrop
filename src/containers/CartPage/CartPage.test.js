@@ -294,7 +294,7 @@ describe('CartPage', () => {
     expect(within(row).getByText('Marvel · Like new')).toBeInTheDocument();
     expect(within(row).getByText('@comicfan')).toBeInTheDocument();
     expect(row.querySelector('.rowPrice')).toHaveTextContent('$55');
-    expect(within(row).getByRole('button', { name: 'Buy Blue shield now' })).toHaveTextContent(
+    expect(within(row).getByRole('button', { name: 'Buy now: Blue shield' })).toHaveTextContent(
       'Buy now'
     );
     expect(
@@ -307,7 +307,7 @@ describe('CartPage', () => {
     const { setInitialValues } = await renderPage(state);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Buy Blue shield now' }));
+    await user.click(screen.getByRole('button', { name: 'Buy now: Blue shield' }));
 
     // What checkout is given: the listing, one item, shipping. Saved for a page reload too.
     expect(setInitialValues).toHaveBeenCalledTimes(1);
@@ -427,7 +427,7 @@ describe('CartPage', () => {
       expect(screen.getByText('2 items')).toBeInTheDocument();
       expect(screen.getAllByTestId('cart-row')).toHaveLength(2);
       expect(
-        within(rowOf('Blue shield')).getByRole('button', { name: 'Buy Blue shield now' })
+        within(rowOf('Blue shield')).getByRole('button', { name: 'Buy now: Blue shield' })
       ).toBeInTheDocument();
       expect(screen.getByText(GUEST_NOTE)).toBeInTheDocument();
     });
@@ -438,7 +438,7 @@ describe('CartPage', () => {
       const { setInitialValues } = await renderPage(state);
       const user = userEvent.setup();
       await user.click(
-        within(rowOf('Blue shield')).getByRole('button', { name: 'Buy Blue shield now' })
+        within(rowOf('Blue shield')).getByRole('button', { name: 'Buy now: Blue shield' })
       );
 
       expect(setInitialValues).toHaveBeenCalledTimes(1);

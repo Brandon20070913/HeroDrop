@@ -567,6 +567,14 @@ button {
   font-weight: var(--fontWeightSemiBold);
 }
 
+/* Newer Chrome puts the open contents of a <details> fold inside ::details-content, which the
+   sanitize.css "*, ::before, ::after { box-sizing: inherit }" rule does not reach. Without this,
+   fields inside a fold (the sell form's "More details") were content-box and ran 18px past the
+   right edge of a 390px screen (CapeSwap fix #50). */
+details::details-content {
+  box-sizing: inherit;
+}
+
 /* marketplaceInputFontStyles */
 select,
 input,

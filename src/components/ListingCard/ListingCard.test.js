@@ -73,7 +73,8 @@ describe('ListingCard', () => {
     // The whole card is one link, and its label says what is on the card
     expect(getByRole('link')).toHaveAttribute(
       'aria-label',
-      'HeroDrop.listingCard.newTag, ListingCard.screenreader.label, Marvel · Like new, ListingCard.author'
+      // in the order shown: tag, title, universe and condition, price, seller (fix #50)
+      'HeroDrop.listingCard.newTag, listing1 title, Marvel · Like new, ListingCard.price, ListingCard.author'
     );
   });
 
@@ -159,7 +160,25 @@ describe('ListingCard', () => {
     expect(queryByText('HeroDrop.listingCard.newTag')).not.toBeInTheDocument();
     expect(getByRole('link')).toHaveAttribute(
       'aria-label',
-      'HeroDrop.favorites.soldTag, ListingCard.screenreader.label, Marvel · Like new, ListingCard.author'
+      'HeroDrop.favorites.soldTag, 11111111-1111-4111-8111-111111111111 title, Marvel · Like new, ListingCard.price, ListingCard.author'
+    );
+  });
+
+  it('says the Exact match sticker first in the card label, as it is shown (fix #50)', () => {
+    const listing = createListing(
+      'listing2',
+      { createdAt: new Date(), publicData: { universe: 'marvel', condition: 'like-new' } },
+      { author: createUser('user1') }
+    );
+    const { getByText, getByRole } = render(
+      <ListingCard listing={listing} intl={fakeIntl} isExactMatch />,
+      { config: getHeroDropConfig() }
+    );
+
+    expect(getByText('HeroDrop.exactItem.cardTag')).toHaveClass('exactTag');
+    expect(getByRole('link')).toHaveAttribute(
+      'aria-label',
+      'HeroDrop.exactItem.cardTag, listing2 title, Marvel · Like new, ListingCard.price, ListingCard.author'
     );
   });
 

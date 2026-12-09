@@ -65,7 +65,8 @@ const priceData = (price, currency, intl, formatEstimate) => {
  *   - showPrice: whether to show the price block
  *   - priceTooltip: string for the price element's title attribute (tooltip on hover)
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
- *   - cardAriaLabel: ready-to-use aria-label for the card link (NEW tag, listing title, plain price line, meta line, seller and the seller's badges, when shown)
+ *   - cardAriaLabel: ready-to-use aria-label for the card link, in the order shown (sold, exact
+ *     match or NEW tag, listing title, meta line, plain price line, seller and the seller's badges)
  *   - authorName: "ListingCard.author" string containing the seller's name, or '' when it is not known
  *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
  *   - isNew: true when the listing was posted in the last 7 days
@@ -134,15 +135,10 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
           .trim()
       : '';
 
-  const titleAndPrice =
-    priceMessagePlain.length > 0
-      ? intl.formatMessage(
-          { id: 'ListingCard.screenreader.label' },
-          { listingTitle: title, formattedPrice: priceMessagePlain }
-        )
-      : title;
-  // The whole card is one link, so its label carries everything a sighted visitor can read on it
-  const tagText = options.soldText || (isNew ? newTagText : null);
+  // The whole card is one link, so its label carries everything a sighted visitor can read on
+  // it, in the order it is shown (CapeSwap fix #50: a screen reader user who says what they see,
+  // like "LEGO ... Marvel", must hear the same words in the same order)
+  const tagText = options.soldText || options.exactText || (isNew ? newTagText : null);
   // The seller's badges are pictures after the name, so the label names them in words
   const author = listing?.author;
   const trustedText =
@@ -153,7 +149,16 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     authorName && isPremiumMember(author)
       ? intl.formatMessage({ id: 'HeroDrop.premium.memberLabel' })
       : null;
-  const cardAriaLabel = [tagText, titleAndPrice, metaLine, authorName, trustedText, premiumText]
+  const cardAriaLabel = [
+    tagText,
+    title,
+    metaLine,
+    priceMessagePlain,
+    authorName,
+    // The PREMIUM sticker is the only badge with words, right after the name, so it comes first
+    premiumText,
+    trustedText,
+  ]
     .filter(part => !!part)
     .join(', ');
 

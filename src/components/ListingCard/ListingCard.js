@@ -136,8 +136,11 @@ export const ListingCard = props => {
   // CapeSwap Family Mode (10): a mature listing's card is marked, so it can be hidden
   const familyModeMark = useFamilyModeMark(listing);
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
+  const exactText =
+    !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
   const translations = getListingCardTranslations(listing, config, intl, formatEstimate, {
     soldText,
+    exactText,
   });
   const {
     titlePlain,
@@ -232,16 +235,19 @@ export const ListingCard = props => {
             <span className={css.newTag}>{newTagText}</span>
           ) : null}
         </div>
+        {/* A space between the card's lines (fix #50). Flex boxes never draw it, but checkers like
+            axe join the lines' words without one ("NEWLEGO") and then can't find them in the
+            link's label. */}{' '}
         {/* HeroDrop order: title, "Universe · Condition", price, seller */}
         <div className={classNames(css.info, { [css.infoWithoutPrice]: !hasPriceLine })}>
           {showListingImage && (
             <div className={classNames(css.title, { [css.lightText]: darkMode })}>
               {titleFormatted}
             </div>
-          )}
+          )}{' '}
           {metaLine ? (
             <div className={classNames(css.meta, { [css.lightText]: darkMode })}>{metaLine}</div>
-          ) : null}
+          ) : null}{' '}
           {showPrice ? (
             <div
               className={classNames(css.price, { [css.lightText]: darkMode })}
@@ -249,10 +255,10 @@ export const ListingCard = props => {
             >
               {priceMessage}
             </div>
-          ) : null}
+          ) : null}{' '}
           {hasAuthorLine ? (
             <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              <span className={css.authorName}>{authorName}</span>
+              <span className={css.authorName}>{authorName}</span>{' '}
               {/* HeroDrop: the Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
               <UserBadges user={listing?.author} size="card" />
             </div>

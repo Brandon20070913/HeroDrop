@@ -123,9 +123,10 @@ describe('ListingCard with a seller who has badges', () => {
     const badge = screen.getByAltText(BADGE_ALT);
     expect(badge).toHaveAttribute('width', '15');
     const line = badge.closest('div');
-    expect(line.textContent).toBe(`ListingCard.author${PREMIUM_TEXT}`);
+    // a space between the name and the sticker, so checkers read them as two words (fix #50)
+    expect(line.textContent).toBe(`ListingCard.author ${PREMIUM_TEXT}`);
     expect(screen.getByRole('link').getAttribute('aria-label')).toMatch(
-      /ListingCard\.author, HeroDrop\.badge\.trustedSeller, HeroDrop\.premium\.memberLabel$/
+      /ListingCard\.author, HeroDrop\.premium\.memberLabel, HeroDrop\.badge\.trustedSeller$/
     );
   });
 

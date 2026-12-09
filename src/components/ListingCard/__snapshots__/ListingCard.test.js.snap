@@ -5,7 +5,7 @@ exports[`ListingCard matches snapshot 1`] = `
   class="root"
 >
   <a
-    aria-label="ListingCard.screenreader.label, ListingCard.author"
+    aria-label="listing1 title, ListingCard.price, ListingCard.author"
     class="link"
     href="/l/listing1-title/listing1"
   >
@@ -25,6 +25,7 @@ exports[`ListingCard matches snapshot 1`] = `
         </div>
       </div>
     </div>
+     
     <div
       class="info"
     >
@@ -33,12 +34,14 @@ exports[`ListingCard matches snapshot 1`] = `
       >
         listing1 title
       </div>
+        
       <div
         class="price"
         title="55"
       >
         ListingCard.price
       </div>
+       
       <div
         class="authorInfo"
       >
@@ -47,6 +50,7 @@ exports[`ListingCard matches snapshot 1`] = `
         >
           ListingCard.author
         </span>
+         
       </div>
     </div>
   </a>
@@ -102,6 +106,7 @@ exports[`ListingCard matches snapshot without price 1`] = `
         </div>
       </div>
     </div>
+     
     <div
       class="info infoWithoutPrice"
     >
@@ -110,6 +115,7 @@ exports[`ListingCard matches snapshot without price 1`] = `
       >
         listing1 title
       </div>
+         
       <div
         class="authorInfo"
       >
@@ -118,6 +124,7 @@ exports[`ListingCard matches snapshot without price 1`] = `
         >
           ListingCard.author
         </span>
+         
       </div>
     </div>
   </a>

@@ -302,6 +302,7 @@ const LocationOrShippingDetails = props => {
     locale,
     isFuzzyLocation,
     intl,
+    fieldId,
   } = props;
 
   const locationDetails = listingLocation?.building
@@ -311,7 +312,8 @@ const LocationOrShippingDetails = props => {
     : intl.formatMessage({ id: 'StripePaymentForm.locationUnknown' });
 
   return askShippingDetails ? (
-    <ShippingDetails intl={intl} formApi={formApi} locale={locale} />
+    // fieldId gives the fields real ids in place of "undefined.recipientName" (fix #50)
+    <ShippingDetails intl={intl} formApi={formApi} locale={locale} fieldId={fieldId} />
   ) : showPickUpLocation ? (
     <div className={css.locationWrapper}>
       <Heading as="h3" rootClassName={css.heading}>
@@ -761,6 +763,7 @@ class StripePaymentForm extends Component {
           formApi={formApi}
           locale={locale}
           intl={intl}
+          fieldId={formId}
         />
         {/* CapeSwap (fix #21): the arrival estimate, once the shipping address is in the US */}
         {askShippingDetails && arrivalShipDays && values?.recipientCountry === 'US' ? (
