@@ -1,10 +1,12 @@
 /**
- * CapeSwap AI features: Bring my eBay store.
+ * CapeSwap AI features: Import your listings.
  *
- * The rows read from the seller's eBay file (see ebayCsv.js) go to Claude in groups of 20.
- * Claude suggests a CapeSwap title, description, category and item details for each, using
- * only what the row says. The code below then decides: items outside CapeSwap's worlds are
- * skipped (with the reason), the rest become drafts. Nothing is published.
+ * The rows read from the listings file the seller downloaded from eBay (see ebayCsv.js) go to
+ * Claude in groups of 20. Claude suggests a CapeSwap title, description, category and item
+ * details for each, using only the seller's own words in the row. The code below then decides:
+ * items outside CapeSwap's worlds are skipped (with the reason), the rest become drafts.
+ * Nothing is published: every draft waits for the seller to check it, add their own photos and
+ * publish it. Nothing is fetched from eBay.
  */
 const { types } = require('sharetribe-flex-sdk');
 
@@ -68,7 +70,7 @@ const SYSTEM_RULES = `You turn a seller's eBay listings into draft listings on C
 
 You get rows from the seller's eBay file as JSON. For each row, answer with the same "row" number and:
 - isCollectible: false if the row is not a collectible item (supplies, a gift card, a service).
-- franchise: the world the item comes from, read from the title, category and item details. Use "other" for a world outside the list (for example Pokémon or Transformers), "unclear" if the row doesn't say. isLego: true only for a LEGO product.
+- franchise: the world the item comes from, read from the title, description and item details. Use "other" for a world outside the list (for example Pokémon or Transformers), "unclear" if the row doesn't say. isLego: true only for a LEGO product.
 - categoryId: one category id from the list below, or null if none fits.
 - title: at most 60 characters, the way collectors search: brand, line, character or set name, number, edition. Take it from the eBay title. Drop eBay words (NEW, L@@K, RARE, HTF, free shipping, fast ship) and condition words.
 - description: plain text, at most 100 words, sentence case, no exclamation marks, no emojis, no markdown. If the row has a description or condition note, keep its facts about the item and drop everything about shipping, payment, returns, feedback, offers, bundles, "see my other items" and eBay itself. If the row has neither, write one to three short sentences from the row's own data: what the item is, and its condition as the row states it.
@@ -92,7 +94,6 @@ const rowForAi = row => ({
   ...(row.description ? { description: row.description } : {}),
   ...(row.condition ? { condition: row.condition } : {}),
   ...(row.conditionNote ? { conditionNote: row.conditionNote } : {}),
-  ...(row.category ? { ebayCategory: row.category } : {}),
   ...(row.details && row.details.length ? { itemDetails: row.details } : {}),
 });
 
@@ -132,10 +133,11 @@ const mapRowsWithAi = async ({ rows, setup }) => {
  * @param {Object} params.row from ebayCsv.readEbayCsv
  * @param {Object?} params.mapped Claude's answer for the row
  * @param {Object} params.setup from marketplaceSetup.loadSetup
+ * @param {string?} params.confirmedAt when the seller ticked "These are my own photos and words"
  * @returns {{ skip: string }|{ draft: Object, toFix: Array<string>, summary: Object }}
  *   skip: 'not-allowed', 'unclear', 'no-title' or 'not-mapped'
  */
-const buildDraft = ({ row, mapped, setup }) => {
+const buildDraft = ({ row, mapped, setup, confirmedAt }) => {
   if (!mapped) {
     return { skip: 'not-mapped' };
   }
@@ -199,6 +201,7 @@ const buildDraft = ({ row, mapped, setup }) => {
     {}
   );
 
+  // Always a draft: createDraft makes it, and nothing here publishes it
   const draft = {
     title,
     ...(description ? { description } : {}),
@@ -218,6 +221,9 @@ const buildDraft = ({ row, mapped, setup }) => {
       capeswapAi: {
         source: 'ebay',
         needsReview: true,
+        // The seller's promise, ticked before the import: their own photos and words, and
+        // they'll end or update the eBay listing when the item sells on CapeSwap
+        ...(confirmedAt ? { ownWorkConfirmedAt: confirmedAt } : {}),
         ...(row.itemNumber ? { ebayItemNumber: row.itemNumber } : {}),
         // Kept so photos named with it find this draft (Add all your photos at once)
         ...(row.customLabel ? { ebayCustomLabel: row.customLabel } : {}),

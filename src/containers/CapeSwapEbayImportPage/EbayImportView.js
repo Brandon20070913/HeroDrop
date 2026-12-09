@@ -28,7 +28,7 @@ const formatPrice = (intl, price) => {
 const Spinner = () => <span className={css.spinner} aria-hidden="true" />;
 
 /**
- * "Get the file from eBay": three numbered steps.
+ * "Where to get the file": three numbered steps, in plain words (no logos or screenshots).
  */
 const Steps = () => (
   <section className={css.stepsBox}>
@@ -81,10 +81,57 @@ const ErrorBox = ({ messageId, values, children }) => (
 );
 
 /**
- * The upload box and the "Make drafts" button.
+ * "Please don't mention CapeSwap in your eBay listings or eBay messages."
+ */
+const NoMentionNote = () => (
+  <p className={css.noMentionNote}>
+    <FormattedMessage id="HeroDrop.ai.import.noMention" />
+  </p>
+);
+
+/**
+ * The seller's promise, ticked before any drafts are made: their own photos and words, and
+ * they'll end or update the eBay listing when the item sells on CapeSwap.
+ */
+const ConfirmBox = props => {
+  const { confirmed, onConfirm } = props;
+  return (
+    <div className={css.confirm}>
+      <input
+        id="capeswap-import-confirm"
+        className={css.confirmInput}
+        type="checkbox"
+        checked={confirmed}
+        onChange={e => onConfirm(e.target.checked)}
+      />
+      <label htmlFor="capeswap-import-confirm" className={css.confirmLabel}>
+        <span className={css.confirmTick} aria-hidden="true">
+          <svg width="12" height="10" viewBox="0 0 12 10" focusable="false">
+            <path
+              d="M1.5 5.2 4.4 8 10.5 1.8"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        <span className={css.confirmText}>
+          <FormattedMessage id="HeroDrop.ai.import.confirm" />
+        </span>
+      </label>
+    </div>
+  );
+};
+
+/**
+ * The upload box, the promise to tick and the "Make drafts" button. The button works only
+ * once a file is chosen and the box is ticked.
  */
 const Upload = props => {
-  const { file, pickError, readError, onPickFile, onStart } = props;
+  const { file, confirmed, pickError, readError, onPickFile, onConfirm, onStart } = props;
+  const canStart = !!file && confirmed;
   return (
     <section className={css.uploadCard}>
       <div className={css.dropBox}>
@@ -135,9 +182,26 @@ const Upload = props => {
       ) : null}
       {readError ? <ErrorBox messageId={readError} /> : null}
 
-      <button type="button" className={css.startButton} disabled={!file} onClick={onStart}>
+      <ConfirmBox confirmed={confirmed} onConfirm={onConfirm} />
+      <NoMentionNote />
+
+      <button
+        type="button"
+        className={css.startButton}
+        disabled={!canStart}
+        onClick={() => {
+          if (canStart) {
+            onStart();
+          }
+        }}
+      >
         <FormattedMessage id="HeroDrop.ai.import.start" />
       </button>
+      {file && !confirmed ? (
+        <p className={css.confirmHint}>
+          <FormattedMessage id="HeroDrop.ai.import.confirmHint" />
+        </p>
+      ) : null}
       <p className={css.footnote}>
         <FormattedMessage id="HeroDrop.ai.import.footnote" />
       </p>
@@ -256,7 +320,7 @@ const DraftRow = props => {
 };
 
 /**
- * Every draft made from an eBay file that is still a draft.
+ * Every imported draft that is still a draft.
  */
 export const DraftList = props => {
   const { drafts, moreDrafts, fieldLabels = {} } = props;
@@ -349,6 +413,8 @@ const Result = props => {
         </p>
       ) : null}
 
+      {stopped ? null : <NoMentionNote />}
+
       {skipped.length > 0 ? (
         <div className={css.skipped}>
           <h2 className={css.sectionTitle}>
@@ -381,12 +447,13 @@ const Result = props => {
 };
 
 /**
- * Bring my eBay store: everything under the page title. Only shows what it is given, so the
+ * Import your listings: everything under the page title. Only shows what it is given, so the
  * style guide can show each step.
  *
  * @param {Object} props
  * @param {'loading'|'off'|'pick'|'reading'|'working'|'done'} props.phase
  * @param {Object?} props.file the chosen file ({ name })
+ * @param {boolean} props.confirmed the seller ticked "These are my own photos and words..."
  * @param {string?} props.pickError translation id: a file that can't be used
  * @param {string?} props.readError translation id: the server refused the file
  * @param {Object?} props.progress { done, total } listings
@@ -402,6 +469,7 @@ const EbayImportView = props => {
   const {
     phase,
     file,
+    confirmed = false,
     pickError,
     readError,
     progress,
@@ -413,6 +481,7 @@ const EbayImportView = props => {
     fieldLabels,
     photoArea,
     onPickFile,
+    onConfirm = () => {},
     onStart,
     onRetry,
     onReset,
@@ -445,9 +514,11 @@ const EbayImportView = props => {
             {phase === 'pick' ? (
               <Upload
                 file={file}
+                confirmed={confirmed}
                 pickError={pickError}
                 readError={readError}
                 onPickFile={onPickFile}
+                onConfirm={onConfirm}
                 onStart={onStart}
               />
             ) : busy ? (

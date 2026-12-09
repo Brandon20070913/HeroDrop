@@ -391,9 +391,10 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: CapeSwapShopSetupPage,
     },
-    // CapeSwap AI: Bring my eBay store. Shows only while AI_IMPORT_ENABLED is on.
+    // CapeSwap AI: Import your listings (from the listings file a seller downloads from eBay).
+    // Shows only while AI_IMPORT_ENABLED is on.
     {
-      path: '/import-from-ebay',
+      path: '/import-listings',
       name: 'CapeSwapEbayImportPage',
       auth: true,
       authPage: 'LoginPage',

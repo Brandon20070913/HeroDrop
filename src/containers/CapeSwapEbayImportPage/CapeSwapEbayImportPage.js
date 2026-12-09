@@ -39,8 +39,9 @@ const readFileText = file =>
 
 const looksLikeCsv = file => /\.(csv|txt)$/i.test(file?.name || '');
 
-// An own listing => a row of the drafts list. The eBay item number and custom label are the
-// seller's own (private) data: the photo area matches photo file names with them, in the browser.
+// An own listing => a row of the drafts list. The item number and custom label from the file
+// are the seller's own (private) data: the photo area matches photo file names with them, in the
+// browser. They are only ever shown as plain text, never as a link.
 const toDraftRow = (listing, categoryKey) => {
   const ai = listing.attributes?.privateData?.capeswapAi || {};
   return {
@@ -57,8 +58,8 @@ const toDraftRow = (listing, categoryKey) => {
   };
 };
 
-// The seller's drafts made from an eBay file, newest first. Uses the site's own Sharetribe
-// connection (the one every page uses), through the store.
+// The seller's imported drafts, newest first. Uses the site's own Sharetribe connection (the one
+// every page uses), through the store.
 const fetchEbayDrafts = categoryKey => async (dispatch, getState, sdk) => {
   const drafts = [];
   for (let page = 1; page <= DRAFT_PAGES; page += 1) {
@@ -81,11 +82,16 @@ const fetchEbayDrafts = categoryKey => async (dispatch, getState, sdk) => {
 };
 
 /**
- * CapeSwap AI: Bring my eBay store. The seller uploads the file of active listings they
+ * CapeSwap AI: Import your listings. The seller uploads the file of active listings they
  * downloaded from eBay Seller Hub; the site's server reads it and turns each item into a
- * draft (in groups of 20). Then every draft from eBay is listed with what it still needs and a
- * button to open it. Nothing is fetched from eBay, nothing is published, and the file is not
- * kept.
+ * draft (in groups of 20). Then every imported draft is listed with what it still needs and a
+ * button to open it.
+ *
+ * - CapeSwap never contacts eBay: no picture, page or address in the file is opened. The seller
+ *   adds their own photo files (the photo area below, or each draft).
+ * - Before any draft is made, the seller ticks "These are my own photos and words, and I'll end
+ *   or update my eBay listing when an item sells on CapeSwap". The server checks it too.
+ * - Nothing is published: every draft waits for the seller. The file is not kept.
  *
  * Shows only while AI_IMPORT_ENABLED is on (the server says so). Signed-in users only.
  */
@@ -97,6 +103,7 @@ export const CapeSwapEbayImportPageComponent = () => {
 
   const [phase, setPhase] = useState('loading');
   const [file, setFile] = useState(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [pickError, setPickError] = useState(null);
   const [readError, setReadError] = useState(null);
   const [progress, setProgress] = useState(null);
@@ -205,7 +212,8 @@ export const CapeSwapEbayImportPageComponent = () => {
   };
 
   const onStart = async () => {
-    if (!file) {
+    // The seller's promise comes first: no file is sent until the box is ticked
+    if (!file || !confirmed) {
       return;
     }
     setPhase('reading');
@@ -221,7 +229,7 @@ export const CapeSwapEbayImportPageComponent = () => {
       setPhase('pick');
       return;
     }
-    const answer = await postAi('/api/ai/import/read', { csv });
+    const answer = await postAi('/api/ai/import/read', { csv, confirmed: true });
     csv = null;
     if (!mountedRef.current) {
       return;
@@ -254,6 +262,8 @@ export const CapeSwapEbayImportPageComponent = () => {
   const onReset = () => {
     importRef.current = null;
     setFile(null);
+    // Each file needs its own tick
+    setConfirmed(false);
     setPickError(null);
     setReadError(null);
     setProgress(null);
@@ -283,6 +293,7 @@ export const CapeSwapEbayImportPageComponent = () => {
           <EbayImportView
             phase={phase}
             file={file}
+            confirmed={confirmed}
             pickError={pickError}
             readError={readError}
             progress={progress}
@@ -303,6 +314,7 @@ export const CapeSwapEbayImportPageComponent = () => {
               ) : null
             }
             onPickFile={onPickFile}
+            onConfirm={setConfirmed}
             onStart={onStart}
             onRetry={onRetry}
             onReset={onReset}

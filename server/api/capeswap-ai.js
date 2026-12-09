@@ -3,8 +3,8 @@
  *
  *   GET  /api/ai/features     which features are on: { snap, import, ask }
  *   POST /api/ai/snap         Snap and list: photos in, suggested listing out
- *   POST /api/ai/import/read  Bring my eBay store: reads the seller's eBay file
- *   POST /api/ai/import/map   Bring my eBay store: turns the next 20 rows into drafts
+ *   POST /api/ai/import/read  Import your listings: reads the listings file from eBay
+ *   POST /api/ai/import/map   Import your listings: turns the next 20 rows into drafts
  *   POST /api/ai/ask          Ask about this item: a shopper's question, answered from the listing
  *   POST /api/ai/photos/start Add all your photos at once: starts an AI sort (3 a day per seller)
  *   POST /api/ai/photos/match Add all your photos at once: which draft each group of photos shows
@@ -174,14 +174,15 @@ const snap = async (req, res) => {
   }
 };
 
-// ================ Bring my eBay store ================ //
+// ================ Import your listings ================ //
 
 // The rows read from a seller's file wait here (in memory only) while they are turned into
 // drafts, then are deleted: after the last group, or after 30 minutes. The file itself is
 // never kept: it is read from the request and dropped.
 const IMPORT_SESSION_MS = 30 * 60 * 1000;
 const MAX_FILE_CHARACTERS = 5 * 1024 * 1024;
-const importSessions = new Map(); // importId => { userId, rows, createdAt, mapCalls }
+// importId => { userId, rows, createdAt, mapCalls, confirmedAt }
+const importSessions = new Map();
 
 const forgetOldImports = () => {
   const now = Date.now();
@@ -213,17 +214,23 @@ const requireSeller = async (req, res, feature) => {
 };
 
 /**
- * POST /api/ai/import/read with { csv: "the file's text" }
+ * POST /api/ai/import/read with { csv: "the file's text", confirmed: true }
+ * confirmed: the seller ticked "These are my own photos and words, and I'll end or update my
+ * eBay listing when an item sells on CapeSwap". Without it nothing is read.
  * Answers { ok: true, importId, rows, rowsInFile, truncated, left }.
  */
 const importRead = async (req, res) => {
   const csv = req.body?.csv;
+  const confirmed = req.body?.confirmed === true;
   if (req.body) {
     // Drop the file's text from the request as soon as it is read
     req.body.csv = null;
   }
   if (!settings.isFeatureOn('import')) {
     return sendError(res, 'off');
+  }
+  if (!confirmed) {
+    return sendError(res, 'bad-request');
   }
   if (typeof csv !== 'string' || csv.length === 0 || csv.length > MAX_FILE_CHARACTERS) {
     return sendError(res, 'bad-file');
@@ -265,6 +272,7 @@ const importRead = async (req, res) => {
     rows: read.rows,
     createdAt: Date.now(),
     mapCalls: 0,
+    confirmedAt: new Date().toISOString(),
   });
 
   return res
@@ -293,7 +301,7 @@ const inGroups = async (items, size, job) => {
 
 /**
  * POST /api/ai/import/map with { importId, offset }
- * Turns the next group of rows into drafts.
+ * Turns the next group of rows into drafts. Always drafts: nothing here publishes a listing.
  * Answers { ok: true, created: [...], skipped: [...], next } (next: null after the last group).
  */
 const importMap = async (req, res) => {
@@ -335,7 +343,12 @@ const importMap = async (req, res) => {
   }
 
   const results = await inGroups(rows, 4, async row => {
-    const built = buildDraft({ row, mapped: mapped.get(row.row), setup });
+    const built = buildDraft({
+      row,
+      mapped: mapped.get(row.row),
+      setup,
+      confirmedAt: session.confirmedAt,
+    });
     if (built.skip) {
       return { skipped: { row: row.row, title: row.title, reason: built.skip } };
     }
@@ -396,7 +409,7 @@ const forgetOldPhotoSorts = () => {
   });
 };
 
-// The seller's drafts made from an eBay file, newest first, read with their own sign-in
+// The seller's imported drafts, newest first, read with their own sign-in
 const loadEbayDrafts = async sdk => {
   const drafts = [];
   for (let page = 1; page <= 3 && drafts.length < photoMatch.MAX_DRAFTS; page += 1) {

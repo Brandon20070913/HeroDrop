@@ -427,7 +427,7 @@ const EditListingDetailsPanel = props => {
   // A copy made with Sell another one keeps what it copied too
   const isCopy = isSellAnotherCopy(listing) || !!locationSearch?.[SELL_ANOTHER_PARAM];
   const snapMode = existingAiMeta?.source === 'ebay' || isCopy ? 'gaps' : 'new';
-  // "Bring my eBay store" is offered when a seller starts a new listing
+  // "Import your listings" is offered when a seller starts a new listing
   const showImportLink = aiFeatures.import && !listing?.id && !!canShowEditListingDetailsForm;
 
   const handleAiFill = suggestion => {

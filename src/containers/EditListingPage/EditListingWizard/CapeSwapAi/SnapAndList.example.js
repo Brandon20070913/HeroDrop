@@ -45,7 +45,7 @@ export const SnapAndListStart = {
   group: 'CapeSwap AI',
 };
 
-// "Bring my eBay store" on its own, when Snap and list is off
+// "Import your listings" on its own, when Snap and list is off
 const ImportLinkOnly = () => (
   <Tile>
     <EbayImportLink standalone />
