@@ -23,6 +23,7 @@ import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide'
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
+import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
 
 import css from './TransactionPanel.module.css';
 
@@ -315,6 +316,14 @@ export class TransactionPanelComponent extends Component {
               // CapeSwap How to pack this: "Ready to ship?" for the seller after a sale
               <PackingGuide listing={listing} variant="card" />
             ) : null}
+            {/* CapeSwap Packing Score (15): "How was the packing?" for the buyer, once it arrived */}
+            <PackingScore
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              transitions={transitions}
+              deliveryMethod={deliveryMethod}
+              metadata={transactionMetadata}
+            />
             {/* CapeSwap Return Fingerprint (16): the return steps, once the team approved one */}
             <ReturnFingerprint
               transactionId={transactionId?.uuid}

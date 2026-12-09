@@ -25,6 +25,7 @@ import { richText } from '../../util/richText';
 import { stringify } from '../../util/urlHelpers';
 
 import { Avatar, NamedLink, StickerTag, UserBadges, UserDisplayName } from '../../components';
+import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 
 import css from './ItemPage.module.css';
 
@@ -547,6 +548,8 @@ export const ItemSellerCard = props => {
             <FormattedMessage id="HeroDrop.badge.trustedSeller" />
           </span>
         ) : null}
+        {/* CapeSwap Packing Score (15): "Packs like a pro · 4.9", from 3 ratings */}
+        <PackingBadge user={author} />
         {/* CapeSwap: the seller's rating, or "No ratings yet" */}
         {ratingLoaded ? (
           <span className={css.sellerRating}>

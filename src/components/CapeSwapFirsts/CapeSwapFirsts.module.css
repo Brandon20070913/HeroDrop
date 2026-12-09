@@ -1043,3 +1043,106 @@
   outline: 2px solid var(--hd-ink);
   outline-offset: 2px;
 }
+
+/* Packing Score (15): the buyer's question on the order page */
+.packing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+}
+
+.packingBoxes {
+  display: flex;
+  gap: 4px;
+}
+
+.packingBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--hd-tile);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.packingBoxIcon {
+  display: block;
+}
+
+.packingChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.packingChip {
+  min-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.packingChipOn {
+  border-color: var(--hd-ink);
+  background-color: var(--hd-ink);
+  color: var(--colorWhite);
+}
+
+/* "Packs like a pro · 4.9" next to the Trusted Seller seal */
+.packingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
+.packingBadgeIcon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}

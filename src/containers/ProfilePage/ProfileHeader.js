@@ -7,6 +7,7 @@ import { statsLineParts } from '../../util/capeswapSellerStats';
 import { profileShareUrl } from '../../util/capeswapShare';
 
 import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../components';
+import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 
 import css from './ProfileHeader.module.css';
 
@@ -86,6 +87,8 @@ const ProfileHeader = props => {
           </H2>
           {/* The Trusted Seller badge (and the PREMIUM sticker), right after the @name */}
           <UserBadges user={user} size="title" />
+          {/* CapeSwap Packing Score (15): "Packs like a pro · 4.9", from 3 ratings */}
+          <PackingBadge user={user} />
         </div>
         {bioWithLinks ? <p className={css.bio}>{bioWithLinks}</p> : null}
         <StatsLine
