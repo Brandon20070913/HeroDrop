@@ -19,7 +19,7 @@ import { isBookingProcessAlias } from '../../../../transactions/transaction';
 import { useAiFeatures, buildAiFormValues } from '../../../../util/capeswapAi';
 
 // Import shared components
-import { H3, ListingLink } from '../../../../components';
+import { H3, ListingLink, NamedLink } from '../../../../components';
 
 // Import modules from this directory
 import ErrorMessage from './ErrorMessage';
@@ -536,6 +536,18 @@ const EditListingDetailsPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+
+      {/* "What you can't sell" (fix #39), in a new tab so the listing isn't lost */}
+      <p className={css.prohibitedLink}>
+        <NamedLink
+          name="ProhibitedItemsPage"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={intl.formatMessage({ id: 'HeroDrop.prohibitedItems.editorLinkLabel' })}
+        >
+          <FormattedMessage id="HeroDrop.prohibitedItems.editorLink" />
+        </NamedLink>
+      </p>
 
       {!listing?.id ? (
         // Shop set up in 1 minute, before a new seller's first listing (skippable)

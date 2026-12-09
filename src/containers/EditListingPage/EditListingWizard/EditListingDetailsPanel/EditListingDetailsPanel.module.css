@@ -27,3 +27,17 @@
   border-radius: 16px;
   background-color: var(--hd-tint-yellow);
 }
+
+/* "What you can't sell" (fix #39), under the heading */
+.prohibitedLink {
+  margin: -8px 0 20px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+
+  & a {
+    color: var(--hd-ink);
+    font-weight: var(--fontWeightSemiBold);
+    text-decoration: underline;
+  }
+}

@@ -63,6 +63,8 @@ const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage"
 const CustomerServicePage = loadable(() => import(/* webpackChunkName: "CustomerServicePage" */ '../containers/CustomerServicePage/CustomerServicePage'));
 // CapeSwap: the perks page (the perks are in util/capeswapPerks.js)
 const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
+// CapeSwap: "What you can't sell" (fix #39; sections in config/configCapeSwapProhibited.js)
+const ProhibitedItemsPage = loadable(() => import(/* webpackChunkName: "ProhibitedItemsPage" */ '../containers/ProhibitedItemsPage/ProhibitedItemsPage'));
 // CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
 const GrandOpeningTermsPage = loadable(() => import(/* webpackChunkName: "GrandOpeningTermsPage" */ '../containers/GrandOpeningTermsPage/GrandOpeningTermsPage'));
 
@@ -546,6 +548,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/why-capeswap',
       name: 'WhyCapeSwapPage',
       component: WhyCapeSwapPage,
+    },
+    // CapeSwap: "What you can't sell" (fix #39). The listing editor's first step links here.
+    {
+      path: '/prohibited-items',
+      name: 'ProhibitedItemsPage',
+      component: ProhibitedItemsPage,
     },
     // CapeSwap: the grand opening offer's terms. Every mention of the offer links here.
     {
