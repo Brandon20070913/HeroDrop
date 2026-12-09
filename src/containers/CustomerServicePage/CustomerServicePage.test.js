@@ -181,7 +181,15 @@ describe('CustomerServicePage', () => {
 
     const card = section('HeroDrop.customerService.options.title');
     // The last one: CapeSwap Repair Desk (20), "Something broke later? Fix it instead"
-    expect(hrefsIn(card)).toEqual([ORDERS, ORDERS, '/p/returns-and-refunds', '/repair']);
+    // Then Seller help (fix #40) and What you can't sell (fix #39)
+    expect(hrefsIn(card)).toEqual([
+      ORDERS,
+      ORDERS,
+      '/p/returns-and-refunds',
+      '/help/sellers',
+      '/prohibited-items',
+      '/repair',
+    ]);
   });
 
   it('shows the matching questions as the visitor types', async () => {
@@ -395,6 +403,8 @@ describe('the questions and answers file', () => {
       'options.startClaim',
       'options.notArrived',
       'options.returnsRules',
+      'options.sellerHelp',
+      'options.prohibitedItems',
       'topics.title',
     ].map(key => `HeroDrop.customerService.${key}`);
     const idsOnPage = [

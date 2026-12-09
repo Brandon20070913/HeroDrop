@@ -320,6 +320,17 @@ const CustomerServicePage = () => {
                     <HelpIcon name="arrow" size={18} className={css.arrowIcon} />
                   </PolicyPageLink>
                 </li>
+                {/* CapeSwap Seller help (fix #40) and What you can't sell (fix #39) */}
+                <li>
+                  <ArrowLink name="SellerHelpPage">
+                    <FormattedMessage id="HeroDrop.customerService.options.sellerHelp" />
+                  </ArrowLink>
+                </li>
+                <li>
+                  <ArrowLink name="ProhibitedItemsPage">
+                    <FormattedMessage id="HeroDrop.customerService.options.prohibitedItems" />
+                  </ArrowLink>
+                </li>
                 {/* CapeSwap Repair Desk (20) */}
                 {repairOn ? (
                   <li>

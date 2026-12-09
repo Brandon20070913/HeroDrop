@@ -63,6 +63,8 @@ const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage"
 const CustomerServicePage = loadable(() => import(/* webpackChunkName: "CustomerServicePage" */ '../containers/CustomerServicePage/CustomerServicePage'));
 // CapeSwap: the perks page (the perks are in util/capeswapPerks.js)
 const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
+// CapeSwap: Seller help (fix #40; questions in config/configCapeSwapSellerHelp.js)
+const SellerHelpPage = loadable(() => import(/* webpackChunkName: "SellerHelpPage" */ '../containers/SellerHelpPage/SellerHelpPage'));
 // CapeSwap: "What you can't sell" (fix #39; sections in config/configCapeSwapProhibited.js)
 const ProhibitedItemsPage = loadable(() => import(/* webpackChunkName: "ProhibitedItemsPage" */ '../containers/ProhibitedItemsPage/ProhibitedItemsPage'));
 // CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
@@ -548,6 +550,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/why-capeswap',
       name: 'WhyCapeSwapPage',
       component: WhyCapeSwapPage,
+    },
+    // CapeSwap: Seller help (fix #40), the 15 questions sellers ask most
+    {
+      path: '/help/sellers',
+      name: 'SellerHelpPage',
+      component: SellerHelpPage,
     },
     // CapeSwap: "What you can't sell" (fix #39). The listing editor's first step links here.
     {

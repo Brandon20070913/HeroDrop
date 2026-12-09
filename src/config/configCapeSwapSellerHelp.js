@@ -1,0 +1,228 @@
+// CapeSwap: Seller help, at /help/sellers (fix #40 of the "50 fixes" job): the 15 questions
+// sellers ask most.
+//
+// HOW TO EDIT (the same as the Customer Service page, configHeroDropHelp.js)
+// - Change a question or an answer: edit its words between the quotes, save the file.
+// - An answer is a list of lines. Each line in quotes is a paragraph. A line written as a list
+//   of lines in square brackets ([ ... ]) shows as bullet points.
+// - A link inside an answer is written [the words](where). "where" is one of:
+//     #fees          another question on this page (its "id")
+//     email          an email to CapeSwap's support address (set in configHeroDrop.js)
+//     sell, listings ... one of the pages listed under "links" at the bottom of this file
+// - "check" is a note for the owner only, never shown on the page: an answer that should be
+//   checked. Delete the line once the answer is right.
+// - The page's own words (title, buttons) are text keys starting with "HeroDrop.sellerHelp."
+//   in src/translations/en.json.
+//
+// WHERE THE ANSWERS COME FROM
+// The rules as the site works today: the numbers below are read from the settings files, so
+// an answer changes when its setting changes. Change the Fees, Shipping rules and Returns and
+// refunds pages and these answers together.
+const money = require('./configMoney');
+const guarantee = require('./configCapeSwapGuarantee');
+const shipping = require('./configCapeSwapShipping');
+const away = require('./configCapeSwapAway');
+const help = require('./configHeroDropHelp');
+const sellerStats = require('../util/capeswapSellerStatsCore');
+
+const sellerFee = money.sellerFeePercent;
+const shipDays = shipping.defaultShipDays;
+const days = n => (n === 1 ? '1 day' : `${n} days`);
+const usd = cents => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
+const feeOn = cents => Math.round((cents * sellerFee) / 100);
+const EXAMPLE_ITEM = 10500;
+const EXAMPLE_SHIPPING = 800;
+const PRESET_NAMES = {
+  comicCard: 'Comic or card',
+  smallFigure: 'Small figure',
+  boxedFigure: 'Boxed figure',
+  statue: 'Statue',
+  largeStatue: 'Large statue',
+};
+const presets = (shipping.presets || [])
+  .filter(p => PRESET_NAMES[p.id])
+  .map(p => `${PRESET_NAMES[p.id]} $${p.usd}`)
+  .join(', ');
+
+const configCapeSwapSellerHelp = {
+  questions: [
+    {
+      id: 'how-to-list',
+      question: 'How do I list an item?',
+      answer: [
+        'Click [Sell](sell) at the top of the page. Add the title and the item details, the price, your shipping price and at least one photo, then click "Publish listing". Listing is free.',
+        'After it is live, you can add more, such as its care and box condition, to raise its trust level. Each listing shows what is still missing.',
+      ],
+      check:
+        'The steps depend on which features are switched on, so the answer stays general. Check it against the editor once the launch features are set.',
+    },
+    {
+      id: 'fees',
+      question: 'What does it cost to sell?',
+      answer: [
+        `Listing is free. When an item sells, CapeSwap keeps ${sellerFee}% of the item price. There is no monthly fee and no fee on the shipping you charge. The fee comes out of your payout automatically.`,
+        `For example, on a ${usd(EXAMPLE_ITEM)} item with ${usd(
+          EXAMPLE_SHIPPING
+        )} shipping, you get ${usd(EXAMPLE_ITEM - feeOn(EXAMPLE_ITEM) + EXAMPLE_SHIPPING)}: ${usd(
+          EXAMPLE_ITEM
+        )} − ${usd(feeOn(EXAMPLE_ITEM))} fee + ${usd(EXAMPLE_SHIPPING)} shipping.`,
+        'Discounts never come out of your money. When a buyer gets money off, CapeSwap pays for it. See the [Fees page](fees).',
+      ],
+    },
+    {
+      id: 'get-paid',
+      question: 'How and when do I get paid?',
+      answer: [
+        "Payments are handled by Stripe. Before your first listing goes live, add your [payout details](payouts) and finish on Stripe's page, where you verify your identity and add your bank account.",
+        `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`,
+      ],
+      check:
+        "How many days the money then takes to reach the bank isn't written anywhere on the site: it depends on the Stripe payout schedule. Add it once you know it.",
+    },
+    {
+      id: 'pricing',
+      question: 'How do I pick a price?',
+      answer: [
+        'On the price step you see what buyers pay and what you get after the fee. Under "Price help":',
+        [
+          'if you enter the original retail price, how your price compares with it,',
+          'once an item has 3 or more CapeSwap sales (same item number), what they sold for.',
+        ],
+        'When the AI price estimate is on, you can also ask for a price range. It is an estimate based on the item and condition, not CapeSwap sales data.',
+      ],
+      check:
+        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items with an item number.',
+    },
+    {
+      id: 'ship-time',
+      question: 'How fast do I need to ship?',
+      answer: [
+        `Within ${shipDays} business days of the order being paid. You get an email when an item sells, and the sale shows in your [sales](sales).`,
+        [
+          'Send the tracking number in the order chat the day it ships. An order with no tracking number counts as not shipped.',
+          'Click "I\'ve shipped this order" on the sale page.',
+        ],
+        `If an order hasn't shipped after ${shipDays} business days, the buyer can ask CapeSwap to cancel it for a full refund.`,
+      ],
+    },
+    {
+      id: 'shipping-price',
+      question: 'How do I set my shipping price?',
+      answer: [
+        `On the Delivery step, type the shipping fee for one item, or tap a Quick pick (${presets}) and change it if you like.`,
+        'The buyer pays the shipping at checkout, with the item. CapeSwap takes no fee on shipping: you get all of it.',
+      ],
+    },
+    {
+      id: 'signature',
+      question: 'When do I need signature confirmation and insurance?',
+      answer: [
+        `When the item price is over $${shipping.signatureAndInsuranceOverUSD}: ship it with signature confirmation and insurance for the full price. See the [Shipping rules](shipping).`,
+        'Include what they cost in your shipping price.',
+      ],
+      check:
+        "The Shipping rules say signature and insurance are required over $500, but not who pays. The answer tells the seller to include the cost in the shipping price, as the shipping helper's estimate does. Check it matches your Shipping rules page.",
+    },
+    {
+      id: 'returns',
+      question: 'Do I have to accept returns?',
+      answer: [
+        'No. A sale is final unless the CapeSwap Guarantee covers it: the item never arrived, is fake or a bootleg, is not what the listing said, or arrived broken.',
+        'You can choose to accept returns and say so in your listing. Then the buyer pays the return shipping and sends the item back in the same condition, and CapeSwap cancels the order and refunds them. See [Returns and refunds](returns).',
+      ],
+      check:
+        'There is no "accepts returns" setting on the listing, so the answer says to write it in the listing. Check this is how you want sellers to do it.',
+    },
+    {
+      id: 'claims',
+      question: 'What happens if a buyer opens a claim?',
+      answer: [
+        [
+          `The buyer reports it within ${days(guarantee.reportDays)} of delivery, with photos.`,
+          `You have ${days(
+            guarantee.sellerAnswerDays
+          )} to answer with your side and your photos: reply in the order chat and [email us](email) the photos.`,
+          `CapeSwap decides within ${days(
+            guarantee.decideDays
+          )} by comparing the photos with the listing.`,
+        ],
+        `If CapeSwap decides for the buyer, they send the item back within ${days(
+          guarantee.sendBackDays
+        )}. When tracking shows it is on its way, the order is cancelled and the buyer gets a full refund. You pay no fee on a refunded order.`,
+        'If CapeSwap decides for you, the order is marked received and you are paid.',
+      ],
+      check:
+        'How a seller sends their side is not written elsewhere: the answer says the order chat plus an email with photos, like the buyer side. Check it matches how your team works claims.',
+    },
+    {
+      id: 'trusted-seller',
+      question: 'How do I get the Trusted Seller badge?',
+      answer: [
+        `After ${
+          sellerStats.SALES_FOR_TRUSTED_BADGE
+        } qualifying sales. A sale qualifies when the order is completed and the item price is ${usd(
+          sellerStats.QUALIFYING_SALE_MIN_CENTS
+        )} or more (shipping not included). Each buyer counts once, and orders sent to your own address don't count.`,
+        `Your profile shows how far along you are, for example "7 of ${sellerStats.SALES_FOR_TRUSTED_BADGE} qualifying sales". Once you have the badge, it shows next to your @name on your shop and on every listing.`,
+      ],
+    },
+    {
+      id: 'ebay',
+      question: 'Can I bring my eBay listings over?',
+      answer: [
+        'Yes. On eBay, open Seller Hub, then Reports, then Downloads, and download the report of your active listings (a CSV file). Upload it on [Import your listings](importListings).',
+        'Each item becomes a CapeSwap draft. You add your own photos and check each draft before it goes live.',
+      ],
+      check:
+        'Import your listings uses the AI, so it works only while AI_IMPORT_ENABLED=true is set on Render. If it stays off at launch, take this question out.',
+    },
+    {
+      id: 'taxes',
+      question: 'Will I get a tax form?',
+      answer: [
+        'If you sell more than $20,000 and more than 200 items in a year, Stripe sends you a 1099-K tax form.',
+        'You can download a list of your completed sales for any year from your [sales](sales): the date, the item, the sale price, the shipping, the CapeSwap fee and the amount paid out to you.',
+      ],
+      check:
+        'Some states send the form from lower amounts, and Stripe sends it only once 1099 tax forms are set up for connected accounts in the Stripe Dashboard. Ask your accountant whether to add a line about state rules.',
+    },
+    {
+      id: 'away',
+      question: "Can I pause my shop while I'm away?",
+      answer: [
+        `Yes. In [Profile settings](profileSettings), under Away mode, pick the day you're back (up to ${away.maxDays} days ahead) and click "Turn on away mode". Your open listings close, and your profile shows "Away until" that date.`,
+        'On that date they open again by themselves. Back sooner? Click "I\'m back: open my listings".',
+        `Orders you already have still need to ship within ${shipDays} business days.`,
+      ],
+      check:
+        'Away mode shows only once CAPESWAP_AWAY_MODE_ENABLED=true is set on Render. If it stays off at launch, take this question out.',
+    },
+    {
+      id: 'what-not-to-sell',
+      question: "What can't I sell?",
+      answer: [
+        "See [What you can't sell](prohibitedItems). Among them: bootlegs and knockoffs, recasts, and items you don't have in hand.",
+        `When you list an item, you confirm you have it in hand and can ship it within ${shipDays} business days.`,
+      ],
+      check:
+        "The What you can't sell page is still placeholder headings until the lawyer's wording comes in. Update this answer with it.",
+    },
+    {
+      id: 'sold-elsewhere',
+      question: 'I sold an item somewhere else. What do I do?',
+      answer: [
+        'On [Your listings](listings), click "Sold somewhere else" on that item. It closes right away, so nobody can buy it here. Clicked it by mistake? Click "Undo".',
+      ],
+    },
+  ],
+
+  // Where the links in the answers go: the Customer Service page's list, and a few more
+  links: {
+    ...help.links,
+    importListings: { page: 'CapeSwapEbayImportPage' },
+    prohibitedItems: { page: 'ProhibitedItemsPage' },
+    customerService: { page: 'CustomerServicePage' },
+  },
+};
+
+module.exports = configCapeSwapSellerHelp;

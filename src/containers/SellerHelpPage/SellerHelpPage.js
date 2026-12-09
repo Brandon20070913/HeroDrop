@@ -1,0 +1,176 @@
+import React from 'react';
+import { useSelector } from 'react-redux';
+
+import { useConfiguration } from '../../context/configurationContext';
+import { useRouteConfiguration } from '../../context/routeConfigurationContext';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { isScrollingDisabled } from '../../ducks/ui.duck';
+import { getPolicyLinkProps } from '../../util/heroDropPolicy';
+import configHeroDrop from '../../config/configHeroDrop';
+import configCapeSwapSellerHelp from '../../config/configCapeSwapSellerHelp';
+// The same "[words](where)" reading as the Customer Service page (no styles in that file)
+import { splitLinks } from '../CustomerServicePage/CustomerServicePage.helpers';
+
+import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
+
+import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
+import FooterContainer from '../../containers/FooterContainer/FooterContainer';
+
+import css from './SellerHelpPage.module.css';
+
+/**
+ * One link inside an answer: another question on this page (#id), an email to support, or
+ * one of the pages under "links" in configCapeSwapSellerHelp.js. A link that can't be made
+ * shows its words as plain text.
+ */
+const AnswerLink = ({ text, target, links }) => {
+  const routeConfiguration = useRouteConfiguration();
+  const routeExists = name =>
+    Array.isArray(routeConfiguration) && routeConfiguration.some(route => route.name === name);
+  if (target.startsWith('#')) {
+    return (
+      <a className={css.link} href={target}>
+        {text}
+      </a>
+    );
+  }
+  if (target === 'email') {
+    return (
+      <a className={css.link} href={`mailto:${configHeroDrop.supportEmail}`}>
+        {text}
+      </a>
+    );
+  }
+  const link = links?.[target];
+  if (link?.policy) {
+    const linkProps = getPolicyLinkProps(link.policy);
+    return linkProps && routeExists(linkProps.name) ? (
+      <PolicyPageLink page={link.policy} className={css.link}>
+        {text}
+      </PolicyPageLink>
+    ) : (
+      <>{text}</>
+    );
+  }
+  if (link?.page && routeExists(link.page)) {
+    return (
+      <NamedLink name={link.page} params={link.params} className={css.link}>
+        {text}
+      </NamedLink>
+    );
+  }
+  return <>{text}</>;
+};
+
+const AnswerLine = ({ line, links }) =>
+  splitLinks(line).map((part, i) =>
+    part.target ? (
+      <AnswerLink key={i} text={part.text} target={part.target} links={links} />
+    ) : (
+      <React.Fragment key={i}>{part.text}</React.Fragment>
+    )
+  );
+
+const Answer = ({ lines, links }) =>
+  (lines || []).map((line, i) =>
+    Array.isArray(line) ? (
+      <ul key={i} className={css.bullets}>
+        {line.map((item, j) => (
+          <li key={j}>
+            <AnswerLine line={item} links={links} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p key={i} className={css.answerText}>
+        <AnswerLine line={line} links={links} />
+      </p>
+    )
+  );
+
+/**
+ * CapeSwap: Seller help, at /help/sellers (fix #40 of the "50 fixes" job). The questions and
+ * answers are in config/configCapeSwapSellerHelp.js: first a list of the questions (each a link
+ * to its answer), then every answer, then how to reach support.
+ *
+ * @component
+ * @returns {JSX.Element}
+ */
+const SellerHelpPage = () => {
+  const intl = useIntl();
+  const config = useConfiguration();
+  const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
+  const { questions = [], links } = configCapeSwapSellerHelp;
+  const email = configHeroDrop.supportEmail;
+
+  const title = intl.formatMessage(
+    { id: 'HeroDrop.sellerHelp.pageTitle' },
+    { marketplaceName: config.marketplaceName }
+  );
+  const description = intl.formatMessage({ id: 'HeroDrop.sellerHelp.pageDescription' });
+
+  return (
+    <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>
+      <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
+        <div className={css.root}>
+          <header className={css.header}>
+            <h1 className={css.title}>
+              <FormattedMessage id="HeroDrop.sellerHelp.title" />
+            </h1>
+            <p className={css.lead}>
+              <FormattedMessage
+                id="HeroDrop.sellerHelp.lead"
+                values={{ count: `${questions.length}` }}
+              />
+            </p>
+          </header>
+
+          <nav className={css.card} aria-labelledby="seller-help-list">
+            <h2 id="seller-help-list" className={css.cardTitle}>
+              <FormattedMessage id="HeroDrop.sellerHelp.listTitle" />
+            </h2>
+            <ol className={css.questionList}>
+              {questions.map(q => (
+                <li key={q.id}>
+                  <a className={css.link} href={`#${q.id}`}>
+                    {q.question}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+
+          <div className={css.card}>
+            {questions.map(q => (
+              <section key={q.id} className={css.question} aria-labelledby={q.id}>
+                <h2 id={q.id} className={css.questionTitle}>
+                  {q.question}
+                </h2>
+                <Answer lines={q.answer} links={links} />
+              </section>
+            ))}
+          </div>
+
+          <section className={css.contact} aria-labelledby="seller-help-contact">
+            <h2 id="seller-help-contact" className={css.cardTitle}>
+              <FormattedMessage id="HeroDrop.sellerHelp.contactTitle" />
+            </h2>
+            <p className={css.answerText}>
+              <FormattedMessage id="HeroDrop.sellerHelp.contactText" />
+            </p>
+            {email ? (
+              <a className={css.button} href={`mailto:${email}`}>
+                <FormattedMessage id="HeroDrop.customerService.contact.button" />
+              </a>
+            ) : null}
+            <NamedLink name="CustomerServicePage" className={css.link}>
+              <FormattedMessage id="HeroDrop.sellerHelp.allHelp" />
+            </NamedLink>
+          </section>
+        </div>
+      </LayoutSingleColumn>
+    </Page>
+  );
+};
+
+export default SellerHelpPage;

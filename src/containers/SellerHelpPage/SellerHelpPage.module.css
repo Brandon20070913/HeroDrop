@@ -1,0 +1,173 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap: Seller help (fix #40). Ink text and flat white cards with a thin line, like the
+ * other help pages.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: calc(760px + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 32px;
+    padding: 56px var(--hd-page-gutter) 96px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--hd-ink);
+}
+
+.lead {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+.card,
+.contact {
+  width: 100%;
+  padding: 20px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 28px 32px;
+  }
+}
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cardTitle {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: var(--fontWeightBold);
+  line-height: 1.2;
+  color: var(--hd-ink);
+}
+
+.questionList {
+  margin: 0;
+  padding: 0 0 0 22px;
+  list-style: decimal;
+
+  & li {
+    margin: 0;
+    padding: 6px 0;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--hd-text-2);
+  }
+}
+
+.question {
+  padding: 20px 0;
+  /* Keeps the question clear of the top bar after a jump from the list */
+  scroll-margin-top: 96px;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  & + & {
+    border-top: 1px solid var(--hd-line);
+  }
+}
+
+.questionTitle {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 18px;
+  font-weight: var(--fontWeightBold);
+  line-height: 1.3;
+  color: var(--hd-ink);
+  scroll-margin-top: 96px;
+}
+
+.answerText {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.bullets {
+  margin: 0 0 8px;
+  padding: 0 0 0 20px;
+  list-style: disc;
+
+  & li {
+    margin: 0;
+    padding: 2px 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--hd-text-2);
+  }
+}
+
+.link {
+  color: var(--hd-ink);
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: underline;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+  font-size: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: none;
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
