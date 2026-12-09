@@ -2,6 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import { FormattedMessage } from '../../util/reactIntl';
 import { IconEdit, IconSuccess, PrimaryButton, InlineTextButton } from '../../components';
+import StripeSetupExplainer from '../StripeSetupExplainer/StripeSetupExplainer';
 import css from './StripeConnectAccountStatusBox.module.css';
 
 const STATUS_VERIFICATION_NEEDED = 'verificationNeeded';
@@ -11,30 +12,34 @@ const STATUS_VERIFICATION_ERROR = 'verificationError';
 const StripeConnectAccountStatusBox = props => {
   const { type, onGetStripeConnectAccountLink, inProgress, disabled, buttonTitle } = props;
 
+  // CapeSwap (fix #30): what Stripe will ask for, before "Get verified" sends the seller there
   if (type === STATUS_VERIFICATION_NEEDED) {
     return (
-      <div className={classNames(css.verificiationBox, css.verficiationNeededBox)}>
-        <div className={css.verificiationBoxTextWrapper}>
-          <div className={css.verificationBoxTitle}>
-            <FormattedMessage id="StripeConnectAccountStatusBox.verificationNeededTitle" />
+      <>
+        <StripeSetupExplainer />
+        <div className={classNames(css.verificiationBox, css.verficiationNeededBox)}>
+          <div className={css.verificiationBoxTextWrapper}>
+            <div className={css.verificationBoxTitle}>
+              <FormattedMessage id="StripeConnectAccountStatusBox.verificationNeededTitle" />
+            </div>
+            <div className={css.verificationBoxText}>
+              <FormattedMessage id="StripeConnectAccountStatusBox.verificationNeededText" />
+            </div>
           </div>
-          <div className={css.verificationBoxText}>
-            <FormattedMessage id="StripeConnectAccountStatusBox.verificationNeededText" />
-          </div>
-        </div>
 
-        <PrimaryButton
-          className={css.getVerifiedButton}
-          spinnerClassName={css.spinner}
-          type="button"
-          inProgress={inProgress}
-          disabled={disabled}
-          onClick={onGetStripeConnectAccountLink}
-          title={buttonTitle}
-        >
-          <FormattedMessage id="StripeConnectAccountStatusBox.getVerifiedButton" />
-        </PrimaryButton>
-      </div>
+          <PrimaryButton
+            className={css.getVerifiedButton}
+            spinnerClassName={css.spinner}
+            type="button"
+            inProgress={inProgress}
+            disabled={disabled}
+            onClick={onGetStripeConnectAccountLink}
+            title={buttonTitle}
+          >
+            <FormattedMessage id="StripeConnectAccountStatusBox.getVerifiedButton" />
+          </PrimaryButton>
+        </div>
+      </>
     );
   } else if (type === STATUS_VERIFICATION_SUCCESS) {
     return (
@@ -67,28 +72,31 @@ const StripeConnectAccountStatusBox = props => {
     );
   } else if (type === STATUS_VERIFICATION_ERROR) {
     return (
-      <div className={classNames(css.verificiationBox, css.verficiationErrorBox)}>
-        <div className={css.verificiationBoxTextWrapper}>
-          <div className={css.verificationBoxTitle}>
-            <FormattedMessage id="StripeConnectAccountStatusBox.verificationFailedTitle" />
+      <>
+        <StripeSetupExplainer />
+        <div className={classNames(css.verificiationBox, css.verficiationErrorBox)}>
+          <div className={css.verificiationBoxTextWrapper}>
+            <div className={css.verificationBoxTitle}>
+              <FormattedMessage id="StripeConnectAccountStatusBox.verificationFailedTitle" />
+            </div>
+            <div className={css.verificationBoxText}>
+              <FormattedMessage id="StripeConnectAccountStatusBox.verificationFailedText" />
+            </div>
           </div>
-          <div className={css.verificationBoxText}>
-            <FormattedMessage id="StripeConnectAccountStatusBox.verificationFailedText" />
-          </div>
-        </div>
 
-        <PrimaryButton
-          className={css.getVerifiedButton}
-          spinnerClassName={css.spinner}
-          type="button"
-          inProgress={inProgress}
-          disabled={disabled}
-          title={buttonTitle}
-          onClick={onGetStripeConnectAccountLink}
-        >
-          <FormattedMessage id="StripeConnectAccountStatusBox.getVerifiedButton" />
-        </PrimaryButton>
-      </div>
+          <PrimaryButton
+            className={css.getVerifiedButton}
+            spinnerClassName={css.spinner}
+            type="button"
+            inProgress={inProgress}
+            disabled={disabled}
+            title={buttonTitle}
+            onClick={onGetStripeConnectAccountLink}
+          >
+            <FormattedMessage id="StripeConnectAccountStatusBox.getVerifiedButton" />
+          </PrimaryButton>
+        </div>
+      </>
     );
   } else {
     throw new Error(`Unknown type ${type} for StripeConnectAccountStatusBox`);

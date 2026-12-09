@@ -13,6 +13,7 @@ import { propTypes } from '../../util/types';
 
 import { H4, Button, ExternalLink, FieldSelect, FieldRadioButton, Form } from '../../components';
 
+import StripeSetupExplainer from '../StripeSetupExplainer/StripeSetupExplainer';
 import css from './StripeConnectAccountForm.module.css';
 
 const getSupportedCountryCodes = supportedCountries => supportedCountries.map(c => c.code);
@@ -341,6 +342,8 @@ const StripeConnectAccountForm = props => {
         // If the Stripe publishable key is not set up, don't show the form
         return config.stripe.publishableKey ? (
           <Form className={classes} onSubmit={handleSubmit}>
+            {/* CapeSwap (fix #30): what Stripe will ask for, before the seller starts */}
+            {!stripeConnected ? <StripeSetupExplainer /> : null}
             {!stripeConnected || accountDataLoaded ? (
               stripeAccountFields
             ) : (
