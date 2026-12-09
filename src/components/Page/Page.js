@@ -12,7 +12,6 @@ import { metaTagProps } from '../../util/seo';
 import { canonicalRoutePath } from '../../util/routes';
 import { propTypes } from '../../util/types';
 import { apiBaseUrl } from '../../util/api';
-import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 
 import AnnouncementBar from '../AnnouncementBar/AnnouncementBar';
 
@@ -292,8 +291,10 @@ class PageComponent extends Component {
             this.contentDiv = c;
           }}
         >
-          {/* HeroDrop: the yellow promo bar sits above the header on every page while the promo is on */}
-          {isGrandOpeningPromoOn() ? <AnnouncementBar /> : null}
+          {/* CapeSwap: the one slim yellow top bar sits above the header on every page. It takes
+              turns with the grand opening offer and the Guarantee, and draws nothing when it has
+              no message. */}
+          <AnnouncementBar />
           {children}
         </div>
       </div>

@@ -97,30 +97,10 @@ export const withoutOldHero = pageData => {
   return kept.length === pageData.sections.length ? pageData : { ...pageData, sections: kept };
 };
 
-/**
- * HeroDrop news slider: the home page gets the slider as its first section, right under the
- * Guarantee strip. Nothing has to be set up in Console for that: the slider then shows the
- * starter slides from config/configHeroDropNews.js.
- *
- * If Console has a section with the ID "news", the slider is drawn in that section's place
- * instead, with that section's blocks as its slides, and nothing is added.
- *
- * @param {Object?} pageData the home page content from Console
- * @returns {Object?} the same content, with the slider's place added when needed
- */
-export const withNewsSection = pageData => {
-  const sections = pageData?.sections;
-  // An empty list still gets the slider: the home page should never be blank.
-  if (!Array.isArray(sections) || sections.some(s => s?.sectionId === SECTION_ID_NEWS)) {
-    return pageData;
-  }
-  const place = {
-    sectionType: 'heroDropNews',
-    sectionId: SECTION_ID_NEWS,
-    sectionName: 'News slider',
-  };
-  return { ...pageData, sections: [place, ...sections] };
-};
+// The news slider is no longer added to the home page by the site (fix #1 of the "50 fixes"
+// job): its three starter slides said the same as the slim top bar, the grand opening block and
+// the hero. A section with the ID "news" in Console is still drawn as the slider, with that
+// section's blocks as its slides, wherever Console has it.
 
 /**
  * HeroDrop grand opening offer: while the offer is on, the home page gets the grand opening
@@ -263,10 +243,45 @@ export const withCapeSwapSections = (pageData, premiumIsOn, switches = {}) => {
 };
 
 /**
+ * CapeSwap: the big grand opening block sits right under Fresh Drops, so the first thing on the
+ * page is the hero and the shop, not an offer. The slim top bar already names the offer.
+ *
+ * Without Fresh Drops (switched off), the block goes right under the New listings shelf from
+ * Console. With neither, it stays where it was.
+ *
+ * @param {Object?} pageData the home page content, with every other place already added
+ * @returns {Object?} the same content, with the block moved
+ */
+export const withGrandOpeningUnderFreshDrops = pageData => {
+  if (!hasSections(pageData)) {
+    return pageData;
+  }
+  const sections = pageData.sections;
+  const block = sections.find(s => s?.sectionId === SECTION_ID_GRAND_OPENING);
+  if (!block) {
+    return pageData;
+  }
+  const rest = sections.filter(s => s !== block);
+  const isNewestShelf = s =>
+    s?.sectionType === 'listings' &&
+    s?.listingSelection === 'newest' &&
+    s?.sectionId !== SECTION_ID_PREMIUM_PICKS;
+  const freshDropsAt = rest.findIndex(s => s?.sectionId === CAPESWAP_HOME_SECTIONS[0].sectionId);
+  const anchorAt = freshDropsAt >= 0 ? freshDropsAt : rest.findIndex(isNewestShelf);
+  if (anchorAt < 0) {
+    return pageData;
+  }
+  return {
+    ...pageData,
+    sections: [...rest.slice(0, anchorAt + 1), block, ...rest.slice(anchorAt + 1)],
+  };
+};
+
+/**
  * Everything the site does to the home page content from Console, in order: the old dark hero
- * is left out, the news slider gets its place at the top, the grand opening block gets its
- * place while the offer is on, the universe tiles get theirs under it, and the CapeSwap
- * sections (with the Premium panel right under Fresh Drops) come after that.
+ * is left out, the grand opening block gets a place while the offer is on, the universe tiles
+ * get theirs, the CapeSwap sections (with the Premium panel under Fresh Drops) come after that,
+ * and last the grand opening block moves right under Fresh Drops.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
@@ -280,10 +295,12 @@ export const withHomeSections = (
   premiumIsOn = false,
   switches = configHomeSections.sections
 ) =>
-  withCapeSwapSections(
-    withTilesSection(withGrandOpeningSection(withNewsSection(withoutOldHero(pageData)), promoIsOn)),
-    premiumIsOn,
-    switches
+  withGrandOpeningUnderFreshDrops(
+    withCapeSwapSections(
+      withTilesSection(withGrandOpeningSection(withoutOldHero(pageData), promoIsOn)),
+      premiumIsOn,
+      switches
+    )
   );
 
 export const LandingPageComponent = props => {

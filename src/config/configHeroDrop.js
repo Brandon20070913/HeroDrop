@@ -4,8 +4,12 @@
 // The grand opening offer (its on/off switch, code, percent, cap and last day) has its own
 // file now: src/config/heroDropPromo.js
 const configHeroDrop = {
-  // gray one-line strip under the menu
+  // "Every order is covered by the CapeSwap Guarantee." in the slim yellow top bar, taking
+  // turns with the grand opening offer. false leaves it out.
   showGuaranteeStrip: true,
+
+  // How many seconds each message of the slim yellow top bar stays before the next one comes
+  topBarSecondsPerMessage: 5,
 
   // address of the newsletter sign-up page. Empty hides that block
   newsletterUrl: '',

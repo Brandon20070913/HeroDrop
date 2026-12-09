@@ -6,10 +6,14 @@
   flex-shrink: 0;
   width: 100%;
   /* Room on both sides for the close button, so the sentence stays centered */
-  padding: 8px 48px;
+  padding: 6px 44px;
 
   background-color: var(--hd-yellow);
   color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    padding: 8px 48px;
+  }
 }
 
 /* A visitor who closed the bar: the class is put on <html> before the page is drawn
@@ -18,35 +22,62 @@
   display: none;
 }
 
-.text {
+/**
+ * The messages take turns in one place: they all sit in the same grid cell, so the bar is as
+ * tall as its longest message and does not jump when the message changes.
+ */
+.messages {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.message {
+  grid-area: 1 / 1;
   margin: 0;
   padding: 0;
 
-  font-size: 14px;
-  /* 17px lines and 8px above and below: the bar is 33px tall, as in the mockup */
+  font-size: 13px;
+  /* 17px lines and 8px above and below: the bar is 33px tall on a computer */
   line-height: 17px;
   font-weight: var(--fontWeightSemiBold);
-  /* Ink, as in the mockup. Without this line the sentence takes the site's softer paragraph color. */
+  /* Ink on yellow. Without this line the sentence takes the site's softer paragraph color. */
   color: var(--hd-ink);
   text-align: center;
   /* A long sentence breaks onto a second line instead of pushing the page sideways */
   overflow-wrap: anywhere;
+
+  /* A message that is not showing is hidden from screen readers and keyboards too */
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+
+  @media (--viewportMedium) {
+    font-size: 14px;
+  }
 }
 
-/**
- * The black GRAND OPENING sticker in front of the sentence. It is part of the line of text, so
- * on a phone the bar stays two lines. It is 17px tall, like the line it sits in, which keeps the
- * bar at its 33px.
- */
-.sticker {
-  margin-right: 10px;
-  line-height: 16px;
-  vertical-align: top;
+.active {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.4s ease, visibility 0s linear 0s;
 }
 
-.code {
-  font-weight: var(--fontWeightBold);
-  letter-spacing: 0.02em;
+/* Reduced motion: nothing changes by itself, so every message shows, side by side */
+@media (prefers-reduced-motion: reduce) {
+  .messages {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 24px;
+    row-gap: 2px;
+  }
+
+  .message {
+    visibility: visible;
+    opacity: 1;
+    transition: none;
+  }
 }
 
 .link {

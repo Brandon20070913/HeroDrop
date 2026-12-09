@@ -2,7 +2,6 @@ import React from 'react';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
-import configHeroDrop from '../../config/configHeroDrop';
 import configMegaMenu from '../../config/configMegaMenu';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
@@ -109,8 +108,9 @@ const ShopMenuLink = ({ linkConfig, menuProps }) => {
  *    on phones the same links are in the slide-out menu.
  *    An item with a menu in config/configMegaMenu.js opens a big panel under the row
  *    (MegaMenuPanel). How it opens and closes is in MegaMenu/useMegaMenu.js.
- * 2. The gray guarantee strip: one short line. It is shown when showGuaranteeStrip
- *    is true in config/configHeroDrop.js.
+ * 2. The gray guarantee strip: one short line. Off by default since the "50 fixes" job:
+ *    the Guarantee line is now one of the messages of the slim top bar (AnnouncementBar).
+ *    The style guide can still show the strip with showGuaranteeStrip={true}.
  *
  * The page layouts place this bar under the header, so it scrolls away with the page
  * while the dark header row stays at the top of the window.
@@ -119,14 +119,14 @@ const ShopMenuLink = ({ linkConfig, menuProps }) => {
  * @param {Object} props
  * @param {string?} props.className add more style rules in addition to component's own css.root
  * @param {string?} props.rootClassName overwrite components own css.root
- * @param {boolean?} props.showGuaranteeStrip overrides the switch in configHeroDrop.js
+ * @param {boolean?} props.showGuaranteeStrip true draws the gray strip (off by default)
  * @returns {JSX.Element|null} the bar, or nothing when there are no links and the strip is off
  */
 const ShopMenuBar = props => {
   const {
     className,
     rootClassName,
-    showGuaranteeStrip = configHeroDrop.showGuaranteeStrip === true,
+    showGuaranteeStrip = false,
   } = props;
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();

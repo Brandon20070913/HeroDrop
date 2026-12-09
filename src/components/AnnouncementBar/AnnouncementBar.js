@@ -1,45 +1,87 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
+import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { formatMoneyShort } from '../../util/currency';
+import { types as sdkTypes } from '../../util/sdkLoader';
 import {
   closePromoBar,
   getPromo,
   hidePromoBar,
+  isGrandOpeningPromoOn,
   isPromoBarClosed,
   rememberPromoCode,
 } from '../../util/heroDropPromo';
+import configHeroDrop from '../../config/configHeroDrop';
 
 import NamedLink from '../NamedLink/NamedLink';
-import StickerTag from '../StickerTag/StickerTag';
 
 import css from './AnnouncementBar.module.css';
 
+const { Money } = sdkTypes;
+
 /**
- * HeroDrop announcement bar: the slim yellow grand opening bar above the header.
- * It has the black GRAND OPENING sticker from the mockup, one sentence with the code, a
- * "Shop now" link, and a button to close it.
+ * The messages the bar takes turns with, in order. The grand opening message is there only
+ * while the offer is on; the Guarantee message only while its switch in configHeroDrop.js is on.
  *
- * - The percent and the code come from config/heroDropPromo.js.
- * - "Shop now" opens the search page and remembers the code, so checkout can fill it in.
- * - Closing the bar is remembered in the visitor's browser. A closed bar is hidden by a class
- *   on the <html> element (see the style file), which server/renderer.js sets before the page
- *   is drawn, so the bar does not flash on the next page.
+ * @param {Object} options
+ * @param {boolean} options.offerIsOn true while the grand opening offer is on
+ * @param {boolean} options.showGuarantee the Guarantee switch in configHeroDrop.js
+ * @returns {Array<string>} the IDs of the messages to show: 'offer' and 'guarantee'
+ */
+export const topBarMessageIds = ({ offerIsOn, showGuarantee }) =>
+  [offerIsOn ? 'offer' : null, showGuarantee ? 'guarantee' : null].filter(Boolean);
+
+// Does the visitor's device ask for reduced motion? (Browser only)
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  !!window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * CapeSwap top bar: the one slim yellow bar above the header, on every page.
  *
- * This component only draws the bar. Whether it shows at all is decided by the Page component,
- * which asks isGrandOpeningPromoOn() in util/heroDropPromo.js.
+ * It takes turns with two short messages, a new one every few seconds
+ * (configHeroDrop.js, topBarSecondsPerMessage):
+ * - "Grand opening: 10% off your first purchase, up to $40." with a "Shop now" link, while the
+ *   offer is on. The numbers come from config/configMoney.js through heroDropPromo.js.
+ * - "Every order is covered by the CapeSwap Guarantee." while showGuaranteeStrip is on.
+ *
+ * It stands still while the mouse is over it or a link in it has keyboard focus. When the
+ * visitor's device asks for reduced motion it never changes by itself: both messages are shown
+ * side by side instead (see the style file).
+ *
+ * The close button hides the bar and the visitor's browser remembers it. A closed bar is hidden
+ * by a class on the <html> element, which server/renderer.js sets before the page is drawn, so
+ * the bar does not flash on the next page.
  *
  * @component
  * @param {Object} props
  * @param {string?} props.className add more style rules in addition to component's own css.root
  * @param {string?} props.rootClassName overwrite components own css.root
- * @returns {JSX.Element} the announcement bar
+ * @param {boolean?} props.offerIsOn overrides the offer's own on/off (for the style guide and tests)
+ * @param {boolean?} props.showGuarantee overrides the switch in configHeroDrop.js
+ * @returns {JSX.Element|null} the bar, or nothing when it has no message
  */
 const AnnouncementBar = props => {
-  const { className, rootClassName } = props;
+  const {
+    className,
+    rootClassName,
+    offerIsOn = isGrandOpeningPromoOn(),
+    showGuarantee = configHeroDrop.showGuaranteeStrip === true,
+  } = props;
   const intl = useIntl();
-  const { code, percentOff } = getPromo();
-  const classes = classNames(rootClassName || css.root, className);
+  const config = useConfiguration();
+  const [active, setActive] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // null until the browser has said whether the visitor wants reduced motion
+  const [reducedMotion, setReducedMotion] = useState(null);
+
+  const messageIds = topBarMessageIds({ offerIsOn, showGuarantee });
+  const count = messageIds.length;
+  const secondsPerMessage = Number(configHeroDrop.topBarSecondsPerMessage) || 5;
 
   // Pages that the server did not draw (and browsers that block the early script) hide a
   // closed bar here, right after the page appears.
@@ -47,27 +89,70 @@ const AnnouncementBar = props => {
     if (isPromoBarClosed()) {
       hidePromoBar();
     }
+    setReducedMotion(prefersReducedMotion());
   }, []);
 
-  return (
-    <aside className={classes} aria-label={intl.formatMessage({ id: 'HeroDrop.promo.bar.label' })}>
-      <p className={css.text}>
-        <StickerTag tone="ink" tilted={false} className={css.sticker}>
-          {intl.formatMessage({ id: 'HeroDrop.announcement.label' })}
-        </StickerTag>
+  const stands = hovered || focused || reducedMotion !== false || count < 2;
+  useEffect(() => {
+    if (stands) {
+      return undefined;
+    }
+    const timer = window.setInterval(
+      () => setActive(current => (current + 1) % count),
+      secondsPerMessage * 1000
+    );
+    return () => window.clearInterval(timer);
+  }, [stands, count, secondsPerMessage]);
+
+  if (count === 0) {
+    return null;
+  }
+
+  const { percentOff, maxDiscountInCents } = getPromo();
+  const messages = {
+    offer: (
+      <>
         <FormattedMessage
-          id="HeroDrop.promo.bar.text"
-          values={{ percent: percentOff, code: <strong className={css.code}>{code}</strong> }}
+          id="HeroDrop.topBar.offer"
+          values={{
+            percent: percentOff,
+            max: formatMoneyShort(intl, new Money(maxDiscountInCents || 0, config.currency)),
+          }}
         />{' '}
         <NamedLink name="SearchPage" className={css.link} onClick={() => rememberPromoCode()}>
           <FormattedMessage id="HeroDrop.promo.shopNow" />
         </NamedLink>
-      </p>
+      </>
+    ),
+    guarantee: <FormattedMessage id="HeroDrop.topBar.guarantee" />,
+  };
+  const shown = active % count;
+
+  return (
+    <aside
+      className={classNames(rootClassName || css.root, className)}
+      aria-label={intl.formatMessage({ id: 'HeroDrop.topBar.label' })}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
+      <div className={css.messages}>
+        {messageIds.map((id, i) => (
+          <p
+            key={id}
+            className={classNames(css.message, { [css.active]: i === shown })}
+            data-message={id}
+          >
+            {messages[id]}
+          </p>
+        ))}
+      </div>
       <button
         type="button"
         className={css.close}
         onClick={() => closePromoBar()}
-        aria-label={intl.formatMessage({ id: 'HeroDrop.promo.bar.close' })}
+        aria-label={intl.formatMessage({ id: 'HeroDrop.topBar.close' })}
       >
         <svg
           className={css.closeIcon}

@@ -37,13 +37,12 @@ const devToday = () => ({
 });
 
 describe('withHomeSections(): the CapeSwap sections on the home page', () => {
-  it('Dev today: slider, offer, tiles, Fresh Drops in place of New listings, Premium, the rest', () => {
+  it('Dev today: tiles, Fresh Drops in place of New listings, the offer, Premium, the rest', () => {
     const result = withHomeSections(devToday(), true, true, ALL_ON);
     expect(ids(result)).toEqual([
-      'news',
-      'grand-opening',
       'tiles',
       FRESH,
+      'grand-opening',
       'premium',
       ...AFTER_FRESH,
       'shop',
@@ -57,7 +56,6 @@ describe('withHomeSections(): the CapeSwap sections on the home page', () => {
 
   it('with Premium off, Fresh Drops is followed by the other CapeSwap sections', () => {
     expect(ids(withHomeSections(devToday(), false, false, ALL_ON))).toEqual([
-      'news',
       'tiles',
       FRESH,
       ...AFTER_FRESH,
@@ -70,7 +68,7 @@ describe('withHomeSections(): the CapeSwap sections on the home page', () => {
   it('starts with the CapeSwap sections in the order of CAPESWAP_HOME_SECTIONS', () => {
     expect(CAPESWAP_HOME_SECTIONS[0].sectionId).toBe(FRESH);
     const result = withHomeSections(devToday(), true, true, ALL_ON);
-    const types = result.sections.slice(3, 4).map(s => s.sectionType);
+    const types = result.sections.slice(1, 2).map(s => s.sectionType);
     expect(types).toEqual(['capeswapFreshDrops']);
   });
 });
