@@ -109,11 +109,10 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     : '';
 
   // Visible price block uses JSX spans for styling; aria-label needs a plain string.
-  // An estimate is marked "approx." right after the amount
+  // An estimate reads "About €184" (fix #13 of the "50 fixes" job)
   const priceValue = isEstimate ? (
     <span className={css.priceValue}>
-      {formattedPrice}{' '}
-      <span className={css.approx}>{intl.formatMessage({ id: 'HeroDrop.currency.approx' })}</span>
+      {intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: formattedPrice })}
     </span>
   ) : (
     <span className={css.priceValue}>{formattedPrice}</span>

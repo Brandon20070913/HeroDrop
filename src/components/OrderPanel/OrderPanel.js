@@ -168,18 +168,14 @@ const PriceMaybe = props => {
 
   // Get formatted price or currency code if the currency does not match with marketplace currency
   const { formattedPrice, priceTitle } = priceData(price, marketplaceCurrency, intl);
-  // HeroDrop display currency: this headline price becomes an estimate marked "approx.".
+  // HeroDrop display currency: this headline price becomes an estimate, "About €184" (fix #13).
   // The price lines of the order under it always stay in the marketplace's own currency.
   const estimate = price.currency === marketplaceCurrency ? formatEstimate(price) : null;
-  const approx = estimate ? (
-    <span className={css.perUnit}>
-      <FormattedMessage id="HeroDrop.currency.approx" />
-    </span>
-  ) : null;
+  const aboutEstimate = estimate
+    ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: estimate })
+    : null;
   const priceValue = estimate ? (
-    <span className={css.priceValue}>
-      {estimate} {approx}
-    </span>
+    <span className={css.priceValue}>{aboutEstimate}</span>
   ) : (
     <span className={css.priceValue}>{formatMoneyIfSupportedCurrency(price, intl)}</span>
   );
@@ -196,15 +192,10 @@ const PriceMaybe = props => {
       <div className={css.priceValueInCTA} title={priceTitle}>
         <FormattedMessage
           id="OrderPanel.priceInMobileCTA"
-          values={{ priceValue: estimate || formattedPrice }}
+          values={{ priceValue: aboutEstimate || formattedPrice }}
         />
       </div>
       <div className={css.perUnitInCTA}>
-        {estimate ? (
-          <>
-            <FormattedMessage id="HeroDrop.currency.approx" />{' '}
-          </>
-        ) : null}
         <FormattedMessage id="OrderPanel.perUnit" values={{ unitType }} />
       </div>
     </div>

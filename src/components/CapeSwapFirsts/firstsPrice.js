@@ -11,11 +11,10 @@ import { useEstimateFormatter } from '../../context/displayCurrencyContext';
  */
 export const useFirstsPrice = intl => {
   const formatEstimate = useEstimateFormatter(intl);
-  const approx = intl.formatMessage({ id: 'HeroDrop.currency.approx' });
   return money => {
     const estimate = formatEstimate(money);
     if (estimate) {
-      return `${estimate} ${approx}`;
+      return intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: estimate });
     }
     try {
       return formatMoneyShort(intl, money);

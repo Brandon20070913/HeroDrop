@@ -53,6 +53,7 @@ export const OrderBreakdownComponent = props => {
     intl,
     buyerRewards,
     protectorType: protectorTypeFromPage,
+    atCheckout = false,
   } = props;
 
   const isCustomer = userRole === 'customer';
@@ -214,7 +215,10 @@ export const OrderBreakdownComponent = props => {
 
       {showChargedInUsdNote ? (
         <p className={css.heroDropUsdNote}>
-          <FormattedMessage id="HeroDrop.currency.chargedInUsd" />
+          {/* At checkout, before paying (fix #13) */}
+          <FormattedMessage
+            id={atCheckout ? 'HeroDrop.currency.checkoutNote' : 'HeroDrop.currency.chargedInUsd'}
+          />
         </p>
       ) : null}
     </div>

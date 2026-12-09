@@ -160,7 +160,9 @@ export const InsuranceReportPageComponent = props => {
     )?.label || null;
   const money = cents => {
     const { text, converted } = formatValueAmount(intl, cents, { display });
-    return converted ? `${text} ${intl.formatMessage({ id: 'HeroDrop.currency.approx' })}` : text;
+    return converted
+      ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: text })
+      : text;
   };
   const variants = [
     config.layout?.listingImage?.variantPrefix || 'listing-card',

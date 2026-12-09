@@ -319,15 +319,6 @@
   overflow-wrap: anywhere;
 }
 
-.priceApprox {
-  font-size: 16px;
-  line-height: 1.2;
-  letter-spacing: 0;
-  font-weight: var(--fontWeightMedium);
-  color: var(--hd-text-3);
-  white-space: nowrap;
-}
-
 /* The real price under an estimate */
 .realPrice {
   font-size: 15px;

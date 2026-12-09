@@ -100,13 +100,7 @@ const ValueText = props => {
   const { text, converted } = formatValueAmount(intl, amount, { display });
   return (
     <span className={className}>
-      {text}
-      {converted ? (
-        <span className={css.approx}>
-          {' '}
-          {intl.formatMessage({ id: 'HeroDrop.currency.approx' })}
-        </span>
-      ) : null}
+      {converted ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: text }) : text}
     </span>
   );
 };

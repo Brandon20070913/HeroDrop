@@ -191,10 +191,11 @@ export const ItemGoldNote = props => {
  */
 const useSmallPrice = intl => {
   const formatEstimate = useEstimateFormatter(intl);
-  const approx = intl.formatMessage({ id: 'HeroDrop.currency.approx' });
   return money => {
     const estimate = formatEstimate(money);
-    return estimate ? `${estimate} ${approx}` : formatMoney(intl, money);
+    return estimate
+      ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: estimate })
+      : formatMoney(intl, money);
   };
 };
 
@@ -313,10 +314,7 @@ export const ItemPrice = props => {
       {estimate ? (
         <>
           <span className={classNames(css.price, css.priceEstimate)}>
-            {estimate}{' '}
-            <span className={css.priceApprox}>
-              <FormattedMessage id="HeroDrop.currency.approx" />
-            </span>
+            <FormattedMessage id="HeroDrop.currency.about" values={{ price: estimate }} />
           </span>
           {/* The real price, always in the marketplace's own currency */}
           <span className={css.realPrice}>

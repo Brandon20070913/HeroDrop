@@ -184,12 +184,9 @@ const CollectionValue = props => {
               <p className={css.noValueNote}>{t('noValueCount', { count: withoutValue })}</p>
             ) : null}
             <span className={css.total} style={totalStyle}>
-              {totalText.text}
-              {totalText.converted ? (
-                <span className={css.approx}>
-                  {intl.formatMessage({ id: 'HeroDrop.currency.approx' })}
-                </span>
-              ) : null}
+              {totalText.converted
+                ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: totalText.text })
+                : totalText.text}
             </span>
           </div>
           {chip ? <Chip chip={chip} money={money} intl={intl} /> : null}

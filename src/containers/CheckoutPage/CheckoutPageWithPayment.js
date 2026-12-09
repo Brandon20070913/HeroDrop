@@ -758,6 +758,7 @@ export const CheckoutPageWithPayment = props => {
         marketplaceName={config.marketplaceName}
         buyerRewards={getBuyerRewards(currentUser, tx.attributes.lineItems)}
         protectorType={listing?.attributes?.publicData?.protectorType}
+        atCheckout
       />
     ) : null;
 

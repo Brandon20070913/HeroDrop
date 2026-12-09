@@ -99,15 +99,6 @@
   color: var(--hd-ink);
 }
 
-/* "approx." after a total shown in another currency */
-.approx {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: var(--fontWeightSemiBold);
-  letter-spacing: 0;
-  color: var(--hd-text-3);
-}
-
 /* "Up $730 this year": a blue pill. Down is #A33E0C, the same as a falling trend. No change is
    gray. */
 .chip {

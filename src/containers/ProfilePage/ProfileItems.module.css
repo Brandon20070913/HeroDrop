@@ -151,13 +151,6 @@
   color: var(--hd-text-3);
 }
 
-/* "approx." after a value shown in another currency */
-.approx {
-  font-size: 12px;
-  font-weight: var(--fontWeightMedium);
-  color: var(--hd-text-3);
-}
-
 /* "Your estimate", "CapeSwap value" or "Owner's estimate" next to the value */
 .source {
   font-size: 13px;

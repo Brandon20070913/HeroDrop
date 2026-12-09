@@ -83,8 +83,9 @@ const transaction = () => {
   };
 };
 
-const breakdown = userRole => (
+const breakdown = (userRole, atCheckout = false) => (
   <OrderBreakdown
+    atCheckout={atCheckout}
     userRole={userRole}
     currency="USD"
     marketplaceName="HeroDrop"
@@ -112,10 +113,12 @@ describe('display currency around the site', () => {
     });
 
     it('shows an estimate on the item page, with the real price under it', async () => {
-      render(withCurrency(<ItemPrice {...itemPriceProps} />));
+      render(withCurrency(<ItemPrice {...itemPriceProps} />), {
+        messages: { 'HeroDrop.currency.about': 'About {price}' },
+      });
 
-      expect(await screen.findByText(/CA\$210\.00/)).toBeInTheDocument();
-      expect(screen.getByText('HeroDrop.currency.approx')).toBeInTheDocument();
+      // "About" goes before the estimate (fix #13)
+      expect(await screen.findByText('About CA$210.00')).toBeInTheDocument();
       expect(screen.getByText('HeroDrop.currency.realPrice')).toBeInTheDocument();
       expect(screen.queryByText('$150')).not.toBeInTheDocument();
     });
@@ -128,12 +131,13 @@ describe('display currency around the site', () => {
         'ListingCard.screenreader.label': '{listingTitle}, {formattedPrice}',
         'HeroDrop.currency.priceForScreenReader': 'about {estimate}, {price} in US dollars',
         'HeroDrop.currency.realPriceTooltip': 'Real price: {price} {currency}',
+        'HeroDrop.currency.about': 'About {price}',
       };
       render(withCurrency(<ListingCard listing={listing} />), { messages });
 
       // $55 at 1.4
       const estimate = await screen.findByText(/CA\$77\.00/);
-      expect(estimate).toHaveTextContent('CA$77.00 HeroDrop.currency.approx');
+      expect(estimate).toHaveTextContent('About CA$77.00');
       expect(estimate.closest('[title]')).toHaveAttribute('title', 'Real price: $55 USD');
       expect(screen.getByRole('link')).toHaveAccessibleName(
         'listing1 title, about CA$77.00, $55 in US dollars, ListingCard.author'
@@ -150,6 +154,14 @@ describe('display currency around the site', () => {
       expect(screen.queryByText(/CA\$/)).not.toBeInTheDocument();
     });
 
+    it("at checkout, says the buyer pays in US dollars at their bank's rate (fix #13)", async () => {
+      render(withCurrency(breakdown('customer', true)));
+      await ratesLoaded();
+
+      expect(await screen.findByText('HeroDrop.currency.checkoutNote')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.currency.chargedInUsd')).not.toBeInTheDocument();
+    });
+
     it('does not show the note to the seller', async () => {
       render(withCurrency(breakdown('provider')));
       await ratesLoaded();
@@ -164,7 +176,7 @@ describe('display currency around the site', () => {
       await ratesLoaded();
 
       expect(screen.getByText('$150')).toBeInTheDocument();
-      expect(screen.queryByText('HeroDrop.currency.approx')).not.toBeInTheDocument();
+      expect(screen.queryByText(/About|HeroDrop\.currency\.about/)).not.toBeInTheDocument();
     });
 
     it('makes no estimate for an item that is not priced in US dollars', async () => {
@@ -179,7 +191,7 @@ describe('display currency around the site', () => {
 
       expect(screen.getByText('ListingCard.unsupportedPrice')).toBeInTheDocument();
       expect(screen.queryByText(/CA\$/)).not.toBeInTheDocument();
-      expect(screen.queryByText('HeroDrop.currency.approx')).not.toBeInTheDocument();
+      expect(screen.queryByText(/About|HeroDrop\.currency\.about/)).not.toBeInTheDocument();
     });
   });
 
@@ -195,7 +207,7 @@ describe('display currency around the site', () => {
       );
 
       expect(screen.getByText('$150')).toBeInTheDocument();
-      expect(screen.queryByText('HeroDrop.currency.approx')).not.toBeInTheDocument();
+      expect(screen.queryByText(/About|HeroDrop\.currency\.about/)).not.toBeInTheDocument();
       expect(screen.queryByText('HeroDrop.currency.chargedInUsd')).not.toBeInTheDocument();
       expect(fetchExchangeRates).not.toHaveBeenCalled();
     });

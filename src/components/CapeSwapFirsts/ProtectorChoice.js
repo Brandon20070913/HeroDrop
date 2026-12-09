@@ -53,7 +53,7 @@ export const useProtectorOffer = listing => {
 const choiceWords = (intl, offer, formatEstimate) => {
   const estimate = formatEstimate(offer.price);
   const price = estimate
-    ? `${estimate} ${intl.formatMessage({ id: 'HeroDrop.currency.approx' })}`
+    ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: estimate })
     : formatMoney(intl, offer.price);
   return intl.formatMessage(
     { id: 'HeroDrop.firsts.protector.addLabel' },
