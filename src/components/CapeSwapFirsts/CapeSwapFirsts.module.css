@@ -963,3 +963,83 @@
     flex-shrink: 0;
   }
 }
+
+/* Shelf Budget (11): the slim meter, its words, and the over-budget note */
+.budget {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 24px 0;
+}
+
+.budgetMeter {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--hd-line);
+}
+
+.budgetFill,
+.budgetFillOver {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+}
+
+.budgetFillOver {
+  background-color: var(--colorFail);
+}
+
+.budgetText {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.budgetNote {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 24px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.budgetLinkButton {
+  display: inline;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  align-self: flex-start;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.budgetNote:focus {
+  outline: none;
+}
+
+.budgetNote:focus-visible {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}

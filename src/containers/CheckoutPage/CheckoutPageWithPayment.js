@@ -63,6 +63,12 @@ import MobileOrderBreakdown from './MobileOrderBreakdown';
 // CapeSwap Delivery Heads-Up (9): the box it arrives in
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import ShipAfterChoice from '../../components/CapeSwapFirsts/ShipAfterChoice';
+import {
+  OverBudgetNote,
+  ShelfBudgetMeter,
+  useOverBudgetHold,
+} from '../../components/CapeSwapFirsts/ShelfBudget';
+import { useShelfBudget } from '../../util/capeswapShelfBudget';
 import ProtectorChoice, {
   useProtectorOffer,
 } from '../../components/CapeSwapFirsts/ProtectorChoice';
@@ -655,6 +661,8 @@ export const CheckoutPageWithPayment = props => {
   // checkbox shows what the price on the page includes.
   const protectorWantedRef = useRef(props.pageData?.orderData?.protector === true);
   const [protectorPending, setProtectorPending] = useState(false);
+  // CapeSwap Shelf Budget (11): the buyer's monthly budget and what's left
+  const shelfBudget = useShelfBudget();
   const [promoChecking, setPromoChecking] = useState(false);
   // Why the last code was refused: { reason, notCharged } or null
   const [promoProblem, setPromoProblem] = useState(null);
@@ -998,6 +1006,24 @@ export const CheckoutPageWithPayment = props => {
   }, [protectorPending, speculateTransactionInProgress]);
 
   const txHasProtector = hasProtectorLine(tx);
+
+  // CapeSwap Shelf Budget (11): what this order costs the buyer, in US cents
+  const orderPayin = tx?.attributes?.payinTotal;
+  const orderCents =
+    orderPayin?.currency === 'USD' && Number.isInteger(orderPayin?.amount) ? orderPayin.amount : 0;
+  const submitOrder = values =>
+    handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode, {
+      shipAfter,
+    });
+  // CapeSwap Shelf Budget (11): before an order that goes over the budget, the payment waits
+  // for "Buy anyway" or "Not now" on the "This puts you $40 over" note. It never stops one.
+  const budgetHold = useOverBudgetHold({
+    budget: shelfBudget,
+    orderCents,
+    enabled: isPurchase && !submitting,
+    submit: submitOrder,
+  });
+
   const showProtectorChoice =
     isPurchase && showPaymentForm && !!protectorOffer && (!hasRequestedOrder || txHasProtector);
 
@@ -1073,6 +1099,8 @@ export const CheckoutPageWithPayment = props => {
             {errorMessages.retrievePaymentIntentErrorMessage}
             {errorMessages.paymentExpiredMessage}
 
+            {isPurchase && showPaymentForm ? <ShelfBudgetMeter budget={shelfBudget} /> : null}
+
             {showProtectorChoice ? (
               <ProtectorChoice
                 id="CheckoutPage.protector"
@@ -1115,20 +1143,7 @@ export const CheckoutPageWithPayment = props => {
             {showPaymentForm ? (
               <StripePaymentForm
                 className={css.paymentForm}
-                onSubmit={values =>
-                  handleSubmit(
-                    values,
-                    process,
-                    props,
-                    stripe,
-                    submitting,
-                    setSubmitting,
-                    promoCode,
-                    {
-                      shipAfter,
-                    }
-                  )
-                }
+                onSubmit={budgetHold.onSubmit}
                 // HeroDrop: no paying while a promo code is being checked or the price refreshes
                 // (CapeSwap Add a Protector (13): also while the price with or without the
                 // protector is on its way)
@@ -1167,6 +1182,15 @@ export const CheckoutPageWithPayment = props => {
                 checkoutPaymentOptions={checkoutPaymentOptions}
                 checkoutPaymentMethod={checkoutPaymentMethod}
                 onCheckoutPaymentMethodChange={setCheckoutPaymentMethod}
+              />
+            ) : null}
+
+            {budgetHold.isHeld ? (
+              <OverBudgetNote
+                budget={shelfBudget}
+                orderCents={orderCents}
+                onBuyAnyway={budgetHold.onBuyAnyway}
+                onNotNow={budgetHold.onNotNow}
               />
             ) : null}
           </section>
