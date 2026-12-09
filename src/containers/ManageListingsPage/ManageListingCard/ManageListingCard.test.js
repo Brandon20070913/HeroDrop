@@ -823,4 +823,52 @@ describe('ManageListingCard', () => {
     );
     expect(tree.asFragment().firstChild).toMatchSnapshot();
   });
+
+  it('Sold somewhere else (fix #32): closes in one tap, then offers an undo', async () => {
+    const user = testingLibrary.userEvent.setup();
+    const publicData = {
+      listingType: 'sell-bicycles-item',
+      transactionProcessAlias: 'default-purchase/release-1',
+      unitType: 'item',
+    };
+    const config = getConfig([
+      {
+        id: 'sell-bicycles-item',
+        label: 'Sell products',
+        transactionProcess: { alias: 'default-purchase/release-1', name: 'default-purchase' },
+        unitType: 'item',
+        stockType: 'multipleItems',
+      },
+    ]);
+    const closed = [];
+    const reopened = [];
+    const cardFor = (state, soldElsewhereClosed) => (
+      <ManageListingCard
+        history={{ push: noop }}
+        listing={createOwnListing(
+          'listing-item',
+          { title: 'the listing', price: new Money(1000, 'USD'), state, publicData },
+          { currentStock: createStock('stock-id', { quantity: 1 }) }
+        )}
+        intl={fakeIntl}
+        isMenuOpen={false}
+        onCloseListing={noop}
+        onOpenListing={noop}
+        onToggleMenu={noop}
+        onSoldElsewhere={id => closed.push(id.uuid)}
+        onUndoSoldElsewhere={id => reopened.push(id.uuid)}
+        soldElsewhereClosed={soldElsewhereClosed}
+      />
+    );
+
+    const open = render(cardFor('published', false), { config });
+    await user.click(open.getByRole('button', { name: 'HeroDrop.soldElsewhere.buttonFor' }));
+    expect(closed).toEqual(['listing-item']);
+    open.unmount();
+
+    const after = render(cardFor('closed', true), { config });
+    expect(after.getByText('HeroDrop.soldElsewhere.closed')).toBeInTheDocument();
+    await user.click(after.getByRole('button', { name: 'HeroDrop.soldElsewhere.undoFor' }));
+    expect(reopened).toEqual(['listing-item']);
+  });
 });

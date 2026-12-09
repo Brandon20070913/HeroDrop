@@ -192,3 +192,12 @@
 .manageLinksSeparator {
   margin: 0 3px 0 3px;
 }
+
+/* CapeSwap Sold somewhere else (fix #32): "Closed. It's no longer for sale here. Undo" */
+.soldElsewhereNote {
+  margin: 4px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}

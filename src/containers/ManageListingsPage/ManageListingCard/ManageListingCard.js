@@ -4,8 +4,10 @@ import classNames from 'classnames';
 import { useConfiguration } from '../../../context/configurationContext';
 import { useIntl, FormattedMessage } from '../../../util/reactIntl';
 import {
+  LISTING_STATE_CLOSED,
   LISTING_STATE_DRAFT,
   LISTING_STATE_PENDING_APPROVAL,
+  LISTING_STATE_PUBLISHED,
   STOCK_MULTIPLE_ITEMS,
   propTypes,
 } from '../../../util/types';
@@ -19,7 +21,7 @@ import {
 } from '../../../util/urlHelpers';
 import { isBookingProcessAlias, isPurchaseProcessAlias } from '../../../transactions/transaction';
 
-import { NamedLink, IconSpinner } from '../../../components';
+import { NamedLink, IconSpinner, InlineTextButton } from '../../../components';
 import SellAnotherButton from '../../../components/CapeSwapSellAnother/SellAnotherButton';
 import PhotoRequestsBadge from '../../../components/CapeSwapFirsts/PhotoRequestsBadge';
 import { ReceiptSellerStatus } from '../../../components/CapeSwapFirsts/ReceiptOnFile';
@@ -194,6 +196,9 @@ export const ManageListingCard = props => {
     onOpenListing,
     onDiscardDraft,
     onToggleMenu,
+    onSoldElsewhere = null,
+    onUndoSoldElsewhere = null,
+    soldElsewhereClosed = false,
   } = props;
   const aiFeatures = useAiFeatures();
   const classes = classNames(rootClassName || css.root, className);
@@ -288,7 +293,40 @@ export const ManageListingCard = props => {
               <SellAnotherButton listing={currentListing} />
             </>
           ) : null}
+
+          {/* CapeSwap Sold somewhere else (fix #32): close in one tap, with an undo */}
+          {onSoldElsewhere && state === LISTING_STATE_PUBLISHED ? (
+            <>
+              <span className={css.manageLinksSeparator}>{' • '}</span>
+              <InlineTextButton
+                rootClassName={css.manageLink}
+                type="button"
+                disabled={!!thisListingInProgress}
+                onClick={() => onSoldElsewhere(currentListing.id)}
+                aria-label={intl.formatMessage(
+                  { id: 'HeroDrop.soldElsewhere.buttonFor' },
+                  { title }
+                )}
+              >
+                <FormattedMessage id="HeroDrop.soldElsewhere.button" />
+              </InlineTextButton>
+            </>
+          ) : null}
         </div>
+        {soldElsewhereClosed && state === LISTING_STATE_CLOSED ? (
+          <p className={css.soldElsewhereNote} role="status">
+            <FormattedMessage id="HeroDrop.soldElsewhere.closed" />{' '}
+            <InlineTextButton
+              rootClassName={css.manageLink}
+              type="button"
+              disabled={!!thisListingInProgress}
+              onClick={() => onUndoSoldElsewhere(currentListing.id)}
+              aria-label={intl.formatMessage({ id: 'HeroDrop.soldElsewhere.undoFor' }, { title })}
+            >
+              <FormattedMessage id="HeroDrop.soldElsewhere.undo" />
+            </InlineTextButton>
+          </p>
+        ) : null}
       </div>
     </div>
   );

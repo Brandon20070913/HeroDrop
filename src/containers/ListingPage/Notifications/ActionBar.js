@@ -14,6 +14,7 @@ import {
 
 import { NamedLink, ExternalLink } from '../../../components';
 import EditIcon from '../EditIcon';
+import SoldElsewhere from './SoldElsewhere';
 
 import css from '../ListingPage.module.css';
 
@@ -154,6 +155,8 @@ export const ActionBar = props => {
             userEmail={currentUser?.attributes?.email}
             isPendingApproval={isPendingApproval}
           />
+          {/* CapeSwap Sold somewhere else (fix #32): close in one tap, with an undo */}
+          <SoldElsewhere listing={listing} />
         </span>
       </div>
     );

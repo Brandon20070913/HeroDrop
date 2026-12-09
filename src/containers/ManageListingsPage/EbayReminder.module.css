@@ -1,0 +1,63 @@
+/* CapeSwap "Also on eBay?" (fix #32) on "Your listings" */
+.root {
+  margin: 0 0 24px 0;
+  padding: 16px 18px;
+  background-color: var(--hd-cream);
+  border-radius: 16px;
+}
+
+.title {
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.text {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.primary,
+.quiet {
+  min-height: 44px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-blue);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  padding: 0 20px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+}
+
+.quiet {
+  padding: 0 4px;
+  color: var(--hd-text-2);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

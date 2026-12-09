@@ -37,6 +37,7 @@ import {
 import { useAiFeatures } from '../../util/capeswapAi';
 import css from './ManageListingsPage.module.css';
 import DiscardDraftModal from './DiscardDraftModal/DiscardDraftModal';
+import EbayReminder from './EbayReminder';
 
 const Heading = props => {
   const { listingsAreLoaded, pagination } = props;
@@ -107,6 +108,8 @@ export const ManageListingsPageComponent = props => {
   const [listingMenuOpen, setListingMenuOpen] = useState(null);
   const [discardDraftModalOpen, setDiscardDraftModalOpen] = useState(null);
   const [discardDraftModalId, setDiscardDraftModalId] = useState(null);
+  // CapeSwap Sold somewhere else (fix #32): listings closed with it here, for their undo
+  const [soldElsewhereIds, setSoldElsewhereIds] = useState([]);
   const history = useHistory();
   const routeConfiguration = useRouteConfiguration();
   const config = useConfiguration();
@@ -156,6 +159,22 @@ export const ManageListingsPageComponent = props => {
     } else {
       onOpenListing(listingId);
     }
+  };
+
+  // CapeSwap Sold somewhere else (fix #32)
+  const handleSoldElsewhere = listingId => {
+    onCloseListing(listingId)
+      .then(() => setSoldElsewhereIds(ids => [...ids, listingId.uuid]))
+      .catch(() => null);
+  };
+  const handleUndoSoldElsewhere = listingId => {
+    if (!hasPermissionToPostListings(currentUser)) {
+      handleOpenListing(listingId);
+      return;
+    }
+    onOpenListing(listingId)
+      .then(() => setSoldElsewhereIds(ids => ids.filter(id => id !== listingId.uuid)))
+      .catch(() => null);
   };
 
   const openDiscardDraftModal = listingId => {
@@ -234,6 +253,11 @@ export const ManageListingsPageComponent = props => {
             </p>
           ) : null}
 
+          {/* CapeSwap "Also on eBay?" (fix #32) */}
+          {listingsAreLoaded ? (
+            <EbayReminder listings={listings} currentUser={currentUser} />
+          ) : null}
+
           <ul className={css.listingCards}>
             {listings.map(l => (
               <li key={l.id.uuid} className={css.listingCard}>
@@ -249,6 +273,9 @@ export const ManageListingsPageComponent = props => {
                   hasClosingError={closingErrorListingId.uuid === l.id.uuid}
                   hasDiscardingError={discardingErrorListingId.uuid === l.id.uuid}
                   renderSizes={renderSizes}
+                  onSoldElsewhere={handleSoldElsewhere}
+                  onUndoSoldElsewhere={handleUndoSoldElsewhere}
+                  soldElsewhereClosed={soldElsewhereIds.includes(l.id.uuid)}
                 />
               </li>
             ))}
