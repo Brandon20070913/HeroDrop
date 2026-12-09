@@ -19,6 +19,7 @@ import BookingLocationMaybe from './BookingLocationMaybe';
 import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
 import PanelHeading from './PanelHeading';
+import ReportWindow from './ReportWindow';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
@@ -333,6 +334,14 @@ export class TransactionPanelComponent extends Component {
               // CapeSwap How to pack this: "Ready to ship?" for the seller after a sale
               <PackingGuide listing={listing} variant="card" />
             ) : null}
+            {/* CapeSwap report window (fix #19): "It arrived", then the days left to report */}
+            <ReportWindow
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              lastTransition={transitions?.[transitions.length - 1]?.transition}
+              deliveryMethod={deliveryMethod}
+              metadata={transactionMetadata}
+            />
             {/* CapeSwap Packing Score (15): "How was the packing?" for the buyer, once it arrived */}
             <PackingScore
               transactionId={transactionId?.uuid}
