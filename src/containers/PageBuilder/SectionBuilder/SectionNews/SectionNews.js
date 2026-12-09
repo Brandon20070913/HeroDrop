@@ -14,6 +14,7 @@ import {
   rememberPromoCode,
 } from '../../../../util/heroDropPromo';
 import { NamedLink, ResponsiveImage } from '../../../../components';
+import GrandOpeningTermsLink from '../../../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 import Field, { hasDataInFields, validProps } from '../../Field';
@@ -350,6 +351,11 @@ const SectionNews = props => {
         intl.formatMessage({ id: 'HeroDrop.news.offer.code' }, { code }),
         intl.formatMessage({ id: 'HeroDrop.promo.home.terms' }, { maxOff, endDate }),
       ],
+      text: (
+        <p>
+          <GrandOpeningTermsLink onDark />
+        </p>
+      ),
       button: (
         <NamedLink name="SearchPage" className={css.button} onClick={() => rememberPromoCode()}>
           <FormattedMessage id="HeroDrop.promo.shopNow" />

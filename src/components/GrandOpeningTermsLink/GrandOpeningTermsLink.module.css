@@ -1,0 +1,27 @@
+/* The small underlined "Terms" link. It takes the color of the text around it, so it reads on
+   yellow, white and red alike. */
+.root {
+  display: inline-block;
+  color: inherit;
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+
+  &:hover {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.onDark,
+.onDark:hover {
+  color: var(--hd-white);
+}

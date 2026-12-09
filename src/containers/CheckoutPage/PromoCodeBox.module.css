@@ -125,3 +125,12 @@
     outline-offset: 2px;
   }
 }
+
+/* The grand opening offer's "Terms" link under the box (fix #6) */
+.terms {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}

@@ -12,6 +12,7 @@ import {
   rememberPromoCode,
 } from '../../../../util/heroDropPromo';
 import { NamedLink } from '../../../../components';
+import GrandOpeningTermsLink from '../../../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import css from './SectionBanner.module.css';
 
@@ -96,7 +97,8 @@ const SectionBanner = props => {
               <FormattedMessage id="HeroDrop.promo.home.title" values={{ percent: percentOff }} />
             </h2>
             <p className={css.terms}>
-              <FormattedMessage id="HeroDrop.promo.home.terms" values={{ maxOff, endDate }} />
+              <FormattedMessage id="HeroDrop.promo.home.terms" values={{ maxOff, endDate }} />{' '}
+              <GrandOpeningTermsLink onDark />
             </p>
           </div>
 

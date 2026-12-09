@@ -17,8 +17,10 @@ import {
   isGoldMember,
   isGoldOn,
 } from '../../util/heroDropGold';
+import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 
 import { ExternalLink, NamedLink, StickerTag } from '../../components';
+import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import css from './GoldSection.module.css';
 
@@ -261,6 +263,12 @@ const GoldSection = props => {
         {notes.map(name => (
           <li key={name} className={css.note}>
             <FormattedMessage id={`HeroDrop.gold.page.note.${name}`} values={values} />
+            {name === 'oneDiscount' && isGrandOpeningPromoOn() ? (
+              <>
+                {' '}
+                <GrandOpeningTermsLink />
+              </>
+            ) : null}
           </li>
         ))}
       </ul>

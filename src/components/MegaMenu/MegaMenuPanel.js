@@ -17,6 +17,7 @@ import { menuKeys, pickPromo } from '../../util/capeswapMegaMenu';
 import { getListingCardTranslations } from '../ListingCard/ListingCard.helpers';
 import { useFamilyMode } from '../../util/capeswapFamilyMode';
 import NamedLink from '../NamedLink/NamedLink';
+import GrandOpeningTermsLink from '../GrandOpeningTermsLink/GrandOpeningTermsLink';
 import ResponsiveImage from '../ResponsiveImage/ResponsiveImage';
 
 import { loadMegaMenuPhoto, peekMegaMenuPhoto } from './megaMenuPhoto';
@@ -159,7 +160,15 @@ const PromoCard = props => {
     <div className={css.promo}>
       <div className={css.promoText}>
         <p className={css.promoTitle}>{text('title')}</p>
-        <p className={css.promoLine}>{text('text')}</p>
+        <p className={css.promoLine}>
+          {text('text')}
+          {promo.needs === 'grandOpening' ? (
+            <>
+              {' '}
+              <GrandOpeningTermsLink />
+            </>
+          ) : null}
+        </p>
         {buttonLink ? (
           <Link className={css.promoButton} to={buttonLink}>
             {text('button')}

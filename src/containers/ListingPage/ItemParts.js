@@ -26,6 +26,7 @@ import { stringify } from '../../util/urlHelpers';
 
 import { Avatar, NamedLink, StickerTag, UserBadges, UserDisplayName } from '../../components';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
+import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import css from './ItemPage.module.css';
 
@@ -355,7 +356,8 @@ export const ItemPrice = props => {
               ),
               code: getPromo().code,
             }}
-          />
+          />{' '}
+          <GrandOpeningTermsLink />
         </span>
       ) : null}
       {/* HeroDrop Gold: nothing while Gold is switched off, the item costs less than $1,000

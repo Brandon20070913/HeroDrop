@@ -103,6 +103,12 @@
   }
 }
 
+/* "Terms": quieter than "Shop now" */
+.terms {
+  margin-left: 4px;
+  font-weight: var(--fontWeightMedium);
+}
+
 /* A 44px tap area around a small cross. It may reach a few pixels past the slim bar. */
 .close {
   position: absolute;

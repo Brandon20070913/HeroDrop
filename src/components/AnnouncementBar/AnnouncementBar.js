@@ -16,6 +16,7 @@ import {
 import configHeroDrop from '../../config/configHeroDrop';
 
 import NamedLink from '../NamedLink/NamedLink';
+import GrandOpeningTermsLink from '../GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import css from './AnnouncementBar.module.css';
 
@@ -121,7 +122,8 @@ const AnnouncementBar = props => {
         />{' '}
         <NamedLink name="SearchPage" className={css.link} onClick={() => rememberPromoCode()}>
           <FormattedMessage id="HeroDrop.promo.shopNow" />
-        </NamedLink>
+        </NamedLink>{' '}
+        <GrandOpeningTermsLink className={css.terms} />
       </>
     ),
     guarantee: <FormattedMessage id="HeroDrop.topBar.guarantee" />,

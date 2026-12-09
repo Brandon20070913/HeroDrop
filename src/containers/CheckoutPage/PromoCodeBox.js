@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import css from './PromoCodeBox.module.css';
 
@@ -85,6 +86,9 @@ const PromoCodeBox = props => {
             </button>
           )}
         </div>
+        <p className={css.terms}>
+          <GrandOpeningTermsLink />
+        </p>
       </div>
     );
   }
@@ -139,6 +143,9 @@ const PromoCodeBox = props => {
             ) : null}
           </>
         ) : null}
+      </p>
+      <p className={css.terms}>
+        <GrandOpeningTermsLink />
       </p>
     </form>
   );

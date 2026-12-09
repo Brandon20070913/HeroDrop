@@ -63,6 +63,8 @@ const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage"
 const CustomerServicePage = loadable(() => import(/* webpackChunkName: "CustomerServicePage" */ '../containers/CustomerServicePage/CustomerServicePage'));
 // CapeSwap: the perks page (the perks are in util/capeswapPerks.js)
 const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
+// CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
+const GrandOpeningTermsPage = loadable(() => import(/* webpackChunkName: "GrandOpeningTermsPage" */ '../containers/GrandOpeningTermsPage/GrandOpeningTermsPage'));
 
 // Styleguide helps you to review current components and develop new ones
 const StyleguidePage = loadable(() => import(/* webpackChunkName: "StyleguidePage" */ '../containers/StyleguidePage/StyleguidePage'));
@@ -544,6 +546,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/why-capeswap',
       name: 'WhyCapeSwapPage',
       component: WhyCapeSwapPage,
+    },
+    // CapeSwap: the grand opening offer's terms. Every mention of the offer links here.
+    {
+      path: '/grand-opening-terms',
+      name: 'GrandOpeningTermsPage',
+      component: GrandOpeningTermsPage,
     },
     // HeroDrop Premium: the membership page, and the "thank you" page Stripe sends a new member
     // back to. Both exist only while Premium is switched on in config/configHeroDropPremium.js.

@@ -1,0 +1,118 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap: the grand opening offer's terms. Follows herodrop-kit/DESIGN.md: ink text, one flat
+ * white card with a thin line, and one red pill button.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  max-width: calc(720px + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 36px;
+    padding: 56px var(--hd-page-gutter) 96px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--hd-ink);
+}
+
+.lead {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+/* "This offer ended on …": ink on the soft yellow tint */
+.ended {
+  align-self: center;
+  margin: 4px 0 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background-color: var(--hd-tint-yellow);
+  color: var(--hd-ink);
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.card {
+  width: 100%;
+  padding: 24px 20px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 28px 32px;
+  }
+}
+
+.cardTitle {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: var(--fontWeightBold);
+  line-height: 1.2;
+  color: var(--hd-ink);
+}
+
+.terms {
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+}
+
+.term {
+  margin: 0;
+  padding: 6px 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background-color: var(--hd-red);
+  color: var(--hd-white);
+  font-size: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: none;
+
+  &:hover {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
