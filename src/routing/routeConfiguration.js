@@ -27,6 +27,7 @@ const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../cont
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
+const ShelfCardPage = loadable(() => import(/* webpackChunkName: "ShelfCardPage" */ '../containers/ShelfCardPage/ShelfCardPage'));
 const InsuranceReportPage = loadable(() => import(/* webpackChunkName: "InsuranceReportPage" */ '../containers/InsuranceReportPage/InsuranceReportPage'));
 const FavoriteListingsPage = loadable(() => import(/* webpackChunkName: "FavoriteListingsPage" */ '../containers/FavoriteListingsPage/FavoriteListingsPage'));
 const InboxPage = loadable(() => import(/* webpackChunkName: "InboxPage" */ '../containers/InboxPage/InboxPage'));
@@ -417,6 +418,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: InsuranceReportPage,
+    },
+    // CapeSwap Shelf Card (19): print cards for delivered orders, ?orders=id,id. Shows "not
+    // found" while the feature is switched off.
+    {
+      path: '/shelf-cards',
+      name: 'ShelfCardPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: ShelfCardPage,
     },
     // HeroDrop: the listings a signed-in user saved with the heart
     {

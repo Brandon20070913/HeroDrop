@@ -1,0 +1,248 @@
+/* CapeSwap Shelf Card (19): the picker on screen, and the cards, printed at their real size */
+
+.root {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--hd-ink);
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    padding: 32px;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 24px 0;
+}
+
+.back {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: var(--fontWeightBold);
+}
+
+.intro,
+.hint {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--hd-text-3);
+}
+
+.picker {
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+}
+
+.legend {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.pickList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.checkbox {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--hd-ink);
+}
+
+.pickLabel {
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.full {
+  margin: 6px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.printButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorWhite);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+/* The cards: 3.5 × 2 in each, two across, five down. On a phone they stack. */
+.sheet {
+  display: grid;
+  grid-template-columns: 3.5in;
+  grid-auto-rows: 2in;
+  justify-content: center;
+  gap: 0;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, 3.5in);
+    justify-content: start;
+  }
+}
+
+/* Museum style: black on white, a serif name, small caps details, a light cut line */
+.card {
+  box-sizing: border-box;
+  width: 3.5in;
+  height: 2in;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.2in 0.24in 0.16in 0.24in;
+  border: 0.5pt dashed #b5b5b5;
+  background-color: #fff;
+  color: #000;
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  overflow: hidden;
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 3pt;
+  min-width: 0;
+}
+
+.cardName {
+  margin: 0;
+  font-size: 13pt;
+  line-height: 1.2;
+  font-weight: 700;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardDetails,
+.cardEdition {
+  margin: 0;
+  font-size: 8.5pt;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cardEdition {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 9pt;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8pt;
+  padding-top: 5pt;
+  border-top: 0.5pt solid #000;
+}
+
+.cardFrom {
+  margin: 0;
+  min-width: 0;
+  font-size: 8pt;
+  line-height: 1.25;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.cardMark {
+  flex-shrink: 0;
+  font-family: var(--fontFamily, sans-serif);
+  font-size: 6.5pt;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+@page capeswap-shelf {
+  size: letter portrait;
+  margin: 0.5in 0.75in;
+}
+
+@media print {
+  .root {
+    max-width: none;
+    padding: 0;
+  }
+
+  .controls {
+    display: none;
+  }
+
+  .sheet {
+    page: capeswap-shelf;
+    grid-template-columns: repeat(2, 3.5in);
+    justify-content: start;
+  }
+
+  .card {
+    break-inside: avoid;
+  }
+}

@@ -1225,3 +1225,25 @@
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-ink);
 }
+
+/* Shelf Card (19): "Print your shelf card" on the buyer's order page */
+.shelfCardLine {
+  margin: 0 0 24px 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.shelfCardLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+}
+
+.shelfCardHint {
+  color: var(--hd-text-3);
+}

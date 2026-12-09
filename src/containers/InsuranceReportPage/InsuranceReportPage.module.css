@@ -299,6 +299,10 @@
     padding: 0;
   }
 
+  .report {
+    page: capeswap-insurance;
+  }
+
   .toolbar,
   .addedNote,
   .privateNote {
@@ -326,7 +330,8 @@
   }
 }
 
-@page {
+/* A named page, so this landscape page never applies to other printed pages */
+@page capeswap-insurance {
   size: letter landscape;
   margin: 0.5in;
 }

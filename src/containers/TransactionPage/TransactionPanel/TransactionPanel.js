@@ -25,6 +25,7 @@ import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
 import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
 import { SellThisAgain } from '../../../components/CapeSwapFirsts/CapeSwapHistory';
+import { ShelfCardLink } from '../../../components/CapeSwapFirsts/ShelfCard';
 
 import css from './TransactionPanel.module.css';
 
@@ -324,6 +325,12 @@ export class TransactionPanelComponent extends Component {
               transitions={transitions}
               deliveryMethod={deliveryMethod}
               metadata={transactionMetadata}
+            />
+            {/* CapeSwap Shelf Card (19): "Print your shelf card" for the buyer, once delivered */}
+            <ShelfCardLink
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              processState={stateData.processState}
             />
             {/* CapeSwap History (17): "Sell this on CapeSwap" for the buyer, once completed */}
             <SellThisAgain
