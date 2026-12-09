@@ -8,6 +8,7 @@
  * POST /api/ai/shop-setup       feature 17, Shop set up in 1 minute (the bio)
  * POST /api/ai/shipping-helper  feature 10, Shipping price helper
  * POST /api/ai/packing-tips     feature 11, How to pack this (the AI tips)
+ * POST /api/ai/price-estimate   price help on the price step (fix #37), the AI's price range
  *
  * Each needs a signed-in seller and has its own daily count per seller. When the AI is off or
  * fails, the editor simply stays as it is: the seller fills things in by hand.
@@ -20,6 +21,7 @@ const categoryPicker = require('../../api-util/capeswapAi/categoryPicker');
 const shopSetup = require('../../api-util/capeswapAi/shopSetup');
 const shippingHelper = require('../../api-util/capeswapAi/shippingHelper');
 const packingGuide = require('../../api-util/capeswapAi/packingGuide');
+const priceEstimate = require('../../api-util/capeswapAi/priceEstimate');
 const packingCore = require('../../../src/util/capeswapPackingCore');
 const budget = require('../../api-util/capeswapAi/budget');
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
@@ -39,7 +41,11 @@ const limiters = {
   shopSetup: perSeller(LIMITS.shopSetupPerSellerPerDay),
   shippingHelper: perSeller(LIMITS.shippingHelperPerSellerPerDay),
   packingGuide: perSeller(LIMITS.packingGuidePerSellerPerDay),
+  priceEstimate: perSeller(LIMITS.priceEstimatePerSellerPerDay),
 };
+
+// The same item in the same condition gets the same range: kept a week
+const priceAnswers = createAnswerCache({ ttlMs: 7 * DAY_MS });
 
 // Packing tips by category and item type: kept a month
 const packingAnswers = createAnswerCache({ ttlMs: 30 * DAY_MS });
@@ -288,6 +294,45 @@ const suggestShipping = async (req, res) => {
 };
 
 /**
+ * POST /api/ai/price-estimate with { listingId } (the seller's own listing)
+ * Answers { ok, estimate: { lowCents, highCents } | null, left }. Null: the AI wasn't sure.
+ */
+const estimatePrice = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'priceEstimate');
+  if (!ctx) {
+    return;
+  }
+  const { found, listing } = await ownListingPhotos(ctx.sdk, req.body?.listingId, 1);
+  if (!found || !listing) {
+    return sendError(res, 'not-found');
+  }
+  const about = priceEstimate.aboutListing(listing, ctx.setup);
+  if (!about.title.trim()) {
+    return sendError(res, 'bad-request');
+  }
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.priceEstimate,
+    cache: priceAnswers,
+    feature: 'priceEstimate',
+    key: cacheKey(
+      'priceEstimate',
+      about.title.toLowerCase(),
+      about.category || '',
+      JSON.stringify(about.details),
+      about.description.toLowerCase()
+    ),
+    compute: () => priceEstimate.estimateRange({ listing, setup: ctx.setup }),
+  });
+  if (!result) {
+    return;
+  }
+  return sendOk(res, { estimate: result.value || null, left: result.left });
+};
+
+/**
  * POST /api/ai/packing-tips with { listingId } (the seller's own listing: in the editor, or
  * the item of one of their sales)
  * Answers { ok, tips: [] , left }. The steps themselves need no AI and are not sent here.
@@ -329,6 +374,7 @@ const packingTips = async (req, res) => {
 };
 
 module.exports = {
+  estimatePrice,
   packingTips,
   packingAnswers,
   suggestShipping,

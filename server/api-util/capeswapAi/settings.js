@@ -49,6 +49,8 @@ const SWITCH_NAMES = {
   altText: 'AI_ALT_TEXT_ENABLED', // 18. Photo descriptions
   seo: 'AI_SEO_ENABLED', // 19. Get found on Google
   closestMatches: 'CLOSEST_MATCHES_ENABLED', // 20. Sold out? Closest matches
+  // Price help on the price step (fix #37 of the "50 fixes" job): the AI's price range
+  priceEstimate: 'AI_PRICE_ESTIMATE_ENABLED',
 };
 
 // Features that still work without the AI: no AI at all (Sell another one, Reused photo catcher,
@@ -119,6 +121,9 @@ const LIMITS = {
   // Get found on Google: new page titles and descriptions per seller per day. A listing whose
   // words haven't changed is not written again and does not count.
   seoRunsPerSellerPerDay: 60,
+  // Price help (fix #37): AI price ranges per seller per day. The same item and condition
+  // again is answered from memory for a week and does not count.
+  priceEstimatePerSellerPerDay: 30,
   // A short burst limit for every one-tap feature: uses per person in any 60 seconds
   perMinute: 10,
   visitorAddressFactor: 3,
@@ -166,6 +171,7 @@ const TIMEOUTS_MS = {
   helpAssistant: 30 * 1000,
   altText: 30 * 1000,
   seo: 30 * 1000,
+  priceEstimate: 20 * 1000,
 };
 
 // Rows of an imported listings file sent to Claude in one call

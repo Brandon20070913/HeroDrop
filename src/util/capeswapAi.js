@@ -34,6 +34,8 @@ export const AI_FEATURES = [
   'altText',
   'seo',
   'closestMatches',
+  // Price help on the price step (fix #37)
+  'priceEstimate',
 ];
 
 const readSwitches = data =>

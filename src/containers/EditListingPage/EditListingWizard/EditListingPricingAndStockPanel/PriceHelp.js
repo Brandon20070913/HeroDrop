@@ -1,0 +1,203 @@
+import React, { useEffect, useState } from 'react';
+
+import configFirsts from '../../../../config/configFirsts';
+import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
+import { formatMoney } from '../../../../util/currency';
+import { types as sdkTypes } from '../../../../util/sdkLoader';
+import { apiBaseUrl } from '../../../../util/api';
+import { useFirst } from '../../../../util/capeswapFirsts';
+import { retailCompare } from '../../../../util/capeswapFirstsCore';
+import { useAiFeatures } from '../../../../util/capeswapAi';
+import { postJson, oneTapErrorId } from '../../../../util/capeswapOneTap';
+
+import css from './EditListingPricingAndStockForm.module.css';
+
+const { Money } = sdkTypes;
+
+const usd = (intl, cents) => formatMoney(intl, new Money(cents, 'USD'));
+
+/**
+ * CapeSwap sales of this listing's item (same item number), from the server. Prices come only
+ * with 3 or more sales.
+ */
+const useItemSales = listingId => {
+  const [state, setState] = useState({ status: listingId ? 'loading' : 'done', sales: null });
+  useEffect(() => {
+    if (!listingId || typeof window === 'undefined' || typeof window.fetch !== 'function') {
+      setState({ status: 'done', sales: null });
+      return undefined;
+    }
+    let active = true;
+    setState({ status: 'loading', sales: null });
+    window
+      .fetch(`${apiBaseUrl()}/api/capeswap/price-help?listingId=${encodeURIComponent(listingId)}`, {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
+      .then(res => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then(data => {
+        if (active) {
+          setState({ status: 'done', sales: data?.ok ? data.sales || null : null });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [listingId]);
+  return state;
+};
+
+/**
+ * "Released at $235 in 2019. This one is 15% above retail." while the seller types, when a
+ * retail price was entered (Retail Check on). Null otherwise.
+ */
+const retailLineOf = (intl, values) => {
+  const price = values?.price;
+  const retail = values?.firstsRetailPrice;
+  if (!(price instanceof Money) || !(retail instanceof Money)) {
+    return null;
+  }
+  if (price.currency !== 'USD' || retail.currency !== 'USD') {
+    return null;
+  }
+  const compare = retailCompare(price.amount, retail.amount, configFirsts.retailAboutPercent);
+  if (!compare) {
+    return null;
+  }
+  const year = `${values?.firstsReleaseYear || ''}`.trim();
+  const hasYear = /^\d{4}$/.test(year);
+  return (
+    <p className={css.priceHelpLine}>
+      <FormattedMessage
+        id={hasYear ? 'HeroDrop.firsts.retail.released' : 'HeroDrop.firsts.retail.releasedNoYear'}
+        values={{ retail: usd(intl, retail.amount), year }}
+      />{' '}
+      <FormattedMessage
+        id={`HeroDrop.firsts.retail.${compare.kind}`}
+        values={{ percent: compare.percent }}
+      />
+    </p>
+  );
+};
+
+/**
+ * CapeSwap price help (fix #37 of the "50 fixes" job), on the price step:
+ * - Retail Check: how the price compares with the retail price the seller entered,
+ * - CapeSwap sales of the same item (item number) once there are 3 or more: how many, the
+ *   lowest, the highest and the middle price,
+ * - otherwise, while the AI price estimate is on: a price range on request, always labeled
+ *   "Estimate based on the item and condition. Not CapeSwap sales data yet."
+ * Nothing here changes the price.
+ *
+ * @component
+ * @param {Object} props
+ * @param {string?} props.listingId
+ * @param {Object} props.values the price form's values
+ * @param {boolean} props.showRetail whether the retail fields are on this step
+ * @returns {JSX.Element|null}
+ */
+const PriceHelp = props => {
+  const { listingId, values, showRetail } = props;
+  const intl = useIntl();
+  const ai = useAiFeatures();
+  const isRetailCheckOn = useFirst('retailCheck');
+  const itemSales = useItemSales(listingId);
+  const [estimate, setEstimate] = useState({ status: 'idle' });
+
+  const sales = itemSales.sales;
+  const hasSales = Number.isInteger(sales?.lowCents) && sales.count >= 3;
+  const canEstimate = !!listingId && ai.priceEstimate && itemSales.status === 'done' && !hasSales;
+  const retailLine = showRetail && isRetailCheckOn ? retailLineOf(intl, values) : null;
+
+  const askEstimate = () => {
+    setEstimate({ status: 'working' });
+    postJson('/api/ai/price-estimate', { listingId }).then(data => {
+      if (data && data.ok) {
+        setEstimate(data.estimate ? { status: 'done', ...data.estimate } : { status: 'unsure' });
+      } else {
+        setEstimate({ status: 'error', error: data?.error });
+      }
+    });
+  };
+
+  const parts = [];
+  if (hasSales) {
+    parts.push(
+      <div key="sales">
+        <p className={css.priceHelpLine}>
+          <FormattedMessage
+            id="HeroDrop.priceHelp.sales"
+            values={{
+              count: sales.count,
+              low: usd(intl, sales.lowCents),
+              high: usd(intl, sales.highCents),
+              middle: usd(intl, sales.middleCents),
+            }}
+          />
+        </p>
+        <p className={css.priceHelpNote}>
+          <FormattedMessage id="HeroDrop.priceHelp.salesNote" />
+        </p>
+      </div>
+    );
+  } else if (ai.priceEstimate && listingId) {
+    parts.push(
+      <div key="estimate">
+        {estimate.status === 'done' ? (
+          <>
+            <p className={css.priceHelpLine}>
+              <FormattedMessage
+                id="HeroDrop.priceHelp.estimate"
+                values={{ low: usd(intl, estimate.lowCents), high: usd(intl, estimate.highCents) }}
+              />
+            </p>
+            <p className={css.priceHelpNote}>
+              <FormattedMessage id="HeroDrop.priceHelp.estimateLabel" />
+            </p>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={css.priceHelpButton}
+            onClick={askEstimate}
+            disabled={!canEstimate || estimate.status === 'working'}
+          >
+            <FormattedMessage
+              id={
+                estimate.status === 'working'
+                  ? 'HeroDrop.priceHelp.estimateWorking'
+                  : 'HeroDrop.priceHelp.estimateButton'
+              }
+            />
+          </button>
+        )}
+        <p className={css.priceHelpNote} role="status">
+          {itemSales.status === 'loading' ? (
+            <FormattedMessage id="HeroDrop.priceHelp.lookingForSales" />
+          ) : estimate.status === 'unsure' ? (
+            <FormattedMessage id="HeroDrop.priceHelp.estimateUnsure" />
+          ) : estimate.status === 'error' ? (
+            <FormattedMessage id={oneTapErrorId(estimate.error)} />
+          ) : null}
+        </p>
+      </div>
+    );
+  }
+
+  if (!retailLine && parts.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className={css.priceHelp} aria-labelledby="price-help-title">
+      <h3 id="price-help-title" className={css.priceHelpTitle}>
+        <FormattedMessage id="HeroDrop.priceHelp.title" />
+      </h3>
+      {retailLine}
+      {parts}
+    </section>
+  );
+};
+
+export default PriceHelp;

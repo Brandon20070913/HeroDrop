@@ -28,6 +28,7 @@ import {
 // Import modules from this directory
 import { SellPriceBreakdown, TakeHomeBox } from './CapeSwapSellMoney';
 import { FirstsPriceFields, FirstsProtectorFields } from '../CapeSwapFirsts/FirstsPriceFields';
+import PriceHelp from './PriceHelp';
 import css from './EditListingPricingAndStockForm.module.css';
 
 const { Money } = sdkTypes;
@@ -184,6 +185,7 @@ export const EditListingPricingAndStockForm = props => (
         showRetail = true,
         showProtector = true,
         showLaterNote = false,
+        listingId,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -256,6 +258,9 @@ export const EditListingPricingAndStockForm = props => (
 
           {/* CapeSwap Retail Check (3): the original retail price and the release year */}
           {showRetail ? <FirstsPriceFields formId={formId} currency={marketplaceCurrency} /> : null}
+
+          {/* CapeSwap price help (fix #37): Retail Check, CapeSwap sales or the AI's range */}
+          <PriceHelp listingId={listingId} values={values} showRetail={showRetail} />
 
           {/* CapeSwap Add a Protector (13): a protector the buyer can add */}
           {showProtector ? (

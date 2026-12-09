@@ -235,6 +235,7 @@ const EditListingPricingAndStockPanel = props => {
           showRetail={showRetail}
           showProtector={showProtector}
           showLaterNote={showLaterNote}
+          listingId={listing?.id?.uuid}
         />
       ) : (
         <div className={css.priceCurrencyInvalid}>

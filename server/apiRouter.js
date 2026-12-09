@@ -33,6 +33,7 @@ const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
 const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapAway = require('./api/capeswapAway');
+const capeswapPriceHelp = require('./api/capeswapPriceHelp');
 const capeswapReview = require('./api/capeswap-review');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -109,6 +110,7 @@ router.post('/ai/category', bodyParser.json({ limit: '5kb' }), oneTapEditor.pick
 router.post('/ai/shop-setup', bodyParser.json({ limit: '5kb' }), oneTapEditor.draftShopBio);
 router.post('/ai/shipping-helper', bodyParser.json({ limit: '5kb' }), oneTapEditor.suggestShipping);
 router.post('/ai/packing-tips', bodyParser.json({ limit: '5kb' }), oneTapEditor.packingTips);
+router.post('/ai/price-estimate', bodyParser.json({ limit: '2kb' }), oneTapEditor.estimatePrice);
 router.post('/ai/at-a-glance', bodyParser.json({ limit: '2kb' }), oneTapAtAGlance.wording);
 router.get('/ai/closest-matches', oneTapClosestMatches.closest);
 router.post('/ai/translate', bodyParser.json({ limit: '2kb' }), oneTapTranslate.translate);
@@ -136,6 +138,8 @@ router.get('/capeswap/listing-stats', capeswapListingStats.stats);
 router.get('/capeswap/away', capeswapAway.status);
 router.post('/capeswap/away/on', bodyParser.json({ limit: '1kb' }), capeswapAway.turnOn);
 router.post('/capeswap/away/off', bodyParser.json({ limit: '1kb' }), capeswapAway.turnOff);
+// CapeSwap price help (fix #37): CapeSwap sales of the same item, for the price step
+router.get('/capeswap/price-help', capeswapPriceHelp.sales);
 // CapeSwap review page (/admin/review): only for the emails in ADMIN_EMAILS, checked there
 // CapeSwap 20 Firsts (server/api/capeswapFirsts/). Each address answers 404 while its feature is off.
 router.post(
