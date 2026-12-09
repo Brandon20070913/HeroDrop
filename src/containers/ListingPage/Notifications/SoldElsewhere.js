@@ -6,7 +6,7 @@ import { FormattedMessage } from '../../../util/reactIntl';
 import { LISTING_STATE_CLOSED, LISTING_STATE_PUBLISHED } from '../../../util/types';
 import { showListing } from '../ListingPage.duck';
 
-import css from './SoldElsewhere.module.css';
+import css from '../ListingPage.module.css';
 
 /**
  * CapeSwap Sold somewhere else (fix #32), in the seller's bar on their own listing: closes the
@@ -44,15 +44,20 @@ const SoldElsewhere = props => {
   };
 
   const failedNote = failed ? (
-    <span className={css.note} role="status">
+    <span className={css.soldElsewhereNote} role="status">
       <FormattedMessage id="HeroDrop.soldElsewhere.failed" />
     </span>
   ) : null;
 
   if (state === LISTING_STATE_PUBLISHED) {
     return (
-      <span className={css.root}>
-        <button type="button" className={css.button} onClick={() => run('close')} disabled={busy}>
+      <span className={css.soldElsewhere}>
+        <button
+          type="button"
+          className={css.soldElsewhereButton}
+          onClick={() => run('close')}
+          disabled={busy}
+        >
           <FormattedMessage id="HeroDrop.soldElsewhere.button" />
         </button>
         {failedNote}
@@ -61,11 +66,16 @@ const SoldElsewhere = props => {
   }
   if (state === LISTING_STATE_CLOSED && justClosed) {
     return (
-      <span className={css.root}>
-        <span className={css.note} role="status">
+      <span className={css.soldElsewhere}>
+        <span className={css.soldElsewhereNote} role="status">
           <FormattedMessage id="HeroDrop.soldElsewhere.closed" />
         </span>
-        <button type="button" className={css.button} onClick={() => run('open')} disabled={busy}>
+        <button
+          type="button"
+          className={css.soldElsewhereButton}
+          onClick={() => run('open')}
+          disabled={busy}
+        >
           <FormattedMessage id="HeroDrop.soldElsewhere.undo" />
         </button>
         {failedNote}
