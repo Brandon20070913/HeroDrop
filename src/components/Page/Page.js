@@ -9,11 +9,12 @@ import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getCustomCSSPropertiesFromConfig } from '../../util/style';
 import { useIntl, intlShape } from '../../util/reactIntl';
 import { metaTagProps } from '../../util/seo';
-import { canonicalRoutePath } from '../../util/routes';
+import { canonicalRoutePath, matchPathname } from '../../util/routes';
 import { propTypes } from '../../util/types';
 import { apiBaseUrl } from '../../util/api';
 
 import AnnouncementBar from '../AnnouncementBar/AnnouncementBar';
+import BottomBar, { showsBottomBar } from '../BottomBar/BottomBar';
 
 import css from './Page.module.css';
 
@@ -119,7 +120,9 @@ class PageComponent extends Component {
       noIndex,
       config,
       routeConfiguration,
+      routeName,
     } = this.props;
+    const hasBottomBar = showsBottomBar(routeName);
 
     const classes = classNames(rootClassName || css.root, className, {
       [css.scrollingDisabled]: scrollingDisabled,
@@ -247,7 +250,11 @@ class PageComponent extends Component {
     const styles = getCustomCSSPropertiesFromConfig(config.branding);
 
     return (
-      <div id="page" className={classes} style={styles}>
+      <div
+        id="page"
+        className={classNames(classes, { [css.withBottomBar]: hasBottomBar })}
+        style={styles}
+      >
         <Helmet
           htmlAttributes={{
             lang: intl.locale,
@@ -296,6 +303,8 @@ class PageComponent extends Component {
               no message. */}
           <AnnouncementBar />
           {children}
+          {/* CapeSwap: the bottom bar on phones, on browsing pages only (BottomBar.js) */}
+          {hasBottomBar ? <BottomBar routeName={routeName} /> : null}
         </div>
       </div>
     );
@@ -343,6 +352,8 @@ const Page = props => {
   const routeConfiguration = useRouteConfiguration();
   const location = useLocation();
   const intl = useIntl();
+  // CapeSwap: the page's route name decides whether the phone bottom bar shows
+  const routeName = matchPathname(location?.pathname || '/', routeConfiguration)?.[0]?.route?.name;
 
   return (
     <PageComponent
@@ -350,6 +361,7 @@ const Page = props => {
       routeConfiguration={routeConfiguration}
       location={location}
       intl={intl}
+      routeName={routeName}
       {...props}
     />
   );

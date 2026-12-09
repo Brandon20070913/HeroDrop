@@ -1,3 +1,5 @@
+@import '../../styles/customMediaQueries.css';
+
 .root {
   display: flex;
   flex-direction: column;
@@ -9,6 +11,16 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+}
+
+/* CapeSwap: room under the page for the phone bottom bar (56px and the phone's bottom edge),
+   so it never hides the footer */
+.withBottomBar {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+
+  @media (--viewportMedium) {
+    padding-bottom: 0;
+  }
 }
 
 .scrollingDisabled {
