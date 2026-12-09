@@ -10,6 +10,9 @@ import { ensureListing } from '../../../util/data';
 import { createResourceLocatorString } from '../../../util/routes';
 import { fetchAiFeatures } from '../../../util/capeswapAi';
 import { postJson } from '../../../util/capeswapOneTap';
+import { useFirsts } from '../../../util/capeswapFirsts';
+import { trustLevelOf, trustPartsOf } from '../../../util/capeswapTrustLevel';
+import { TrustLevelBar } from '../../../components';
 
 // Import modules from this directory
 import EditListingAvailabilityPanel from './EditListingAvailabilityPanel/EditListingAvailabilityPanel';
@@ -144,6 +147,16 @@ const EditListingWizardTab = props => {
 
   const currentListing = ensureListing(listing);
 
+  // Boost trust (fix #28): once the listing is live, its trust steps show "Trust level 3 of 6"
+  const firsts = useFirsts();
+  const trustParts = isNewListingFlow
+    ? []
+    : trustPartsOf(currentListing, { firsts, listingFields: config.listing?.listingFields });
+  const trustLevel =
+    trustParts.length > 0 ? (
+      <TrustLevelBar className={css.trustLevel} level={trustLevelOf(trustParts)} />
+    ) : null;
+
   // New listing flow has automatic redirects to new tab on the wizard
   // and the last panel calls publishListing API endpoint.
   const automaticRedirectsForNewListingFlow = (tab, listingId) => {
@@ -272,6 +285,8 @@ const EditListingWizardTab = props => {
           {...panelProps(PRICING_AND_STOCK)}
           marketplaceCurrency={config.currency}
           listingMinimumPriceSubUnits={config.listingMinimumPriceSubUnits}
+          quickList={isNewListingFlow}
+          trustLevel={trustLevel}
         />
       );
     }
@@ -365,6 +380,7 @@ const EditListingWizardTab = props => {
           images={images}
           onImageUpload={onImageUpload}
           listingImageConfig={config.layout.listingImage}
+          trustLevel={trustLevel}
         />
       );
     }
@@ -376,6 +392,7 @@ const EditListingWizardTab = props => {
           images={images}
           onImageUpload={onImageUpload}
           listingImageConfig={config.layout.listingImage}
+          trustLevel={trustLevel}
         />
       );
     }
@@ -388,6 +405,8 @@ const EditListingWizardTab = props => {
           onImageUpload={onImageUpload}
           listingImageConfig={config.layout.listingImage}
           listingFields={config.listing.listingFields}
+          quickList={isNewListingFlow}
+          trustLevel={trustLevel}
         />
       );
     }

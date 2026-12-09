@@ -14,6 +14,7 @@ import { H3, ListingLink } from '../../../../components';
 // Import modules from this directory
 import EditListingPricingAndStockForm from './EditListingPricingAndStockForm';
 import { firstsPriceInitialValues, firstsPriceUpdate } from '../CapeSwapFirsts/FirstsPriceFields';
+import { partFitsItemType } from '../../../../util/capeswapTrustLevel';
 import css from './EditListingPricingAndStockPanel.module.css';
 
 const { Money } = sdkTypes;
@@ -94,12 +95,20 @@ const EditListingPricingAndStockPanel = props => {
     errors,
     updatePageTitle: UpdatePageTitle,
     intl,
+    quickList = false,
+    trustLevel = null,
   } = props;
 
   const classes = classNames(rootClassName || css.root, className);
   const initialValues = state.initialValues;
   const isRetailCheckOn = useFirst('retailCheck');
   const isProtectorOn = useFirst('protector');
+  // Quick list (fix #28): the retail price and the protector are "Boost trust", after the
+  // listing is live, and only for the item types they fit
+  const itemTypeData = { categoryLevel1: listing?.attributes?.publicData?.categoryLevel1 };
+  const showRetail = isRetailCheckOn && !quickList && partFitsItemType('retail', itemTypeData);
+  const showProtector = isProtectorOn && !quickList && partFitsItemType('protector', itemTypeData);
+  const showLaterNote = quickList && (isRetailCheckOn || isProtectorOn);
 
   // Form needs to know data from listingType
   const publicData = listing?.attributes?.publicData;
@@ -147,6 +156,7 @@ const EditListingPricingAndStockPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+      {trustLevel}
       {priceCurrencyValid ? (
         <EditListingPricingAndStockForm
           className={css.form}
@@ -222,6 +232,9 @@ const EditListingPricingAndStockPanel = props => {
           updated={panelUpdated}
           updateInProgress={updateInProgress}
           fetchErrors={errors}
+          showRetail={showRetail}
+          showProtector={showProtector}
+          showLaterNote={showLaterNote}
         />
       ) : (
         <div className={css.priceCurrencyInvalid}>

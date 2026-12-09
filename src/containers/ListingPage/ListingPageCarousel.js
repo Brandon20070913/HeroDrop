@@ -32,6 +32,7 @@ import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 // Shared components
 import {
   ArrivalEstimate,
+  BoostTrust,
   AddToCartButton,
   FavoriteButton,
   Page,
@@ -461,6 +462,13 @@ export const ListingPageComponent = props => {
                     listingFields={listingConfig.listingFields}
                   />
                 </TrustDetails>
+                {/* Boost trust (fix #28): for the seller, "Trust level 3 of 6" and what's left */}
+                {isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+                  <BoostTrust
+                    listing={currentListing}
+                    listingFields={listingConfig.listingFields}
+                  />
+                ) : null}
                 {/* CapeSwap (fix #21): "Arrives about Dec 15 to 18. Estimate for US addresses" */}
                 {arrivalShipDays ? <ArrivalEstimate shipDays={arrivalShipDays} /> : null}
 

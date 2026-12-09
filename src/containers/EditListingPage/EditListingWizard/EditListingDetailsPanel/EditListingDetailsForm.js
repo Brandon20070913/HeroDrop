@@ -269,6 +269,10 @@ const FieldSelectCategory = props => {
 };
 
 // Add collect data for listing fields (both publicData and privateData) based on configuration
+// Quick list (fix #28): does a listing field have an answer in the form?
+const hasAnswer = value =>
+  Array.isArray(value) ? value.length > 0 : value != null && `${value}`.trim() !== '';
+
 const AddListingFields = props => {
   const {
     listingType,
@@ -277,6 +281,7 @@ const AddListingFields = props => {
     formId,
     intl,
     labelFor = label => label,
+    values = {},
   } = props;
   const targetCategoryIds = Object.values(selectedCategories);
 
@@ -292,23 +297,58 @@ const AddListingFields = props => {
     return isKnownSchemaType && isProviderScope && isTargetListingType && isTargetCategory
       ? [
           ...pickedFields,
-          <CustomExtendedDataField
-            key={namespacedKey}
-            name={namespacedKey}
-            fieldConfig={withLabel(
-              fieldConfig,
-              labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
-            )}
-            defaultRequiredMessage={intl.formatMessage({
-              id: 'EditListingDetailsForm.defaultRequiredMessage',
-            })}
-            formId={formId}
-          />,
+          {
+            name: namespacedKey,
+            isRequired: !!fieldConfig?.saveConfig?.isRequired,
+            element: (
+              <CustomExtendedDataField
+                key={namespacedKey}
+                name={namespacedKey}
+                fieldConfig={withLabel(
+                  fieldConfig,
+                  labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
+                )}
+                defaultRequiredMessage={intl.formatMessage({
+                  id: 'EditListingDetailsForm.defaultRequiredMessage',
+                })}
+                formId={formId}
+              />
+            ),
+          },
         ]
       : pickedFields;
   }, []);
 
-  return <>{fields}</>;
+  // Quick list (fix #28): the fields Console marks as required stay in view. The rest are
+  // under "More details (optional)", open when one of them already has an answer.
+  const required = fields.filter(f => f.isRequired);
+  const optional = fields.filter(f => !f.isRequired);
+  const filled = optional.filter(f => hasAnswer(values[f.name])).length;
+
+  return (
+    <>
+      {required.map(f => f.element)}
+      {optional.length > 0 ? (
+        <MoreDetails filled={filled} intl={intl}>
+          {optional.map(f => f.element)}
+        </MoreDetails>
+      ) : null}
+    </>
+  );
+};
+
+// "More details (optional)": a disclosure that starts open when something in it is filled in
+const MoreDetails = props => {
+  const { filled, intl, children } = props;
+  const [startOpen] = useState(filled > 0);
+  return (
+    <details className={css.moreDetails} open={startOpen || undefined}>
+      <summary className={css.moreDetailsSummary}>
+        {intl.formatMessage({ id: 'HeroDrop.quickList.moreDetails' }, { filled })}
+      </summary>
+      <div className={css.moreDetailsBody}>{children}</div>
+    </details>
+  );
 };
 
 // CapeSwap AI: the field's config with another label (the same label plus the AI mark)
@@ -503,20 +543,14 @@ const EditListingDetailsForm = props => (
               className={css.description}
               type="textarea"
               label={labelFor(
-                intl.formatMessage({ id: 'EditListingDetailsForm.description' }),
+                intl.formatMessage({ id: 'HeroDrop.quickList.descriptionLabel' }),
                 'description'
               )}
               placeholder={intl.formatMessage({
                 id: 'EditListingDetailsForm.descriptionPlaceholder',
               })}
-              validate={composeValidators(
-                required(
-                  intl.formatMessage({
-                    id: 'EditListingDetailsForm.descriptionRequired',
-                  })
-                ),
-                preorderCheck
-              )}
+              // Quick list (fix #28): optional, so a listing can go live without one
+              validate={preorderCheck}
             />
           )}
 
@@ -528,6 +562,7 @@ const EditListingDetailsForm = props => (
               formId={formId}
               intl={intl}
               labelFor={labelFor}
+              values={values}
             />
           )}
 

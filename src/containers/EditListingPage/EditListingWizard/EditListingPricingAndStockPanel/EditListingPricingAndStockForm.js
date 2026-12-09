@@ -181,6 +181,9 @@ export const EditListingPricingAndStockForm = props => (
         fetchErrors,
         values,
         form,
+        showRetail = true,
+        showProtector = true,
+        showLaterNote = false,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -252,10 +255,19 @@ export const EditListingPricingAndStockForm = props => (
           </div>
 
           {/* CapeSwap Retail Check (3): the original retail price and the release year */}
-          <FirstsPriceFields formId={formId} currency={marketplaceCurrency} />
+          {showRetail ? <FirstsPriceFields formId={formId} currency={marketplaceCurrency} /> : null}
 
           {/* CapeSwap Add a Protector (13): a protector the buyer can add */}
-          <FirstsProtectorFields formId={formId} currency={marketplaceCurrency} />
+          {showProtector ? (
+            <FirstsProtectorFields formId={formId} currency={marketplaceCurrency} />
+          ) : null}
+
+          {/* Quick list (fix #28): both can be added after the listing is live */}
+          {showLaterNote ? (
+            <p className={css.laterNote}>
+              <FormattedMessage id="HeroDrop.quickList.priceLater" />
+            </p>
+          ) : null}
 
           <UpdateStockToInfinityCheckboxMaybe
             formId={formId}

@@ -69,6 +69,7 @@ const EditListingCarePanel = props => {
     errors = {},
     updatePageTitle: UpdatePageTitle,
     intl,
+    trustLevel = null,
   } = props;
 
   const publicData = listing?.attributes?.publicData || {};
@@ -166,6 +167,8 @@ const EditListingCarePanel = props => {
       <H3 as="h1">
         <FormattedMessage id="HeroDrop.firsts.care.title" />
       </H3>
+      {/* Boost trust (fix #28): "Trust level 3 of 6" once the listing is live */}
+      {trustLevel}
 
       <form className={css.panelForm} onSubmit={handleSubmit} noValidate>
         <fieldset className={css.group}>

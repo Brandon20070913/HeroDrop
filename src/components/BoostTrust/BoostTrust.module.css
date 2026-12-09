@@ -1,0 +1,82 @@
+/* CapeSwap Boost trust (fix #28): "Trust level 3 of 6" and what's left to add */
+.root {
+  margin: 24px 0 0 0;
+  padding: 18px 18px 16px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+}
+
+.title {
+  margin: 0 0 10px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.level {
+  margin: 0;
+}
+
+.levelText {
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.bar {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  background-color: var(--hd-line);
+  border-radius: 999px;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  background-color: var(--hd-ink);
+  border-radius: 999px;
+}
+
+.note {
+  margin: 12px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--hd-text-2);
+}
+
+.list {
+  margin: 8px 0 0 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--hd-ink);
+}
+
+.list li {
+  padding: 4px 0;
+}
+
+.link {
+  color: var(--hd-blue);
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+}
+
+.required {
+  font-size: 13px;
+  color: var(--hd-text-3);
+}

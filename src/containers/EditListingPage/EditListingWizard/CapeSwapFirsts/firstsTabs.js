@@ -8,22 +8,32 @@
  *
  * The last step of a new listing publishes it, so with these steps on, Photos says "Next".
  * Each step shows only while its switch is on.
+ *
+ * Quick list (fix #28): a new listing gets only the steps it can't be published without: Box
+ * condition for an item with a box, and Proof when the sticker close-up or the return
+ * fingerprint is required. Care and the optional Proof parts wait for "Boost trust", after it's
+ * live. The rules are in src/util/capeswapTrustLevel.js.
  */
 import configFirsts from '../../../../config/configFirsts';
 import {
-  CARE_KEYS,
-  LIGHTS_TESTED,
   STICKER_SHOWN,
   brandNamesOf,
   hasBoxToMap,
   labelledImageOf,
 } from '../../../../util/capeswapFirstsFields';
-import { BOX_FACES, BOX_FLAW_TYPES } from '../../../../util/capeswapFirstsCore';
 import {
   fingerprintSpotsOf,
   isFingerprintRequired,
   stickerBrandOf,
 } from '../../../../util/capeswapProofCore';
+import {
+  BOX_MAP_RULES,
+  isBoxMapDone,
+  isCareDone,
+  partFitsItemType,
+} from '../../../../util/capeswapTrustLevel';
+
+export { BOX_MAP_RULES, isBoxMapDone, isCareDone };
 
 export const CARE = 'care';
 export const BOX_CONDITION = 'box-condition';
@@ -32,27 +42,25 @@ export const PROOF = 'proof';
 // The features with a part in the Proof step
 const PROOF_FEATURES = ['stickerCheck', 'editionGuard', 'receiptOnFile', 'returnFingerprint'];
 
-// The Console answers that mean there is no box to map (a loose item, a graded slab)
-export const BOX_MAP_RULES = {
-  skipBox: configFirsts.boxMapSkipBoxOptions,
-  skipCondition: configFirsts.boxMapSkipConditionOptions,
-};
-
 /**
  * The Firsts steps that follow Photos, in order.
  *
  * @param {Object} firsts the switches, { careBadges: true, ... }
  * @param {Object} listing
  * @param {Array<Object>?} listingFields config.listing.listingFields
+ * @param {Object?} options
+ * @param {boolean?} options.quickList a new listing (fix #28): only the required steps
  * @returns {Array<string>}
  */
-export const firstsTabsAfterPhotos = (firsts, listing, listingFields) => {
+export const firstsTabsAfterPhotos = (firsts, listing, listingFields, options = {}) => {
+  const { quickList = false } = options;
   const on = firsts || {};
   const publicData = listing?.attributes?.publicData;
+  const proofParts = proofPartsOf(on, listing, listingFields, { requiredOnly: quickList });
   return [
-    ...(on.careBadges ? [CARE] : []),
+    ...(on.careBadges && !quickList ? [CARE] : []),
     ...(on.boxMap && hasBoxToMap(publicData, BOX_MAP_RULES) ? [BOX_CONDITION] : []),
-    ...(proofPartsOf(on, listing, listingFields).length > 0 ? [PROOF] : []),
+    ...(proofParts.length > 0 ? [PROOF] : []),
   ];
 };
 
@@ -61,13 +69,21 @@ export const firstsTabsAfterPhotos = (firsts, listing, listingFields) => {
  *
  * - 'sticker': Sticker & Seal Check (5), when the listing's brand is on the sticker list.
  * - 'edition': Edition Number Guard (6), the optional edition number and size.
+ * - 'receipt': Receipt on File (7), optional.
+ * - 'fingerprint': Return Fingerprint (16), required from $100.
+ *
+ * Optional parts show only for the item types they fit (fix #28). With requiredOnly (a new
+ * listing), only the sticker and a required fingerprint.
  *
  * @param {Object} firsts the switches
  * @param {Object} listing
  * @param {Array<Object>?} listingFields config.listing.listingFields, for the brand's label
+ * @param {Object?} options
+ * @param {boolean?} options.requiredOnly only what must be done before publishing
  * @returns {Array<string>}
  */
-export const proofPartsOf = (firsts, listing, listingFields) => {
+export const proofPartsOf = (firsts, listing, listingFields, options = {}) => {
+  const { requiredOnly = false } = options;
   const on = firsts || {};
   if (!PROOF_FEATURES.some(id => on[id])) {
     return [];
@@ -77,47 +93,18 @@ export const proofPartsOf = (firsts, listing, listingFields) => {
     brandNamesOf(publicData, listingFields),
     configFirsts.stickerBrands
   );
+  const fingerprintRequired = isFingerprintRequired(
+    listing?.attributes?.price,
+    configFirsts.fingerprintRequiredFromCents
+  );
+  const optionalPart = (id, isOn) =>
+    isOn && !requiredOnly && partFitsItemType(id, publicData) ? [id] : [];
   return [
     ...(on.stickerCheck && stickerBrand ? ['sticker'] : []),
-    ...(on.editionGuard ? ['edition'] : []),
-    ...(on.receiptOnFile ? ['receipt'] : []),
-    ...(on.returnFingerprint ? ['fingerprint'] : []),
+    ...optionalPart('edition', on.editionGuard),
+    ...optionalPart('receipt', on.receiptOnFile),
+    ...(on.returnFingerprint && (fingerprintRequired || !requiredOnly) ? ['fingerprint'] : []),
   ];
-};
-
-/**
- * Care is done once its answers were saved, with the "lit up" photo when the item has lights
- * or sound.
- *
- * @param {Object} listing
- * @returns {boolean}
- */
-export const isCareDone = listing => {
-  const publicData = listing?.attributes?.publicData || {};
-  const answered = CARE_KEYS.every(key => typeof publicData[key] === 'boolean');
-  if (!answered) {
-    return false;
-  }
-  return publicData.lightsUp !== true || !!labelledImageOf(listing, LIGHTS_TESTED);
-};
-
-/**
- * Box condition is done with "No box flaws", or with at least one dot, each with a flaw type.
- *
- * @param {Object} listing
- * @returns {boolean}
- */
-export const isBoxMapDone = listing => {
-  const publicData = listing?.attributes?.publicData || {};
-  if (publicData.boxNoFlaws === true) {
-    return true;
-  }
-  const flaws = publicData.boxFlaws;
-  return (
-    Array.isArray(flaws) &&
-    flaws.length > 0 &&
-    flaws.every(f => BOX_FACES.includes(f?.face) && BOX_FLAW_TYPES.includes(f?.type))
-  );
 };
 
 /**

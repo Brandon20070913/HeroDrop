@@ -448,7 +448,7 @@ describe('EditListingPage', () => {
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
       //
       expect(
-        getByRole('textbox', { name: 'EditListingDetailsForm.description' })
+        getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
       ).toBeInTheDocument();
       expect(getByLabelText('Cat')).toBeInTheDocument();
       //
@@ -498,7 +498,7 @@ describe('EditListingPage', () => {
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
       // Check description exists
       expect(
-        getByRole('textbox', { name: 'EditListingDetailsForm.description' })
+        getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
       ).toBeInTheDocument();
       expect(getByLabelText('Cat')).toBeInTheDocument();
       // Check custom extended data field exists
@@ -573,7 +573,7 @@ describe('EditListingPage', () => {
 
     expect(getByRole('option', { name: 'Adidas' }).selected).toBe(true);
     expect(
-      getByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).toBeInTheDocument();
     expect(getByLabelText('Cat')).toBeInTheDocument();
     expect(
@@ -636,7 +636,7 @@ describe('EditListingPage', () => {
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
 
       expect(
-        getByRole('textbox', { name: 'EditListingDetailsForm.description' })
+        getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
       ).toBeInTheDocument();
       expect(getByLabelText('Cat')).toBeInTheDocument();
 
@@ -696,7 +696,7 @@ describe('EditListingPage', () => {
       );
 
       // Tab/form: description
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
+      expect(getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })).toHaveValue(
         'Lorem ipsum'
       );
 
@@ -1245,7 +1245,7 @@ describe('EditListingPage', () => {
 
     // Description should be hidden based on current listing type
     expect(
-      queryByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      queryByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).not.toBeInTheDocument();
   });
 
@@ -1293,7 +1293,7 @@ describe('EditListingPage', () => {
       );
 
       // Tab/form: description
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
+      expect(getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })).toHaveValue(
         'Lorem ipsum'
       );
 
@@ -2586,7 +2586,7 @@ describe('EditListingPage', () => {
 
     // Description should be hidden based on current listing type
     expect(
-      queryByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      queryByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).not.toBeInTheDocument();
   });
 
@@ -2649,7 +2649,7 @@ describe('EditListingPage', () => {
 
     // Description should be hidden based on current listing type
     expect(
-      queryByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      queryByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).not.toBeInTheDocument();
   });
 
@@ -2712,7 +2712,7 @@ describe('EditListingPage', () => {
 
     // Description should be hidden based on current listing type
     expect(
-      queryByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      queryByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).not.toBeInTheDocument();
   });
 
@@ -2760,7 +2760,7 @@ describe('EditListingPage', () => {
       );
 
       // Tab/form: description
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
+      expect(getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })).toHaveValue(
         'Lorem ipsum'
       );
 
@@ -3084,7 +3084,7 @@ describe('EditListingPage', () => {
 
     // Description should be hidden based on current listing type
     expect(
-      queryByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      queryByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).not.toBeInTheDocument();
   });
 
@@ -3132,7 +3132,7 @@ describe('EditListingPage', () => {
       );
 
       // Tab/form: description
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
+      expect(getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })).toHaveValue(
         'Lorem ipsum'
       );
 
@@ -3202,7 +3202,7 @@ describe('EditListingPage', () => {
 
       // Tab/form: description
       expect(
-        getByRole('textbox', { name: 'EditListingDetailsForm.description' })
+        getByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
       ).toBeInTheDocument();
 
       // Tab/form: save button
@@ -3277,7 +3277,7 @@ describe('EditListingPage', () => {
 
     // Description should be hidden based on current listing type
     expect(
-      queryByRole('textbox', { name: 'EditListingDetailsForm.description' })
+      queryByRole('textbox', { name: 'HeroDrop.quickList.descriptionLabel' })
     ).not.toBeInTheDocument();
   });
 });

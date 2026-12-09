@@ -5,7 +5,6 @@ import classNames from 'classnames';
 import { useConfiguration } from '../../../context/configurationContext';
 import { useRouteConfiguration } from '../../../context/routeConfigurationContext';
 import { FormattedMessage, intlShape, useIntl } from '../../../util/reactIntl';
-import { displayDescription } from '../../../util/configHelpers.js';
 import {
   displayDeliveryPickup,
   displayDeliveryShipping,
@@ -97,7 +96,14 @@ const STRIPE_ONBOARDING_RETURN_URL_FAILURE = 'failure';
  * @param {Array<Object>} [listingFields] - CapeSwap: the listing fields, for the Proof step
  * @returns {Array<string>} - The allowed tabs for the given process and listing type configuration
  */
-const tabsForListingType = (processName, listingTypeConfig, firsts, listing, listingFields) => {
+const tabsForListingType = (
+  processName,
+  listingTypeConfig,
+  firsts,
+  listing,
+  listingFields,
+  quickList = false
+) => {
   const locationMaybe = displayLocation(listingTypeConfig) ? [LOCATION] : [];
   const pricingMaybe = displayPrice(listingTypeConfig) ? [PRICING] : [];
   const deliveryMaybe =
@@ -106,9 +112,12 @@ const tabsForListingType = (processName, listingTypeConfig, firsts, listing, lis
       : [];
   const styleOrPhotosTab = requireListingImage(listingTypeConfig) ? [PHOTOS] : [STYLE];
   // CapeSwap 20 Firsts: Care (4), Box condition (1) and Proof (Batch 2) after Photos, for items
-  // that are bought
+  // that are bought. A new listing (Quick list, fix #28) gets only the steps it can't be
+  // published without; the rest are "Boost trust", after it's live.
   const firstsAfterPhotos =
-    styleOrPhotosTab[0] === PHOTOS ? firstsTabsAfterPhotos(firsts, listing, listingFields) : [];
+    styleOrPhotosTab[0] === PHOTOS
+      ? firstsTabsAfterPhotos(firsts, listing, listingFields, { quickList })
+      : [];
 
   // You can reorder these panels.
   // Note 1: You need to change save button translations for new listing flow
@@ -278,7 +287,6 @@ const hasValidListingFieldsInExtendedData = (publicData, privateData, config) =>
 const tabCompleted = (tab, listing, config, options = {}) => {
   const {
     availabilityPlan,
-    description,
     geolocation,
     price,
     title,
@@ -298,9 +306,6 @@ const tabCompleted = (tab, listing, config, options = {}) => {
     config => config.listingType === listingType
   );
 
-  const descriptionRequired = displayDescription(listingTypeConfig);
-  const hasValidDescription = descriptionRequired ? description : true;
-
   const deliveryOptionPicked = publicData && (shippingEnabled || pickupEnabled);
 
   const filesRequired = requireListingFiles(listingTypeConfig);
@@ -310,8 +315,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
 
   switch (tab) {
     case DETAILS:
+      // Quick list (fix #28): the description is optional
       return !!(
-        (!descriptionRequired || hasValidDescription) &&
         title &&
         listingType &&
         transactionProcessAlias &&
@@ -657,7 +662,8 @@ class EditListingWizard extends Component {
             listingTypeConfig,
             firsts,
             currentListing,
-            config.listing?.listingFields
+            config.listing?.listingFields,
+            isNewListingFlow
           );
 
     // Check if wizard tab is active / linkable.

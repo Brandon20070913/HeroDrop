@@ -43,3 +43,9 @@ main.panel > h1 {
     line-height: 30px;
   }
 }
+
+/* Boost trust (fix #28): "Trust level 3 of 6" under a trust step's title */
+.trustLevel {
+  margin: -8px 0 24px 0;
+  max-width: 420px;
+}

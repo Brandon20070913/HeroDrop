@@ -82,11 +82,14 @@ const EditListingProofPanel = props => {
     errors = {},
     updatePageTitle: UpdatePageTitle,
     intl,
+    quickList = false,
+    trustLevel = null,
   } = props;
 
   const firsts = useFirsts();
   const publicData = listing?.attributes?.publicData || {};
-  const parts = proofPartsOf(firsts, listing, listingFields);
+  // Quick list (fix #28): a new listing gets only the parts it can't be published without
+  const parts = proofPartsOf(firsts, listing, listingFields, { requiredOnly: quickList });
   const stickerBrand = stickerBrandOf(
     brandNamesOf(publicData, listingFields),
     configFirsts.stickerBrands
@@ -262,8 +265,11 @@ const EditListingProofPanel = props => {
       <H3 as="h1">
         <FormattedMessage id="HeroDrop.firsts.proof.title" />
       </H3>
+      {trustLevel}
       <p className={css.hint}>
-        <FormattedMessage id="HeroDrop.firsts.proof.intro" />
+        <FormattedMessage
+          id={quickList ? 'HeroDrop.quickList.proofIntro' : 'HeroDrop.firsts.proof.intro'}
+        />
       </p>
 
       <form className={css.panelForm} onSubmit={handleSubmit} noValidate>

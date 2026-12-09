@@ -75,3 +75,37 @@
     margin-top: 32px;
   }
 }
+
+/* Quick list (fix #28): "More details (optional)", the listing fields that aren't required */
+.moreDetails {
+  margin: 0 0 24px 0;
+  padding: 0;
+  border-top: 1px solid var(--hd-line-strong);
+  border-bottom: 1px solid var(--hd-line-strong);
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.moreDetailsSummary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 0;
+  cursor: pointer;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-blue);
+    outline-offset: 2px;
+  }
+}
+
+.moreDetailsBody {
+  padding: 8px 0 0 0;
+}
