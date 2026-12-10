@@ -28,6 +28,17 @@ const configFeatures22 = {
     // Shared piece: new listings wait until the server has checked them. It needs "listing
     // approval" switched on in Sharetribe Console first, so it starts off.
     { number: 0, id: 'reviewGate', name: 'Listing review gate', batch: 1, enabled: false },
+    // Batch 2: quick wins
+    { number: 10, id: 'giftOrders', name: 'Send as a gift', batch: 2, enabled: true },
+    { number: 12, id: 'shipsTo', name: 'Ships to my country', batch: 2, enabled: true },
+    { number: 16, id: 'shopMakeover', name: 'Shop makeover', batch: 2, enabled: true },
+    { number: 18, id: 'shareKit', name: 'Share kit', batch: 2, enabled: true },
+    { number: 21, id: 'factTags', name: 'Collector fact tags', batch: 2, enabled: true },
+    { number: 22, id: 'shelfShots', name: 'Shelf shot reviews', batch: 2, enabled: true },
+    { number: 24, id: 'pickHeroes', name: 'Pick your heroes', batch: 2, enabled: true },
+    { number: 27, id: 'searchSnippets', name: 'Google search snippets', batch: 2, enabled: true },
+    // Posts nothing until DISCORD_NEW_LISTINGS_WEBHOOK is set on the server.
+    { number: 30, id: 'discordFeed', name: 'Discord new-listing feed', batch: 2, enabled: true },
   ],
 
   // New seller limits (3): until a seller has this many completed sales ...
@@ -63,6 +74,28 @@ const configFeatures22 = {
     'canadapost-postescanada.ca',
     'royalmail.com',
   ],
+
+  // Send as a gift (10): the longest gift message, in characters.
+  giftMessageMax: 250,
+
+  // Ships to my country (12): the choices a seller has, in the order shown. The first one is
+  // what a listing gets when the seller picks nothing.
+  shipsToOptions: ['us-only', 'us-canada', 'worldwide'],
+
+  // Shop makeover (16): the longest shop notice, in characters, and how many listings a
+  // seller can pin to the top of their shop.
+  shopNoticeMax: 80,
+  shopMaxPinned: 4,
+
+  // Collector fact tags (21): the tags a seller can pick, and the longest key issue note.
+  factTags: ['key-issue', 'retired', 'exclusive', 'chase', 'variant-cover'],
+  keyIssueNoteMax: 60,
+
+  // Shelf shot reviews (22): photos per review, how many approved photos the home page row
+  // needs before it shows, and how many it shows at most.
+  shelfShotsPerReview: 2,
+  shelfShotsHomeMin: 4,
+  shelfShotsHomeMax: 12,
 };
 
 module.exports = configFeatures22;
