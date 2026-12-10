@@ -46,6 +46,7 @@ import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 import { removeBoughtItemFromCart } from '../../ducks/cart.duck';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
+import { isReviewAnswersOn, reviewParamsFromAnswer } from '../../util/capeswapReviewAnswers';
 
 import {
   H4,
@@ -413,6 +414,9 @@ export const TransactionPageComponent = props => {
   const txTransitions = transaction?.attributes?.transitions || [];
   const isProviderRole = transactionRole === PROVIDER;
   const isCustomerRole = transactionRole === CUSTOMER;
+  // Trust rebuild 3-2: the buyer reviews the seller with "Matched" or "Worse"; a seller's review
+  // of a buyer keeps its stars
+  const reviewerSeesAnswers = isCustomerRole && isReviewAnswersOn();
 
   const processName = resolveLatestProcessName(transaction?.attributes?.processName);
   let process = null;
@@ -547,8 +551,13 @@ export const TransactionPageComponent = props => {
 
   // Submit review and close the review modal
   const onSubmitReview = values => {
-    const { reviewRating, reviewContent } = values;
+    const { reviewRating, reviewContent, reviewAnswer, reviewComment } = values;
     const rating = Number.parseInt(reviewRating, 10);
+    // Trust rebuild 3-2: a buyer's "Matched" or "Worse" answer, saved as stars and text
+    const fromAnswer =
+      reviewerSeesAnswers && reviewAnswer
+        ? reviewParamsFromAnswer(reviewAnswer, reviewComment)
+        : null;
     const { states, transitions } = process;
 
     // The download process only supports a single customer-side review transition.
@@ -573,7 +582,7 @@ export const TransactionPageComponent = props => {
             .getTransitionsToStates([states.REVIEWED_BY_CUSTOMER])
             .includes(transaction.attributes.lastTransition),
         };
-    const params = { reviewRating: rating, reviewContent };
+    const params = fromAnswer || { reviewRating: rating, reviewContent };
 
     onSendReview(transaction, transitionOptions, params, config)
       .then(r => {
@@ -1116,6 +1125,7 @@ export const TransactionPageComponent = props => {
           sendReviewInProgress={sendReviewInProgress}
           sendReviewError={sendReviewError}
           marketplaceName={config.marketplaceName}
+          withAnswers={reviewerSeesAnswers}
         />
         {process?.transitions?.REPORT ? (
           <ReportModal

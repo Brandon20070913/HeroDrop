@@ -70,6 +70,9 @@ const configCapeSwapTrust = {
     // 3-3 The claim form asks what went wrong (claimReasons below). Truth Teller counts only
     // "Not as described" claims, and claims made before the choice existed.
     claimReason: true,
+    // 3-2 Buyers answer "Matched the listing" or "Worse than listed" (reviewAnswers below)
+    // instead of picking 1 to 5 stars, with an optional one-line comment.
+    reviewAnswers: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -256,6 +259,16 @@ const configCapeSwapTrust = {
   // The reason Truth Teller counts. A claim without a reason (older ones, or one opened by
   // CapeSwap) counts too.
   notAsDescribedReason: 'not-as-described',
+
+  // 3-2 The two review answers. Sharetribe saves every review with 1 to 5 stars and a text, so
+  // an answer is saved as stars, and without a comment its English words are saved as the
+  // text (and not shown as a comment). Don't change these words once reviews use them.
+  reviewAnswers: {
+    matched: { rating: 5, text: 'Matched the listing' },
+    worse: { rating: 1, text: 'Worse than listed' },
+  },
+  // The longest one-line comment, in characters
+  reviewCommentMaxLength: 140,
 };
 
 module.exports = configCapeSwapTrust;

@@ -216,9 +216,8 @@ describe('ProfilePage', () => {
     expect(screen.getByText('Awesome!')).toBeInTheDocument();
     expect(screen.getByText('reviewerA display name')).toBeInTheDocument();
     expect(screen.getByText('March 19, 2024')).toBeInTheDocument();
-    expect(
-      screen.getByRole('img', { name: 'HeroDrop.profile.reviews.starsLabel' })
-    ).toBeInTheDocument();
+    // Trust rebuild 3-2: 3 stars reads as "Worse than listed"
+    expect(screen.getByText('HeroDrop.reviewAnswer.worse')).toBeInTheDocument();
   });
 });
 

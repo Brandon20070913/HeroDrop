@@ -276,7 +276,8 @@ describe('ListingPage variants', () => {
       expect(sectionReviews.getByText('It was awesome!')).toBeInTheDocument();
       expect(sectionReviews.getByText('reviewerA display name')).toBeInTheDocument();
       expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
-      expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
+      // Trust rebuild 3-2: 4 stars reads as "Matched the listing"
+      expect(sectionReviews.getByText('HeroDrop.reviewAnswer.matched')).toBeInTheDocument();
 
       // Has details provider/author title
       expect(getByRole('heading', { name: 'ListingPage.aboutProviderTitle' })).toBeInTheDocument();
@@ -336,7 +337,8 @@ describe('ListingPage variants', () => {
       expect(sectionReviews.getByText('It was awesome!')).toBeInTheDocument();
       expect(sectionReviews.getByText('reviewerA display name')).toBeInTheDocument();
       expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
-      expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
+      // Trust rebuild 3-2: 4 stars reads as "Matched the listing"
+      expect(sectionReviews.getByText('HeroDrop.reviewAnswer.matched')).toBeInTheDocument();
 
       // HeroDrop: the seller card links to the seller's profile page ("View shop")
       const viewShop = getByRole('link', { name: 'HeroDrop.item.viewShop' });

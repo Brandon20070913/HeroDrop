@@ -15,6 +15,11 @@ import {
   TX_TRANSITION_ACTOR_SYSTEM,
 } from '../../../transactions/transaction';
 
+import {
+  answerOfRating,
+  commentOfReview,
+  isReviewAnswersOn,
+} from '../../../util/capeswapReviewAnswers';
 import { InlineTextButton, ReviewRating, UserDisplayName } from '../../../components';
 import { Message, OwnMessage } from '../Message/Message';
 
@@ -32,7 +37,21 @@ const { Money } = sdkTypes;
  * @returns {JSX.Element} The Review component
  */
 const Review = props => {
-  const { content, rating } = props;
+  const { content, rating, isBuyerReview } = props;
+  // Trust rebuild 3-2: the buyer's review of the seller shows its answer, not stars
+  const answer = isBuyerReview && isReviewAnswersOn() ? answerOfRating(rating) : null;
+  if (answer) {
+    const comment = commentOfReview(content);
+    return (
+      <div>
+        <p className={answer === 'matched' ? css.answerMatched : css.answerWorse}>
+          <span aria-hidden="true">{answer === 'matched' ? '✓ ' : '✕ '}</span>
+          <FormattedMessage id={`HeroDrop.reviewAnswer.${answer}`} />
+        </p>
+        {comment ? <p className={css.reviewContent}>{comment}</p> : null}
+      </div>
+    );
+  }
   return (
     <div>
       <p className={css.reviewContent}>{content}</p>
@@ -163,7 +182,9 @@ const ReviewComponentMaybe = props => {
       : reviewEntity?.attributes?.content;
     const rating = reviewEntity?.attributes?.rating;
     const ratingMaybe = rating ? { rating } : {};
-    return <Review content={content} {...ratingMaybe} />;
+    const isBuyerReview =
+      !reviewEntity?.attributes?.deleted && reviewEntity?.attributes?.type === 'ofProvider';
+    return <Review content={content} isBuyerReview={isBuyerReview} {...ratingMaybe} />;
   }
   return null;
 };

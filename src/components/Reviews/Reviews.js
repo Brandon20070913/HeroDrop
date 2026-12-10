@@ -1,15 +1,55 @@
 import React from 'react';
 import classNames from 'classnames';
 
-import { useIntl } from '../../util/reactIntl';
-import { propTypes } from '../../util/types';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { propTypes, REVIEW_TYPE_OF_PROVIDER } from '../../util/types';
+import {
+  answerOfRating,
+  commentOfReview,
+  isReviewAnswersOn,
+} from '../../util/capeswapReviewAnswers';
 
 import { Avatar, ReviewRating, UserDisplayName } from '../../components';
 
 import css from './Reviews.module.css';
 
+// Trust rebuild 3-2: a buyer's review of a seller shows "Matched the listing" or "Worse than
+// listed" in place of stars, and only a comment the buyer wrote
+const AnswerReview = props => {
+  const { review, intl } = props;
+  const { rating, content, createdAt } = review.attributes;
+  const answer = answerOfRating(rating);
+  const comment = commentOfReview(content);
+  const dateString = intl.formatDate(createdAt, { month: 'long', year: 'numeric' });
+  return (
+    <div className={css.review}>
+      <Avatar className={css.avatar} user={review.author} />
+      <div>
+        {answer ? (
+          <span className={answer === 'matched' ? css.answerMatched : css.answerWorse}>
+            <span aria-hidden="true" className={css.answerMark}>
+              {answer === 'matched' ? '✓' : '✕'}
+            </span>
+            <FormattedMessage id={`HeroDrop.reviewAnswer.${answer}`} />
+          </span>
+        ) : null}
+        {comment ? <p className={css.reviewContent}>{comment}</p> : null}
+        <p className={css.reviewInfo}>
+          <UserDisplayName user={review.author} intl={intl} />
+          <span className={css.separator}>•</span>
+          {dateString}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 const Review = props => {
   const { review, intl } = props;
+
+  if (isReviewAnswersOn() && review.attributes.type === REVIEW_TYPE_OF_PROVIDER) {
+    return <AnswerReview review={review} intl={intl} />;
+  }
 
   const date = review.attributes.createdAt;
   const dateString = intl.formatDate(date, { month: 'long', year: 'numeric' });

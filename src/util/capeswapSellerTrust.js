@@ -1,0 +1,54 @@
+/**
+ * CapeSwap trust rebuild (3-1, 3-2, 3-4, 1-5): read a seller's saved numbers and badges.
+ *
+ * The server job (server/api-util/capeswapSellerStats) works them out and saves them in the
+ * seller's metadata as "sellerTrust". Sellers can't write metadata, so pages only ever read
+ * what the server saved here. Nothing is worked out in the browser.
+ */
+import configCapeSwapTrust from '../config/configCapeSwapTrust';
+
+const SELLER_TRUST_KEY = 'sellerTrust';
+
+export const isSellerBadgesOn = () => configCapeSwapTrust.switches?.sellerBadges === true;
+
+const numberOrNull = value => (Number.isFinite(value) ? value : null);
+const countOf = value => (Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
+
+const badgeOf = saved => ({
+  earned: saved?.earned === true,
+  have: numberOrNull(saved?.have),
+  need: numberOrNull(saved?.need),
+  note: typeof saved?.note === 'string' ? saved.note : null,
+});
+
+/**
+ * The seller's saved numbers and badges, in the config's badge order.
+ *
+ * @param {Object?} user a user (or current user) with attributes.profile.metadata
+ * @returns {Object|null} { sales, positivePercent, positiveOf, reviewCount, shipDays, claims90,
+ *   newSeller, badges: [{ id, earned, have, need, note }], earnedCount } or null when nothing is
+ *   saved yet (or the switch is off)
+ */
+export const savedSellerTrustOf = user => {
+  const saved = user?.attributes?.profile?.metadata?.[SELLER_TRUST_KEY];
+  if (!isSellerBadgesOn() || !saved || typeof saved !== 'object') {
+    return null;
+  }
+  const order = configCapeSwapTrust.sellerBadges?.order || [];
+  const badges = order.map(id => ({ id, ...badgeOf(saved.badges?.[id]) }));
+  const sales = countOf(saved.sales);
+  return {
+    sales,
+    positivePercent: numberOrNull(saved.positivePercent),
+    positiveOf: countOf(saved.positiveOf),
+    reviewCount: countOf(saved.reviewCount),
+    shipDays: numberOrNull(saved.shipDays),
+    claims90: countOf(saved.claims90),
+    newSeller:
+      typeof saved.newSeller === 'boolean'
+        ? saved.newSeller
+        : sales < (configCapeSwapTrust.sellerBadges?.newSellerUntilSales || 5),
+    badges,
+    earnedCount: badges.filter(b => b.earned).length,
+  };
+};

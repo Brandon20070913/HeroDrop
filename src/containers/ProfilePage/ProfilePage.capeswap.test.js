@@ -15,6 +15,8 @@ import {
 } from '../../util/testHelpers';
 import en from '../../translations/en.json';
 
+import trustConfig from '../../config/configCapeSwapTrust';
+
 import ProfilePage from './ProfilePage';
 
 const { screen, within } = testingLibrary;
@@ -25,7 +27,7 @@ const SELLER_ID = 'seller1';
 const COLLECTION = 'capeswap-collection';
 const config = getHostedConfiguration();
 
-const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle } = {}) => ({
+const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle, trust } = {}) => ({
   displayName: 'vaultkid',
   abbreviatedName: 'VK',
   bio: 'Golden age comics and vinyl.',
@@ -46,6 +48,8 @@ const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle } = {}) =>
       : {}),
     ...(rating ? { sellerRating: rating } : {}),
     ...(ships ? { shipDays: ships } : {}),
+    // Trust rebuild: what the server job saves
+    ...(trust ? { sellerTrust: trust } : {}),
   },
 });
 
@@ -507,12 +511,53 @@ describe('CapeSwap profile: reviews', () => {
       }
     );
 
-  it('shows "No ratings yet" when there are none, in the stats line and the Reviews tab', async () => {
+  it('shows "No reviews yet" in the Reviews tab when nothing is saved', async () => {
     await renderProfile(stateFor({ viewer: 'visitor' }), '?tab=reviews');
-    expect(screen.getAllByText('No ratings yet')).toHaveLength(2);
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument();
   });
 
-  it('lists reviews newest first with stars, comment, @name, date and the item bought', async () => {
+  it('shows "% positive" of the last 20 reviews, as the server job saved it', async () => {
+    const trust = { sales: 30, positivePercent: 95, positiveOf: 20, reviewCount: 24, badges: {} };
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { trust } }), '?tab=reviews');
+    expect(screen.getByText('95% positive')).toBeInTheDocument();
+    expect(screen.getByText('last 20 reviews')).toBeInTheDocument();
+  });
+
+  it('a buyer review shows its answer, the comment, @name, date, and the item and its grade', async () => {
+    const reviews = [
+      reviewOf('r1', 5, 2, 'Fast and well packed.'),
+      reviewOf('r2', 1, 20, 'Worse than listed'),
+      reviewOf('r3', 4, 11, 'As described.'),
+    ];
+    await renderProfile(stateFor({ viewer: 'visitor', reviews }), '?tab=reviews');
+
+    expect(screen.getAllByText('Matched the listing')).toHaveLength(2);
+    // The answer's own words, saved because there was no comment, are not shown as a comment
+    expect(screen.getAllByText('Worse than listed')).toHaveLength(1);
+    const comments = screen
+      .getAllByText(/Fast and well packed\.|As described\./)
+      .map(el => el.textContent);
+    expect(comments).toEqual(['As described.', 'Fast and well packed.']);
+    expect(screen.getByText('@r2buyer')).toBeInTheDocument();
+    expect(screen.getByText('November 20, 2026')).toBeInTheDocument();
+    expect(screen.getByText('Bought: r2item title')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /out of 5/ })).not.toBeInTheDocument();
+  });
+
+  it('with the review answers switch off: stars, as before', async () => {
+    const before = trustConfig.switches.reviewAnswers;
+    trustConfig.switches.reviewAnswers = false;
+    try {
+      await renderProfile(stateFor({ viewer: 'visitor' }), '?tab=reviews');
+      expect(screen.getAllByText('No ratings yet').length).toBeGreaterThan(0);
+    } finally {
+      trustConfig.switches.reviewAnswers = before;
+    }
+  });
+
+  it('lists reviews newest first with stars, comment, @name, date and the item bought (switch off)', async () => {
+    const before = trustConfig.switches.reviewAnswers;
+    trustConfig.switches.reviewAnswers = false;
     const reviews = [
       reviewOf('r1', 5, 2, 'Fast and well packed.'),
       reviewOf('r2', 4, 20, 'Great copy.'),
@@ -532,6 +577,7 @@ describe('CapeSwap profile: reviews', () => {
     expect(screen.getByText('November 20, 2026')).toBeInTheDocument();
     expect(screen.getByText('Bought: r2item title')).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Rated 5 out of 5' })).toHaveLength(2);
+    trustConfig.switches.reviewAnswers = before;
   });
 });
 
