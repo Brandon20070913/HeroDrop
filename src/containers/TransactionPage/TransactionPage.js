@@ -20,6 +20,9 @@ import { requireListingImage } from '../../util/configHelpers';
 import { getCurrentUserTypeRoles, hasPermissionToViewData } from '../../util/userHelpers.js';
 import { userDisplayNameAsString } from '../../util/data';
 import { getBuyerRewards } from '../../util/capeswapMoney';
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { findOffsite } from '../../util/capeswapDealBlockerCore';
+import configFeatures22 from '../../config/configFeatures22';
 import { isMobileSafari } from '../../util/userAgent';
 
 import {
@@ -323,7 +326,13 @@ const useUploadNavigationBlock = (isBlockNavigation, history, message) => {
  * @param {Array<propTypes.transition>} props.nextTransitions - The next transitions
  * @returns {JSX.Element}
  */
+// CapeSwap off-site deal blocker (22 features, 1): does this message ask to pay or talk
+// outside CapeSwap? (src/util/capeswapDealBlockerCore.js; the server runs the same check.)
+const isOffsiteMessage = message =>
+  findOffsite(message, { allowedLinkHosts: configFeatures22.allowedLinkHosts }).blocked;
+
 export const TransactionPageComponent = props => {
+  const dealBlockerOn = useFeature22('dealBlocker');
   const [isDisputeModalOpen, setDisputeModalOpen] = useState(false);
   const [disputeSubmitted, setDisputeSubmitted] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
@@ -901,6 +910,8 @@ export const TransactionPageComponent = props => {
             sendMessageError={sendMessageError}
             onFocus={onSendMessageFormFocus}
             onSubmit={onMessageSubmit}
+            // CapeSwap off-site deal blocker (22 features, 1)
+            offsiteCheck={dealBlockerOn ? isOffsiteMessage : null}
             showAttachFiles={showAttachFiles}
             showDisabledFilesError={listingTypeHasFileAttachments && !allowFiles}
             marketplaceName={config.marketplaceName}

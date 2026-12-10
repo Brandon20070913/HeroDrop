@@ -115,3 +115,47 @@
   gap: 8px;
   align-self: stretch;
 }
+
+/* CapeSwap off-site deal blocker (22 features, 1): the message was not sent. A full row under
+   the field, with the reason and an "Edit" button. */
+.offsiteNotice {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background-color: var(--hd-tint-yellow);
+  border-radius: 16px;
+}
+
+.offsiteText {
+  flex: 1 1 220px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+.offsiteEdit {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 22px;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
+  border: 0;
+  border-radius: 22px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--hd-text-2);
+  }
+}

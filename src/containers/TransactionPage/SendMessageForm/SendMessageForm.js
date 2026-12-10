@@ -75,6 +75,7 @@ const IconAttachFile = () => {
  * @param {Function} props.onFocus - The on focus function
  * @param {Function} props.onBlur - The on blur function
  * @param {propTypes.error} props.sendMessageError - The send message error
+ * @param {Function} [props.offsiteCheck] - CapeSwap off-site deal blocker: message => true when it must not be sent
  * @param {intlShape} props.intl - The intl
  * @returns {JSX.Element} The SendMessageForm component
  */
@@ -83,8 +84,32 @@ class SendMessageFormComponent extends Component {
     super(props);
     this.handleFocus = this.handleFocus.bind(this);
     this.handleBlur = this.handleBlur.bind(this);
+    this.handleCheckedSubmit = this.handleCheckedSubmit.bind(this);
+    this.handleEdit = this.handleEdit.bind(this);
     this.blurTimeoutId = null;
     this.fileInputRef = React.createRef();
+    // CapeSwap off-site deal blocker (22 features, 1): true while a message was stopped
+    this.state = { offsiteStopped: false };
+  }
+
+  // CapeSwap off-site deal blocker: a message that asks to pay or talk outside CapeSwap is
+  // not sent. The notice stays until the member taps Edit. (The server checks every message
+  // again from Sharetribe's events, so skipping this page doesn't skip the check.)
+  handleCheckedSubmit(values, form, callback) {
+    const { offsiteCheck, onSubmit } = this.props;
+    if (typeof offsiteCheck === 'function' && offsiteCheck(values?.message)) {
+      this.setState({ offsiteStopped: true });
+      return undefined;
+    }
+    return onSubmit(values, form, callback);
+  }
+
+  handleEdit(inputId) {
+    this.setState({ offsiteStopped: false });
+    const input = typeof document !== 'undefined' ? document.getElementById(inputId) : null;
+    if (input) {
+      input.focus();
+    }
   }
 
   handleFocus() {
@@ -110,6 +135,7 @@ class SendMessageFormComponent extends Component {
     return (
       <FinalForm
         {...this.props}
+        onSubmit={this.handleCheckedSubmit}
         render={formRenderProps => {
           const {
             rootClassName,
@@ -144,11 +170,14 @@ class SendMessageFormComponent extends Component {
           const isAnyFileUploading = files?.some(f => f.uploadInProgress);
           const hasAnyFileErrors = files?.some(f => !!f.error);
 
+          const messageInputId = formId ? `${formId}.message` : 'message';
+          const offsiteStopped = this.state.offsiteStopped;
           const submitInProgress = inProgress;
           const submitDisabled =
             invalid ||
             submitInProgress ||
             !hasMessage ||
+            offsiteStopped ||
             (showAttachFiles && (isAnyFileUploading || hasAnyFileErrors));
           const showFileLink = showAttachFiles && (!files || files?.length < MAX_FILE_UPLOAD_COUNT);
           const showUploads = showAttachFiles && files?.length > 0;
@@ -164,7 +193,7 @@ class SendMessageFormComponent extends Component {
               <FieldTextInput
                 inputRootClass={css.textarea}
                 type="textarea"
-                id={formId ? `${formId}.message` : 'message'}
+                id={messageInputId}
                 name="message"
                 placeholder={messagePlaceholder}
                 onFocus={this.handleFocus}
@@ -180,6 +209,20 @@ class SendMessageFormComponent extends Component {
                       onDownloadFile={onDownloadFile}
                     />
                   ))}
+                </div>
+              ) : null}
+              {offsiteStopped ? (
+                <div className={css.offsiteNotice} role="alert">
+                  <p className={css.offsiteText}>
+                    <FormattedMessage id="HeroDrop.safety.offsite.notice" />
+                  </p>
+                  <button
+                    type="button"
+                    className={css.offsiteEdit}
+                    onClick={() => this.handleEdit(messageInputId)}
+                  >
+                    <FormattedMessage id="HeroDrop.safety.offsite.edit" />
+                  </button>
                 </div>
               ) : null}
               <div className={css.submitContainer}>

@@ -2461,6 +2461,8 @@
   "HeroDrop.review.thisListing": "Flagged listing",
   "HeroDrop.review.title": "Review",
   "HeroDrop.review.words": "(words: {words})",
+  "HeroDrop.safety.offsite.edit": "Edit",
+  "HeroDrop.safety.offsite.notice": "Paying outside CapeSwap means no Guarantee. Keep payments here.",
   "HeroDrop.salesReport.column.currency": "Currency",
   "HeroDrop.salesReport.column.date": "Order date",
   "HeroDrop.salesReport.column.fee": "CapeSwap fee",
