@@ -76,6 +76,7 @@ import {
   isSellFormOrderOn,
   withoutSellFormStepFields,
 } from '../../../util/capeswapGrades';
+import { arePhotoSlotsDone } from '../../../util/capeswapPhotoSlots';
 import css from './EditListingWizard.module.css';
 
 // This is the initial tab on editlisting wizard.
@@ -358,7 +359,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
     case AVAILABILITY:
       return !!availabilityPlan;
     case PHOTOS:
-      return images && images.length > 0;
+      // CapeSwap trust rebuild (4-3): and every required photo slot filled
+      return images && images.length > 0 && arePhotoSlotsDone(listing);
     case STYLE:
       return !!cardStyle;
     case CONDITION:

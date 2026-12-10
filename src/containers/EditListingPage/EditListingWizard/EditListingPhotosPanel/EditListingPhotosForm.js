@@ -20,8 +20,18 @@ import { Button, Form, AspectRatioWrapper, NamedLink } from '../../../../compone
 // Import modules from this directory
 import ListingImage from './ListingImage';
 import css from './EditListingPhotosForm.module.css';
+// CapeSwap trust rebuild (4-3): required photo slots
+import PhotoSlots from './PhotoSlots';
+import { imageIdsOf, missingPhotoSlots, slotImages } from '../../../../util/capeswapPhotoSlots';
 
 const ACCEPT_IMAGES = 'image/*';
+
+// CapeSwap trust rebuild (4-3): the slot map without any photo in the given slot
+const withoutSlot = (slotMap, slotId) =>
+  Object.keys(slotMap).reduce(
+    (map, id) => (slotMap[id] === slotId ? map : { ...map, [id]: slotMap[id] }),
+    {}
+  );
 
 // Split out of the main bundle - only fetched once this form actually mounts.
 const Sortable = loadable.lib(() => import(/* webpackChunkName: "sortablejs" */ 'sortablejs'));
@@ -162,11 +172,15 @@ const FieldListingImage = props => {
     aspectWidth,
     aspectHeight,
     variantPrefix,
+    // CapeSwap trust rebuild (4-3): with photo slots, the extra photos are a list of their own
+    position = index,
+    moveUpTo = index - 1,
+    moveDownTo = index + 1,
   } = props;
 
   const currentPositionMessage = intl.formatMessage(
     { id: 'ListingImage.screenreader.currentPosition' },
-    { index: index + 1, count }
+    { index: position + 1, count }
   );
 
   return (
@@ -183,8 +197,8 @@ const FieldListingImage = props => {
               id: 'EditListingPhotosForm.savedImageAltText',
             })}
             onRemoveImage={() => onRemoveImage(image?.id)}
-            onMoveUp={() => onMoveImage(index, index - 1)}
-            onMoveDown={() => onMoveImage(index, index + 1)}
+            onMoveUp={() => onMoveImage(index, moveUpTo)}
+            onMoveDown={() => onMoveImage(index, moveDownTo)}
             disableMoveUp={disableMoveUp}
             disableMoveDown={disableMoveDown}
             hideMoveControls={hideMoveControls}
@@ -200,6 +214,38 @@ const FieldListingImage = props => {
         ) : null;
       }}
     </Field>
+  );
+};
+
+/**
+ * CapeSwap trust rebuild (4-3): "Use as" under an extra photo, to put it in an empty slot
+ * (older listings and Snap and list photos come in as extra photos).
+ */
+const UseAsSlot = props => {
+  const { id, emptySlots, onPick, intl, position } = props;
+  return (
+    <div className={css.useAs}>
+      <label htmlFor={id} className={css.visuallyHidden}>
+        {intl.formatMessage({ id: 'HeroDrop.photoSlots.useAsLabel' }, { number: position })}
+      </label>
+      <select
+        id={id}
+        className={css.useAsSelect}
+        value=""
+        onChange={e => {
+          if (e.target.value) {
+            onPick(e.target.value);
+          }
+        }}
+      >
+        <option value="">{intl.formatMessage({ id: 'HeroDrop.photoSlots.useAs' })}</option>
+        {emptySlots.map(slot => (
+          <option key={slot.id} value={slot.id}>
+            {intl.formatMessage({ id: `HeroDrop.photoSlots.${slot.id}.name` })}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 };
 
@@ -227,10 +273,23 @@ const FieldListingImage = props => {
  * @param {number} props.listingImageConfig.aspectWidth - The aspect width
  * @param {number} props.listingImageConfig.aspectHeight - The aspect height
  * @param {string} props.listingImageConfig.variantPrefix - The variant prefix
+ * @param {Array<Object>} [props.photoSlots] - CapeSwap trust rebuild (4-3): the required photo
+ *   slots [{ id, canSkip }]; none = free upload, as before
+ * @param {Object} [props.initialSlotMap] - { <image ID>: <slot ID> } saved on the listing
+ * @param {Array<string>} [props.initialSkippedSlots] - slots ticked "Can't take this photo"
+ * @param {boolean} [props.requireSlots] - true for a listing that is not published yet: the
+ *   step can't be saved until every slot is filled
  * @returns {JSX.Element}
  */
 export const EditListingPhotosForm = props => {
   const [state, setState] = useState({ imageUploadRequested: false });
+  // CapeSwap trust rebuild (4-3): which photo fills which slot, by any of the photo's IDs
+  const photoSlots = props.photoSlots || [];
+  const hasSlots = photoSlots.length > 0;
+  const [slotMap, setSlotMap] = useState(() => props.initialSlotMap || {});
+  const [skippedSlots, setSkippedSlots] = useState(() => props.initialSkippedSlots || []);
+  const slotStateRef = useRef({ slotMap, skippedSlots });
+  slotStateRef.current = { slotMap, skippedSlots };
   const [submittedImages, setSubmittedImages] = useState([]);
 
   // Determins which image (by new index) and direction should get focus after an arrow move.
@@ -278,7 +337,7 @@ export const EditListingPhotosForm = props => {
     syncImagesFromProps();
   }, [syncImagesFromProps]);
 
-  const onImageUploadHandler = file => {
+  const onImageUploadHandler = (file, slotId) => {
     const { listingImageConfig, onImageUpload, maxImages } = props;
 
     // Guard: if there are more images than the limit, don't allow uploading new images.
@@ -290,8 +349,13 @@ export const EditListingPhotosForm = props => {
 
     if (file) {
       setState({ imageUploadRequested: true });
+      const uploadId = `${file.name}_${Date.now()}`;
+      // CapeSwap trust rebuild (4-3): a photo added to a slot fills that slot
+      if (slotId) {
+        setSlotMap(current => ({ ...withoutSlot(current, slotId), [uploadId]: slotId }));
+      }
 
-      onImageUpload({ id: `${file.name}_${Date.now()}`, file }, listingImageConfig)
+      onImageUpload({ id: uploadId, file }, listingImageConfig)
         .then(() => {
           setState({ imageUploadRequested: false });
         })
@@ -302,9 +366,41 @@ export const EditListingPhotosForm = props => {
   };
   const intl = useIntl();
 
+  // CapeSwap trust rebuild (4-3): once a photo has uploaded it is known by its real ID too, so
+  // it stays in its slot after saving
+  useEffect(() => {
+    const formImages = formApiRef.current?.getState()?.values?.images;
+    if (!hasSlots || !formImages) {
+      return;
+    }
+    const filled = slotImages(photoSlots, slotMap, formImages);
+    const additions = Object.keys(filled).reduce((added, slotId) => {
+      const missingIds = imageIdsOf(filled[slotId]).filter(id => slotMap[id] !== slotId);
+      return missingIds.reduce((acc, id) => ({ ...acc, [id]: slotId }), added);
+    }, {});
+    if (Object.keys(additions).length > 0) {
+      setSlotMap(current => ({ ...current, ...additions }));
+    }
+  });
+
   return (
     <FinalForm
       {...props}
+      // CapeSwap trust rebuild (4-3): the slots go with the photos
+      onSubmit={(values, ...rest) =>
+        props.onSubmit(
+          hasSlots
+            ? {
+                ...values,
+                capeswapPhotoSlots: {
+                  slotMap: slotStateRef.current.slotMap,
+                  skipped: slotStateRef.current.skippedSlots,
+                },
+              }
+            : values,
+          ...rest
+        )
+      }
       // Without this, reordering gets silently reverted when initialValues
       // recomputes (e.g. another photo finishing upload). Applies to the whole
       // form, not just "images" - a future field here inherits this too.
@@ -364,6 +460,30 @@ export const EditListingPhotosForm = props => {
           isOverImageLimit;
         const imagesError = touched.images && errors?.images && errors.images[ARRAY_ERROR];
 
+        // CapeSwap trust rebuild (4-3): the slots, and the photos that fill none (extra photos)
+        const filled = hasSlots ? slotImages(photoSlots, slotMap, images) : {};
+        const slottedImages = Object.values(filled);
+        const extraIndices = images
+          .map((image, i) => (slottedImages.includes(image) ? null : i))
+          .filter(i => i !== null);
+        const missingSlots = hasSlots ? missingPhotoSlots(photoSlots, filled, skippedSlots) : [];
+        const emptySlots = photoSlots.filter(slot => !filled[slot.id]);
+        const slotsBlockSave = hasSlots && props.requireSlots && missingSlots.length > 0;
+        const slotNames = missingSlots
+          .map(slot => intl.formatMessage({ id: `HeroDrop.photoSlots.${slot.id}.name` }))
+          .join(', ');
+        const flawSlotMissing = missingSlots.some(slot => slot.id === props.flawSlotId);
+        const removeSlotPhoto = slotId => {
+          const image = filled[slotId];
+          const index = images.indexOf(image);
+          setSlotMap(current => withoutSlot(current, slotId));
+          if (index >= 0) {
+            form.mutators.remove('images', index);
+            onRemoveImage(image?.id);
+          }
+        };
+        const submitDisabledWithSlots = submitDisabled || slotsBlockSave;
+
         const classes = classNames(css.root, className);
 
         return (
@@ -378,6 +498,60 @@ export const EditListingPhotosForm = props => {
               <p className={css.error}>
                 <FormattedMessage id="EditListingPhotosForm.updateFailed" />
               </p>
+            ) : null}
+
+            {hasSlots ? (
+              <section className={css.slotsSection} aria-labelledby="capeswapPhotoSlotsTitle">
+                <h3 id="capeswapPhotoSlotsTitle" className={css.slotsTitle}>
+                  <FormattedMessage
+                    id="HeroDrop.photoSlots.title"
+                    values={{
+                      done: photoSlots.length - missingSlots.length,
+                      count: photoSlots.length,
+                    }}
+                  />
+                </h3>
+                <p className={css.slotsHint}>
+                  <FormattedMessage id="HeroDrop.photoSlots.hint" />
+                </p>
+                {!props.requireSlots && missingSlots.length > 0 ? (
+                  <p className={css.slotsNotice}>
+                    <FormattedMessage
+                      id="HeroDrop.photoSlots.fillWhenYouCan"
+                      values={{ count: missingSlots.length }}
+                    />
+                  </p>
+                ) : null}
+                <PhotoSlots
+                  slots={photoSlots}
+                  filled={filled}
+                  skipped={skippedSlots}
+                  onAdd={(slotId, file) => {
+                    form.change('addImage', file);
+                    onImageUploadHandler(file, slotId);
+                  }}
+                  onRemove={removeSlotPhoto}
+                  onMoveOut={slotId => setSlotMap(current => withoutSlot(current, slotId))}
+                  onToggleSkip={(slotId, isSkipped) =>
+                    setSkippedSlots(current =>
+                      isSkipped
+                        ? [...current.filter(id => id !== slotId), slotId]
+                        : current.filter(id => id !== slotId)
+                    )
+                  }
+                  addDisabled={state.imageUploadRequested || isAtOrOverImageLimit}
+                  intl={intl}
+                  aspectWidth={aspectWidth}
+                  aspectHeight={aspectHeight}
+                  variantPrefix={variantPrefix}
+                />
+                <h3 className={css.slotsTitle}>
+                  <FormattedMessage id="HeroDrop.photoSlots.moreTitle" />
+                </h3>
+                <p className={css.slotsHint}>
+                  <FormattedMessage id="HeroDrop.photoSlots.moreHint" />
+                </p>
+              </section>
             ) : null}
 
             <div className={classNames(css.imagesFieldArray, { [css.grabbingCursor]: isChoosing })}>
@@ -400,44 +574,91 @@ export const EditListingPhotosForm = props => {
                     fields.move(fromIndex, toIndex);
                     return true;
                   };
-                  moveImageRef.current = moveImage;
+                  // CapeSwap trust rebuild (4-3): with slots, only the extra photos are in this
+                  // list, so a drag moves between their places in the whole list
+                  moveImageRef.current = hasSlots
+                    ? (fromPlace, toPlace) =>
+                        fromPlace >= 0 &&
+                        toPlace >= 0 &&
+                        toPlace < extraIndices.length &&
+                        moveImage(extraIndices[fromPlace], extraIndices[toPlace])
+                    : moveImage;
+                  const extraCount = extraIndices.length;
 
                   return (
                     <div className={css.sortableImages} ref={sortableContainerRef}>
-                      {fields.map((name, index) => (
-                        <FieldListingImage
-                          key={name}
-                          name={name}
-                          index={index}
-                          count={fields.length}
-                          disableMoveUp={index === 0}
-                          disableMoveDown={index === fields.length - 1}
-                          hideMoveControls={fields.length === 1}
-                          isCoverImage={index === 0}
-                          isChoosing={isChoosing}
-                          onRemoveImage={imageId => {
-                            fields.remove(index);
-                            onRemoveImage(imageId);
-                          }}
-                          onMoveImage={(fromIndex, toIndex) => {
-                            // Only arrows request focus-follow; drag skips this.
-                            if (moveImage(fromIndex, toIndex)) {
-                              setFocusRequest({
-                                index: toIndex,
-                                direction: toIndex < fromIndex ? 'up' : 'down',
-                              });
+                      {fields.map((name, index) => {
+                        const place = hasSlots ? extraIndices.indexOf(index) : index;
+                        if (place < 0) {
+                          // A slot photo: shown in its slot above
+                          return null;
+                        }
+                        const count = hasSlots ? extraCount : fields.length;
+                        const tile = (
+                          <FieldListingImage
+                            key={name}
+                            name={name}
+                            index={index}
+                            position={place}
+                            moveUpTo={hasSlots ? extraIndices[place - 1] ?? -1 : index - 1}
+                            moveDownTo={
+                              hasSlots ? extraIndices[place + 1] ?? fields.length : index + 1
                             }
-                          }}
-                          pendingFocusDirection={
-                            focusRequest?.index === index ? focusRequest.direction : null
-                          }
-                          onFocusRequestHandled={clearFocusRequest}
-                          intl={intl}
-                          aspectWidth={aspectWidth}
-                          aspectHeight={aspectHeight}
-                          variantPrefix={variantPrefix}
-                        />
-                      ))}
+                            count={count}
+                            disableMoveUp={place === 0}
+                            disableMoveDown={place === count - 1}
+                            hideMoveControls={count === 1}
+                            isCoverImage={
+                              hasSlots ? slottedImages.length === 0 && place === 0 : index === 0
+                            }
+                            isChoosing={isChoosing}
+                            onRemoveImage={imageId => {
+                              fields.remove(index);
+                              onRemoveImage(imageId);
+                            }}
+                            onMoveImage={(fromIndex, toIndex) => {
+                              // Only arrows request focus-follow; drag skips this.
+                              if (moveImage(fromIndex, toIndex)) {
+                                setFocusRequest({
+                                  index: toIndex,
+                                  direction: toIndex < fromIndex ? 'up' : 'down',
+                                });
+                              }
+                            }}
+                            pendingFocusDirection={
+                              focusRequest?.index === index ? focusRequest.direction : null
+                            }
+                            onFocusRequestHandled={clearFocusRequest}
+                            intl={intl}
+                            aspectWidth={aspectWidth}
+                            aspectHeight={aspectHeight}
+                            variantPrefix={variantPrefix}
+                          />
+                        );
+                        return hasSlots && emptySlots.length > 0 && images[index] ? (
+                          <div key={name} className={css.extraPhoto}>
+                            {tile}
+                            <UseAsSlot
+                              id={`capeswapUseAs-${index}`}
+                              emptySlots={emptySlots}
+                              position={place + 1}
+                              intl={intl}
+                              onPick={slotId => {
+                                const ids = imageIdsOf(images[index]);
+                                setSlotMap(current =>
+                                  ids.reduce(
+                                    (map, id) => ({ ...map, [id]: slotId }),
+                                    withoutSlot(current, slotId)
+                                  )
+                                );
+                                setSkippedSlots(current => current.filter(id => id !== slotId));
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          tile
+                        );
+                      })}
                     </div>
                   );
                 }}
@@ -491,9 +712,11 @@ export const EditListingPhotosForm = props => {
               uploadImageError={uploadImageError}
             />
 
-            <p className={css.tip}>
-              <FormattedMessage id="EditListingPhotosForm.addImagesTip" />
-            </p>
+            {hasSlots ? null : (
+              <p className={css.tip}>
+                <FormattedMessage id="EditListingPhotosForm.addImagesTip" />
+              </p>
+            )}
 
             <div className={css.submitSection}>
               <PublishListingError error={publishListingError} />
@@ -514,6 +737,22 @@ export const EditListingPhotosForm = props => {
                 </p>
               ) : null}
 
+              {/* CapeSwap trust rebuild (4-3): why the step can't be saved yet */}
+              {slotsBlockSave ? (
+                <p className={css.slotsMissing} role="status">
+                  <FormattedMessage
+                    id="HeroDrop.photoSlots.missing"
+                    values={{ count: missingSlots.length, names: slotNames }}
+                  />
+                  {flawSlotMissing ? (
+                    <>
+                      {' '}
+                      <FormattedMessage id="HeroDrop.photoSlots.flawReason" />
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+
               {isOverImageLimit ? (
                 <p className={css.error}>
                   <FormattedMessage
@@ -527,7 +766,7 @@ export const EditListingPhotosForm = props => {
                 className={css.submitButton}
                 type="submit"
                 inProgress={submitInProgress}
-                disabled={submitDisabled}
+                disabled={submitDisabledWithSlots}
                 ready={submitReady}
               >
                 {saveActionMsg}

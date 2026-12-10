@@ -239,3 +239,235 @@
     width: 241px;
   }
 }
+
+/* ================ CapeSwap trust rebuild (4-3): required photo slots ================ */
+
+.slotsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px 0;
+}
+
+.slotsTitle {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.slotsHint {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* An older listing: asks for the slots without blocking the save */
+.slotsNotice {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 12px;
+}
+
+/* Two slots a row on a phone, three from tablet up */
+.slotGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 8px 0 8px 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.slotAdd {
+  position: relative;
+  width: 100%;
+}
+
+/* An empty slot: a dashed box */
+.slotAddLabel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1.5px dashed var(--hd-field-border);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: var(--transitionStyleButton);
+
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+}
+
+.addImageInput:focus-visible ~ .slotAddLabel {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+.slotAddDisabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.slotPlus {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: var(--fontWeightRegular);
+}
+
+/* A filled slot: the photo with a solid line */
+.slotFilled .thumbnail {
+  outline: 2px solid var(--colorSuccess);
+  outline-offset: -2px;
+}
+
+.slotSkippedBox {
+  width: 100%;
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.slotSkippedText {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--hd-text-2);
+}
+
+.slotName {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.slotCheck {
+  flex-shrink: 0;
+  margin-top: 2px;
+  stroke: var(--colorSuccess);
+}
+
+.slotTextButton {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  min-height: 24px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+}
+
+.slotSkip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.slotSkipBox {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0 0;
+  accent-color: var(--hd-ink);
+}
+
+.slotSkipLabel {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+  cursor: pointer;
+}
+
+/* Why the step can't be saved yet */
+.slotsMissing {
+  margin: 0 0 12px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+/* An extra photo with "Use as" under it */
+.extraPhoto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.useAs {
+  width: 100%;
+}
+
+.useAsSelect {
+  width: 100%;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

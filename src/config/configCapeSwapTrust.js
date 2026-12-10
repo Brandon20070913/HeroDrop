@@ -33,6 +33,14 @@ const configCapeSwapTrust = {
     // 4-2 The five grade cards with their definitions in the Condition step, and the rule that
     // a flaw needs a description. Off = a plain list of conditions. Needs sellFormOrder on.
     gradeCards: true,
+
+    // -------------------------------------------------------------------------------------
+    // Stage 2: photos and money display
+    // -------------------------------------------------------------------------------------
+    // 4-3 Required photo slots in the photo step: named slots ("Front cover", "Spine" ...)
+    // set by the category and the Box and Flaws answers (photoSlots below). A draft can't
+    // be published until every slot is filled. Off = free photo upload, as before.
+    photoSlots: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -81,6 +89,66 @@ const configCapeSwapTrust = {
 
   // The longest certificate number a seller can type.
   certNumberMaxLength: 30,
+
+  // Required photo slots (4-3), by top category (the Console category IDs). Each slot is one
+  // photo, in the order buyers see them. The names sellers and buyers read are in en.json,
+  // "HeroDrop.photoSlots.<slot ID>.name".
+  //
+  // - skipWhenBox: the slot is not asked for when the seller's Box answer is one of these
+  //   ('sealed', 'opened' or 'no-box'). Box photos can't be taken without a box, and photos of
+  //   the item out of its box can't be taken while it is sealed.
+  // - sellerCanSkip: the seller can tick "Can't take this photo" (the reason is in en.json,
+  //   "HeroDrop.photoSlots.<slot ID>.cantTake"), and the listing page says it isn't shown.
+  //   For cases the site can't know before the photos: a comic sealed in a grading case, a
+  //   statue with no edition number.
+  //
+  // A category that is not listed here asks for no slots, except the flaw close-up.
+  photoSlots: {
+    comics: [
+      { id: 'front-cover' },
+      { id: 'back-cover' },
+      { id: 'spine' },
+      { id: 'corners' },
+      { id: 'interior', skipWhenBox: ['sealed'], sellerCanSkip: true },
+    ],
+    'action-figures': [
+      { id: 'front', skipWhenBox: ['sealed'] },
+      { id: 'back', skipWhenBox: ['sealed'] },
+      { id: 'box-front', skipWhenBox: ['no-box'] },
+      { id: 'box-back', skipWhenBox: ['no-box'] },
+      { id: 'contents', skipWhenBox: ['sealed'] },
+    ],
+    'vinyl-figures': [
+      { id: 'front', skipWhenBox: ['sealed'] },
+      { id: 'back', skipWhenBox: ['sealed'] },
+      { id: 'box-front', skipWhenBox: ['no-box'] },
+      { id: 'box-back', skipWhenBox: ['no-box'] },
+      { id: 'contents', skipWhenBox: ['sealed'] },
+    ],
+    statues: [
+      { id: 'front', skipWhenBox: ['sealed'] },
+      { id: 'back', skipWhenBox: ['sealed'] },
+      { id: 'base', skipWhenBox: ['sealed'] },
+      { id: 'edition-number', skipWhenBox: ['sealed'], sellerCanSkip: true },
+      { id: 'box', skipWhenBox: ['no-box'] },
+    ],
+    'trading-cards': [
+      { id: 'front' },
+      { id: 'back' },
+      { id: 'four-corners', skipWhenBox: ['sealed'] },
+      { id: 'surface', skipWhenBox: ['sealed'] },
+    ],
+    'lego-sets': [
+      { id: 'box-front', skipWhenBox: ['no-box'] },
+      { id: 'box-back', skipWhenBox: ['no-box'] },
+      { id: 'seals', skipWhenBox: ['no-box'] },
+      { id: 'instructions', skipWhenBox: ['sealed'] },
+      { id: 'parts', skipWhenBox: ['sealed'] },
+    ],
+  },
+
+  // The slot every category asks for when Flaws is anything but "No flaws". It comes last.
+  flawPhotoSlot: 'flaw-closeup',
 
   // Grading guide (2-2): the page's address. What the page says is in
   // src/config/configCapeSwapGradingGuide.js and en.json ("HeroDrop.gradingGuide.").
