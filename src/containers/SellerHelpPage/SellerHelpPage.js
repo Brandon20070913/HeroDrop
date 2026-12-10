@@ -8,6 +8,7 @@ import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { getPolicyLinkProps } from '../../util/heroDropPolicy';
 import configHeroDrop from '../../config/configHeroDrop';
 import configCapeSwapSellerHelp from '../../config/configCapeSwapSellerHelp';
+import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 // The same "[words](where)" reading as the Customer Service page (no styles in that file)
 import { splitLinks } from '../CustomerServicePage/CustomerServicePage.helpers';
 
@@ -107,7 +108,13 @@ const SellerHelpPage = () => {
     { id: 'HeroDrop.sellerHelp.pageTitle' },
     { marketplaceName: config.marketplaceName }
   );
-  const description = intl.formatMessage({ id: 'HeroDrop.sellerHelp.pageDescription' });
+  // Trust rebuild 3-1 (decision 8): seller badges in place of the Trusted Seller badge
+  const description = intl.formatMessage({
+    id:
+      configCapeSwapTrust.switches?.retireTrustedSeller === true
+        ? 'HeroDrop.sellerHelp.pageDescriptionBadges'
+        : 'HeroDrop.sellerHelp.pageDescription',
+  });
 
   return (
     <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>

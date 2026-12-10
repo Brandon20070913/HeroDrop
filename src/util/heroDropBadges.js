@@ -1,4 +1,5 @@
 import configHeroDrop from '../config/configHeroDrop';
+import configCapeSwapTrust from '../config/configCapeSwapTrust';
 
 /**
  * HeroDrop: the Trusted Seller badge.
@@ -28,6 +29,11 @@ export const DEFAULT_BADGE_DRAWING = 'cape';
  * @returns {boolean} true for a trusted seller. Never for a banned or deleted user.
  */
 export const isTrustedSeller = user => {
+  // Trust rebuild 3-1 (owner's decision 8, approved 2026-12-10): the "Trusted Seller after 10
+  // sales" badge is replaced by the seller badges. With the switch on, nobody shows it.
+  if (configCapeSwapTrust.switches?.retireTrustedSeller === true) {
+    return false;
+  }
   const { banned, deleted, profile } = user?.attributes || {};
   return !banned && !deleted && profile?.metadata?.[SELLER_STATUS_KEY] === SELLER_STATUS_TRUSTED;
 };

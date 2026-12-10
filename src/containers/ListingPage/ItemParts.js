@@ -12,6 +12,7 @@ import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
 import { isTrustedSeller } from '../../util/heroDropBadges';
 import { needsReviewsForRating, sellerRatingOf } from '../../util/capeswapSellerStats';
+import { areStarsRetired, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
 import { getPolicyLinkProps, POLICY_RETURNS } from '../../util/heroDropPolicy';
 import {
   GOLD_ANCHOR,
@@ -632,7 +633,8 @@ const REVIEWS_FOR_RATING = 100;
 export const useSellerRating = author => {
   const dispatch = useDispatch();
   const authorId = author?.id;
-  const needsReviews = !!authorId && needsReviewsForRating(author);
+  // With stars retired (trust rebuild 3-1) the reviews aren't needed for a star average
+  const needsReviews = !areStarsRetired() && !!authorId && needsReviewsForRating(author);
   const [reviews, setReviews] = useState(null);
 
   useEffect(() => {
@@ -676,6 +678,9 @@ export const ItemSellerCard = props => {
   const { author } = props;
   const user = ensureUser(author);
   const { loaded: ratingLoaded, rating } = useSellerRating(author);
+  // Trust rebuild 3-1 (decision 8): "96% positive" from the server job in place of stars
+  const starsRetired = areStarsRetired();
+  const positive = starsRetired ? savedSellerTrustOf(author)?.positivePercent : null;
 
   if (!author) {
     return null;
@@ -712,7 +717,16 @@ export const ItemSellerCard = props => {
         {/* CapeSwap Packing Score (15): "Packs like a pro · 4.9", from 3 ratings */}
         <PackingBadge user={author} />
         {/* CapeSwap: the seller's rating, or "No ratings yet" */}
-        {ratingLoaded ? (
+        {starsRetired ? (
+          positive != null ? (
+            <span className={css.sellerRating}>
+              <FormattedMessage
+                id="HeroDrop.profile.stats.positive"
+                values={{ percent: positive }}
+              />
+            </span>
+          ) : null
+        ) : ratingLoaded ? (
           <span className={css.sellerRating}>
             {rating ? (
               <FormattedMessage

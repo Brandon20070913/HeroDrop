@@ -76,6 +76,15 @@ const configCapeSwapTrust = {
     // 3-4 At the bottom of the seller profile: each badge with its rule, earned or with its
     // progress ("19 of 20").
     badgeProgress: true,
+    // 3-1 The seller profile in the mockup's order: header (name, badges, four numbers),
+    // listings, reviews, how the badges are earned. Listing cards there show grade and box.
+    sellerProfileLayout: true,
+    // 3-1 (owner's decision 8, approved 2026-12-10) The Trusted Seller badge, its six drawings
+    // and the "Badge style" setting are no longer shown. On = retired. The Premium badge stays.
+    retireTrustedSeller: true,
+    // 3-1 (owner's decision 8, approved 2026-12-10) Stars are no longer shown: "96% positive"
+    // and "Matched the listing" or "Worse than listed" instead. On = retired.
+    retireStars: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field

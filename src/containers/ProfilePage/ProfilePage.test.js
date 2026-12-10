@@ -15,6 +15,8 @@ import {
   getHostedConfiguration,
   renderWithProviders as render,
   testingLibrary,
+  OLD_TRUST_LOOK,
+  withTrustSwitches,
 } from '../../util/testHelpers';
 
 import ProfilePage from './ProfilePage';
@@ -131,21 +133,25 @@ describe('ProfilePage', () => {
     expect(screen.getByText('I am a great cook!')).toBeInTheDocument();
   });
 
-  it('HeroDrop: shows the Trusted Seller badge at 32px beside the name of a trusted seller', async () => {
-    const state = getInitialState();
-    const profile = state.marketplaceData.entities.user.userId.attributes.profile;
-    profile.metadata = { ...profile.metadata, sellerStatus: 'trusted-seller' };
-    profile.publicData = { ...profile.publicData, badgeStyle: 'spark' };
-    await act(async () => {
-      render(<ProfilePage {...props} />, { initialState: state, config });
-    });
+  describe('before Stage 3 (switches off)', () => {
+    withTrustSwitches(OLD_TRUST_LOOK);
 
-    const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });
-    expect(badge).toHaveAttribute('src', 'badge-spark.svg');
-    expect(badge).toHaveAttribute('width', '32');
-    expect(badge.closest('div')).toContainElement(screen.getByRole('heading', { level: 1 }));
-    // CapeSwap: "Trusted Seller" now opens the stats line
-    expect(screen.getByText('HeroDrop.profile.stats.trusted')).toBeInTheDocument();
+    it('HeroDrop: shows the Trusted Seller badge at 32px beside the name of a trusted seller', async () => {
+      const state = getInitialState();
+      const profile = state.marketplaceData.entities.user.userId.attributes.profile;
+      profile.metadata = { ...profile.metadata, sellerStatus: 'trusted-seller' };
+      profile.publicData = { ...profile.publicData, badgeStyle: 'spark' };
+      await act(async () => {
+        render(<ProfilePage {...props} />, { initialState: state, config });
+      });
+
+      const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });
+      expect(badge).toHaveAttribute('src', 'badge-spark.svg');
+      expect(badge).toHaveAttribute('width', '32');
+      expect(badge.closest('div')).toContainElement(screen.getByRole('heading', { level: 1 }));
+      // CapeSwap: "Trusted Seller" now opens the stats line
+      expect(screen.getByText('HeroDrop.profile.stats.trusted')).toBeInTheDocument();
+    });
   });
 
   it('HeroDrop: shows no badge for a seller who is not marked', async () => {

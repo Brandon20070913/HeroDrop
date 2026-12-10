@@ -1,4 +1,9 @@
 import { MAX_TRUST_CHIPS, TRUST_CHIP_ORDER, trustChipsOf } from './capeswapTrustChips';
+import { OLD_TRUST_LOOK, withTrustSwitches } from './testHelpers';
+
+// These tests check the look before Stage 3 (Trusted Seller badge, stars), which the trust
+// switches can bring back
+withTrustSwitches(OLD_TRUST_LOOK);
 
 // A listing that earns all 8 chips
 const everything = () => ({

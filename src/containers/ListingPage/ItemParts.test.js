@@ -3,7 +3,12 @@ import '@testing-library/jest-dom';
 
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { createUser } from '../../util/testData';
-import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  OLD_TRUST_LOOK,
+  withTrustSwitches,
+} from '../../util/testHelpers';
 
 import {
   ItemBreadcrumb,
@@ -245,39 +250,64 @@ describe('ItemSellerCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows the Trusted Seller badge at 20px after the name of a seller the owner marked', () => {
-    const author = createUser('seller-4');
-    author.attributes.profile.displayName = 'vaultkid';
-    author.attributes.profile.metadata = { sellerStatus: 'trusted-seller' };
-    author.attributes.profile.publicData = { badgeStyle: 'jet' };
-    render(<ItemSellerCard author={author} />);
+  describe('before Stage 3 (switches off)', () => {
+    withTrustSwitches(OLD_TRUST_LOOK);
 
-    const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });
-    expect(badge).toHaveAttribute('src', 'badge-jet.svg');
-    expect(badge).toHaveAttribute('width', '20');
-    expect(screen.getByText('HeroDrop.badge.trustedSeller')).toBeInTheDocument();
-    // The badge comes right after the name, in the same row; CapeSwap: with its explanation
-    const row = badge.closest('div');
-    expect(row.textContent).toBe('@vaultkidHeroDrop.badge.explain');
-    expect(within(row).getByRole('tooltip')).toHaveTextContent('HeroDrop.badge.explain');
-  });
+    it('shows the Trusted Seller badge at 20px after the name of a seller the owner marked', () => {
+      const author = createUser('seller-4');
+      author.attributes.profile.displayName = 'vaultkid';
+      author.attributes.profile.metadata = { sellerStatus: 'trusted-seller' };
+      author.attributes.profile.publicData = { badgeStyle: 'jet' };
+      render(<ItemSellerCard author={author} />);
 
-  it('CapeSwap: shows the rating the site saved for the seller', () => {
-    const author = createUser('seller-6');
-    author.attributes.profile.metadata = { sellerRating: { average: 4.86, count: 38 } };
-    render(<ItemSellerCard author={author} />, {
-      messages: {
-        'HeroDrop.profile.stats.rating':
-          '★ {average} ({count, plural, one {# rating} other {# ratings}})',
-      },
+      const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });
+      expect(badge).toHaveAttribute('src', 'badge-jet.svg');
+      expect(badge).toHaveAttribute('width', '20');
+      expect(screen.getByText('HeroDrop.badge.trustedSeller')).toBeInTheDocument();
+      // The badge comes right after the name, in the same row; CapeSwap: with its explanation
+      const row = badge.closest('div');
+      expect(row.textContent).toBe('@vaultkidHeroDrop.badge.explain');
+      expect(within(row).getByRole('tooltip')).toHaveTextContent('HeroDrop.badge.explain');
     });
-    expect(screen.getByText('★ 4.9 (38 ratings)')).toBeInTheDocument();
   });
 
-  it('CapeSwap: says "No ratings yet" when the seller has none', async () => {
-    const author = createUser('seller-7');
-    render(<ItemSellerCard author={author} />);
-    expect(await screen.findByText('HeroDrop.profile.reviews.none')).toBeInTheDocument();
+  describe('saved stars, before Stage 3 (switches off)', () => {
+    withTrustSwitches(OLD_TRUST_LOOK);
+
+    it('CapeSwap: shows the rating the site saved for the seller', () => {
+      const author = createUser('seller-6');
+      author.attributes.profile.metadata = { sellerRating: { average: 4.86, count: 38 } };
+      render(<ItemSellerCard author={author} />, {
+        messages: {
+          'HeroDrop.profile.stats.rating':
+            '★ {average} ({count, plural, one {# rating} other {# ratings}})',
+        },
+      });
+      expect(screen.getByText('★ 4.9 (38 ratings)')).toBeInTheDocument();
+    });
+  });
+
+  describe('stars, before Stage 3 (switches off)', () => {
+    withTrustSwitches(OLD_TRUST_LOOK);
+
+    it('CapeSwap: says "No ratings yet" when the seller has none', async () => {
+      const author = createUser('seller-7');
+      render(<ItemSellerCard author={author} />);
+      expect(await screen.findByText('HeroDrop.profile.reviews.none')).toBeInTheDocument();
+    });
+  });
+
+  it('trust rebuild 3-1: shows "% positive" from the saved numbers, never stars', () => {
+    const author = createUser('seller-8');
+    author.attributes.profile.metadata = {
+      sellerRating: { average: 4.86, count: 38 },
+      sellerTrust: { sales: 30, positivePercent: 96, positiveOf: 20, badges: {} },
+    };
+    render(<ItemSellerCard author={author} />, {
+      messages: { 'HeroDrop.profile.stats.positive': '{percent}% positive' },
+    });
+    expect(screen.getByText('96% positive')).toBeInTheDocument();
+    expect(screen.queryByText(/★/)).toBeNull();
   });
 
   it('shows no badge and no "Trusted Seller" line for a seller who is not marked', () => {

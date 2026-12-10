@@ -23,7 +23,8 @@ describe('SectionWhyCapeSwap', () => {
     expect(perkTitles).toEqual([
       'HeroDrop.perks.guarantee.title',
       'HeroDrop.perks.freeToList.title',
-      'HeroDrop.perks.trusted.title',
+      // Trust rebuild 3-1: the seller badges in place of the Trusted Seller badge
+      'HeroDrop.perks.sellerBadges.title',
       'HeroDrop.perks.shipping.title',
     ]);
 

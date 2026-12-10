@@ -12,6 +12,8 @@ import {
   styles as oneTap,
 } from '../../components/CapeSwapOneTap/CapeSwapOneTap';
 
+import configCapeSwapTrust from '../../config/configCapeSwapTrust';
+
 import css from './AskCapeSwap.module.css';
 
 export const ASK_ANCHOR = 'ask';
@@ -89,7 +91,16 @@ const AskCapeSwap = ({ email }) => {
           tone="cream"
           title={<FormattedMessage id="HeroDrop.askCapeSwap.title" />}
           titleAs="h2"
-          intro={<FormattedMessage id="HeroDrop.askCapeSwap.intro" />}
+          intro={
+            // Trust rebuild 3-1 (decision 8): seller badges in place of the Trusted Seller badge
+            <FormattedMessage
+              id={
+                configCapeSwapTrust.switches?.retireTrustedSeller === true
+                  ? 'HeroDrop.askCapeSwap.introBadges'
+                  : 'HeroDrop.askCapeSwap.intro'
+              }
+            />
+          }
           className={css.card}
         >
           <form className={css.form} onSubmit={ask}>

@@ -59,10 +59,13 @@ const SectionWhyCapeSwap = props => {
                 </span>
                 <span className={css.words}>
                   <h3 className={css.perkTitle}>
-                    <FormattedMessage id={`HeroDrop.perks.${perk.id}.title`} />
+                    <FormattedMessage id={`HeroDrop.perks.${perk.textKey || perk.id}.title`} />
                   </h3>
                   <p className={css.perkText}>
-                    <FormattedMessage id={`HeroDrop.perks.${perk.id}.text`} values={perk.values} />
+                    <FormattedMessage
+                      id={`HeroDrop.perks.${perk.textKey || perk.id}.text`}
+                      values={perk.values}
+                    />
                   </p>
                 </span>
               </li>

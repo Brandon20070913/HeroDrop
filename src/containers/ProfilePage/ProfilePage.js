@@ -63,6 +63,11 @@ import ShopBanner from '../../components/CapeSwapShopMakeover/ShopBanner';
 import ShopNotice from '../../components/CapeSwapShopMakeover/ShopNotice';
 import ShopShelfShots from '../../components/CapeSwapShelfShots/ShopShelfShots';
 import { SellerBadgeRules } from '../../components/CapeSwapSellerTrust/SellerTrust';
+import {
+  areStarsRetired,
+  isSellerProfileLayoutOn,
+  savedSellerTrustOf,
+} from '../../util/capeswapSellerTrust';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { shopLookOf, withPinnedFirst } from '../../util/capeswapShopMakeover';
@@ -234,10 +239,16 @@ export const ProfileTabs = props => {
 
 // What a link preview says: "Trusted Seller · ★ 4.9 (38 ratings) · 42 sales"
 const previewDescription = (intl, user, reviews, name, marketplaceName) => {
-  const rating = sellerRatingOf(user, reviews);
+  // Trust rebuild 3-1: "96% positive" from the server job in place of stars
+  const starsRetired = areStarsRetired();
+  const rating = starsRetired ? null : sellerRatingOf(user, reviews);
+  const positive = starsRetired ? savedSellerTrustOf(user)?.positivePercent : null;
   const sales = successfulSalesOf(user);
   const parts = [
     isTrustedSeller(user) ? intl.formatMessage({ id: 'HeroDrop.profile.stats.trusted' }) : null,
+    positive != null
+      ? intl.formatMessage({ id: 'HeroDrop.profile.stats.positive' }, { percent: positive })
+      : null,
     rating
       ? intl.formatMessage(
           { id: 'HeroDrop.profile.stats.rating' },
@@ -321,7 +332,22 @@ export const ProfileContent = props => {
   const display = displayRate ? { code: displayCode, rate: displayRate } : null;
 
   const view = profileView({ isOwner, user: profileUser });
-  const tab = tabFromSearch(location?.search, view.tabs);
+  // Trust rebuild 3-1: the mockup's order. Reviews are a section under the shop, not a tab, and
+  // an old link to the Reviews tab (?tab=reviews) scrolls to that section.
+  const layoutOn = isSellerProfileLayoutOn();
+  const shopTabs = layoutOn ? view.tabs.filter(t => t !== TAB_REVIEWS) : view.tabs;
+  const tab = tabFromSearch(location?.search, shopTabs);
+  const reviewsRef = useRef(null);
+  const wantsReviews =
+    layoutOn && new URLSearchParams(location?.search || '').get(TAB_QUERY_PARAM) === TAB_REVIEWS;
+  useEffect(() => {
+    if (wantsReviews && reviewsRef.current?.scrollIntoView) {
+      reviewsRef.current.scrollIntoView({ block: 'start' });
+    }
+  }, [wantsReviews]);
+  // Trust rebuild 3-1 (decision 8): no Trusted Seller badge, so no "Badge style" card either
+  const showBadgeCard =
+    view.showBadgeCard && configCapeSwapTrust.switches?.retireTrustedSeller !== true;
   const currency = config.currency;
   const categories = (config.categoryConfiguration?.categories || []).map(c => ({
     id: c.id,
@@ -657,7 +683,7 @@ export const ProfileContent = props => {
       {/* CapeSwap Verified collector links (22 features, 2): "Verified Instagram @handle" */}
       <VerifiedLinks user={profileUser} />
 
-      {view.showBadgeCard ? (
+      {showBadgeCard ? (
         <BadgeCard
           user={profileUser}
           onPick={style => onSaveBadgeStyle(style, profileUser.id, config)}
@@ -677,9 +703,32 @@ export const ProfileContent = props => {
       ) : null}
 
       <section className={css.shop} ref={shopRef}>
-        <ProfileTabs tabs={view.tabs} current={tab} counts={counts} onSelect={selectTab} />
+        <ProfileTabs tabs={shopTabs} current={tab} counts={counts} onSelect={selectTab} />
         <div className={css.panel}>{panels[tab]}</div>
       </section>
+
+      {/* Trust rebuild 3-1: the reviews right after the listings */}
+      {layoutOn ? (
+        <section
+          className={css.reviewsSection}
+          ref={reviewsRef}
+          aria-labelledby="profile-reviews-title"
+        >
+          <h2 className={css.reviewsTitle} id="profile-reviews-title">
+            <FormattedMessage id="HeroDrop.profile.reviewsTitle" />
+          </h2>
+          <p className={css.reviewsNote}>
+            <FormattedMessage id="HeroDrop.profile.reviewsNote" />
+          </p>
+          {/* CapeSwap Shelf shot reviews (22 features, 22): buyers' approved shelf photos */}
+          <ShopShelfShots user={profileUser} />
+          <ProfileReviews
+            user={profileUser}
+            reviews={reviews}
+            queryReviewsError={queryReviewsError}
+          />
+        </section>
+      ) : null}
 
       {/* Trust rebuild 3-4: each badge with its rule, earned or with its progress. Only the
           values the server job saved; nothing while there are none. */}

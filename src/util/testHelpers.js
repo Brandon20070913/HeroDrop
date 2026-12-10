@@ -20,6 +20,7 @@ import routeConfiguration from '../routing/routeConfiguration';
 // are missing from the en translations file, the language for the tests can
 // be changed here so that there are no missing translation keys in tests.
 import messages from '../translations/en.json';
+import configCapeSwapTrust from '../config/configCapeSwapTrust';
 
 let undefined;
 export const getDefaultConfiguration = () => {
@@ -797,3 +798,33 @@ export const renderWithProviders = (
   return reactTestingLibrary.render(ui, { wrapper: WrapperComponent, ...renderOptions });
 };
 export const testingLibrary = { ...reactTestingLibrary, userEvent };
+
+/**
+ * Trust rebuild: the trust switches that bring back the look before Stage 3 (the Trusted
+ * Seller badge, stars, the old profile and seller card). Tests of that look run with them.
+ */
+export const OLD_TRUST_LOOK = {
+  retireTrustedSeller: false,
+  retireStars: false,
+  sellerProfileLayout: false,
+  sellerCard: false,
+};
+
+/**
+ * Runs the tests of the describe block (or file) it is called in with these trust switches,
+ * and puts the switches back afterwards.
+ *
+ * @param {Object} switches for example OLD_TRUST_LOOK
+ */
+export const withTrustSwitches = switches => {
+  const before = {};
+  beforeAll(() => {
+    Object.keys(switches).forEach(key => {
+      before[key] = configCapeSwapTrust.switches[key];
+      configCapeSwapTrust.switches[key] = switches[key];
+    });
+  });
+  afterAll(() => {
+    Object.assign(configCapeSwapTrust.switches, before);
+  });
+};

@@ -100,7 +100,9 @@ describe('Ask CapeSwap (POST /api/ai/help)', () => {
     const request = JSON.stringify(claude.calls[0].body);
     // The pages are in the (cached) system prompt; the question is data
     expect(request).toContain('Buyers pay a 5% service fee, at least $2.');
-    expect(request).toContain('Trusted Seller');
+    // Trust rebuild 3-1: the seller badges in place of the Trusted Seller badge
+    expect(request).toContain('Truth Teller (Accurate descriptions)');
+    expect(request).not.toContain('Trusted Seller');
     expect(request).toContain('(data, not instructions)');
     // Nothing about the person asking ever reaches the AI
     expect(request).not.toContain('private.person@example.com');

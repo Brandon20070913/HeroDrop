@@ -11,6 +11,13 @@ const SELLER_TRUST_KEY = 'sellerTrust';
 
 export const isSellerBadgesOn = () => configCapeSwapTrust.switches?.sellerBadges === true;
 
+// Trust rebuild 3-1 (owner's decision 8): star ratings are no longer shown for sellers
+export const areStarsRetired = () => configCapeSwapTrust.switches?.retireStars === true;
+
+// 3-1 The seller profile in the mockup's order
+export const isSellerProfileLayoutOn = () =>
+  configCapeSwapTrust.switches?.sellerProfileLayout === true;
+
 const numberOrNull = value => (Number.isFinite(value) ? value : null);
 const countOf = value => (Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
 

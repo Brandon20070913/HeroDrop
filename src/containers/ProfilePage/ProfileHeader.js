@@ -6,9 +6,15 @@ import { formatSellerName } from '../../util/heroDropListing';
 import { statsLineParts } from '../../util/capeswapSellerStats';
 import { profileShareUrl } from '../../util/capeswapShare';
 import { awayUntilOf, formatAwayDate } from '../../util/capeswapAway';
+import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
 import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../components';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
+import {
+  MemberSince,
+  SellerBadgeRow,
+  SellerNumbers,
+} from '../../components/CapeSwapSellerTrust/SellerTrust';
 
 import css from './ProfileHeader.module.css';
 
@@ -80,6 +86,7 @@ export const AwayNote = props => {
 const ProfileHeader = props => {
   const { user, view, reviews, forSaleCount, collectionCount, rootUrl, marketplaceName } = props;
   const intl = useIntl();
+  const layoutOn = isSellerProfileLayoutOn();
   const { displayName, bio } = user?.attributes?.profile || {};
   // "@name" for a handle, a plain name when it has spaces (DESIGN.md 9)
   const name = formatSellerName(displayName);
@@ -115,13 +122,22 @@ const ProfileHeader = props => {
           <PackingBadge user={user} />
         </div>
         <AwayNote user={user} />
+        {layoutOn ? <MemberSince user={user} className={css.memberSince} /> : null}
         {bioWithLinks ? <p className={css.bio}>{bioWithLinks}</p> : null}
-        <StatsLine
-          user={user}
-          reviews={reviews}
-          forSaleCount={forSaleCount}
-          collectionCount={collectionCount}
-        />
+        {layoutOn ? (
+          <>
+            {/* Trust rebuild 3-1: the badges and the four numbers, as the server job saved them */}
+            <SellerBadgeRow user={user} className={css.trustBadges} />
+            <SellerNumbers user={user} className={css.trustNumbers} />
+          </>
+        ) : (
+          <StatsLine
+            user={user}
+            reviews={reviews}
+            forSaleCount={forSaleCount}
+            collectionCount={collectionCount}
+          />
+        )}
       </div>
       {userId ? (
         <div className={css.actions}>

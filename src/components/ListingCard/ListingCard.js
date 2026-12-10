@@ -31,6 +31,7 @@ import { altTextFor } from '../../util/capeswapAltTextCore';
 import { useFamilyModeMark } from '../../util/capeswapFamilyMode';
 import { useBlockLists } from '../../util/capeswapSafety';
 import { useShipsToHides } from '../../util/capeswapShipsTo';
+import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
 import css from './ListingCard.module.css';
 
@@ -162,6 +163,8 @@ export const ListingCard = props => {
     soldText,
     exactText: exactText || pinnedText,
     sale,
+    // Trust rebuild 3-1: a seller profile's cards show the grade and the box
+    gradeAndBox: variant === 'profile' && isSellerProfileLayoutOn(),
   });
   const {
     titlePlain,

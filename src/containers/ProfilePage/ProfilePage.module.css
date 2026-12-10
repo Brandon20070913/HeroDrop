@@ -360,3 +360,30 @@
   margin-top: 40px;
   max-width: 880px;
 }
+
+/* Trust rebuild 3-1: the reviews section under the shop */
+.reviewsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 40px;
+  max-width: 880px;
+  scroll-margin-top: 96px;
+}
+
+.reviewsTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.reviewsNote {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
