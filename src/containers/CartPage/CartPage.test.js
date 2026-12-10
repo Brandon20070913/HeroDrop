@@ -528,7 +528,12 @@ describe('CartPage: CapeSwap Bundle and save (22 features, 7)', () => {
 
   it('offers nothing while the feature is off, or with one item of that seller', async () => {
     const two = await loadPageState({ cart: [RING, BOOK], onSite });
-    await renderPage(two.state);
+    await renderPage({
+      ...two.state,
+      capeswapFeatures22: {
+        switches: { ...(two.state.capeswapFeatures22?.switches || {}), bundles: false },
+      },
+    });
     expect(screen.queryByTestId('cart-bundle')).not.toBeInTheDocument();
   });
 

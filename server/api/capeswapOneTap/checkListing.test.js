@@ -222,6 +222,8 @@ describe('POST /api/ai/check-listing', () => {
     expect((await check(KO)).body.ok).toBe(true);
     process.env.FEATURE_SELLER_LIMITS_ENABLED = 'false';
     process.env.FEATURE_PRICE_CHECK_ENABLED = 'false';
+    expect((await check(KO)).body.ok).toBe(true);
+    process.env.FEATURE_REVIEW_GATE_ENABLED = 'false';
     expect((await check(KO)).body.error).toBe('off');
   });
 });

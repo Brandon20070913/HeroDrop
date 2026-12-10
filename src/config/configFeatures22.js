@@ -12,9 +12,10 @@
 // Off means fully hidden: no buttons, no notes, and the feature's server addresses answer
 // "not found".
 //
-// Features marked "money: true" change what someone pays or is paid. They ship switched off
-// and stay off until a Sharetribe developer has reviewed them. Turn one on with its own
-// FEATURE_<ID>_ENABLED=true line, on a test site first.
+// Features marked "money: true" change what someone pays or is paid. They were built switched
+// off. The owner switched them all on on Dec 9, 2026, before a Sharetribe developer's review,
+// so try them on a test site before real customers use them. To turn one off again without a
+// code change: its own FEATURE_<ID>_ENABLED=false line on the server.
 //
 // (The file ends with "module.exports" on purpose: that is the form the server can read.
 // Keep it a plain list of settings.)
@@ -26,9 +27,10 @@ const configFeatures22 = {
     { number: 3, id: 'sellerLimits', name: 'New seller limits', batch: 1, enabled: true },
     { number: 4, id: 'priceCheck', name: 'Too-good-to-be-true check', batch: 1, enabled: true },
     { number: 5, id: 'blockReport', name: 'Block and report', batch: 1, enabled: true },
-    // Shared piece: new listings wait until the server has checked them. It needs "listing
-    // approval" switched on in Sharetribe Console first, so it starts off.
-    { number: 0, id: 'reviewGate', name: 'Listing review gate', batch: 1, enabled: false },
+    // Shared piece: new listings wait until the server has checked them. It does nothing until
+    // "listing approval" is switched on in Sharetribe Console: only then do new listings wait
+    // as "pending approval", and the server approves the clean ones within a minute.
+    { number: 0, id: 'reviewGate', name: 'Listing review gate', batch: 1, enabled: true },
     // Batch 2: quick wins
     { number: 10, id: 'giftOrders', name: 'Send as a gift', batch: 2, enabled: true },
     { number: 12, id: 'shipsTo', name: 'Ships to my country', batch: 2, enabled: true },
@@ -40,8 +42,8 @@ const configFeatures22 = {
     { number: 27, id: 'searchSnippets', name: 'Google search snippets', batch: 2, enabled: true },
     // Posts nothing until DISCORD_NEW_LISTINGS_WEBHOOK is set on the server.
     { number: 30, id: 'discordFeed', name: 'Discord new-listing feed', batch: 2, enabled: true },
-    // Batch 3: checkout and growth. The four money features start OFF.
-    { number: 7, id: 'bundles', name: 'Bundle and save', batch: 3, money: true, enabled: false },
+    // Batch 3: checkout and growth. The four money features are on (see the note at the top).
+    { number: 7, id: 'bundles', name: 'Bundle and save', batch: 3, money: true, enabled: true },
     { number: 9, id: 'localPickup', name: 'Local pickup with a code', batch: 3, enabled: true },
     // Sends nothing until the email settings (CAPESWAP_EMAIL_...) are set on the server.
     { number: 11, id: 'cartReminder', name: 'Cart reminder email', batch: 3, enabled: true },
@@ -51,7 +53,7 @@ const configFeatures22 = {
       name: 'Shop sales and codes',
       batch: 3,
       money: true,
-      enabled: false,
+      enabled: true,
     },
     {
       number: 28,
@@ -59,7 +61,7 @@ const configFeatures22 = {
       name: 'Creator codes',
       batch: 3,
       money: true,
-      enabled: false,
+      enabled: true,
     },
     {
       number: 29,
@@ -67,7 +69,7 @@ const configFeatures22 = {
       name: 'Seller invite reward',
       batch: 3,
       money: true,
-      enabled: false,
+      enabled: true,
     },
   ],
 

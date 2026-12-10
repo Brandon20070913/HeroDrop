@@ -207,8 +207,13 @@ describe('CapeSwap order watcher: a creator’s code', () => {
 
 describe('CapeSwap order watcher: switches and failures', () => {
   it('is wanted only while a money feature is on', () => {
-    expect(watch.orderWatchWanted({})).toBe(false);
-    expect(watch.orderWatchWanted({ FEATURE_SELLER_INVITES_ENABLED: 'true' })).toBe(true);
+    const allOff = Object.keys(ALL_ON).reduce((env, name) => ({ ...env, [name]: 'false' }), {});
+    expect(watch.orderWatchWanted(allOff)).toBe(false);
+    expect(watch.orderWatchWanted({ ...allOff, FEATURE_SELLER_INVITES_ENABLED: 'true' })).toBe(
+      true
+    );
+    // With no setting of its own on the server, the money features are on
+    expect(watch.orderWatchWanted({})).toBe(true);
   });
 
   it('reports a failed step so the events are read again', async () => {

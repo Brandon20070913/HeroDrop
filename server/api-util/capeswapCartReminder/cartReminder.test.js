@@ -210,13 +210,16 @@ describe('Cart reminder: the email', () => {
     onSale.attributes.publicData = {
       capeswapSale: { percent: 20, startsAt: '2026-12-08', endsAt: '2026-12-11' },
     };
+    // Shop sales is on unless its own setting says false
+    expect(email([onSale], { now: NOW }).text).toContain('- Ring, $20.00');
     const salesOn = { ...env, FEATURE_SHOP_SALES_ENABLED: 'true' };
     expect(email([onSale], { env: salesOn, now: NOW }).text).toContain('- Ring, $20.00');
     // The sale is over: the listing's own price
     const later = new Date('2026-12-20T18:00:00.000Z');
     expect(email([onSale], { env: salesOn, now: later }).text).toContain('- Ring, $25.00');
     // Shop sales is switched off: the listing's own price
-    expect(email([onSale], { now: NOW }).text).toContain('- Ring, $25.00');
+    const salesOff = { ...env, FEATURE_SHOP_SALES_ENABLED: 'false' };
+    expect(email([onSale], { env: salesOff, now: NOW }).text).toContain('- Ring, $25.00');
   });
 
   it('lists 6 items at most and says how many more there are', () => {

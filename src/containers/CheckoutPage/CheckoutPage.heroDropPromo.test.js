@@ -208,10 +208,22 @@ describe('CheckoutPage with the grand opening code', () => {
 
     it('is not shown while the offer is switched off', () => {
       promoSettings.on = false;
-      render(<CheckoutPageWithPayment {...pageProps()} />);
+      // The same box takes shop codes and creator codes, so those are switched off here too
+      render(<CheckoutPageWithPayment {...pageProps()} />, {
+        initialState: {
+          capeswapFeatures22: { switches: { shopSales: false, creatorCodes: false } },
+        },
+      });
 
       expect(codeField()).not.toBeInTheDocument();
       expect(payButton()).toBeInTheDocument();
+    });
+
+    it('stays for shop codes and creator codes while only the grand opening offer is off', () => {
+      promoSettings.on = false;
+      render(<CheckoutPageWithPayment {...pageProps()} />);
+
+      expect(codeField()).toBeInTheDocument();
     });
 
     it('stays after the last day, so a late buyer is told the code expired', async () => {
@@ -256,9 +268,11 @@ describe('CheckoutPage with the grand opening code', () => {
 
       typeAndApply(' grandopening ');
 
+      // The listing goes along so the server can also try the code as a shop or creator code
       expect(checkPromoCode).toHaveBeenCalledWith({
         code: ' grandopening ',
         transactionId: undefined,
+        listingId: 'listing1',
       });
       await waitFor(() => expect(props.fetchSpeculatedTransaction).toHaveBeenCalled());
       expect(lastPriceRequest(props)).toEqual(
@@ -505,6 +519,7 @@ describe('CheckoutPage with the grand opening code', () => {
       expect(checkPromoCode).toHaveBeenCalledWith({
         code: 'GRANDOPENING',
         transactionId: undefined,
+        listingId: 'listing1',
       });
       await waitFor(() => expect(props.fetchSpeculatedTransaction).toHaveBeenCalled());
       expect(lastPriceRequest(props)).toEqual(

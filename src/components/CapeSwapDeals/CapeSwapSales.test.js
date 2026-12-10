@@ -54,7 +54,10 @@ describe('CapeSwap Shop sales: the sale price', () => {
   });
 
   it('does not show while the feature is off, or once the sale has ended', () => {
-    const off = render(<ListingCard listing={listing} />, { messages });
+    const off = render(<ListingCard listing={listing} />, {
+      initialState: { capeswapFeatures22: { switches: { shopSales: false } } },
+      messages,
+    });
     expect(screen.getByText('$100')).toBeInTheDocument();
     expect(off.container.querySelector('s')).toBeNull();
     off.unmount();

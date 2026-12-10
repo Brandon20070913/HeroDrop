@@ -87,15 +87,21 @@ const reasonOf = async promise => {
   }
 };
 
-describe('CapeSwap deals: every money feature is off by default', () => {
+describe('CapeSwap deals: every money feature switched off', () => {
   it('answers null and asks nothing', async () => {
     const sdk = buyerSdk();
-    expect(resolve.anyOn({})).toBe(false);
-    expect(await resolve.resolveDeals({ ...base, sdk, env: {} })).toBe(null);
+    expect(resolve.anyOn(OFF)).toBe(false);
+    expect(await resolve.resolveDeals({ ...base, sdk, env: OFF })).toBe(null);
     expect(await resolve.resolveDeals({ ...base, sdk, env: OFF, code: 'ANYTHING' })).toBe(null);
     expect(sdk.currentUser.show).not.toHaveBeenCalled();
-    expect(resolve.listingQuery(ID_A, {})).toEqual({ id: ID_A });
-    expect(resolve.codeForDeals('FIGUREFAN10', {})).toBe(null);
+    expect(resolve.listingQuery(ID_A, OFF)).toEqual({ id: ID_A });
+    expect(resolve.codeForDeals('FIGUREFAN10', OFF)).toBe(null);
+  });
+
+  // The owner switched the money features on on Dec 9, 2026
+  it('is on when the server has no setting of its own', () => {
+    expect(resolve.anyOn({})).toBe(true);
+    expect(resolve.codeForDeals('FIGUREFAN10', {})).toBe('FIGUREFAN10');
   });
 
   it('asks for the seller once a money feature is on', () => {

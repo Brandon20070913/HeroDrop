@@ -18,18 +18,24 @@ describe('CapeSwap 22 features: switches', () => {
     );
   });
 
-  it('keeps the review gate off until it is switched on', () => {
-    expect(isFeature22On('reviewGate', {})).toBe(false);
-    expect(isFeature22On('reviewGate', { FEATURE_REVIEW_GATE_ENABLED: 'true' })).toBe(true);
+  it('has the review gate on, and off again with its own setting', () => {
+    expect(isFeature22On('reviewGate', {})).toBe(true);
+    expect(isFeature22On('reviewGate', { FEATURE_REVIEW_GATE_ENABLED: 'false' })).toBe(false);
   });
 
-  it('ships every money feature switched off', () => {
-    configFeatures22.features
-      .filter(f => f.money)
-      .forEach(f => {
-        expect(f.enabled).toBe(false);
-        expect(isFeature22On(f.id, {})).toBe(false);
-      });
+  // The owner switched the money features on on Dec 9, 2026. Each one must still go off with
+  // its own setting, without a code change.
+  it('has every money feature on, and each goes off with its own setting', () => {
+    const money = configFeatures22.features.filter(f => f.money);
+    expect(money.map(f => f.id)).toEqual(['bundles', 'shopSales', 'creatorCodes', 'sellerInvites']);
+    money.forEach(f => {
+      expect(isFeature22On(f.id, {})).toBe(true);
+      expect(isFeature22On(f.id, { [envNameOf(f.id)]: 'false' })).toBe(false);
+    });
+  });
+
+  it('has no feature switched off in the file', () => {
+    expect(configFeatures22.features.filter(f => f.enabled !== true)).toEqual([]);
   });
 
   it('answers every feature', () => {
