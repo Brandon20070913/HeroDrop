@@ -1,8 +1,14 @@
 import React from 'react';
 import '@testing-library/jest-dom';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { types as sdkTypes } from '../../util/sdkLoader';
-import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  TestProvider,
+} from '../../util/testHelpers';
 import configHeroDropGold from '../../config/configHeroDropGold';
 import configHeroDropPremium from '../../config/configHeroDropPremium';
 
@@ -52,7 +58,7 @@ jest.mock('../../config/configMoney', () => ({
 }));
 
 const { Money } = sdkTypes;
-const { screen } = testingLibrary;
+const { act, screen, within } = testingLibrary;
 
 // The sentence as the site writes it, so the numbers can be read in the test
 const messages = {
@@ -156,6 +162,103 @@ describe('The item page and HeroDrop Gold', () => {
       }
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  // The server draws every page as signed out. A signed-in browser already knows the visitor on
+  // its first draw, and that draw must be the same as the server's, or React throws the server's
+  // page away and draws it again (errors 418 and 423 in the browser console).
+  describe('when the page wakes up in the browser', () => {
+    const price = new Money(500000, 'USD');
+    const member = { attributes: { profile: { metadata: { gold: true } } } };
+    const priceProps = {
+      publicData: { listingType: 'sell-new-products' },
+      validListingTypes: [
+        { listingType: 'sell-new-products', defaultListingFields: { price: true } },
+      ],
+      marketplaceCurrency: 'USD',
+      price,
+    };
+    const inPage = ui => <TestProvider messages={messages}>{ui}</TestProvider>;
+    const drawn = ui => renderToString(inPage(ui));
+
+    // The test set-up's own wrappers warn about drawing on the server ("useLayoutEffect does
+    // nothing on the server"). That is not about the sentence, so it is kept out of the test
+    // output. Anything else React complains about is kept, and every test here expects none.
+    let complaints;
+    let consoleError;
+    beforeEach(() => {
+      complaints = [];
+      consoleError = jest.spyOn(console, 'error').mockImplementation((...args) => {
+        if (!String(args[0]).includes('useLayoutEffect does nothing on the server')) {
+          complaints.push(args);
+        }
+      });
+    });
+    afterEach(() => {
+      consoleError.mockRestore();
+    });
+
+    // The browser takes over the page the server drew for a signed-out visitor
+    const wakeUp = async ui => {
+      const container = document.createElement('div');
+      container.innerHTML = drawn(<ItemGoldNote price={price} isAuthenticated={false} />);
+      document.body.appendChild(container);
+      const serverNote = note(container);
+      const recoverableErrors = [];
+      let root;
+      await act(async () => {
+        root = hydrateRoot(container, inPage(ui), {
+          onRecoverableError: e => recoverableErrors.push(e),
+        });
+      });
+      const close = () => {
+        act(() => root.unmount());
+        container.remove();
+      };
+      return { container, serverNote, recoverableErrors, close };
+    };
+
+    it('first draws the sentence for a signed-in visitor exactly as the server drew it', () => {
+      const onServer = drawn(<ItemGoldNote price={price} isAuthenticated={false} />);
+      expect(onServer).toContain('Create account to join Gold');
+      expect(drawn(<ItemGoldNote price={price} isAuthenticated />)).toEqual(onServer);
+      expect(complaints).toEqual([]);
+    });
+
+    it('first draws the whole price block the same for everyone, a Gold member too', () => {
+      const onServer = drawn(<ItemPrice {...priceProps} />);
+      expect(onServer).toContain('save ');
+      expect(drawn(<ItemPrice {...priceProps} isAuthenticated />)).toEqual(onServer);
+      expect(drawn(<ItemPrice {...priceProps} isAuthenticated currentUser={member} />)).toEqual(
+        onServer
+      );
+      expect(complaints).toEqual([]);
+    });
+
+    it('keeps the server’s page for a signed-in visitor, then links to the Gold card', async () => {
+      const page = await wakeUp(<ItemGoldNote price={price} isAuthenticated />);
+      expect(page.recoverableErrors).toEqual([]);
+      // The very sentence the server drew is still on the page: nothing was drawn again
+      expect(note(page.container)).toBe(page.serverNote);
+      expect(page.serverNote).toHaveTextContent('Gold members get 3% off this item and save $150.');
+      const link = within(page.container).getByRole('link', { name: 'See HeroDrop Gold' });
+      expect(link).toHaveAttribute('href', '/premium#gold');
+      expect(within(page.container).queryByRole('link', { name: /Create account/ })).toBeNull();
+      expect(complaints).toEqual([]);
+      page.close();
+    });
+
+    it('keeps the server’s page for a signed-out visitor, with the create account link', async () => {
+      const page = await wakeUp(<ItemGoldNote price={price} isAuthenticated={false} />);
+      expect(page.recoverableErrors).toEqual([]);
+      expect(note(page.container)).toBe(page.serverNote);
+      const link = within(page.container).getByRole('link', {
+        name: 'Create account to join Gold',
+      });
+      expect(link).toHaveAttribute('href', '/signup');
+      expect(complaints).toEqual([]);
+      page.close();
+    });
   });
 
   describe('inside the price block', () => {
