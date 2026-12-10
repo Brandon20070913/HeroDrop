@@ -6,6 +6,18 @@ const { createIntegrationClient, toQueryString } = require('./integrationClient'
 const { recountSeller } = require('./recountSeller');
 const { createEventPoller, mattersForStats } = require('./eventPoller');
 const { transactionLineItems } = require('../lineItems');
+const trust = require('../../../src/config/configCapeSwapTrust');
+
+// Runs a test with the trust switch "sellerBadges" set, then puts it back
+const withBadges = (on, fn) => async () => {
+  const before = trust.switches.sellerBadges;
+  trust.switches.sellerBadges = on;
+  try {
+    await fn();
+  } finally {
+    trust.switches.sellerBadges = before;
+  }
+};
 
 const SELLER = '11111111-1111-4111-8111-111111111111';
 const BUYER = '22222222-2222-4222-8222-222222222222';
@@ -262,20 +274,23 @@ describe('Trusted Seller badge: counted on the server', () => {
     expect(result.stats.sellerStatus).toBe('new-seller');
   });
 
-  it('writes nothing when the numbers did not change', async () => {
-    const metadata = {
-      sellerStatus: 'new-seller',
-      successfulSales: 2,
-      qualifyingSales: 2,
-      sellerRating: null,
-      shipDays: { average: 2, orders: 2 },
-      statsUpdatedAt: '2026-12-01T00:00:00.000Z',
-    };
-    const { client } = fakeSharetribe({ orders: many(2, 'completed'), metadata });
-    const result = await recountSeller(client, SELLER, { now: NOW });
-    expect(result.changed).toEqual([]);
-    expect(client.post).not.toHaveBeenCalled();
-  });
+  it(
+    'writes nothing when the numbers did not change (seller badges off)',
+    withBadges(false, async () => {
+      const metadata = {
+        sellerStatus: 'new-seller',
+        successfulSales: 2,
+        qualifyingSales: 2,
+        sellerRating: null,
+        shipDays: { average: 2, orders: 2 },
+        statsUpdatedAt: '2026-12-01T00:00:00.000Z',
+      };
+      const { client } = fakeSharetribe({ orders: many(2, 'completed'), metadata });
+      const result = await recountSeller(client, SELLER, { now: NOW });
+      expect(result.changed).toEqual([]);
+      expect(client.post).not.toHaveBeenCalled();
+    })
+  );
 
   it('writes only the keys that changed and never the owner’s other metadata', async () => {
     const metadata = { premium: true, gold: true, sellerStatus: 'new-seller', successfulSales: 9 };
@@ -350,22 +365,50 @@ const event = (sequenceId, lastTransition, providerId = SELLER, withRelationship
 });
 
 describe('Reading Sharetribe events every few minutes', () => {
-  it('counts again only the sellers whose orders completed, were reviewed or shipped', async () => {
-    const events = [
-      event(1, 'transition/confirm-payment', 'seller-a'),
-      event(2, 'transition/auto-complete', 'seller-b'),
-      event(3, 'transition/review-1-by-customer', 'seller-c'),
-      event(4, 'transition/mark-delivered', 'seller-d'),
-      event(5, 'transition/auto-complete', 'seller-b'),
-    ];
-    const { client } = fakeSharetribe({ events });
-    const recount = jest.fn(async () => ({ changed: ['successfulSales'] }));
-    const poller = createEventPoller({ client, recount, lookbackMs: 3600000, now: () => 0 });
-    const result = await poller.pollOnce();
-    expect(recount.mock.calls.map(c => c[0]).sort()).toEqual(['seller-b', 'seller-c', 'seller-d']);
-    expect(result).toEqual({ sellers: 3, updated: 3, failed: 0 });
-    expect(poller.state().lastSequenceId).toBe(5);
-  });
+  it(
+    'counts again only the sellers whose orders completed, were reviewed or shipped (badges off)',
+    withBadges(false, async () => {
+      const events = [
+        event(1, 'transition/confirm-payment', 'seller-a'),
+        event(2, 'transition/auto-complete', 'seller-b'),
+        event(3, 'transition/review-1-by-customer', 'seller-c'),
+        event(4, 'transition/mark-delivered', 'seller-d'),
+        event(5, 'transition/auto-complete', 'seller-b'),
+      ];
+      const { client } = fakeSharetribe({ events });
+      const recount = jest.fn(async () => ({ changed: ['successfulSales'] }));
+      const poller = createEventPoller({ client, recount, lookbackMs: 3600000, now: () => 0 });
+      const result = await poller.pollOnce();
+      expect(recount.mock.calls.map(c => c[0]).sort()).toEqual([
+        'seller-b',
+        'seller-c',
+        'seller-d',
+      ]);
+      expect(result).toEqual({ sellers: 3, updated: 3, failed: 0 });
+      expect(poller.state().lastSequenceId).toBe(5);
+    })
+  );
+
+  it(
+    'with seller badges on, a new payment, a claim and a refund count a seller again too',
+    withBadges(true, async () => {
+      const events = [
+        event(1, 'transition/confirm-payment', 'seller-a'),
+        event(2, 'transition/dispute', 'seller-b'),
+        event(3, 'transition/cancel-from-disputed', 'seller-c'),
+        event(4, 'transition/request-payment', 'seller-d'),
+      ];
+      const { client } = fakeSharetribe({ events });
+      const recount = jest.fn(async () => ({ changed: [] }));
+      const poller = createEventPoller({ client, recount, lookbackMs: 3600000, now: () => 0 });
+      await poller.pollOnce();
+      expect(recount.mock.calls.map(c => c[0]).sort()).toEqual([
+        'seller-a',
+        'seller-b',
+        'seller-c',
+      ]);
+    })
+  );
 
   it('first look starts from the look-back time, later looks after the last event seen', async () => {
     const events = [event(7, 'transition/auto-complete')];

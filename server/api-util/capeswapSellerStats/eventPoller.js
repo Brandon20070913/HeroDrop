@@ -10,16 +10,28 @@
 const {
   COMPLETED_TRANSITIONS,
   SHIPPED_TRANSITIONS,
+  PAID_TRANSITIONS,
+  CANCEL_OR_REFUND_TRANSITIONS,
 } = require('../../../src/util/capeswapSellerStatsCore');
+const { CLAIM_TRANSITIONS } = require('../../../src/util/capeswapSellerBadgesCore');
+const trust = require('../../../src/config/configCapeSwapTrust');
 const { idOf } = require('./recountSeller');
 
 // Order steps after which a seller's numbers can change
 const REVIEW_STEP = /^transition\/(review-|expire-.*review-period)/;
+// With seller badges on, also a new paid order (On Patrol), a claim (Truth Teller, claims in 90
+// days) and a cancel or refund
+const mattersForBadges = lastTransition =>
+  trust.switches?.sellerBadges === true &&
+  (PAID_TRANSITIONS.includes(lastTransition) ||
+    CLAIM_TRANSITIONS.includes(lastTransition) ||
+    CANCEL_OR_REFUND_TRANSITIONS.includes(lastTransition));
 const mattersForStats = lastTransition =>
   !lastTransition ||
   COMPLETED_TRANSITIONS.includes(lastTransition) ||
   SHIPPED_TRANSITIONS.includes(lastTransition) ||
-  REVIEW_STEP.test(lastTransition);
+  REVIEW_STEP.test(lastTransition) ||
+  mattersForBadges(lastTransition);
 
 const PER_PAGE = 100;
 // A safety stop for one look: 20 pages of 100 events

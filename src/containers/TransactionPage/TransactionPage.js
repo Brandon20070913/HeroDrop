@@ -45,6 +45,7 @@ import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 import { removeBoughtItemFromCart } from '../../ducks/cart.duck';
+import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 
 import {
   H4,
@@ -108,8 +109,18 @@ const onDisputeOrder = (
   onTransition,
   setDisputeSubmitted
 ) => values => {
-  const { disputeReason } = values;
-  const params = disputeReason ? { protectedData: { disputeReason } } : {};
+  const { disputeReason, disputeReasonType } = values;
+  // Trust rebuild 3-3: the claim's reason, only one of the known ones
+  const reasonType =
+    configCapeSwapTrust.switches?.claimReason === true &&
+    (configCapeSwapTrust.claimReasons || []).includes(disputeReasonType)
+      ? disputeReasonType
+      : null;
+  const protectedData = {
+    ...(disputeReason ? { disputeReason } : {}),
+    ...(reasonType ? { disputeReasonType: reasonType } : {}),
+  };
+  const params = Object.keys(protectedData).length > 0 ? { protectedData } : {};
   onTransition(currentTransactionId, transitionName, params)
     .then(r => {
       return setDisputeSubmitted(true);

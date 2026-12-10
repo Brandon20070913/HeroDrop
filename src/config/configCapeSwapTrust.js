@@ -59,6 +59,17 @@ const configCapeSwapTrust = {
     // number by hand and noted it in Console (certVerifiedKey below). The site never looks a
     // number up itself. Off = "Certificate number 123" alone, as before.
     certDetails: true,
+
+    // -------------------------------------------------------------------------------------
+    // Stage 3: seller profile and seller badges
+    // -------------------------------------------------------------------------------------
+    // 3-3 The seller numbers job also works out the four numbers and the six seller badges
+    // (sellerBadges below) and saves them in the seller's metadata as "sellerTrust". Pages
+    // only read what it saved. Off = the job saves only what it saved before.
+    sellerBadges: true,
+    // 3-3 The claim form asks what went wrong (claimReasons below). Truth Teller counts only
+    // "Not as described" claims, and claims made before the choice existed.
+    claimReason: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -198,6 +209,53 @@ const configCapeSwapTrust = {
   // Grading guide (2-2): the page's address. What the page says is in
   // src/config/configCapeSwapGradingGuide.js and en.json ("HeroDrop.gradingGuide.").
   gradingGuidePath: '/grading-guide',
+
+  // ================ Stage 3: seller badges (3-3, 3-4, 1-5) ================
+
+  // The six seller badges, in the order they show, and their rules
+  sellerBadges: {
+    order: ['truth-teller', 'id-verified', 'speedster', 'on-patrol', 'fan-favorite', 'team-up'],
+    // Truth Teller: no "not as described" claim on any of the seller's last 20 sales
+    truthTellerLastSales: 20,
+    // Speedster: on average ships within 1 business day of payment, over the last 20 shipped
+    // sales ("marked shipped" is the seller's own click)
+    speedsterMaxBusinessDays: 1,
+    speedsterLastSales: 20,
+    // Truth Teller and Speedster also need this many completed sales
+    minCompletedSales: 5,
+    // On Patrol: 5 or more orders paid in the last 30 days (and not cancelled or refunded)
+    onPatrolSales: 5,
+    onPatrolDays: 30,
+    // Fan Favorite: 20 or more reviews, and 95% or more of the last 20 positive
+    fanFavoriteMinReviews: 20,
+    fanFavoriteMinPositivePercent: 95,
+    // Team-Up: 3 or more buyers who bought from the seller again (2 or more completed orders)
+    teamUpRepeatBuyers: 3,
+    // Origin Story ("New seller"): until 5 completed sales. A label, not a trust badge.
+    newSellerUntilSales: 5,
+  },
+
+  // The four seller numbers
+  sellerNumbers: {
+    // "96% positive": of the last 20 public reviews of the seller
+    positiveLastReviews: 20,
+    // A review counts as positive from 4 stars. "Matched the listing" is saved as 5 stars and
+    // "Worse than listed" as 1 (reviewAnswers below); older star reviews of 4 or 5 count too.
+    positiveMinRating: 4,
+    // "1.2 days to ship": business days from payment to "marked shipped", last 20 shipped sales
+    shipLastOrders: 20,
+    // Business days are Monday to Friday in this time zone. No holidays.
+    businessDayTimeZone: 'America/New_York',
+    // "0 claims": claims buyers opened in the last 90 days
+    claimsDays: 90,
+  },
+
+  // 3-3 What the claim form asks ("What went wrong?"), saved with the claim in the order's
+  // protected data as disputeReasonType. The words are in en.json, "HeroDrop.claimReason.<ID>".
+  claimReasons: ['not-as-described', 'not-arrived', 'damaged', 'other'],
+  // The reason Truth Teller counts. A claim without a reason (older ones, or one opened by
+  // CapeSwap) counts too.
+  notAsDescribedReason: 'not-as-described',
 };
 
 module.exports = configCapeSwapTrust;

@@ -7,14 +7,55 @@ import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
 import { required } from '../../../util/validators';
 
-import { FieldTextInput, Form, IconDisputeOrder, Modal, Button } from '../../../components';
+import configCapeSwapTrust from '../../../config/configCapeSwapTrust';
+import {
+  FieldRadioButton,
+  FieldTextInput,
+  Form,
+  IconDisputeOrder,
+  Modal,
+  Button,
+} from '../../../components';
 import { RepairLink } from '../../../components/CapeSwapFirsts/RepairLink';
 
 import css from './DisputeModal.module.css';
 
+// Trust rebuild 3-3: the claim form asks what went wrong. Only "Not as described" counts
+// against the seller's Truth Teller badge.
+const isClaimReasonOn = () => configCapeSwapTrust.switches?.claimReason === true;
+const claimReasons = () => configCapeSwapTrust.claimReasons || [];
+
+const validateReason = values =>
+  isClaimReasonOn() && !claimReasons().includes(values?.disputeReasonType)
+    ? { disputeReasonType: 'required' }
+    : {};
+
+const ClaimReasonMaybe = ({ formId, intl }) =>
+  isClaimReasonOn() ? (
+    <fieldset className={css.reasonGroup}>
+      <legend className={css.reasonTitle}>
+        <FormattedMessage id="HeroDrop.claimReason.title" />
+      </legend>
+      <p className={css.reasonHint}>
+        <FormattedMessage id="HeroDrop.claimReason.hint" />
+      </p>
+      {claimReasons().map(reason => (
+        <FieldRadioButton
+          key={reason}
+          className={css.reasonOption}
+          id={`${formId || 'dispute'}.reason.${reason}`}
+          name="disputeReasonType"
+          value={reason}
+          label={intl.formatMessage({ id: `HeroDrop.claimReason.${reason}` })}
+        />
+      ))}
+    </fieldset>
+  ) : null;
+
 const DisputeForm = props => (
   <FinalForm
     {...props}
+    validate={validateReason}
     render={fieldRenderProps => {
       const {
         className,
@@ -39,6 +80,7 @@ const DisputeForm = props => (
 
       return (
         <Form className={classes} onSubmit={handleSubmit}>
+          <ClaimReasonMaybe formId={formId} intl={intl} />
           <FieldTextInput
             className={css.disputeMessage}
             type="textarea"
