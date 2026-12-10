@@ -17,6 +17,9 @@ const LISTING_FIELDS = [
   // CapeSwap Family Mode (10): mature listings are hidden while it is on
   'publicData.mature',
   'metadata.matureFlag',
+  // CapeSwap Ships to my country (12): where the listing ships
+  'publicData.shipsTo',
+  'publicData.shipsInternationally',
   'publicData.unitType',
   'publicData.priceVariationsEnabled',
   'publicData.priceVariants',

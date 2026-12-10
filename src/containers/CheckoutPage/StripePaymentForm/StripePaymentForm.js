@@ -303,6 +303,8 @@ const LocationOrShippingDetails = props => {
     isFuzzyLocation,
     intl,
     fieldId,
+    shipsTo,
+    country,
   } = props;
 
   const locationDetails = listingLocation?.building
@@ -313,7 +315,14 @@ const LocationOrShippingDetails = props => {
 
   return askShippingDetails ? (
     // fieldId gives the fields real ids in place of "undefined.recipientName" (fix #50)
-    <ShippingDetails intl={intl} formApi={formApi} locale={locale} fieldId={fieldId} />
+    <ShippingDetails
+      intl={intl}
+      formApi={formApi}
+      locale={locale}
+      fieldId={fieldId}
+      shipsTo={shipsTo}
+      country={country}
+    />
   ) : showPickUpLocation ? (
     <div className={css.locationWrapper}>
       <Heading as="h3" rootClassName={css.heading}>
@@ -369,6 +378,7 @@ const initialState = {
  * @param {Object} props.defaultPaymentMethod - The default payment method
  * @param {boolean} props.askShippingDetails - Whether to ask for shipping details
  * @param {number?} props.arrivalShipDays - CapeSwap: the seller's business days to ship, for the arrival estimate
+ * @param {string?} props.shipsTo - CapeSwap: where the listing ships ('us-only', 'us-canada', 'worldwide'); null while the feature is off
  * @param {string?} props.arrivalShipAfter - CapeSwap: the buyer's "Ship after" day (YYYY-MM-DD)
  * @param {boolean} props.showPickUpLocation - Whether to show the pickup location
  * @param {boolean} props.showLocation - Whether to show the location address
@@ -630,6 +640,7 @@ class StripePaymentForm extends Component {
       checkoutPaymentMethod,
       onCheckoutPaymentMethodChange,
       arrivalShipDays,
+      shipsTo,
       arrivalShipAfter,
     } = formRenderProps;
 
@@ -764,6 +775,9 @@ class StripePaymentForm extends Component {
           locale={locale}
           intl={intl}
           fieldId={formId}
+          // CapeSwap Ships to my country (22 features, 12)
+          shipsTo={shipsTo}
+          country={values?.recipientCountry}
         />
         {/* CapeSwap (fix #21): the arrival estimate, once the shipping address is in the US */}
         {askShippingDetails && arrivalShipDays && values?.recipientCountry === 'US' ? (

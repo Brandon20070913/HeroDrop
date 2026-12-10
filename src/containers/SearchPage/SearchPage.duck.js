@@ -24,6 +24,8 @@ import {
 } from '../../util/capeswapExactItemCore';
 import { widenKeywords } from '../../util/capeswapSearchWords';
 import { getUniverseField } from '../../util/capeswapUniverses';
+import { isFeature22OnInState } from '../../util/capeswapFeatures22';
+import { searchChoicesFor } from '../../util/capeswapShipsToCore';
 
 // CapeSwap Exactly this item: the exact search keeps to the item number, not the words
 const omitKeywords = ({ keywords, ...rest }) => rest;
@@ -42,13 +44,36 @@ const resultIds = data => {
     .map(l => l.id);
 };
 
+// CapeSwap Ships to my country (22 features, 12): "Ships to" can be searched once its search
+// schema is set in Sharetribe (see the batch notes). Until then Sharetribe answers 400, the
+// search runs again without it, and this remembers not to ask again. The listing cards hide
+// what doesn't ship either way; with the schema, the result count and the pages are right too.
+let shipsToSearchRefused = false;
+// What the last search in this browser asked for: 'us-canada,worldwide', 'worldwide', '' for
+// everything, or null before any search ran here
+let shipsToSearchKey = null;
+
+/**
+ * What a search should ask for now, for the visitor's country: 'us-canada,worldwide',
+ * 'worldwide', or '' for everything (a visitor in the United States, a country not known
+ * yet, the feature off, or no search schema).
+ */
+export const shipsToSearchKeyOf = state => {
+  const choices =
+    !shipsToSearchRefused && isFeature22OnInState(state, 'shipsTo')
+      ? searchChoicesFor(state?.capeswapFeatures22?.buyerCountry?.country)
+      : null;
+  return choices ? choices.join(',') : '';
+};
+export const shipsToSearchKeyUsed = () => shipsToSearchKey;
+
 // ================ Async Thunks ================ //
 
 /////////////////////
 // Search Listings //
 /////////////////////
 const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
-  const { dispatch, rejectWithValue, extra: sdk } = thunkAPI;
+  const { dispatch, getState, rejectWithValue, extra: sdk } = thunkAPI;
   // SearchPage can enforce listing query to only those listings with valid listingType
   // NOTE: this only works if you have set 'enum' type search schema to listing's public data fields
   //       - listingType
@@ -356,14 +381,34 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
           [`pub_${ITEM_NUMBER_FIELD}`]: exactVariants.join(','),
         }
       : null;
+  // CapeSwap Ships to my country (12): for a visitor outside the United States, only listings
+  // whose "Ships to" covers their country
+  const shipsToKey = shipsToSearchKeyOf(typeof getState === 'function' ? getState() : null);
+  if (typeof window !== 'undefined') {
+    shipsToSearchKey = shipsToKey;
+  }
+  const queryListings = queryParams =>
+    shipsToKey
+      ? sdk.listings.query({ ...queryParams, pub_shipsTo: shipsToKey }).catch(e => {
+          if (e?.status === 400) {
+            shipsToSearchRefused = true;
+            if (typeof window !== 'undefined') {
+              shipsToSearchKey = '';
+            }
+            return sdk.listings.query(queryParams);
+          }
+          throw e;
+        })
+      : sdk.listings.query(queryParams);
+
   const query = exactParams
-    ? sdk.listings.query(exactParams).catch(e => {
+    ? queryListings(exactParams).catch(e => {
         if (e?.status === 400) {
-          return sdk.listings.query(params);
+          return queryListings(params);
         }
         throw e;
       })
-    : sdk.listings.query(params);
+    : queryListings(params);
 
   return query
     .then(response => {
@@ -492,6 +537,9 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         // CapeSwap Family Mode (10): mature listings are hidden while it is on
         'publicData.mature',
         'metadata.matureFlag',
+        // CapeSwap Ships to my country (12): where the listing ships
+        'publicData.shipsTo',
+        'publicData.shipsInternationally',
         'publicData.unitType',
         'publicData.cardStyle',
         // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag

@@ -49,7 +49,139 @@ function countriesOf(shipsTo) {
   return shipsTo === SHIPS_TO_US_CANADA ? [HOME_COUNTRY, 'CA'] : [HOME_COUNTRY];
 }
 
+function isCountryCode(code) {
+  return typeof code === 'string' && /^[A-Z]{2}$/.test(code);
+}
+
+/**
+ * Does a listing with this choice ship to that country?
+ *
+ * @param {string} shipsTo one of SHIPS_TO_OPTIONS
+ * @param {string?} country a two-letter code; without one the answer is yes (nobody is
+ *   turned away on a guess)
+ * @returns {boolean}
+ */
+function shipsToCountry(shipsTo, country) {
+  if (!isCountryCode(country)) {
+    return true;
+  }
+  var countries = countriesOf(shipsTo);
+  return countries === null || countries.indexOf(country) !== -1;
+}
+
+/**
+ * Is this an order that crosses a border (so customs fees may apply)?
+ */
+function isInternational(country) {
+  return isCountryCode(country) && country !== HOME_COUNTRY;
+}
+
+/**
+ * The "Ships to" choices a search may return for a buyer in that country. null for a buyer in
+ * the United States, or when the country isn't known: every listing ships there.
+ *
+ * @param {string?} country
+ * @returns {Array<string>|null}
+ */
+function searchChoicesFor(country) {
+  if (!isInternational(country)) {
+    return null;
+  }
+  return SHIPS_TO_OPTIONS.filter(function(option) {
+    return shipsToCountry(option, country);
+  });
+}
+
+// Time zones a browser reports in Canada and in the United States. A time zone says where
+// someone is far better than the language of their browser does.
+var CANADA_ZONES = [
+  'America/Atikokan',
+  'America/Blanc-Sablon',
+  'America/Cambridge_Bay',
+  'America/Creston',
+  'America/Dawson',
+  'America/Dawson_Creek',
+  'America/Edmonton',
+  'America/Fort_Nelson',
+  'America/Glace_Bay',
+  'America/Goose_Bay',
+  'America/Halifax',
+  'America/Inuvik',
+  'America/Iqaluit',
+  'America/Moncton',
+  'America/Montreal',
+  'America/Nipigon',
+  'America/Pangnirtung',
+  'America/Rainy_River',
+  'America/Rankin_Inlet',
+  'America/Regina',
+  'America/Resolute',
+  'America/St_Johns',
+  'America/Swift_Current',
+  'America/Thunder_Bay',
+  'America/Toronto',
+  'America/Vancouver',
+  'America/Whitehorse',
+  'America/Winnipeg',
+  'America/Yellowknife',
+];
+var US_ZONES = [
+  'America/Adak',
+  'America/Anchorage',
+  'America/Boise',
+  'America/Chicago',
+  'America/Denver',
+  'America/Detroit',
+  'America/Juneau',
+  'America/Los_Angeles',
+  'America/Menominee',
+  'America/Metlakatla',
+  'America/New_York',
+  'America/Nome',
+  'America/Phoenix',
+  'America/Sitka',
+  'America/Yakutat',
+  'Pacific/Honolulu',
+];
+var US_ZONE_GROUPS = ['America/Indiana/', 'America/Kentucky/', 'America/North_Dakota/', 'US/'];
+
+/**
+ * A guess at the visitor's country from what their browser says: its time zone first (Canada
+ * and the United States), then the country in its language setting ("en-GB" is GB).
+ *
+ * @param {Object} params
+ * @param {string?} params.timeZone "America/Toronto"
+ * @param {Array<string>?} params.languages ["en-CA", "en"]
+ * @returns {string|null} a two-letter code, or null when the browser doesn't say
+ */
+function guessCountry(params) {
+  var p = params || {};
+  var zone = typeof p.timeZone === 'string' ? p.timeZone : '';
+  if (CANADA_ZONES.indexOf(zone) !== -1 || zone.indexOf('Canada/') === 0) {
+    return 'CA';
+  }
+  var inUsGroup = US_ZONE_GROUPS.some(function(prefix) {
+    return zone.indexOf(prefix) === 0;
+  });
+  if (US_ZONES.indexOf(zone) !== -1 || inUsGroup) {
+    return HOME_COUNTRY;
+  }
+  var languages = Array.isArray(p.languages) ? p.languages : [];
+  for (var i = 0; i < languages.length; i += 1) {
+    var match = /^[a-zA-Z]{2,3}(?:-[a-zA-Z]{4})?-([a-zA-Z]{2})\b/.exec(String(languages[i] || ''));
+    if (match) {
+      return match[1].toUpperCase();
+    }
+  }
+  return null;
+}
+
 module.exports = {
+  isCountryCode: isCountryCode,
+  shipsToCountry: shipsToCountry,
+  isInternational: isInternational,
+  searchChoicesFor: searchChoicesFor,
+  guessCountry: guessCountry,
   SHIPS_TO_US_ONLY: SHIPS_TO_US_ONLY,
   SHIPS_TO_US_CANADA: SHIPS_TO_US_CANADA,
   SHIPS_TO_WORLDWIDE: SHIPS_TO_WORLDWIDE,

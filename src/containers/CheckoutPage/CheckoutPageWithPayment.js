@@ -72,6 +72,9 @@ import GiftChoice, {
 import configFeatures22 from '../../config/configFeatures22';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { cleanGiftMessage } from '../../util/capeswapGiftCore';
+// CapeSwap Ships to my country (22 features, 12)
+import { chooseBuyerCountry } from '../../util/capeswapShipsTo';
+import { shipsToOf } from '../../util/capeswapShipsToCore';
 import {
   OverBudgetNote,
   ShelfBudgetMeter,
@@ -529,6 +532,11 @@ const handleSubmit = (
     .then(response => {
       setSubmitting(false);
 
+      // CapeSwap Ships to my country (12): remember the country this order goes to
+      if (firstsChoices.onShippedTo) {
+        firstsChoices.onShippedTo(shippingDetails?.shippingDetails?.address?.country);
+      }
+
       // HeroDrop: the code is used now. Stop filling it in at the next checkout.
       if (hasDiscountOnPage) {
         forgetPromoCode();
@@ -690,6 +698,8 @@ export const CheckoutPageWithPayment = props => {
   const dealBlockerOn = useFeature22('dealBlocker');
   const [gift, setGift] = useState(EMPTY_GIFT);
   const [giftStopped, setGiftStopped] = useState(false);
+  // CapeSwap Ships to my country (22 features, 12)
+  const shipsToOn = useFeature22('shipsTo');
   // CapeSwap Add a Protector (13): the protector the buyer asked for last (at first, the
   // listing page's choice), and whether the price with that choice is on its way. The
   // checkbox shows what the price on the page includes.
@@ -1068,6 +1078,9 @@ export const CheckoutPageWithPayment = props => {
     return handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode, {
       shipAfter,
       gift: giftOn ? gift : null,
+      onShippedTo: shipsToOn
+        ? country => country && dispatch(chooseBuyerCountry(country, 'address'))
+        : null,
     });
   };
   // CapeSwap Shelf Budget (11): before an order that goes over the budget, the payment waits
@@ -1251,6 +1264,11 @@ export const CheckoutPageWithPayment = props => {
                 onCheckoutPaymentMethodChange={setCheckoutPaymentMethod}
                 arrivalShipDays={arrivalShipDays}
                 arrivalShipAfter={shipAfter}
+                shipsTo={
+                  shipsToOn && askShippingDetails
+                    ? shipsToOf(listing?.attributes?.publicData)
+                    : null
+                }
               />
             ) : null}
 

@@ -297,6 +297,9 @@ const getSearchParams = config => {
       // CapeSwap Family Mode (10)
       'publicData.mature',
       'metadata.matureFlag',
+      // CapeSwap Ships to my country (22 features, 12)
+      'publicData.shipsTo',
+      'publicData.shipsInternationally',
       'publicData.unitType',
       'publicData.cardStyle',
       // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag
@@ -731,6 +734,39 @@ describe('Duck', () => {
       expect(actions[2].type).toBe('SearchPage/searchListings/fulfilled');
       expect(actions[2].payload).toEqual(fakeResponse([l1, l2]));
     });
+  });
+
+  it('asks only for listings that ship to a visitor outside the United States (22 features, 12)', () => {
+    const inCanada = () => ({
+      ...initialState,
+      user: { currentUser },
+      auth: { isAuthenticated: true },
+      capeswapFeatures22: { switches: null, buyerCountry: { country: 'CA', source: 'picked' } },
+    });
+    // Sharetribe refuses the filter until its search schema is set: the search runs again
+    // without it, and the next search doesn't ask for it at all
+    const query = jest.fn(params =>
+      params.pub_shipsTo ? Promise.reject({ status: 400 }) : Promise.resolve(fakeResponse([l1, l2]))
+    );
+    const sdk = {
+      currentUser: { show: sdkFn(fakeResponse(currentUser)) },
+      listings: { query },
+      authInfo: sdkFn({}),
+    };
+    const dispatch = createFakeDispatch(inCanada, sdk);
+    return loadData(null, null, config)(dispatch, inCanada, sdk)
+      .then(() => {
+        expect(query).toHaveBeenCalledTimes(2);
+        expect(query.mock.calls[0][0].pub_shipsTo).toBe('us-canada,worldwide');
+        expect(query.mock.calls[1][0].pub_shipsTo).toBeUndefined();
+        const actions = dispatchedActions(dispatch);
+        expect(actions[actions.length - 1].type).toBe('SearchPage/searchListings/fulfilled');
+        return loadData(null, null, config)(dispatch, inCanada, sdk);
+      })
+      .then(() => {
+        expect(query).toHaveBeenCalledTimes(3);
+        expect(query.mock.calls[2][0].pub_shipsTo).toBeUndefined();
+      });
   });
 
   it('loadData() for restricted viewing rights user does not load listings', () => {

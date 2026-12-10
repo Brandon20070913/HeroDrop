@@ -28,6 +28,7 @@ import { isCollectionItem } from '../../util/capeswapCollection';
 import { altTextFor } from '../../util/capeswapAltTextCore';
 import { useFamilyModeMark } from '../../util/capeswapFamilyMode';
 import { useBlockLists } from '../../util/capeswapSafety';
+import { useShipsToHides } from '../../util/capeswapShipsTo';
 
 import css from './ListingCard.module.css';
 
@@ -130,6 +131,7 @@ export const ListingCard = props => {
     isSold = false,
     variant,
     isExactMatch = false,
+    keepWhenNotShipped = false,
   } = props;
 
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
@@ -138,6 +140,9 @@ export const ListingCard = props => {
   const familyModeMark = useFamilyModeMark(listing);
   // CapeSwap Block (22 features, 5): listings are hidden between two people with a block
   const blockLists = useBlockLists();
+  // CapeSwap Ships to my country (22 features, 12): a visitor outside the United States sees
+  // only the listings that ship to them
+  const shipsToHides = useShipsToHides();
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
   const exactText =
     !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
@@ -195,6 +200,9 @@ export const ListingCard = props => {
     return null;
   }
   if (blockLists.hides(listing?.author?.id?.uuid)) {
+    return null;
+  }
+  if (!keepWhenNotShipped && shipsToHides(listing)) {
     return null;
   }
 

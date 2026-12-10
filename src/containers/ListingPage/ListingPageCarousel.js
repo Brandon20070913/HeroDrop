@@ -100,6 +100,8 @@ import useRememberViewed from './useRememberViewed';
 import useCountListingView from './useCountListingView';
 import { useTrackListingViewed } from '../../util/capeswapAnalytics';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
+import { withoutOlderShipsField } from '../../components/CapeSwapShipsTo/ShipsToField';
+import ShipsToNote from '../../components/CapeSwapShipsTo/ShipsToNote';
 import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
@@ -174,6 +176,7 @@ export const ListingPageComponent = props => {
     payoutDetailsWarningClassName: css.payoutDetailsWarning,
   });
   const searchSnippetsOn = useFeature22('searchSnippets');
+  const shipsToOn = useFeature22('shipsTo');
   const {
     richProductSchema,
     listingConfig,
@@ -291,7 +294,11 @@ export const ListingPageComponent = props => {
   // HeroDrop: what the breadcrumb, the chips and the "Item details" list show.
   // All of it is read from the listing's own Console fields and categories.
   // CapeSwap 20 Firsts: their fields have their own lines on the page (util/capeswapFirstsFields.js)
-  const listingFields = withoutFirstsFields(listingConfig.listingFields);
+  // CapeSwap Ships to my country (22 features, 12): "Good to know" says where it ships
+  const listingFields = withoutOlderShipsField(
+    withoutFirstsFields(listingConfig.listingFields),
+    shipsToOn
+  );
   const categoryPath = getListingCategoryPath(config.categoryConfiguration, publicData);
   const category = categoryPath.length > 0 ? categoryPath[categoryPath.length - 1] : null;
   const universeLabel = getListingFieldLabel(listingFields, LISTING_FIELD_UNIVERSE, publicData);
@@ -543,6 +550,8 @@ export const ListingPageComponent = props => {
                 {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
                   is still paid for one at a time through the checkout above. */}
                 <AddToCartButton listing={currentListing} />
+                {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
+                <ShipsToNote listing={currentListing} />
                 {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
                 <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
                 {/* CapeSwap Photo Request (2): "Request a photo", and how the buyer's asks went */}
@@ -623,7 +632,7 @@ export const ListingPageComponent = props => {
                 sectionRootClassName={itemCss.extraSection}
                 publicData={publicData}
                 metadata={metadata}
-                listingFieldConfigs={withoutFirstsFields(listingConfig.listingFields)}
+                listingFieldConfigs={listingFields}
                 categoryConfiguration={config.categoryConfiguration}
                 intl={intl}
               />

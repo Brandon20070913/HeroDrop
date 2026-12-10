@@ -4,6 +4,8 @@ import classNames from 'classnames';
 import { FormattedMessage, intlShape } from '../../../util/reactIntl';
 import * as validators from '../../../util/validators';
 import getCountryCodes from '../../../translations/countryCodes';
+import { countriesOf, isInternational } from '../../../util/capeswapShipsToCore';
+import shipsToCss from '../../../components/CapeSwapShipsTo/CapeSwapShipsTo.module.css';
 
 import { FieldSelect, FieldTextInput, Heading } from '../../../components';
 
@@ -23,7 +25,17 @@ import css from './ShippingDetails.module.css';
  * @param {string} props.fieldId - The field ID
  */
 const ShippingDetails = props => {
-  const { rootClassName, className, locale, intl, disabled, formApi, fieldId } = props;
+  const {
+    rootClassName,
+    className,
+    locale,
+    intl,
+    disabled,
+    formApi,
+    fieldId,
+    shipsTo = null,
+    country = null,
+  } = props;
   const classes = classNames(rootClassName || css.root, className);
 
   const optionalText = intl.formatMessage({
@@ -31,7 +43,14 @@ const ShippingDetails = props => {
   });
 
   // Use the language set in config.localization.locale to get the correct translations of the country names
-  const countryCodes = getCountryCodes(locale);
+  const allCountryCodes = getCountryCodes(locale);
+  // CapeSwap Ships to my country (22 features, 12): only the countries this listing ships to
+  // can be picked (the server checks the country again). shipsTo is null while the feature
+  // is off, and then every country is offered.
+  const shipsToCountries = shipsTo ? countriesOf(shipsTo) : null;
+  const countryCodes = shipsToCountries
+    ? allCountryCodes.filter(c => shipsToCountries.includes(c.code))
+    : allCountryCodes;
 
   return (
     <div className={classes}>
@@ -174,6 +193,16 @@ const ShippingDetails = props => {
             );
           })}
         </FieldSelect>
+        {shipsToCountries ? (
+          <p className={shipsToCss.checkoutNote}>
+            <FormattedMessage id={`HeroDrop.shipsTo.checkout.only.${shipsTo}`} />
+          </p>
+        ) : null}
+        {shipsTo && isInternational(country) ? (
+          <p className={shipsToCss.checkoutNote} role="status">
+            <FormattedMessage id="HeroDrop.shipsTo.checkout.customs" />
+          </p>
+        ) : null}
       </div>
     </div>
   );

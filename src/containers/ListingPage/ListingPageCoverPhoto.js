@@ -68,6 +68,7 @@ import { useBlockLists } from '../../util/capeswapSafety';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import css from './ListingPage.module.css';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
+import { withoutOlderShipsField } from '../../components/CapeSwapShipsTo/ShipsToField';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -124,6 +125,7 @@ export const ListingPageComponent = props => {
     payoutDetailsWarningClassName: css.payoutDetailsWarning,
   });
   const searchSnippetsOn = useFeature22('searchSnippets');
+  const shipsToOn = useFeature22('shipsTo');
   const {
     richProductSchema,
     listingConfig,
@@ -362,7 +364,10 @@ export const ListingPageComponent = props => {
             <CustomListingFields
               publicData={publicData}
               metadata={metadata}
-              listingFieldConfigs={withoutFirstsFields(listingConfig.listingFields)}
+              listingFieldConfigs={withoutOlderShipsField(
+                withoutFirstsFields(listingConfig.listingFields),
+                shipsToOn
+              )}
               categoryConfiguration={config.categoryConfiguration}
               intl={intl}
             />

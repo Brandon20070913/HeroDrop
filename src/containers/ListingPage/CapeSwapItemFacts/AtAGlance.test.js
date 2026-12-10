@@ -59,7 +59,8 @@ describe('Shipping and returns at a glance', () => {
     expect(screen.getByText('HeroDrop.atAGlance.ship.paid')).toBeInTheDocument();
     // Fix #22: who pays return shipping, on every listing, never sent to the AI
     expect(screen.getByText('HeroDrop.atAGlance.returnShipping')).toBeInTheDocument();
-    expect(screen.getByText('HeroDrop.atAGlance.international.no')).toBeInTheDocument();
+    // Ships to my country (22 features, 12): the line comes from the listing's "Ships to"
+    expect(screen.getByText('HeroDrop.shipsTo.glance.us-only')).toBeInTheDocument();
     expect(screen.getByText('HeroDrop.atAGlance.returns.no')).toBeInTheDocument();
     await waitFor(() => expect(postJson).toHaveBeenCalled());
     // The AI sees only the facts: no title, no description, no price
@@ -95,6 +96,33 @@ describe('Shipping and returns at a glance', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('HeroDrop.atAGlance.signature')).toBeInTheDocument();
     expect(screen.queryByText('HeroDrop.atAGlance.ship.paid')).toBe(null);
+  });
+
+  it('says where the listing ships, in words the AI never changes (22 features, 12)', async () => {
+    useAiFeatures.mockReturnValue({ atAGlance: true });
+    postJson.mockResolvedValue({
+      ok: true,
+      lines: { international: 'Ships outside the United States too, with a smile.' },
+    });
+    const shipsToCanada = {
+      ...listing,
+      attributes: {
+        ...listing.attributes,
+        publicData: { ...listing.attributes.publicData, shipsTo: 'us-canada' },
+      },
+    };
+    render(<AtAGlance listing={shipsToCanada} />);
+    await waitFor(() => expect(postJson).toHaveBeenCalled());
+    expect(screen.getByText('HeroDrop.shipsTo.glance.us-canada')).toBeInTheDocument();
+    expect(screen.queryByText(/with a smile/)).toBe(null);
+  });
+
+  it('keeps the older yes or no line while "Ships to" is switched off', () => {
+    useAiFeatures.mockReturnValue({ atAGlance: false });
+    render(<AtAGlance listing={listing} />, {
+      initialState: { capeswapFeatures22: { switches: { shipsTo: false } } },
+    });
+    expect(screen.getByText('HeroDrop.atAGlance.international.no')).toBeInTheDocument();
   });
 
   it('still shows the box with its plain lines while the switch is off (fix #15)', () => {

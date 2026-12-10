@@ -1,0 +1,153 @@
+/**
+ * CapeSwap Ships to my country (22 features, 12): the "Ships to" choice in the listing form,
+ * and the short notes a visitor outside the United States sees.
+ */
+
+/* ---- Listing form, delivery step ---- */
+.group {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.groupTitle {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.hint {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--hd-ink);
+  }
+}
+
+/* ---- Above a list of listings ---- */
+.searchLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.quietLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.pickerLabel {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.pickerSelect {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 36px 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+}
+
+/* ---- By the Buy button ---- */
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin: 12px 0 0 0;
+  padding: 6px 14px;
+  background-color: var(--hd-tile);
+  border-radius: 12px;
+}
+
+.noteStrong {
+  background-color: var(--hd-tint-yellow);
+}
+
+.noteText {
+  margin: 0;
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+/* ---- Checkout, under the country ---- */
+.checkoutNote {
+  flex-basis: 100%;
+  width: 100%;
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}

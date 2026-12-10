@@ -16,6 +16,13 @@ import {
 
 import { isBlockedOrderError } from '../../util/capeswapSafety';
 
+// CapeSwap Ships to my country (22 features, 12): the server refused the address's country
+const isShipsToOrderError = error =>
+  !!error &&
+  (error.statusText === 'capeswap-ships-to-country' ||
+    error.message === 'capeswap-ships-to-country' ||
+    error.data?.capeswapShipsToError === 'country');
+
 import css from './CheckoutPage.module.css';
 
 // Collect error message checks to a single function.
@@ -41,6 +48,8 @@ export const getErrorMessages = (
   } else if (isBlockedOrderError(initiateOrderError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
+  } else if (isShipsToOrderError(initiateOrderError)) {
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.shipsTo.checkout.error" />;
   } else if (isAmountTooLowError) {
     initiateOrderErrorMessage = <FormattedMessage id="CheckoutPage.initiateOrderAmountTooLow" />;
   } else if (isTransactionInitiateBookingTimeNotAvailableError(initiateOrderError)) {

@@ -37,6 +37,8 @@ import NoSearchResultsMaybe from './NoSearchResultsMaybe/NoSearchResultsMaybe';
 import SearchPageAccessWrapper from './SearchPageAccessWrapper';
 import SearchErrors from './SearchErrors';
 import FamilyModeSearchLine from '../../components/CapeSwapFirsts/FamilyModeSearchLine';
+import ShipsToSearchLine from '../../components/CapeSwapShipsTo/ShipsToSearchLine';
+import { useShipsToSearch } from './useShipsToSearch';
 import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 
 import css from './SearchPage.module.css';
@@ -448,6 +450,8 @@ export class SearchPageComponent extends Component {
                 />
                 {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
                 <FamilyModeSearchLine />
+                {/* CapeSwap Ships to my country (12): "Showing items that ship to Canada." */}
+                <ShipsToSearchLine />
                 <SearchResultsPanel
                   className={css.searchListingsPanel}
                   listings={listings}
@@ -520,10 +524,13 @@ const SearchPage = props => {
   // CapeSwap Family Mode (10): while it is on, mature listings are left out of the results and
   // the map. Sharetribe can't search on metadata, so they are left out after loading.
   const familyMode = useFamilyMode();
-  const listings = useMemo(() => withoutFamilyHidden(allListings, familyMode), [
+  const familyListings = useMemo(() => withoutFamilyHidden(allListings, familyMode), [
     allListings,
     familyMode,
   ]);
+  // CapeSwap Ships to my country (22 features, 12): a visitor outside the United States sees
+  // only what ships to them
+  const listings = useShipsToSearch(familyListings, props);
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
 
   const onManageDisableScrolling = useCallback(

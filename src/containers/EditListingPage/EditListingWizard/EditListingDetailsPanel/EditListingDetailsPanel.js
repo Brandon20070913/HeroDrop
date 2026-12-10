@@ -40,6 +40,8 @@ import { SELL_ANOTHER_PARAM, isSellAnotherCopy } from '../../../../util/capeswap
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 import { withoutFirstsFields } from '../../../../util/capeswapFirstsFields';
 import { useFirsts } from '../../../../util/capeswapFirsts';
+import { useFeature22 } from '../../../../util/capeswapFeatures22';
+import { withoutOlderShipsField } from '../../../../components/CapeSwapShipsTo/ShipsToField';
 import {
   firstsDetailsInitialValues,
   firstsDetailsUpdate,
@@ -390,7 +392,13 @@ const EditListingDetailsPanel = props => {
   const listingTypes = config.listing.listingTypes;
   // CapeSwap 20 Firsts: fields the Firsts steps draw themselves are left out here, so they
   // never show twice and saving this step never wipes them (util/capeswapFirstsFields.js)
-  const listingFields = withoutFirstsFields(config.listing.listingFields);
+  // CapeSwap Ships to my country (22 features, 12): "Ships to" in the delivery step replaces the
+  // older yes or no field, so that one is not asked here
+  const shipsToOn = useFeature22('shipsTo');
+  const listingFields = withoutOlderShipsField(
+    withoutFirstsFields(config.listing.listingFields),
+    shipsToOn
+  );
   const firstsSwitches = useFirsts();
   const listingCategories = config.categoryConfiguration.categories;
   const categoryKey = config.categoryConfiguration.key;

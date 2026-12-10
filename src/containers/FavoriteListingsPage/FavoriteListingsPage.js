@@ -143,6 +143,8 @@ export const FavoriteListingsPage = () => {
                     listing={l}
                     renderSizes={CARD_RENDER_SIZES}
                     isSold={isSold(l)}
+                    // A saved item stays on this list wherever it ships
+                    keepWhenNotShipped
                   />
                 </li>
               ))}

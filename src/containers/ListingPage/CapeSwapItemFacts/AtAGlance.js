@@ -7,6 +7,8 @@ import { postJson } from '../../../util/capeswapOneTap';
 import { useAiFeatures } from '../../../util/capeswapAi';
 import { shippingSettings } from '../../../util/capeswapShipping';
 import { glanceFacts, glanceLineIds, wordingFacts } from '../../../util/capeswapAtAGlanceCore';
+import { useFeature22 } from '../../../util/capeswapFeatures22';
+import { SHIPS_TO_US_ONLY, shipsToOf } from '../../../util/capeswapShipsToCore';
 import { ItemGuaranteeText } from '../ItemParts';
 
 import css from './AtAGlance.module.css';
@@ -95,7 +97,14 @@ const AtAGlance = ({ listing }) => {
   const intl = useIntl();
   const features = useAiFeatures();
   const on = !!features.atAGlance;
-  const facts = factsOf(listing);
+  // CapeSwap Ships to my country (22 features, 12): the listing's "Ships to" choice gives the
+  // line about other countries, in plain words that the AI never rewords
+  const shipsToOn = useFeature22('shipsTo');
+  const plainFacts = factsOf(listing);
+  const shipsTo = shipsToOn && plainFacts.ship ? shipsToOf(listing?.attributes?.publicData) : null;
+  const facts = shipsTo
+    ? { ...plainFacts, international: shipsTo !== SHIPS_TO_US_ONLY }
+    : plainFacts;
   const sentKey = JSON.stringify(wordingFacts(facts));
   const [wording, setWording] = useState(null);
 
@@ -140,6 +149,8 @@ const AtAGlance = ({ listing }) => {
           <li key={id} className={id === 'guarantee' ? css.guaranteeLine : css.line} data-line={id}>
             {id === 'guarantee' ? (
               <ItemGuaranteeText />
+            ) : id === 'international' && shipsTo ? (
+              <FormattedMessage id={`HeroDrop.shipsTo.glance.${shipsTo}`} />
             ) : (
               aiLine(id) || <PlainLine id={id} facts={facts} shipPrice={shipPrice} limit={limit} />
             )}

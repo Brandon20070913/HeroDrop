@@ -83,6 +83,9 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           // CapeSwap Family Mode (10): mature listings are hidden while it is on
           'publicData.mature',
           'metadata.matureFlag',
+          // CapeSwap Ships to my country (12): where the listing ships
+          'publicData.shipsTo',
+          'publicData.shipsInternationally',
           'publicData.unitType',
           'publicData.cardStyle',
           // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag

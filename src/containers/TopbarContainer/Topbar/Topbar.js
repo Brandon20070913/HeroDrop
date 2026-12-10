@@ -26,6 +26,7 @@ import { getSearchPageResourceLocatorStringParams } from '../../SearchPage/Searc
 import { sayItSearchParams } from '../../SearchPage/SayItChips/sayItParams';
 import { useAiFeatures } from '../../../util/capeswapAi';
 import { loadFamilyMode } from '../../../ducks/capeswapFirsts.duck';
+import { loadBuyerCountry } from '../../../util/capeswapShipsTo';
 
 import MenuIcon from './MenuIcon';
 import SearchIcon from './SearchIcon';
@@ -159,6 +160,8 @@ const TopbarComponent = props => {
   const currentUserId = currentUser?.id?.uuid || null;
   useEffect(() => {
     dispatch(loadFamilyMode(currentUser));
+    // CapeSwap Ships to my country (22 features, 12): the country this visitor's orders go to
+    dispatch(loadBuyerCountry(currentUser));
     // Only when the signed-in member changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId]);
