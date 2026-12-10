@@ -177,7 +177,11 @@ export const groupCartBySeller = (cartIds, listings) => {
  * @returns {Object|null} { count, itemsCents, shippingCents, shipsCount, currency }, or null
  *   when nothing in the group can be bought
  */
-export const sellerGroupTotals = (listings, canBuy = l => !isListingGone(l)) => {
+export const sellerGroupTotals = (
+  listings,
+  canBuy = l => !isListingGone(l),
+  priceCentsOf = l => l.attributes.price.amount
+) => {
   const buyable = (listings || []).filter(l => l?.attributes?.price && canBuy(l));
   if (buyable.length === 0) {
     return null;
@@ -193,7 +197,7 @@ export const sellerGroupTotals = (listings, canBuy = l => !isListingGone(l)) => 
       const ships = !!shippingEnabled && typeof shipping === 'number';
       return {
         ...totals,
-        itemsCents: totals.itemsCents + l.attributes.price.amount,
+        itemsCents: totals.itemsCents + priceCentsOf(l),
         shippingCents: totals.shippingCents + (ships ? shipping : 0),
         shipsCount: totals.shipsCount + (ships ? 1 : 0),
       };

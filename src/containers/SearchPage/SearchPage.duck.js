@@ -594,6 +594,8 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.shippingEnabled',
         'publicData.priceVariationsEnabled',
         'publicData.priceVariants',
+        // CapeSwap Shop sales (22 features, 14): a running sale, for the crossed-out price
+        'publicData.capeswapSale',
       ],
       'fields.user': [
         'profile.displayName',

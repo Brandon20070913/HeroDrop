@@ -47,6 +47,9 @@ import { CartShelfBudget } from '../../components/CapeSwapFirsts/ShelfBudget';
 import { useFirstsPrice } from '../../components/CapeSwapFirsts/firstsPrice';
 import { useShelfBudget } from '../../util/capeswapShelfBudget';
 
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { runningSaleOf } from '../../util/capeswapDeals';
+
 import css from './CartPage.module.css';
 
 const { UUID, Money } = sdkTypes;
@@ -99,6 +102,7 @@ const CartRow = props => {
     routeConfiguration,
     intl,
     formatEstimate,
+    sale,
   } = props;
 
   // The same texts and the same price display as on a listing card
@@ -109,7 +113,9 @@ const CartRow = props => {
     priceTooltip,
     priceMessage,
     metaLine,
-  } = getListingCardTranslations(listing, config, intl, formatEstimate);
+    wasPrice,
+    saleTagText,
+  } = getListingCardTranslations(listing, config, intl, formatEstimate, { sale });
   const sellerName = formatSellerName(listing.author?.attributes?.profile?.displayName);
 
   const id = listing.id.uuid;
@@ -169,6 +175,13 @@ const CartRow = props => {
       {showPrice && priceMessage ? (
         <p className={css.rowPrice} title={priceTooltip}>
           {priceMessage}
+          {wasPrice ? (
+            <>
+              {' '}
+              <s className={css.wasPrice}>{wasPrice}</s>{' '}
+              <span className={css.saleTag}>{saleTagText}</span>
+            </>
+          ) : null}
         </p>
       ) : (
         <span className={css.rowPrice} />
@@ -241,6 +254,7 @@ const CartRow = props => {
  * @returns {JSX.Element} the page
  */
 export const CartPage = () => {
+  const shopSalesOn = useFeature22('shopSales');
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
@@ -319,6 +333,8 @@ export const CartPage = () => {
     submit(values);
   };
   const onRemove = id => dispatch(removeFromCart([id]));
+  // CapeSwap Shop sales (22 features, 14): a running sale's price, the old one crossed out
+  const saleOf = l => (shopSalesOn && !isListingGone(l) ? runningSaleOf(l) : null);
 
   const title = intl.formatMessage({ id: 'HeroDrop.cart.page.title' });
   const schemaTitle = intl.formatMessage(
@@ -445,6 +461,7 @@ export const CartPage = () => {
                           routeConfiguration={routeConfiguration}
                           intl={intl}
                           formatEstimate={formatEstimate}
+                          sale={saleOf(l)}
                         />
                       ))}
                     </ul>
@@ -454,7 +471,8 @@ export const CartPage = () => {
                         group.listings,
                         l =>
                           !isListingGone(l) &&
-                          !(currentUserId && l.author?.id?.uuid === currentUserId)
+                          !(currentUserId && l.author?.id?.uuid === currentUserId),
+                        l => saleOf(l)?.priceCents ?? l.attributes.price.amount
                       )}
                     />
                   </section>

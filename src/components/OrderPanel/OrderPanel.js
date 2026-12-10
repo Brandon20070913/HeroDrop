@@ -43,7 +43,13 @@ import PriceVariantPicker from './PriceVariantPicker/PriceVariantPicker';
 import SubmitFinePrint from './SubmitFinePrint/SubmitFinePrint';
 import { useProtectorOffer } from '../CapeSwapFirsts/ProtectorChoice';
 
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { runningSaleOf } from '../../util/capeswapDeals';
+import { types as sdkTypes } from '../../util/sdkLoader';
+
 import css from './OrderPanel.module.css';
+
+const { Money } = sdkTypes;
 
 const BookingTimeForm = loadable(() =>
   import(/* webpackChunkName: "BookingTimeForm" */ './BookingTimeForm/BookingTimeForm')
@@ -152,6 +158,7 @@ const PriceMaybe = props => {
     marketplaceCurrency,
     showCurrencyMismatch = false,
     className,
+    wasPrice,
   } = props;
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
   const formatEstimate = useEstimateFormatter(intl);
@@ -203,6 +210,15 @@ const PriceMaybe = props => {
     <div className={classNames(css.priceContainer, className)}>
       <p className={css.price}>
         <FormattedMessage id="OrderPanel.price" values={{ priceValue, pricePerUnit }} />
+        {wasPrice ? (
+          <>
+            {' '}
+            <s className={css.wasPrice}>
+              {(wasPrice.currency === marketplaceCurrency && formatEstimate(wasPrice)) ||
+                formatMoneyIfSupportedCurrency(wasPrice, intl)}
+            </s>
+          </>
+        ) : null}
       </p>
     </div>
   );
@@ -293,6 +309,7 @@ const hasValidPriceVariants = priceVariants => {
  * @returns {JSX.Element} Component that displays the order panel with appropriate form
  */
 const OrderPanel = props => {
+  const shopSalesOn = useFeature22('shopSales');
   const [mounted, setMounted] = useState(false);
   const intl = useIntl();
   const location = useLocation();
@@ -345,6 +362,11 @@ const OrderPanel = props => {
   const lineItemUnitType = lineItemUnitTypeMaybe || `line-item/${unitType}`;
 
   const price = listing?.attributes?.price;
+  // CapeSwap Shop sales (22 features, 14): with a running sale the panel's headline price is
+  // the sale price. The order's own price lines come from the server, sale line included.
+  const sale =
+    shopSalesOn && price?.currency === marketplaceCurrency ? runningSaleOf(listing) : null;
+  const shownPrice = sale ? new Money(sale.priceCents, price.currency) : price;
   const isInquiry = isInquiryProcess(processName);
   const isBooking = isBookingProcess(processName);
   const isPurchase = isPurchaseProcess(processName);
@@ -491,7 +513,8 @@ const OrderPanel = props => {
         {!hidePrice && (
           <PriceMaybe
             className={priceInModalOnly ? css.priceInModalOnly : null}
-            price={price}
+            price={shownPrice}
+            wasPrice={sale ? price : null}
             publicData={publicData}
             validListingTypes={validListingTypes}
             intl={intl}
@@ -612,7 +635,7 @@ const OrderPanel = props => {
       </ModalInMobile>
       <div className={css.openOrderForm}>
         <PriceMaybe
-          price={price}
+          price={shownPrice}
           publicData={publicData}
           validListingTypes={validListingTypes}
           intl={intl}

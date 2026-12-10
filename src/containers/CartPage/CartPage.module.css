@@ -474,3 +474,25 @@
   padding: 0;
   font-weight: var(--fontWeightSemiBold);
 }
+
+/* CapeSwap Shop sales (22 features, 14): after the sale price, the listing's own price crossed
+   out and "20% off" */
+.wasPrice {
+  font-size: 14px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+  text-decoration: line-through;
+}
+
+.saleTag {
+  display: inline-block;
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 999px;
+  vertical-align: 2px;
+  white-space: nowrap;
+}

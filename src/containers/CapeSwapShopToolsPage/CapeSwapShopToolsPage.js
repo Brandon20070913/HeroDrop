@@ -10,6 +10,7 @@ import { isScrollingDisabled } from '../../ducks/ui.duck';
 
 import { LayoutSingleColumn, Page, UserNav } from '../../components';
 import InvitePanel from '../../components/CapeSwapDeals/InvitePanel';
+import SalesPanel from '../../components/CapeSwapDeals/SalesPanel';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -36,7 +37,8 @@ export const CapeSwapShopToolsPage = () => {
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const currentUser = useSelector(state => state.user?.currentUser);
   const invitesOn = useFeature22('sellerInvites');
-  const anyOn = invitesOn;
+  const shopSalesOn = useFeature22('shopSales');
+  const anyOn = invitesOn || shopSalesOn;
   const title = intl.formatMessage({ id: 'HeroDrop.shopTools.title' });
   const showManageListingsLink = showCreateListingLinkForUser(config, currentUser);
   const ready = mounted && !!currentUser?.id;
@@ -64,6 +66,7 @@ export const CapeSwapShopToolsPage = () => {
               />
             </p>
           </header>
+          {ready && shopSalesOn ? <SalesPanel /> : null}
           {ready && invitesOn ? <InvitePanel /> : null}
         </div>
       </LayoutSingleColumn>

@@ -4,6 +4,8 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { useConfiguration } from '../../context/configurationContext';
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { runningSaleOf } from '../../util/capeswapDeals';
 
 import { useIntl } from '../../util/reactIntl';
 import { requireListingImage } from '../../util/configHelpers';
@@ -153,9 +155,13 @@ export const ListingCard = props => {
     !isSold && !isExactMatch && isPinned
       ? intl.formatMessage({ id: 'HeroDrop.shop.pinnedTag' })
       : null;
+  // CapeSwap Shop sales (22 features, 14): a running sale's price, the old one crossed out
+  const shopSalesOn = useFeature22('shopSales');
+  const sale = shopSalesOn && !isSold ? runningSaleOf(listing) : null;
   const translations = getListingCardTranslations(listing, config, intl, formatEstimate, {
     soldText,
     exactText: exactText || pinnedText,
+    sale,
   });
   const {
     titlePlain,
@@ -168,6 +174,8 @@ export const ListingCard = props => {
     metaLine,
     isNew,
     newTagText,
+    wasPrice,
+    saleTagText,
   } = translations;
 
   const classes = classNames(rootClassName || css.root, className, {
@@ -277,6 +285,13 @@ export const ListingCard = props => {
               title={priceTooltip}
             >
               {priceMessage}
+              {wasPrice ? (
+                <>
+                  {' '}
+                  <s className={css.wasPrice}>{wasPrice}</s>{' '}
+                  <span className={css.saleTag}>{saleTagText}</span>
+                </>
+              ) : null}
             </div>
           ) : null}{' '}
           {hasAuthorLine ? (

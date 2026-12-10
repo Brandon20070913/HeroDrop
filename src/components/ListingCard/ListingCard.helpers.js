@@ -4,9 +4,12 @@ import { formatSellerName, getListingMetaLabels, isNewListing } from '../../util
 import { isTrustedSeller } from '../../util/heroDropBadges';
 import { isPremiumMember } from '../../util/heroDropPremium';
 import { richText } from '../../util/richText';
+import { types as sdkTypes } from '../../util/sdkLoader';
 import { isBookingProcessAlias } from '../../transactions/transaction';
 
 import css from './ListingCard.module.css';
+
+const { Money } = sdkTypes;
 
 const MIN_LENGTH_FOR_LONG_WORDS = 10;
 
@@ -61,6 +64,9 @@ const priceData = (price, currency, intl, formatEstimate) => {
  * @param {string?} options.soldText - HeroDrop: the text of the "Sold" sticker when the card
  *   shows one. It takes the place of the NEW tag in the card's label.
  * @param {string?} options.exactText - CapeSwap: the text of the "Exact match" sticker, when shown
+ * @param {Object?} options.sale - CapeSwap Shop sales (22 features, 14): the listing's running
+ *   sale, { percent, priceCents }. The card then shows the sale price, with the listing's own
+ *   price crossed out after it.
  * @returns {Object} translations and derived values:
  *   - titlePlain: raw title string (for aria/alt)
  *   - titleFormatted: React nodes from richText(title) for display
@@ -74,9 +80,15 @@ const priceData = (price, currency, intl, formatEstimate) => {
  *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
  *   - isNew: true when the listing was posted in the last 7 days
  *   - newTagText: the text of the NEW sticker tag
+ *   - wasPrice: with a running sale, the listing's own price as text ("$100"), else null
+ *   - saleTagText: with a running sale, "20% off", else null
  */
 export const getListingCardTranslations = (listing, config, intl, formatEstimate, options = {}) => {
-  const { title = '', price, publicData, createdAt } = listing?.attributes || {};
+  const { title = '', price: listPrice, publicData, createdAt } = listing?.attributes || {};
+  // CapeSwap Shop sales (22 features, 14): with a running sale, the price shown is the sale
+  // price. The checkout still starts from the listing's own price and takes the sale off.
+  const sale = options.sale && listPrice?.currency === config.currency ? options.sale : null;
+  const price = sale ? new Money(sale.priceCents, listPrice.currency) : listPrice;
 
   // HeroDrop: "@name" when the display name has no spaces, the plain name otherwise
   const sellerName = formatSellerName(listing?.author?.attributes?.profile?.displayName);
@@ -142,6 +154,16 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
   // it, in the order it is shown (CapeSwap fix #50: a screen reader user who says what they see,
   // like "LEGO ... Marvel", must hear the same words in the same order)
   const tagText = options.soldText || options.exactText || (isNew ? newTagText : null);
+  const wasPrice =
+    sale && showPrice
+      ? (formatEstimate && formatEstimate(listPrice)) || formatMoneyShort(intl, listPrice)
+      : null;
+  const saleTagText = wasPrice
+    ? intl.formatMessage({ id: 'HeroDrop.sale.percentOff' }, { percent: sale.percent })
+    : null;
+  const salePlain = wasPrice
+    ? intl.formatMessage({ id: 'HeroDrop.sale.cardLabel' }, { percent: sale.percent, wasPrice })
+    : null;
   // The seller's badges are pictures after the name, so the label names them in words
   const author = listing?.author;
   const trustedText =
@@ -157,6 +179,7 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     title,
     metaLine,
     priceMessagePlain,
+    salePlain,
     authorName,
     // The PREMIUM sticker is the only badge with words, right after the name, so it comes first
     premiumText,
@@ -180,5 +203,7 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     priceTooltip,
     priceMessage,
     cardAriaLabel,
+    wasPrice,
+    saleTagText,
   };
 };

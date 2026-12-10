@@ -28,6 +28,8 @@ import { Avatar, NamedLink, StickerTag, UserBadges, UserDisplayName } from '../.
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { runningSaleOf } from '../../util/capeswapDeals';
 import css from './ItemPage.module.css';
 
 const { Money } = sdkTypes;
@@ -275,6 +277,7 @@ export const ItemPrice = props => {
   useEffect(() => {
     setMounted(true);
   }, []);
+  const shopSalesOn = useFeature22('shopSales');
   const {
     price,
     publicData,
@@ -296,15 +299,24 @@ export const ItemPrice = props => {
     return null;
   }
 
-  const estimate = formatEstimate(price);
+  // CapeSwap Shop sales (22 features, 14): with a running sale, the big price is the sale
+  // price and the listing's own price is crossed out under it. One discount per order, so the
+  // Gold and promo lines stay only when they would save more than the sale.
+  const sale = shopSalesOn ? runningSaleOf({ attributes: { price, publicData } }) : null;
+  const shownPrice = sale ? new Money(sale.priceCents, price.currency) : price;
+  const saleSaving = sale ? price.amount - sale.priceCents : 0;
+
+  const estimate = formatEstimate(shownPrice);
   const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
   // No note when the code would take nothing off
-  const hasPromoPrice = showPromoNote && promoPrice < price.amount;
+  const hasPromoPrice =
+    showPromoNote && promoPrice < price.amount && price.amount - promoPrice > saleSaving;
 
   // CapeSwap Gold: the member's own price, only in the browser and only for a member
   const isGold =
     mounted && isAuthenticated && price.currency === 'USD' && isGoldMember(currentUser);
-  const goldSaving = isGold ? getGoldSavingInCents(price.amount) : 0;
+  const goldSavingOnPrice = isGold ? getGoldSavingInCents(price.amount) : 0;
+  const goldSaving = goldSavingOnPrice > saleSaving ? goldSavingOnPrice : 0;
 
   return (
     <div className={css.priceBlock}>
@@ -320,13 +332,34 @@ export const ItemPrice = props => {
           <span className={css.realPrice}>
             <FormattedMessage
               id="HeroDrop.currency.realPrice"
-              values={{ price: formatMoneyShort(intl, price), currency: price.currency }}
+              values={{ price: formatMoneyShort(intl, shownPrice), currency: price.currency }}
             />
           </span>
         </>
       ) : (
-        <span className={css.price}>{formatMoneyShort(intl, price)}</span>
+        <span className={css.price}>{formatMoneyShort(intl, shownPrice)}</span>
       )}
+      {sale ? (
+        <span className={css.saleLine}>
+          <span className={css.saleTag}>
+            <FormattedMessage id="HeroDrop.sale.percentOff" values={{ percent: sale.percent }} />
+          </span>{' '}
+          <FormattedMessage
+            id="HeroDrop.sale.was"
+            values={{ price: <s>{formatEstimate(price) || formatMoneyShort(intl, price)}</s> }}
+          />{' '}
+          <FormattedMessage
+            id="HeroDrop.sale.ends"
+            values={{
+              date: intl.formatDate(new Date(`${sale.endsAt}T12:00:00Z`), {
+                month: 'short',
+                day: 'numeric',
+                timeZone: 'UTC',
+              }),
+            }}
+          />
+        </span>
+      ) : null}
       <ItemPriceFacts price={price} publicData={publicData} />
       {goldSaving > 0 ? (
         <span className={css.goldPrice}>
@@ -360,7 +393,7 @@ export const ItemPrice = props => {
       ) : null}
       {/* HeroDrop Gold: nothing while Gold is switched off, the item costs less than $1,000
           or the visitor is a Gold member already (they see their Gold price above) */}
-      {isGold ? null : <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />}
+      {isGold || sale ? null : <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />}
     </div>
   );
 };

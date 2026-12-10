@@ -310,3 +310,12 @@
     padding: 0;
   }
 }
+
+/* CapeSwap Shop sales (22 features, 14): the listing's own price, crossed out after the sale price */
+.wasPrice {
+  font-size: 16px;
+  letter-spacing: 0;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+  text-decoration: line-through;
+}

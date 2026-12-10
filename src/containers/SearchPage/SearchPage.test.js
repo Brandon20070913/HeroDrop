@@ -320,6 +320,7 @@ const getSearchParams = config => {
       'publicData.shippingEnabled',
       'publicData.priceVariationsEnabled',
       'publicData.priceVariants',
+      'publicData.capeswapSale',
     ],
     'fields.user': [
       'profile.displayName',

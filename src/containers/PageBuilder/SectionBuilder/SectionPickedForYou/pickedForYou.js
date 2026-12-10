@@ -48,6 +48,8 @@ const listingFields = [
   'publicData.universe',
   'publicData.categoryLevel1',
   'publicData.capeswapAltText',
+  // CapeSwap Shop sales (22 features, 14): a running sale, for the crossed-out price
+  'publicData.capeswapSale',
 ];
 
 /**

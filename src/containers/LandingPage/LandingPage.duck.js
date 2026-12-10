@@ -114,6 +114,8 @@ export const fetchFreshDrops = config => (dispatch, getState, sdk) => {
           'publicData.priceVariationsEnabled',
           'publicData.priceVariants',
           'publicData.capeswapAltText',
+          // CapeSwap Shop sales (22 features, 14): a running sale, for the crossed-out price
+          'publicData.capeswapSale',
         ],
         'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
         ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
