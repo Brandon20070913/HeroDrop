@@ -29,7 +29,15 @@ const SELLER_ID = 'seller1';
 const COLLECTION = 'capeswap-collection';
 const config = getHostedConfiguration();
 
-const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle, trust } = {}) => ({
+const sellerProfile = ({
+  sales,
+  rating,
+  ships,
+  showValues,
+  badgeStyle,
+  trust,
+  buyerBadges,
+} = {}) => ({
   displayName: 'vaultkid',
   abbreviatedName: 'VK',
   bio: 'Golden age comics and vinyl.',
@@ -52,6 +60,7 @@ const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle, trust } =
     ...(ships ? { shipDays: ships } : {}),
     // Trust rebuild: what the server job saves
     ...(trust ? { sellerTrust: trust } : {}),
+    ...(buyerBadges ? { buyerBadges } : {}),
   },
 });
 
@@ -724,6 +733,42 @@ describe('Trust rebuild 3-4: how the badges are earned', () => {
     expect(
       screen.queryByRole('heading', { name: 'How this seller earned their badges' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('Trust rebuild 6-2: buyer badges on the profile', () => {
+  withTrustSwitches({ buyerBadges: true });
+
+  it('shows the buyer badges the member holds, with their meaning, and no amount', async () => {
+    await renderProfile(
+      stateFor({
+        viewer: 'visitor',
+        profile: {
+          buyerBadges: {
+            'billionaire-by-day': true,
+            completionist: false,
+            eyewitness: false,
+            'good-citizen': true,
+            'lightning-hands': false,
+          },
+        },
+      })
+    );
+    const list = screen.getByRole('list', { name: 'Buyer badges' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('Good Citizen'),
+      expect.stringContaining('Billionaire by Day'),
+    ]);
+    expect(list).toHaveTextContent('Big spender');
+    expect(list.textContent).not.toMatch(/\$|\d/);
+  });
+
+  it('shows nothing for a member who holds none', async () => {
+    await renderProfile(
+      stateFor({ viewer: 'visitor', profile: { buyerBadges: { 'good-citizen': false } } })
+    );
+    expect(screen.queryByRole('list', { name: 'Buyer badges' })).toBeNull();
   });
 });
 

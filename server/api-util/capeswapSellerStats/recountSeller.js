@@ -9,7 +9,12 @@
  * 4. Trust rebuild 3-3 (switch "sellerBadges"): also the four numbers and the six seller badges
  *    (src/util/capeswapSellerBadgesCore.js), saved as metadata "sellerTrust". For "Secret
  *    Identity: Verified" it asks Stripe, when the job has a Stripe key (stripeIdentity.js).
- * 5. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
+ * 5. Trust rebuild 6-2 (switch "buyerBadges"): also the member's five buyer badges, from the
+ *    orders they bought (src/util/capeswapBuyerBadgesCore.js), saved as metadata "buyerBadges":
+ *    only true or false per badge, never a count or an amount.
+ *    A member who has never sold (no Stripe, no sales, nothing saved as a seller) gets only the
+ *    buyer key, so their profile doesn't show "0 sales".
+ * 6. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
  *    metadata key by key, so the owner's own keys (premium, gold, ...) are never touched.
  */
 const {
@@ -18,9 +23,23 @@ const {
   addressKeyOf,
 } = require('../../../src/util/capeswapSellerStatsCore');
 const { sellerTrustOf, SELLER_TRUST_KEY } = require('../../../src/util/capeswapSellerBadgesCore');
+const {
+  buyerBadgesFromOrders,
+  BUYER_BADGES_KEY,
+} = require('../../../src/util/capeswapBuyerBadgesCore');
 const trust = require('../../../src/config/configCapeSwapTrust');
 
 const badgesOn = () => trust.switches?.sellerBadges === true;
+const buyerBadgesOn = () => trust.switches?.buyerBadges === true;
+
+// Metadata keys only a seller has
+const SELLER_KEYS = [
+  'successfulSales',
+  'qualifyingSales',
+  'sellerRating',
+  'shipDays',
+  SELLER_TRUST_KEY,
+];
 
 const PER_PAGE = 100;
 // A safety stop: 100 pages of 100 orders
@@ -60,26 +79,21 @@ const fetchSellerOrders = async (client, sellerId) => {
 };
 
 /**
- * The addresses the seller had their own purchases sent to, as comparable keys.
+ * Every order the member bought.
  *
  * @param {Object} client from createIntegrationClient
- * @param {string} sellerId
- * @returns {Promise<Array<string>>}
+ * @param {string} userId
+ * @returns {Promise<Array<Object>>}
  */
-const fetchOwnAddressKeys = async (client, sellerId) => {
-  const keys = new Set();
+const fetchBuyerOrders = async (client, userId) => {
+  const txs = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const res = await client.get('transactions/query', {
-      customerId: sellerId,
+      customerId: userId,
       perPage: PER_PAGE,
       page,
     });
-    (res?.data || []).forEach(tx => {
-      const key = addressKeyOf(tx?.attributes?.protectedData?.shippingDetails?.address);
-      if (key) {
-        keys.add(key);
-      }
-    });
+    (res?.data || []).forEach(tx => txs.push(tx));
     const totalPages = res?.meta?.totalPages || 1;
     const lastPage = res?.meta?.paginationLimit
       ? Math.min(totalPages, res.meta.paginationLimit)
@@ -88,7 +102,46 @@ const fetchOwnAddressKeys = async (client, sellerId) => {
       break;
     }
   }
+  return txs;
+};
+
+/**
+ * The addresses the seller had their own purchases sent to, as comparable keys.
+ *
+ * @param {Array<Object>} buyerTxs the orders the seller bought
+ * @returns {Array<string>}
+ */
+const ownAddressKeysOf = buyerTxs => {
+  const keys = new Set();
+  (buyerTxs || []).forEach(tx => {
+    const key = addressKeyOf(tx?.attributes?.protectedData?.shippingDetails?.address);
+    if (key) {
+      keys.add(key);
+    }
+  });
   return [...keys];
+};
+
+/**
+ * The addresses the seller had their own purchases sent to, as comparable keys.
+ *
+ * @param {Object} client from createIntegrationClient
+ * @param {string} sellerId
+ * @returns {Promise<Array<string>>}
+ */
+const fetchOwnAddressKeys = async (client, sellerId) =>
+  ownAddressKeysOf(await fetchBuyerOrders(client, sellerId));
+
+/**
+ * Is the member a seller: Stripe connected, sold before, or already counted as one?
+ */
+const isSellerMember = (user, sellerTxs) => {
+  const metadata = user?.attributes?.profile?.metadata || {};
+  return (
+    user?.attributes?.stripeConnected === true ||
+    (sellerTxs || []).length > 0 ||
+    SELLER_KEYS.some(key => metadata[key] != null)
+  );
 };
 
 /**
@@ -143,17 +196,25 @@ const recountSeller = async (client, sellerId, options = {}) => {
   }
 
   const { txs, reviews } = await fetchSellerOrders(client, sellerId);
-  const sellerAddressKeys = await fetchOwnAddressKeys(client, sellerId);
-  const stats = sellerStatsFromOrders(txs, reviews, idOf(user.id) || sellerId, {
-    sellerAddressKeys,
-  });
-  if (withBadges) {
+  const buyerTxs = await fetchBuyerOrders(client, sellerId);
+  const sellerAddressKeys = ownAddressKeysOf(buyerTxs);
+  const isSeller = isSellerMember(user, txs);
+  const stats = isSeller
+    ? sellerStatsFromOrders(txs, reviews, idOf(user.id) || sellerId, {
+        sellerAddressKeys,
+      })
+    : {};
+  if (isSeller && withBadges) {
     const saved = profile?.metadata?.[SELLER_TRUST_KEY];
     stats[SELLER_TRUST_KEY] = sellerTrustOf(txs, reviews, {
       sellerId: idOf(user.id) || sellerId,
       now: now().getTime(),
       idVerified: await idVerifiedOf(userRes, stripeIdentity, saved),
     });
+  }
+  if (buyerBadgesOn()) {
+    // Only true or false per badge
+    stats[BUYER_BADGES_KEY] = buyerBadgesFromOrders(buyerTxs, { now: now().getTime() });
   }
   const update = metadataUpdate(profile?.metadata, stats, now().toISOString());
   const changed = Object.keys(update);
@@ -163,4 +224,12 @@ const recountSeller = async (client, sellerId, options = {}) => {
   return { sellerId, changed, stats };
 };
 
-module.exports = { recountSeller, fetchSellerOrders, fetchOwnAddressKeys, idOf, idVerifiedOf };
+module.exports = {
+  recountSeller,
+  fetchSellerOrders,
+  fetchBuyerOrders,
+  fetchOwnAddressKeys,
+  isSellerMember,
+  idOf,
+  idVerifiedOf,
+};

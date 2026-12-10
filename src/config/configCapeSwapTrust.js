@@ -88,6 +88,11 @@ const configCapeSwapTrust = {
     // 1-5 The seller card on the listing page: name, member since, location, "View shop", the
     // badge row and the four numbers, or "New seller" with a note about the Guarantee.
     sellerCard: true,
+
+    // ================ Stage 4 ================
+    // 6-2 Buyer badges: counted by the same daily job, shown to sellers on orders and on the
+    // buyer's profile. Only whether each badge is held is saved, never a count or an amount.
+    buyerBadges: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -289,6 +294,40 @@ const configCapeSwapTrust = {
   },
   // The longest one-line comment, in characters
   reviewCommentMaxLength: 140,
+
+  // ================ Stage 4: buyer badges (6-2) ================
+
+  // The five buyer badges, in the order they show, and their rules. The names are in en.json,
+  // "HeroDrop.buyerBadges.names.<set>.<badge ID>" (the set is badgeNameSet above).
+  //
+  // Only whether a buyer holds each badge is saved (user metadata "buyerBadges"), never a count
+  // or an amount. An "order" is a completed order, never cancelled or refunded (the same rule
+  // as a seller's sale).
+  buyerBadges: {
+    order: ['good-citizen', 'lightning-hands', 'completionist', 'billionaire-by-day', 'eyewitness'],
+    // Good Citizen ("clean record"): 10 or more orders, and in the last 365 days no failed deal
+    // and no denied claim. A failed deal: an order the buyer started but never paid for (the
+    // payment expired). A denied claim: a claim CapeSwap closed by paying the seller.
+    goodCitizenMinOrders: 10,
+    cleanRecordDays: 365,
+    // Lightning Hands ("quick to confirm"): on each of the last 10 orders, the buyer marked it
+    // received themselves within 7 days of the seller marking it shipped. The site doesn't
+    // know when a package arrives, so the days count from "shipped" (owner's OK, 2026-12-10).
+    lightningHandsLastOrders: 10,
+    lightningHandsMaxDays: 7,
+    // Completionist ("frequent buyer"): 5 or more orders paid in the last 30 days, not
+    // cancelled or refunded
+    completionistOrders: 5,
+    completionistDays: 30,
+    // Billionaire by Day ("big spender"): $2,000 or more paid in the last 90 days (what the
+    // buyer paid, shipping included, orders not cancelled or refunded). The amount is never
+    // saved or shown.
+    bigSpenderMinUsd: 2000,
+    bigSpenderDays: 90,
+    // Eyewitness ("helpful reviewer"): reviewed 9 or more of the last 10 orders
+    eyewitnessLastOrders: 10,
+    eyewitnessMinReviewed: 9,
+  },
 };
 
 module.exports = configCapeSwapTrust;

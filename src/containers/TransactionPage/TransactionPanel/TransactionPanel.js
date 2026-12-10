@@ -36,6 +36,7 @@ import BlockedChatGate from '../../../components/CapeSwapSafety/BlockedChatGate'
 // CapeSwap Shelf shot reviews (22 features, 22)
 import ShelfShotsPanel from '../../../components/CapeSwapShelfShots/ShelfShotsPanel';
 import ReportBlock from '../../../components/CapeSwapSafety/ReportBlock';
+import { BuyerBadgeCard } from '../../../components/CapeSwapSellerTrust/BuyerBadges';
 
 import css from './TransactionPanel.module.css';
 
@@ -264,6 +265,9 @@ export class TransactionPanelComponent extends Component {
               listingTitle={listingTitle}
               listingDeleted={listingDeleted}
             />
+
+            {/* Trust rebuild 6-2: the seller sees the buyer badges the buyer holds */}
+            {isProvider ? <BuyerBadgeCard user={customer} /> : null}
 
             {requestQuote}
             {offer}

@@ -19,6 +19,17 @@ const withBadges = (on, fn) => async () => {
   }
 };
 
+// This file tests the seller numbers. Buyer badges (6-2) have their own tests
+// (buyerBadges.test.js), so they are switched off here.
+let buyerBadgesBefore;
+beforeAll(() => {
+  buyerBadgesBefore = trust.switches.buyerBadges;
+  trust.switches.buyerBadges = false;
+});
+afterAll(() => {
+  trust.switches.buyerBadges = buyerBadgesBefore;
+});
+
 const SELLER = '11111111-1111-4111-8111-111111111111';
 const BUYER = '22222222-2222-4222-8222-222222222222';
 
@@ -434,7 +445,7 @@ describe('Reading Sharetribe events every few minutes', () => {
     const recount = jest.fn(async () => ({ changed: [] }));
     const poller = createEventPoller({ client, recount, lookbackMs: 1000, now: () => 0 });
     await poller.pollOnce();
-    expect(recount).toHaveBeenCalledWith(SELLER);
+    expect(recount).toHaveBeenCalledWith(SELLER, { asSeller: true });
   });
 
   it('a failing seller does not stop the others', async () => {

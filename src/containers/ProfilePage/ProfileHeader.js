@@ -10,6 +10,7 @@ import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
 import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../components';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
+import { BuyerBadgeRow } from '../../components/CapeSwapSellerTrust/BuyerBadges';
 import {
   MemberSince,
   SellerBadgeRow,
@@ -138,6 +139,8 @@ const ProfileHeader = props => {
             collectionCount={collectionCount}
           />
         )}
+        {/* Trust rebuild 6-2: the buyer badges this member holds (none: nothing shows) */}
+        <BuyerBadgeRow user={user} withTitle className={css.buyerBadges} />
       </div>
       {userId ? (
         <div className={css.actions}>

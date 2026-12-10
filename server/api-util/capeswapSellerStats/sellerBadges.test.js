@@ -15,6 +15,17 @@ const { createDailyPass, isSellerToCount } = require('./dailyPass');
 const { createStripeIdentity } = require('./stripeIdentity');
 const settings = require('./settings');
 
+// This file tests the seller numbers. Buyer badges (6-2) have their own tests
+// (buyerBadges.test.js), so they are switched off here.
+let buyerBadgesBefore;
+beforeAll(() => {
+  buyerBadgesBefore = trust.switches.buyerBadges;
+  trust.switches.buyerBadges = false;
+});
+afterAll(() => {
+  trust.switches.buyerBadges = buyerBadgesBefore;
+});
+
 const SELLER = '11111111-1111-4111-8111-111111111111';
 // Wednesday 9 December 2026, noon in New York
 const NOW = Date.parse('2026-12-09T17:00:00.000Z');
@@ -511,7 +522,10 @@ describe('The job saves the badges in the seller metadata', () => {
 
   it('a seller without Stripe connected is not ID verified', async () => {
     const stripeIdentity = { isVerified: async () => true };
-    const { client, writes } = fakeSharetribe({ user: { stripeConnected: false } });
+    const { client, writes } = fakeSharetribe({
+      txs: sales(1),
+      user: { stripeConnected: false },
+    });
     await recountSeller(client, SELLER, { now, stripeIdentity });
     expect(writes[0][1].metadata.sellerTrust.badges['id-verified'].note).toBe('not-verified');
   });

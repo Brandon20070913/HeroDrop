@@ -23,6 +23,7 @@ import {
   getRouteConfiguration,
   renderWithProviders as render,
   testingLibrary,
+  withTrustSwitches,
 } from '../../util/testHelpers';
 
 import {
@@ -1643,6 +1644,61 @@ describe('TransactionPage', () => {
         // Don't show order purchase CTA
         expect(screen.queryByText('OrderPanel.ctaButtonMessagePurchase')).toBeNull();
       });
+    });
+  });
+
+  // Trust rebuild 6-2: the seller sees the buyer badges the buyer holds; the buyer doesn't get
+  // a card about themselves
+  describe('buyer badges on the order', () => {
+    withTrustSwitches({ buyerBadges: true });
+
+    const badgedCustomer = createUser(customerId, {
+      profile: {
+        displayName: 'mintoncard',
+        abbreviatedName: 'MC',
+        metadata: { buyerBadges: { 'good-citizen': true, eyewitness: false } },
+      },
+    });
+    const tx = createTransaction({
+      id: 'id-purchase-buyer-badges',
+      customer: badgedCustomer,
+      provider,
+      listing: createListing('listing-item', {
+        publicData: {
+          transactionProcessAlias: 'default-purchase/release-1',
+          unitType: 'item',
+        },
+      }),
+      processName: 'default-purchase',
+      lastTransition: purchaseTransitions.CONFIRM_PAYMENT,
+      lastTransitionedAt: new Date(Date.UTC(2022, 0, 15)),
+      lineItems: [lineItemUnitTypeItem, lineItemProviderCommission],
+    });
+    const renderAs = async (transactionRole, userId) => {
+      await act(async () => {
+        render(
+          <TransactionPageComponent
+            {...panelBaseProps}
+            currentUser={createCurrentUser(userId)}
+            transaction={tx}
+            transactionRole={transactionRole}
+            params={{ id: tx.id.uuid }}
+          />
+        );
+      });
+    };
+
+    it('the seller sees them', async () => {
+      await renderAs(TX_TRANSITION_ACTOR_PROVIDER, providerId);
+      expect(screen.getByText('HeroDrop.buyerBadges.orderTitle')).toBeInTheDocument();
+      const list = screen.getByRole('list', { name: 'HeroDrop.buyerBadges.title' });
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+      expect(list).toHaveTextContent('HeroDrop.buyerBadges.names.original.good-citizen');
+    });
+
+    it('the buyer does not', async () => {
+      await renderAs(TX_TRANSITION_ACTOR_CUSTOMER, customerId);
+      expect(screen.queryByText('HeroDrop.buyerBadges.orderTitle')).toBeNull();
     });
   });
 });

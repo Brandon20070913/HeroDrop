@@ -252,3 +252,65 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ================ 6-2 Buyer badges ================ */
+
+.buyerBadgesTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-text-2);
+}
+
+/* A smaller pill, name only (the meaning is the tooltip and is read out) */
+.badgeCompact {
+  gap: 6px;
+  padding: 2px 10px 2px 2px;
+}
+
+.badgeCompact .sign {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.badgeCompact .badgeName {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The seller's view of an order: a white card */
+.buyerCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 24px 24px 0 24px;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+
+  @media (--viewportLarge) {
+    margin: 24px 0 0 0;
+  }
+}
+
+.buyerCardTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}

@@ -41,9 +41,10 @@ const startSellerStats = (env = process.env) => {
   const recount = sellerId => recountSeller(client, sellerId, { stripeIdentity });
   const poller = createEventPoller({
     client,
-    recount: async sellerId => {
+    recount: async (sellerId, { asSeller = true } = {}) => {
       const result = await recount(sellerId);
-      if (collectionValues) {
+      // Trust rebuild 6-2: a member counted only as the buyer of an order sold nothing
+      if (collectionValues && asSeller) {
         await collectionValues.sellerChanged(sellerId);
       }
       return result;

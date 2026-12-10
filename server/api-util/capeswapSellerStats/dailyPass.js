@@ -4,9 +4,12 @@
  * 90 days") must drop off when the days pass, even with no new order.
  *
  * Who is counted: every user who has connected Stripe (they can sell, and may be ID verified),
- * has sold before, or already has saved badges. Others have nothing to count.
+ * has sold before, or already has saved badges. Trust rebuild 6-2: with buyer badges on, every
+ * member (a buyer's "5 orders in the last 30 days" drops off with no new order too).
+ * Banned and deleted members never.
  */
 const { SELLER_TRUST_KEY } = require('../../../src/util/capeswapSellerBadgesCore');
+const trust = require('../../../src/config/configCapeSwapTrust');
 const { idOf } = require('./recountSeller');
 
 const PER_PAGE = 100;
@@ -28,6 +31,20 @@ const isSellerToCount = user => {
     metadata[SELLER_TRUST_KEY] != null ||
     (Number.isFinite(metadata.successfulSales) && metadata.successfulSales > 0)
   );
+};
+
+/**
+ * Who the daily pass counts: sellers, and with buyer badges on, every member.
+ *
+ * @param {Object} user from users/query
+ * @returns {boolean}
+ */
+const isMemberToCount = user => {
+  const a = user?.attributes || {};
+  if (a.banned || a.deleted) {
+    return false;
+  }
+  return trust.switches?.buyerBadges === true || isSellerToCount(user);
 };
 
 /**
@@ -58,7 +75,7 @@ const createDailyPass = options => {
         const res = await client.get('users/query', { perPage: PER_PAGE, page });
         const pageUsers = res?.data || [];
         users += pageUsers.length;
-        for (const user of pageUsers.filter(isSellerToCount)) {
+        for (const user of pageUsers.filter(isMemberToCount)) {
           const sellerId = idOf(user.id);
           if (!sellerId) {
             continue;
@@ -88,4 +105,4 @@ const createDailyPass = options => {
   return { runOnce };
 };
 
-module.exports = { createDailyPass, isSellerToCount };
+module.exports = { createDailyPass, isSellerToCount, isMemberToCount };
