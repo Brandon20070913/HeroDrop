@@ -506,6 +506,27 @@ describe('ProfileSettingsForm: Hall of Fame', () => {
     });
   });
 
+  // 6-4: the help says the setting also names them on this month's top collectors board
+  describe('with ranks and the leaderboards on', () => {
+    withTrustSwitches({ ranks: true, leaderboards: true });
+
+    it('says the name also shows on the monthly board', () => {
+      renderForm({ firstName: 'A', lastName: 'B' });
+      expect(
+        screen.getByText('HeroDrop.profileSettings.showNameOnBoardsHelpLeaderboards')
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('with the leaderboards off', () => {
+    withTrustSwitches({ ranks: true, leaderboards: false });
+
+    it('keeps the Hall of Fame help', () => {
+      renderForm({ firstName: 'A', lastName: 'B' });
+      expect(screen.getByText('HeroDrop.profileSettings.showNameOnBoardsHelp')).toBeInTheDocument();
+    });
+  });
+
   describe('with ranks off', () => {
     withTrustSwitches({ ranks: false });
 

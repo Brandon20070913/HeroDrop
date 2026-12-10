@@ -11,7 +11,7 @@ import { propTypes } from '../../../util/types';
 import * as validators from '../../../util/validators';
 import { isUploadImageOverLimitError } from '../../../util/errors';
 import { getPropsForCustomUserFieldInputs } from '../../../util/userHelpers';
-import { isRanksOn } from '../../../util/capeswapRanks';
+import { isLeaderboardsOn, isRanksOn } from '../../../util/capeswapRanks';
 
 import {
   Form,
@@ -424,7 +424,8 @@ class ProfileSettingsFormComponent extends Component {
                 ))}
               </div>
               {/* Trust rebuild 6-3: whether the member's name shows as a buyer in the Hall of
-                  Fame. Sellers are listed by their rank alone. */}
+                  Fame. Sellers are listed by their rank alone. 6-4: and on this month's top
+                  collectors board, where they are "Collector (hidden)" otherwise. */}
               {isRanksOn() ? (
                 <div className={css.sectionContainer}>
                   <H4 as="h2" className={css.sectionTitle}>
@@ -446,7 +447,13 @@ class ProfileSettingsFormComponent extends Component {
                             <FormattedMessage id="HeroDrop.profileSettings.showNameOnBoards" />
                           </span>
                           <span className={css.extraInfo}>
-                            <FormattedMessage id="HeroDrop.profileSettings.showNameOnBoardsHelp" />
+                            <FormattedMessage
+                              id={
+                                isLeaderboardsOn()
+                                  ? 'HeroDrop.profileSettings.showNameOnBoardsHelpLeaderboards'
+                                  : 'HeroDrop.profileSettings.showNameOnBoardsHelp'
+                              }
+                            />
                           </span>
                         </span>
                       </label>

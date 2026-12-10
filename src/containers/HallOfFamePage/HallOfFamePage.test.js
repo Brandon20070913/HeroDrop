@@ -1,5 +1,6 @@
 /**
  * Trust rebuild (6-3): the Hall of Fame page. The list comes from the server.
+ * Trust rebuild (6-4): this month's leaderboards under it. Every member here is made up.
  */
 import React, { act } from 'react';
 import '@testing-library/jest-dom';
@@ -18,8 +19,48 @@ const { screen, within } = testingLibrary;
 
 const config = getHostedConfiguration();
 
-const answer = body => {
-  global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(body) }));
+const NO_BOARDS = { ok: true, available: true, month: '2026-12', sellers: [], collectors: [] };
+
+// The Hall of Fame list, and this month's leaderboards
+const answer = (body, boards = NO_BOARDS) => {
+  global.fetch = jest.fn(url =>
+    Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(`${url}`.includes('/leaderboards') ? boards : body),
+    })
+  );
+};
+
+const HALL = { ok: true, available: true, sellers: [], buyers: [] };
+
+const BOARDS = {
+  ok: true,
+  available: true,
+  month: '2026-12',
+  sellers: [
+    {
+      id: 's1',
+      name: 'CollectorCave',
+      initials: 'CC',
+      image: null,
+      rank: 'legend',
+      sales: 12,
+      matchedPercent: 98,
+    },
+    {
+      id: 's2',
+      name: 'NewShop',
+      initials: 'NS',
+      image: null,
+      rank: null,
+      sales: 1,
+      matchedPercent: null,
+    },
+  ],
+  collectors: [
+    { id: 'b1', name: 'MintOnCard', initials: 'MC', image: null, rank: 'hero', orders: 5 },
+    { hidden: true, orders: 3 },
+  ],
 };
 
 const renderPage = async () => {
@@ -70,6 +111,67 @@ describe('Hall of Fame page', () => {
     answer({ ok: true, available: false, sellers: [], buyers: [] });
     await renderPage();
     expect(screen.getByRole('status')).toHaveTextContent("The Hall of Fame isn't ready yet.");
+  });
+});
+
+describe("this month's leaderboards on the Hall of Fame page (6-4)", () => {
+  withTrustSwitches({ ranks: true, leaderboards: true });
+  const fetchBefore = global.fetch;
+  afterEach(() => {
+    global.fetch = fetchBefore;
+  });
+
+  it('lists top sellers and top collectors with counts, and no amounts', async () => {
+    answer(HALL, BOARDS);
+    await renderPage();
+    expect(global.fetch).toHaveBeenCalledWith('/api/capeswap/leaderboards', expect.anything());
+    const section = screen.getByRole('region', { name: "This month's leaderboards" });
+    expect(section).toHaveAttribute('id', 'leaderboards');
+    expect(section).toHaveTextContent('The most completed deals in December 2026.');
+    expect(section).toHaveTextContent('Everything resets on the 1st of each month.');
+
+    const sellers = within(section).getByRole('region', { name: 'Top sellers' });
+    const sellerRows = within(sellers).getAllByRole('listitem');
+    expect(sellerRows[0]).toHaveTextContent(/^1.*@CollectorCave/);
+    expect(sellerRows[0]).toHaveTextContent('12 sales98% matched the listing');
+    expect(within(sellerRows[0]).getByRole('link')).toHaveAttribute('href', '/u/s1');
+    expect(within(sellerRows[0]).getByText('Legend rank')).toBeInTheDocument();
+    expect(sellerRows[1]).toHaveTextContent('1 saleNo reviews yet');
+
+    const collectors = within(section).getByRole('region', { name: 'Top collectors' });
+    const collectorRows = within(collectors).getAllByRole('listitem');
+    expect(collectorRows[0]).toHaveTextContent('@MintOnCard');
+    expect(collectorRows[0]).toHaveTextContent('5 orders');
+    expect(collectorRows[1]).toHaveTextContent('2?Collector (hidden)3 orders');
+    expect(within(collectorRows[1]).queryByRole('link')).toBeNull();
+    expect(within(collectorRows[1]).queryByRole('img')).toBeNull();
+
+    expect(section).not.toHaveTextContent(/\$|€|£/);
+  });
+
+  it('hides an empty board, and the whole section when both are empty', async () => {
+    answer(HALL, { ...BOARDS, collectors: [] });
+    await renderPage();
+    const section = screen.getByRole('region', { name: "This month's leaderboards" });
+    expect(within(section).getByRole('region', { name: 'Top sellers' })).toBeInTheDocument();
+    expect(within(section).queryByRole('region', { name: 'Top collectors' })).toBeNull();
+  });
+
+  it('shows nothing while nobody is on the boards, or the server cannot read them', async () => {
+    answer(HALL, NO_BOARDS);
+    await renderPage();
+    expect(screen.queryByRole('region', { name: "This month's leaderboards" })).toBeNull();
+  });
+
+  describe('while the switch is off', () => {
+    withTrustSwitches({ ranks: true, leaderboards: false });
+
+    it('asks the server only for the Hall of Fame', async () => {
+      answer(HALL, BOARDS);
+      await renderPage();
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Top sellers')).toBeNull();
+    });
   });
 });
 

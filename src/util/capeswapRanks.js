@@ -18,6 +18,10 @@ export const SHOW_NAME_KEY = 'showNameOnBoards';
 
 export const isRanksOn = () => configCapeSwapTrust.switches?.ranks === true;
 
+// 6-4 This month's leaderboards live on the Hall of Fame page, so they need the ranks on too
+export const isLeaderboardsOn = () =>
+  isRanksOn() && configCapeSwapTrust.switches?.leaderboards === true;
+
 const rankOrder = () => configCapeSwapTrust.ranks?.order || [ROOKIE, HERO, LEGEND];
 
 /**

@@ -119,6 +119,11 @@ const configCapeSwapTrust = {
     // days. The same range shows under "You receive" on the price step (4-4). Hidden with fewer
     // than 3 sales. Off = no boxes, no line, no table, no hint; what sellers typed stays saved.
     recentSales: true,
+    // 6-4 Monthly leaderboards on the Hall of Fame page (so "ranks" must be on too): top sellers
+    // with their sales this month and "Matched the listing" %, and top collectors with their
+    // orders this month (leaderboards below). No amounts anywhere. A buyer's name shows only
+    // with their "Show my name" setting, otherwise "Collector (hidden)". Off = not shown.
+    leaderboards: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -493,6 +498,30 @@ const configCapeSwapTrust = {
       'vinyl-figures': ['Funko', 'Mighty Jaxx', 'Kidrobot'],
       'trading-cards': ['Topps', 'Upper Deck', 'Panini', 'Fleer'],
     },
+  },
+
+  // ================ Stage 5: monthly leaderboards (6-4) ================
+
+  // Worked out by the site's server from CapeSwap's orders. Nothing is saved, and no amount is
+  // ever read for them. The words are in en.json, "HeroDrop.leaderboards.*".
+  //
+  // - A sale (or an order for the buyer) counts in the month it completed, and never when it
+  //   was cancelled or refunded.
+  // - Repeat deals between the same two members count once a month.
+  // - "Matched the listing" % is the seller's saved % positive (sellerNumbers above).
+  // - Only members with a clean record are listed. A seller: no claim opened against them in the
+  //   last 90 days (sellerNumbers.claimsDays). A buyer: no failed deal and no denied claim in
+  //   the last 365 days (buyerBadges.cleanRecordDays), the same rule as Good Citizen.
+  // - A board with nobody on it is hidden.
+  leaderboards: {
+    // How many members each board lists
+    topCount: 5,
+    // The month starts at midnight on the 1st in this time zone, and everything resets then
+    timeZone: 'America/New_York',
+    // The boards are worked out again at most this often (minutes)
+    cacheMinutes: 60,
+    // To fill the collectors' board, at most this many buyers are checked for a clean record
+    maxBuyerChecks: 15,
   },
 };
 

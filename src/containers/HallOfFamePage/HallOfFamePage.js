@@ -10,6 +10,7 @@ import { formatSellerName } from '../../util/heroDropListing';
 
 import { Avatar, LayoutSingleColumn, NamedLink, Page } from '../../components';
 import RankFrame from '../../components/CapeSwapRank/RankFrame';
+import MonthlyLeaderboards from './MonthlyLeaderboards';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -178,6 +179,8 @@ const HallOfFamePage = props => {
             ) : null}
           </header>
           {body}
+          {/* 6-4 This month's leaderboards, under the Legends. Hidden while nobody is on them. */}
+          <MonthlyLeaderboards />
         </div>
       </LayoutSingleColumn>
     </Page>

@@ -95,6 +95,27 @@ describe('Badge guide page', () => {
     );
   });
 
+  describe('with the leaderboards off', () => {
+    withTrustSwitches({ ...ON, leaderboards: false });
+
+    it("doesn't link to this month's leaderboards (6-4)", async () => {
+      await renderGuide();
+      expect(screen.queryByRole('link', { name: "See this month's leaderboards" })).toBeNull();
+    });
+  });
+
+  describe('with the leaderboards on', () => {
+    withTrustSwitches({ ...ON, leaderboards: true });
+
+    it("links to this month's leaderboards on the Hall of Fame page (6-4)", async () => {
+      await renderGuide();
+      const section = screen.getByRole('region', { name: 'Ranks' });
+      expect(
+        within(section).getByRole('link', { name: "See this month's leaderboards" })
+      ).toHaveAttribute('href', '/hall-of-fame#leaderboards');
+    });
+  });
+
   it('every number in a rule comes from the trust config', async () => {
     const saved = configCapeSwapTrust.buyerBadges.completionistOrders;
     const savedHero = configCapeSwapTrust.ranks.hero.sellerSales;

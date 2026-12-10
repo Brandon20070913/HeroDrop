@@ -9,7 +9,7 @@ import { types as sdkTypes } from '../../util/sdkLoader';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { isBadgeGuideOn, isSellerBadgesOn } from '../../util/capeswapSellerTrust';
 import { isBuyerBadgesOn } from '../../util/capeswapBuyerTrust';
-import { isRanksOn, HERO, LEGEND, ROOKIE } from '../../util/capeswapRanks';
+import { isLeaderboardsOn, isRanksOn, HERO, LEGEND, ROOKIE } from '../../util/capeswapRanks';
 
 import { LayoutSingleColumn, NamedLink, Page } from '../../components';
 import {
@@ -225,6 +225,12 @@ const Ranks = () => {
       <p className={css.smallPrint}>
         <FormattedMessage id="HeroDrop.badgeGuide.ranksSmallPrint" values={{ months }} />
       </p>
+      {/* 6-4 This month's leaderboards, on the Hall of Fame page */}
+      {isLeaderboardsOn() ? (
+        <NamedLink name="HallOfFamePage" to={{ hash: '#leaderboards' }} className={css.rankLink}>
+          <FormattedMessage id="HeroDrop.badgeGuide.leaderboardsLink" />
+        </NamedLink>
+      ) : null}
     </section>
   );
 };

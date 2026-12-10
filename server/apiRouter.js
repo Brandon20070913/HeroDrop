@@ -38,6 +38,7 @@ const capeswapPayoutPreview = require('./api/capeswapPayoutPreview');
 const capeswapHallOfFame = require('./api/capeswapHallOfFame');
 const capeswapQuestions = require('./api/capeswapQuestions');
 const capeswapRecentSales = require('./api/capeswapRecentSales');
+const capeswapLeaderboards = require('./api/capeswapLeaderboards');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
@@ -167,6 +168,9 @@ router.get('/capeswap/price-help', capeswapPriceHelp.sales);
 router.get('/capeswap/payout-preview', capeswapPayoutPreview.preview);
 // CapeSwap trust rebuild (6-3): the Hall of Fame list (Legends), for everyone
 router.get('/capeswap/hall-of-fame', capeswapHallOfFame.list);
+// CapeSwap trust rebuild (6-4): this month's leaderboards, for everyone. 404 while the
+// "leaderboards" or "ranks" switch is off.
+router.get('/capeswap/leaderboards', (req, res) => capeswapLeaderboards.leaderboards(req, res));
 // CapeSwap trust rebuild (1-6): public questions and answers on a listing. 404 while the
 // "publicQuestions" switch is off.
 router.post('/capeswap/questions', bodyParser.json({ limit: '4kb' }), (req, res) =>
