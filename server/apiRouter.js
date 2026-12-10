@@ -34,6 +34,7 @@ const capeswapCollection = require('./api/capeswap-collection');
 const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapAway = require('./api/capeswapAway');
 const capeswapPriceHelp = require('./api/capeswapPriceHelp');
+const capeswapPayoutPreview = require('./api/capeswapPayoutPreview');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
@@ -159,6 +160,8 @@ router.post('/capeswap/away/on', bodyParser.json({ limit: '1kb' }), capeswapAway
 router.post('/capeswap/away/off', bodyParser.json({ limit: '1kb' }), capeswapAway.turnOff);
 // CapeSwap price help (fix #37): CapeSwap sales of the same item, for the price step
 router.get('/capeswap/price-help', capeswapPriceHelp.sales);
+// CapeSwap trust rebuild (4-4): "You receive $X" for the seller's own listing at a typed price
+router.get('/capeswap/payout-preview', capeswapPayoutPreview.preview);
 router.post(
   '/capeswap/search-counts',
   bodyParser.json({ limit: '96kb' }),

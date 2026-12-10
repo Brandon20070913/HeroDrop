@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { formatMoney } from '../../../../util/currency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
+import { apiBaseUrl } from '../../../../util/api';
+import trust from '../../../../config/configCapeSwapTrust';
 import {
   getListPriceForTakeHome,
   getMoneyPercents,
@@ -90,6 +92,145 @@ export const SellPriceBreakdown = props => {
         </dd>
       </div>
     </dl>
+  );
+};
+
+// CapeSwap trust rebuild (4-4)
+export const isPayoutPreviewOn = () => trust.switches?.payoutPreview === true;
+
+// How long to wait after the last key press before asking the server
+const PAYOUT_WAIT_MS = 400;
+
+/**
+ * What the seller receives at a price, from the server (GET /api/capeswap/payout-preview).
+ *
+ * @param {string?} listingId the seller's own listing
+ * @param {number?} priceInCents the price being typed
+ * @param {string?} currency
+ * @returns {{status: string, answer: Object|null}} status: idle, loading, done or error
+ */
+const usePayoutPreview = (listingId, priceInCents, currency) => {
+  const [state, setState] = useState({ status: 'idle', answer: null });
+  useEffect(() => {
+    const canAsk =
+      !!listingId &&
+      priceInCents > 0 &&
+      typeof window !== 'undefined' &&
+      typeof window.fetch === 'function';
+    if (!canAsk) {
+      setState({ status: 'idle', answer: null });
+      return undefined;
+    }
+    let active = true;
+    setState({ status: 'loading', answer: null });
+    const query = [
+      `listingId=${encodeURIComponent(listingId)}`,
+      `price=${priceInCents}`,
+      `currency=${encodeURIComponent(currency || '')}`,
+    ].join('&');
+    const timer = window.setTimeout(() => {
+      window
+        .fetch(`${apiBaseUrl()}/api/capeswap/payout-preview?${query}`, {
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        })
+        .then(res => (res.ok ? res.json() : null))
+        .catch(() => null)
+        .then(data => {
+          if (active) {
+            setState(
+              data?.ok && data.itemInCents === priceInCents
+                ? { status: 'done', answer: data }
+                : { status: 'error', answer: null }
+            );
+          }
+        });
+    }, PAYOUT_WAIT_MS);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [listingId, priceInCents, currency]);
+  return state;
+};
+
+/**
+ * CapeSwap trust rebuild (4-4): under the price field, "You receive $481.00" and
+ * "$500.00 item − $25.00 CapeSwap fee (5%) + $6.00 shipping".
+ *
+ * The server works it out with the same price code as checkout: Console's seller fee, the
+ * seller's own fee (invite reward) and the listing's saved shipping. Before the delivery is set,
+ * a note says shipping is added on top. Nothing shows until there is a price.
+ *
+ * @component
+ * @param {Object} props
+ * @param {string} props.listingId the seller's own listing
+ * @param {Object?} props.price the price in the form (Money)
+ * @returns {JSX.Element|null}
+ */
+export const PayoutPreview = props => {
+  const intl = useIntl();
+  const { listingId, price } = props;
+  const hasPrice = price instanceof Money && price.amount > 0;
+  const { status, answer } = usePayoutPreview(
+    listingId,
+    hasPrice ? price.amount : null,
+    hasPrice ? price.currency : null
+  );
+  if (!hasPrice) {
+    return null;
+  }
+  const money = cents => formatMoney(intl, new Money(cents, answer?.currency || price.currency));
+
+  if (status !== 'done' || !answer) {
+    return (
+      <p className={css.payoutWorking} aria-live="polite" data-testid="capeswap-payout">
+        <FormattedMessage
+          id={status === 'error' ? 'HeroDrop.payout.error' : 'HeroDrop.payout.working'}
+        />
+      </p>
+    );
+  }
+
+  const fee =
+    answer.feeInCents === 0
+      ? intl.formatMessage({ id: 'HeroDrop.payout.noFee' }, { item: money(answer.itemInCents) })
+      : intl.formatMessage(
+          {
+            id:
+              typeof answer.feePercent === 'number'
+                ? 'HeroDrop.payout.detail'
+                : 'HeroDrop.payout.detailNoPercent',
+          },
+          {
+            item: money(answer.itemInCents),
+            fee: money(answer.feeInCents),
+            percent: answer.feePercent,
+          }
+        );
+  const shipping =
+    answer.shippingInCents > 0
+      ? ` ${intl.formatMessage(
+          { id: 'HeroDrop.payout.plusShipping' },
+          { shipping: money(answer.shippingInCents) }
+        )}`
+      : '';
+
+  return (
+    <div className={css.payoutPreview} aria-live="polite" data-testid="capeswap-payout">
+      <p className={css.payoutTotal}>
+        <FormattedMessage
+          id="HeroDrop.payout.youReceive"
+          values={{ amount: <strong>{money(answer.payoutInCents)}</strong> }}
+        />
+      </p>
+      {answer.addsUp ? <p className={css.payoutDetail}>{`${fee}${shipping}`}</p> : null}
+      {answer.deliveryMethod ? null : (
+        <p className={css.payoutDetail}>
+          <FormattedMessage id="HeroDrop.payout.shippingLater" />
+        </p>
+      )}
+    </div>
   );
 };
 

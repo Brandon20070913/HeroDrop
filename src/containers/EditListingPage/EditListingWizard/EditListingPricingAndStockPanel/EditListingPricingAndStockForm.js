@@ -27,7 +27,12 @@ import {
 } from '../../../../components';
 
 // Import modules from this directory
-import { SellPriceBreakdown, TakeHomeBox } from './CapeSwapSellMoney';
+import {
+  PayoutPreview,
+  SellPriceBreakdown,
+  TakeHomeBox,
+  isPayoutPreviewOn,
+} from './CapeSwapSellMoney';
 import { FirstsPriceFields, FirstsProtectorFields } from '../CapeSwapFirsts/FirstsPriceFields';
 import {
   LowPriceNote,
@@ -302,7 +307,12 @@ export const EditListingPricingAndStockForm = props => (
           />
           {/* CapeSwap money: what buyers pay, CapeSwap's fee and what the seller gets */}
           <div className={css.heroDropMoney}>
-            <SellPriceBreakdown price={values.price} />
+            {/* CapeSwap trust rebuild (4-4): "You receive $X", worked out by the server */}
+            {isPayoutPreviewOn() && listingId ? (
+              <PayoutPreview listingId={listingId} price={values.price} />
+            ) : (
+              <SellPriceBreakdown price={values.price} />
+            )}
             <SellFeeNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
           </div>

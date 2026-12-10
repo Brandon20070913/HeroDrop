@@ -281,3 +281,40 @@
   composes: useThisPrice;
   margin-top: 4px;
 }
+
+/* ================ CapeSwap trust rebuild (4-4): "You receive $481.00" ================ */
+
+.payoutPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.payoutTotal {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: var(--fontWeightMedium);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+
+  & strong {
+    font-weight: var(--fontWeightBold);
+  }
+}
+
+.payoutDetail,
+.payoutWorking {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-text-2);
+}
+
+/* The same height as the two lines it turns into, so the form doesn't jump */
+.payoutWorking {
+  min-height: 50px;
+}

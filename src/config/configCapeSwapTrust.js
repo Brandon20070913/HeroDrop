@@ -49,6 +49,11 @@ const configCapeSwapTrust = {
     // order form's own "Order breakdown" is then left out. Off = the line "All fees
     // included · + $8.00 shipping" and the open breakdown in the order form, as before.
     totalLine: true,
+    // 4-4 Under the price field on the sell form: "You receive $481.00" and "$500.00 item −
+    // $25.00 CapeSwap fee (5%) + $6.00 shipping", worked out by the server with the same price
+    // code as checkout (Console's fee, the seller's own fee, the saved shipping). Off = the
+    // breakdown worked out in the browser from configMoney.js, as before.
+    payoutPreview: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
