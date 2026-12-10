@@ -33,7 +33,15 @@ import {
 } from '../../transactions/transaction';
 
 // CapeSwap Get found on Google
-import { schemaCondition, seoHeadFor } from '../../util/capeswapSeoCore';
+import {
+  productAvailability,
+  productCondition,
+  productSchema,
+  schemaCondition,
+  seoHeadFor,
+} from '../../util/capeswapSeoCore';
+import { countriesOf, shipsToOf } from '../../util/capeswapShipsToCore';
+import configFirsts from '../../config/configFirsts';
 
 import { Page, LayoutSingleColumn, NamedLink } from '../../components';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -45,7 +53,7 @@ import css from './ListingPage.module.css';
  * This file contains shared functions from each ListingPage variants.
  */
 
-const { UUID } = sdkTypes;
+const { UUID, Money } = sdkTypes;
 
 /**
  * Helper to get formattedPrice and priceTitle for SectionHeading component.
@@ -262,7 +270,40 @@ export const getDerivedRenderData = ({
   const noIndexMaybe =
     currentListing.attributes.state === LISTING_STATE_CLOSED ? { noIndex: true } : {};
 
+  // CapeSwap Google search snippets (22 features, 27): the product data search engines read.
+  // The page sends one copy: this one while the feature is on, the older one while it is off.
+  const schemaPrice = priceForSchemaMaybe(price);
+  const shippingFee = publicData.shippingPriceInSubunitsOneItem;
+  const hasFixedShippingFee =
+    publicData.shippingEnabled === true && Number.isInteger(shippingFee) && shippingFee >= 0;
+  const shippingRate =
+    hasFixedShippingFee && price?.currency
+      ? priceForSchemaMaybe(new Money(shippingFee, price.currency)).price
+      : null;
+  const richProductSchema = productSchema({
+    name: title,
+    description,
+    images: schemaImages,
+    url: `${config.marketplaceRootURL}${location.pathname}`,
+    price: schemaPrice.price,
+    currency: schemaPrice.priceCurrency,
+    availability: productAvailability({
+      state: currentListing.attributes.state,
+      stock: currentListing.currentStock ? currentStock : null,
+    }),
+    condition: productCondition(publicData),
+    shipping: shippingRate
+      ? {
+          rate: shippingRate,
+          currency: price.currency,
+          countries: countriesOf(shipsToOf(publicData)) || ['US'],
+          handlingDays: configFirsts.shipBusinessDays,
+        }
+      : null,
+  });
+
   return {
+    richProductSchema,
     listingConfig,
     listingId,
     isVariant,

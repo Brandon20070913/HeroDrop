@@ -65,6 +65,7 @@ import { useTrackListingViewed } from '../../util/capeswapAnalytics';
 
 import ListingReportLinks from './ListingReportLinks';
 import { useBlockLists } from '../../util/capeswapSafety';
+import { useFeature22 } from '../../util/capeswapFeatures22';
 import css from './ListingPage.module.css';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 
@@ -122,7 +123,9 @@ export const ListingPageComponent = props => {
     longWordClassName: css.longWord,
     payoutDetailsWarningClassName: css.payoutDetailsWarning,
   });
+  const searchSnippetsOn = useFeature22('searchSnippets');
   const {
+    richProductSchema,
     listingConfig,
     listingId,
     isVariant,
@@ -299,20 +302,26 @@ export const ListingPageComponent = props => {
       facebookImages={facebookImages}
       twitterImages={twitterImages}
       {...noIndexMaybe}
-      schema={{
-        '@context': 'http://schema.org',
-        '@type': 'Product',
-        description: description,
-        name: schemaTitle,
-        image: schemaImages,
-        offers: {
-          '@type': 'Offer',
-          url: productURL,
-          ...priceForSchemaMaybe(price),
-          ...availabilityMaybe,
-          ...itemConditionMaybe,
-        },
-      }}
+      schema={
+        // CapeSwap Google search snippets (22 features, 27): one copy of the product data.
+        // The fuller one while the feature is on, the older one while it is off.
+        searchSnippetsOn
+          ? richProductSchema
+          : {
+              '@context': 'http://schema.org',
+              '@type': 'Product',
+              description: description,
+              name: schemaTitle,
+              image: schemaImages,
+              offers: {
+                '@type': 'Offer',
+                url: productURL,
+                ...priceForSchemaMaybe(price),
+                ...availabilityMaybe,
+                ...itemConditionMaybe,
+              },
+            }
+      }
     >
       <LayoutSingleColumn className={css.pageRoot} topbar={topbar} footer={<FooterContainer />}>
         {showListingImage ? (

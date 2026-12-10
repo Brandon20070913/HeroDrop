@@ -103,7 +103,134 @@ function schemaCondition(publicData) {
   return (typeof condition === 'string' && SCHEMA_CONDITIONS[condition]) || null;
 }
 
+// Google search snippets (22 features, 27). For the product data Google reads, every condition
+// is said as new or used. A graded item has been opened, handled and sealed again by a grading
+// company, so of the two it is "used".
+var PRODUCT_CONDITIONS = {
+  'new-sealed': 'https://schema.org/NewCondition',
+  'like-new': 'https://schema.org/UsedCondition',
+  good: 'https://schema.org/UsedCondition',
+  graded: 'https://schema.org/UsedCondition',
+};
+
+var AVAILABILITY = {
+  InStock: 'https://schema.org/InStock',
+  SoldOut: 'https://schema.org/SoldOut',
+};
+
+function productCondition(publicData) {
+  var condition = publicData && publicData.condition;
+  return (typeof condition === 'string' && PRODUCT_CONDITIONS[condition]) || null;
+}
+
+/**
+ * Whether Google is told the item can be bought.
+ *
+ * @param {Object} params
+ * @param {string?} params.state the listing's state
+ * @param {number?} params.stock how many are left (null when the listing has no stock set)
+ * @returns {'InStock'|'SoldOut'|null} null when the page can't say
+ */
+function productAvailability(params) {
+  var p = params || {};
+  if (p.state === 'closed') {
+    return 'SoldOut';
+  }
+  if (typeof p.stock !== 'number') {
+    return null;
+  }
+  return p.stock > 0 ? 'InStock' : 'SoldOut';
+}
+
+/**
+ * The shipping part of the product data, when the seller's shipping fee is one fixed amount.
+ * A listing that ships worldwide names the United States here: Google wants country codes,
+ * and the fee is the same wherever it goes.
+ *
+ * @param {Object} params
+ * @param {string?} params.rate the fee as a plain number text, "8.00" ("0.00" is free shipping)
+ * @param {string?} params.currency "USD"
+ * @param {Array<string>?} params.countries two-letter codes it ships to
+ * @param {number?} params.handlingDays the seller ships within this many business days
+ * @returns {Object|null}
+ */
+function productShipping(params) {
+  var p = params || {};
+  if (typeof p.rate !== 'string' || !p.rate || !p.currency) {
+    return null;
+  }
+  var countries = p.countries && p.countries.length > 0 ? p.countries : ['US'];
+  var shipping = {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: p.rate, currency: p.currency },
+    shippingDestination: countries.map(function(code) {
+      return { '@type': 'DefinedRegion', addressCountry: code };
+    }),
+  };
+  if (typeof p.handlingDays === 'number' && p.handlingDays > 0) {
+    shipping.deliveryTime = {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: {
+        '@type': 'QuantitativeValue',
+        minValue: 0,
+        maxValue: p.handlingDays,
+        unitCode: 'DAY',
+      },
+    };
+  }
+  return shipping;
+}
+
+/**
+ * The product data of a listing page (schema.org Product, as JSON-LD): the one copy the page
+ * sends. Only what the listing really says goes in: a part the listing doesn't answer is left
+ * out, never guessed.
+ *
+ * @param {Object} params
+ * @param {string} params.name the listing's title
+ * @param {string?} params.description
+ * @param {Array<string>?} params.images photo addresses
+ * @param {string} params.url the listing page's address
+ * @param {string?} params.price a plain number text, "500.00"
+ * @param {string?} params.currency "USD"
+ * @param {'InStock'|'SoldOut'|null} params.availability
+ * @param {string?} params.condition a schema.org condition address
+ * @param {Object?} params.shipping see productShipping
+ * @returns {Object}
+ */
+function productSchema(params) {
+  var p = params || {};
+  var offer = { '@type': 'Offer', url: p.url };
+  if (typeof p.price === 'string' && p.price && p.currency) {
+    offer.price = p.price;
+    offer.priceCurrency = p.currency;
+  }
+  if (p.availability && AVAILABILITY[p.availability]) {
+    offer.availability = AVAILABILITY[p.availability];
+  }
+  if (p.condition) {
+    offer.itemCondition = p.condition;
+  }
+  var shipping = productShipping(p.shipping);
+  if (shipping) {
+    offer.shippingDetails = shipping;
+  }
+  var product = { '@context': 'https://schema.org', '@type': 'Product', name: p.name };
+  if (p.description) {
+    product.description = p.description;
+  }
+  if (p.images && p.images.length > 0) {
+    product.image = p.images;
+  }
+  product.offers = offer;
+  return product;
+}
+
 module.exports = {
+  productSchema: productSchema,
+  productCondition: productCondition,
+  productAvailability: productAvailability,
+  productShipping: productShipping,
   SEO_KEY: SEO_KEY,
   MAX_TITLE: MAX_TITLE,
   MAX_DESCRIPTION: MAX_DESCRIPTION,
