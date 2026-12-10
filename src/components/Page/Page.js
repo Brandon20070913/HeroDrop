@@ -247,6 +247,8 @@ class PageComponent extends Component {
     // Marketplace color and the color for <PrimaryButton> come from configs
     // If set, we need to create those custom CSS Properties and set them for the app
     // Note: this is also set to <html> element in app.js to provide marketplace colors for modals/portals.
+    // CapeSwap: the server's page carries them on <html> too (renderApp in app.js and
+    // server/renderer.js), so the names that follow the brand colour on :root are right at once.
     const styles = getCustomCSSPropertiesFromConfig(config.branding);
 
     return (

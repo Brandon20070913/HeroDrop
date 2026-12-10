@@ -7,7 +7,7 @@ import ReactDOMServer from 'react-dom/server';
 import { getHostedConfiguration } from './util/testHelpers';
 import defaultConfig from './config/configDefault';
 import { mergeConfig } from './config/mergeConfig';
-import { ServerApp } from './app';
+import { ServerApp, renderApp } from './app';
 import configureStore from './store';
 
 const render = (url, context) => {
@@ -65,6 +65,26 @@ describe('Application - node environment', () => {
       render(url, context);
       expect(context.url).toEqual(redirectPath);
     });
+  });
+
+  // CapeSwap: the header's Sell button and "Deals" were purple for the first moment of every
+  // page. The server's page had the brand colour on <div id="page"> only, while the names that
+  // follow it (--hd-red and others) are worked out on <html>.
+  // (That the text is the same as the Page component's own style is checked in
+  // src/util/style.test.js: lazy pages draw nothing in this test, so there is no page to compare.)
+  it('hands the server the brand colours from Console for the <html> tag', async () => {
+    const hostedConfig = getHostedConfiguration();
+    const { head, htmlStyle } = await renderApp('/', {}, {}, {}, hostedConfig, app => app);
+    const mainColor = hostedConfig.branding.marketplaceColors.mainColor;
+    expect(mainColor).toMatch(/^#[0-9a-f]{6}$/);
+    expect(htmlStyle).toMatch(
+      new RegExp(
+        `^--marketplaceColor:${mainColor};` +
+          '--marketplaceColorDark:hsl\\([0-9, %]+\\);' +
+          '--marketplaceColorLight:hsl\\([0-9, %]+\\)'
+      )
+    );
+    expect(head).toBeDefined();
   });
 
   it('redirects to correct URLs', () => {

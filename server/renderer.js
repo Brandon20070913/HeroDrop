@@ -35,6 +35,29 @@ const capeswapFamilyModeScript = nonceMaybe =>
     ? `<script ${nonceMaybe}>try{if(window.localStorage.getItem('capeswapFamilyMode')==='on'){document.documentElement.classList.add('capeswapFamilyMode')}}catch(e){}</script>`
     : '';
 
+// CapeSwap: the brand colours go on the <html> tag of the page the server sends, next to the
+// attributes from Helmet (lang). The colours come from Sharetribe Console through the app
+// (renderApp in src/app.js returns them as htmlStyle, already limited to plain colour values).
+// Before this they were only on <div id="page">, and the names that follow the brand colour on
+// :root (--hd-red and others in src/styles/marketplaceDefaults.css) held the template's purple
+// until the browser's script ran: the header's Sell button and "Deals" were purple at first.
+// The text is escaped here as well, so nothing can close the attribute or the tag.
+const escapeAttribute = text =>
+  String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+const htmlAttributesWithStyle = (htmlAttributes, htmlStyle) => {
+  const attributes = htmlAttributes || '';
+  if (!htmlStyle || typeof htmlStyle !== 'string') {
+    return attributes;
+  }
+  const style = `style="${escapeAttribute(htmlStyle)}"`;
+  return attributes ? `${attributes} ${style}` : style;
+};
+
 const buildPath = path.resolve(__dirname, '..', 'build');
 
 // The HTML build file is generated from the `public/index.html` file
@@ -142,7 +165,7 @@ exports.render = function(requestUrl, context, data, renderApp, webExtractor, no
           collectWebChunks
         );
   // Render the app with given route, preloaded state, hosted translations.
-  return getHeadAndBody().then(({ head, body }) => {
+  return getHeadAndBody().then(({ head, body, htmlStyle }) => {
     // Preloaded state needs to be passed for client side too.
     // For security reasons we ensure that preloaded state is considered as a string
     // by replacing '<' character with its unicode equivalent.
@@ -163,7 +186,7 @@ exports.render = function(requestUrl, context, data, renderApp, webExtractor, no
     const nonceParamMaybe = nonce ? { nonce } : {};
 
     return template({
-      htmlAttributes: head.htmlAttributes.toString(),
+      htmlAttributes: htmlAttributesWithStyle(head.htmlAttributes.toString(), htmlStyle),
       title: head.title.toString(),
       link: head.link.toString(),
       meta: head.meta.toString(),
