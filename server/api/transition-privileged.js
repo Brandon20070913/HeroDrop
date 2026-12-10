@@ -24,10 +24,16 @@ const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCountry');
+const capeswapDeals = require('../api-util/capeswapDeals');
 
 const { Money } = sharetribeSdk.types;
 
-const transactionPromise = (sdk, id) => sdk.transactions.show({ id, include: ['listing'] });
+// CapeSwap deals (22 features, Batch 3): with the seller, while a money feature is on
+const transactionPromise = (sdk, id) =>
+  sdk.transactions.show({
+    id,
+    include: capeswapDeals.anyOn() ? ['listing', 'provider'] : ['listing'],
+  });
 const getListingRelationShip = transactionShowAPIData => {
   const { data, included } = transactionShowAPIData;
   const { relationships } = data;
@@ -149,12 +155,16 @@ module.exports = (req, res) => {
   // The order being paid is left out when the buyer's earlier orders are checked.
   const promoCode = heroDropPromo.getRequestedPromoCode(orderData);
   const currentTransactionId = bodyParams?.id?.uuid || bodyParams?.id;
-  const promoPromise = promoCode
-    ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, {
-        transition: transitionName,
-        currentTransactionId,
-      })
-    : Promise.resolve(false);
+  // CapeSwap deals: see the same lines in initiate-privileged.js
+  const dealsCode = capeswapDeals.codeForDeals(promoCode);
+  let deals = null;
+  const promoPromise =
+    promoCode && !dealsCode
+      ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, {
+          transition: transitionName,
+          currentTransactionId,
+        })
+      : Promise.resolve(false);
 
   // HeroDrop Gold: see the same lines in initiate-privileged.js.
   const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
@@ -165,11 +175,27 @@ module.exports = (req, res) => {
     promoPromise,
     goldPromise,
   ])
-    .then(responses => {
+    .then(async responses => {
       const [showTransactionResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer] = responses;
       const transaction = showTransactionResponse.data.data;
       const listing = getListingRelationShip(showTransactionResponse.data);
       orderListing = listing;
+      // CapeSwap deals (22 features, Batch 3): null while every money feature is off. A
+      // bundle can only be started as a new order, never by a later step.
+      deals = await capeswapDeals.resolveDeals({
+        sdk,
+        listing,
+        author: capeswapDeals.sellerOf(
+          transaction,
+          showTransactionResponse.data.included,
+          'provider'
+        ),
+        orderData,
+        code: dealsCode,
+        transition: transitionName,
+        currentTransactionId,
+        allowBundle: false,
+      });
       // CapeSwap Ships to my country (22 features, 12): the address must be in a country the
       // listing ships to. It changes no price, fee or line item.
       assertShipsToAddress(listing, bodyParams?.params?.protectedData);
@@ -196,10 +222,14 @@ module.exports = (req, res) => {
         // CapeSwap: no buyer fee line is made while the buyer fee in configMoney.js is 0
         customerCommission,
         // CapeSwap: the one discount (Gold or grand opening), decided by the server only
-        { heroDropPromo: promoAllowed === true, goldBuyer: isGoldBuyer === true }
+        {
+          heroDropPromo: promoAllowed === true,
+          goldBuyer: isGoldBuyer === true,
+          ...(deals ? { deals } : {}),
+        }
       );
       if (promoCode) {
-        heroDropPromo.assertDiscountLine(lineItems);
+        capeswapDeals.assertCodeLine(lineItems, { deals, code: dealsCode });
       }
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
@@ -241,6 +271,14 @@ module.exports = (req, res) => {
           ...metadataMaybe,
         },
       };
+      // CapeSwap deals: the note for reading. Only on steps that can save it with the order.
+      if (deals && heroDropPromo.REQUEST_PAYMENT_TRANSITIONS.includes(transitionName)) {
+        body.params.protectedData = capeswapDeals.withDealNotes(
+          body.params.protectedData,
+          lineItems,
+          deals
+        );
+      }
 
       if (isSpeculative) {
         return trustedSdk.transactions.transitionSpeculative(body, queryParams);

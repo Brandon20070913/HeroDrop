@@ -19,10 +19,12 @@ const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCo
 const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
 const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const capeswapDeals = require('../api-util/capeswapDeals');
 
 const { Money } = sharetribeSdk.types;
 
-const listingPromise = (sdk, id) => sdk.listings.show({ id });
+// CapeSwap deals (22 features, Batch 3): with the seller, while a money feature is on
+const listingPromise = (sdk, id) => sdk.listings.show(capeswapDeals.listingQuery(id));
 
 const getFullOrderData = (orderData, bodyParams, currency) => {
   const { offerInSubunits } = orderData || {};
@@ -80,15 +82,24 @@ module.exports = (req, res) => {
   // CapeSwap Add a Protector (13): the listing, for the protector's type
   let orderListing = null;
   let metadataMaybe = {};
+  // CapeSwap deals (22 features, Batch 3): what the server found out about sales, codes, a
+  // bundle and the seller's fee (null while every money feature is off), and the bundle
+  // listings whose stock this request took
+  let deals = null;
+  let takenStock = [];
 
   // HeroDrop grand opening offer: an order that sends a promo code is checked here on the
   // server (the code, the last day, and that it is the buyer's first order). If the check
   // fails, the request stops with a message for the checkout page. Orders without a code
   // skip this and go on exactly as before.
   const promoCode = heroDropPromo.getRequestedPromoCode(orderData);
-  const promoPromise = promoCode
-    ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, { transition: transitionName })
-    : Promise.resolve(false);
+  // CapeSwap deals: a code that is not the grand opening's is a seller's or a creator's code,
+  // while those are switched on. It is looked up further down, once the seller is known.
+  const dealsCode = capeswapDeals.codeForDeals(promoCode);
+  const promoPromise =
+    promoCode && !dealsCode
+      ? heroDropPromo.assertPromoForBuyer(sdk, promoCode, { transition: transitionName })
+      : Promise.resolve(false);
 
   // CapeSwap Gold: the server asks Sharetribe whether the buyer is a Gold member. Nothing
   // from the request body is used for that. While Gold is switched off, this asks nothing
@@ -112,9 +123,21 @@ module.exports = (req, res) => {
     goldPromise,
     blockPromise,
   ])
-    .then(([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
+    .then(async ([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
       orderListing = listing;
+      deals = await capeswapDeals.resolveDeals({
+        sdk,
+        listing,
+        author: capeswapDeals.sellerOf(listing, showListingResponse.data.included),
+        orderData,
+        code: dealsCode,
+        transition: transitionName,
+      });
+      // Every other item of a bundle must ship to the buyer's country too
+      (deals?.bundle?.listings || []).forEach(item =>
+        assertShipsToAddress(item, bodyParams?.params?.protectedData)
+      );
       // CapeSwap Ships to my country (22 features, 12): the address must be in a country the
       // listing ships to. It changes no price, fee or line item.
       assertShipsToAddress(listing, bodyParams?.params?.protectedData);
@@ -131,10 +154,14 @@ module.exports = (req, res) => {
         // CapeSwap: no buyer fee line is made while the buyer fee in configMoney.js is 0
         customerCommission,
         // CapeSwap: the one discount (Gold or grand opening), decided by the server only
-        { heroDropPromo: promoAllowed === true, goldBuyer: isGoldBuyer === true }
+        {
+          heroDropPromo: promoAllowed === true,
+          goldBuyer: isGoldBuyer === true,
+          ...(deals ? { deals } : {}),
+        }
       );
       if (promoCode) {
-        heroDropPromo.assertDiscountLine(lineItems);
+        capeswapDeals.assertCodeLine(lineItems, { deals, code: dealsCode });
       }
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
@@ -144,7 +171,7 @@ module.exports = (req, res) => {
 
       return getTrustedSdk(req, res, tokenStore);
     })
-    .then(trustedSdk => {
+    .then(async trustedSdk => {
       const { params } = bodyParams;
       const promoProtectedDataMaybe = heroDropPromo.promoProtectedDataMaybe(
         params?.protectedData,
@@ -168,11 +195,30 @@ module.exports = (req, res) => {
           ...metadataMaybe,
         },
       };
+      // CapeSwap deals: a note for reading on orders with a seller's offer, a creator code or
+      // a bundle. A note a browser sent by itself is taken out. Nothing changes otherwise.
+      if (deals) {
+        body.params.protectedData = capeswapDeals.withDealNotes(
+          body.params.protectedData,
+          lineItems,
+          deals
+        );
+      }
 
       if (isSpeculative) {
         return trustedSdk.transactions.initiateSpeculative(body, queryParams);
       }
-      return trustedSdk.transactions.initiate(body, queryParams);
+      // CapeSwap Bundle and save (7): the other items' stock is taken just before the order
+      // really starts, and given back at once if it does not start.
+      if (deals?.bundle) {
+        takenStock = await capeswapDeals.reserveExtraStock(getIntegrationClient(), deals.bundle);
+      }
+      return trustedSdk.transactions.initiate(body, queryParams).catch(async e => {
+        if (takenStock.length > 0) {
+          await capeswapDeals.restoreExtraStock(getIntegrationClient(), takenStock);
+        }
+        throw e;
+      });
     })
     .then(apiResponse => {
       const { status, statusText, data } = apiResponse;
@@ -192,7 +238,10 @@ module.exports = (req, res) => {
       // A refused promo code, or a buyer the seller blocked, is an answer for the buyer, not a
       // server problem: no error log.
       handleError(res, e, {
-        skipErrorLogging: heroDropPromo.isPromoError(e) || capeswapBlocks.isBlockedError(e),
+        skipErrorLogging:
+          heroDropPromo.isPromoError(e) ||
+          capeswapBlocks.isBlockedError(e) ||
+          capeswapDeals.isBundleError(e),
       });
     });
 };

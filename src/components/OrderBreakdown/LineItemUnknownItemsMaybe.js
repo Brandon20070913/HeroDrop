@@ -2,7 +2,7 @@ import React from 'react';
 import { intlShape } from '../../util/reactIntl';
 import { formatMoney } from '../../util/currency';
 import { humanizeLineItemCode } from '../../util/data';
-import { LINE_ITEMS, propTypes } from '../../util/types';
+import { BUNDLE_ITEM_LINE_PREFIX, LINE_ITEMS, propTypes } from '../../util/types';
 
 import css from './OrderBreakdown.module.css';
 
@@ -28,7 +28,13 @@ const LineItemUnknownItemsMaybe = props => {
   const { lineItems, isProvider, intl } = props;
 
   // resolve unknown non-reversal line items
-  const allItems = lineItems.filter(item => LINE_ITEMS.indexOf(item.code) === -1 && !item.reversal);
+  // CapeSwap Bundle and save (7): a bundle's items have their own lines (LineItemCapeSwapDeals)
+  const allItems = lineItems.filter(
+    item =>
+      LINE_ITEMS.indexOf(item.code) === -1 &&
+      !item.reversal &&
+      `${item.code}`.indexOf(BUNDLE_ITEM_LINE_PREFIX) !== 0
+  );
 
   const items = isProvider
     ? allItems.filter(item => item.includeFor.includes('provider'))

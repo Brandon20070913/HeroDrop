@@ -16,6 +16,12 @@ const KNOWN_REASONS = [
   'login',
   'notApplicable',
   'goldBetter',
+  // CapeSwap deals (22 features, Batch 3): a seller's or a creator's code
+  'ended',
+  'usedUp',
+  'dealBetter',
+  'minOrder',
+  'ownCode',
 ];
 
 /**
@@ -34,6 +40,7 @@ const KNOWN_REASONS = [
  * @param {boolean?} props.notCharged true when a code was refused while paying: adds "You have not been charged"
  * @param {string?} props.suggestedCode a code to fill in for the buyer (they copied it earlier)
  * @param {string?} props.endDate the offer's last day as text, for the "expired" message
+ * @param {string?} props.minOrder the smallest order a creator code works on, as text
  * @param {boolean?} props.locked true when the order is already placed: the code cannot be taken off any more
  * @param {Function} props.onApply called with the typed code
  * @param {Function} props.onRemove called when the buyer takes the code off
@@ -49,6 +56,7 @@ const PromoCodeBox = props => {
     notCharged,
     suggestedCode,
     endDate,
+    minOrder,
     locked,
     onApply,
     onRemove,
@@ -134,7 +142,10 @@ const PromoCodeBox = props => {
       <p id="heroDropPromoCodeMessage" className={css.message} role="status">
         {reason ? (
           <>
-            <FormattedMessage id={`HeroDrop.promo.box.error.${reason}`} values={{ endDate }} />
+            <FormattedMessage
+              id={`HeroDrop.promo.box.error.${reason}`}
+              values={{ endDate, minOrder }}
+            />
             {notCharged ? (
               <>
                 {' '}

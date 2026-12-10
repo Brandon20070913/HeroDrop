@@ -419,6 +419,16 @@ export const LINE_ITEM_HERODROP_OWES_SELLER = 'line-item/herodrop-owes-seller';
 export const LINE_ITEM_GOLD_SAVINGS = 'line-item/gold-member-savings';
 // CapeSwap Add a Protector (13): a protector the buyer added. It goes to the seller in full.
 export const LINE_ITEM_PROTECTOR = 'line-item/protector';
+// CapeSwap deals (22 features, Batch 3). The server adds these lines
+// (server/api-util/capeswapDeals/lines.js keeps the same names).
+// - A seller's own offers lower what the buyer pays and what the seller gets.
+export const LINE_ITEM_SHOP_SALE = 'line-item/shop-sale';
+export const LINE_ITEM_SHOP_CODE = 'line-item/shop-code';
+export const LINE_ITEM_BUNDLE_DISCOUNT = 'line-item/bundle-discount';
+// - A creator's code lowers what the buyer pays only. It comes out of CapeSwap's fee.
+export const LINE_ITEM_CREATOR_CODE = 'line-item/creator-code';
+// - Every other item of a bundle has a line that starts with this and ends with its listing ID.
+export const BUNDLE_ITEM_LINE_PREFIX = 'line-item/bundle-item-';
 
 export const LINE_ITEMS = [
   LINE_ITEM_NIGHT,
@@ -437,6 +447,10 @@ export const LINE_ITEMS = [
   LINE_ITEM_HERODROP_OWES_SELLER,
   LINE_ITEM_GOLD_SAVINGS,
   LINE_ITEM_PROTECTOR,
+  LINE_ITEM_SHOP_SALE,
+  LINE_ITEM_SHOP_CODE,
+  LINE_ITEM_BUNDLE_DISCOUNT,
+  LINE_ITEM_CREATOR_CODE,
 ];
 export const LISTING_UNIT_TYPES = [
   LINE_ITEM_NIGHT,

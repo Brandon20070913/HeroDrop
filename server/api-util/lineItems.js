@@ -9,6 +9,7 @@ const capeswapMoney = require('./capeswapMoney');
 const configFirsts = require('../../src/config/configFirsts');
 const { PROTECTOR_LINE_CODE, protectorOf } = require('../../src/util/capeswapFirstsCore');
 const { isFirstOn } = require('./capeswapFirsts/switches');
+const capeswapDealLines = require('./capeswapDeals/lines');
 const { types } = require('sharetribe-flex-sdk');
 const { Money } = types;
 
@@ -188,6 +189,10 @@ const getDateRangeQuantityAndLineItems = (orderData, code) => {
  *   Defaults to src/config/configMoney.js.
  * @param {Object} [options.env] - CapeSwap: the server settings that switch the 20 Firsts on
  *   and off (tests pass their own). Defaults to process.env.
+ * @param {Object} [options.deals] - CapeSwap deals (22 features, Batch 3): what the server
+ *   found out about sales, codes, bundles and the seller's fee
+ *   (server/api-util/capeswapDeals/resolve.js). Only there while one of the four money
+ *   features is switched on. Never read from orderData.
  * @returns {Array} lineItems
  */
 exports.transactionLineItems = (
@@ -304,6 +309,30 @@ exports.transactionLineItems = (
       ? getProtectorLineItemMaybe(orderData, publicData, quantity, currency, options?.env)
       : [];
 
+  const buyer = {
+    isGold: options?.goldBuyer === true,
+    grandOpening: options?.heroDropPromo === true,
+  };
+
+  // CapeSwap deals (22 features, Batch 3): while a money feature is on, the lines are made
+  // with the seller's offers, the bundle's items and the seller's own fee. Still one discount
+  // per order. With every money feature off, options.deals is not there and nothing changes.
+  if (options?.deals && unitType === 'item') {
+    return capeswapDealLines.orderLineItems({
+      listing,
+      order,
+      deliveryLines: extraLineItems,
+      protectorLines: protectorLineMaybe,
+      providerCommission,
+      buyerCommission,
+      currency,
+      buyer,
+      deals: options.deals,
+      isShipping: orderData?.deliveryMethod === 'shipping',
+      moneySettings,
+    });
+  }
+
   const lineItems = [
     order,
     ...extraLineItems,
@@ -314,10 +343,6 @@ exports.transactionLineItems = (
 
   // CapeSwap: one discount at most (Gold member savings or the grand opening, whichever saves
   // more), never more than CapeSwap's fee on this order. It lowers what the buyer pays only.
-  const buyer = {
-    isGold: options?.goldBuyer === true,
-    grandOpening: options?.heroDropPromo === true,
-  };
   const discountLines = capeswapMoney.discountLineItems(lineItems, currency, buyer, moneySettings);
 
   return [...lineItems, ...discountLines];

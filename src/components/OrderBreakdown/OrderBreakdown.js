@@ -33,6 +33,11 @@ import LineItemUnknownItemsMaybe from './LineItemUnknownItemsMaybe';
 import LineItemGrandOpeningDiscountMaybe from './LineItemGrandOpeningDiscountMaybe';
 import LineItemHeroDropOwedMaybe from './LineItemHeroDropOwedMaybe';
 import LineItemGoldSavingsMaybe from './LineItemGoldSavingsMaybe';
+import {
+  LineItemBundleItemsMaybe,
+  LineItemCreatorCodeMaybe,
+  LineItemSellerOfferMaybe,
+} from './LineItemCapeSwapDeals';
 import LineItemProtectorMaybe from './LineItemProtectorMaybe';
 import { formatMoney } from '../../util/currency';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
@@ -65,6 +70,8 @@ export const OrderBreakdownComponent = props => {
   const showChargedInUsdNote =
     isCustomer && displayCurrencyOn && displayCurrency !== getBaseCurrency();
   const allLineItems = transaction.attributes.lineItems || [];
+  // CapeSwap deals: the notes the server saved with the order (a code's name, a bundle's items)
+  const dealNotes = transaction.attributes.protectedData;
   // We'll show only line-items that are specific for the current userRole (customer vs provider)
   //
   // HeroDrop grand opening offer: the seller-only "HeroDrop owes seller" line is left out of
@@ -150,6 +157,10 @@ export const OrderBreakdownComponent = props => {
       />
 
       <LineItemBasePriceMaybe lineItems={lineItems} code={lineItemUnitType} intl={intl} />
+      {/* CapeSwap deals (22 features, Batch 3): a bundle's other items, then the seller's own
+          offer, so the fee under it is on what the buyer really pays for the items */}
+      <LineItemBundleItemsMaybe lineItems={lineItems} protectedData={dealNotes} intl={intl} />
+      <LineItemSellerOfferMaybe lineItems={lineItems} protectedData={dealNotes} intl={intl} />
       {/* CapeSwap money: the seller sees their fee right under the item price, then shipping */}
       <LineItemProviderCommissionMaybe
         lineItems={lineItems}
@@ -162,6 +173,7 @@ export const OrderBreakdownComponent = props => {
       <LineItemProtectorMaybe lineItems={lineItems} protectorType={protectorType} intl={intl} />
       <LineItemGrandOpeningDiscountMaybe lineItems={lineItems} intl={intl} />
       <LineItemGoldSavingsMaybe lineItems={lineItems} intl={intl} />
+      <LineItemCreatorCodeMaybe lineItems={lineItems} protectedData={dealNotes} intl={intl} />
       <LineItemUnknownItemsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
 
       <LineItemSubTotalMaybe

@@ -1,0 +1,101 @@
+// CapeSwap deals (22 features, Batch 3): what the pages need from the shared rules
+// (util/capeswapDealsCore.js) with the site's own settings filled in.
+import configFeatures22 from '../config/configFeatures22';
+import * as core from './capeswapDealsCore';
+import {
+  LINE_ITEM_BUNDLE_DISCOUNT,
+  LINE_ITEM_CREATOR_CODE,
+  LINE_ITEM_GRAND_OPENING_DISCOUNT,
+  LINE_ITEM_SHOP_CODE,
+  LINE_ITEM_SHOP_SALE,
+  BUNDLE_ITEM_LINE_PREFIX,
+} from './types';
+
+export const dealSettings = configFeatures22;
+export const {
+  SALE_KEY,
+  BUNDLE_KEY,
+  SHOP_CODES_KEY,
+  SHOP_CODE_USES_KEY,
+  FEE_BREAK_KEY,
+  DEAL_KEY,
+  BUNDLE_ITEMS_KEY,
+} = core;
+
+// The lines a typed code can put on an order: the grand opening's, a seller's, a creator's
+export const CODE_LINES = [
+  LINE_ITEM_GRAND_OPENING_DISCOUNT,
+  LINE_ITEM_SHOP_CODE,
+  LINE_ITEM_CREATOR_CODE,
+];
+// The lines a seller pays for: they show on the seller's side of an order too
+export const SELLER_OFFER_LINES = [
+  LINE_ITEM_SHOP_SALE,
+  LINE_ITEM_SHOP_CODE,
+  LINE_ITEM_BUNDLE_DISCOUNT,
+];
+
+export const isBundleItemCode = code => `${code || ''}`.indexOf(BUNDLE_ITEM_LINE_PREFIX) === 0;
+
+/**
+ * The listing ID in a bundle item's line.
+ */
+export const bundleItemIdOf = code =>
+  isBundleItemCode(code) ? code.slice(BUNDLE_ITEM_LINE_PREFIX.length) : null;
+
+/**
+ * A listing's running sale: { percent, priceCents (the sale price), endsAt }, or null.
+ *
+ * @param {Object} listing with attributes.price and attributes.publicData
+ * @param {Date?} now defaults to this moment
+ * @returns {Object|null}
+ */
+export const runningSaleOf = (listing, now) => {
+  const { price, publicData } = listing?.attributes || {};
+  const percent = core.activeSalePercent(publicData, configFeatures22, now);
+  if (!(percent > 0) || !Number.isInteger(price?.amount)) {
+    return null;
+  }
+  return {
+    percent,
+    priceCents: core.priceAfterPercent(price.amount, percent),
+    endsAt: publicData[SALE_KEY].endsAt,
+  };
+};
+
+/**
+ * A seller's bundle settings from their public profile: { percent, extraShippingCents }, or
+ * null when they offer none.
+ *
+ * @param {Object} user a user or the signed-in user
+ * @returns {Object|null}
+ */
+export const bundleOf = user =>
+  core.readBundle(user?.attributes?.profile?.publicData, configFeatures22);
+
+/**
+ * The day a seller's lower fee runs to, or null when they have none running.
+ *
+ * @param {Object} user the signed-in user (metadata is only the server's to write)
+ * @param {Date?} now
+ * @returns {{ percent: number, until: string }|null}
+ */
+export const feeBreakOf = (user, now) => {
+  const metadata = user?.attributes?.profile?.metadata;
+  const percent = core.feeBreakPercent(metadata, configFeatures22, now);
+  return percent === null ? null : { percent, until: metadata[FEE_BREAK_KEY].until };
+};
+
+export const {
+  readSale,
+  saleState,
+  readShopCodes,
+  readShopCode,
+  codeTextProblem,
+  normalizeCode,
+  bundleShippingCents,
+  percentOff,
+  priceAfterPercent,
+  today,
+  isDay,
+} = core;

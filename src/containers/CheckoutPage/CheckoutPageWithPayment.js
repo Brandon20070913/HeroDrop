@@ -13,6 +13,7 @@ import { formatMoney } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { checkPromoCode } from '../../util/api';
 import { getBuyerRewards } from '../../util/capeswapMoney';
+import { CODE_LINES, DEAL_KEY, dealSettings } from '../../util/capeswapDeals';
 import {
   forgetPromoCode,
   formatPromoEndDate,
@@ -125,7 +126,8 @@ const { Money } = sdkTypes;
  */
 const getPromoDiscountLine = tx =>
   (tx?.attributes?.lineItems || []).find(
-    item => item.code === LINE_ITEM_GRAND_OPENING_DISCOUNT && !item.reversal
+    // CapeSwap deals (22 features, Batch 3): a seller's or a creator's code counts too
+    item => CODE_LINES.includes(item.code) && !item.reversal
   ) || null;
 
 /**
@@ -700,6 +702,10 @@ export const CheckoutPageWithPayment = props => {
   const [giftStopped, setGiftStopped] = useState(false);
   // CapeSwap Ships to my country (22 features, 12)
   const shipsToOn = useFeature22('shipsTo');
+  // CapeSwap deals (22 features, 14 and 28): the code box also takes a seller's or a
+  // creator's code while those are switched on
+  const shopCodesOn = useFeature22('shopSales');
+  const creatorCodesOn = useFeature22('creatorCodes');
   // CapeSwap Add a Protector (13): the protector the buyer asked for last (at first, the
   // listing page's choice), and whether the price with that choice is on its way. The
   // checkbox shows what the price on the page includes.
@@ -976,7 +982,12 @@ export const CheckoutPageWithPayment = props => {
   const applyPromoCode = typedCode => {
     setPromoChecking(true);
     setPromoProblem(null);
-    checkPromoCode({ code: typedCode, transactionId: existingTransaction?.id?.uuid })
+    checkPromoCode({
+      code: typedCode,
+      transactionId: existingTransaction?.id?.uuid,
+      // CapeSwap deals: a seller's code belongs to this listing's seller
+      ...(shopCodesOn || creatorCodesOn ? { listingId: listing?.id?.uuid } : {}),
+    })
       .then(result => {
         if (result?.valid === true) {
           setPromoCode(typedCode.trim().toUpperCase());
@@ -1099,11 +1110,17 @@ export const CheckoutPageWithPayment = props => {
   const showPromoBox =
     isPurchase &&
     showPaymentForm &&
-    (hasRequestedOrder ? !!promoDiscountLine : promoState !== 'off');
+    (hasRequestedOrder
+      ? !!promoDiscountLine
+      : promoState !== 'off' || shopCodesOn || creatorCodesOn);
   const promoBusy = promoChecking || promoOutOfSync;
+  const txNotes = tx.attributes.protectedData;
   const promoAppliedCode =
     promoDiscountLine && !promoBusy
-      ? promoCode || tx.attributes.protectedData?.heroDropPromo?.code || getPromo().code
+      ? promoCode ||
+        (promoDiscountLine.code === LINE_ITEM_GRAND_OPENING_DISCOUNT
+          ? txNotes?.heroDropPromo?.code || getPromo().code
+          : txNotes?.[DEAL_KEY]?.code || null)
       : null;
   const promoSaving = promoDiscountLine
     ? formatMoney(
@@ -1214,6 +1231,10 @@ export const CheckoutPageWithPayment = props => {
                 notCharged={promoProblem?.notCharged}
                 suggestedCode={promoSuggestion}
                 endDate={formatPromoEndDate(intl)}
+                minOrder={formatMoney(
+                  intl,
+                  new Money(dealSettings.creatorCodeMinOrderCents, config.currency)
+                )}
                 locked={hasRequestedOrder}
                 onApply={applyPromoCode}
                 onRemove={removePromoCode}

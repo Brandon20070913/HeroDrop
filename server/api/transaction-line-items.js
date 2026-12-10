@@ -2,6 +2,7 @@ const { transactionLineItems } = require('../api-util/lineItems');
 const { getSdk, handleError, serialize, fetchCommission } = require('../api-util/sdk');
 const { constructValidLineItems } = require('../api-util/lineItemHelpers');
 const heroDropGold = require('../api-util/heroDropGold');
+const capeswapDeals = require('../api-util/capeswapDeals');
 
 module.exports = (req, res) => {
   const { isOwnListing, listingId, orderData } = req.body || {};
@@ -9,14 +10,27 @@ module.exports = (req, res) => {
   const sdk = getSdk(req, res);
 
   const listingPromise = () =>
-    isOwnListing ? sdk.ownListings.show({ id: listingId }) : sdk.listings.show({ id: listingId });
+    isOwnListing
+      ? sdk.ownListings.show({ id: listingId })
+      : // CapeSwap deals (22 features, Batch 3): with the seller, while a money feature is on
+        sdk.listings.show(capeswapDeals.listingQuery(listingId));
 
   // CapeSwap Gold: the server asks Sharetribe whether the signed-in visitor is a Gold member.
   // Nothing from the request body is used for that. While Gold is switched off, this asks
   // nothing and answers "no".
   Promise.all([listingPromise(), fetchCommission(sdk), heroDropGold.fetchIsGoldBuyer(sdk)])
-    .then(([showListingResponse, fetchAssetsResponse, isGoldBuyer]) => {
+    .then(async ([showListingResponse, fetchAssetsResponse, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
+      // CapeSwap deals (22 features, Batch 3): a running sale, a bundle and the seller's own
+      // fee, all read by the server. null while every money feature is off. (Codes are tried
+      // at checkout, not in this price preview.)
+      const deals = await capeswapDeals.resolveDeals({
+        sdk,
+        listing,
+        author: capeswapDeals.sellerOf(listing, showListingResponse.data.included),
+        orderData,
+        code: null,
+      });
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
       const { providerCommission, customerCommission } =
@@ -30,7 +44,7 @@ module.exports = (req, res) => {
         customerCommission,
         // CapeSwap: Gold member savings, decided by the server only. (The grand opening code is
         // tried at checkout, not in this price preview.)
-        { goldBuyer: isGoldBuyer === true }
+        { goldBuyer: isGoldBuyer === true, ...(deals ? { deals } : {}) }
       );
 
       // Because we are using returned lineItems directly in this template we need to use the helper function
@@ -44,6 +58,7 @@ module.exports = (req, res) => {
         .end();
     })
     .catch(e => {
-      handleError(res, e);
+      // A bundle that can't be bought as asked is an answer for the buyer: no error log
+      handleError(res, e, { skipErrorLogging: capeswapDeals.isBundleError(e) });
     });
 };

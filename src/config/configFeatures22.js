@@ -13,7 +13,8 @@
 // "not found".
 //
 // Features marked "money: true" change what someone pays or is paid. They ship switched off
-// and stay off until a Sharetribe developer has reviewed them.
+// and stay off until a Sharetribe developer has reviewed them. Turn one on with its own
+// FEATURE_<ID>_ENABLED=true line, on a test site first.
 //
 // (The file ends with "module.exports" on purpose: that is the form the server can read.
 // Keep it a plain list of settings.)
@@ -39,6 +40,35 @@ const configFeatures22 = {
     { number: 27, id: 'searchSnippets', name: 'Google search snippets', batch: 2, enabled: true },
     // Posts nothing until DISCORD_NEW_LISTINGS_WEBHOOK is set on the server.
     { number: 30, id: 'discordFeed', name: 'Discord new-listing feed', batch: 2, enabled: true },
+    // Batch 3: checkout and growth. The four money features start OFF.
+    { number: 7, id: 'bundles', name: 'Bundle and save', batch: 3, money: true, enabled: false },
+    { number: 9, id: 'localPickup', name: 'Local pickup with a code', batch: 3, enabled: true },
+    // Sends nothing until the email settings (CAPESWAP_EMAIL_...) are set on the server.
+    { number: 11, id: 'cartReminder', name: 'Cart reminder email', batch: 3, enabled: true },
+    {
+      number: 14,
+      id: 'shopSales',
+      name: 'Shop sales and codes',
+      batch: 3,
+      money: true,
+      enabled: false,
+    },
+    {
+      number: 28,
+      id: 'creatorCodes',
+      name: 'Creator codes',
+      batch: 3,
+      money: true,
+      enabled: false,
+    },
+    {
+      number: 29,
+      id: 'sellerInvites',
+      name: 'Seller invite reward',
+      batch: 3,
+      money: true,
+      enabled: false,
+    },
   ],
 
   // New seller limits (3): until a seller has this many completed sales ...
@@ -96,6 +126,49 @@ const configFeatures22 = {
   shelfShotsPerReview: 2,
   shelfShotsHomeMin: 4,
   shelfShotsHomeMax: 12,
+
+  // Bundle and save (7): the largest bundle discount a seller can set, in percent; the
+  // largest extra-item shipping fee, in cents ($50); and how many items one bundle can hold.
+  bundleMaxPercent: 50,
+  bundleMaxExtraShippingCents: 5000,
+  bundleMaxItems: 10,
+
+  // Local pickup (9): wrong tries before the handoff code locks, and for how many minutes.
+  pickupCodeTries: 5,
+  pickupLockMinutes: 60,
+  // The longest pickup area ("Austin, TX") and pickup address a seller can type.
+  pickupAreaMax: 60,
+  pickupAddressMax: 200,
+
+  // Cart reminder email (11): hours an item sits in a cart before the one reminder, and how
+  // many items one email lists at most.
+  cartReminderHours: 24,
+  cartReminderMaxItems: 6,
+
+  // Shop sales and codes (14): the smallest and largest percent off, the longest sale in
+  // days, how many codes a seller can have, and the length of a code.
+  saleMinPercent: 5,
+  saleMaxPercent: 70,
+  saleMaxDays: 60,
+  shopMaxCodes: 10,
+  shopCodeMinLength: 4,
+  shopCodeMaxLength: 20,
+
+  // Creator codes (28): what a first-time buyer saves with a creator's code, in cents ($5).
+  // It comes out of CapeSwap's fee, so the order's items must cost at least this much
+  // ($50, where the 10% fee is $5) for the code to work.
+  creatorCodeOffCents: 500,
+  creatorCodeMinOrderCents: 5000,
+  // The store credit a creator earns per completed order, in cents, when you set none ($5).
+  creatorCreditCents: 500,
+  // How many creator codes can exist at once.
+  creatorMaxCodes: 100,
+
+  // Seller invite reward (29): completed sales the invited seller needs, the fee both
+  // sellers then pay (percent of the item price), and for how many days.
+  inviteSalesNeeded: 3,
+  inviteFeePercent: 5,
+  inviteRewardDays: 60,
 };
 
 module.exports = configFeatures22;

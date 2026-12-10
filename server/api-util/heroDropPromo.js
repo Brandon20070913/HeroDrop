@@ -17,6 +17,10 @@ const { LINE_ITEM_GOLD_SAVINGS } = require('./capeswapMoney');
 
 // What the buyer sees: "Grand opening discount -$10.50". It lowers what the buyer pays.
 const LINE_ITEM_DISCOUNT = 'line-item/grand-opening-discount';
+// The discounts that are for a buyer's first order: the grand opening and, when Creator codes
+// (22 features, 28) is on, a creator's code (server/api-util/capeswapDeals/lines.js). A
+// checkout that is open with one of them makes a second one wait.
+const FIRST_ORDER_LINES = [LINE_ITEM_DISCOUNT, 'line-item/creator-code'];
 // Old orders only. Before the money rules of December 2026 a discount could be larger than
 // CapeSwap's fee, and this seller-only line said "CapeSwap owes the seller $7.50". New orders
 // never get it: a discount is never more than CapeSwap's fee now.
@@ -117,7 +121,7 @@ const codeProblem = (code, options = {}) => {
 
 const hasDiscountLine = transaction => {
   const lineItems = transaction?.attributes?.lineItems || [];
-  return lineItems.some(item => item.code === LINE_ITEM_DISCOUNT && !item.reversal);
+  return lineItems.some(item => FIRST_ORDER_LINES.includes(item.code) && !item.reversal);
 };
 
 /**
@@ -317,6 +321,7 @@ const promoProtectedDataMaybe = (protectedData, lineItems, promoSettings = setti
 };
 
 module.exports = {
+  REQUEST_PAYMENT_TRANSITIONS,
   LINE_ITEM_DISCOUNT,
   LINE_ITEM_OWED_TO_SELLER,
   REASON_INVALID,
