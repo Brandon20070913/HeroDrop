@@ -43,6 +43,7 @@ const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
 const capeswapSafety = require('./api/capeswapSafety');
 const capeswapShelfShots = require('./api/capeswapShelfShots');
+const capeswapDeals = require('./api/capeswapDeals');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -272,6 +273,15 @@ router.post(
   capeswapShelfShots.takeDown
 );
 router.post('/capeswap/admin/founding-seller', smallJson, capeswapSafety.foundingSeller);
+
+// CapeSwap deals (22 features, Batch 3): the money features' own addresses. Each answers 404
+// while its feature is switched off.
+router.post(
+  '/capeswap/invites/claim',
+  requireFeature22('sellerInvites'),
+  smallJson,
+  capeswapDeals.claimInvite
+);
 
 router.get('/capeswap/review', capeswapReview.list);
 router.post('/capeswap/review/approve', bodyParser.json({ limit: '5kb' }), capeswapReview.approve);

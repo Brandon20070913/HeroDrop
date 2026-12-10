@@ -41,6 +41,10 @@ var SHOP_CODES_KEY = 'capeswapShopCodes';
 var SHOP_CODE_USES_KEY = 'capeswapShopCodeUses';
 // A seller's metadata (only the server writes it): { until: ISO time }
 var FEE_BREAK_KEY = 'capeswapFeeBreak';
+// The invited seller's metadata: { by: the inviter's user ID, at, rewardedAt? }
+var INVITE_KEY = 'capeswapInvite';
+// The inviter's metadata: { [invited user's ID]: { at, sales, rewardedAt? } }
+var INVITED_KEY = 'capeswapInvited';
 // An order's protected data, for reading: { kind, code?, percent?, amountCents }
 var DEAL_KEY = 'capeswapDeal';
 // An order's protected data, for reading: { items: [{ id, title, priceCents }] }
@@ -414,6 +418,8 @@ module.exports = {
   SHOP_CODES_KEY: SHOP_CODES_KEY,
   SHOP_CODE_USES_KEY: SHOP_CODE_USES_KEY,
   FEE_BREAK_KEY: FEE_BREAK_KEY,
+  INVITE_KEY: INVITE_KEY,
+  INVITED_KEY: INVITED_KEY,
   DEAL_KEY: DEAL_KEY,
   BUNDLE_ITEMS_KEY: BUNDLE_ITEMS_KEY,
   TIME_ZONE: TIME_ZONE,

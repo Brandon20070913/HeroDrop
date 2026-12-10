@@ -25,6 +25,7 @@ import { IncludeScripts } from './util/includeScripts';
 
 import { MaintenanceMode } from './components';
 import GuestCartKeeper from './components/GuestCartKeeper/GuestCartKeeper';
+import InviteKeeper from './components/CapeSwapDeals/InviteKeeper';
 
 // routing
 import routeConfiguration from './routing/routeConfiguration';
@@ -230,6 +231,8 @@ export const ClientApp = props => {
               </BrowserRouter>
               {/* HeroDrop: keeps a signed-out visitor's cart and moves it to their account */}
               <GuestCartKeeper />
+              {/* CapeSwap Seller invite reward (22 features, 29): remembers an invite link */}
+              <InviteKeeper />
             </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>

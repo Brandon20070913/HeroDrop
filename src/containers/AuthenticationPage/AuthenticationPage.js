@@ -16,6 +16,7 @@ import {
 
 import { login, authenticationInProgress, signup, signupWithIdp } from '../../ducks/auth.duck';
 import { useFeature22 } from '../../util/capeswapFeatures22';
+import { InviteSignupNote } from '../../components/CapeSwapDeals/InviteKeeper';
 import { clearJustSignedUp, isJustSignedUp, markJustSignedUp } from '../../util/capeswapHeroes';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { sendVerificationEmail } from '../../ducks/user.duck';
@@ -400,19 +401,23 @@ export const AuthenticationPageComponent = props => {
                   inProgress={authInProgress}
                 />
               ) : (
-                <SignupForm
-                  className={css.signupForm}
-                  onSubmit={getHandleSubmitSignup({
-                    submitSignup,
-                    userFields,
-                    userTypes,
-                  })}
-                  inProgress={authInProgress}
-                  termsAndConditions={termsAndConditions}
-                  preselectedUserType={preselectedUserType}
-                  userTypes={userTypes}
-                  userFields={userFields}
-                />
+                <>
+                  {/* CapeSwap Seller invite reward (22 features, 29) */}
+                  <InviteSignupNote />
+                  <SignupForm
+                    className={css.signupForm}
+                    onSubmit={getHandleSubmitSignup({
+                      submitSignup,
+                      userFields,
+                      userTypes,
+                    })}
+                    inProgress={authInProgress}
+                    termsAndConditions={termsAndConditions}
+                    preselectedUserType={preselectedUserType}
+                    userTypes={userTypes}
+                    userFields={userFields}
+                  />
+                </>
               )}
             </div>
           ) : null}

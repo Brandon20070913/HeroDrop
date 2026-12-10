@@ -1,0 +1,259 @@
+/**
+ * CapeSwap deals (22 features, Batch 3): what happens after an order moves on. One handler
+ * for the shared event watcher (server/api-util/capeswapEvents/), which reads Sharetribe's
+ * events feed and remembers where it left off.
+ *
+ *   - Bundle and save (7): when a payment runs out or an order is cancelled, the bundle's
+ *     other items go back in stock.
+ *   - Shop codes (14): when an order is paid, the seller's code is counted as used once.
+ *   - Creator codes (28): when an order is paid, the creator is noted on the order; when it
+ *     completes, the creator earns their store credit; when it is cancelled, nothing.
+ *   - Seller invite reward (29): when an invited seller's order completes, their sales are
+ *     counted, and at the 3rd both sellers get the lower fee.
+ *
+ * Every step is safe to run twice for the same order: each one leaves its own "done" mark
+ * (in metadata, which only this server can write) in the same save as its change.
+ *
+ * What an order got is read from its price lines, which only the server can make. The name of
+ * a code is read from the order's note when the order is paid, before a buyer could change it.
+ */
+const core = require('../../../src/util/capeswapDealsCore');
+const { COMPLETED_TRANSITIONS } = require('../../../src/util/capeswapSellerStatsCore');
+const { isFeature22On } = require('../capeswapFeatures22/switches');
+const bundles = require('./bundles');
+const creatorStore = require('./creatorStore');
+const invites = require('./invites');
+const lines = require('./lines');
+const { MONEY_FEATURES } = require('./resolve');
+
+const PAID_TRANSITION = 'transition/confirm-payment';
+// The steps after which an order's items go back to the seller
+const UNDONE_TRANSITIONS = [
+  'transition/expire-payment',
+  'transition/cancel',
+  'transition/auto-cancel',
+  'transition/cancel-from-disputed',
+  'transition/auto-cancel-from-disputed',
+];
+// On the order: 'restored' once a bundle's other items went back in stock
+const BUNDLE_STOCK_KEY = 'capeswapBundleStock';
+// On the order: { code, u: creator's user ID, c: credit in cents }
+const ORDER_CREATOR_KEY = 'capeswapCreator';
+// On the seller: the last orders whose code was counted
+const CODE_SEEN_KEY = 'capeswapShopCodeSeen';
+const MAX_SEEN = 40;
+
+const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
+
+const log = entry => {
+  console.log(`[capeswap-orders] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
+const hasLine = (tx, code) =>
+  (tx?.attributes?.lineItems || []).some(item => item?.code === code && !item.reversal);
+
+const profileOf = async (client, userId) =>
+  (await client.get('users/show', { id: userId }))?.data?.attributes?.profile || {};
+
+const withId = (list, id) => [...(list || []).filter(x => x !== id), id].slice(-MAX_SEEN);
+
+/**
+ * Bundle and save (7): give the bundle's other items back to their listings' stock, once.
+ */
+const restoreBundleStock = async ({ client, tx, txId }) => {
+  const listingIds = lines.bundleListingIds(tx?.attributes?.lineItems);
+  if (listingIds.length === 0) {
+    return null;
+  }
+  const fresh = await client.get('transactions/show', { id: txId });
+  if (fresh?.data?.attributes?.metadata?.[BUNDLE_STOCK_KEY] === 'restored') {
+    return null;
+  }
+  // The mark first: an item that is given back twice could be sold twice
+  await client.post('transactions/update_metadata', {
+    id: txId,
+    metadata: { [BUNDLE_STOCK_KEY]: 'restored' },
+  });
+  const restored = await bundles.restoreExtraStock(client, listingIds);
+  return { event: 'bundle-stock-restored', items: listingIds.length, restored };
+};
+
+/**
+ * Shop codes (14): count one use of the seller's code, once per order.
+ */
+const countShopCode = async ({ client, tx, txId }) => {
+  const code = core.normalizeCode(tx?.attributes?.protectedData?.[core.DEAL_KEY]?.code);
+  const sellerId = idOf(tx?.relationships?.provider?.data?.id);
+  if (!hasLine(tx, lines.LINE_ITEM_SHOP_CODE) || !code || !sellerId) {
+    return null;
+  }
+  const { metadata = {} } = await profileOf(client, sellerId);
+  const seen = Array.isArray(metadata[CODE_SEEN_KEY]) ? metadata[CODE_SEEN_KEY] : [];
+  if (seen.includes(txId)) {
+    return null;
+  }
+  const uses = metadata[core.SHOP_CODE_USES_KEY] || {};
+  await client.post('users/update_profile', {
+    id: sellerId,
+    metadata: {
+      [core.SHOP_CODE_USES_KEY]: {
+        ...uses,
+        [code]: (Number.isInteger(uses[code]) ? uses[code] : 0) + 1,
+      },
+      [CODE_SEEN_KEY]: withId(seen, txId),
+    },
+  });
+  return { event: 'shop-code-counted' };
+};
+
+const saveCreator = async (client, creatorId, change) => {
+  const { metadata = {} } = await profileOf(client, creatorId);
+  const saved = metadata[creatorStore.CREATOR_KEY] || {};
+  const totals = creatorStore.creatorTotals(metadata);
+  const lists = {
+    pendingIds: Array.isArray(saved.pendingIds) ? saved.pendingIds : [],
+    creditedIds: Array.isArray(saved.creditedIds) ? saved.creditedIds : [],
+  };
+  const next = change({ ...totals, ...lists });
+  if (!next) {
+    return false;
+  }
+  await client.post('users/update_profile', {
+    id: creatorId,
+    metadata: {
+      [creatorStore.CREATOR_KEY]: { ...saved, ...next, pending: next.pendingIds.length },
+    },
+  });
+  return true;
+};
+
+/**
+ * Creator codes (28), when an order is paid: note the creator and the credit on the order
+ * (so a later change to the code changes nothing for this order), and show the creator one
+ * more order on its way.
+ */
+const noteCreator = async ({ client, keeper, tx, txId }) => {
+  if (!hasLine(tx, lines.LINE_ITEM_CREATOR_CODE)) {
+    return null;
+  }
+  const found = await creatorStore.findCode(
+    keeper,
+    tx?.attributes?.protectedData?.[core.DEAL_KEY]?.code
+  );
+  if (!found) {
+    return { event: 'creator-code-unknown' };
+  }
+  const fresh = await client.get('transactions/show', { id: txId });
+  if (!fresh?.data?.attributes?.metadata?.[ORDER_CREATOR_KEY]) {
+    await client.post('transactions/update_metadata', {
+      id: txId,
+      metadata: {
+        [ORDER_CREATOR_KEY]: { code: found.code, u: found.creatorId, c: found.creditCents },
+      },
+    });
+  }
+  await saveCreator(client, found.creatorId, totals =>
+    totals.pendingIds.includes(txId) || totals.creditedIds.includes(txId)
+      ? null
+      : { pendingIds: withId(totals.pendingIds, txId) }
+  );
+  return { event: 'creator-order-noted' };
+};
+
+/**
+ * Creator codes (28), when an order completes: the creator earns the store credit, once.
+ * When it is cancelled instead, the order stops counting as "on its way".
+ */
+const settleCreator = async ({ client, tx, txId, completed }) => {
+  const noted = tx?.attributes?.metadata?.[ORDER_CREATOR_KEY];
+  if (!noted || !creatorStore.isUuid(noted.u) || !hasLine(tx, lines.LINE_ITEM_CREATOR_CODE)) {
+    return null;
+  }
+  const credit = Number.isInteger(noted.c) && noted.c >= 0 ? noted.c : 0;
+  const changed = await saveCreator(client, noted.u, totals => {
+    const pendingIds = totals.pendingIds.filter(id => id !== txId);
+    if (!completed) {
+      return pendingIds.length === totals.pendingIds.length ? null : { pendingIds };
+    }
+    return totals.creditedIds.includes(txId)
+      ? null
+      : {
+          pendingIds,
+          creditedIds: withId(totals.creditedIds, txId),
+          uses: totals.uses + 1,
+          creditCents: totals.creditCents + credit,
+        };
+  });
+  return changed ? { event: completed ? 'creator-credited' : 'creator-order-dropped' } : null;
+};
+
+/**
+ * Is there anything to watch orders for?
+ */
+const orderWatchWanted = (env = process.env) => MONEY_FEATURES.some(id => isFeature22On(id, env));
+
+/**
+ * @param {Object} options
+ * @param {Object} options.client the Integration API client
+ * @param {Object|null} options.keeper the admin notebook
+ * @param {Object?} options.env
+ * @returns {{ name, eventTypes, handle }} a handler for the event watcher
+ */
+const createOrderHandler = ({ client, keeper, env = process.env }) => ({
+  name: 'orders',
+  eventTypes: ['transaction/transitioned'],
+  handle: async events => {
+    let failed = 0;
+    for (const event of events) {
+      const tx = event?.attributes?.resource;
+      const txId = idOf(tx?.id) || idOf(event?.attributes?.resourceId);
+      const last = tx?.attributes?.lastTransition;
+      if (!txId || typeof last !== 'string') {
+        continue;
+      }
+      const paid = last === PAID_TRANSITION;
+      const undone = UNDONE_TRANSITIONS.includes(last);
+      const completed = COMPLETED_TRANSITIONS.includes(last);
+      const steps = [
+        undone && isFeature22On('bundles', env) ? restoreBundleStock : null,
+        paid && isFeature22On('shopSales', env) ? countShopCode : null,
+        paid && isFeature22On('creatorCodes', env) ? noteCreator : null,
+        (completed || undone) && isFeature22On('creatorCodes', env) ? settleCreator : null,
+      ].filter(Boolean);
+      for (const step of steps) {
+        try {
+          const done = await step({ client, keeper, tx, txId, completed });
+          if (done) {
+            log(done);
+          }
+        } catch (e) {
+          failed += 1;
+          log({ event: 'step-failed', step: step.name, status: e?.status || null });
+        }
+      }
+      const sellerId = idOf(tx?.relationships?.provider?.data?.id);
+      if (completed && sellerId && isFeature22On('sellerInvites', env)) {
+        try {
+          await invites.onSaleCompleted({ client, keeper, sellerId });
+        } catch (e) {
+          failed += 1;
+          log({ event: 'step-failed', step: 'inviteReward', status: e?.status || null });
+        }
+      }
+    }
+    return failed > 0 ? { failed } : {};
+  },
+});
+
+module.exports = {
+  BUNDLE_STOCK_KEY,
+  ORDER_CREATOR_KEY,
+  CODE_SEEN_KEY,
+  UNDONE_TRANSITIONS,
+  restoreBundleStock,
+  countShopCode,
+  noteCreator,
+  settleCreator,
+  orderWatchWanted,
+  createOrderHandler,
+};

@@ -11,6 +11,8 @@
  *   - new chat messages -> the off-site deal blocker and Block (capeswapSafety/messageWatch.js)
  *   - listings that went live -> the Discord new-listing feed (capeswapDiscord/newListings.js),
  *     always after the listing checks
+ *   - orders that were paid, completed or cancelled -> the Batch 3 money features
+ *     (capeswapDeals/orderWatch.js): bundle stock, code counts, creator credit, invite rewards
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -28,6 +30,7 @@ const {
 } = require('../capeswapReview/listingWatcher');
 const { feature22Switches } = require('../capeswapFeatures22/switches');
 const { createDiscordHandler, discordFeedWanted } = require('../capeswapDiscord/newListings');
+const { createOrderHandler, orderWatchWanted } = require('../capeswapDeals/orderWatch');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -65,6 +68,9 @@ const startEventWatcher = (env = process.env) => {
         uncheckedIds: () => (listingHandler ? listingHandler.lastFailedIds : []),
       })
     );
+  }
+  if (orderWatchWanted(env)) {
+    handlers.push(createOrderHandler({ client, keeper, env }));
   }
   if (handlers.length === 0) {
     return null;

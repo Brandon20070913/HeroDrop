@@ -1,5 +1,6 @@
 import React from 'react';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { useFeature22 } from '../../util/capeswapFeatures22';
 import classNames from 'classnames';
 import { ACCOUNT_SETTINGS_PAGES } from '../../routing/routeConfiguration';
 import { LinkTabNavHorizontal } from '../../components';
@@ -20,6 +21,9 @@ const UserNav = props => {
   const { className, rootClassName, currentPage, showManageListingsLink } = props;
   const intl = useIntl();
   const classes = classNames(rootClassName || css.root, className);
+  const invitesOn = useFeature22('sellerInvites');
+  const shopSalesOn = useFeature22('shopSales');
+  const bundlesOn = useFeature22('bundles');
 
   const manageListingsTabMaybe = showManageListingsLink
     ? [
@@ -33,6 +37,20 @@ const UserNav = props => {
       ]
     : [];
 
+  // CapeSwap Shop tools (22 features, Batch 3): shown while one of its parts is switched on
+  const shopToolsTabMaybe =
+    invitesOn || shopSalesOn || bundlesOn
+      ? [
+          {
+            text: <FormattedMessage id="HeroDrop.shopTools.tab" />,
+            selected: currentPage === 'CapeSwapShopToolsPage',
+            linkProps: {
+              name: 'CapeSwapShopToolsPage',
+            },
+          },
+        ]
+      : [];
+
   const tabs = [
     // HeroDrop: the listings saved with the heart
     {
@@ -44,6 +62,7 @@ const UserNav = props => {
       },
     },
     ...manageListingsTabMaybe,
+    ...shopToolsTabMaybe,
     {
       text: <FormattedMessage id="UserNav.profileSettings" />,
       selected: currentPage === 'ProfileSettingsPage',

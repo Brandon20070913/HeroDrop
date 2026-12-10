@@ -169,6 +169,10 @@ const configFeatures22 = {
   inviteSalesNeeded: 3,
   inviteFeePercent: 5,
   inviteRewardDays: 60,
+  // An invite link counts for an account made at most this many days ago, and one seller
+  // can have this many invited sellers on their list.
+  inviteClaimDays: 7,
+  inviteMaxInvited: 100,
 };
 
 module.exports = configFeatures22;
