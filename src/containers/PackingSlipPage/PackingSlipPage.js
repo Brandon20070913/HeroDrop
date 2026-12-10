@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { useConfiguration } from '../../context/configurationContext';
 import getCountryCodes from '../../translations/countryCodes';
-import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { useIntl } from '../../util/reactIntl';
 import { denormalisedResponseEntities } from '../../util/data';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { useFeature22 } from '../../util/capeswapFeatures22';
@@ -143,7 +143,7 @@ export const PackingSlipPageComponent = props => {
         ) : (
           <article className={css.slip} aria-labelledby="capeswap-packing-slip-title">
             <header className={css.head}>
-              <span className={css.brand}>{config.marketplaceName}</span>
+              <span className={css.brand}>{t('brand')}</span>
               <h1 id="capeswap-packing-slip-title" className={css.title}>
                 {t('title')}
               </h1>
@@ -185,12 +185,7 @@ export const PackingSlipPageComponent = props => {
 
             <footer className={css.foot}>
               {slip.seller ? <span>{t('seller', { seller: slip.seller })}</span> : null}
-              <span>
-                <FormattedMessage
-                  id="HeroDrop.gift.slip.footer"
-                  values={{ marketplaceName: config.marketplaceName }}
-                />
-              </span>
+              <span>{t('footer')}</span>
               {slip.orderedAt ? (
                 <span>
                   {t('orderDate', {
