@@ -35,6 +35,7 @@ const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapAway = require('./api/capeswapAway');
 const capeswapPriceHelp = require('./api/capeswapPriceHelp');
 const capeswapPayoutPreview = require('./api/capeswapPayoutPreview');
+const capeswapHallOfFame = require('./api/capeswapHallOfFame');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
@@ -162,6 +163,8 @@ router.post('/capeswap/away/off', bodyParser.json({ limit: '1kb' }), capeswapAwa
 router.get('/capeswap/price-help', capeswapPriceHelp.sales);
 // CapeSwap trust rebuild (4-4): "You receive $X" for the seller's own listing at a typed price
 router.get('/capeswap/payout-preview', capeswapPayoutPreview.preview);
+// CapeSwap trust rebuild (6-3): the Hall of Fame list (Legends), for everyone
+router.get('/capeswap/hall-of-fame', capeswapHallOfFame.list);
 router.post(
   '/capeswap/search-counts',
   bodyParser.json({ limit: '96kb' }),

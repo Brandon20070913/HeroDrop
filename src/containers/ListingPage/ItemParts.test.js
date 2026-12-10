@@ -324,6 +324,26 @@ describe('ItemSellerCard', () => {
     expect(screen.queryByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' })).toBeNull();
     expect(screen.queryByText('HeroDrop.badge.trustedSeller')).toBeNull();
   });
+
+  // Trust rebuild 6-3: the rank frame around the seller's photo, as on the profile
+  describe('rank frame', () => {
+    withTrustSwitches({ ranks: true });
+
+    it('a Hero seller has the Hero frame; a Rookie has none', () => {
+      const hero = createUser('seller-9');
+      hero.attributes.profile.metadata = {
+        rank: { level: 'hero', seller: 'hero', buyer: 'rookie' },
+      };
+      const { unmount } = render(<ItemSellerCard author={hero} />);
+      expect(screen.getByText('HeroDrop.rank.frameLabel')).toBeInTheDocument();
+      unmount();
+
+      const rookie = createUser('seller-10');
+      rookie.attributes.profile.metadata = { rank: { level: 'rookie' } };
+      render(<ItemSellerCard author={rookie} />);
+      expect(screen.queryByText('HeroDrop.rank.frameLabel')).toBeNull();
+    });
+  });
 });
 
 describe('ItemDetails', () => {

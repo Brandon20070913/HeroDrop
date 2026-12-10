@@ -5,7 +5,8 @@
  *
  * Who is counted: every user who has connected Stripe (they can sell, and may be ID verified),
  * has sold before, or already has saved badges. Trust rebuild 6-2: with buyer badges on, every
- * member (a buyer's "5 orders in the last 30 days" drops off with no new order too).
+ * member (a buyer's "5 orders in the last 30 days" drops off with no new order too). The
+ * same with ranks on (6-3): a rank from the last 12 months can drop with no new order.
  * Banned and deleted members never.
  */
 const { SELLER_TRUST_KEY } = require('../../../src/util/capeswapSellerBadgesCore');
@@ -44,7 +45,8 @@ const isMemberToCount = user => {
   if (a.banned || a.deleted) {
     return false;
   }
-  return trust.switches?.buyerBadges === true || isSellerToCount(user);
+  const countsBuyers = trust.switches?.buyerBadges === true || trust.switches?.ranks === true;
+  return countsBuyers || isSellerToCount(user);
 };
 
 /**

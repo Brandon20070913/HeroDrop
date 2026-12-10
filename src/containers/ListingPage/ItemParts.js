@@ -36,6 +36,7 @@ import { richText } from '../../util/richText';
 import { stringify } from '../../util/urlHelpers';
 
 import { Avatar, NamedLink, StickerTag, UserBadges, UserDisplayName } from '../../components';
+import RankFrame from '../../components/CapeSwapRank/RankFrame';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
@@ -710,7 +711,10 @@ export const ItemSellerCard = props => {
   return (
     <div className={css.sellerCard}>
       {/* The name next to the picture is the link, so the picture itself is not a second one */}
-      <Avatar className={css.sellerAvatar} user={author} renderSizes="56px" disableProfileLink />
+      {/* Trust rebuild 6-3: a Hero or Legend frame around the photo */}
+      <RankFrame user={author} size="small">
+        <Avatar className={css.sellerAvatar} user={author} renderSizes="56px" disableProfileLink />
+      </RankFrame>
       <div className={css.sellerInfo}>
         <div className={css.sellerNameRow}>
           {profileLinkProps && sellerName ? (

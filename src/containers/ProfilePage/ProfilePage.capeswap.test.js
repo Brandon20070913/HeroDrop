@@ -37,6 +37,7 @@ const sellerProfile = ({
   badgeStyle,
   trust,
   buyerBadges,
+  rank,
 } = {}) => ({
   displayName: 'vaultkid',
   abbreviatedName: 'VK',
@@ -61,6 +62,7 @@ const sellerProfile = ({
     // Trust rebuild: what the server job saves
     ...(trust ? { sellerTrust: trust } : {}),
     ...(buyerBadges ? { buyerBadges } : {}),
+    ...(rank ? { rank } : {}),
   },
 });
 
@@ -769,6 +771,25 @@ describe('Trust rebuild 6-2: buyer badges on the profile', () => {
       stateFor({ viewer: 'visitor', profile: { buyerBadges: { 'good-citizen': false } } })
     );
     expect(screen.queryByRole('list', { name: 'Buyer badges' })).toBeNull();
+  });
+});
+
+describe('Trust rebuild 6-3: the rank frame on the profile', () => {
+  withTrustSwitches({ ranks: true });
+
+  it('a Legend has the Legend frame around the photo', async () => {
+    await renderProfile(
+      stateFor({
+        viewer: 'visitor',
+        profile: { rank: { level: 'legend', seller: 'rookie', buyer: 'legend' } },
+      })
+    );
+    expect(screen.getByText('Legend rank')).toBeInTheDocument();
+  });
+
+  it('a Rookie has no frame', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { rank: { level: 'rookie' } } }));
+    expect(screen.queryByText(/ rank$/)).toBeNull();
   });
 });
 

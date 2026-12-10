@@ -27,7 +27,7 @@ const REVIEW_STEP = /^transition\/(review-|expire-.*review-period)/;
 // With seller badges on, also a new paid order (On Patrol), a claim (Truth Teller, claims in 90
 // days) and a cancel or refund
 const mattersForBadges = lastTransition =>
-  trust.switches?.sellerBadges === true &&
+  (trust.switches?.sellerBadges === true || trust.switches?.ranks === true) &&
   (PAID_TRANSITIONS.includes(lastTransition) ||
     CLAIM_TRANSITIONS.includes(lastTransition) ||
     CANCEL_OR_REFUND_TRANSITIONS.includes(lastTransition));
@@ -40,7 +40,8 @@ const mattersForStats = lastTransition =>
 
 // Trust rebuild 6-2: with buyer badges on, the buyer of the order is counted again too, after
 // the steps their badges read (paid, received, reviewed, a claim and its end, a failed deal)
-const buyerBadgesOn = () => trust.switches?.buyerBadges === true;
+// (and 6-3, the buyer's rank)
+const buyerBadgesOn = () => trust.switches?.buyerBadges === true || trust.switches?.ranks === true;
 const mattersForBuyer = lastTransition =>
   buyerBadgesOn() &&
   (!lastTransition ||

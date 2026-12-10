@@ -19,6 +19,7 @@ import HelpIcon from './HelpIcons';
 import HelpSearch from './HelpSearch';
 import HelpTopics from './HelpTopics';
 import AskCapeSwap from './AskCapeSwap';
+import PrioritySupport from './PrioritySupport';
 import { questionIdsOf, topicAnchor } from './CustomerServicePage.helpers';
 
 import css from './CustomerServicePage.module.css';
@@ -273,6 +274,9 @@ const CustomerServicePage = () => {
               ))}
             </ul>
           </section>
+
+          {/* Trust rebuild 6-3: Priority support, for signed-in Legends only */}
+          <PrioritySupport email={email} />
 
           {/* 5. Need more help? and Other options for you */}
           <div className={css.cards}>

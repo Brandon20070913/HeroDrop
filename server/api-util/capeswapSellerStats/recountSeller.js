@@ -14,7 +14,10 @@
  *    only true or false per badge, never a count or an amount.
  *    A member who has never sold (no Stripe, no sales, nothing saved as a seller) gets only the
  *    buyer key, so their profile doesn't show "0 sales".
- * 6. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
+ * 6. Trust rebuild 6-3 (switch "ranks"): the member's rank from the last 12 months, Rookie,
+ *    Hero or Legend (src/util/capeswapRanksCore.js), saved as metadata "rank":
+ *    { level, seller, buyer }, never a count, % or amount.
+ * 7. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
  *    metadata key by key, so the owner's own keys (premium, gold, ...) are never touched.
  */
 const {
@@ -27,10 +30,12 @@ const {
   buyerBadgesFromOrders,
   BUYER_BADGES_KEY,
 } = require('../../../src/util/capeswapBuyerBadgesCore');
+const { rankFromOrders, RANK_KEY } = require('../../../src/util/capeswapRanksCore');
 const trust = require('../../../src/config/configCapeSwapTrust');
 
 const badgesOn = () => trust.switches?.sellerBadges === true;
 const buyerBadgesOn = () => trust.switches?.buyerBadges === true;
+const ranksOn = () => trust.switches?.ranks === true;
 
 // Metadata keys only a seller has
 const SELLER_KEYS = [
@@ -215,6 +220,15 @@ const recountSeller = async (client, sellerId, options = {}) => {
   if (buyerBadgesOn()) {
     // Only true or false per badge
     stats[BUYER_BADGES_KEY] = buyerBadgesFromOrders(buyerTxs, { now: now().getTime() });
+  }
+  if (ranksOn()) {
+    stats[RANK_KEY] = rankFromOrders({
+      soldTxs: txs,
+      reviews,
+      boughtTxs: buyerTxs,
+      sellerId: idOf(user.id) || sellerId,
+      now: now().getTime(),
+    });
   }
   const update = metadataUpdate(profile?.metadata, stats, now().toISOString());
   const changed = Object.keys(update);

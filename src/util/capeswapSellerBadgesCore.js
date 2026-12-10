@@ -11,7 +11,8 @@
  * - Days to ship: business days from "confirm-payment" to "mark-delivered" (which the site
  *   calls "marked shipped"). There is no carrier tracking.
  * - Claims: "dispute" steps (opened by the buyer, or by CapeSwap) in the last 90 days.
- * - Truth Teller: claims whose reason is "Not as described", or that have no reason.
+ * - Truth Teller: claims whose reason is "Not as described" or (6-3) "Fake or bootleg", or
+ *   that have no reason.
  * - ID verified: Stripe's answer, passed in by the server (null when it can't ask Stripe).
  *
  * A plain CommonJS file, so the server can read it without a build step.
@@ -112,8 +113,8 @@ const paidOrdersOf = txs =>
     .sort((a, b) => b.paidAt - a.paidAt);
 
 /**
- * Is this claim "not as described"? Its reason says so, or it has none (an older claim, or one
- * CapeSwap opened), so a claim never slips through.
+ * Is this claim "not as described"? Its reason says so (or, 6-3, "Fake or bootleg"), or it has
+ * none (an older claim, or one CapeSwap opened), so a claim never slips through.
  */
 const isNotAsDescribedClaim = tx => {
   const step = firstStep(tx, CLAIM_TRANSITIONS);
@@ -123,7 +124,10 @@ const isNotAsDescribedClaim = tx => {
   const reason = attributesOf(tx).protectedData?.disputeReasonType;
   const known = (settings.claimReasons || []).includes(reason);
   return (
-    step.transition !== BUYER_CLAIM_TRANSITION || !known || reason === settings.notAsDescribedReason
+    step.transition !== BUYER_CLAIM_TRANSITION ||
+    !known ||
+    reason === settings.notAsDescribedReason ||
+    (!!settings.fakeReason && reason === settings.fakeReason)
   );
 };
 
@@ -339,6 +343,7 @@ module.exports = {
   CLAIM_TRANSITIONS,
   businessDaysBetween,
   isNotAsDescribedClaim,
+  sellerReviewsOf,
   sellerNumbersOf,
   badgesOf,
   sellerTrustOf,

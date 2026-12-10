@@ -1,0 +1,77 @@
+/**
+ * CapeSwap trust rebuild (6-3): the rank frame. Hero is red (#d92d20), Legend is ink (#16141c)
+ * with a second ring. White text on both (4.8:1 and 18:1). Never the Premium yellow.
+ */
+
+.frame {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+/* A white gap between the ring and the photo */
+.frame > :first-child {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.hero {
+  background-color: #d92d20;
+}
+
+.legend {
+  background-color: #16141c;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #16141c;
+}
+
+/* "HERO" or "LEGEND" over the bottom of the ring: a short tag in the comic font */
+.tag {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  padding: 1px 8px 0;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  font-family: var(--hd-font-comic);
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.hero .tag {
+  background-color: #d92d20;
+}
+
+.legend .tag {
+  background-color: #16141c;
+}
+
+.medium {
+  padding: 3px;
+}
+
+.small {
+  padding: 2px;
+}
+
+.small .tag {
+  bottom: -7px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 14px;
+  border-width: 1.5px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

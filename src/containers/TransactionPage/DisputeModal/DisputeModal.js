@@ -23,7 +23,13 @@ import css from './DisputeModal.module.css';
 // Trust rebuild 3-3: the claim form asks what went wrong. Only "Not as described" counts
 // against the seller's Truth Teller badge.
 const isClaimReasonOn = () => configCapeSwapTrust.switches?.claimReason === true;
-const claimReasons = () => configCapeSwapTrust.claimReasons || [];
+// 6-3 "Fake or bootleg" is offered only while its switch (fakeClaimReason) is on
+const claimReasons = () =>
+  (configCapeSwapTrust.claimReasons || []).filter(
+    reason =>
+      reason !== configCapeSwapTrust.fakeReason ||
+      configCapeSwapTrust.switches?.fakeClaimReason === true
+  );
 
 const validateReason = values =>
   isClaimReasonOn() && !claimReasons().includes(values?.disputeReasonType)

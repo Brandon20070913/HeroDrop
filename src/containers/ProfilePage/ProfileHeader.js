@@ -11,6 +11,7 @@ import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../components';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 import { BuyerBadgeRow } from '../../components/CapeSwapSellerTrust/BuyerBadges';
+import RankFrame from '../../components/CapeSwapRank/RankFrame';
 import {
   MemberSince,
   SellerBadgeRow,
@@ -111,7 +112,10 @@ const ProfileHeader = props => {
 
   return (
     <section className={css.root} aria-labelledby="profile-name">
-      <AvatarLarge className={css.avatar} user={user} disableProfileLink />
+      {/* Trust rebuild 6-3: a Hero or Legend frame around the photo */}
+      <RankFrame user={user} size="large">
+        <AvatarLarge className={css.avatar} user={user} disableProfileLink />
+      </RankFrame>
       <div className={css.text}>
         <div className={css.nameRow}>
           <H2 as="h1" className={css.name} id="profile-name">

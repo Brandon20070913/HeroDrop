@@ -17,14 +17,19 @@ const NOW = Date.parse('2026-12-09T17:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 const iso = ms => new Date(ms).toISOString();
 
-// Every test here runs with the buyer badge switch on, and puts it back after
+// Every test here runs with the buyer badge switch on and ranks off (ranks.test.js), and puts
+// them back after
 let before;
+let ranksBefore;
 beforeAll(() => {
   before = trust.switches.buyerBadges;
+  ranksBefore = trust.switches.ranks;
   trust.switches.buyerBadges = true;
+  trust.switches.ranks = false;
 });
 afterAll(() => {
   trust.switches.buyerBadges = before;
+  trust.switches.ranks = ranksBefore;
 });
 
 // ================ Stand-ins for Sharetribe ================ //

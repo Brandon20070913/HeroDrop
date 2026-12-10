@@ -11,6 +11,7 @@ import { propTypes } from '../../../util/types';
 import * as validators from '../../../util/validators';
 import { isUploadImageOverLimitError } from '../../../util/errors';
 import { getPropsForCustomUserFieldInputs } from '../../../util/userHelpers';
+import { isRanksOn } from '../../../util/capeswapRanks';
 
 import {
   Form,
@@ -422,6 +423,37 @@ class ProfileSettingsFormComponent extends Component {
                   </Field>
                 ))}
               </div>
+              {/* Trust rebuild 6-3: whether the member's name shows as a buyer in the Hall of
+                  Fame. Sellers are listed by their rank alone. */}
+              {isRanksOn() ? (
+                <div className={css.sectionContainer}>
+                  <H4 as="h2" className={css.sectionTitle}>
+                    <FormattedMessage id="HeroDrop.profileSettings.hallOfFameHeading" />
+                  </H4>
+                  <Field name="showNameOnBoards" type="checkbox">
+                    {({ input }) => (
+                      <label
+                        className={css.switchRow}
+                        htmlFor={`${formId || 'ProfileSettingsForm'}.showNameOnBoards`}
+                      >
+                        <input
+                          {...input}
+                          id={`${formId || 'ProfileSettingsForm'}.showNameOnBoards`}
+                          className={css.switchInput}
+                        />
+                        <span className={css.switchText}>
+                          <span className={css.switchLabel}>
+                            <FormattedMessage id="HeroDrop.profileSettings.showNameOnBoards" />
+                          </span>
+                          <span className={css.extraInfo}>
+                            <FormattedMessage id="HeroDrop.profileSettings.showNameOnBoardsHelp" />
+                          </span>
+                        </span>
+                      </label>
+                    )}
+                  </Field>
+                </div>
+              ) : null}
               <div className={classNames(css.sectionContainer, css.lastSection)}>
                 {userFieldProps.map(({ key, ...fieldProps }) => (
                   <CustomExtendedDataField key={key} {...fieldProps} formId={formId} />

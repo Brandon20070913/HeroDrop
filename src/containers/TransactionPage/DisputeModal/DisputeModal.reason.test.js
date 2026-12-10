@@ -30,7 +30,7 @@ const renderModal = onDisputeOrder =>
   );
 
 describe('Claim form: what went wrong', () => {
-  it('shows the four reasons and waits for one before sending', async () => {
+  it('shows the five reasons and waits for one before sending', async () => {
     const user = userEvent.setup();
     const sent = [];
     renderModal(values => {
@@ -63,6 +63,24 @@ describe('Claim form: what went wrong', () => {
       expect(screen.queryByText('HeroDrop.claimReason.title')).not.toBeInTheDocument();
     } finally {
       configCapeSwapTrust.switches.claimReason = before;
+    }
+  });
+
+  // Trust rebuild 6-3
+  it('offers "Fake or bootleg" only while its switch is on', () => {
+    expect(configCapeSwapTrust.claimReasons).toContain('fake');
+    const before = configCapeSwapTrust.switches.fakeClaimReason;
+    configCapeSwapTrust.switches.fakeClaimReason = true;
+    try {
+      const { unmount } = renderModal(() => {});
+      expect(screen.getByLabelText('HeroDrop.claimReason.fake')).toBeInTheDocument();
+      unmount();
+      configCapeSwapTrust.switches.fakeClaimReason = false;
+      renderModal(() => {});
+      expect(screen.queryByLabelText('HeroDrop.claimReason.fake')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('HeroDrop.claimReason.damaged')).toBeInTheDocument();
+    } finally {
+      configCapeSwapTrust.switches.fakeClaimReason = before;
     }
   });
 });

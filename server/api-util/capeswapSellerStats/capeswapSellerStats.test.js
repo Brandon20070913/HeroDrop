@@ -19,15 +19,19 @@ const withBadges = (on, fn) => async () => {
   }
 };
 
-// This file tests the seller numbers. Buyer badges (6-2) have their own tests
-// (buyerBadges.test.js), so they are switched off here.
+// This file tests the seller numbers. Buyer badges (6-2) and ranks (6-3) have their own tests
+// (buyerBadges.test.js, ranks.test.js), so they are switched off here.
 let buyerBadgesBefore;
+let ranksBefore;
 beforeAll(() => {
   buyerBadgesBefore = trust.switches.buyerBadges;
+  ranksBefore = trust.switches.ranks;
   trust.switches.buyerBadges = false;
+  trust.switches.ranks = false;
 });
 afterAll(() => {
   trust.switches.buyerBadges = buyerBadgesBefore;
+  trust.switches.ranks = ranksBefore;
 });
 
 const SELLER = '11111111-1111-4111-8111-111111111111';

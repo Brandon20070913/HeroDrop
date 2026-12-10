@@ -93,6 +93,15 @@ const configCapeSwapTrust = {
     // 6-2 Buyer badges: counted by the same daily job, shown to sellers on orders and on the
     // buyer's profile. Only whether each badge is held is saved, never a count or an amount.
     buyerBadges: true,
+    // 6-3 Ranks: Rookie, Hero or Legend from the last 12 months (ranks below), worked out by
+    // the same daily job and saved in the member's metadata as "rank". Shows as a frame around
+    // the profile photo (profile, seller card, Hall of Fame), the Hall of Fame page lists
+    // Legends, and Legends get a Priority support box on the Customer Service page.
+    ranks: true,
+    // 6-3 The claim form's fifth reason, "Fake or bootleg". It counts against Truth Teller like
+    // "Not as described", and one that ends in a refund is a confirmed fake (Legend sellers
+    // have none). Off = the reason isn't offered; claims already made with it still count.
+    fakeClaimReason: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -280,10 +289,13 @@ const configCapeSwapTrust = {
 
   // 3-3 What the claim form asks ("What went wrong?"), saved with the claim in the order's
   // protected data as disputeReasonType. The words are in en.json, "HeroDrop.claimReason.<ID>".
-  claimReasons: ['not-as-described', 'not-arrived', 'damaged', 'other'],
+  claimReasons: ['not-as-described', 'fake', 'not-arrived', 'damaged', 'other'],
   // The reason Truth Teller counts. A claim without a reason (older ones, or one opened by
   // CapeSwap) counts too.
   notAsDescribedReason: 'not-as-described',
+  // 6-3 "Fake or bootleg": counts against Truth Teller too. One that ended in a refund is a
+  // confirmed fake.
+  fakeReason: 'fake',
 
   // 3-2 The two review answers. Sharetribe saves every review with 1 to 5 stars and a text, so
   // an answer is saved as stars, and without a comment its English words are saved as the
@@ -327,6 +339,36 @@ const configCapeSwapTrust = {
     // Eyewitness ("helpful reviewer"): reviewed 9 or more of the last 10 orders
     eyewitnessLastOrders: 10,
     eyewitnessMinReviewed: 9,
+  },
+
+  // ================ Stage 4: ranks (6-3) ================
+
+  // Rookie, Hero and Legend, worked out every day from the last 12 months. A member who buys
+  // and sells gets the higher of their two ranks (owner's OK, 2026-12-10). The names are in
+  // en.json, "HeroDrop.rank.<rank>".
+  //
+  // - A sale: a completed order, never cancelled or refunded, completed in the last 365 days.
+  // - % positive: of the public reviews buyers wrote about the seller in the last 365 days
+  //   (4 stars or more, as sellerNumbers.positiveMinRating). No reviews: no % yet, so no Hero.
+  // - A confirmed fake: a "Fake or bootleg" claim that ended in a refund, in the last 365 days.
+  // - An order: a completed order the member bought, in the last 365 days.
+  // - A clean record: the same rule as the Good Citizen badge (no failed deal and no denied
+  //   claim in buyerBadges.cleanRecordDays).
+  ranks: {
+    order: ['rookie', 'hero', 'legend'],
+    days: 365,
+    hero: { sellerSales: 10, sellerMinPositivePercent: 95, buyerOrders: 10 },
+    legend: {
+      sellerSales: 100,
+      sellerMinPositivePercent: 98,
+      sellerMaxConfirmedFakes: 0,
+      buyerOrders: 50,
+    },
+    // Legend perk: the Priority support box puts this at the start of the email's subject,
+    // so priority emails can be sorted first. Change it only together with the mail filter.
+    prioritySupportSubject: '[Priority]',
+    // The Hall of Fame list is read again at most this often (minutes)
+    hallOfFameCacheMinutes: 60,
   },
 };
 

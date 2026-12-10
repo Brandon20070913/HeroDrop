@@ -1,7 +1,11 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  withTrustSwitches,
+} from '../../../util/testHelpers';
 import { createCurrentUser, fakeIntl } from '../../../util/testData';
 import { initialValuesForUserFields } from '../../../util/userHelpers';
 
@@ -465,5 +469,49 @@ describe('ProfileSettingsForm', () => {
     await user.type(textInput2, 'Text 2 value');
     expect(textInput2).toHaveValue('Text 2 value');
     expect(screen.getByRole('button', { name: 'ProfileSettingsForm.saveChanges' })).toBeEnabled();
+  });
+});
+
+// Trust rebuild 6-3: "Show my name as a buyer" in the Hall of Fame
+describe('ProfileSettingsForm: Hall of Fame', () => {
+  const renderForm = initialValues =>
+    render(
+      <ProfileSettingsForm
+        intl={fakeIntl}
+        onSubmit={noop}
+        uploadInProgress={false}
+        updateInProgress={false}
+        currentUser={createCurrentUser('userId')}
+        profileImage={{}}
+        userFields={[]}
+        userTypeConfig={userTypeConfig}
+        initialValues={initialValues}
+      />
+    );
+
+  describe('with ranks on', () => {
+    withTrustSwitches({ ranks: true });
+
+    it('shows the switch, off unless the member turned it on', () => {
+      const { unmount } = renderForm({ firstName: 'A', lastName: 'B' });
+      const box = screen.getByRole('checkbox', {
+        name: /HeroDrop.profileSettings.showNameOnBoards/,
+      });
+      expect(box).not.toBeChecked();
+      unmount();
+      renderForm({ firstName: 'A', lastName: 'B', showNameOnBoards: true });
+      expect(
+        screen.getByRole('checkbox', { name: /HeroDrop.profileSettings.showNameOnBoards/ })
+      ).toBeChecked();
+    });
+  });
+
+  describe('with ranks off', () => {
+    withTrustSwitches({ ranks: false });
+
+    it('has no switch', () => {
+      renderForm({ firstName: 'A', lastName: 'B' });
+      expect(screen.queryByText('HeroDrop.profileSettings.showNameOnBoards')).toBeNull();
+    });
   });
 });
