@@ -40,6 +40,8 @@ const {
 const linkLimit = createUserLimit({ perMinute: 20, perDay: 300 });
 const memberLimit = createUserLimit({ perMinute: 10, perDay: 100 });
 const adminLimit = createUserLimit({ perMinute: 20, perDay: 500 });
+// A real email leaves the server: a few are plenty
+const testLimit = createUserLimit({ perMinute: 3, perDay: 30 });
 
 const first = value => (Array.isArray(value) ? value[0] : value);
 
@@ -116,13 +118,37 @@ const adminCartReminders = async (req, res) => {
     on: isFeature22On('cartReminder'),
     // null when the hourly look is running; otherwise why it is not
     notRunning: notReadyReason(),
-    service: sender ? sender.name : null,
+    // The service's name once it is ready to send; chosen is the service the settings name,
+    // ready or not
+    service: sender ? sender.label : null,
+    chosen: settings.providerLabel,
     practiceRun: !!sender?.dryRun,
     unknownService: settings.unknownProvider,
+    keySet: settings.keySet,
     fromSet: !!settings.from,
     postalSet: !!settings.postalAddress,
     lastRun: lastRun && typeof lastRun === 'object' ? lastRun : null,
   });
+};
+
+/**
+ * The cart reminder email the admin's own cart would get right now, or null when the cart
+ * has nothing to remind about.
+ */
+const emailForOwnCart = async (client, who) => {
+  const ids = cartIdsOf(who.user);
+  const listings = ids.length > 0 ? await buyableListings(client, ids, who.userId) : [];
+  if (listings.length === 0) {
+    return null;
+  }
+  const email = buildCartEmail({
+    rootUrl: getRootURL(),
+    userId: who.userId,
+    firstName: who.user?.attributes?.profile?.firstName,
+    listings,
+    postalAddress: emailSettings().postalAddress,
+  });
+  return { email, items: listings.length };
 };
 
 const adminCartPreview = async (req, res) => {
@@ -134,26 +160,56 @@ const adminCartPreview = async (req, res) => {
   if (!client) {
     return sendError(res, 'setup-needed');
   }
-  const ids = cartIdsOf(who.user);
-  if (ids.length === 0) {
-    return sendOk(res, { empty: true });
-  }
   try {
-    const listings = await buyableListings(client, ids, who.userId);
-    if (listings.length === 0) {
-      return sendOk(res, { empty: true });
-    }
-    const email = buildCartEmail({
-      rootUrl: getRootURL(),
-      userId: who.userId,
-      firstName: who.user?.attributes?.profile?.firstName,
-      listings,
-      postalAddress: emailSettings().postalAddress,
-    });
-    return sendOk(res, { subject: email.subject, text: email.text, items: listings.length });
+    const made = await emailForOwnCart(client, who);
+    return made
+      ? sendOk(res, { subject: made.email.subject, text: made.email.text, items: made.items })
+      : sendOk(res, { empty: true });
   } catch (e) {
     return sendError(res, 'failed');
   }
 };
 
-module.exports = { unsubscribe, preferences, adminCartReminders, adminCartPreview };
+/**
+ * Sends the admin the cart reminder email for their own cart, to their own account's
+ * address, through the real email service. It is the way to see that the service is set up
+ * right. Nothing is written down: the real reminder still goes out later.
+ */
+const adminCartTest = async (req, res) => {
+  const who = await requireUser(req, res, { admin: true });
+  if (!who || !testLimit(res, who.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  const sender = createSender();
+  const to = who.user?.attributes?.email;
+  if (!client || !sender || sender.dryRun || !to) {
+    return sendError(res, 'setup-needed');
+  }
+  try {
+    const made = await emailForOwnCart(client, who);
+    if (!made) {
+      return sendOk(res, { empty: true });
+    }
+    const result = await sender.send({ to, ...made.email });
+    if (result?.ok) {
+      return sendOk(res, { sent: true });
+    }
+    // What the service said, for the admin's eyes only
+    return sendError(res, 'failed', {
+      reason: 'refused',
+      service: sender.label,
+      detail: `${result?.detail || result?.error || ''}`.slice(0, 200),
+    });
+  } catch (e) {
+    return sendError(res, 'failed');
+  }
+};
+
+module.exports = {
+  unsubscribe,
+  preferences,
+  adminCartReminders,
+  adminCartPreview,
+  adminCartTest,
+};

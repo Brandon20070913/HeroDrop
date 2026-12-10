@@ -7,10 +7,22 @@ jest.mock('../api-util/capeswapFirsts/routeHelpers', () => {
   return { ...actual, requireUser: jest.fn() };
 });
 
+jest.mock('../api-util/capeswapEmail/sender', () => {
+  const actual = jest.requireActual('../api-util/capeswapEmail/sender');
+  return { ...actual, createSender: jest.fn(() => null) };
+});
+
 const { requireUser } = require('../api-util/capeswapFirsts/routeHelpers');
+const { createSender } = require('../api-util/capeswapEmail/sender');
 const { setIntegrationClientForTests } = require('../api-util/capeswapIntegration');
 const { OFF_KEY, tokenFor } = require('../api-util/capeswapEmail/unsubscribe');
-const { unsubscribe, preferences, adminCartPreview } = require('./capeswapEmail');
+const {
+  unsubscribe,
+  preferences,
+  adminCartPreview,
+  adminCartReminders,
+  adminCartTest,
+} = require('./capeswapEmail');
 
 const BUYER = '00000000-0000-4000-8000-0000000000b1';
 const OTHER = '00000000-0000-4000-8000-0000000000b2';
@@ -78,6 +90,8 @@ const linkCall = async (client, params, { inBody = false } = {}) => {
 afterEach(() => {
   setIntegrationClientForTests(null);
   requireUser.mockReset();
+  createSender.mockReset();
+  createSender.mockImplementation(() => null);
 });
 
 describe('POST /api/capeswap/email/unsubscribe', () => {
@@ -171,5 +185,130 @@ describe('POST /api/capeswap/admin/cart-reminders/preview', () => {
 
   it('says so when the cart is empty', async () => {
     expect((await call(fakeClient(), [])).body).toEqual({ ok: true, empty: true });
+  });
+});
+
+describe('POST /api/capeswap/admin/cart-reminders/test', () => {
+  let adminCount = 0;
+  const call = async ({
+    client = fakeClient(),
+    cart = [A],
+    sender,
+    email = 'owner@example.test',
+  }) => {
+    setIntegrationClientForTests(client);
+    createSender.mockImplementation(() => sender || null);
+    adminCount += 1;
+    requireUser.mockResolvedValue({
+      // Its own admin each time, so the brake of one test never stops another
+      userId: `00000000-0000-4000-8000-0000000001${`${adminCount}`.padStart(2, '0')}`,
+      user: { attributes: { email, profile: { firstName: 'Sam', privateData: { cart } } } },
+    });
+    const res = fakeRes();
+    await adminCartTest({ body: {} }, res);
+    return { res, client };
+  };
+  const realSender = send => ({ name: 'resend', label: 'Resend', dryRun: false, send });
+
+  it('sends the admin their own cart’s email, to their own address, and saves nothing', async () => {
+    const send = jest.fn(async () => ({ ok: true }));
+    const { res, client } = await call({ sender: realSender(send) });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ ok: true, sent: true });
+    expect(send).toHaveBeenCalledTimes(1);
+    const message = send.mock.calls[0][0];
+    expect(message.to).toBe('owner@example.test');
+    expect(message.subject).toBe('An item is still in your CapeSwap cart');
+    expect(message.text).toContain('- Ring, $25.00');
+    expect(message.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    expect(client.posts).toEqual([]);
+    expect(requireUser.mock.calls[0][2]).toEqual({ admin: true });
+  });
+
+  it('passes on what the email service said when it refuses', async () => {
+    const send = jest.fn(async () => ({
+      ok: false,
+      status: 403,
+      error: 'validation_error',
+      detail: 'The capeswap.test domain is not verified.',
+    }));
+    const { res } = await call({ sender: realSender(send) });
+    expect(res.statusCode).toBe(502);
+    expect(res.body).toEqual({
+      ok: false,
+      error: 'failed',
+      reason: 'refused',
+      service: 'Resend',
+      detail: 'The capeswap.test domain is not verified.',
+    });
+  });
+
+  it('sends nothing without a real email service, in a practice run, or for an empty cart', async () => {
+    expect((await call({ sender: null })).res.statusCode).toBe(503);
+    const practice = { name: 'log', label: 'log', dryRun: true, send: jest.fn() };
+    expect((await call({ sender: practice })).res.statusCode).toBe(503);
+    expect(practice.send).not.toHaveBeenCalled();
+    const send = jest.fn();
+    const empty = await call({ sender: realSender(send), cart: [] });
+    expect(empty.res.body).toEqual({ ok: true, empty: true });
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/capeswap/admin/cart-reminders', () => {
+  const saved = {};
+  const NAMES = [
+    'CAPESWAP_EMAIL_PROVIDER',
+    'RESEND_API_KEY',
+    'CAPESWAP_EMAIL_FROM',
+    'CAPESWAP_EMAIL_POSTAL_ADDRESS',
+  ];
+  beforeEach(() => {
+    NAMES.forEach(name => {
+      saved[name] = process.env[name];
+      delete process.env[name];
+    });
+  });
+  afterEach(() => {
+    NAMES.forEach(name => {
+      if (saved[name] === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = saved[name];
+      }
+    });
+  });
+  const call = async () => {
+    requireUser.mockResolvedValue({ userId: BUYER, user: { attributes: {} } });
+    const res = fakeRes();
+    await adminCartReminders({ query: {} }, res);
+    return res.body;
+  };
+
+  it('says which service is chosen and what is still missing, and never the key', async () => {
+    process.env.CAPESWAP_EMAIL_PROVIDER = 'resend';
+    const missing = await call();
+    expect(missing).toMatchObject({
+      ok: true,
+      service: null,
+      chosen: 'Resend',
+      keySet: false,
+      fromSet: false,
+      postalSet: false,
+      practiceRun: false,
+    });
+    process.env.RESEND_API_KEY = 're_test_secret_key';
+    process.env.CAPESWAP_EMAIL_FROM = 'CapeSwap <hello@send.capeswap.test>';
+    process.env.CAPESWAP_EMAIL_POSTAL_ADDRESS = 'CapeSwap, 1 Main St';
+    createSender.mockImplementation(() => ({ name: 'resend', label: 'Resend', dryRun: false }));
+    const ready = await call();
+    expect(ready).toMatchObject({
+      service: 'Resend',
+      chosen: 'Resend',
+      keySet: true,
+      fromSet: true,
+    });
+    expect(JSON.stringify(ready)).not.toContain('re_test_secret_key');
+    expect(JSON.stringify(ready)).not.toContain('hello@send');
   });
 });

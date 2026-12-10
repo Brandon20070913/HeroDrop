@@ -80,7 +80,9 @@ const boughtListingIds = async (client, userId) => {
 
 /**
  * Handle one buyer whose items are due. Answers 'emailed', 'skipped' (nothing left to remind
- * about), 'would-email' (practice run) or 'send-failed'.
+ * about), 'would-email' (practice run), 'send-failed', or { halted } when the email service
+ * said no to this email and would say no to the next ones too (its sending limit, or its
+ * set-up): 'quota' | 'rate' | 'setup'.
  */
 const remindBuyer = async ({ client, sender, user, plan, now, rootUrl, postalAddress, env }) => {
   const userId = idOf(user.id);
@@ -126,12 +128,32 @@ const remindBuyer = async ({ client, sender, user, plan, now, rootUrl, postalAdd
     postalAddress,
     env,
   });
+  let result = null;
   try {
-    const result = await sender.send({ to: user.attributes.email, ...email });
-    return result?.ok ? 'emailed' : 'send-failed';
+    result = await sender.send({
+      to: user.attributes.email,
+      ...email,
+      // The same look never sends the same buyer's email twice, even when it has to ask again
+      idempotencyKey: `capeswap-cart-${userId}-${now.getTime()}`,
+    });
   } catch (e) {
     return 'send-failed';
   }
+  if (result?.ok) {
+    return 'emailed';
+  }
+  if (result?.notSent && result.stop) {
+    // The service took nothing, and not because of this email. The note is taken back, so
+    // this buyer is reminded once the service sends again.
+    await client.post('users/update_profile', {
+      id: userId,
+      metadata: { [CART_KEY]: notesWhenSeen(plan) },
+    });
+    return { halted: result.stop };
+  }
+  // Refused for good, or nobody knows whether it went out: the note stays, so there is never
+  // a second email
+  return 'send-failed';
 };
 
 /**
@@ -145,7 +167,8 @@ const remindBuyer = async ({ client, sender, user, plan, now, rootUrl, postalAdd
  * @param {string?} options.postalAddress
  * @param {Object?} options.env
  * @param {Object?} options.settings
- * @returns {Promise<Object>} counts
+ * @returns {Promise<Object>} counts, with halted: 'quota' | 'rate' | 'setup' | null (why the
+ *   email service stopped taking emails during this look)
  */
 const runOnce = async options => {
   const {
@@ -168,6 +191,8 @@ const runOnce = async options => {
     failed: 0,
     heldForNextLook: 0,
   };
+  // Set when the email service stops taking emails during this look
+  let halted = null;
   let page = 1;
   let totalPages = 1;
   while (page <= totalPages && page <= MAX_PAGES) {
@@ -194,8 +219,9 @@ const runOnce = async options => {
           }
           continue;
         }
-        if (counts.emailed + counts.wouldEmail >= settings.cartReminderMaxPerRun) {
-          // Enough for one look: these buyers are next in line an hour from now
+        if (halted || counts.emailed + counts.wouldEmail >= settings.cartReminderMaxPerRun) {
+          // Enough for one look, or the email service stopped taking emails: these buyers
+          // are next in line an hour from now
           counts.heldForNextLook += 1;
           continue;
         }
@@ -209,7 +235,10 @@ const runOnce = async options => {
           postalAddress,
           env,
         });
-        if (outcome === 'emailed') {
+        if (outcome?.halted) {
+          halted = outcome.halted;
+          counts.heldForNextLook += 1;
+        } else if (outcome === 'emailed') {
           counts.emailed += 1;
         } else if (outcome === 'would-email') {
           counts.wouldEmail += 1;
@@ -224,7 +253,7 @@ const runOnce = async options => {
     }
     page += 1;
   }
-  return { ...counts, capped: totalPages > MAX_PAGES };
+  return { ...counts, capped: totalPages > MAX_PAGES, halted };
 };
 
 /**

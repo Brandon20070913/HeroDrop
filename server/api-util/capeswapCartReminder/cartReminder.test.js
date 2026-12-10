@@ -5,7 +5,12 @@
 const { CART_KEY, planFor, notesAfter } = require('./plan');
 const { buildCartEmail } = require('./email');
 const { runOnce, notReadyReason } = require('./job');
-const { createSender, emailSettings } = require('../capeswapEmail/sender');
+const {
+  createSender,
+  emailSettings,
+  resendRefusal,
+  RESEND_URL,
+} = require('../capeswapEmail/sender');
 const {
   OFF_KEY,
   isOff,
@@ -458,5 +463,215 @@ describe('Cart reminder: one look at the carts', () => {
       .mockResolvedValueOnce({ ok: true });
     const counts = await look(w);
     expect(counts).toMatchObject({ emailed: 1, failed: 1 });
+  });
+
+  it('stops when the email service reaches its limit, and keeps those buyers for later', async () => {
+    const THIRD = '00000000-0000-4000-8000-0000000000b3';
+    const buyers = [BUYER, OTHER, THIRD].map(id =>
+      member(id, { cart: [A], notes: { seen: { [A]: hoursAgo(25) } } })
+    );
+    const w = world({ members: buyers, listings: [listing(A)] });
+    w.sender.send = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, status: 429, notSent: true, stop: 'quota' });
+    const counts = await look(w);
+    expect(counts).toMatchObject({ emailed: 1, failed: 0, heldForNextLook: 2, halted: 'quota' });
+    // The third buyer was not tried at all
+    expect(w.sender.send).toHaveBeenCalledTimes(2);
+    // The second buyer's note was taken back: the item is still waiting, not "sent"
+    const notesOfSecond = w.posts.filter(post => post.body.id === OTHER);
+    expect(notesOfSecond).toHaveLength(2);
+    const last = notesOfSecond[1].body.metadata[CART_KEY];
+    expect(last.sent[A]).toBeUndefined();
+    expect(last.seen[A]).toBe(hoursAgo(25));
+    expect(last.lastAt).toBeUndefined();
+    // The first buyer's note stays
+    const first = w.posts.find(post => post.body.id === BUYER).body.metadata[CART_KEY];
+    expect(first.sent[A]).toBe(NOW.toISOString());
+  });
+
+  it('keeps the note when one email is refused for good, so there is never a second one', async () => {
+    const buyers = [BUYER, OTHER].map(id =>
+      member(id, { cart: [A], notes: { seen: { [A]: hoursAgo(25) } } })
+    );
+    const w = world({ members: buyers, listings: [listing(A)] });
+    w.sender.send = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 422, notSent: true, stop: null })
+      .mockResolvedValueOnce({ ok: true });
+    const counts = await look(w);
+    expect(counts).toMatchObject({ emailed: 1, failed: 1, halted: null });
+    expect(w.posts.filter(post => post.body.id === BUYER)).toHaveLength(1);
+  });
+
+  it('gives every email a key, so asking the service twice never sends it twice', async () => {
+    const w = world({
+      members: [member(BUYER, { cart: [A], notes: { seen: { [A]: hoursAgo(25) } } })],
+      listings: [listing(A)],
+    });
+    await look(w);
+    expect(w.sent[0].idempotencyKey).toBe(`capeswap-cart-${BUYER}-${NOW.getTime()}`);
+  });
+});
+
+describe('Cart reminder: sending through Resend', () => {
+  const resendEnv = {
+    ...env,
+    CAPESWAP_EMAIL_PROVIDER: 'resend',
+    RESEND_API_KEY: 're_test_secret_key',
+    CAPESWAP_EMAIL_FROM: 'CapeSwap <hello@send.capeswap.test>',
+    CAPESWAP_EMAIL_POSTAL_ADDRESS: 'CapeSwap, 1 Main St, Austin, TX',
+  };
+  const answer = (status, body = {}, headers = {}) => ({
+    status,
+    json: async () => body,
+    headers: { get: name => headers[name.toLowerCase()] || null },
+  });
+  const message = {
+    to: 'sam@example.test',
+    subject: 'An item is still in your CapeSwap cart',
+    text: 'Hi Sam,',
+    html: '<p>Hi Sam,</p>',
+    headers: unsubscribeHeaders(ROOT, BUYER, 'cart', env),
+    idempotencyKey: 'capeswap-cart-b1-1',
+  };
+  let logged;
+  beforeEach(() => {
+    logged = jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    logged.mockRestore();
+  });
+  const senderWith = (transport, pause = jest.fn(async () => {})) => ({
+    sender: createSender(resendEnv, { transport, pause }),
+    pause,
+  });
+
+  it('needs the key, the sender and the postal address, and never shows the key', () => {
+    const transport = jest.fn();
+    expect(createSender(resendEnv, { transport }).name).toBe('resend');
+    ['RESEND_API_KEY', 'CAPESWAP_EMAIL_FROM', 'CAPESWAP_EMAIL_POSTAL_ADDRESS'].forEach(name => {
+      expect(createSender({ ...resendEnv, [name]: '' }, { transport })).toBe(null);
+    });
+    const settings = emailSettings(resendEnv);
+    expect(settings).toMatchObject({ provider: 'resend', providerLabel: 'Resend', keySet: true });
+    expect(JSON.stringify(settings)).not.toContain('re_test_secret_key');
+    expect(emailSettings({ ...resendEnv, RESEND_API_KEY: ' ' }).keySet).toBe(false);
+    // A name that is not a service is never taken for one
+    expect(createSender({ ...resendEnv, CAPESWAP_EMAIL_PROVIDER: 'constructor' })).toBe(null);
+    expect(emailSettings({ CAPESWAP_EMAIL_PROVIDER: 'constructor' }).unknownProvider).toBe(true);
+  });
+
+  it('posts one email the way Resend asks, with the unsubscribe headers', async () => {
+    const transport = jest.fn(async () => answer(200, { id: 'abc' }));
+    const { sender } = senderWith(transport);
+    expect(await sender.send(message)).toEqual({ ok: true });
+    const [url, options] = transport.mock.calls[0];
+    expect(url).toBe(RESEND_URL);
+    expect(url).toBe('https://api.resend.com/emails');
+    expect(options.method).toBe('POST');
+    expect(options.headers).toMatchObject({
+      Authorization: 'Bearer re_test_secret_key',
+      'Content-Type': 'application/json',
+      'User-Agent': 'capeswap-web/1.0',
+      'Idempotency-Key': 'capeswap-cart-b1-1',
+    });
+    const body = JSON.parse(options.body);
+    expect(body).toMatchObject({
+      from: 'CapeSwap <hello@send.capeswap.test>',
+      to: ['sam@example.test'],
+      subject: 'An item is still in your CapeSwap cart',
+      text: 'Hi Sam,',
+      html: '<p>Hi Sam,</p>',
+    });
+    expect(body.headers['List-Unsubscribe']).toMatch(/^<https:\/\/capeswap\.test\/api\//);
+    expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+  });
+
+  it('says to stop at the daily or monthly limit, without asking twice', async () => {
+    const transport = jest.fn(async () =>
+      answer(429, { name: 'daily_quota_exceeded', message: 'You have exceeded your daily quota.' })
+    );
+    const { sender, pause } = senderWith(transport);
+    expect(await sender.send(message)).toMatchObject({
+      ok: false,
+      status: 429,
+      error: 'daily_quota_exceeded',
+      notSent: true,
+      stop: 'quota',
+    });
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
+    expect(resendRefusal(429, 'monthly_quota_exceeded').stop).toBe('quota');
+  });
+
+  it('waits and asks once more when Resend says "too fast"', async () => {
+    const transport = jest
+      .fn()
+      .mockResolvedValueOnce(answer(429, { name: 'rate_limit_exceeded' }, { 'retry-after': '2' }))
+      .mockResolvedValueOnce(answer(200, { id: 'abc' }));
+    const { sender, pause } = senderWith(transport);
+    expect(await sender.send(message)).toEqual({ ok: true });
+    expect(pause).toHaveBeenCalledWith(2000);
+    // Still too fast the second time: stop this look
+    const busy = jest.fn(async () => answer(429, { name: 'rate_limit_exceeded' }));
+    const second = senderWith(busy);
+    expect(await second.sender.send(message)).toMatchObject({ notSent: true, stop: 'rate' });
+    expect(busy).toHaveBeenCalledTimes(2);
+  });
+
+  it('says the set-up is wrong for a bad key or a sender Resend has not verified', async () => {
+    const transport = jest.fn(async () =>
+      answer(403, {
+        name: 'validation_error',
+        message: 'The capeswap.test domain is not verified.',
+      })
+    );
+    const { sender } = senderWith(transport);
+    expect(await sender.send(message)).toMatchObject({
+      ok: false,
+      notSent: true,
+      stop: 'setup',
+      detail: 'The capeswap.test domain is not verified.',
+    });
+    expect(resendRefusal(401, 'missing_api_key')).toEqual({ notSent: true, stop: 'setup' });
+    // One email refused for itself: carry on with the others
+    expect(resendRefusal(422, 'missing_required_field')).toEqual({ notSent: true, stop: null });
+  });
+
+  it('asks again with the same key when nobody knows whether the email went out', async () => {
+    const transport = jest
+      .fn()
+      .mockResolvedValueOnce(answer(500, { name: 'application_error' }))
+      .mockResolvedValueOnce(answer(200, { id: 'abc' }));
+    const { sender } = senderWith(transport);
+    expect(await sender.send(message)).toEqual({ ok: true });
+    expect(transport.mock.calls[1][1].headers['Idempotency-Key']).toBe('capeswap-cart-b1-1');
+
+    // Without a key a second try could send a second email: it is not made
+    const down = jest.fn(async () => {
+      throw new Error('network');
+    });
+    const noKey = senderWith(down);
+    const { idempotencyKey, ...withoutKey } = message;
+    expect(await noKey.sender.send(withoutKey)).toMatchObject({
+      ok: false,
+      error: 'no-answer',
+      notSent: false,
+      stop: null,
+    });
+    expect(down).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes no address, name or key to the server log', async () => {
+    const transport = jest.fn(async () => answer(403, { name: 'validation_error', message: 'no' }));
+    const { sender } = senderWith(transport);
+    await sender.send(message);
+    const lines = logged.mock.calls.map(call => call.join(' ')).join('\n');
+    expect(lines).toContain('send-failed');
+    expect(lines).not.toContain('re_test_secret_key');
+    expect(lines).not.toContain('sam@example.test');
+    expect(lines).not.toContain('Hi Sam');
   });
 });

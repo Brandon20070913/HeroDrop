@@ -138,6 +138,93 @@ describe('Admin page: cart reminder emails', () => {
     const preview = await screen.findByTestId('cart-reminder-preview');
     expect(preview).toHaveTextContent('Subject: An item is still in your CapeSwap cart');
     expect(preview).toHaveTextContent('- Ring');
+    // Nothing can be sent without a real email service
+    expect(screen.queryByRole('button', { name: 'Send this email to me' })).not.toBeInTheDocument();
+  });
+
+  it('says what is still missing once Resend is chosen', async () => {
+    window.fetch = jest.fn(() =>
+      answer({ on: true, service: null, chosen: 'Resend', keySet: false, fromSet: false })
+    );
+    const first = render(<CartReminderCard />, { messages });
+    expect(
+      await screen.findByText(
+        'Resend is chosen, but its API key is not set on the server, so nothing is sent.'
+      )
+    ).toBeInTheDocument();
+    first.unmount();
+
+    window.fetch = jest.fn(() =>
+      answer({ on: true, service: null, chosen: 'Resend', keySet: true, fromSet: false })
+    );
+    const second = render(<CartReminderCard />, { messages });
+    expect(
+      await screen.findByText(
+        'Resend is chosen, but the "from" address is not set, so nothing is sent.'
+      )
+    ).toBeInTheDocument();
+    second.unmount();
+
+    window.fetch = jest.fn(() =>
+      answer({ on: true, service: null, chosen: 'Resend', keySet: true, fromSet: true })
+    );
+    render(<CartReminderCard />, { messages });
+    expect(
+      await screen.findByText(
+        'The postal address for the bottom of the email is not set, so nothing is sent.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('sends the admin the email through Resend, and passes on a refusal', async () => {
+    const user = userEvent.setup();
+    const ready = {
+      on: true,
+      service: 'Resend',
+      chosen: 'Resend',
+      keySet: true,
+      fromSet: true,
+      postalSet: true,
+      lastRun: { at: '2026-12-09T18:00:00.000Z', carts: 4, emailed: 1, halted: 'quota' },
+    };
+    window.fetch = jest
+      .fn()
+      .mockImplementationOnce(() => answer(ready))
+      .mockImplementationOnce(() =>
+        answer({ subject: 'An item is still in your cart', text: '- Ring', items: 1 })
+      )
+      .mockImplementationOnce(() => answer({ sent: true }))
+      .mockImplementationOnce(() =>
+        answer(
+          {
+            error: 'failed',
+            reason: 'refused',
+            service: 'Resend',
+            detail: 'The capeswap.test domain is not verified.',
+          },
+          502
+        )
+      );
+    render(<CartReminderCard />, { messages });
+    expect(await screen.findByText('Emails are sent through Resend.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/The email service reached its sending limit during the last look\./)
+    ).toBeInTheDocument();
+    // The send button comes with the preview, so the admin reads the email first
+    expect(screen.queryByRole('button', { name: 'Send this email to me' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show the email for my cart' }));
+    await user.click(await screen.findByRole('button', { name: 'Send this email to me' }));
+    expect(
+      await screen.findByText('Sent. Check your inbox, and the spam folder too.')
+    ).toBeInTheDocument();
+    expect(window.fetch.mock.calls[2][0]).toContain('/api/capeswap/admin/cart-reminders/test');
+
+    await user.click(screen.getByRole('button', { name: 'Send this email to me' }));
+    expect(
+      await screen.findByText(
+        'Resend did not take the email: The capeswap.test domain is not verified.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('shows the last look’s counts in a practice run, and nothing while the feature is off', async () => {

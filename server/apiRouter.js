@@ -301,6 +301,13 @@ router.post(
   smallJson,
   capeswapEmail.adminCartPreview
 );
+// Sends the admin their own cart's email through the real email service, to see it works
+router.post(
+  '/capeswap/admin/cart-reminders/test',
+  requireFeature22('cartReminder'),
+  smallJson,
+  capeswapEmail.adminCartTest
+);
 // CapeSwap admin page: referral and creator code numbers, and the creator codes themselves
 router.get('/capeswap/admin/growth', capeswapDeals.adminGrowth);
 router.post(
