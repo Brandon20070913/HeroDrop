@@ -42,6 +42,12 @@ import { withoutFirstsFields } from '../../../../util/capeswapFirstsFields';
 import { useFirsts } from '../../../../util/capeswapFirsts';
 import { useFeature22 } from '../../../../util/capeswapFeatures22';
 import { withoutOlderShipsField } from '../../../../components/CapeSwapShipsTo/ShipsToField';
+// CapeSwap Collector fact tags (22 features, 21)
+import {
+  factTagsInitialValues,
+  factTagsUpdate,
+  fieldsForFactTagsForm,
+} from '../CapeSwapFactTags/FactTagsFields';
 import {
   firstsDetailsInitialValues,
   firstsDetailsUpdate,
@@ -332,6 +338,8 @@ const getInitialValues = (
     ),
     // CapeSwap 20 Firsts: "I have this item in hand" (8)
     ...firstsDetailsInitialValues(publicData),
+    // CapeSwap Collector fact tags (22 features, 21)
+    ...factTagsInitialValues(publicData),
   };
 };
 
@@ -395,9 +403,12 @@ const EditListingDetailsPanel = props => {
   // CapeSwap Ships to my country (22 features, 12): "Ships to" in the delivery step replaces the
   // older yes or no field, so that one is not asked here
   const shipsToOn = useFeature22('shipsTo');
-  const listingFields = withoutOlderShipsField(
-    withoutFirstsFields(config.listing.listingFields),
-    shipsToOn
+  // CapeSwap Collector fact tags (22 features, 21): Key issue, Retired, Exclusive, Chase and
+  // Variant cover are ticked in one group, so the older fields don't ask them a second time
+  const factTagsOn = useFeature22('factTags');
+  const listingFields = fieldsForFactTagsForm(
+    withoutOlderShipsField(withoutFirstsFields(config.listing.listingFields), shipsToOn),
+    factTagsOn
   );
   const firstsSwitches = useFirsts();
   const listingCategories = config.categoryConfiguration.categories;
@@ -717,6 +728,13 @@ const EditListingDetailsPanel = props => {
                 ...publicListingFields,
                 // CapeSwap 20 Firsts: "I have this item in hand" (8)
                 ...firstsDetailsUpdate(values, firstsSwitches),
+                // CapeSwap Collector fact tags (22 features, 21), with the older fields in step
+                ...factTagsUpdate(values, factTagsOn, {
+                  listingFields: config.listing.listingFields,
+                  listingType,
+                  categories: nestedCategories,
+                  fieldValues: publicListingFields,
+                }),
               },
               privateData: { ...privateListingFields, ...aiPrivateDataMaybe },
               ...setNoAvailabilityForUnbookableListings(transactionProcessAlias),
@@ -740,6 +758,7 @@ const EditListingDetailsPanel = props => {
           categoryPrefix={categoryKey}
           onListingTypeChange={onListingTypeChange}
           listingFieldsConfig={listingFields}
+          capeswapListingId={listing?.id?.uuid}
           listingCurrency={listing?.attributes?.price?.currency}
           marketplaceCurrency={config.currency}
           marketplaceName={config.marketplaceName}

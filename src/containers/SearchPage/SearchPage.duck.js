@@ -26,6 +26,7 @@ import { widenKeywords } from '../../util/capeswapSearchWords';
 import { getUniverseField } from '../../util/capeswapUniverses';
 import { isFeature22OnInState } from '../../util/capeswapFeatures22';
 import { searchChoicesFor } from '../../util/capeswapShipsToCore';
+import { FACT_TAGS_PARAM } from '../../util/capeswapFactTags';
 
 // CapeSwap Exactly this item: the exact search keeps to the item number, not the words
 const omitKeywords = ({ keywords, ...rest }) => rest;
@@ -66,6 +67,12 @@ export const shipsToSearchKeyOf = state => {
   return choices ? choices.join(',') : '';
 };
 export const shipsToSearchKeyUsed = () => shipsToSearchKey;
+
+// CapeSwap Collector fact tags (22 features, 21): the same for the "Collector facts" filter.
+// Until its search schema is set, Sharetribe answers 400, the search runs again without the
+// filter, and the page keeps only the matching listings itself (useFactTagsSearch.js).
+let factTagsSearchRefused = false;
+export const isFactTagsSearchRefused = () => factTagsSearchRefused;
 
 // ================ Async Thunks ================ //
 
@@ -387,19 +394,46 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
   if (typeof window !== 'undefined') {
     shipsToSearchKey = shipsToKey;
   }
-  const queryListings = queryParams =>
-    shipsToKey
-      ? sdk.listings.query({ ...queryParams, pub_shipsTo: shipsToKey }).catch(e => {
-          if (e?.status === 400) {
-            shipsToSearchRefused = true;
-            if (typeof window !== 'undefined') {
-              shipsToSearchKey = '';
-            }
-            return sdk.listings.query(queryParams);
-          }
-          throw e;
-        })
-      : sdk.listings.query(queryParams);
+  // "Ships to" and "Collector facts" are filters Sharetribe may not know yet. A search it
+  // refuses (400) runs again without them, one at a time, and what was refused is remembered.
+  const queryListings = async queryParams => {
+    const { [FACT_TAGS_PARAM]: factTags, ...plain } = queryParams;
+    const facts = factTags && !factTagsSearchRefused ? { [FACT_TAGS_PARAM]: factTags } : null;
+    const ships = shipsToKey ? { pub_shipsTo: shipsToKey } : null;
+    if (!facts && !ships) {
+      return sdk.listings.query(plain);
+    }
+    const refused = e => {
+      if (e?.status !== 400) {
+        throw e;
+      }
+    };
+    try {
+      return await sdk.listings.query({ ...plain, ...ships, ...facts });
+    } catch (e) {
+      refused(e);
+    }
+    if (facts && ships) {
+      try {
+        const response = await sdk.listings.query({ ...plain, ...ships });
+        factTagsSearchRefused = true;
+        return response;
+      } catch (e) {
+        refused(e);
+      }
+    }
+    const response = await sdk.listings.query(plain);
+    if (facts) {
+      factTagsSearchRefused = true;
+    }
+    if (ships) {
+      shipsToSearchRefused = true;
+      if (typeof window !== 'undefined') {
+        shipsToSearchKey = '';
+      }
+    }
+    return response;
+  };
 
   const query = exactParams
     ? queryListings(exactParams).catch(e => {
@@ -540,6 +574,11 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         // CapeSwap Ships to my country (12): where the listing ships
         'publicData.shipsTo',
         'publicData.shipsInternationally',
+        // CapeSwap Collector fact tags (21): the tags, and the older fields that held them
+        'publicData.factTags',
+        'publicData.comicFeatures',
+        'publicData.editionType',
+        'publicData.retired',
         'publicData.unitType',
         'publicData.cardStyle',
         // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag

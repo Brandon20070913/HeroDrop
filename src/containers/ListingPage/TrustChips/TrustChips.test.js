@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
 import messages from '../../../translations/en.json';
-import { TrustChips, TrustDetails } from './TrustChips';
+import { FactTagsDetails, TrustChips, TrustDetails } from './TrustChips';
 
 const { screen, fireEvent } = testingLibrary;
 
@@ -89,5 +89,82 @@ describe('TrustDetails (fix #18)', () => {
       </TrustDetails>
     );
     expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+describe('Collector fact tags next to the price (22 features, 21)', () => {
+  const withFacts = (publicData, metadata = {}) => ({
+    ...listing,
+    attributes: { ...listing.attributes, publicData, metadata },
+  });
+  const chipTexts = () =>
+    [...screen.getByRole('list', { name: 'Trust highlights' }).querySelectorAll('li')].map(
+      li => li.textContent
+    );
+
+  it('fills the room the trust chips leave, never more than 3 chips in all', () => {
+    // One trust chip (In hand), so two fact tags fit
+    const tagged = withFacts({
+      inHand: true,
+      factTags: ['key-issue', 'exclusive', 'chase', 'variant-cover'],
+      keyIssueNote: '1st appearance of Venom',
+    });
+    render(
+      <>
+        <TrustChips listing={tagged} />
+        <FactTagsDetails listing={tagged} />
+      </>,
+      { messages }
+    );
+    expect(chipTexts()).toEqual(['In hand', 'Key issue', 'Exclusive']);
+    // The rest, and the note, are in Trust details
+    expect(screen.getByText('Key issue: 1st appearance of Venom')).toBeInTheDocument();
+    expect(screen.getByText('Collector facts')).toBeInTheDocument();
+    expect(screen.getByText('Chase')).toBeInTheDocument();
+    expect(screen.getByText('Variant cover')).toBeInTheDocument();
+  });
+
+  it('leaves the fact tags to Trust details when 3 trust chips are shown', () => {
+    const tagged = {
+      ...listing,
+      attributes: {
+        ...listing.attributes,
+        publicData: { ...listing.attributes.publicData, factTags: ['retired'] },
+      },
+    };
+    render(
+      <>
+        <TrustChips listing={tagged} author={trusted} />
+        <FactTagsDetails listing={tagged} author={trusted} />
+      </>,
+      { messages }
+    );
+    expect(chipTexts()).toEqual(['Trusted Seller', 'In hand', 'Box: no flaws']);
+    expect(screen.getByText('Retired')).toBeInTheDocument();
+  });
+
+  it('reads an older listing’s tags from its older fields', () => {
+    render(<TrustChips listing={withFacts({ comicFeatures: ['key-issue', 'signed'] })} />, {
+      messages,
+    });
+    expect(chipTexts()).toEqual(['Key issue']);
+  });
+
+  it('shows nothing while the feature is off, and nothing extra on a listing without tags', () => {
+    const tagged = withFacts({ factTags: ['chase'], keyIssueNote: 'x' });
+    const off = { capeswapFeatures22: { switches: { factTags: false } } };
+    expect(
+      render(
+        <>
+          <TrustChips listing={tagged} />
+          <FactTagsDetails listing={tagged} />
+        </>,
+        { messages, initialState: off }
+      ).container
+    ).toBeEmptyDOMElement();
+    expect(
+      render(<FactTagsDetails listing={withFacts({ factTags: ['chase'] })} />, { messages })
+        .container
+    ).toBeEmptyDOMElement();
   });
 });

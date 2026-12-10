@@ -30,6 +30,7 @@ import css from './EditListingDetailsForm.module.css';
 import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
 // CapeSwap 20 Firsts: In-Hand Promise (8)
 import { FirstsDetailsFields, usePreorderWordsCheck } from '../CapeSwapFirsts/FirstsDetailsFields';
+import { FactTagsFields } from '../CapeSwapFactTags/FactTagsFields';
 
 const TITLE_MAX_LENGTH = 60;
 
@@ -417,6 +418,7 @@ const EditListingDetailsForm = props => (
         updateInProgress,
         fetchErrors,
         listingFieldsConfig = [],
+        capeswapListingId,
         listingCurrency,
         values,
         aiNotes,
@@ -565,6 +567,11 @@ const EditListingDetailsForm = props => (
               values={values}
             />
           )}
+
+          {/* CapeSwap Collector fact tags (22 features, 21) */}
+          {showListingFields && isCompatibleCurrency ? (
+            <FactTagsFields formId={formId} listingId={capeswapListingId} />
+          ) : null}
 
           {/* CapeSwap 20 Firsts: "I have this item in hand" (8) */}
           {showListingFields && isCompatibleCurrency ? (

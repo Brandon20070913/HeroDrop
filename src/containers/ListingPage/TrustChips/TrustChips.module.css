@@ -101,3 +101,42 @@
 .body.bodyClosed {
   display: none;
 }
+
+/* CapeSwap Collector fact tags (22 features, 21): a quieter chip than the trust chips */
+.factChip {
+  border-color: var(--hd-line);
+  background-color: var(--hd-tile);
+}
+
+/* Inside "Trust details": the tags without room next to the price, and the key issue note */
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px 0;
+}
+
+.factsLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.factsLabel {
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.factsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

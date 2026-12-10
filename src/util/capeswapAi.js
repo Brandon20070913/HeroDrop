@@ -36,6 +36,8 @@ export const AI_FEATURES = [
   'closestMatches',
   // Price help on the price step (fix #37)
   'priceEstimate',
+  // Collector fact tags (22 features, 21): tag suggestions in the listing form
+  'factTags',
 ];
 
 const readSwitches = data =>

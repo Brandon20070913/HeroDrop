@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 
 import { useConfiguration } from '../../context/configurationContext';
@@ -15,6 +15,8 @@ import {
   NO_ACCESS_PAGE_VIEW_LISTINGS,
 } from '../../util/urlHelpers';
 import { hasPermissionToViewData, isUserAuthorized } from '../../util/userHelpers';
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { withFactTagsFilter } from '../../util/capeswapFactTags';
 
 import { NamedRedirect } from '../../components';
 
@@ -28,9 +30,16 @@ import { NamedRedirect } from '../../components';
  * @returns {JSX.Element}
  */
 const SearchPageAccessWrapper = ({ PageComponent, ...rest }) => {
-  const config = useConfiguration();
+  const siteConfig = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
+  // CapeSwap Collector fact tags (22 features, 21): the "Collector facts" filter
+  const factTagsOn = useFeature22('factTags');
+  const config = useMemo(() => withFactTagsFilter(siteConfig, factTagsOn, intl), [
+    siteConfig,
+    factTagsOn,
+    intl,
+  ]);
   const history = useHistory();
   const location = useLocation();
 

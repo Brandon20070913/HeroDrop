@@ -31,6 +31,7 @@ import SearchErrors from './SearchErrors';
 import FamilyModeSearchLine from '../../components/CapeSwapFirsts/FamilyModeSearchLine';
 import ShipsToSearchLine from '../../components/CapeSwapShipsTo/ShipsToSearchLine';
 import { useShipsToSearch } from './useShipsToSearch';
+import { useFactTagsSearch } from './useFactTagsSearch';
 import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 import SayItChips from './SayItChips/SayItChips';
 import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
@@ -418,7 +419,10 @@ const SearchPage = props => {
   ]);
   // CapeSwap Ships to my country (22 features, 12): a visitor outside the United States sees
   // only what ships to them
-  const listings = useShipsToSearch(familyListings, props);
+  const shippedListings = useShipsToSearch(familyListings, props);
+  // CapeSwap Collector fact tags (22 features, 21): the "Collector facts" filter, kept here
+  // while Sharetribe's search can't do it
+  const listings = useFactTagsSearch(shippedListings, props);
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
 
   const onManageDisableScrolling = useCallback(

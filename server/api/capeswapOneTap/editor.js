@@ -18,6 +18,7 @@ const listingBetter = require('../../api-util/capeswapAi/listingBetter');
 const conditionLine = require('../../api-util/capeswapAi/conditionLine');
 const boxContents = require('../../api-util/capeswapAi/boxContents');
 const categoryPicker = require('../../api-util/capeswapAi/categoryPicker');
+const factTags = require('../../api-util/capeswapAi/factTags');
 const shopSetup = require('../../api-util/capeswapAi/shopSetup');
 const shippingHelper = require('../../api-util/capeswapAi/shippingHelper');
 const packingGuide = require('../../api-util/capeswapAi/packingGuide');
@@ -38,6 +39,7 @@ const limiters = {
   condition: perSeller(LIMITS.conditionPerSellerPerDay),
   boxContents: perSeller(LIMITS.boxContentsPerSellerPerDay),
   categoryPicker: perSeller(LIMITS.categoryPickerPerSellerPerDay),
+  factTags: perSeller(LIMITS.factTagsPerSellerPerDay),
   shopSetup: perSeller(LIMITS.shopSetupPerSellerPerDay),
   shippingHelper: perSeller(LIMITS.shippingHelperPerSellerPerDay),
   packingGuide: perSeller(LIMITS.packingGuidePerSellerPerDay),
@@ -226,6 +228,39 @@ const pickCategory = async (req, res) => {
 };
 
 /**
+ * CapeSwap Collector fact tags (22 features, 21).
+ * POST /api/ai/fact-tags with { listingId?, title, description? }
+ * Answers { ok, tags: [{ tag, reason }], keyIssueNote, left }. Suggestions only: the seller
+ * ticks the ones that are true, and the form saves them.
+ */
+const suggestFactTags = async (req, res) => {
+  const ctx = await startSellerTool(req, res, 'factTags');
+  if (!ctx) {
+    return;
+  }
+  const words = factTags.readListingWords(req.body);
+  if (words.title.length < 3) {
+    return sendError(res, 'bad-request');
+  }
+  const photos = await ownListingPhotos(ctx.sdk, req.body?.listingId, factTags.MAX_PHOTOS);
+  if (!photos.found) {
+    return sendError(res, 'not-found');
+  }
+  const result = await runLimited({
+    req,
+    res,
+    userId: ctx.userId,
+    limiter: limiters.factTags,
+    feature: 'factTags',
+    compute: () => factTags.suggest({ ...words, photoUrls: photos.photoUrls }),
+  });
+  if (!result) {
+    return;
+  }
+  return sendOk(res, { ...result.value, left: result.left });
+};
+
+/**
  * POST /api/ai/shop-setup with { answers: { universes, categories, shipDays, returns, sentence } }
  * Answers { ok, bio, left }. The page saves nothing itself: the seller confirms first.
  */
@@ -374,6 +409,7 @@ const packingTips = async (req, res) => {
 };
 
 module.exports = {
+  suggestFactTags,
   estimatePrice,
   packingTips,
   packingAnswers,

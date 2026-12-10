@@ -12,7 +12,7 @@ import {
   dispatchedActions,
 } from '../../util/testHelpers';
 
-import { loadData } from './SearchPage.duck';
+import { isFactTagsSearchRefused, loadData } from './SearchPage.duck';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import SearchPageWithGrid from './SearchPageWithGrid';
 import SearchPageWithMap from './SearchPageWithMap';
@@ -300,6 +300,11 @@ const getSearchParams = config => {
       // CapeSwap Ships to my country (22 features, 12)
       'publicData.shipsTo',
       'publicData.shipsInternationally',
+      // CapeSwap Collector fact tags (22 features, 21)
+      'publicData.factTags',
+      'publicData.comicFeatures',
+      'publicData.editionType',
+      'publicData.retired',
       'publicData.unitType',
       'publicData.cardStyle',
       // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag
@@ -766,6 +771,39 @@ describe('Duck', () => {
       .then(() => {
         expect(query).toHaveBeenCalledTimes(3);
         expect(query.mock.calls[2][0].pub_shipsTo).toBeUndefined();
+      });
+  });
+
+  it('searches by collector facts, and without them when Sharetribe refuses (22 features, 21)', () => {
+    const getState = () => ({
+      ...initialState,
+      user: { currentUser },
+      auth: { isAuthenticated: true },
+    });
+    const query = jest.fn(params =>
+      params.pub_factTags
+        ? Promise.reject({ status: 400 })
+        : Promise.resolve(fakeResponse([l1, l2]))
+    );
+    const sdk = {
+      currentUser: { show: sdkFn(fakeResponse(currentUser)) },
+      listings: { query },
+      authInfo: sdkFn({}),
+    };
+    const dispatch = createFakeDispatch(getState, sdk);
+    const search = '?pub_factTags=has_any%3Akey-issue%2Cchase';
+    return loadData(null, search, config)(dispatch, getState, sdk)
+      .then(() => {
+        expect(query).toHaveBeenCalledTimes(2);
+        expect(query.mock.calls[0][0].pub_factTags).toBe('has_any:key-issue,chase');
+        expect(query.mock.calls[1][0].pub_factTags).toBeUndefined();
+        expect(isFactTagsSearchRefused()).toBe(true);
+        return loadData(null, search, config)(dispatch, getState, sdk);
+      })
+      .then(() => {
+        // Remembered: the next search doesn't ask Sharetribe for the filter again
+        expect(query).toHaveBeenCalledTimes(3);
+        expect(query.mock.calls[2][0].pub_factTags).toBeUndefined();
       });
   });
 

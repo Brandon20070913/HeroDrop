@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
+import configFeatures22 from '../../../config/configFeatures22';
 import { useFirst } from '../../../util/capeswapFirsts';
-import { trustChipsOf } from '../../../util/capeswapTrustChips';
+import { useFeature22 } from '../../../util/capeswapFeatures22';
+import { factTagsOf, keyIssueNoteOf } from '../../../util/capeswapFactTagsCore';
+import { MAX_TRUST_CHIPS, trustChipsOf } from '../../../util/capeswapTrustChips';
 
 import css from './TrustChips.module.css';
 
@@ -19,9 +22,16 @@ import css from './TrustChips.module.css';
  * @param {Array<Object>?} props.listingFields Console listing fields
  * @returns {JSX.Element|null} the chips, or nothing when none apply
  */
-export const TrustChips = props => {
-  const { listing, author, listingFields } = props;
-  const intl = useIntl();
+/**
+ * The chips next to the price: the trust chips first, in the owner's order, then the collector
+ * fact tags (22 features, 21) in the room that is left. Never more than 3 in all. The fact
+ * tags that don't fit are listed in "Trust details".
+ *
+ * @returns {{ chips: Array<Object>, factTags: Array<string>, extraFactTags: Array<string>,
+ *   keyIssueNote: string }}
+ */
+const useChips = ({ listing, author, listingFields }) => {
+  const factTagsOn = useFeature22('factTags');
   const switches = {
     inHand: useFirst('inHand'),
     boxMap: useFirst('boxMap'),
@@ -32,7 +42,23 @@ export const TrustChips = props => {
     retailCheck: useFirst('retailCheck'),
   };
   const chips = trustChipsOf({ listing, author, listingFields, isOn: name => !!switches[name] });
-  if (chips.length === 0) {
+  const publicData = listing?.attributes?.publicData;
+  const allFactTags = factTagsOn ? factTagsOf(publicData, configFeatures22.factTags) : [];
+  const room = Math.max(0, MAX_TRUST_CHIPS - chips.length);
+  return {
+    chips,
+    factTags: allFactTags.slice(0, room),
+    extraFactTags: allFactTags.slice(room),
+    keyIssueNote: factTagsOn
+      ? keyIssueNoteOf(publicData, configFeatures22.factTags, configFeatures22.keyIssueNoteMax)
+      : '',
+  };
+};
+
+export const TrustChips = props => {
+  const intl = useIntl();
+  const { chips, factTags } = useChips(props);
+  if (chips.length === 0 && factTags.length === 0) {
     return null;
   }
   return (
@@ -51,7 +77,54 @@ export const TrustChips = props => {
           )}
         </li>
       ))}
+      {factTags.map(tag => (
+        <li key={`fact-${tag}`} className={classNames(css.chip, css.factChip)}>
+          <FormattedMessage id={`HeroDrop.factTags.tag.${tag}`} />
+        </li>
+      ))}
     </ul>
+  );
+};
+
+/**
+ * CapeSwap Collector fact tags (22 features, 21) inside "Trust details": the tags that had no
+ * room next to the price, and the key issue note ("Key issue: 1st appearance of Venom").
+ * Nothing when the listing has neither.
+ *
+ * @component
+ * @param {Object} props the same as TrustChips
+ * @returns {JSX.Element|null}
+ */
+export const FactTagsDetails = props => {
+  const { extraFactTags, keyIssueNote } = useChips(props);
+  if (extraFactTags.length === 0 && !keyIssueNote) {
+    return null;
+  }
+  return (
+    <div className={css.facts}>
+      {keyIssueNote ? (
+        <p className={css.factsLine}>
+          <FormattedMessage
+            id="HeroDrop.factTags.details.keyIssue"
+            values={{ note: keyIssueNote }}
+          />
+        </p>
+      ) : null}
+      {extraFactTags.length > 0 ? (
+        <div className={css.factsLine}>
+          <span className={css.factsLabel}>
+            <FormattedMessage id="HeroDrop.factTags.details.label" />
+          </span>
+          <ul className={css.factsList}>
+            {extraFactTags.map(tag => (
+              <li key={tag} className={classNames(css.chip, css.factChip)}>
+                <FormattedMessage id={`HeroDrop.factTags.tag.${tag}`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 };
 

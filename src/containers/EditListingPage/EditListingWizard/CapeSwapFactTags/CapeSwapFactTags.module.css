@@ -1,0 +1,157 @@
+/**
+ * CapeSwap Collector fact tags (22 features, 21): the group in the listing form.
+ */
+.group {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.groupTitle {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.hint {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--hd-ink);
+  }
+}
+
+.note {
+  margin: 8px 0 0 0;
+}
+
+.noteLabel {
+  display: block;
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.noteInput {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+}
+
+.count {
+  margin: 4px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+  text-align: right;
+}
+
+.ai {
+  margin: 12px 0 0 0;
+  padding: 12px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+
+  & .hint {
+    margin-top: 8px;
+  }
+}
+
+.suggestions {
+  margin: 8px 0 0 0;
+}
+
+.suggestionsTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.suggestionList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.suggestionText {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.reason {
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+.added {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-2);
+}

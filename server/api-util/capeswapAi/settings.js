@@ -51,6 +51,8 @@ const SWITCH_NAMES = {
   closestMatches: 'CLOSEST_MATCHES_ENABLED', // 20. Sold out? Closest matches
   // Price help on the price step (fix #37 of the "50 fixes" job): the AI's price range
   priceEstimate: 'AI_PRICE_ESTIMATE_ENABLED',
+  // Collector fact tags (22 features, 21): the AI suggests tags, the seller confirms
+  factTags: 'AI_FACT_TAGS_ENABLED',
 };
 
 // Features that still work without the AI: no AI at all (Sell another one, Reused photo catcher,
@@ -98,6 +100,8 @@ const LIMITS = {
   boxContentsPerSellerPerDay: 30,
   photoProofPerSellerPerDay: 5,
   categoryPickerPerSellerPerDay: 50,
+  // Collector fact tags (22 features, 21): tag suggestions per seller per day
+  factTagsPerSellerPerDay: 30,
   // Bulk edit: a run is one Apply. Previews (one AI answer each, the same sentence again is
   // free) have their own count.
   bulkEditRunsPerSellerPerDay: 10,
@@ -172,6 +176,7 @@ const TIMEOUTS_MS = {
   altText: 30 * 1000,
   seo: 30 * 1000,
   priceEstimate: 20 * 1000,
+  factTags: 30 * 1000,
 };
 
 // Rows of an imported listings file sent to Claude in one call

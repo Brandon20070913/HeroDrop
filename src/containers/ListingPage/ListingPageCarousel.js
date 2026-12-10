@@ -87,7 +87,7 @@ import itemCss from './ItemPage.module.css';
 // in the style guide, so the build doesn't warn about the order of style files.
 import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import GuaranteeBadge from './GuaranteeBadge/GuaranteeBadge';
-import { TrustChips, TrustDetails } from './TrustChips/TrustChips';
+import { FactTagsDetails, TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
 import { useAiFeatures } from '../../util/capeswapAi';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
@@ -476,6 +476,13 @@ export const ListingPageComponent = props => {
                   listingFields={listingConfig.listingFields}
                 />
                 <TrustDetails openForSeller={isOwnAfterMount}>
+                  {/* CapeSwap Collector fact tags (22 features, 21): the key issue note, and
+                    the tags that had no room next to the price */}
+                  <FactTagsDetails
+                    listing={currentListing}
+                    author={ensuredAuthor}
+                    listingFields={listingConfig.listingFields}
+                  />
                   {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10" */}
                   <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
                   {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}

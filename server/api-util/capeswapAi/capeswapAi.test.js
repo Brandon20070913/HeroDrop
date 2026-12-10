@@ -53,8 +53,9 @@ describe('on/off switches', () => {
 
   it('are off when the variables are missing', () => {
     const switches = settings.featureSwitches({ ANTHROPIC_API_KEY: KEY });
-    // The 4 first features, the 20 one-tap features and the price estimate (fix #37)
-    expect(Object.keys(switches)).toHaveLength(25);
+    // The 4 first features, the 20 one-tap features, the price estimate (fix #37) and the
+    // collector fact tag suggestions (22 features, 21)
+    expect(Object.keys(switches)).toHaveLength(26);
     expect(Object.values(switches).every(on => on === false)).toBe(true);
   });
 

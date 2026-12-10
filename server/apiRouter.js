@@ -115,6 +115,13 @@ router.post(
 router.post('/ai/condition', bodyParser.json({ limit: '8mb' }), oneTapEditor.conditionTaps);
 router.post('/ai/box-contents', bodyParser.json({ limit: '5kb' }), oneTapEditor.whatsInTheBox);
 router.post('/ai/category', bodyParser.json({ limit: '5kb' }), oneTapEditor.pickCategory);
+// CapeSwap Collector fact tags (22 features, 21): the AI suggests, the seller confirms
+router.post(
+  '/ai/fact-tags',
+  requireFeature22('factTags'),
+  bodyParser.json({ limit: '10kb' }),
+  oneTapEditor.suggestFactTags
+);
 router.post('/ai/shop-setup', bodyParser.json({ limit: '5kb' }), oneTapEditor.draftShopBio);
 router.post('/ai/shipping-helper', bodyParser.json({ limit: '5kb' }), oneTapEditor.suggestShipping);
 router.post('/ai/packing-tips', bodyParser.json({ limit: '5kb' }), oneTapEditor.packingTips);
