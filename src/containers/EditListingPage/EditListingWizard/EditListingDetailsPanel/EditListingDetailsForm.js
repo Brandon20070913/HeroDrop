@@ -32,6 +32,8 @@ import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
 import { FirstsDetailsFields, usePreorderWordsCheck } from '../CapeSwapFirsts/FirstsDetailsFields';
 import { FactTagsFields } from '../CapeSwapFactTags/FactTagsFields';
 import GradingGuideLink from '../../../../components/CapeSwapTrust/GradingGuideLink';
+// CapeSwap trust rebuild (1-7): "What is this item?"
+import ItemDetailsFields, { asksItemDetails } from '../CapeSwapItemDetails/ItemDetailsFields';
 
 const TITLE_MAX_LENGTH = 60;
 
@@ -478,6 +480,15 @@ const EditListingDetailsForm = props => (
       // CapeSwap AI: adds "AI suggestion" to the label of each field the AI filled in
       const labelFor = aiLabel(aiNotes, values);
 
+      // CapeSwap trust rebuild (1-7): "What is this item?" for the chosen top category. It asks
+      // the Console field "Item or set number" itself, so that field isn't asked twice.
+      const topCategoryId = pickSelectedCategories(values)?.[`${categoryPrefix}1`];
+      const askItemDetails = asksItemDetails(topCategoryId);
+      const itemNumberConfig = listingFieldsConfig.find(f => f?.key === 'itemNumber');
+      const shownListingFields = askItemDetails
+        ? listingFieldsConfig.filter(f => f?.key !== 'itemNumber')
+        : listingFieldsConfig;
+
       const classes = classNames(css.root, className);
       const submitReady = (updated && pristine) || ready;
       const submitInProgress = updateInProgress;
@@ -561,10 +572,20 @@ const EditListingDetailsForm = props => (
             />
           )}
 
+          {showListingFields && isCompatibleCurrency && askItemDetails ? (
+            <ItemDetailsFields
+              formId={formId}
+              intl={intl}
+              categoryId={topCategoryId}
+              numberRequiredInConsole={!!itemNumberConfig?.saveConfig?.isRequired}
+              labelFor={labelFor}
+            />
+          ) : null}
+
           {showListingFields && isCompatibleCurrency && (
             <AddListingFields
               listingType={listingType}
-              listingFieldsConfig={listingFieldsConfig}
+              listingFieldsConfig={shownListingFields}
               selectedCategories={pickSelectedCategories(values)}
               formId={formId}
               intl={intl}

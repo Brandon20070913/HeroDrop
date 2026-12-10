@@ -108,6 +108,11 @@ const OWNER_KEYS = {
 // What identifies an item, for matching CapeSwap sales
 const IDENTITY_KEYS = ['brand', 'line', 'itemNumber', 'edition'];
 
+// A sale listing's own "What is this item?" answers (recent sale prices, 1-7), in its public
+// data: { brand, line, edition }. The number is the Console field "itemNumber".
+const SALE_IDENTITY_KEY = 'itemIdentity';
+const ITEM_NUMBER_KEY = 'itemNumber';
+
 // ================ Small helpers ================ //
 
 const isAmount = v =>
@@ -543,9 +548,25 @@ const normaliseNumber = text =>
     typeof text === 'string' ? text.replace(/^\s*(#|no\.?|number)\s*/i, '') : ''
   ).replace(/^0+(?=\d)/, '');
 
+// "Image Comics" and "Image", "BOOM! Studios" and "BOOM!" are the same maker
+const MAKER_ENDINGS = /(\s+(comics?|publishing|publications|entertainment|toys|studios?|inc\.?|ltd\.?|llc|co\.?))+\s*$/i;
+const normaliseMaker = text =>
+  normaliseText(typeof text === 'string' ? text.replace(MAKER_ENDINGS, '') : '') ||
+  normaliseText(text);
+
+// "The Amazing Spider-Man" and "Amazing Spider-Man" are the same series
+const normaliseLine = text =>
+  normaliseText(typeof text === 'string' ? text.replace(/^\s*the\s+/i, '') : '');
+
+const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
 /**
  * What identifies an item, from what is saved on a listing: the owner's or seller's own item
  * details, Snap and list's item details, or listing fields with the same keys in Console.
+ *
+ * A sale listing with the seller's own "What is this item?" answers (1-7) uses only those and
+ * its item number: an empty box means there is nothing there (a regular cover, no exclusive),
+ * never Snap and list's guess.
  *
  * @param {Object} listing a collection item or a sale listing (with private data)
  * @returns {{brand, line, itemNumber, edition}} each a string, maybe empty
@@ -553,7 +574,16 @@ const normaliseNumber = text =>
 const identityOf = listing => {
   const priv = privateOf(listing);
   const pub = publicOf(listing);
-  const sources = [priv[ITEM_PRIVATE_KEYS.itemIdentity], priv.capeswapAi?.identity, pub];
+  const sellerSaid = pub[SALE_IDENTITY_KEY];
+  const itemNumber = pub[ITEM_NUMBER_KEY];
+  const sources = isPlainObject(sellerSaid)
+    ? [
+        {
+          ...sellerSaid,
+          itemNumber: typeof itemNumber === 'number' ? `${itemNumber}` : itemNumber,
+        },
+      ]
+    : [priv[ITEM_PRIVATE_KEYS.itemIdentity], priv.capeswapAi?.identity, pub];
   return IDENTITY_KEYS.reduce((acc, key) => {
     const found = sources.map(s => s?.[key]).find(v => typeof v === 'string' && v.trim());
     return { ...acc, [key]: found ? found.trim() : '' };
@@ -565,12 +595,12 @@ const identityOf = listing => {
  * brand and the number; otherwise the item cannot be matched (null).
  */
 const identityKey = identity => {
-  const brand = normaliseText(identity?.brand);
+  const brand = normaliseMaker(identity?.brand);
   const number = normaliseNumber(identity?.itemNumber);
   if (!brand || !number) {
     return null;
   }
-  return [brand, normaliseText(identity?.line), number, normaliseText(identity?.edition)].join('|');
+  return [brand, normaliseLine(identity?.line), number, normaliseText(identity?.edition)].join('|');
 };
 
 /**
@@ -597,15 +627,22 @@ const itemMatchKey = item => {
 };
 
 /**
- * The key a sale listing is matched on: its condition, or for a professionally graded item
+ * A sale listing's similar-condition key: its condition, or for a professionally graded item
  * "graded" and its score band (from the grading company's score, or the old "grade" field).
  */
-const saleListingMatchKey = listing => {
-  const pub = publicOf(listing);
-  const identity = identityKey(identityOf(listing));
-  const condition = isProfessionallyGraded(pub)
+const saleConditionKeyOf = publicData => {
+  const pub = publicData || {};
+  return isProfessionallyGraded(pub)
     ? conditionKey('graded', gradeBandOf(pub))
     : conditionKey(pub.condition, pub.grade);
+};
+
+/**
+ * The key a sale listing is matched on: what it is and its condition (saleConditionKeyOf).
+ */
+const saleListingMatchKey = listing => {
+  const identity = identityKey(identityOf(listing));
+  const condition = saleConditionKeyOf(publicOf(listing));
   return identity && condition ? `${identity}#${condition}` : null;
 };
 
@@ -913,6 +950,8 @@ module.exports = {
   ITEM_STATE_SOLD,
   OWNER_KEYS,
   IDENTITY_KEYS,
+  SALE_IDENTITY_KEY,
+  ITEM_NUMBER_KEY,
   toDay,
   weekStart,
   cleanValuePoints,
@@ -936,7 +975,10 @@ module.exports = {
   identityKey,
   conditionKey,
   itemMatchKey,
+  saleConditionKeyOf,
   saleListingMatchKey,
+  completedAtOf,
+  itemPriceOf,
   saleOf,
   middlePrice,
   capeswapValueFor,

@@ -37,6 +37,7 @@ const capeswapPriceHelp = require('./api/capeswapPriceHelp');
 const capeswapPayoutPreview = require('./api/capeswapPayoutPreview');
 const capeswapHallOfFame = require('./api/capeswapHallOfFame');
 const capeswapQuestions = require('./api/capeswapQuestions');
+const capeswapRecentSales = require('./api/capeswapRecentSales');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
@@ -175,6 +176,9 @@ router.post('/capeswap/questions/answer', bodyParser.json({ limit: '6kb' }), (re
   capeswapQuestions.answer(req, res)
 );
 router.get('/capeswap/questions/askers', (req, res) => capeswapQuestions.askers(req, res));
+// CapeSwap trust rebuild (1-7): recent sale prices of a listing's item. 404 while the
+// "recentSales" switch is off.
+router.get('/capeswap/recent-sales', (req, res) => capeswapRecentSales.recentSales(req, res));
 router.post(
   '/capeswap/search-counts',
   bodyParser.json({ limit: '96kb' }),

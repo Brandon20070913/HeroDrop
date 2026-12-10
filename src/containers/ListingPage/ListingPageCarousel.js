@@ -124,6 +124,9 @@ import FamilyModeNotice, {
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
 import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
 import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/ConditionCard';
+import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
+import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
+import { useRecentSales } from '../../util/capeswapRecentSales';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -235,6 +238,8 @@ export const ListingPageComponent = props => {
   useTrackListingViewed(currentListing, isOwnListing);
   // CapeSwap Family Mode (10): a mature listing shows "Hidden by Family Mode" while it is on
   const familyGate = useFamilyModeGate(currentListing, isOwnListing);
+  // CapeSwap trust rebuild (1-7): recent sales of the same item, asked after the page is drawn
+  const recentSales = useRecentSales(currentListing?.id?.uuid);
 
   const topbar = <TopbarContainer />;
 
@@ -434,6 +439,12 @@ export const ListingPageComponent = props => {
         description={showDescription ? description : null}
         details={details}
       />
+      {/* CapeSwap trust rebuild (1-7): "Recent sales on CapeSwap", hidden with fewer than 3 */}
+      <RecentSalesTable
+        recentSales={recentSales}
+        publicData={publicData}
+        listingFields={listingConfig.listingFields}
+      />
     </>
   );
 
@@ -570,6 +581,11 @@ export const ListingPageComponent = props => {
                     !restOfProps.fetchLineItemsInProgress && !restOfProps.fetchLineItemsError
                   }
                   marketplaceName={config.marketplaceName}
+                />
+                {/* CapeSwap trust rebuild (1-7): "Very Good usually sells for $40 to $55" */}
+                <RecentSalesLine
+                  recentSales={recentSales}
+                  listingFields={listingConfig.listingFields}
                 />
                 {/* CapeSwap Bundle and save (22 features, 7): the seller's bundle offer */}
                 <BundleNote author={ensuredAuthor} />

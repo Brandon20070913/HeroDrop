@@ -111,6 +111,14 @@ const configCapeSwapTrust = {
     // service is set up). Off = the section is hidden and the server refuses new ones; what was
     // asked stays saved for when it is switched on again.
     publicQuestions: true,
+
+    // ================ Stage 5 ================
+    // 1-7 Recent sale prices: "What is this item?" boxes on the first step of the sell form
+    // (recentSales.itemDetails below), and on the listing page "Very Good usually sells for $A to
+    // $B" by the price and a table of the same item's completed CapeSwap sales in the last 90
+    // days. The same range shows under "You receive" on the price step (4-4). Hidden with fewer
+    // than 3 sales. Off = no boxes, no line, no table, no hint; what sellers typed stays saved.
+    recentSales: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -404,6 +412,87 @@ const configCapeSwapTrust = {
     answerPerDay: 200,
     // Email the seller for each new question once an email service is set up (CONSOLE-TODO)
     emailSeller: true,
+  },
+
+  // ================ Stage 5: recent sale prices (1-7) ================
+
+  // Two listings are the same item when they are in the same top category and their "What is
+  // this item?" answers match: maker, line or series, item or set number, and edition. Capitals,
+  // spaces, "#", "No." and leading zeros don't matter. A sale counts when its order completed
+  // (never cancelled or refunded). Only CapeSwap's own orders are read, never another site.
+  // The words sellers and buyers read are in en.json, "HeroDrop.itemDetails.*" and
+  // "HeroDrop.recentSales.*".
+  recentSales: {
+    // Sales that completed in the last 90 days
+    windowDays: 90,
+    // The table shows only with 3 or more sales of the same item, and "usually sells for" only
+    // with 3 or more in the listing's own condition (graded items: the same score band)
+    minSales: 3,
+    // "Usually sells for" runs from the lowest to the highest price. With this many sales or
+    // more, the single lowest and the single highest are left out, so one odd sale can't
+    // stretch the range.
+    rangeTrimFrom: 5,
+    // The most rows in the table, newest first
+    tableRows: 10,
+    // The sales are read again at most this often (hours), and one listing's answer is kept this
+    // long (minutes)
+    refreshHours: 6,
+    listingCacheMinutes: 10,
+    // The listing field that holds the top category (Console's category setting)
+    categoryField: 'categoryLevel1',
+    // The longest answer in each box, in characters
+    maxLength: 80,
+    itemNumberMaxLength: 30,
+    // "What is this item?" by top category (the Console category IDs): which boxes are asked,
+    // which must be filled in, and the set of words used for their labels. A fixed maker is
+    // saved without asking (LEGO). A category that isn't listed asks nothing and never shows
+    // recent sales (apparel, cosplay and props, bundles and lots).
+    itemDetails: {
+      comics: {
+        labels: 'comics',
+        ask: ['brand', 'line', 'itemNumber', 'edition'],
+        required: ['brand', 'line', 'itemNumber'],
+      },
+      'lego-sets': {
+        labels: 'lego',
+        ask: ['itemNumber'],
+        required: ['itemNumber'],
+        brand: 'LEGO',
+      },
+      'action-figures': {
+        labels: 'figures',
+        ask: ['brand', 'line', 'itemNumber', 'edition'],
+        required: [],
+      },
+      statues: { labels: 'figures', ask: ['brand', 'line', 'itemNumber', 'edition'], required: [] },
+      'vinyl-figures': {
+        labels: 'figures',
+        ask: ['brand', 'line', 'itemNumber', 'edition'],
+        required: [],
+      },
+      'trading-cards': {
+        labels: 'cards',
+        ask: ['brand', 'line', 'itemNumber', 'edition'],
+        required: [],
+      },
+    },
+    // Makers offered while a seller types, so the same maker is written the same way. Sellers
+    // can type any other.
+    makerSuggestions: {
+      comics: ['Marvel', 'DC', 'Image', 'Dark Horse', 'IDW', 'BOOM! Studios', 'Dynamite', 'Archie'],
+      'action-figures': [
+        'Hasbro',
+        'Mattel',
+        'McFarlane Toys',
+        'NECA',
+        'Hot Toys',
+        'Bandai',
+        'Mezco',
+      ],
+      statues: ['Sideshow', 'Prime 1 Studio', 'Iron Studios', 'XM Studios', 'Kotobukiya'],
+      'vinyl-figures': ['Funko', 'Mighty Jaxx', 'Kidrobot'],
+      'trading-cards': ['Topps', 'Upper Deck', 'Panini', 'Fleer'],
+    },
   },
 };
 

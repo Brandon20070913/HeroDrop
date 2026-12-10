@@ -40,6 +40,7 @@ import {
   useSellerLimits,
 } from '../../../../components/CapeSwapSafety/PriceNotes';
 import PriceHelp from './PriceHelp';
+import RecentSalesHint from './RecentSalesHint';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
 import css from './EditListingPricingAndStockForm.module.css';
@@ -313,6 +314,8 @@ export const EditListingPricingAndStockForm = props => (
             ) : (
               <SellPriceBreakdown price={values.price} />
             )}
+            {/* CapeSwap trust rebuild (1-7): "In Very Good, this item sold for $40 to $55 ..." */}
+            {listingId ? <RecentSalesHint listingId={listingId} /> : null}
             <SellFeeNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
           </div>

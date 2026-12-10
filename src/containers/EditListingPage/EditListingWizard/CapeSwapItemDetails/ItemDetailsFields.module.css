@@ -1,0 +1,41 @@
+/**
+ * CapeSwap trust rebuild (1-7): "What is this item?" on the sell form. A file of its own, so the
+ * sell form doesn't share a style file with other pages.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #f5f4f7;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.intro {
+  margin: -8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.field {
+  margin: 0;
+
+  & input {
+    background-color: #ffffff;
+  }
+}

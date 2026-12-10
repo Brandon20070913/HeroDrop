@@ -3,7 +3,11 @@ import '@testing-library/jest-dom';
 
 import { pickCategoryFields } from '../../../../util/fieldHelpers';
 import { fakeIntl } from '../../../../util/testData';
-import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  withTrustSwitches,
+} from '../../../../util/testHelpers';
 
 import EditListingDetailsForm from './EditListingDetailsForm';
 
@@ -190,5 +194,70 @@ describe('EditListingDetailsForm', () => {
     );
     await user.click(screen.getByRole('radio', { name: 'HeroDrop.firsts.mature.no' }));
     expect(screen.getByRole('button', { name: saveActionMsg })).toBeEnabled();
+  });
+
+  describe('"What is this item?" (trust rebuild 1-7)', () => {
+    withTrustSwitches({ recentSales: true });
+
+    const categories = [
+      { id: 'comics', name: 'Comics', subcategories: [] },
+      { id: 'apparel', name: 'Apparel', subcategories: [] },
+    ];
+    const itemNumberField = {
+      key: 'itemNumber',
+      label: 'Item or set number',
+      scope: 'public',
+      schemaType: 'text',
+      showConfig: { label: 'Item or set number' },
+      saveConfig: { label: 'Item or set number', isRequired: false },
+    };
+    const listingType = {
+      listingType: 'sell-bicycles',
+      transactionProcessAlias: 'default-purchase/release-1',
+      unitType: 'item',
+    };
+    const renderForm = (categoryId, onSubmit = v => v) =>
+      render(
+        <EditListingDetailsForm
+          intl={fakeIntl}
+          dispatch={noop}
+          onListingTypeChange={noop}
+          onSubmit={onSubmit}
+          saveActionMsg="Save details"
+          updated={false}
+          updateInProgress={false}
+          disabled={false}
+          ready={false}
+          listingFieldsConfig={[itemNumberField]}
+          categoryPrefix="categoryLevel"
+          selectableCategories={categories}
+          pickSelectedCategories={values =>
+            pickCategoryFields(values, 'categoryLevel', 1, categories)
+          }
+          selectableListingTypes={[listingType]}
+          hasExistingListingType={true}
+          initialValues={{ ...listingType, categoryLevel1: categoryId }}
+          marketplaceCurrency="USD"
+        />
+      );
+
+    it('asks a comic in one group, with the item number asked once', () => {
+      renderForm('comics');
+      const group = screen.getByRole('group', { name: 'HeroDrop.itemDetails.title' });
+      expect(group).toBeInTheDocument();
+      expect(screen.getByLabelText('HeroDrop.itemDetails.comics.itemNumber.label')).toHaveAttribute(
+        'name',
+        'pub_itemNumber'
+      );
+      expect(screen.queryByLabelText('Item or set number')).not.toBeInTheDocument();
+    });
+
+    it('leaves other categories with the usual "Item or set number" field', () => {
+      renderForm('apparel');
+      expect(
+        screen.queryByRole('group', { name: 'HeroDrop.itemDetails.title' })
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Item or set number')).toBeInTheDocument();
+    });
   });
 });
