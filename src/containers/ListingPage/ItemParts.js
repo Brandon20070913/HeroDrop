@@ -129,6 +129,11 @@ export const ItemChips = props => {
  * the create account page first and is sent on to the Gold card from there. While the
  * membership page does not exist (Premium switched off), the sentence shows without a link.
  *
+ * The server draws every page as signed out, and the browser's first draw has to be the same
+ * as the server's, or React throws the server's page away and draws it again (errors 418 and
+ * 423 in the browser console). So everyone first gets the signed-out link, and a signed-in
+ * visitor's link takes its place once the page is running in the browser.
+ *
  * @component
  * @param {Object} props
  * @param {Object?} props.price the listing's price (Money)
@@ -137,6 +142,10 @@ export const ItemChips = props => {
  */
 export const ItemGoldNote = props => {
   const intl = useIntl();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const { price, isAuthenticated } = props;
 
   // Gold's numbers are in US dollars
@@ -146,7 +155,9 @@ export const ItemGoldNote = props => {
 
   const saving = new Money(getGoldSavingInCents(price.amount), price.currency);
   const hasMembershipPage = isPremiumOn();
-  const link = !hasMembershipPage ? null : isAuthenticated ? (
+  // Signed in, as far as this draw may know: only after the page has loaded (see above)
+  const isSignedIn = mounted && isAuthenticated;
+  const link = !hasMembershipPage ? null : isSignedIn ? (
     <NamedLink name="PremiumPage" to={{ hash: `#${GOLD_ANCHOR}` }} className={css.goldNoteLink}>
       <FormattedMessage id="HeroDrop.gold.item.link" />
     </NamedLink>
