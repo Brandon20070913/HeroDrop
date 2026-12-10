@@ -48,9 +48,9 @@ const LoginLink = () => {
   );
 };
 
-// HeroDrop: "Help" opens the Customer Service page. It shows only on wide screens, where the
-// search box keeps enough room (see .helpLink in TopbarDesktop.module.css). On a phone the
-// menu has it.
+// HeroDrop: "Help" opens the Customer Service page. It shows only on wide screens (from
+// 1280px), where the search box keeps enough room (see .helpLink in TopbarDesktop.module.css).
+// On a phone the menu has it.
 const HelpLink = ({ isCurrentPage }) => (
   <NamedLink
     id="help-link"
@@ -91,16 +91,21 @@ const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
     { id: 'HeroDrop.topbar.translateLabel' },
     { marketplaceName }
   );
+  // The word is in its own span so a narrow laptop screen can show the globe alone
+  // (see .translateText in TopbarDesktop.module.css).
   const content = (
     <>
       <IconGlobe className={css.translateIcon} />
-      <FormattedMessage id="HeroDrop.topbar.translate" />
+      <span className={css.translateText}>
+        <FormattedMessage id="HeroDrop.topbar.translate" />
+      </span>
     </>
   );
+  const linkClasses = classNames(css.topbarLink, css.translateLink);
   return route ? (
     <NamedLink
       id="translate-link"
-      className={css.topbarLink}
+      className={linkClasses}
       name={route.name}
       params={route.params}
       to={route.to}
@@ -109,7 +114,7 @@ const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
       {content}
     </NamedLink>
   ) : (
-    <ExternalLink className={css.topbarLink} href={href} aria-label={ariaLabel}>
+    <ExternalLink className={linkClasses} href={href} aria-label={ariaLabel}>
       {content}
     </ExternalLink>
   );
