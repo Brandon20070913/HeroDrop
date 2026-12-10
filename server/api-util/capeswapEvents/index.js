@@ -1,0 +1,80 @@
+/**
+ * CapeSwap event watcher: start it. Called once from server/index.js after the server starts
+ * listening.
+ *
+ * One job reads Sharetribe's events feed every minute and hands each event to the checks that
+ * are switched on:
+ *
+ *   - listings created or changed -> the listing checks (capeswapReview/listingChecks.js):
+ *     knockoff words, reused photos, the 20 Firsts guards, New seller limits, the
+ *     Too-good-to-be-true check and the listing review gate
+ *   - new chat messages -> the off-site deal blocker and Block (capeswapSafety/messageWatch.js)
+ *
+ * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
+ * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
+ *
+ * It starts only when the Integration API keys are set and at least one check is on. Each
+ * look writes one log line, "[capeswap-events] {...}", with counts only.
+ */
+const { getIntegrationClient } = require('../capeswapIntegration');
+const { getKeeper } = require('../capeswapSafety/keeper');
+const { createMessageHandler, messageWatchWanted } = require('../capeswapSafety/messageWatch');
+const {
+  createListingHandler,
+  listingChecksOn,
+  listingChecksWanted,
+} = require('../capeswapReview/listingWatcher');
+const { feature22Switches } = require('../capeswapFeatures22/switches');
+const { createEventWatcher, createPlace } = require('./eventWatcher');
+
+const POLL_MS = 60 * 1000;
+const FIRST_POLL_MS = 20 * 1000;
+
+const log = entry => {
+  console.log(`[capeswap-events] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
+/**
+ * @param {Object?} env the environment, process.env by default
+ * @returns {{ watcher: Object, stop: Function }|null} null when there is nothing to watch
+ */
+const startEventWatcher = (env = process.env) => {
+  const client = getIntegrationClient();
+  if (!client) {
+    return null;
+  }
+  const keeper = getKeeper(env);
+  const handlers = [];
+  if (listingChecksWanted(env)) {
+    handlers.push(createListingHandler({ client }));
+  }
+  if (messageWatchWanted(env)) {
+    handlers.push(createMessageHandler({ client, keeper }));
+  }
+  if (handlers.length === 0) {
+    return null;
+  }
+  const watcher = createEventWatcher({ client, handlers, place: createPlace(keeper), log });
+  const first = setTimeout(() => watcher.pollOnce(), FIRST_POLL_MS);
+  const interval = setInterval(() => watcher.pollOnce(), POLL_MS);
+  // Never keep the process alive just for this
+  first.unref && first.unref();
+  interval.unref && interval.unref();
+  const switches = feature22Switches(env);
+  log({
+    event: 'started',
+    handlers: handlers.map(h => h.name),
+    checks: [...listingChecksOn(env), ...Object.keys(switches).filter(id => switches[id])],
+    // false: the place is kept in memory only (set ADMIN_USER_IDS to save it)
+    placeSaved: !!keeper,
+  });
+  return {
+    watcher,
+    stop: () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    },
+  };
+};
+
+module.exports = { startEventWatcher };

@@ -41,6 +41,8 @@ const capeswapReportWindow = require('./api/capeswapReportWindow');
 // CapeSwap listing reports (fix #42): "Report this listing" and its queue on /admin/review
 const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
+const capeswapSafety = require('./api/capeswapSafety');
+const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
 const firstsPhotoRequests = require('./api/capeswapFirsts/photoRequests');
@@ -203,6 +205,49 @@ router.post('/firsts/history/start', bodyParser.json({ limit: '1kb' }), (req, re
 router.post('/firsts/history/link', bodyParser.json({ limit: '1kb' }), (req, res) =>
   firstsHistory.link(req, res)
 );
+
+// CapeSwap 22 features, batch 1: safety (server/api/capeswapSafety.js). Each address answers
+// 404 while its feature is off.
+const smallJson = bodyParser.json({ limit: '2kb' });
+router.get(
+  '/capeswap/safety/seller-limits',
+  requireFeature22('sellerLimits'),
+  capeswapSafety.sellerLimitsStatus
+);
+router.get('/capeswap/safety/links', requireFeature22('verifiedLinks'), capeswapSafety.linksStatus);
+router.post(
+  '/capeswap/safety/links/request',
+  requireFeature22('verifiedLinks'),
+  smallJson,
+  capeswapSafety.linksRequest
+);
+router.post(
+  '/capeswap/safety/links/remove',
+  requireFeature22('verifiedLinks'),
+  smallJson,
+  capeswapSafety.linksRemove
+);
+router.post(
+  '/capeswap/safety/report',
+  requireFeature22('blockReport'),
+  smallJson,
+  capeswapSafety.report
+);
+router.post(
+  '/capeswap/safety/block',
+  requireFeature22('blockReport'),
+  smallJson,
+  capeswapSafety.block
+);
+router.post(
+  '/capeswap/safety/unblock',
+  requireFeature22('blockReport'),
+  smallJson,
+  capeswapSafety.unblock
+);
+router.get('/capeswap/admin/safety', capeswapSafety.adminList);
+router.post('/capeswap/admin/safety/decide', smallJson, capeswapSafety.adminDecide);
+router.post('/capeswap/admin/founding-seller', smallJson, capeswapSafety.foundingSeller);
 
 router.get('/capeswap/review', capeswapReview.list);
 router.post('/capeswap/review/approve', bodyParser.json({ limit: '5kb' }), capeswapReview.approve);

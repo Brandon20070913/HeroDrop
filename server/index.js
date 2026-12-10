@@ -48,7 +48,7 @@ const sdkUtils = require('./api-util/sdk');
 const { getSDKProxy } = require('./api-util/sdkCacheProxy');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
-const { startListingWatcher } = require('./api-util/capeswapReview/listingWatcher');
+const { startEventWatcher } = require('./api-util/capeswapEvents');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 
@@ -374,10 +374,12 @@ const server = app.listen(PORT, () => {
   // CapeSwap: keep sellers' sales count, Trusted Seller badge, rating and shipping time up to
   // date. Off unless its switch and keys are set (server/api-util/capeswapSellerStats/settings.js).
   startSellerStats();
-  // CapeSwap: check listings when they are published or edited (the knockoff word check, and
-  // keeping a listing under review closed). Off unless its switch and the Integration API keys
-  // are set (server/api-util/capeswapReview/listingWatcher.js).
-  startListingWatcher();
+  // CapeSwap event watcher: ONE job that reads Sharetribe's events (listings, chat messages)
+  // and runs the checks that are switched on: the knockoff word check, keeping a listing under
+  // review closed, the 20 Firsts guards, and the 22 features' safety rules. It remembers where
+  // it stopped after a restart (server/api-util/capeswapEvents/). Off unless the Integration
+  // API keys are set and a check is on.
+  startEventWatcher();
   // CapeSwap listing stats (fix #33): saves view counts, reads hearts
   startListingStats();
   // CapeSwap away mode (fix #34): opens listings again when a seller's away date comes

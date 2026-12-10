@@ -19,18 +19,23 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import FirstsQueues from './FirstsQueues';
 import ListingReportsQueue from './ListingReportsQueue';
+import SafetyQueues from './SafetyQueues';
 import css from './CapeSwapReviewPage.module.css';
 
 /**
- * CapeSwap review page (/admin/review). Only for the emails in the server's ADMIN_EMAILS: the
- * server checks it for every request, so this page shows nothing to anyone else.
+ * CapeSwap admin page (/admin, and its earlier address /admin/review). Only for the user IDs
+ * in the server's ADMIN_USER_IDS: the server checks it for every request, so this page shows
+ * nothing to anyone else.
  *
- * It lists every listing flagged by Photo proof (when the AI wasn't sure), the reused photo
- * catcher and the knockoff word check, newest first, with two buttons each:
- * Approve (clear the flag and open the listing again) and Keep closed (with a reason).
+ * First, every listing waiting for review, with the reason: flagged by Photo proof (when the
+ * AI wasn't sure), the reused photo catcher, the knockoff word check or the Too-good-to-be-true
+ * check ("Price far below retail."), newest first, with two buttons each: Approve (clear the
+ * flag and open the listing again) and Keep closed (with a reason). Then the other sections:
+ * flagged messages, reports, verified link requests and founding sellers (SafetyQueues.js),
+ * reported listings (ListingReportsQueue.js) and the 20 Firsts queues (FirstsQueues.js).
  */
 
-const KINDS = ['knockoff', 'snap-knockoff', 'photo-proof', 'photo-reuse'];
+const KINDS = ['knockoff', 'snap-knockoff', 'photo-proof', 'photo-reuse', 'low-price'];
 
 const formatDate = (intl, iso) =>
   iso ? intl.formatDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -90,6 +95,18 @@ const ReviewItem = props => {
         {review.flags.map((f, i) => (
           <li key={`${f.kind}-${i}`}>
             {f.reason}
+            {f.kind === 'low-price' && f.price && f.retail ? (
+              <span className={css.words}>
+                {' '}
+                <FormattedMessage
+                  id="HeroDrop.safety.lowPrice.adminPrices"
+                  values={{
+                    price: formatUsd(intl, f.price / 100),
+                    retail: formatUsd(intl, f.retail / 100),
+                  }}
+                />
+              </span>
+            ) : null}
             {f.words && f.words.length > 0 ? (
               <span className={css.words}>
                 {' '}
@@ -237,6 +254,9 @@ const CapeSwapReviewPage = () => {
             <FormattedMessage id="HeroDrop.review.actionFailed" />
           </StatusLine>
         ) : null}
+        <h2 className={css.firstsTitle}>
+          <FormattedMessage id="HeroDrop.review.listingsTitle" />
+        </h2>
         {items.length > 0 ? (
           <ul className={css.list}>
             {items.map(item => (
@@ -289,6 +309,8 @@ const CapeSwapReviewPage = () => {
             </p>
           </header>
           {body}
+          {/* CapeSwap 22 features: flagged messages, reports, link requests, founding sellers */}
+          <SafetyQueues />
           {/* CapeSwap (fix #42): listings members reported with "Report this listing" */}
           <ListingReportsQueue />
           {/* CapeSwap 20 Firsts: Mature flags, Edition duplicates, Receipts, Return mismatches */}

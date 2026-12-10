@@ -21,6 +21,8 @@ import css from './CapeSwapReviewPage.module.css';
  */
 
 const REASONS = ['counterfeit', 'copied-photos', 'wrong-item', 'mature-not-marked', 'other'];
+// The reasons of Block and report (22 features, 5), which shares 'other' with the list above
+const SAFETY_REASONS = ['fake-or-bootleg', 'scam', 'rude-or-abusive', 'offensive-photo'];
 
 const formatDate = (intl, iso) =>
   iso ? intl.formatDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -31,6 +33,11 @@ const ReportRow = ({ item, busy, onDecide }) => {
   return (
     <OneTapCard as="li" className={css.item}>
       <ul className={css.kinds}>
+        {SAFETY_REASONS.filter(r => item.reasons?.[r]).map(r => (
+          <li key={r} className={css.kind}>
+            <FormattedMessage id={`HeroDrop.safety.report.reason.${r}`} /> · {item.reasons[r]}
+          </li>
+        ))}
         {REASONS.filter(r => item.reasons?.[r]).map(r => (
           <li key={r} className={css.kind}>
             <FormattedMessage id={`HeroDrop.reportListing.reason.${r}`} /> · {item.reasons[r]}

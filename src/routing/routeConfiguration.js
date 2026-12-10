@@ -409,8 +409,16 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: CapeSwapEbayImportPage,
     },
-    // CapeSwap review page: flagged listings for the owner. The server lets only the emails in
-    // ADMIN_EMAILS see anything on it.
+    // CapeSwap admin page: everything waiting for the owner (listings under review, reports,
+    // flagged messages, verified link requests). The server lets only the user IDs in
+    // ADMIN_USER_IDS see anything on it. /admin/review is its earlier address and still works.
+    {
+      path: '/admin',
+      name: 'CapeSwapAdminPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapReviewPage,
+    },
     {
       path: '/admin/review',
       name: 'CapeSwapReviewPage',
