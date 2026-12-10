@@ -25,6 +25,8 @@ import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide'
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
+// CapeSwap Send as a gift (22 features, 10)
+import GiftNote from '../../../components/CapeSwapGift/GiftNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
 import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
 import { SellThisAgain } from '../../../components/CapeSwapFirsts/CapeSwapHistory';
@@ -313,6 +315,14 @@ export class TransactionPanelComponent extends Component {
             {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
               // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."
               <ShipAfterNote protectedData={protectedData} transactionRole={transactionRole} />
+            ) : null}
+            {deliveryMethod === 'shipping' ? (
+              // CapeSwap Send as a gift (10): "GIFT: no prices in the box" and the message
+              <GiftNote
+                protectedData={protectedData}
+                transactionRole={transactionRole}
+                orderId={transactionId?.uuid}
+              />
             ) : null}
             {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
               // CapeSwap Heat & Rain Alert (14): the forecast before the seller ships

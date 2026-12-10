@@ -22,6 +22,7 @@ const {
 const heroDropPromo = require('../api-util/heroDropPromo');
 const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
+const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 
 const { Money } = sharetribeSdk.types;
 
@@ -131,6 +132,8 @@ module.exports = (req, res) => {
 
   // CapeSwap Pick Your Arrival (12): a "Ship after" day the buyer couldn't pick is dropped
   bodyParams = firstsCheckout.withCheckedChoices(bodyParams);
+  // CapeSwap Send as a gift (22 features, 10): the gift box and its message are checked too
+  bodyParams = withCheckedGift(bodyParams);
 
   // Share one cookie token store so a refresh during transactions.show is reused for exchangeToken.
   const tokenStore = createCookieTokenStore(req, res);

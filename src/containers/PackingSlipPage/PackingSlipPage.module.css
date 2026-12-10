@@ -1,0 +1,202 @@
+/* CapeSwap Send as a gift (22 features, 10): the packing slip, on screen and on paper */
+
+.root {
+  /* The page sits in a flex box: without min-width 0 a long word would widen the whole page
+     on a phone */
+  width: 100%;
+  min-width: 0;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--hd-ink);
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    padding: 32px;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 24px 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}
+
+.printButton {
+  min-height: 48px;
+  margin: 0;
+  padding: 0 28px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  background-color: var(--hd-ink);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--hd-text-2);
+  }
+}
+
+.hint {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--hd-line-strong);
+  border-radius: 16px;
+  background-color: var(--hd-white);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 0 0 16px 0;
+  border-bottom: 1px solid var(--hd-line-strong);
+}
+
+.brand {
+  font-family: var(--hd-font-comic);
+  font-size: 28px;
+  line-height: 32px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.giftLine {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.blockTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hd-text-2);
+}
+
+.address,
+.item,
+.small {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.item {
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.small {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.message {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 16px 0 0 0;
+  border-top: 1px solid var(--hd-line-strong);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+@page capeswap-packing-slip {
+  size: letter portrait;
+  margin: 0.75in;
+}
+
+@media print {
+  .root {
+    max-width: none;
+    padding: 0;
+  }
+
+  .controls {
+    display: none;
+  }
+
+  .slip {
+    page: capeswap-packing-slip;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    break-inside: avoid;
+  }
+
+  .message {
+    border: 1px solid #000000;
+    background-color: transparent;
+  }
+}

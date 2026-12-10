@@ -64,6 +64,14 @@ import MobileOrderBreakdown from './MobileOrderBreakdown';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import ShipAfterChoice from '../../components/CapeSwapFirsts/ShipAfterChoice';
+// CapeSwap Send as a gift (22 features, 10)
+import GiftChoice, {
+  EMPTY_GIFT,
+  isGiftMessageBlocked,
+} from '../../components/CapeSwapGift/GiftChoice';
+import configFeatures22 from '../../config/configFeatures22';
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { cleanGiftMessage } from '../../util/capeswapGiftCore';
 import {
   OverBudgetNote,
   ShelfBudgetMeter,
@@ -498,10 +506,20 @@ const handleSubmit = (
       ? { shipAfter: firstsChoices.shipAfter }
       : {};
 
+  // CapeSwap Send as a gift (22 features, 10): "This is a gift" and its message, for orders
+  // that are shipped. The server checks both again (server/api-util/capeswapGift).
+  const giftMessage = firstsChoices.gift?.isGift
+    ? cleanGiftMessage(firstsChoices.gift.message, configFeatures22.giftMessageMax)
+    : '';
+  const giftMaybe =
+    firstsChoices.gift?.isGift && baseOrderParams.deliveryMethod === 'shipping'
+      ? { gift: true, ...(giftMessage ? { giftMessage } : {}) }
+      : {};
+
   const orderParams = {
     ...baseOrderParamsWithoutProtector,
     ...(hasProtectorOnPage ? { protector: true } : {}),
-    protectedData: { ...baseOrderParams.protectedData, ...shipAfterMaybe },
+    protectedData: { ...baseOrderParams.protectedData, ...shipAfterMaybe, ...giftMaybe },
     ...expectedPayinTotalMaybe,
     ...promoCodeMaybe,
   };
@@ -667,6 +685,11 @@ export const CheckoutPageWithPayment = props => {
   const [promoCode, setPromoCode] = useState(null);
   // CapeSwap Pick Your Arrival (12): the "Ship after" day, or null for "Ship now"
   const [shipAfter, setShipAfter] = useState(null);
+  // CapeSwap Send as a gift (22 features, 10): the gift box and its message
+  const giftOn = useFeature22('giftOrders');
+  const dealBlockerOn = useFeature22('dealBlocker');
+  const [gift, setGift] = useState(EMPTY_GIFT);
+  const [giftStopped, setGiftStopped] = useState(false);
   // CapeSwap Add a Protector (13): the protector the buyer asked for last (at first, the
   // listing page's choice), and whether the price with that choice is on its way. The
   // checkbox shows what the price on the page includes.
@@ -1032,10 +1055,21 @@ export const CheckoutPageWithPayment = props => {
   const orderPayin = tx?.attributes?.payinTotal;
   const orderCents =
     orderPayin?.currency === 'USD' && Number.isInteger(orderPayin?.amount) ? orderPayin.amount : 0;
-  const submitOrder = values =>
-    handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode, {
+  const submitOrder = values => {
+    // CapeSwap Send as a gift (10): a message with a phone number, an email, a link or a
+    // pay-outside word is fixed first; nothing is paid until then
+    if (giftOn && gift.isGift && isGiftMessageBlocked(gift.message, dealBlockerOn)) {
+      setGiftStopped(true);
+      if (typeof document !== 'undefined') {
+        document.getElementById('capeswap-gift-message')?.focus();
+      }
+      return undefined;
+    }
+    return handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode, {
       shipAfter,
+      gift: giftOn ? gift : null,
     });
+  };
   // CapeSwap Shelf Budget (11): before an order that goes over the budget, the payment waits
   // for "Buy anyway" or "Not now" on the "This puts you $40 over" note. It never stops one.
   const budgetHold = useOverBudgetHold({
@@ -1143,6 +1177,18 @@ export const CheckoutPageWithPayment = props => {
                 value={shipAfter}
                 onChange={setShipAfter}
                 disabled={submitting || hasRequestedOrder}
+              />
+            ) : null}
+
+            {showPaymentForm && orderData?.deliveryMethod === 'shipping' ? (
+              <GiftChoice
+                value={gift}
+                onChange={value => {
+                  setGiftStopped(false);
+                  setGift(value);
+                }}
+                disabled={submitting || hasRequestedOrder}
+                showError={giftStopped}
               />
             ) : null}
 

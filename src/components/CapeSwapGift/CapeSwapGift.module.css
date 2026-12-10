@@ -1,0 +1,181 @@
+/**
+ * CapeSwap Send as a gift (22 features, 10): the box at checkout and the note on the order
+ * page. Plain Apple Store-like pieces: ink on white or a soft tint, 44px touch targets.
+ */
+
+/* ---- Checkout: "This is a gift" ---- */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.cardTitle {
+  float: left;
+  width: 100%;
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--hd-ink);
+  }
+}
+
+.hint,
+.count {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.messageField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0 0;
+}
+
+.label {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.message {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  margin: 0;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+  resize: vertical;
+
+  &:focus {
+    outline: none;
+    border-color: var(--hd-ink);
+  }
+}
+
+.messageError,
+.messageError:focus {
+  border-color: var(--colorFail);
+}
+
+.error {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--colorFail);
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* ---- Order page: the gift note ---- */
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 24px 0;
+  padding: 14px 16px;
+  background-color: var(--hd-tint-yellow);
+  border-radius: 16px;
+  color: var(--hd-ink);
+}
+
+.noteTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.noteText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.noteLabel {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-2);
+}
+
+.noteMessage {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.slipLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 2px 0 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}

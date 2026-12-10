@@ -29,6 +29,7 @@ const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingP
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
 const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
 const ShelfCardPage = loadable(() => import(/* webpackChunkName: "ShelfCardPage" */ '../containers/ShelfCardPage/ShelfCardPage'));
+const PackingSlipPage = loadable(() => import(/* webpackChunkName: "PackingSlipPage" */ '../containers/PackingSlipPage/PackingSlipPage'));
 const InsuranceReportPage = loadable(() => import(/* webpackChunkName: "InsuranceReportPage" */ '../containers/InsuranceReportPage/InsuranceReportPage'));
 const FavoriteListingsPage = loadable(() => import(/* webpackChunkName: "FavoriteListingsPage" */ '../containers/FavoriteListingsPage/FavoriteListingsPage'));
 const InboxPage = loadable(() => import(/* webpackChunkName: "InboxPage" */ '../containers/InboxPage/InboxPage'));
@@ -366,6 +367,14 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       component: TransactionPage,
       extraProps: { transactionRole: 'provider' },
       loadData: pageDataLoadingAPI.TransactionPage.loadData,
+    },
+    // CapeSwap Send as a gift (22 features, 10): the seller's packing slip, with no prices
+    {
+      path: '/sale/:id/packing-slip',
+      name: 'PackingSlipPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: PackingSlipPage,
     },
     {
       path: '/sale/:id/details',

@@ -14,6 +14,7 @@ const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethod
 const heroDropPromo = require('../api-util/heroDropPromo');
 const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
+const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
 const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
@@ -68,6 +69,8 @@ module.exports = (req, res) => {
   }
   // CapeSwap Pick Your Arrival (12): a "Ship after" day the buyer couldn't pick is dropped
   bodyParams = firstsCheckout.withCheckedChoices(bodyParams);
+  // CapeSwap Send as a gift (22 features, 10): the gift box and its message are checked too
+  bodyParams = withCheckedGift(bodyParams);
   const transitionName = bodyParams.transition;
   // Share one cookie token store so a refresh during listings.show is reused for exchangeToken.
   const tokenStore = createCookieTokenStore(req, res);
