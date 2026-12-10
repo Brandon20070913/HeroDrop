@@ -9,6 +9,8 @@
  *     knockoff words, reused photos, the 20 Firsts guards, New seller limits, the
  *     Too-good-to-be-true check and the listing review gate
  *   - new chat messages -> the off-site deal blocker and Block (capeswapSafety/messageWatch.js)
+ *   - listings that went live -> the Discord new-listing feed (capeswapDiscord/newListings.js),
+ *     always after the listing checks
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -25,6 +27,7 @@ const {
   listingChecksWanted,
 } = require('../capeswapReview/listingWatcher');
 const { feature22Switches } = require('../capeswapFeatures22/switches');
+const { createDiscordHandler, discordFeedWanted } = require('../capeswapDiscord/newListings');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -45,11 +48,23 @@ const startEventWatcher = (env = process.env) => {
   }
   const keeper = getKeeper(env);
   const handlers = [];
-  if (listingChecksWanted(env)) {
-    handlers.push(createListingHandler({ client }));
+  const listingHandler = listingChecksWanted(env) ? createListingHandler({ client }) : null;
+  if (listingHandler) {
+    handlers.push(listingHandler);
   }
   if (messageWatchWanted(env)) {
     handlers.push(createMessageHandler({ client, keeper }));
+  }
+  // After the listing checks, so a listing is posted only once they have run on it
+  if (discordFeedWanted(env)) {
+    handlers.push(
+      createDiscordHandler({
+        client,
+        env,
+        log,
+        uncheckedIds: () => (listingHandler ? listingHandler.lastFailedIds : []),
+      })
+    );
   }
   if (handlers.length === 0) {
     return null;

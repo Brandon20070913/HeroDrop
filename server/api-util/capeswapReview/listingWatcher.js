@@ -51,22 +51,27 @@ const changedListingIds = events => {
  */
 const createListingHandler = ({ client, check }) => {
   const runCheck = check || (listingId => runListingChecks({ client, listingId, from: 'events' }));
-  return {
+  const handler = {
     name: 'listings',
     eventTypes: LISTING_EVENT_TYPES,
+    // The listings whose checks could not run in the last batch. The Discord feed reads it:
+    // a listing that was not checked is not posted.
+    lastFailedIds: [],
     handle: async events => {
       const ids = changedListingIds(events);
-      let failed = 0;
+      const failedIds = [];
       for (const listingId of ids) {
         try {
           await runCheck(listingId);
         } catch (e) {
-          failed += 1;
+          failedIds.push(listingId);
         }
       }
-      return { listings: ids.length, failed };
+      handler.lastFailedIds = failedIds;
+      return { listings: ids.length, failed: failedIds.length };
     },
   };
+  return handler;
 };
 
 /**
