@@ -93,6 +93,8 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           'publicData.universe',
           'publicData.condition',
           'publicData.grade',
+          'publicData.gradingCompany',
+          'publicData.gradeScore',
           'publicData.pickupEnabled',
           'publicData.shippingEnabled',
           'publicData.priceVariationsEnabled',

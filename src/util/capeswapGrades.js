@@ -1,0 +1,137 @@
+/**
+ * CapeSwap trust rebuild: the five grades and professional grading, as the pages show them.
+ * The rules themselves are in capeswapGradesCore.js (shared with the server); the settings are
+ * in src/config/configCapeSwapTrust.js; every word is in en.json under "HeroDrop.grades.".
+ */
+import trust from '../config/configCapeSwapTrust';
+import {
+  GRADES,
+  OLD_GRADE_BANDS,
+  gradeIndexOf,
+  availableGrades,
+  gradedFactsOf,
+} from './capeswapGradesCore';
+
+export { GRADES, gradeIndexOf, availableGrades, gradedFactsOf };
+
+const { fields: FIELDS } = trust;
+
+export const isTrustSwitchOn = name => trust.switches?.[name] === true;
+
+const optionLabel = (listingFields, key, option) =>
+  ((listingFields || []).find(f => f?.key === key)?.enumOptions || []).find(
+    o => `${o.option}` === `${option}`
+  )?.label || null;
+
+const hasMessage = (intl, id) => !!intl?.messages && typeof intl.messages[id] === 'string';
+
+/**
+ * The grade's name ("Very Good") and its one-line definition, from en.json. Null for an option
+ * that is not one of the five.
+ */
+export const gradeName = (intl, grade) =>
+  gradeIndexOf(grade) >= 0 ? intl.formatMessage({ id: `HeroDrop.grades.${grade}.name` }) : null;
+
+export const gradeDefinition = (intl, grade) =>
+  gradeIndexOf(grade) >= 0
+    ? intl.formatMessage({ id: `HeroDrop.grades.${grade}.definition` })
+    : null;
+
+/**
+ * The name of an old score band ("9.5 to 9.9"): Console's label while the old "Grade" field is
+ * still there, the site's own words once it is gone.
+ */
+export const gradeBandLabel = (listingFields, band, intl) => {
+  if (!band) {
+    return null;
+  }
+  const fromConsole = optionLabel(listingFields, FIELDS.oldGrade, band);
+  if (fromConsole) {
+    return fromConsole;
+  }
+  const id = `HeroDrop.grades.band.${band}`;
+  return hasMessage(intl, id) ? intl.formatMessage({ id }) : null;
+};
+
+/**
+ * The name of a grading company ("CGC"), or null for "other" and unknown values.
+ */
+export const gradingCompanyName = (intl, company) => {
+  if (!company || company === trust.otherGradingCompany) {
+    return null;
+  }
+  const id = `HeroDrop.grades.company.${company}`;
+  return hasMessage(intl, id) ? intl.formatMessage({ id }) : null;
+};
+
+/**
+ * What a graded item shows in place of its condition: "CGC 9.8", "CGC graded", "Graded 9.8" or
+ * "Graded". Null for an item that is not professionally graded.
+ *
+ * @param {Object?} publicData the listing's public data
+ * @param {Object} intl
+ * @param {Array<Object>?} listingFields config.listing.listingFields
+ * @returns {string|null}
+ */
+export const gradedLabelOf = (publicData, intl, listingFields) => {
+  const facts = gradedFactsOf(publicData);
+  if (!facts) {
+    return null;
+  }
+  const company = gradingCompanyName(intl, facts.company);
+  const score = facts.score || gradeBandLabel(listingFields, facts.oldGrade, intl);
+  const id =
+    company && score
+      ? 'HeroDrop.grades.gradedLabel'
+      : company
+      ? 'HeroDrop.grades.gradedCompanyOnly'
+      : score
+      ? 'HeroDrop.grades.gradedScoreOnly'
+      : 'HeroDrop.grades.graded';
+  return intl.formatMessage({ id }, { company, score });
+};
+
+/**
+ * "My collection" keeps its own "Professionally graded" choice with the old score bands: they
+ * are how a collection item is matched with sales of the same grade. With the five grades on,
+ * Console no longer has them, so the site adds them itself.
+ *
+ * @returns {{ conditions: Array<Object>, grades: Array<Object> }} ({ option, label })
+ */
+export const collectionConditionOptions = (listingFields, intl) => {
+  const consoleConditions =
+    (listingFields || []).find(f => f?.key === FIELDS.condition)?.enumOptions || [];
+  const hasGraded = consoleConditions.some(o => `${o.option}` === trust.oldGradedCondition);
+  const conditions = hasGraded
+    ? consoleConditions
+    : [
+        ...consoleConditions,
+        {
+          option: trust.oldGradedCondition,
+          label: intl.formatMessage({ id: 'HeroDrop.grades.professionallyGraded' }),
+        },
+      ];
+  const consoleGrades =
+    (listingFields || []).find(f => f?.key === FIELDS.oldGrade)?.enumOptions || [];
+  const grades =
+    consoleGrades.length > 0
+      ? consoleGrades
+      : OLD_GRADE_BANDS.map(b => ({ option: b.id, label: gradeBandLabel([], b.id, intl) })).filter(
+          b => !!b.label
+        );
+  return { conditions, grades };
+};
+
+/**
+ * The name of a condition option: Console's label, or for the collection's own "Professionally
+ * graded" choice, the site's words.
+ */
+export const conditionOptionLabel = (listingFields, condition, intl) => {
+  const fromConsole = optionLabel(listingFields, FIELDS.condition, condition);
+  if (fromConsole) {
+    return fromConsole;
+  }
+  return condition === trust.oldGradedCondition
+    ? intl.formatMessage({ id: 'HeroDrop.grades.professionallyGraded' })
+    : null;
+};

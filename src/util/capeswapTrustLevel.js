@@ -26,6 +26,8 @@ import {
 export const BOX_MAP_RULES = {
   skipBox: configFirsts.boxMapSkipBoxOptions,
   skipCondition: configFirsts.boxMapSkipConditionOptions,
+  // CapeSwap trust rebuild (2-1): a professionally graded item (it has a grading company)
+  skipGraded: true,
 };
 
 const PROTECTOR_RULES = {

@@ -19,6 +19,7 @@
  * it without a build step.
  */
 const { COMPLETED_TRANSITIONS, isSuccessfulSale } = require('./capeswapSellerStatsCore');
+const { isProfessionallyGraded, gradeBandOf } = require('./capeswapGradesCore');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -596,12 +597,15 @@ const itemMatchKey = item => {
 };
 
 /**
- * The key a sale listing is matched on (Console's own "condition" and "grade" fields).
+ * The key a sale listing is matched on: its condition, or for a professionally graded item
+ * "graded" and its score band (from the grading company's score, or the old "grade" field).
  */
 const saleListingMatchKey = listing => {
   const pub = publicOf(listing);
   const identity = identityKey(identityOf(listing));
-  const condition = conditionKey(pub.condition, pub.grade);
+  const condition = isProfessionallyGraded(pub)
+    ? conditionKey('graded', gradeBandOf(pub))
+    : conditionKey(pub.condition, pub.grade);
   return identity && condition ? `${identity}#${condition}` : null;
 };
 

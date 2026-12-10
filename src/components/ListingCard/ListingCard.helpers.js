@@ -96,7 +96,9 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     ? intl.formatMessage({ id: 'ListingCard.author' }, { authorName: sellerName })
     : '';
 
-  const metaLine = getListingMetaLabels(config.listing.listingFields, publicData).join(' · ');
+  const metaLine = getListingMetaLabels(config.listing.listingFields, publicData, intl).join(
+    ' · '
+  );
   const isNew = isNewListing(createdAt);
   const newTagText = intl.formatMessage({ id: 'HeroDrop.listingCard.newTag' });
 

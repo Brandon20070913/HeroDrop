@@ -121,6 +121,7 @@ import ReceiptOnFile from '../../components/CapeSwapFirsts/ReceiptOnFile';
 import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
+import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -314,7 +315,10 @@ export const ListingPageComponent = props => {
     universeLabel && universeSearch
       ? { label: universeLabel, search: { ...(category?.search || {}), ...universeSearch } }
       : null;
-  const gradeLabel = getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
+  // CapeSwap trust rebuild (2-1): a graded item shows "CGC 9.8"
+  const gradeLabel = isTrustSwitchOn('fiveGrades')
+    ? gradedLabelOf(publicData, intl, listingConfig.listingFields)
+    : getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
   const conditionLabel = getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
   // When the listing has a grade, the grade is shown in place of the condition (as on the cards)
   const conditionOrGrade = gradeLabel || conditionLabel;

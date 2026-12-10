@@ -11,6 +11,7 @@
 const { types } = require('sharetribe-flex-sdk');
 
 const settings = require('./settings');
+const trustSettings = require('../../../src/config/configCapeSwapTrust');
 const { callClaude } = require('./claudeClient');
 const { FRANCHISE_CHOICES, ALLOWED_NAMES, allowedStatus } = require('./universes');
 const { describeSetupForAi, cleanFieldValue, fieldAppliesTo } = require('./marketplaceSetup');
@@ -66,6 +67,12 @@ const IMPORT_SCHEMA = {
   },
 };
 
+// CapeSwap trust rebuild (2-1): "Graded" is no longer a condition. A graded item has a grading
+// company, a score and a certificate number of its own.
+const CONDITION_RULE = trustSettings.switches.fiveGrades
+  ? 'Map eBay\'s condition to the closest Condition option. Fill the grading company, the score and the certificate number only when the row names them.'
+  : 'Map eBay\'s condition to the closest Condition option: "graded" only when the row says it is graded or names a grader or grade.';
+
 const SYSTEM_RULES = `You turn a seller's eBay listings into draft listings on CapeSwap, a marketplace for collectibles from ${ALLOWED_NAMES} (LEGO sets of any theme). The seller checks and finishes every draft before it is published.
 
 You get rows from the seller's eBay file as JSON. For each row, answer with the same "row" number and:
@@ -74,7 +81,7 @@ You get rows from the seller's eBay file as JSON. For each row, answer with the 
 - categoryId: one category id from the list below, or null if none fits.
 - title: at most 60 characters, the way collectors search: brand, line, character or set name, number, edition. Take it from the eBay title. Drop eBay words (NEW, L@@K, RARE, HTF, free shipping, fast ship) and condition words.
 - description: plain text, at most 100 words, sentence case, no exclamation marks, no emojis, no markdown. If the row has a description or condition note, keep its facts about the item and drop everything about shipping, payment, returns, feedback, offers, bundles, "see my other items" and eBay itself. If the row has neither, write one to three short sentences from the row's own data: what the item is, and its condition as the row states it.
-- fields: only the item detail fields listed below, by key, with a value from that field's options (use the option id). Map eBay's condition to the closest Condition option: "graded" only when the row says it is graded or names a grader or grade. Leave out a field the row doesn't support. Leave out fields limited to other categories.
+- fields: only the item detail fields listed below, by key, with a value from that field's options (use the option id). ${CONDITION_RULE} Leave out a field the row doesn't support. Leave out fields limited to other categories.
 - confidence on each field: "high" when the row states it, "medium" when it is a reasonable reading, "low" when it is a guess.
 
 Strict rules:

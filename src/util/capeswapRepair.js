@@ -4,6 +4,7 @@
  */
 import configFirsts from '../config/configFirsts';
 import { cleanBoxFlaws } from './capeswapFirstsCore';
+import { isProfessionallyGraded } from './capeswapGradesCore';
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const PHOTO_PATTERN = /^(\/static\/[A-Za-z0-9/_.-]+|https:\/\/[^\s"'<>]+)$/;
@@ -65,7 +66,11 @@ export const showsRepairLink = listing => {
     imageCount: (listing?.images || []).length || Infinity,
   });
   const condition = publicData.condition;
+  // A professionally graded item stays sealed in its case: no repair link for its grade
   const belowLikeNew =
-    typeof condition === 'string' && !!condition && !LIKE_NEW_OR_BETTER.includes(condition);
+    typeof condition === 'string' &&
+    !!condition &&
+    !LIKE_NEW_OR_BETTER.includes(condition) &&
+    !isProfessionallyGraded(publicData);
   return flaws.length > 0 || belowLikeNew;
 };

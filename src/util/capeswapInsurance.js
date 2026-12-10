@@ -23,6 +23,7 @@ import {
 } from './capeswapCollection';
 import { isOrderCompleted } from './capeswapHistoryCore';
 import { editionOf } from './capeswapProofCore';
+import { isProfessionallyGraded, gradeBandOf } from './capeswapGradesCore';
 
 export const ORDER_KEY = 'capeswapOrder';
 export const YEAR_KEY = 'releaseYear';
@@ -118,8 +119,11 @@ export const collectionItemFromOrder = (tx, categoryKey = 'categoryLevel') => {
     publicData: withoutEmptyKeys({
       listingType: COLLECTION_LISTING_TYPE,
       collectionCategory: publicData[`${categoryKey}1`] || null,
-      collectionCondition: publicData.condition || null,
-      collectionGrade: publicData.condition === 'graded' ? publicData.grade || null : null,
+      // A professionally graded item is "graded" in the collection, with its score band
+      collectionCondition: isProfessionallyGraded(publicData)
+        ? 'graded'
+        : publicData.condition || null,
+      collectionGrade: isProfessionallyGraded(publicData) ? gradeBandOf(publicData) : null,
     }),
     privateData: withoutEmptyKeys({
       paidPrice: paidForItemOf(tx),

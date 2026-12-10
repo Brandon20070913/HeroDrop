@@ -13,6 +13,8 @@
  * step, which Sticker & Seal Check (5) and Edition Number Guard (6) read.
  */
 
+import { isProfessionallyGraded } from './capeswapGradesCore';
+
 export const FIRSTS_FIELD_KEYS = [
   'retailPrice',
   'releaseYear',
@@ -143,7 +145,7 @@ export const withImageLabel = (publicData, label, imageId) => {
  * says it has one (sealed or opened) and the condition isn't a graded slab.
  *
  * @param {Object} publicData
- * @param {Object} rules { skipBox: ['no-box'], skipCondition: ['graded'] } from configFirsts
+ * @param {Object} rules { skipBox: ['no-box'], skipCondition: ['graded'], skipGraded: true }
  * @returns {boolean}
  */
 export const hasBoxToMap = (publicData, rules) => {
@@ -153,7 +155,8 @@ export const hasBoxToMap = (publicData, rules) => {
     typeof box === 'string' &&
     box !== '' &&
     !(rules?.skipBox || []).includes(box) &&
-    !(rules?.skipCondition || []).includes(condition)
+    !(rules?.skipCondition || []).includes(condition) &&
+    !(rules?.skipGraded && isProfessionallyGraded(publicData))
   );
 };
 

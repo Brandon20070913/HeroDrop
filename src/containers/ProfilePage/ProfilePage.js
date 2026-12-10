@@ -28,11 +28,8 @@ import {
   pickCustomFieldProps,
 } from '../../util/fieldHelpers';
 import { hasPermissionToViewData, isUserAuthorized } from '../../util/userHelpers';
-import {
-  formatSellerName,
-  LISTING_FIELD_CONDITION,
-  LISTING_FIELD_GRADE,
-} from '../../util/heroDropListing';
+import { formatSellerName } from '../../util/heroDropListing';
+import { collectionConditionOptions } from '../../util/capeswapGrades';
 import { BADGE_STYLE_KEY, SELLER_STATUS_KEY, isTrustedSeller } from '../../util/heroDropBadges';
 import {
   COLLECTION_KEYS,
@@ -329,8 +326,9 @@ export const ProfileContent = props => {
     name: c.name,
   }));
   const listingFields = config.listing?.listingFields || [];
-  const conditions = listingFields.find(f => f.key === LISTING_FIELD_CONDITION)?.enumOptions || [];
-  const grades = listingFields.find(f => f.key === LISTING_FIELD_GRADE)?.enumOptions || [];
+  // CapeSwap trust rebuild (2-1): the collection keeps its own "Professionally graded" choice
+  // and score bands, also once Console no longer has them
+  const { conditions, grades } = collectionConditionOptions(listingFields, intl);
   const categoryName = id => categories.find(c => c.id === id)?.name || null;
   const conditionName = id => conditions.find(c => `${c.option}` === `${id}`)?.label || null;
 

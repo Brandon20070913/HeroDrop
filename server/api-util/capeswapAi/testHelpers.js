@@ -38,6 +38,7 @@ const SETUP = buildSetup({
         ],
         saveConfig: { required: true },
       },
+      // The old score-band field: left out while the five grades are on (trust rebuild 2-1)
       {
         key: 'grade',
         label: 'Grade',
@@ -45,6 +46,17 @@ const SETUP = buildSetup({
         schemaType: 'enum',
         categoryConfig: { limitToCategoryIds: true, categoryIds: ['comics', 'trading-cards'] },
         enumOptions: [{ option: 'grade-10', label: '10' }],
+      },
+      {
+        key: 'gradingCompany',
+        label: 'Grading company',
+        scope: 'public',
+        schemaType: 'enum',
+        categoryConfig: { limitToCategoryIds: true, categoryIds: ['comics', 'trading-cards'] },
+        enumOptions: [
+          { option: 'cgc', label: 'CGC' },
+          { option: 'other', label: 'Other' },
+        ],
       },
       {
         key: 'sellerNotes',

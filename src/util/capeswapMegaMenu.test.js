@@ -110,7 +110,7 @@ describe('buildMenu()', () => {
     expect(built.columns[0].links[1]).toEqual({
       key: 'graded',
       text: 'Graded comics',
-      href: '/s?pub_categoryLevel1=comics&pub_condition=graded',
+      href: '/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other',
     });
     // Image, Dark Horse and the others are not options of this field
     expect(built.chips).toEqual([
@@ -171,7 +171,7 @@ describe('buildMenu()', () => {
 
   it('leaves out links, chips and tiles known to find nothing, and empty columns (fix #3)', () => {
     const empty = new Set([
-      '/s?pub_categoryLevel1=comics&pub_condition=graded',
+      '/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other',
       '/s?pub_categoryLevel1=comics&pub_universe=dc',
       '/s?pub_universe=marvel',
     ]);
@@ -182,7 +182,7 @@ describe('buildMenu()', () => {
       findsNothing,
     });
     const links = comics.columns.flatMap(c => c.links.map(l => l.href));
-    expect(links).not.toContain('/s?pub_categoryLevel1=comics&pub_condition=graded');
+    expect(links).not.toContain('/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other');
     expect(links.length).toBeGreaterThan(3);
     expect(comics.chips.map(c => c.key)).toEqual(['marvel', 'star-wars']);
     expect(comics.shopAllLink).toEqual('/s?pub_categoryLevel1=comics');

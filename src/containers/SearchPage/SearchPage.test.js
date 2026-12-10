@@ -312,6 +312,8 @@ const getSearchParams = config => {
       'publicData.universe',
       'publicData.condition',
       'publicData.grade',
+      'publicData.gradingCompany',
+      'publicData.gradeScore',
       // CapeSwap Exactly this item: the "Exact match" label
       'publicData.itemNumber',
       // These help rendering of 'purchase' listings,

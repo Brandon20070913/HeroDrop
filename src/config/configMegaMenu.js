@@ -26,7 +26,7 @@
 //             "HeroDrop.megaMenu.<menu id>.<column id>.<link id>".
 //             A link without words in en.json is left out.
 //   link      the page it opens: the part of the address after the site name, for example
-//             "/s?pub_categoryLevel1=comics&pub_condition=graded". Search addresses use the same
+//             "/s?pub_categoryLevel1=comics&pub_box=sealed". Search addresses use the same
 //             form as the search page: open the search page, pick the filters you want, and copy
 //             the part of the address from "/s" on.
 //   keywords  instead of a full link: a keyword search, inside the menu's own category (its
@@ -64,10 +64,27 @@
 //
 // THE ORDER of the menus here does not matter: the bar's order is set in Console.
 
+import trust from './configCapeSwapTrust';
+
 // The search page's price filter goes up to this many dollars (Console > Listings > Listing search)
 const PRICE_TOP = 10000;
 
 const categoryLink = id => `/s?pub_categoryLevel1=${id}`;
+
+// CapeSwap trust rebuild (2-1): with the five grades on, a professionally graded item is one
+// with a grading company (Console field "Grading company"), not the old condition "Graded".
+// "Raw singles" (not graded, out of the pack) can't be told apart by a search any more, so
+// that link is left out while the five grades are on.
+const fiveGradesOn = trust.switches.fiveGrades === true;
+const GRADED = fiveGradesOn
+  ? `pub_gradingCompany=${trust.gradingCompanies.join(',')}`
+  : 'pub_condition=graded';
+const rawCardsMaybe = fiveGradesOn
+  ? []
+  : [
+      // Not graded, and out of the pack
+      { id: 'raw', link: '/s?pub_categoryLevel1=trading-cards&pub_condition=like-new,good' },
+    ];
 const lotsLink = '/s?pub_categoryLevel1=bundles-lots';
 // Bundles and lots with this answer to "What's in the lot" (an option of the lotContents field)
 const lotsWith = option => `${lotsLink}&pub_lotContents=has_any:${option}`;
@@ -124,7 +141,7 @@ const configMegaMenu = {
           links: [
             {
               id: 'gradedComics',
-              link: '/s?pub_categoryLevel1=comics&pub_condition=graded&sort=createdAt',
+              link: `/s?pub_categoryLevel1=comics&${GRADED}&sort=createdAt`,
             },
             { id: 'sealedInBox', link: '/s?pub_box=sealed&sort=createdAt' },
             { id: 'under50', link: '/s?price=0,50&sort=createdAt' },
@@ -187,7 +204,7 @@ const configMegaMenu = {
               id: 'keyIssues',
               link: '/s?pub_categoryLevel1=comics&pub_comicFeatures=has_any:key-issue',
             },
-            { id: 'graded', link: '/s?pub_categoryLevel1=comics&pub_condition=graded' },
+            { id: 'graded', link: `/s?pub_categoryLevel1=comics&${GRADED}` },
             { id: 'modernAge', link: '/s?pub_categoryLevel1=comics&pub_comicEra=modern' },
             { id: 'bronzeSilver', link: '/s?pub_categoryLevel1=comics&pub_comicEra=bronze,silver' },
             { id: 'goldenAge', link: '/s?pub_categoryLevel1=comics&pub_comicEra=golden' },
@@ -323,9 +340,8 @@ const configMegaMenu = {
         {
           id: 'top',
           links: [
-            { id: 'graded', link: '/s?pub_categoryLevel1=trading-cards&pub_condition=graded' },
-            // Not graded, and out of the pack
-            { id: 'raw', link: '/s?pub_categoryLevel1=trading-cards&pub_condition=like-new,good' },
+            { id: 'graded', link: `/s?pub_categoryLevel1=trading-cards&${GRADED}` },
+            ...rawCardsMaybe,
             { id: 'sealed', link: '/s?pub_categoryLevel1=trading-cards&pub_box=sealed' },
             {
               id: 'chase',
@@ -608,7 +624,7 @@ const configMegaMenu = {
           links: [
             { id: 'runs', link: '/s?pub_categoryLevel1=bundles-lots&pub_lotType=complete-run' },
             { id: 'starter', link: '/s?pub_categoryLevel1=bundles-lots&pub_lotType=starter' },
-            { id: 'graded', link: '/s?pub_categoryLevel1=bundles-lots&pub_condition=graded' },
+            { id: 'graded', link: `/s?pub_categoryLevel1=bundles-lots&${GRADED}` },
             { id: 'likeNew', link: '/s?pub_categoryLevel1=bundles-lots&pub_condition=like-new' },
             { id: 'under50', link: '/s?pub_categoryLevel1=bundles-lots&price=0,50' },
             { id: 'under100', link: '/s?pub_categoryLevel1=bundles-lots&price=0,100' },

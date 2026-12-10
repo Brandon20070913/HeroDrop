@@ -127,12 +127,13 @@ describe('collection items are never for sale', () => {
       transactionType: { alias: 'default-purchase/release-1', unitType: 'item' },
     });
     expect(draft.title).toBe('i9 title');
+    // A graded collection item: "Graded" is no longer a listing condition (trust rebuild 2-1),
+    // so the seller picks the grade and types the grading company in the sell form
     expect(draft.publicData).toEqual({
       listingType: 'sell-new-products',
       transactionProcessAlias: 'default-purchase/release-1',
       unitType: 'item',
       categoryLevel1: 'comics',
-      condition: 'graded',
     });
     expect(draft).not.toHaveProperty('price');
     expect(draft).not.toHaveProperty('images');

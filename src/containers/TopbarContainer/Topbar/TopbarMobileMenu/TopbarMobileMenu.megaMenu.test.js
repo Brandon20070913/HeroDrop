@@ -56,7 +56,7 @@ describe('TopbarMobileMenu with shop bar menus', () => {
     );
     expect(within(drawer).getByRole('link', { name: `${KEY}.top.graded` })).toHaveAttribute(
       'href',
-      '/s?pub_categoryLevel1=comics&pub_condition=graded'
+      '/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other'
     );
     expect(within(drawer).getByRole('list', { name: `${KEY}.hot.title` })).toBeInTheDocument();
     expect(within(drawer).queryByText(`${KEY}.promo.title`)).not.toBeInTheDocument();

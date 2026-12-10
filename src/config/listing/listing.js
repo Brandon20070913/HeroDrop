@@ -22,6 +22,8 @@ import {
   NEGOTIATION_PROCESS_NAME,
 } from '../../transactions/transaction';
 import { EXTENDED_DATA_SCHEMA_TYPES } from '../../util/types';
+// CapeSwap trust rebuild (2-1): the old "Graded" condition and "Grade" field are left out
+import { withFiveGradesFields } from '../../util/capeswapGradesCore';
 
 // Letters, numbers, dashes, underscores — no spaces
 // (listing type ids, transaction field keys — same URL-safe slug style).
@@ -1001,7 +1003,7 @@ const resolve = (validated, defaults) => {
 
   return {
     ...rest,
-    listingFields,
+    listingFields: withFiveGradesFields(listingFields),
     listingTypes,
     enforceValidListingType: defaults?.listing?.enforceValidListingType,
   };

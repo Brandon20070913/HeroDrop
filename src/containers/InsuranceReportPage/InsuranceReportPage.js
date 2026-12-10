@@ -20,7 +20,7 @@ import {
   reportRowsOf,
   reportTotalsOf,
 } from '../../util/capeswapInsurance';
-import { LISTING_FIELD_CONDITION, LISTING_FIELD_GRADE } from '../../util/heroDropListing';
+import { conditionOptionLabel, gradeBandLabel } from '../../util/capeswapGrades';
 import { TAB_COLLECTION, TAB_QUERY_PARAM } from '../../util/capeswapProfileView';
 import { collectionImageParams } from '../ProfilePage/ProfilePage.duck';
 
@@ -154,10 +154,6 @@ export const InsuranceReportPageComponent = props => {
 
   const t = (id, values) => intl.formatMessage({ id: `HeroDrop.firsts.insurance.${id}` }, values);
   const listingFields = config.listing?.listingFields || [];
-  const optionName = (key, option) =>
-    (listingFields.find(f => f.key === key)?.enumOptions || []).find(
-      o => `${o.option}` === `${option}`
-    )?.label || null;
   const money = cents => {
     const { text, converted } = formatValueAmount(intl, cents, { display });
     return converted
@@ -291,8 +287,8 @@ export const InsuranceReportPageComponent = props => {
                         (row.orderListingId ? report.orderPhotos?.[row.orderListingId] : null);
                       const condition = row.condition
                         ? [
-                            optionName(LISTING_FIELD_CONDITION, row.condition),
-                            row.grade ? optionName(LISTING_FIELD_GRADE, row.grade) : null,
+                            conditionOptionLabel(listingFields, row.condition, intl),
+                            row.grade ? gradeBandLabel(listingFields, row.grade, intl) : null,
                           ]
                             .filter(Boolean)
                             .join(', ')

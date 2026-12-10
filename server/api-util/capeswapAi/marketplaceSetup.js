@@ -5,6 +5,8 @@
  * added in Console, the AI sees it within ten minutes.
  */
 
+const { withFiveGradesFields } = require('../../../src/util/capeswapGradesCore');
+
 const CACHE_MS = 10 * 60 * 1000;
 const PATHS = [
   'listings/listing-fields.json',
@@ -78,7 +80,8 @@ const buildSetup = ({
   typesData = {},
   localizationData = {},
 }) => {
-  const fields = (fieldsData.listingFields || [])
+  // CapeSwap trust rebuild (2-1): without the old "Graded" condition and "Grade" field
+  const fields = withFiveGradesFields(fieldsData.listingFields || [])
     .filter(f => f && f.key && FILLABLE_TYPES.includes(f.schemaType))
     // Only fields everyone can see on the listing page are filled. Private and protected
     // fields hold things like the seller's own notes.

@@ -17,8 +17,13 @@ export const FLAWS = ['none', 'minor', 'noticeable'];
 export const CONDITION_KEYS = ['box', 'contents', 'flaws', 'conditionNote'];
 
 /**
- * The condition option that matches the answers. A graded item stays graded. Answers null
- * when the marketplace has no such option.
+ * The condition option that matches the answers. A graded item stays graded (older listings
+ * only: with the five grades on, "graded" is no longer an option). Answers null when the
+ * marketplace has no such option.
+ *
+ * The five grades: sealed is New / Sealed; complete with no flaws is Like New; complete with
+ * minor flaws is Very Good; something missing is Fair; everything else is Good. Before
+ * Console has Very Good and Fair, those answers fall back to Good.
  *
  * @param {Object} answers { box, contents, flaws }
  * @param {string?} current the condition chosen now
@@ -33,11 +38,15 @@ export const conditionFromAnswers = (answers, current, options = []) => {
   const { box, contents, flaws } = answers || {};
   const wanted =
     box === 'sealed'
-      ? 'new-sealed'
+      ? ['new-sealed']
       : contents === 'complete' && flaws === 'none'
-      ? 'like-new'
-      : 'good';
-  return has(wanted) ? wanted : null;
+      ? ['like-new']
+      : contents === 'complete' && flaws === 'minor'
+      ? ['very-good', 'good']
+      : contents === 'missing'
+      ? ['fair', 'good']
+      : ['good'];
+  return wanted.find(has) || null;
 };
 
 /**

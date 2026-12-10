@@ -586,6 +586,8 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.universe',
         'publicData.condition',
         'publicData.grade',
+        'publicData.gradingCompany',
+        'publicData.gradeScore',
         // CapeSwap Exactly this item: the "Exact match" label
         `publicData.${ITEM_NUMBER_FIELD}`,
         // These help rendering of 'purchase' listings,

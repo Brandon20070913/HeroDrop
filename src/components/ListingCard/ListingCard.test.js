@@ -91,8 +91,34 @@ describe('ListingCard', () => {
       config: getHeroDropConfig(),
     });
 
-    expect(getByText('Marvel · Graded 10')).toBeInTheDocument();
+    // An older graded listing still shows as graded (trust rebuild 2-1). The test words are the
+    // message IDs; capeswapGrades.test.js checks the real words.
+    expect(getByText('Marvel · HeroDrop.grades.graded')).toBeInTheDocument();
     expect(queryByText('HeroDrop.listingCard.newTag')).not.toBeInTheDocument();
+  });
+
+  it('shows the grading company and score of a graded item in place of the condition', () => {
+    const listing = createListing(
+      'listing1',
+      {
+        createdAt: new Date('2020-01-01T00:00:00.000Z'),
+        publicData: {
+          universe: 'marvel',
+          condition: 'like-new',
+          gradingCompany: 'cgc',
+          gradeScore: '9.8',
+        },
+      },
+      { author: createUser('user1') }
+    );
+    const { getByText, queryByText } = render(<ListingCard listing={listing} intl={fakeIntl} />, {
+      config: getHeroDropConfig(),
+    });
+
+    // With the test words (message IDs only) the company name is unknown, so the label is
+    // "Graded {score}"; capeswapGrades.test.js checks "CGC 9.8" with the real words
+    expect(getByText('Marvel · HeroDrop.grades.gradedScoreOnly')).toBeInTheDocument();
+    expect(queryByText('Marvel · Like new')).not.toBeInTheDocument();
   });
 
   it('leaves the meta line out when the listing has neither field', () => {

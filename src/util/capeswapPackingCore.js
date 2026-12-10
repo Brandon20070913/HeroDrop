@@ -26,7 +26,7 @@ function packingKind(publicData, title) {
   var has = function(id) {
     return categories.indexOf(id) !== -1;
   };
-  if (data.grade || data.certNumber || GRADED_WORDS.test(title || '')) {
+  if (data.grade || data.gradingCompany || data.certNumber || GRADED_WORDS.test(title || '')) {
     return 'graded';
   }
   if (has('comics')) {
