@@ -206,3 +206,69 @@ legend.sectionTitle {
   font-weight: var(--fontWeightBold);
   color: var(--hd-ink);
 }
+
+/* ================ Grade cards (4-2) ================ */
+
+/* The five grades, best first, one under the other */
+.gradeCards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gradeCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  background-color: var(--colorWhite);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 16px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+}
+
+/* The grade picked: a thicker ink line and the soft yellow */
+.gradeCardOn {
+  padding: 11px 13px;
+  background-color: var(--hd-tint-yellow);
+  border: 2px solid var(--hd-ink);
+}
+
+.gradeRadio {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0 0;
+  accent-color: var(--hd-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.gradeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gradeName {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.gradeDefinition {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}

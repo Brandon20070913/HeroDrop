@@ -7,11 +7,14 @@ import { LISTING_STATE_DRAFT } from '../../../../util/types';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import { postJson, oneTapErrorId } from '../../../../util/capeswapOneTap';
 import { BOX, CONTENTS, FLAWS, plainConditionLine } from '../../../../util/capeswapCondition';
+import { needsFlawsNote } from '../../../../util/capeswapGradesCore';
 import {
   availableGrades,
   conditionFieldOf,
   conditionStepMissing,
+  gradeDefinition,
   gradeName,
+  isGradeCardsOn,
 } from '../../../../util/capeswapGrades';
 
 import { Button, H3, ListingLink } from '../../../../components';
@@ -68,12 +71,61 @@ const AnswerSelect = props => {
 };
 
 /**
+ * Grade cards (4-2): the five grades, best first, each with its one-line definition. Radio
+ * buttons underneath, so the arrow keys move between them.
+ */
+const GradeCards = props => {
+  const { grades, value, onChange, invalid, errorId, intl } = props;
+  const labelId = `${IDS.grade}Label`;
+  return (
+    <>
+      <p id={labelId} className={css.fieldLabel}>
+        <FormattedMessage id="HeroDrop.sellForm.condition.gradeLabel" />
+      </p>
+      <div
+        className={css.gradeCards}
+        role="radiogroup"
+        aria-labelledby={labelId}
+        aria-invalid={invalid ? 'true' : undefined}
+        aria-describedby={invalid ? errorId : undefined}
+      >
+        {grades.map((g, i) => {
+          const checked = value === g;
+          return (
+            <label key={g} className={classNames(css.gradeCard, { [css.gradeCardOn]: checked })}>
+              <input
+                // The first card takes the step's id, so a missing grade can be focused
+                id={i === 0 ? IDS.grade : `${IDS.grade}-${g}`}
+                className={css.gradeRadio}
+                type="radio"
+                name="capeswapConditionGrade"
+                value={g}
+                checked={checked}
+                onChange={() => onChange(g)}
+              />
+              <span className={css.gradeText}>
+                <span className={css.gradeName}>{gradeName(intl, g)}</span>
+                <span className={css.gradeDefinition}>{gradeDefinition(intl, g)}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </>
+  );
+};
+
+/**
  * CapeSwap trust rebuild (4-1): the Condition step of the sell form, after Details.
  *
  * "1. Condition": the grade, one of the five Console has. "2. Box, contents and flaws": the
  * three answers and the seller's own words about each flaw. Saved in the listing's public data
  * (condition, box, contents, flaws, conditionNote). The seller can't go on without a grade and
  * a Flaws answer.
+ *
+ * Grade cards (4-2, switch gradeCards): the grades are cards with their definitions instead of
+ * a list, and a Flaws answer other than "No flaws" needs the description before the seller can
+ * go on (so a listing can't be published with a flaw and no description).
  *
  * "Write my condition line" (the AI's Condition in 3 taps, while it is on) turns the answers
  * and the seller's words into a line for buyers, marked as the AI's, for the seller to check.
@@ -103,6 +155,7 @@ const EditListingConditionPanel = props => {
   const aiMeta = listing?.attributes?.privateData?.capeswapAi || {};
   const grades = availableGrades(conditionFieldOf(listingFields));
   const aiFeatures = useAiFeatures();
+  const gradeCards = isGradeCardsOn();
 
   const [answers, setAnswers] = useState(() => ({
     condition: pick(publicData[FIELDS.condition], grades),
@@ -118,6 +171,9 @@ const EditListingConditionPanel = props => {
   const missing = conditionStepMissing(answers, listingFields);
   const hasError = key => showErrors && missing.includes(key);
   const set = key => value => setAnswers(current => ({ ...current, [key]: value }));
+
+  // Grade cards (4-2): a flaw needs a description
+  const noteRequired = gradeCards && FLAWS.includes(answers.flaws) && needsFlawsNote(answers.flaws);
 
   // An older listing that was "Graded" picks one of the five now
   const wasOldGraded = publicData[FIELDS.condition] === oldGradedCondition;
@@ -220,24 +276,37 @@ const EditListingConditionPanel = props => {
               newTab
             />
           </p>
-          <label className={css.fieldLabel} htmlFor={IDS.grade}>
-            <FormattedMessage id="HeroDrop.sellForm.condition.gradeLabel" />
-          </label>
-          <select
-            id={IDS.grade}
-            className={classNames(css.select, { [css.inputInvalid]: hasError('grade') })}
-            value={answers.condition}
-            onChange={e => set('condition')(e.target.value)}
-            aria-invalid={hasError('grade') ? 'true' : undefined}
-            aria-describedby={hasError('grade') ? errorIdOf('grade') : undefined}
-          >
-            <option value="">{intl.formatMessage({ id: 'HeroDrop.sellForm.choose' })}</option>
-            {grades.map(g => (
-              <option key={g} value={g}>
-                {gradeName(intl, g)}
-              </option>
-            ))}
-          </select>
+          {gradeCards ? (
+            <GradeCards
+              grades={grades}
+              value={answers.condition}
+              onChange={set('condition')}
+              invalid={hasError('grade')}
+              errorId={errorIdOf('grade')}
+              intl={intl}
+            />
+          ) : (
+            <>
+              <label className={css.fieldLabel} htmlFor={IDS.grade}>
+                <FormattedMessage id="HeroDrop.sellForm.condition.gradeLabel" />
+              </label>
+              <select
+                id={IDS.grade}
+                className={classNames(css.select, { [css.inputInvalid]: hasError('grade') })}
+                value={answers.condition}
+                onChange={e => set('condition')(e.target.value)}
+                aria-invalid={hasError('grade') ? 'true' : undefined}
+                aria-describedby={hasError('grade') ? errorIdOf('grade') : undefined}
+              >
+                <option value="">{intl.formatMessage({ id: 'HeroDrop.sellForm.choose' })}</option>
+                {grades.map(g => (
+                  <option key={g} value={g}>
+                    {gradeName(intl, g)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           {hasError('grade') ? (
             <p id={errorIdOf('grade')} className={css.error} role="alert">
               <FormattedMessage id="HeroDrop.sellForm.condition.gradeRequired" />
@@ -287,24 +356,44 @@ const EditListingConditionPanel = props => {
           ) : null}
 
           <label className={css.fieldLabel} htmlFor={IDS.note}>
-            <FormattedMessage id="HeroDrop.sellForm.condition.noteLabel" />
+            <FormattedMessage
+              id={
+                noteRequired
+                  ? 'HeroDrop.sellForm.condition.noteLabelRequired'
+                  : 'HeroDrop.sellForm.condition.noteLabel'
+              }
+            />
           </label>
           <p className={css.hint} id={`${IDS.note}Hint`}>
             <FormattedMessage id="HeroDrop.sellForm.condition.noteHint" />
           </p>
           <textarea
             id={IDS.note}
-            className={css.textInput}
+            className={classNames(css.textInput, { [css.inputInvalid]: hasError('note') })}
             rows={3}
             maxLength={flawsNoteMaxLength}
             value={answers.conditionNote}
             placeholder={intl.formatMessage({ id: 'HeroDrop.sellForm.condition.notePlaceholder' })}
             onChange={e => set('conditionNote')(e.target.value)}
-            aria-describedby={`${IDS.note}Hint`}
+            required={noteRequired}
+            aria-invalid={hasError('note') ? 'true' : undefined}
+            aria-describedby={
+              hasError('note') ? `${IDS.note}Hint ${errorIdOf('note')}` : `${IDS.note}Hint`
+            }
           />
           <p className={css.counter} aria-hidden="true">
             {answers.conditionNote.length}/{flawsNoteMaxLength}
           </p>
+          {hasError('note') ? (
+            <p id={errorIdOf('note')} className={css.error} role="alert">
+              <FormattedMessage
+                id="HeroDrop.sellForm.condition.noteRequired"
+                values={{
+                  flaws: intl.formatMessage({ id: `HeroDrop.condition.flaws.${answers.flaws}` }),
+                }}
+              />
+            </p>
+          ) : null}
 
           {aiFeatures.condition ? (
             <>

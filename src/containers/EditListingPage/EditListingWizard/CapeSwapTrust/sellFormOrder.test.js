@@ -75,7 +75,19 @@ describe('sell form order (trust rebuild 4-1)', () => {
     ]);
     expect(isConditionStepDone({ condition: 'good', flaws: 'none' }, listingFields)).toBe(true);
     // Without a Condition field in Console, only the Flaws answer is asked for
-    expect(conditionStepMissing({ flaws: 'minor' }, [])).toEqual([]);
+    expect(conditionStepMissing({ flaws: 'none' }, [])).toEqual([]);
+  });
+
+  it('needs a description for a flaw while the grade cards are on (4-2)', () => {
+    const answers = { condition: 'very-good', flaws: 'minor', conditionNote: '  ' };
+    expect(conditionStepMissing(answers, listingFields)).toEqual(['note']);
+    expect(isConditionStepDone({ ...answers, conditionNote: 'Spine tick.' }, listingFields)).toBe(
+      true
+    );
+    expect(isConditionStepDone({ ...answers, flaws: 'none' }, listingFields)).toBe(true);
+    withSwitch('gradeCards', false, () => {
+      expect(isConditionStepDone(answers, listingFields)).toBe(true);
+    });
   });
 
   it('starts "Professionally graded?" from what the listing has', () => {

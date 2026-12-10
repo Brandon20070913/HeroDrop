@@ -13,6 +13,7 @@ import {
   availableGrades,
   gradedFactsOf,
   cleanCertNumber,
+  needsFlawsNote,
   isSellFormOrderOn,
   withoutSellFormStepFields,
   gradedUpdateOf,
@@ -165,6 +166,12 @@ export const gradingGuideTabOf = categoryId => {
 };
 
 /**
+ * Grade cards (4-2): the five grades as cards with their definitions, and a flaw needs a
+ * description. Needs the sell form order (4-1).
+ */
+export const isGradeCardsOn = () => isSellFormOrderOn() && isTrustSwitchOn('gradeCards');
+
+/**
  * The Console listing field "Condition", or null.
  */
 export const conditionFieldOf = listingFields =>
@@ -175,6 +182,7 @@ export const conditionFieldOf = listingFields =>
  *
  * - 'grade': no grade picked (only asked while Console has the grades)
  * - 'flaws': no Flaws answer
+ * - 'note': grade cards (4-2) on, a Flaws answer other than "No flaws" and no description
  *
  * @param {Object?} answers the listing's public data, or the step's answers
  *   ({ condition, flaws, conditionNote })
@@ -182,7 +190,7 @@ export const conditionFieldOf = listingFields =>
  * @returns {Array<string>}
  */
 export const conditionStepMissing = (answers, listingFields) => {
-  const { condition, flaws } = answers || {};
+  const { condition, flaws, conditionNote } = answers || {};
   const grades = availableGrades(conditionFieldOf(listingFields));
   const missing = [];
   if (grades.length > 0 && !grades.includes(condition)) {
@@ -190,6 +198,10 @@ export const conditionStepMissing = (answers, listingFields) => {
   }
   if (!FLAWS.includes(flaws)) {
     missing.push('flaws');
+  }
+  const hasNote = typeof conditionNote === 'string' && conditionNote.trim() !== '';
+  if (isGradeCardsOn() && FLAWS.includes(flaws) && needsFlawsNote(flaws) && !hasNote) {
+    missing.push('note');
   }
   return missing;
 };
