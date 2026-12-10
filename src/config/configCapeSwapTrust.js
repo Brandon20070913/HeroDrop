@@ -54,6 +54,11 @@ const configCapeSwapTrust = {
     // code as checkout (Console's fee, the seller's own fee, the saved shipping). Off = the
     // breakdown worked out in the browser from configMoney.js, as before.
     payoutPreview: true,
+    // 2-3 On a graded listing's condition card: the certificate number with a link to the
+    // grading company's own lookup page, and "Cert verified" once the owner has checked the
+    // number by hand and noted it in Console (certVerifiedKey below). The site never looks a
+    // number up itself. Off = "Certificate number 123" alone, as before.
+    certDetails: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -102,6 +107,33 @@ const configCapeSwapTrust = {
 
   // The longest certificate number a seller can type.
   certNumberMaxLength: 30,
+
+  // 2-3 Where a buyer looks up a certificate, by grading company. "{cert}" is replaced by the
+  // listing's number. byCategory: another address for a top category (CGC cards have their own
+  // site). digitsOnly: the address takes only digits; another number links to "page" instead.
+  // needsAccount: the company's lookup asks the buyer to sign in (said next to the link).
+  // A company that is not listed gets no link: CBCS (its site closed in 2026) and "other".
+  // Checked in December 2026 from the companies' own pages; CGC, PSA and AFA block automated
+  // visits, so open one link by hand after changing an address.
+  certLookup: {
+    cgc: {
+      url: 'https://www.cgccomics.com/certlookup/{cert}/',
+      byCategory: { 'trading-cards': 'https://www.cgccards.com/certlookup/{cert}/' },
+    },
+    psa: { url: 'https://www.psacard.com/cert/{cert}' },
+    afa: {
+      url: 'https://apps.cgagrading.com/submissions/serial-number-search?serial={cert}',
+      page: 'https://apps.cgagrading.com/submissions/serial-number-search',
+      digitsOnly: true,
+      needsAccount: true,
+    },
+  },
+
+  // 2-3 The listing metadata key the owner sets in Console after checking a certificate number
+  // by hand on the company's site: the number that was checked, as text. "Cert verified" shows
+  // only while it is the same as the listing's number, so a changed number loses the mark.
+  // Only the owner can write listing metadata (Console or the server), never a seller.
+  certVerifiedKey: 'certVerified',
 
   // Required photo slots (4-3), by top category (the Console category IDs). Each slot is one
   // photo, in the order buyers see them. The names sellers and buyers read are in en.json,

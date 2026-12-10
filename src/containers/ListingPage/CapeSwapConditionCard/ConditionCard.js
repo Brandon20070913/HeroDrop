@@ -10,6 +10,9 @@ import {
   gradeDefinition,
   gradedFactsOf,
   gradedLabelOf,
+  certLookupOf,
+  isCertVerified,
+  isTrustSwitchOn,
 } from '../../../util/capeswapGrades';
 import GradingGuideLink from '../../../components/CapeSwapTrust/GradingGuideLink';
 
@@ -30,6 +33,66 @@ export const CONDITION_CARD_KEYS = [
   'certNumber',
   'grade',
 ];
+
+const IconCheck = () => (
+  <svg
+    className={css.certCheck}
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <polyline points="3,8.5 6.5,12 13,4.5" />
+  </svg>
+);
+
+/**
+ * CapeSwap trust rebuild (2-3): the certificate number, the link to the grading company's
+ * lookup page, and "Cert verified" when the owner has checked the number by hand.
+ */
+const CertDetails = props => {
+  const { publicData, metadata, certNumber } = props;
+  const intl = useIntl();
+  const lookup = certLookupOf(publicData);
+  const verified = isCertVerified(publicData, metadata);
+  const company = lookup
+    ? intl.formatMessage({ id: `HeroDrop.grades.company.${lookup.company}` })
+    : null;
+  return (
+    <>
+      <span className={css.note}>
+        <FormattedMessage id="HeroDrop.conditionCard.certNumber" values={{ number: certNumber }} />
+      </span>
+      {lookup ? (
+        <a className={css.certLink} href={lookup.url} target="_blank" rel="noopener noreferrer">
+          <FormattedMessage
+            id={lookup.needsAccount ? 'HeroDrop.cert.lookupAccount' : 'HeroDrop.cert.lookup'}
+            values={{ company }}
+          />
+          <span className={css.visuallyHidden}>
+            {' '}
+            <FormattedMessage id="HeroDrop.cert.newTab" />
+          </span>
+        </a>
+      ) : null}
+      {verified ? (
+        <span className={css.certVerified}>
+          <span className={css.certPill}>
+            <IconCheck />
+            <FormattedMessage id="HeroDrop.cert.verified" />
+          </span>
+          <span className={css.certVerifiedHint}>
+            <FormattedMessage id="HeroDrop.cert.verifiedHint" />
+          </span>
+        </span>
+      ) : null}
+    </>
+  );
+};
 
 const Row = ({ label, children }) => (
   <div className={css.row}>
@@ -52,10 +115,11 @@ const Row = ({ label, children }) => (
  * @param {Object} props
  * @param {Object} props.publicData the listing's public data
  * @param {Array<Object>} props.listingFields config.listing.listingFields
+ * @param {Object?} props.metadata the listing's metadata, for "Cert verified" (2-3)
  * @returns {JSX.Element|null}
  */
 const ConditionCard = props => {
-  const { publicData = {}, listingFields } = props;
+  const { publicData = {}, listingFields, metadata } = props;
   const intl = useIntl();
   const grade = gradeIndexOf(publicData.condition) >= 0 ? publicData.condition : null;
   const box = clean(publicData.box, BOX);
@@ -131,7 +195,13 @@ const ConditionCard = props => {
           {graded ? (
             <>
               <span className={css.flawsLabel}>{gradedLabel}</span>
-              {graded.certNumber ? (
+              {graded.certNumber && isTrustSwitchOn('certDetails') ? (
+                <CertDetails
+                  publicData={publicData}
+                  metadata={metadata}
+                  certNumber={graded.certNumber}
+                />
+              ) : graded.certNumber ? (
                 <span className={css.note}>
                   <FormattedMessage
                     id="HeroDrop.conditionCard.certNumber"

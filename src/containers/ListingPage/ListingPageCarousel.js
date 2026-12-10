@@ -542,6 +542,7 @@ export const ListingPageComponent = props => {
                 {conditionCardOn ? (
                   <ConditionCard
                     publicData={publicData}
+                    metadata={metadata}
                     listingFields={listingConfig.listingFields}
                   />
                 ) : null}

@@ -122,3 +122,76 @@
   color: var(--hd-text-2);
   white-space: pre-line;
 }
+
+/* ================ CapeSwap trust rebuild (2-3): the certificate ================ */
+
+/* "Look up on CGC": a text link, at least 44px tall to tap */
+.certLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 1.45;
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration-thickness: 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* "Cert verified": a green outline pill in plain text, unlike the Premium sticker */
+.certVerified {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.certPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 18px;
+  color: var(--colorSuccess);
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--colorSuccess);
+  border-radius: 999px;
+}
+
+.certCheck {
+  flex-shrink: 0;
+  stroke: var(--colorSuccess);
+}
+
+.certVerifiedHint {
+  font-size: 13px;
+  font-weight: var(--fontWeightRegular);
+  line-height: 1.45;
+  color: var(--hd-text-2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

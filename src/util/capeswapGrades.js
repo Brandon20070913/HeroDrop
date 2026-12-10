@@ -33,6 +33,50 @@ const { fields: FIELDS } = trust;
 
 export const isTrustSwitchOn = name => trust.switches?.[name] === true;
 
+/**
+ * CapeSwap trust rebuild (2-3): the grading company's lookup page for a graded listing's
+ * certificate, from configCapeSwapTrust.js (certLookup). Null without a company, a number or an
+ * address (CBCS, "other").
+ *
+ * @param {Object?} publicData the listing's public data
+ * @returns {{url: string, company: string, needsAccount: boolean}|null}
+ */
+export const certLookupOf = publicData => {
+  const facts = gradedFactsOf(publicData);
+  const lookup = facts?.company ? (trust.certLookup || {})[facts.company] : null;
+  if (!lookup || !facts.certNumber) {
+    return null;
+  }
+  const category = publicData?.categoryLevel1;
+  const pattern = lookup.byCategory?.[category] || lookup.url;
+  const fits = !lookup.digitsOnly || /^\d+$/.test(facts.certNumber);
+  const url = fits
+    ? pattern.replace('{cert}', encodeURIComponent(facts.certNumber))
+    : lookup.page || null;
+  return url && /^https:\/\//.test(url)
+    ? { url, company: facts.company, needsAccount: lookup.needsAccount === true }
+    : null;
+};
+
+/**
+ * CapeSwap trust rebuild (2-3): has the owner checked this listing's certificate number? True
+ * only when the listing's metadata (written in Console, never by a seller) holds the same
+ * number as the listing.
+ *
+ * @param {Object?} publicData
+ * @param {Object?} metadata the listing's metadata
+ * @returns {boolean}
+ */
+export const isCertVerified = (publicData, metadata) => {
+  const facts = gradedFactsOf(publicData);
+  const checked = metadata?.[trust.certVerifiedKey];
+  return (
+    !!facts?.certNumber &&
+    typeof checked === 'string' &&
+    checked.trim().replace(/\s+/g, ' ') === facts.certNumber
+  );
+};
+
 const optionLabel = (listingFields, key, option) =>
   ((listingFields || []).find(f => f?.key === key)?.enumOptions || []).find(
     o => `${o.option}` === `${option}`
