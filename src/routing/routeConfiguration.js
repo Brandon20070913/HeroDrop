@@ -40,6 +40,7 @@ const ListingPageCoverPhoto = loadable(() => import(/* webpackChunkName: "Listin
 const ListingPageCarousel = loadable(() => import(/* webpackChunkName: "ListingPageCarousel" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCarousel'));
 const ManageListingsPage = loadable(() => import(/* webpackChunkName: "ManageListingsPage" */ '../containers/ManageListingsPage/ManageListingsPage'));
 const CapeSwapBulkEditPage = loadable(() => import(/* webpackChunkName: "CapeSwapBulkEditPage" */ '../containers/CapeSwapBulkEditPage/CapeSwapBulkEditPage'));
+const CapeSwapCreatorPage = loadable(() => import(/* webpackChunkName: "CapeSwapCreatorPage" */ '../containers/CapeSwapCreatorPage/CapeSwapCreatorPage'));
 const CapeSwapShopToolsPage = loadable(() => import(/* webpackChunkName: "CapeSwapShopToolsPage" */ '../containers/CapeSwapShopToolsPage/CapeSwapShopToolsPage'));
 const CapeSwapShopSetupPage = loadable(() => import(/* webpackChunkName: "CapeSwapShopSetupPage" */ '../containers/CapeSwapShopSetupPage/CapeSwapShopSetupPage'));
 const CapeSwapEbayImportPage = loadable(() => import(/* webpackChunkName: "CapeSwapEbayImportPage" */ '../containers/CapeSwapEbayImportPage/CapeSwapEbayImportPage'));
@@ -418,6 +419,14 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapShopSetupPage,
+    },
+    // CapeSwap Creator codes (22 features, 28): a creator's codes, uses and store credit
+    {
+      path: '/creator',
+      name: 'CapeSwapCreatorPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapCreatorPage,
     },
     // CapeSwap Shop tools (22 features, Batch 3): a seller's invite link, sales and codes,
     // and bundle settings. Each part shows only while its own feature is switched on.

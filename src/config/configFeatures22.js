@@ -162,7 +162,9 @@ const configFeatures22 = {
   // The store credit a creator earns per completed order, in cents, when you set none ($5).
   creatorCreditCents: 500,
   // How many creator codes can exist at once.
-  creatorMaxCodes: 100,
+  creatorMaxCodes: 50,
+  // The most store credit one completed order can give a creator, in cents
+  creatorMaxCreditCents: 5000,
 
   // Seller invite reward (29): completed sales the invited seller needs, the fee both
   // sellers then pay (percent of the item price), and for how many days.

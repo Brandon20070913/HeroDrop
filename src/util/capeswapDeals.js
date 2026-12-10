@@ -86,6 +86,26 @@ export const feeBreakOf = (user, now) => {
   return percent === null ? null : { percent, until: metadata[FEE_BREAK_KEY].until };
 };
 
+// On a creator's own metadata (server/api-util/capeswapDeals/creatorStore.js)
+const CREATOR_KEY = 'capeswapCreator';
+const count = value => (Number.isInteger(value) && value >= 0 ? value : 0);
+
+/**
+ * A creator's codes and numbers, read from their metadata (only the server writes it).
+ *
+ * @param {Object} user the signed-in user
+ * @returns {{ codes: Array<string>, uses: number, pending: number, creditCents: number }}
+ */
+export const creatorNumbersOf = user => {
+  const saved = user?.attributes?.profile?.metadata?.[CREATOR_KEY];
+  return {
+    codes: Array.isArray(saved?.codes) ? saved.codes.filter(c => typeof c === 'string') : [],
+    uses: count(saved?.uses),
+    pending: count(saved?.pending),
+    creditCents: count(saved?.creditCents),
+  };
+};
+
 export const {
   readSale,
   saleState,

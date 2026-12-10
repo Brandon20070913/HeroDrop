@@ -276,6 +276,20 @@ router.post('/capeswap/admin/founding-seller', smallJson, capeswapSafety.foundin
 
 // CapeSwap deals (22 features, Batch 3): the money features' own addresses. Each answers 404
 // while its feature is switched off.
+// CapeSwap admin page: referral and creator code numbers, and the creator codes themselves
+router.get('/capeswap/admin/growth', capeswapDeals.adminGrowth);
+router.post(
+  '/capeswap/admin/creator-codes',
+  requireFeature22('creatorCodes'),
+  smallJson,
+  capeswapDeals.creatorCodeCreate
+);
+router.post(
+  '/capeswap/admin/creator-codes/remove',
+  requireFeature22('creatorCodes'),
+  smallJson,
+  capeswapDeals.creatorCodeRemove
+);
 router.post(
   '/capeswap/invites/claim',
   requireFeature22('sellerInvites'),

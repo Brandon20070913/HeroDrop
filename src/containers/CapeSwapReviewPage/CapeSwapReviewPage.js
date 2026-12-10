@@ -18,6 +18,7 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import FirstsQueues from './FirstsQueues';
+import GrowthQueues from './GrowthQueues';
 import ListingReportsQueue from './ListingReportsQueue';
 import SafetyQueues from './SafetyQueues';
 import css from './CapeSwapReviewPage.module.css';
@@ -315,6 +316,8 @@ const CapeSwapReviewPage = () => {
           <ListingReportsQueue />
           {/* CapeSwap 20 Firsts: Mature flags, Edition duplicates, Receipts, Return mismatches */}
           <FirstsQueues />
+          {/* CapeSwap 22 features, Batch 3: seller invite numbers and creator codes */}
+          <GrowthQueues />
         </div>
       </LayoutSingleColumn>
     </Page>

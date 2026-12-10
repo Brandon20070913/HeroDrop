@@ -1,6 +1,8 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { useFeature22 } from '../../util/capeswapFeatures22';
+import { creatorNumbersOf } from '../../util/capeswapDeals';
 import classNames from 'classnames';
 import { ACCOUNT_SETTINGS_PAGES } from '../../routing/routeConfiguration';
 import { LinkTabNavHorizontal } from '../../components';
@@ -24,6 +26,11 @@ const UserNav = props => {
   const invitesOn = useFeature22('sellerInvites');
   const shopSalesOn = useFeature22('shopSales');
   const bundlesOn = useFeature22('bundles');
+  const creatorCodesOn = useFeature22('creatorCodes');
+  // The signed-in member is known only in the browser, after the page has loaded
+  const isCreator = useSelector(
+    state => creatorNumbersOf(state.user?.currentUser).codes.length > 0
+  );
 
   const manageListingsTabMaybe = showManageListingsLink
     ? [
@@ -51,6 +58,20 @@ const UserNav = props => {
         ]
       : [];
 
+  // CapeSwap Creator codes (22 features, 28): only for a member who has a creator code
+  const creatorTabMaybe =
+    creatorCodesOn && isCreator
+      ? [
+          {
+            text: <FormattedMessage id="HeroDrop.creator.tab" />,
+            selected: currentPage === 'CapeSwapCreatorPage',
+            linkProps: {
+              name: 'CapeSwapCreatorPage',
+            },
+          },
+        ]
+      : [];
+
   const tabs = [
     // HeroDrop: the listings saved with the heart
     {
@@ -63,6 +84,7 @@ const UserNav = props => {
     },
     ...manageListingsTabMaybe,
     ...shopToolsTabMaybe,
+    ...creatorTabMaybe,
     {
       text: <FormattedMessage id="UserNav.profileSettings" />,
       selected: currentPage === 'ProfileSettingsPage',

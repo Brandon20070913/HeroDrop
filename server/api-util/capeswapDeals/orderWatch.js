@@ -106,27 +106,6 @@ const countShopCode = async ({ client, tx, txId }) => {
   return { event: 'shop-code-counted' };
 };
 
-const saveCreator = async (client, creatorId, change) => {
-  const { metadata = {} } = await profileOf(client, creatorId);
-  const saved = metadata[creatorStore.CREATOR_KEY] || {};
-  const totals = creatorStore.creatorTotals(metadata);
-  const lists = {
-    pendingIds: Array.isArray(saved.pendingIds) ? saved.pendingIds : [],
-    creditedIds: Array.isArray(saved.creditedIds) ? saved.creditedIds : [],
-  };
-  const next = change({ ...totals, ...lists });
-  if (!next) {
-    return false;
-  }
-  await client.post('users/update_profile', {
-    id: creatorId,
-    metadata: {
-      [creatorStore.CREATOR_KEY]: { ...saved, ...next, pending: next.pendingIds.length },
-    },
-  });
-  return true;
-};
-
 /**
  * Creator codes (28), when an order is paid: note the creator and the credit on the order
  * (so a later change to the code changes nothing for this order), and show the creator one
@@ -152,11 +131,12 @@ const noteCreator = async ({ client, keeper, tx, txId }) => {
       },
     });
   }
-  await saveCreator(client, found.creatorId, totals =>
-    totals.pendingIds.includes(txId) || totals.creditedIds.includes(txId)
+  const { totals } = await creatorStore.saveCreator(client, found.creatorId, saved =>
+    saved.pendingIds.includes(txId) || saved.creditedIds.includes(txId)
       ? null
-      : { pendingIds: withId(totals.pendingIds, txId) }
+      : { pendingIds: withId(saved.pendingIds, txId) }
   );
+  await creatorStore.copyTotals(keeper, found.creatorId, totals);
   return { event: 'creator-order-noted' };
 };
 
@@ -164,26 +144,29 @@ const noteCreator = async ({ client, keeper, tx, txId }) => {
  * Creator codes (28), when an order completes: the creator earns the store credit, once.
  * When it is cancelled instead, the order stops counting as "on its way".
  */
-const settleCreator = async ({ client, tx, txId, completed }) => {
+const settleCreator = async ({ client, keeper, tx, txId, completed }) => {
   const noted = tx?.attributes?.metadata?.[ORDER_CREATOR_KEY];
   if (!noted || !creatorStore.isUuid(noted.u) || !hasLine(tx, lines.LINE_ITEM_CREATOR_CODE)) {
     return null;
   }
   const credit = Number.isInteger(noted.c) && noted.c >= 0 ? noted.c : 0;
-  const changed = await saveCreator(client, noted.u, totals => {
-    const pendingIds = totals.pendingIds.filter(id => id !== txId);
+  const { changed, totals } = await creatorStore.saveCreator(client, noted.u, saved => {
+    const pendingIds = saved.pendingIds.filter(id => id !== txId);
     if (!completed) {
-      return pendingIds.length === totals.pendingIds.length ? null : { pendingIds };
+      return pendingIds.length === saved.pendingIds.length ? null : { pendingIds };
     }
-    return totals.creditedIds.includes(txId)
+    return saved.creditedIds.includes(txId)
       ? null
       : {
           pendingIds,
-          creditedIds: withId(totals.creditedIds, txId),
-          uses: totals.uses + 1,
-          creditCents: totals.creditCents + credit,
+          creditedIds: withId(saved.creditedIds, txId),
+          uses: saved.uses + 1,
+          creditCents: saved.creditCents + credit,
         };
   });
+  // The admin page's copy of the numbers, brought up to date even when this order was
+  // counted on an earlier read
+  await creatorStore.copyTotals(keeper, noted.u, totals);
   return changed ? { event: completed ? 'creator-credited' : 'creator-order-dropped' } : null;
 };
 
