@@ -82,7 +82,10 @@ export const getGradeAndBoxLabels = (listingFields, publicData, intl) => {
     !graded && boxId && typeof intl.messages?.[boxId] === 'string'
       ? intl.formatMessage({ id: boxId })
       : null;
-  return [grade, box].filter(label => !!label);
+  // "New / Sealed · Sealed" says the same thing twice: the box is left out when the grade
+  // already names it
+  const repeatsGrade = !!grade && !!box && grade.toLowerCase().includes(box.toLowerCase());
+  return [grade, repeatsGrade ? null : box].filter(label => !!label);
 };
 
 /**

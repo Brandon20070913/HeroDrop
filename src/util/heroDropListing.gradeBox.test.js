@@ -27,6 +27,12 @@ describe('Grade and box on a profile card', () => {
     expect(labels[0]).toContain('9.4');
   });
 
+  it('says "Sealed" once: "New / Sealed", not "New / Sealed · Sealed"', () => {
+    const labels = getGradeAndBoxLabels([], { condition: 'new-sealed', box: 'sealed' }, intl);
+    expect(labels).toHaveLength(1);
+    expect(labels[0]).toMatch(/Sealed/);
+  });
+
   it('leaves out what the listing does not have', () => {
     expect(getGradeAndBoxLabels([], { condition: 'good' }, intl)).toEqual(['Good']);
     expect(getGradeAndBoxLabels([], {}, intl)).toEqual([]);
