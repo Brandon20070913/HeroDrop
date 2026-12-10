@@ -30,6 +30,7 @@ import { canSellAnother } from '../../../util/capeswapSellAnother';
 
 import CardMenu from './CardMenu';
 import ListingStats from './ListingStats';
+import QuestionsWaitingBadge from '../../../components/CapeSwapQuestions/QuestionsWaitingBadge';
 import CardThumbnail from './CardThumbnail';
 import Overlay from './Overlay';
 import PriceInfo from './PriceInfo';
@@ -267,6 +268,8 @@ export const ManageListingCard = props => {
           </div>
           {/* CapeSwap Photo Request (2): "2 photo requests", to the photos step */}
           <PhotoRequestsBadge listing={currentListing} />
+          {/* CapeSwap trust rebuild (1-6): "2 questions to answer", to the listing's questions */}
+          <QuestionsWaitingBadge listing={currentListing} />
           {/* CapeSwap Receipt on File (7): "We couldn't confirm this receipt." */}
           <ReceiptSellerStatus listing={currentListing} />
           {/* CapeSwap listing stats (fix #33): views, hearts, photo requests, AI questions */}

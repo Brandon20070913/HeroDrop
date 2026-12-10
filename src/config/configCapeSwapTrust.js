@@ -105,6 +105,12 @@ const configCapeSwapTrust = {
     // 6-1 The badge guide page at /badges: seller badges, buyer badges and ranks, each with its
     // name, its plain meaning and its rule. Off = the page is not found and nothing links to it.
     badgeGuide: true,
+    // 1-6 Public questions and answers on a listing: signed-in members ask, only the seller
+    // answers, everyone reads them. Contact details are hidden before anything is saved. The
+    // seller sees how many are waiting on their listings page (and gets an email once an email
+    // service is set up). Off = the section is hidden and the server refuses new ones; what was
+    // asked stays saved for when it is switched on again.
+    publicQuestions: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -372,6 +378,32 @@ const configCapeSwapTrust = {
     prioritySupportSubject: '[Priority]',
     // The Hall of Fame list is read again at most this often (minutes)
     hallOfFameCacheMinutes: 60,
+  },
+
+  // ================ Stage 4: public questions and answers (1-6) ================
+
+  // Saved in the listing's metadata ("capeswapQuestions"), which only CapeSwap's server can
+  // write. Who asked is kept in the listing's private data, which only the seller and the
+  // server can read (owner's OK, 2026-12-10). The words are in en.json, "HeroDrop.questions.*".
+  questions: {
+    // The most kept on one listing. Past it, the oldest answered question drops off. When all
+    // of them are still waiting for an answer, nobody can ask more until the seller answers.
+    maxPerListing: 40,
+    // And at most this many bytes of saved text, so the listing's other saved data has room
+    // (Sharetribe allows 50 KB in all)
+    maxBytes: 24000,
+    // The longest question and answer, in characters
+    questionMaxLength: 300,
+    answerMaxLength: 600,
+    // One member can have at most this many unanswered questions on one listing
+    maxOpenPerAsker: 3,
+    // Brakes against floods, per member
+    askPerMinute: 3,
+    askPerDay: 20,
+    answerPerMinute: 10,
+    answerPerDay: 200,
+    // Email the seller for each new question once an email service is set up (CONSOLE-TODO)
+    emailSeller: true,
   },
 };
 

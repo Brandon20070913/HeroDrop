@@ -89,6 +89,7 @@ import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import GuaranteeBadge from './GuaranteeBadge/GuaranteeBadge';
 import { FactTagsDetails, TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
+import ListingQuestions from '../../components/CapeSwapQuestions/ListingQuestions';
 import { useAiFeatures } from '../../util/capeswapAi';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 import AtAGlance from './CapeSwapItemFacts/AtAGlance';
@@ -412,6 +413,15 @@ export const ListingPageComponent = props => {
   // CapeSwap trust rebuild (1-1): the description and the seller move to the photo column
   const newOrder = isTrustSwitchOn('itemPageOrder');
   const sellerCard = <ItemSellerCard author={currentListing.author} />;
+  // CapeSwap trust rebuild (1-6): public questions and answers, right under the seller, who
+  // answers them. Hidden while the "publicQuestions" switch is off.
+  const questions = (
+    <ListingQuestions
+      listing={currentListing}
+      isOwnListing={isOwnListing}
+      currentUser={currentUser}
+    />
+  );
   const detailsBlock = (
     <>
       {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
@@ -689,6 +699,7 @@ export const ListingPageComponent = props => {
                 {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
                 <DeliveryHeadsUp listing={currentListing} />
                 {newOrder ? null : sellerCard}
+                {newOrder ? null : questions}
                 <ItemInfoTile icon={TILE_CHAT}>
                   <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
                 </ItemInfoTile>
@@ -700,7 +711,12 @@ export const ListingPageComponent = props => {
                 column under the photos. When the columns stack (phones), they come after the
                 whole buy column. */}
               {newOrder ? <div className={itemCss.detailsArea}>{detailsBlock}</div> : null}
-              {newOrder ? <div className={itemCss.sellerArea}>{sellerCard}</div> : null}
+              {newOrder ? (
+                <div className={itemCss.sellerArea}>
+                  {sellerCard}
+                  {questions}
+                </div>
+              ) : null}
 
               {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
                 seller's own listing, and only on a published one. Hidden while it's off.

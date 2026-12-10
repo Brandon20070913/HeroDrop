@@ -1,0 +1,23 @@
+/**
+ * CapeSwap trust rebuild (1-6) on the seller's listings page: "2 questions to answer". A file of
+ * its own, so the listings page and the listing page don't share a style file.
+ */
+
+.waitingBadge {
+  align-self: flex-start;
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+  background-color: #f5f4f7;
+  border: 1px solid #16141c;
+  border-radius: 999px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

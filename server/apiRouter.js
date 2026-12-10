@@ -36,6 +36,7 @@ const capeswapAway = require('./api/capeswapAway');
 const capeswapPriceHelp = require('./api/capeswapPriceHelp');
 const capeswapPayoutPreview = require('./api/capeswapPayoutPreview');
 const capeswapHallOfFame = require('./api/capeswapHallOfFame');
+const capeswapQuestions = require('./api/capeswapQuestions');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
@@ -165,6 +166,15 @@ router.get('/capeswap/price-help', capeswapPriceHelp.sales);
 router.get('/capeswap/payout-preview', capeswapPayoutPreview.preview);
 // CapeSwap trust rebuild (6-3): the Hall of Fame list (Legends), for everyone
 router.get('/capeswap/hall-of-fame', capeswapHallOfFame.list);
+// CapeSwap trust rebuild (1-6): public questions and answers on a listing. 404 while the
+// "publicQuestions" switch is off.
+router.post('/capeswap/questions', bodyParser.json({ limit: '4kb' }), (req, res) =>
+  capeswapQuestions.ask(req, res)
+);
+router.post('/capeswap/questions/answer', bodyParser.json({ limit: '6kb' }), (req, res) =>
+  capeswapQuestions.answer(req, res)
+);
+router.get('/capeswap/questions/askers', (req, res) => capeswapQuestions.askers(req, res));
 router.post(
   '/capeswap/search-counts',
   bodyParser.json({ limit: '96kb' }),
