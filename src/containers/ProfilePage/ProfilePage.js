@@ -58,6 +58,10 @@ import {
 import { METADATA_KEYS, sellerRatingOf, successfulSalesOf } from '../../util/capeswapSellerStats';
 import { wishlistOf, withWish, withoutWish } from '../../util/capeswapWishlist';
 import VerifiedLinks from '../../components/CapeSwapSafety/VerifiedLinks';
+import ShopBanner from '../../components/CapeSwapShopMakeover/ShopBanner';
+import ShopNotice from '../../components/CapeSwapShopMakeover/ShopNotice';
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { shopLookOf, withPinnedFirst } from '../../util/capeswapShopMakeover';
 import ReportBlock from '../../components/CapeSwapSafety/ReportBlock';
 
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
@@ -246,8 +250,13 @@ const previewDescription = (intl, user, reviews, name, marketplaceName) => {
     : intl.formatMessage({ id: 'HeroDrop.profile.preview.fallback' }, { name, marketplaceName });
 };
 
-// The profile picture as the preview image, when there is one; otherwise the site's own image
-const previewImages = user => {
+// The preview image: the shop's banner when there is one (CapeSwap Shop makeover, 22 features,
+// 16), otherwise the profile picture, otherwise the site's own image
+const previewImages = (user, shopMakeoverOn) => {
+  const bannerUrl = shopMakeoverOn ? shopLookOf(user).banner?.social : null;
+  if (bannerUrl) {
+    return [{ url: bannerUrl, width: 1200, height: 630 }];
+  }
   const variant = user?.profileImage?.attributes?.variants?.['square-small2x'];
   return variant?.url ? [{ url: variant.url, width: variant.width, height: variant.height }] : null;
 };
@@ -288,6 +297,13 @@ export const ProfileContent = props => {
     onSaveBadgeStyle,
     onStartSale,
   } = props;
+
+  // CapeSwap Shop makeover (22 features, 16): the listings the seller pinned come first
+  const shopMakeoverOn = useFeature22('shopMakeover');
+  const { listings: shopListings, pinnedIds } = withPinnedFirst(
+    listings,
+    shopMakeoverOn ? shopLookOf(profileUser).pinned : []
+  );
 
   const [editing, setEditing] = useState(null);
   const [sellingId, setSellingId] = useState(null);
@@ -482,15 +498,16 @@ export const ProfileContent = props => {
       <p className={css.error}>
         <FormattedMessage id="ProfilePage.loadingDataFailed" />
       </p>
-    ) : listings.length > 0 ? (
-      <ItemGrid count={listings.length}>
-        {listings.map(l => (
+    ) : shopListings.length > 0 ? (
+      <ItemGrid count={shopListings.length}>
+        {shopListings.map(l => (
           <ListingCard
             key={l.id.uuid}
             listing={l}
             showAuthorInfo={false}
             renderSizes={LISTING_CARD_SIZES}
             variant="profile"
+            isPinned={pinnedIds.includes(l.id.uuid)}
           />
         ))}
       </ItemGrid>
@@ -610,15 +627,21 @@ export const ProfileContent = props => {
 
   return (
     <div className={css.root}>
-      <ProfileHeader
-        user={profileUser}
-        view={view}
-        reviews={reviews}
-        forSaleCount={forSaleCount}
-        collectionCount={collectionCount}
-        rootUrl={config.marketplaceRootURL}
-        marketplaceName={config.marketplaceName}
-      />
+      {/* CapeSwap Shop makeover (22 features, 16): the seller's banner above the header and
+          their one-line notice under it */}
+      <div className={css.shopTop}>
+        <ShopBanner user={profileUser} />
+        <ProfileHeader
+          user={profileUser}
+          view={view}
+          reviews={reviews}
+          forSaleCount={forSaleCount}
+          collectionCount={collectionCount}
+          rootUrl={config.marketplaceRootURL}
+          marketplaceName={config.marketplaceName}
+        />
+        <ShopNotice user={profileUser} />
+      </div>
       {/* CapeSwap Verified collector links (22 features, 2): "Verified Instagram @handle" */}
       <VerifiedLinks user={profileUser} />
 
@@ -715,6 +738,8 @@ export const ProfilePageComponent = props => {
   const config = useConfiguration();
   const intl = useIntl();
   const [mounted, setMounted] = useState(false);
+  // CapeSwap Shop makeover (22 features, 16): the banner is the shop's link preview picture
+  const shopMakeoverOn = useFeature22('shopMakeover');
 
   useEffect(() => {
     setMounted(true);
@@ -821,7 +846,7 @@ export const ProfilePageComponent = props => {
   const collectionItems =
     isOwner && ownCollectionLoaded ? ownCollectionItems : publicCollectionItems;
   const description = previewDescription(intl, profileUser, shownReviews, name, marketplaceName);
-  const images = previewImages(profileUser);
+  const images = previewImages(profileUser, shopMakeoverOn);
 
   return (
     <Page

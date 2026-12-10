@@ -21,6 +21,15 @@
   }
 }
 
+/* CapeSwap Shop makeover (22 features, 16): the banner, the header and the notice sit closer
+   together than the page's big parts */
+.shopTop {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
 .error {
   margin: 0;
   padding: 0;

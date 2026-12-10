@@ -112,6 +112,7 @@ const ListingCardImage = props => {
  * @param {boolean?} props.isSold HeroDrop: true puts a "Sold" sticker on the photo (Favorites page)
  * @param {('profile')?} props.variant CapeSwap: 'profile' draws the bigger card of the profile page
  * @param {boolean?} props.isExactMatch CapeSwap Exactly this item: an "Exact match" sticker
+ * @param {boolean?} props.isPinned CapeSwap Shop makeover (22 features, 16): a "Pinned" sticker
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -131,6 +132,7 @@ export const ListingCard = props => {
     isSold = false,
     variant,
     isExactMatch = false,
+    isPinned = false,
     keepWhenNotShipped = false,
   } = props;
 
@@ -146,9 +148,14 @@ export const ListingCard = props => {
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
   const exactText =
     !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
+  // CapeSwap Shop makeover (22 features, 16): a listing the seller pinned to the top of their shop
+  const pinnedText =
+    !isSold && !isExactMatch && isPinned
+      ? intl.formatMessage({ id: 'HeroDrop.shop.pinnedTag' })
+      : null;
   const translations = getListingCardTranslations(listing, config, intl, formatEstimate, {
     soldText,
-    exactText,
+    exactText: exactText || pinnedText,
   });
   const {
     titlePlain,
@@ -245,6 +252,8 @@ export const ListingCard = props => {
             <span className={css.exactTag}>
               {intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' })}
             </span>
+          ) : pinnedText ? (
+            <span className={css.pinnedTag}>{pinnedText}</span>
           ) : isNew ? (
             <span className={css.newTag}>{newTagText}</span>
           ) : null}

@@ -29,6 +29,7 @@ import {
   VerifiedLinksSettings,
 } from '../../components/CapeSwapSafety/VerifiedLinksSettings';
 import AwaySettings from './AwaySettings';
+import ShopMakeoverSettings from '../../components/CapeSwapShopMakeover/ShopMakeoverSettings';
 
 import { updateProfile, uploadImage } from './ProfileSettingsPage.duck';
 import css from './ProfileSettingsPage.module.css';
@@ -223,6 +224,8 @@ export const ProfileSettingsPageComponent = props => {
             <ViewProfileLink userUUID={user?.id?.uuid} isUnauthorizedUser={isUnauthorizedUser} />
           </div>
           {profileSettingsForm}
+          {/* CapeSwap Shop makeover (22 features, 16): banner, notice and pinned listings */}
+          <ShopMakeoverSettings />
           {/* CapeSwap away mode (fix #34): "Away until [date]" */}
           <AwaySettings currentUser={currentUser} />
           {/* CapeSwap Verified collector links (22 features, 2) */}

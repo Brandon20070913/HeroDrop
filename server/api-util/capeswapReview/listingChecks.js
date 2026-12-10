@@ -84,6 +84,11 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
   if (publicData.listingType === COLLECTION_LISTING_TYPE) {
     return { skipped: 'collection', underReview: false, closed: false };
   }
+  // CapeSwap photo holders (22 features, 16 and 22): a draft that only keeps a shop banner or
+  // review photos. It is never for sale, so there is nothing to check.
+  if (publicData.capeswapHolder) {
+    return { skipped: 'photo-holder', underReview: false, closed: false };
+  }
   const result = {};
 
   // A listing a check closed stays closed while it is under review

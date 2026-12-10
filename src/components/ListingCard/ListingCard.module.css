@@ -149,6 +149,13 @@
   text-transform: uppercase;
 }
 
+/* CapeSwap Shop makeover (22 features, 16): the "Pinned" sticker on a shop's pinned listings */
+.pinnedTag {
+  composes: newTag;
+  background-color: var(--hd-white);
+  text-transform: uppercase;
+}
+
 .info {
   /* Layout */
   display: flex;
