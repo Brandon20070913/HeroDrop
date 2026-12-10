@@ -24,6 +24,10 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import ProfileSettingsForm from './ProfileSettingsForm/ProfileSettingsForm';
+import {
+  BlockedPeople,
+  VerifiedLinksSettings,
+} from '../../components/CapeSwapSafety/VerifiedLinksSettings';
 import AwaySettings from './AwaySettings';
 
 import { updateProfile, uploadImage } from './ProfileSettingsPage.duck';
@@ -221,6 +225,10 @@ export const ProfileSettingsPageComponent = props => {
           {profileSettingsForm}
           {/* CapeSwap away mode (fix #34): "Away until [date]" */}
           <AwaySettings currentUser={currentUser} />
+          {/* CapeSwap Verified collector links (22 features, 2) */}
+          <VerifiedLinksSettings />
+          {/* CapeSwap Block (22 features, 5): the people this member blocked */}
+          <BlockedPeople />
         </div>
       </LayoutSingleColumn>
     </Page>
