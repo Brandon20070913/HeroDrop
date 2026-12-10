@@ -122,6 +122,7 @@ import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
 import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
+import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/ConditionCard';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -322,11 +323,17 @@ export const ListingPageComponent = props => {
   const conditionLabel = getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
   // When the listing has a grade, the grade is shown in place of the condition (as on the cards)
   const conditionOrGrade = gradeLabel || conditionLabel;
+  // CapeSwap trust rebuild (1-2): the condition card under the title shows the condition, so
+  // there is no condition chip, and the lists further down leave the condition out
+  const conditionCardOn = isTrustSwitchOn('conditionCard');
   const chips = [
     universeLabel ? { key: 'universe', label: universeLabel, isRed: true } : null,
     category ? { key: 'category', label: category.name } : null,
-    conditionOrGrade ? { key: 'condition', label: conditionOrGrade } : null,
+    conditionOrGrade && !conditionCardOn ? { key: 'condition', label: conditionOrGrade } : null,
   ].filter(chip => !!chip);
+  const detailFields = conditionCardOn
+    ? listingFields.filter(f => !CONDITION_CARD_KEYS.includes(f?.key))
+    : listingFields;
 
   const categoryDetailMaybe = category
     ? [
@@ -342,7 +349,7 @@ export const ListingPageComponent = props => {
     ...getListingDetails({
       publicData,
       metadata,
-      listingFieldConfigs: listingFields,
+      listingFieldConfigs: detailFields,
       categoryConfiguration: config.categoryConfiguration,
       intl,
     }),
@@ -507,7 +514,8 @@ export const ListingPageComponent = props => {
 
               <div className={itemCss.infoColumn}>
                 <ItemChips chips={chips} />
-                {/* The title, with the heart that saves the listing at its right */}
+                {/* The title, with the heart that saves the listing at its right. Under it,
+                  the condition card (trust rebuild 1-2), before the price. */}
                 <div className={itemCss.titleRow}>
                   <h1 className={itemCss.title}>
                     <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
@@ -531,6 +539,12 @@ export const ListingPageComponent = props => {
                     ) : null}
                   </div>
                 </div>
+                {conditionCardOn ? (
+                  <ConditionCard
+                    publicData={publicData}
+                    listingFields={listingConfig.listingFields}
+                  />
+                ) : null}
                 <ItemPrice
                   price={price}
                   publicData={publicData}
@@ -701,7 +715,7 @@ export const ListingPageComponent = props => {
               />
               {newOrder ? null : detailsBlock}
               {/* CapeSwap: the seller's condition answers and what's in the box */}
-              <ItemFacts publicData={publicData} />
+              <ItemFacts publicData={publicData} hideCondition={conditionCardOn} />
               {/* CapeSwap Box Condition Map (1): the box drawing with the seller's dots */}
               <BoxConditionMap
                 listing={currentListing}
@@ -713,7 +727,7 @@ export const ListingPageComponent = props => {
                 sectionRootClassName={itemCss.extraSection}
                 publicData={publicData}
                 metadata={metadata}
-                listingFieldConfigs={listingFields}
+                listingFieldConfigs={detailFields}
                 categoryConfiguration={config.categoryConfiguration}
                 intl={intl}
               />

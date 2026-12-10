@@ -13,14 +13,21 @@ const clean = (value, allowed) => (allowed.includes(value) ? value : null);
  * and what's in the box (What's in the box), when the listing has them. Nothing shows
  * otherwise.
  *
+ * CapeSwap trust rebuild (1-2): with hideCondition, only "What's in the box" shows. The
+ * condition card under the title has the condition answers and line.
+ *
  * @param {Object} props
  * @param {Object} props.publicData the listing's public data
+ * @param {boolean?} props.hideCondition leave the condition answers and line out
  */
-const ItemFacts = ({ publicData = {} }) => {
-  const box = clean(publicData.box, BOX);
-  const contents = clean(publicData.contents, CONTENTS);
-  const flaws = clean(publicData.flaws, FLAWS);
-  const line = typeof publicData.conditionNote === 'string' ? publicData.conditionNote.trim() : '';
+const ItemFacts = ({ publicData = {}, hideCondition = false }) => {
+  const box = hideCondition ? null : clean(publicData.box, BOX);
+  const contents = hideCondition ? null : clean(publicData.contents, CONTENTS);
+  const flaws = hideCondition ? null : clean(publicData.flaws, FLAWS);
+  const line =
+    !hideCondition && typeof publicData.conditionNote === 'string'
+      ? publicData.conditionNote.trim()
+      : '';
   const boxContents = publicData.boxContents;
   const items = Array.isArray(boxContents?.items)
     ? boxContents.items.filter(i => i && typeof i.name === 'string' && i.name.trim())
@@ -34,8 +41,11 @@ const ItemFacts = ({ publicData = {} }) => {
 
   return (
     <section className={css.root} aria-labelledby="capeswapItemFactsTitle">
+      {/* With the condition card on, the section is only "What's in the box" */}
       <h2 id="capeswapItemFactsTitle" className={css.title}>
-        <FormattedMessage id="HeroDrop.itemFacts.title" />
+        <FormattedMessage
+          id={hideCondition ? 'HeroDrop.itemFacts.inTheBox' : 'HeroDrop.itemFacts.title'}
+        />
       </h2>
       {line ? <p className={css.line}>{line}</p> : null}
       {box || contents || flaws ? (
@@ -73,9 +83,11 @@ const ItemFacts = ({ publicData = {} }) => {
 
       {items.length > 0 ? (
         <>
-          <h3 className={css.subTitle}>
-            <FormattedMessage id="HeroDrop.itemFacts.inTheBox" />
-          </h3>
+          {hideCondition ? null : (
+            <h3 className={css.subTitle}>
+              <FormattedMessage id="HeroDrop.itemFacts.inTheBox" />
+            </h3>
+          )}
           <p className={css.summary}>
             {missing ? (
               <FormattedMessage id="HeroDrop.itemFacts.missing" values={{ items: missing }} />

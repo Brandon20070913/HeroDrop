@@ -1,0 +1,152 @@
+import React from 'react';
+import classNames from 'classnames';
+
+import { FormattedMessage, useIntl } from '../../../util/reactIntl';
+import { BOX, CONTENTS, FLAWS } from '../../../util/capeswapCondition';
+import {
+  GRADES,
+  gradeIndexOf,
+  gradeName,
+  gradeDefinition,
+  gradedFactsOf,
+  gradedLabelOf,
+} from '../../../util/capeswapGrades';
+import GradingGuideLink from '../../../components/CapeSwapTrust/GradingGuideLink';
+
+import css from './ConditionCard.module.css';
+
+const clean = (value, allowed) => (allowed.includes(value) ? value : null);
+
+// The keys this card shows. The listing page leaves them out of its other lists, so the
+// condition shows once.
+export const CONDITION_CARD_KEYS = [
+  'condition',
+  'box',
+  'contents',
+  'flaws',
+  'conditionNote',
+  'gradingCompany',
+  'gradeScore',
+  'certNumber',
+  'grade',
+];
+
+const Row = ({ label, children }) => (
+  <div className={css.row}>
+    <dt className={css.rowLabel}>{label}</dt>
+    <dd className={css.rowValue}>{children}</dd>
+  </div>
+);
+
+/**
+ * CapeSwap trust rebuild (1-2): the condition card under the title on the listing page.
+ *
+ * "Condition: Very Good", the five grades as a scale (best on the left) with the item's grade
+ * marked, the grade's one-line definition and a link to the grading guide. Under it the box,
+ * the contents, the flaws (with the seller's own words) and whether the item is professionally
+ * graded ("CGC 9.8").
+ *
+ * Nothing shows for a listing with none of these.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.publicData the listing's public data
+ * @param {Array<Object>} props.listingFields config.listing.listingFields
+ * @returns {JSX.Element|null}
+ */
+const ConditionCard = props => {
+  const { publicData = {}, listingFields } = props;
+  const intl = useIntl();
+  const grade = gradeIndexOf(publicData.condition) >= 0 ? publicData.condition : null;
+  const box = clean(publicData.box, BOX);
+  const contents = clean(publicData.contents, CONTENTS);
+  const flaws = clean(publicData.flaws, FLAWS);
+  const note = typeof publicData.conditionNote === 'string' ? publicData.conditionNote.trim() : '';
+  const graded = gradedFactsOf(publicData);
+  const gradedLabel = gradedLabelOf(publicData, intl, listingFields);
+
+  if (!grade && !box && !contents && !flaws && !note && !graded) {
+    return null;
+  }
+
+  const name = grade ? gradeName(intl, grade) : null;
+  return (
+    <section className={css.root} aria-labelledby="capeswapConditionCardTitle">
+      <h2 id="capeswapConditionCardTitle" className={css.title}>
+        {name ? (
+          <FormattedMessage id="HeroDrop.conditionCard.titleWithGrade" values={{ grade: name }} />
+        ) : (
+          <FormattedMessage id="HeroDrop.conditionCard.title" />
+        )}
+      </h2>
+
+      <ol
+        className={css.scale}
+        aria-label={intl.formatMessage({ id: 'HeroDrop.conditionCard.scaleLabel' })}
+      >
+        {GRADES.map(g => (
+          <li
+            key={g}
+            className={classNames(css.step, { [css.stepOn]: g === grade })}
+            aria-current={g === grade ? 'true' : undefined}
+          >
+            {gradeName(intl, g)}
+          </li>
+        ))}
+      </ol>
+
+      <p className={css.definition}>
+        {grade ? <>{gradeDefinition(intl, grade)} </> : null}
+        <GradingGuideLink className={css.guideLink} categoryId={publicData.categoryLevel1} />
+      </p>
+
+      <dl className={css.rows}>
+        {box ? (
+          <Row label={<FormattedMessage id="HeroDrop.conditionCard.box" />}>
+            <FormattedMessage id={`HeroDrop.condition.box.${box}`} />
+          </Row>
+        ) : null}
+        {contents ? (
+          <Row label={<FormattedMessage id="HeroDrop.conditionCard.contents" />}>
+            <FormattedMessage id={`HeroDrop.condition.contents.${contents}`} />
+          </Row>
+        ) : null}
+        {flaws || note ? (
+          <Row
+            label={
+              <FormattedMessage
+                id={flaws ? 'HeroDrop.conditionCard.flaws' : 'HeroDrop.conditionCard.note'}
+              />
+            }
+          >
+            {flaws ? (
+              <span className={css.flawsLabel}>
+                <FormattedMessage id={`HeroDrop.condition.flaws.${flaws}`} />
+              </span>
+            ) : null}
+            {note ? <span className={css.note}>{note}</span> : null}
+          </Row>
+        ) : null}
+        <Row label={<FormattedMessage id="HeroDrop.conditionCard.graded" />}>
+          {graded ? (
+            <>
+              <span className={css.flawsLabel}>{gradedLabel}</span>
+              {graded.certNumber ? (
+                <span className={css.note}>
+                  <FormattedMessage
+                    id="HeroDrop.conditionCard.certNumber"
+                    values={{ number: graded.certNumber }}
+                  />
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <FormattedMessage id="HeroDrop.conditionCard.notGraded" />
+          )}
+        </Row>
+      </dl>
+    </section>
+  );
+};
+
+export default ConditionCard;
