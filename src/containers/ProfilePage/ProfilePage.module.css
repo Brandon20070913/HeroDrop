@@ -340,3 +340,8 @@
     padding: 22px 24px;
   }
 }
+
+/* CapeSwap Block and report (22 features, 5): the two quiet links at the end of a profile */
+.reportBlock {
+  margin-top: 32px;
+}

@@ -14,6 +14,8 @@ import {
   isProviderCommissionBiggerThanMinPrice,
 } from '../../util/errors';
 
+import { isBlockedOrderError } from '../../util/capeswapSafety';
+
 import css from './CheckoutPage.module.css';
 
 // Collect error message checks to a single function.
@@ -36,6 +38,9 @@ export const getErrorMessages = (
   // We want to show one error at a time for the real transition
   if (listingNotFound) {
     listingNotFoundErrorMessage = <FormattedMessage id="CheckoutPage.listingNotFoundError" />;
+  } else if (isBlockedOrderError(initiateOrderError)) {
+    // CapeSwap Block (22 features, 5): the seller blocked this buyer
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
   } else if (isAmountTooLowError) {
     initiateOrderErrorMessage = <FormattedMessage id="CheckoutPage.initiateOrderAmountTooLow" />;
   } else if (isTransactionInitiateBookingTimeNotAvailableError(initiateOrderError)) {
@@ -85,7 +90,10 @@ export const getErrorMessages = (
   }
 
   // We want to show one error at a time for speculateTransition
-  if (isTransactionInitiateMissingStripeAccountError(speculateTransactionError)) {
+  if (isBlockedOrderError(speculateTransactionError)) {
+    // CapeSwap Block (22 features, 5): the seller blocked this buyer
+    speculateErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
+  } else if (isTransactionInitiateMissingStripeAccountError(speculateTransactionError)) {
     speculateErrorMessage = (
       <FormattedMessage id="CheckoutPage.providerStripeAccountMissingError" />
     );

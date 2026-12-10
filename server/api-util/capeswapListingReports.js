@@ -17,7 +17,19 @@ const crypto = require('crypto');
 const { scanListings, includedLookup, imagesOf, idOf } = require('./capeswapReview/listingScan');
 
 const KEY = 'capeswapReports';
-const REASONS = ['counterfeit', 'copied-photos', 'wrong-item', 'mature-not-marked', 'other'];
+// The first five are the "Report this listing" reasons of fix #42. The rest are the reasons of
+// Block and report (22 features, 5; src/config/configFeatures22.js), which shares 'other'.
+const REASONS = [
+  'counterfeit',
+  'copied-photos',
+  'wrong-item',
+  'mature-not-marked',
+  'other',
+  'fake-or-bootleg',
+  'scam',
+  'rude-or-abusive',
+  'offensive-photo',
+];
 const ACTIONS = ['dismiss', 'close'];
 const MAX_OPEN = 50;
 const MAX_DECIDED = 10;
@@ -27,7 +39,7 @@ const LIST_CACHE_MS = 30 * 1000;
 // Any long secret of this server works; a restart without one only means a person could report
 // the same listing for the same reason once more.
 const SECRET =
-  process.env.SHARETRIBE_INTEGRATION_API_CLIENT_SECRET || crypto.randomBytes(32).toString('hex');
+  process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET || crypto.randomBytes(32).toString('hex');
 
 let listCache = null;
 

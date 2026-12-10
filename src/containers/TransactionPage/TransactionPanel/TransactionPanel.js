@@ -29,6 +29,8 @@ import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
 import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
 import { SellThisAgain } from '../../../components/CapeSwapFirsts/CapeSwapHistory';
 import { ShelfCardLink } from '../../../components/CapeSwapFirsts/ShelfCard';
+import BlockedChatGate from '../../../components/CapeSwapSafety/BlockedChatGate';
+import ReportBlock from '../../../components/CapeSwapSafety/ReportBlock';
 
 import css from './TransactionPanel.module.css';
 
@@ -153,6 +155,8 @@ export class TransactionPanelComponent extends Component {
     const hasTransitions = transitions.length > 0;
     const isCustomer = transactionRole === 'customer';
     const isProvider = transactionRole === 'provider';
+    // CapeSwap Block and report (22 features, 5): the other person in this order
+    const otherUserId = isCustomer ? provider?.id?.uuid : isProvider ? customer?.id?.uuid : null;
 
     const listingDeleted = !!listing?.attributes?.deleted;
     const isCustomerBanned = !!customer?.attributes?.banned;
@@ -386,16 +390,29 @@ export class TransactionPanelComponent extends Component {
               activityFeed={activityFeed}
               isConversation={isInquiryProcess}
             />
-            {sendMessageForm || (
-              <div className={css.sendingMessageNotAllowed}>
-                <FormattedMessage id="TransactionPanel.sendingMessageNotAllowed" />
-              </div>
-            )}
-            {/* HeroDrop: a reminder under the composer to keep the deal on the site */}
-            {sendMessageForm ? (
-              <p className={css.keepOnSite}>
-                <FormattedMessage id="HeroDrop.chat.keepOnSite" />
-              </p>
+            {/* CapeSwap Block (22 features, 5): no message box between two people with a block */}
+            <BlockedChatGate otherUserId={otherUserId} className={css.chatSafety}>
+              {sendMessageForm || (
+                <div className={css.sendingMessageNotAllowed}>
+                  <FormattedMessage id="TransactionPanel.sendingMessageNotAllowed" />
+                </div>
+              )}
+              {/* HeroDrop: a reminder under the composer to keep the deal on the site */}
+              {sendMessageForm ? (
+                <p className={css.keepOnSite}>
+                  <FormattedMessage id="HeroDrop.chat.keepOnSite" />
+                </p>
+              ) : null}
+            </BlockedChatGate>
+            {/* CapeSwap Block and report (22 features, 5): report this chat, block this person */}
+            {transactionId?.uuid && otherUserId ? (
+              <ReportBlock
+                className={css.chatSafety}
+                type="thread"
+                targetId={transactionId.uuid}
+                userId={otherUserId}
+                userName={otherUserDisplayNameString}
+              />
             ) : null}
 
             {stateData.showActionButtons ? (

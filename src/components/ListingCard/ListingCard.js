@@ -27,6 +27,7 @@ import { isCollectionItem } from '../../util/capeswapCollection';
 // CapeSwap Photo descriptions: the first photo's description is its alt text
 import { altTextFor } from '../../util/capeswapAltTextCore';
 import { useFamilyModeMark } from '../../util/capeswapFamilyMode';
+import { useBlockLists } from '../../util/capeswapSafety';
 
 import css from './ListingCard.module.css';
 
@@ -135,6 +136,8 @@ export const ListingCard = props => {
   const formatEstimate = useEstimateFormatter(intl);
   // CapeSwap Family Mode (10): a mature listing's card is marked, so it can be hidden
   const familyModeMark = useFamilyModeMark(listing);
+  // CapeSwap Block (22 features, 5): listings are hidden between two people with a block
+  const blockLists = useBlockLists();
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
   const exactText =
     !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
@@ -189,6 +192,9 @@ export const ListingCard = props => {
   // CapeSwap: a collection item is never for sale, so it never gets a listing card. Searches
   // leave collection items out already; this is the second lock.
   if (isCollectionItem(listing)) {
+    return null;
+  }
+  if (blockLists.hides(listing?.author?.id?.uuid)) {
     return null;
   }
 

@@ -20,6 +20,31 @@
   margin: 24px;
 }
 
+/* CapeSwap Block (22 features, 5): the plain page two blocked people see instead of the item */
+.blockedPage {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 40px var(--hd-page-gutter) 72px;
+}
+
+.blockedTitle {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.blockedText {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
 .sectionHero {
   position: relative;
   margin: 0 0 36px 0;

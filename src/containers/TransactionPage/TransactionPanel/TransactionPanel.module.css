@@ -499,6 +499,21 @@
   }
 }
 
+/*
+ * CapeSwap Block and report (22 features, 5): the Report and Block links under the chat, and
+ * the note that replaces the message box. Same side margins as the line above. The class is
+ * doubled so it wins over the parts' own margins whatever order the style files load in.
+ */
+.chatSafety.chatSafety {
+  margin-left: 24px;
+  margin-right: 24px;
+
+  @media (--viewportLarge) {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
 /* Container for ActionButtons subcomponent */
 .mobileActionButtons {
   display: block;

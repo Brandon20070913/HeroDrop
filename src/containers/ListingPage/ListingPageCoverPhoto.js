@@ -43,6 +43,7 @@ import {
 import {
   LoadingPage,
   ErrorPage,
+  BlockedListingPage,
   handleContactUser,
   handleSubmitInquiry,
   handleNavigateToMakeOfferPage,
@@ -62,7 +63,8 @@ import useRememberViewed from './useRememberViewed';
 import useCountListingView from './useCountListingView';
 import { useTrackListingViewed } from '../../util/capeswapAnalytics';
 
-import ReportListing from './ReportListing';
+import ListingReportLinks from './ListingReportLinks';
+import { useBlockLists } from '../../util/capeswapSafety';
 import css from './ListingPage.module.css';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 
@@ -75,6 +77,8 @@ export const ListingPageComponent = props => {
   const [imageCarouselOpen, setImageCarouselOpen] = useState(false);
 
   const [mounted, setMounted] = useState(false);
+  // CapeSwap Block (22 features, 5): listings are hidden between two people with a block
+  const blockLists = useBlockLists();
 
   useEffect(() => {
     setMounted(true);
@@ -194,6 +198,19 @@ export const ListingPageComponent = props => {
     // Listing should always contain listingType, transactionProcessAlias and unitType)
     return (
       <ErrorPage topbar={topbar} scrollingDisabled={scrollingDisabled} intl={intl} invalidListing />
+    );
+  }
+
+  // CapeSwap Block (22 features, 5): this seller and the visitor have a block between them
+  if (blockLists.hides(ensuredAuthor?.id?.uuid)) {
+    return (
+      <BlockedListingPage
+        topbar={topbar}
+        scrollingDisabled={scrollingDisabled}
+        intl={intl}
+        author={ensuredAuthor}
+        blockedByVisitor={blockLists.blocked.includes(ensuredAuthor?.id?.uuid)}
+      />
     );
   }
   const unitType = publicData.unitType;
@@ -362,7 +379,7 @@ export const ListingPageComponent = props => {
               onManageDisableScrolling={onManageDisableScrolling}
             />
             {/* CapeSwap (fix #42): "Report this listing", last on the page */}
-            <ReportListing
+            <ListingReportLinks
               listing={currentListing}
               isOwnListing={isOwnListing}
               currentUser={currentUser}

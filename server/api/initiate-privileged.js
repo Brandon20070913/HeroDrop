@@ -14,6 +14,9 @@ const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethod
 const heroDropPromo = require('../api-util/heroDropPromo');
 const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
+const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
+const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
+const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 
 const { Money } = sharetribeSdk.types;
 
@@ -88,11 +91,22 @@ module.exports = (req, res) => {
   // and answers "no".
   const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
 
+  // CapeSwap Block (22 features, 5): a buyer the seller has blocked can't start an order. The
+  // server reads the seller's own block list; nothing from the request body decides it. While
+  // the feature is off this asks nothing. It changes no price, fee or line item.
+  const blockPromise = capeswapBlocks.assertBuyerNotBlocked({
+    sdk,
+    client: isFeature22On('blockReport') ? getIntegrationClient() : null,
+    listingId: bodyParams?.params?.listingId,
+    isOn: isFeature22On('blockReport'),
+  });
+
   Promise.all([
     listingPromise(sdk, bodyParams?.params?.listingId),
     fetchCommission(sdk),
     promoPromise,
     goldPromise,
+    blockPromise,
   ])
     .then(([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
@@ -168,7 +182,10 @@ module.exports = (req, res) => {
         .end();
     })
     .catch(e => {
-      // A refused promo code is an answer for the buyer, not a server problem: no error log.
-      handleError(res, e, { skipErrorLogging: heroDropPromo.isPromoError(e) });
+      // A refused promo code, or a buyer the seller blocked, is an answer for the buyer, not a
+      // server problem: no error log.
+      handleError(res, e, {
+        skipErrorLogging: heroDropPromo.isPromoError(e) || capeswapBlocks.isBlockedError(e),
+      });
     });
 };

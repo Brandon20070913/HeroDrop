@@ -37,6 +37,7 @@ import { schemaCondition, seoHeadFor } from '../../util/capeswapSeoCore';
 
 import { Page, LayoutSingleColumn, NamedLink } from '../../components';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
+import ReportBlock from '../../components/CapeSwapSafety/ReportBlock';
 
 import css from './ListingPage.module.css';
 
@@ -538,6 +539,45 @@ export const ErrorPage = props => {
           <FormattedMessage id="ListingPage.errorLoadingListingMessage" />
         )}
       </p>
+    </PlainPage>
+  );
+};
+
+/**
+ * CapeSwap Block (22 features, 5): the item page for two people with a block between them.
+ * The member who made the block gets the link to undo it.
+ */
+export const BlockedListingPage = props => {
+  const { topbar, scrollingDisabled, intl, author, blockedByVisitor } = props;
+  const authorId = author?.id?.uuid;
+  return (
+    <PlainPage
+      title={intl.formatMessage({ id: 'HeroDrop.safety.blocked.listingTitle' })}
+      topbar={topbar}
+      scrollingDisabled={scrollingDisabled}
+    >
+      <div className={css.blockedPage}>
+        <h1 className={css.blockedTitle}>
+          <FormattedMessage id="HeroDrop.safety.blocked.listingTitle" />
+        </h1>
+        <p className={css.blockedText}>
+          <FormattedMessage
+            id={
+              blockedByVisitor
+                ? 'HeroDrop.safety.blocked.listingByYou'
+                : 'HeroDrop.safety.blocked.listing'
+            }
+          />
+        </p>
+        {blockedByVisitor && authorId ? (
+          <ReportBlock
+            type="user"
+            targetId={authorId}
+            userId={authorId}
+            userName={author?.attributes?.profile?.displayName}
+          />
+        ) : null}
+      </div>
     </PlainPage>
   );
 };

@@ -57,6 +57,8 @@ import {
 } from '../../util/capeswapProfileView';
 import { METADATA_KEYS, sellerRatingOf, successfulSalesOf } from '../../util/capeswapSellerStats';
 import { wishlistOf, withWish, withoutWish } from '../../util/capeswapWishlist';
+import VerifiedLinks from '../../components/CapeSwapSafety/VerifiedLinks';
+import ReportBlock from '../../components/CapeSwapSafety/ReportBlock';
 
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
@@ -617,6 +619,8 @@ export const ProfileContent = props => {
         rootUrl={config.marketplaceRootURL}
         marketplaceName={config.marketplaceName}
       />
+      {/* CapeSwap Verified collector links (22 features, 2): "Verified Instagram @handle" */}
+      <VerifiedLinks user={profileUser} />
 
       {view.showBadgeCard ? (
         <BadgeCard
@@ -641,6 +645,18 @@ export const ProfileContent = props => {
         <ProfileTabs tabs={view.tabs} current={tab} counts={counts} onSelect={selectTab} />
         <div className={css.panel}>{panels[tab]}</div>
       </section>
+
+      {/* CapeSwap Block and report (22 features, 5): never on the member's own profile */}
+      {profileUser?.id?.uuid ? (
+        <ReportBlock
+          className={css.reportBlock}
+          type="user"
+          targetId={profileUser.id.uuid}
+          userId={profileUser.id.uuid}
+          userName={profileUser.attributes?.profile?.displayName}
+          showBlockedNote
+        />
+      ) : null}
 
       {editing ? (
         <Modal

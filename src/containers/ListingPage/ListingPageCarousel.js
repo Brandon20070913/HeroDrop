@@ -54,6 +54,7 @@ import { sendInquiry, fetchTimeSlots, fetchTransactionLineItems } from './Listin
 import {
   LoadingPage,
   ErrorPage,
+  BlockedListingPage,
   handleNavigateToMakeOfferPage,
   handleNavigateToRequestQuotePage,
   handleSubmit,
@@ -78,7 +79,8 @@ import {
 } from './ItemParts';
 
 import css from './ListingPage.module.css';
-import ReportListing from './ReportListing';
+import ListingReportLinks from './ListingReportLinks';
+import { useBlockLists } from '../../util/capeswapSafety';
 import itemCss from './ItemPage.module.css';
 // CapeSwap AI: "Ask about this item". Imported after the page's own styles, the same order as
 // in the style guide, so the build doesn't warn about the order of style files.
@@ -121,6 +123,8 @@ export const ListingPageComponent = props => {
   // CapeSwap AI: whether "Ask about this item" is on (fix #15 puts its button by the Buy button)
   const aiFeatures = useAiFeatures();
   const [mounted, setMounted] = useState(false);
+  // CapeSwap Block (22 features, 5): listings are hidden between two people with a block
+  const blockLists = useBlockLists();
 
   useEffect(() => {
     setMounted(true);
@@ -249,6 +253,19 @@ export const ListingPageComponent = props => {
     // Listing should always contain listingType, transactionProcessAlias and unitType)
     return (
       <ErrorPage topbar={topbar} scrollingDisabled={scrollingDisabled} intl={intl} invalidListing />
+    );
+  }
+
+  // CapeSwap Block (22 features, 5): this seller and the visitor have a block between them
+  if (blockLists.hides(ensuredAuthor?.id?.uuid)) {
+    return (
+      <BlockedListingPage
+        topbar={topbar}
+        scrollingDisabled={scrollingDisabled}
+        intl={intl}
+        author={ensuredAuthor}
+        blockedByVisitor={blockLists.blocked.includes(ensuredAuthor?.id?.uuid)}
+      />
     );
   }
   const unitType = publicData.unitType;
@@ -616,7 +633,7 @@ export const ListingPageComponent = props => {
                 fetchReviewsError={fetchReviewsError}
               />
               {/* CapeSwap (fix #42): "Report this listing", last on the page */}
-              <ReportListing
+              <ListingReportLinks
                 listing={currentListing}
                 isOwnListing={isOwnListing}
                 currentUser={currentUser}
