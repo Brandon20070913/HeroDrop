@@ -17,7 +17,8 @@
  *
  *   Admin page (/admin), admins only
  *     GET  /api/capeswap/admin/safety            the inbox: reports, flagged messages, link
- *                                                requests, founding sellers, the switches
+ *                                                requests, review photos (22), founding
+ *                                                sellers, the switches
  *     POST /api/capeswap/admin/safety/decide     { id, action: 'done'|'approve'|'reject' }
  *     POST /api/capeswap/admin/founding-seller   { user: an ID or a profile link, on }
  */
@@ -39,6 +40,7 @@ const blocks = require('../api-util/capeswapSafety/blocks');
 const reports = require('../api-util/capeswapSafety/reports');
 const links = require('../api-util/capeswapSafety/links');
 const sellerLimits = require('../api-util/capeswapSafety/sellerLimits');
+const shelfShots = require('../api-util/capeswapShelfShots');
 
 const FOUNDERS_KEY = 'capeswapFoundingSellers';
 const MAX_FOUNDERS = 200;
@@ -221,6 +223,8 @@ const adminList = async (req, res) => {
       reports: [],
       messages: [],
       links: [],
+      shots: [],
+      approvedShots: [],
       founders: [],
       dropped: 0,
     });
@@ -233,11 +237,19 @@ const adminList = async (req, res) => {
         .filter(i => i.k === kind)
         .slice()
         .reverse();
+    // CapeSwap Shelf shot reviews (22 features, 22): the photos waiting, and the ones showing
+    const shotsOn = isFeature22On('shelfShots');
+    const shots = shotsOn
+      ? await shelfShots.waitingShots({ client, entries: newestFirst('shot') })
+      : [];
+    const approvedShots = shotsOn ? await shelfShots.approvedShots(keeper) : [];
     return sendOk(res, {
       ...base,
       reports: newestFirst('report'),
       messages: newestFirst('message'),
       links: newestFirst('link'),
+      shots,
+      approvedShots,
       founders: Array.isArray(founders) ? founders : [],
       dropped,
     });
@@ -285,6 +297,17 @@ const adminDecide = async (req, res) => {
         handle: entry.handle,
         action,
       });
+      return result.ok ? sendOk(res, {}) : sendError(res, 'conflict', { reason: result.error });
+    }
+    // CapeSwap Shelf shot reviews (22 features, 22): approve or turn down a buyer's photos
+    if (entry.k === 'shot') {
+      if (action === 'done') {
+        return sendError(res, 'bad-request');
+      }
+      if (!isFeature22On('shelfShots')) {
+        return sendError(res, 'conflict', { reason: 'off' });
+      }
+      const result = await shelfShots.decideShots({ client, keeper, entry, action });
       return result.ok ? sendOk(res, {}) : sendError(res, 'conflict', { reason: result.error });
     }
     if (action !== 'done') {

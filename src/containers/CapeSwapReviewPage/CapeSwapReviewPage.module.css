@@ -156,6 +156,46 @@
   list-style: none;
 }
 
+/* CapeSwap Shelf shot reviews (22 features, 22): a buyer's photos, big enough to judge. Each
+   opens the whole photo in a new tab. */
+.shotPhotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shotPhoto {
+  width: 100%;
+  max-width: 280px;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+
+  & a {
+    display: block;
+  }
+
+  & img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.shownShot {
+  margin: 0;
+  padding: 0 0 16px 0;
+  list-style: none;
+
+  & + & {
+    padding-top: 16px;
+    border-top: 1px solid var(--hd-line);
+  }
+}
+
 .photo {
   width: 88px;
   height: 88px;

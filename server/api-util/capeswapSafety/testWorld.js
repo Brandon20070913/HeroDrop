@@ -59,8 +59,15 @@ const createWorld = ({ now = () => new Date('2027-01-05T12:00:00.000Z') } = {}) 
     },
     relationships: {
       author: { data: { id: uuid(listing.authorId), type: 'user' } },
-      images: { data: [] },
+      // A listing's photos: [{ id, variants: { name: { url } } }]
+      images: { data: (listing.images || []).map(i => ({ id: uuid(i.id), type: 'image' })) },
     },
+  });
+
+  const imageResource = image => ({
+    id: uuid(image.id),
+    type: 'image',
+    attributes: { variants: image.variants || {} },
   });
 
   const transactionResource = tx => ({
@@ -68,6 +75,8 @@ const createWorld = ({ now = () => new Date('2027-01-05T12:00:00.000Z') } = {}) 
     type: 'transaction',
     attributes: {
       lastTransition: tx.lastTransition,
+      // The steps so far: [{ transition, createdAt, by }]
+      transitions: tx.transitions || [],
       createdAt: tx.createdAt,
       metadata: tx.metadata,
       protectedData: tx.protectedData,
@@ -211,10 +220,13 @@ const createWorld = ({ now = () => new Date('2027-01-05T12:00:00.000Z') } = {}) 
         throw notFound();
       }
       const author = users.get(listing.authorId);
+      const wanted = `${query.include || ''}`;
       return {
         data: listingResource(listing),
-        included:
-          `${query.include || ''}`.includes('author') && author ? [userResource(author)] : [],
+        included: [
+          ...(wanted.includes('author') && author ? [userResource(author)] : []),
+          ...(wanted.includes('images') ? (listing.images || []).map(imageResource) : []),
+        ],
       };
     }
     if (path === 'listings/query') {
@@ -237,14 +249,18 @@ const createWorld = ({ now = () => new Date('2027-01-05T12:00:00.000Z') } = {}) 
         throw notFound();
       }
       const wanted = `${query.include || ''}`;
+      const txListing = wanted.includes('listing') ? listings.get(tx.listingId) : null;
       return {
         data: transactionResource(tx),
         included: [
-          wanted.includes('customer') ? users.get(tx.customerId) : null,
-          wanted.includes('provider') ? users.get(tx.providerId) : null,
-        ]
-          .filter(Boolean)
-          .map(userResource),
+          ...[
+            wanted.includes('customer') ? users.get(tx.customerId) : null,
+            wanted.includes('provider') ? users.get(tx.providerId) : null,
+          ]
+            .filter(Boolean)
+            .map(userResource),
+          ...(txListing ? [listingResource(txListing)] : []),
+        ],
       };
     }
     if (path === 'messages/query') {

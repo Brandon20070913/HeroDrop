@@ -167,6 +167,127 @@ const LinkRow = ({ item, busy, onDecide }) => {
   );
 };
 
+// CapeSwap Shelf shot reviews (22 features, 22): a buyer's photos waiting for a yes or a no
+const ShotRow = ({ item, busy, onDecide }) => {
+  const intl = useIntl();
+  const photos = item.photos || [];
+  return (
+    <OneTapCard as="li" className={css.item}>
+      <div className={css.itemHead}>
+        <ul className={css.kinds}>
+          <li className={css.kind}>
+            <FormattedMessage
+              id="HeroDrop.shelfShots.admin.count"
+              values={{ count: photos.length }}
+            />
+          </li>
+        </ul>
+        <span className={css.date}>{formatDate(intl, item.at)}</span>
+      </div>
+      <p className={css.meta}>
+        <FormattedMessage
+          id="HeroDrop.shelfShots.admin.from"
+          values={{
+            buyer: <ProfileLink id={item.buyer} name={item.buyerName} />,
+            seller: <ProfileLink id={item.seller} name={item.sellerName} />,
+            title: item.title || intl.formatMessage({ id: 'HeroDrop.shelfShots.admin.noTitle' }),
+          }}
+        />
+      </p>
+      {photos.length > 0 ? (
+        <ul className={css.shotPhotos}>
+          {photos.map((photo, i) => (
+            <li key={photo.url} className={css.shotPhoto}>
+              <a href={photo.full} target="_blank" rel="noopener noreferrer">
+                <img
+                  src={photo.full}
+                  alt={intl.formatMessage(
+                    { id: 'HeroDrop.shelfShots.admin.photoAlt' },
+                    { number: i + 1, name: item.buyerName, title: item.title }
+                  )}
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={css.meta}>
+          <FormattedMessage id="HeroDrop.shelfShots.admin.gone" />
+        </p>
+      )}
+      <Actions>
+        {photos.length > 0 ? (
+          <PillButton disabled={busy} onClick={() => onDecide(item.id, 'approve')}>
+            <FormattedMessage id="HeroDrop.shelfShots.admin.approve" />
+          </PillButton>
+        ) : null}
+        <PillButton variant="secondary" disabled={busy} onClick={() => onDecide(item.id, 'reject')}>
+          <FormattedMessage id="HeroDrop.shelfShots.admin.reject" />
+        </PillButton>
+      </Actions>
+    </OneTapCard>
+  );
+};
+
+// The approved photos that are showing now, one line for each order, with "Take down"
+const ShownShots = ({ shots, busy, onTakeDown }) => {
+  const intl = useIntl();
+  const orders = [];
+  shots.forEach(shot => {
+    const order = orders.find(o => o.tx === shot.tx);
+    if (order) {
+      order.photos.push(shot.url);
+    } else {
+      orders.push({ ...shot, photos: [shot.url] });
+    }
+  });
+  return (
+    <OneTapCard
+      title={intl.formatMessage({ id: 'HeroDrop.shelfShots.admin.shown.title' })}
+      intro={intl.formatMessage({ id: 'HeroDrop.shelfShots.admin.shown.intro' })}
+    >
+      <ul className={css.list}>
+        {orders.map(order => (
+          <li key={order.tx} className={css.shownShot}>
+            <ul className={css.photos}>
+              {order.photos.map((url, i) => (
+                <li key={url} className={css.photo}>
+                  <img
+                    src={url}
+                    alt={intl.formatMessage(
+                      { id: 'HeroDrop.shelfShots.admin.photoAlt' },
+                      { number: i + 1, name: order.by, title: order.title }
+                    )}
+                  />
+                </li>
+              ))}
+            </ul>
+            <p className={css.meta}>
+              <FormattedMessage
+                id="HeroDrop.shelfShots.admin.shown.line"
+                values={{
+                  buyer: order.by,
+                  seller: <ProfileLink id={order.seller} name={order.shop} />,
+                  title: order.title,
+                }}
+              />
+            </p>
+            <Actions>
+              <PillButton
+                variant="secondary"
+                disabled={busy === `down-${order.tx}`}
+                onClick={() => onTakeDown(order.tx)}
+              >
+                <FormattedMessage id="HeroDrop.shelfShots.admin.takeDown" />
+              </PillButton>
+            </Actions>
+          </li>
+        ))}
+      </ul>
+    </OneTapCard>
+  );
+};
+
 const Queue = ({ title, intro, items, empty, children }) => (
   <OneTapCard title={title} intro={intro}>
     {items.length > 0 ? (
@@ -303,6 +424,19 @@ const SafetyQueues = () => {
     });
   };
 
+  // CapeSwap Shelf shot reviews (22 features, 22): takes an order's approved photos down
+  const onTakeDown = transactionId => {
+    setBusy(`down-${transactionId}`);
+    setError(false);
+    safetyFetch('/api/capeswap/admin/shelf-shots/take-down', { transactionId }).then(result => {
+      setBusy(null);
+      if (!result.ok) {
+        setError(true);
+      }
+      load();
+    });
+  };
+
   const onFounder = (user, on) => {
     setBusy('founder');
     setFounderState({});
@@ -330,6 +464,9 @@ const SafetyQueues = () => {
   const showMessages = switches.dealBlocker || switches.blockReport || messages.length > 0;
   const showReports = switches.blockReport || reports.length > 0;
   const showLinks = switches.verifiedLinks || links.length > 0;
+  const shots = data.shots || [];
+  const approvedShots = data.approvedShots || [];
+  const showShots = switches.shelfShots || shots.length > 0;
 
   return (
     <>
@@ -397,6 +534,22 @@ const SafetyQueues = () => {
             <LinkRow key={item.id} item={item} busy={busy === item.id} onDecide={onDecide} />
           ))}
         </Queue>
+      ) : null}
+
+      {showShots ? (
+        <Queue
+          title={intl.formatMessage({ id: 'HeroDrop.shelfShots.admin.title' })}
+          intro={intl.formatMessage({ id: 'HeroDrop.shelfShots.admin.intro' })}
+          items={shots}
+          empty={<FormattedMessage id="HeroDrop.shelfShots.admin.empty" />}
+        >
+          {shots.map(item => (
+            <ShotRow key={item.id} item={item} busy={busy === item.id} onDecide={onDecide} />
+          ))}
+        </Queue>
+      ) : null}
+      {showShots && approvedShots.length > 0 ? (
+        <ShownShots shots={approvedShots} busy={busy} onTakeDown={onTakeDown} />
       ) : null}
 
       {switches.sellerLimits && !data.setupNeeded ? (

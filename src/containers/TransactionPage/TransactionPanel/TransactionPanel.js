@@ -32,6 +32,8 @@ import PackingScore from '../../../components/CapeSwapFirsts/PackingScore';
 import { SellThisAgain } from '../../../components/CapeSwapFirsts/CapeSwapHistory';
 import { ShelfCardLink } from '../../../components/CapeSwapFirsts/ShelfCard';
 import BlockedChatGate from '../../../components/CapeSwapSafety/BlockedChatGate';
+// CapeSwap Shelf shot reviews (22 features, 22)
+import ShelfShotsPanel from '../../../components/CapeSwapShelfShots/ShelfShotsPanel';
 import ReportBlock from '../../../components/CapeSwapSafety/ReportBlock';
 
 import css from './TransactionPanel.module.css';
@@ -369,6 +371,14 @@ export class TransactionPanelComponent extends Component {
               transactionRole={transactionRole}
               transitions={transitions}
               deliveryMethod={deliveryMethod}
+              metadata={transactionMetadata}
+            />
+            {/* CapeSwap Shelf shot reviews (22 features, 22): "Add shelf photos to your review"
+                for the buyer, once they have left their review */}
+            <ShelfShotsPanel
+              transactionId={transactionId?.uuid}
+              transactionRole={transactionRole}
+              transitions={transitions}
               metadata={transactionMetadata}
             />
             {/* CapeSwap Shelf Card (19): "Print your shelf card" for the buyer, once delivered */}

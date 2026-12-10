@@ -42,6 +42,7 @@ const capeswapReportWindow = require('./api/capeswapReportWindow');
 const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
 const capeswapSafety = require('./api/capeswapSafety');
+const capeswapShelfShots = require('./api/capeswapShelfShots');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -254,6 +255,22 @@ router.post(
 );
 router.get('/capeswap/admin/safety', capeswapSafety.adminList);
 router.post('/capeswap/admin/safety/decide', smallJson, capeswapSafety.adminDecide);
+
+// CapeSwap Shelf shot reviews (22 features, 22): a buyer adds photos to their review; the
+// home page row reads the approved ones. Approving happens through the admin inbox above.
+router.post(
+  '/capeswap/shelf-shots/submit',
+  requireFeature22('shelfShots'),
+  smallJson,
+  capeswapShelfShots.submit
+);
+router.get('/capeswap/shelf-shots/fresh', requireFeature22('shelfShots'), capeswapShelfShots.fresh);
+router.post(
+  '/capeswap/admin/shelf-shots/take-down',
+  requireFeature22('shelfShots'),
+  smallJson,
+  capeswapShelfShots.takeDown
+);
 router.post('/capeswap/admin/founding-seller', smallJson, capeswapSafety.foundingSeller);
 
 router.get('/capeswap/review', capeswapReview.list);

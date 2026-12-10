@@ -264,6 +264,89 @@ describe('The admin page: safety lists (22 features, batch 1)', () => {
     expect(screen.queryByRole('heading', { name: 'Founding sellers' })).not.toBeInTheDocument();
   });
 
+  // CapeSwap Shelf shot reviews (22 features, 22)
+  it('shows review photos waiting, and approves or turns them down', async () => {
+    const user = userEvent.setup();
+    const shot = {
+      id: 'c'.repeat(16),
+      k: 'shot',
+      at: '2027-01-05T12:00:00.000Z',
+      tx: ORDER,
+      buyer: ME,
+      buyerName: 'Bea',
+      seller: SAM,
+      sellerName: 'Sam',
+      title: 'Iron Man statue',
+      photos: [
+        {
+          url: 'https://sharetribe.imgix.net/m/p1?w=480',
+          full: 'https://sharetribe.imgix.net/m/p1?w=750',
+        },
+      ],
+    };
+    const calls = serve(path =>
+      path === '/api/capeswap/admin/safety'
+        ? page({ switches: { ...page().switches, shelfShots: true }, shots: [shot] })
+        : { ok: true }
+    );
+    render(<SafetyQueues />, { messages });
+    const waiting = await screen.findByRole('heading', {
+      name: 'Review photos waiting for approval',
+    });
+    const box = waiting.closest('section');
+    expect(within(box).getByText(/bought Iron Man statue from/)).toBeInTheDocument();
+    const photo = within(box).getByRole('img', { name: 'Photo 1 from Bea of Iron Man statue' });
+    expect(photo).toHaveAttribute('src', 'https://sharetribe.imgix.net/m/p1?w=750');
+    await user.click(within(box).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        path: '/api/capeswap/admin/safety/decide',
+        body: { id: shot.id, action: 'approve' },
+      })
+    );
+    await user.click(within(box).getByRole('button', { name: 'Turn down' }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        path: '/api/capeswap/admin/safety/decide',
+        body: { id: shot.id, action: 'reject' },
+      })
+    );
+  });
+
+  it('lists the photos showing now, with Take down', async () => {
+    const user = userEvent.setup();
+    const approved = n => ({
+      url: `https://sharetribe.imgix.net/m/a${n}`,
+      tx: ORDER,
+      by: 'Bea',
+      title: 'Iron Man statue',
+      seller: SAM,
+      shop: 'Sam',
+    });
+    const calls = serve(path =>
+      path === '/api/capeswap/admin/safety'
+        ? page({
+            switches: { ...page().switches, shelfShots: true },
+            shots: [],
+            approvedShots: [approved(1), approved(2)],
+          })
+        : { ok: true }
+    );
+    render(<SafetyQueues />, { messages });
+    expect(await screen.findByText('No review photos are waiting.')).toBeInTheDocument();
+    const box = section('Review photos showing now');
+    // Two photos of one order are one line
+    expect(within(box).getAllByRole('img')).toHaveLength(2);
+    expect(within(box).getAllByRole('button', { name: 'Take down' })).toHaveLength(1);
+    await user.click(within(box).getByRole('button', { name: 'Take down' }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        path: '/api/capeswap/admin/shelf-shots/take-down',
+        body: { transactionId: ORDER },
+      })
+    );
+  });
+
   it('shows nothing to someone the server turns away', async () => {
     serve(() => ({ status: 404, body: { ok: false } }));
     const { container } = render(<SafetyQueues />, { messages });

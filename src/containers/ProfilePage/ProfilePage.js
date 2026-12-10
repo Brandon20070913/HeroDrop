@@ -60,6 +60,7 @@ import { wishlistOf, withWish, withoutWish } from '../../util/capeswapWishlist';
 import VerifiedLinks from '../../components/CapeSwapSafety/VerifiedLinks';
 import ShopBanner from '../../components/CapeSwapShopMakeover/ShopBanner';
 import ShopNotice from '../../components/CapeSwapShopMakeover/ShopNotice';
+import ShopShelfShots from '../../components/CapeSwapShelfShots/ShopShelfShots';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { shopLookOf, withPinnedFirst } from '../../util/capeswapShopMakeover';
 import ReportBlock from '../../components/CapeSwapSafety/ReportBlock';
@@ -621,7 +622,15 @@ export const ProfileContent = props => {
     [TAB_COLLECTION]: collectionPanel,
     [TAB_WISHLIST]: wishlistPanel,
     [TAB_REVIEWS]: (
-      <ProfileReviews user={profileUser} reviews={reviews} queryReviewsError={queryReviewsError} />
+      <>
+        {/* CapeSwap Shelf shot reviews (22 features, 22): buyers' approved shelf photos */}
+        <ShopShelfShots user={profileUser} />
+        <ProfileReviews
+          user={profileUser}
+          reviews={reviews}
+          queryReviewsError={queryReviewsError}
+        />
+      </>
     ),
   };
 

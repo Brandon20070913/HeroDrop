@@ -34,6 +34,9 @@ const configHomeSections = {
     whyCapeSwap: true,
     // the shortcut buttons under the Collect For Less tiles
     buildYourCollection: true,
+    // "Fresh on shelves": buyers' approved shelf photos (22 features, 22). The row hides
+    // itself until there are 4 approved photos (config/configFeatures22.js).
+    freshOnShelves: true,
     // real seller shops, shown once enough sellers have live listings (foundingSellers below)
     foundingSellers: true,
     crew: true,

@@ -6,11 +6,13 @@
  *   - 'message': a chat message with signs of an off-site deal (Off-site deal blocker, 1), or
  *                a message sent to someone who blocked the sender
  *   - 'link':    a seller asked for a verified link (Verified collector links, 2)
+ *   - 'shot':    a buyer added photos to their review (Shelf shot reviews, 22). The line
+ *                holds IDs and public names; the photos themselves stay with Sharetribe.
  *
  * It lives in the server's private notebook (keeper.js), as one short list. Sharetribe gives
  * an account about 50 KB of private data, so there is room for the newest 50 reports, 20
- * messages and 20 link requests; when a kind is full, its oldest entry makes room and
- * "dropped" counts it. An entry leaves the list when the owner decides.
+ * messages, 20 link requests and 15 sets of review photos; when a kind is full, its oldest
+ * entry makes room and "dropped" counts it. An entry leaves the list when the owner decides.
  *
  * What an entry holds: IDs, the reason picked, the public display name of the person it is
  * about (what everyone sees on their profile), and for a message a short piece of its text.
@@ -19,8 +21,8 @@
 const crypto = require('crypto');
 
 const INBOX_KEY = 'capeswapAdminInbox';
-const KINDS = ['report', 'message', 'link'];
-const CAPS = { report: 50, message: 20, link: 20 };
+const KINDS = ['report', 'message', 'link', 'shot'];
+const CAPS = { report: 50, message: 20, link: 20, shot: 15 };
 
 const MAX_NAME = 40;
 
@@ -48,7 +50,7 @@ const inboxOf = value => ({
  * Adds an entry. An entry with the same id is already there: nothing changes.
  *
  * @param {Object} keeper from keeper.js
- * @param {Object} entry { id, k: 'report'|'message'|'link', at, ... }
+ * @param {Object} entry { id, k: 'report'|'message'|'link'|'shot', at, ... }
  * @returns {Promise<{ ok: true, already?: true }>}
  */
 const addEntry = async (keeper, entry) => {

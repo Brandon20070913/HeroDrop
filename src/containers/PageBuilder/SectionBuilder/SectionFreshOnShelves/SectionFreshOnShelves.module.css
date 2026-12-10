@@ -1,0 +1,17 @@
+/**
+ * CapeSwap "Fresh on shelves" (22 features, 22): the home page row of buyers' shelf photos.
+ */
+.root {
+  width: 100%;
+}
+
+/* More tiles in a row than on a shop: 2 on a phone, up to 6 on a wide screen */
+.tiles {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

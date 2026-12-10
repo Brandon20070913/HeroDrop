@@ -60,6 +60,14 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionType: 'capeswapWhyCapeSwap',
     sectionName: 'Why Collectors Pick CapeSwap',
   },
+  // CapeSwap Shelf shot reviews (22 features, 22): buyers' approved shelf photos. The row
+  // stays hidden until there are 4 of them.
+  {
+    key: 'freshOnShelves',
+    sectionId: 'fresh-on-shelves',
+    sectionType: 'capeswapFreshOnShelves',
+    sectionName: 'Fresh on shelves',
+  },
   {
     key: 'foundingSellers',
     sectionId: 'founding-sellers',
