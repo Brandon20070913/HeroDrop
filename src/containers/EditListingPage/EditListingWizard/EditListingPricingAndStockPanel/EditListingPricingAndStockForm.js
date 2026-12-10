@@ -35,6 +35,8 @@ import {
   useSellerLimits,
 } from '../../../../components/CapeSwapSafety/PriceNotes';
 import PriceHelp from './PriceHelp';
+// CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
+import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
 import css from './EditListingPricingAndStockForm.module.css';
 
 const { Money } = sdkTypes;
@@ -213,6 +215,7 @@ export const EditListingPricingAndStockForm = props => (
         showLaterNote = false,
         listingId,
         isLiveListing = false,
+        showGraded = false,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -263,6 +266,9 @@ export const EditListingPricingAndStockForm = props => (
               <FormattedMessage id="EditListingPricingAndStockForm.showListingFailed" />
             </p>
           ) : null}
+          {/* CapeSwap trust rebuild (4-1): "4. Professionally graded?", then "5. Price" */}
+          {showGraded ? <GradedFields formId={formId} /> : null}
+          {showGraded ? <PriceTitle /> : null}
           <FieldCurrencyInput
             // Drawn afresh when the seller's limits arrive, so the price is checked against them
             key={`${priceBoxKey}-${sellerLimits ? 'limited' : 'open'}`}

@@ -236,6 +236,67 @@ function needsFlawsNote(flaws) {
   return isText(flaws) && flaws !== settings.noFlaws;
 }
 
+// The Console fields the sell form asks in steps of its own (4-1): the grade, Box, Contents and
+// Flaws in the Condition step, and the graded fields in the price step. The Details step leaves
+// them out.
+var SELL_FORM_STEP_FIELDS = [
+  FIELDS.condition,
+  FIELDS.box,
+  FIELDS.contents,
+  FIELDS.flaws,
+  FIELDS.flawsNote,
+  FIELDS.gradingCompany,
+  FIELDS.gradeScore,
+  FIELDS.certNumber,
+  FIELDS.oldGrade,
+];
+
+/**
+ * Is the sell form order (4-1) on? It needs the five grades (2-1) on too.
+ */
+function isSellFormOrderOn() {
+  return !!(settings.switches.fiveGrades && settings.switches.sellFormOrder);
+}
+
+/**
+ * The listing fields of the Details step while the sell form order is on: without the grade
+ * and the graded fields, which have steps of their own. With the switch off the fields are
+ * returned as they are.
+ *
+ * @param {Array<Object>} listingFields
+ * @returns {Array<Object>}
+ */
+function withoutSellFormStepFields(listingFields) {
+  if (!Array.isArray(listingFields) || !isSellFormOrderOn()) {
+    return listingFields;
+  }
+  return listingFields.filter(function(field) {
+    return !(field && SELL_FORM_STEP_FIELDS.indexOf(field.key) >= 0);
+  });
+}
+
+/**
+ * What "4. Professionally graded?" saves in the listing's public data.
+ *
+ * - Not graded: the company, score and certificate number are removed.
+ * - Graded: the company, the score as typed ("9.8") and the certificate number (or none).
+ *
+ * The old score band ("grade") is removed either way: the score replaces it.
+ *
+ * @param {Object} answer { graded: boolean, company, score, certNumber }
+ * @returns {Object} public data
+ */
+function gradedUpdateOf(answer) {
+  var a = answer || {};
+  var update = {};
+  var graded = a.graded === true;
+  update[FIELDS.gradingCompany] = graded && isGradingCompany(a.company) ? a.company : null;
+  update[FIELDS.gradeScore] = graded ? cleanGradeScore(a.score) : null;
+  update[FIELDS.certNumber] = graded ? cleanCertNumber(a.certNumber) : null;
+  update[FIELDS.oldGrade] = null;
+  return update;
+}
+
 module.exports = {
   GRADES: GRADES,
   OLD_GRADE_BANDS: OLD_GRADE_BANDS,
@@ -251,4 +312,8 @@ module.exports = {
   gradeBandOf: gradeBandOf,
   needsFlawsNote: needsFlawsNote,
   withFiveGradesFields: withFiveGradesFields,
+  SELL_FORM_STEP_FIELDS: SELL_FORM_STEP_FIELDS,
+  isSellFormOrderOn: isSellFormOrderOn,
+  withoutSellFormStepFields: withoutSellFormStepFields,
+  gradedUpdateOf: gradedUpdateOf,
 };

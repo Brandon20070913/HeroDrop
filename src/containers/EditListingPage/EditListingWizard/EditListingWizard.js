@@ -62,6 +62,7 @@ import EditListingWizardTab, {
   CARE,
   BOX_CONDITION,
   PROOF,
+  CONDITION,
 } from './EditListingWizardTab';
 import {
   firstsTabsAfterPhotos,
@@ -70,6 +71,11 @@ import {
   isProofDone,
 } from './CapeSwapFirsts/firstsTabs';
 import { useFirsts } from '../../../util/capeswapFirsts';
+import {
+  isConditionStepDone,
+  isSellFormOrderOn,
+  withoutSellFormStepFields,
+} from '../../../util/capeswapGrades';
 import css from './EditListingWizard.module.css';
 
 // This is the initial tab on editlisting wizard.
@@ -96,7 +102,7 @@ const STRIPE_ONBOARDING_RETURN_URL_FAILURE = 'failure';
  * @param {Array<Object>} [listingFields] - CapeSwap: the listing fields, for the Proof step
  * @returns {Array<string>} - The allowed tabs for the given process and listing type configuration
  */
-const tabsForListingType = (
+export const tabsForListingType = (
   processName,
   listingTypeConfig,
   firsts,
@@ -127,15 +133,22 @@ const tabsForListingType = (
   //         Details tab asks for "title" and is therefore the first tab in the wizard flow.
   // Note 4: Ensure that the last panel contains the messaging for not-yet-verified files so
   //         that it is clear to the user why the 'publish' button is disabled during verification
+  // CapeSwap trust rebuild (4-1): Details, then Condition (1 Condition, 2 Box, contents and
+  // flaws), Photos (3), Price (4 Professionally graded?, 5 Price) and Delivery. The Firsts steps
+  // stay last. With the switch off, the order as before.
+  const purchaseTabs = isSellFormOrderOn()
+    ? [
+        DETAILS,
+        CONDITION,
+        ...styleOrPhotosTab,
+        PRICING_AND_STOCK,
+        ...deliveryMaybe,
+        ...firstsAfterPhotos,
+      ]
+    : [DETAILS, PRICING_AND_STOCK, ...deliveryMaybe, ...styleOrPhotosTab, ...firstsAfterPhotos];
   const tabs = {
     ['default-booking']: [DETAILS, ...locationMaybe, PRICING, AVAILABILITY, ...styleOrPhotosTab],
-    ['default-purchase']: [
-      DETAILS,
-      PRICING_AND_STOCK,
-      ...deliveryMaybe,
-      ...styleOrPhotosTab,
-      ...firstsAfterPhotos,
-    ],
+    ['default-purchase']: purchaseTabs,
     ['default-negotiation']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-inquiry']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-download']: [DETAILS, ...locationMaybe, FILES, ...pricingMaybe, ...styleOrPhotosTab],
@@ -183,7 +196,11 @@ const tabLabelAndSubmit = (
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.savePricingAndStock`;
   } else if (tab === DELIVERY) {
     labelKey = 'EditListingWizard.tabLabelDelivery';
-    submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveDelivery`;
+    // CapeSwap trust rebuild (4-1): Delivery can be the last step, which publishes
+    submitButtonKey =
+      isNewListingFlow && isLastTab && isSellFormOrderOn()
+        ? firstsSubmitKey
+        : `EditListingWizard.${processNameString}${newOrEdit}.saveDelivery`;
   } else if (tab === FILES) {
     labelKey = 'EditListingWizard.tabLabelFiles';
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveFiles`;
@@ -205,6 +222,9 @@ const tabLabelAndSubmit = (
   } else if (tab === STYLE) {
     labelKey = 'EditListingWizard.tabLabelStyle';
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveStyle`;
+  } else if (tab === CONDITION) {
+    labelKey = 'HeroDrop.sellForm.condition.tabLabel';
+    submitButtonKey = firstsSubmitKey;
   } else if (tab === CARE) {
     labelKey = 'HeroDrop.firsts.care.tabLabel';
     submitButtonKey = firstsSubmitKey;
@@ -270,7 +290,9 @@ const hasValidListingFieldsInExtendedData = (publicData, privateData, config) =>
     }
     return true;
   };
-  return config.listing.listingFields.reduce((isValid, fieldConfig) => {
+  // CapeSwap trust rebuild (4-1): the condition fields and the graded fields have steps of their
+  // own
+  return withoutSellFormStepFields(config.listing.listingFields).reduce((isValid, fieldConfig) => {
     const data = fieldConfig.scope === 'private' ? privateData : publicData;
     return isValid && isValidField(fieldConfig, data);
   }, true);
@@ -339,6 +361,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
       return images && images.length > 0;
     case STYLE:
       return !!cardStyle;
+    case CONDITION:
+      return isConditionStepDone(publicData, config.listing?.listingFields);
     case CARE:
       return isCareDone(listing);
     case BOX_CONDITION:

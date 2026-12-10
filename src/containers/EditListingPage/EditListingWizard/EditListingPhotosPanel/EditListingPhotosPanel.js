@@ -14,6 +14,8 @@ import EditListingPhotosForm from './EditListingPhotosForm';
 import css from './EditListingPhotosPanel.module.css';
 // CapeSwap AI: the seller checks what the AI filled in before publishing
 import AiReviewBox, { isReviewDone, needsAiReview } from '../CapeSwapAi/AiReviewBox';
+// CapeSwap trust rebuild (4-1): "3. Photos"; the AI check moves to the price step
+import { isSellFormOrderOn } from '../../../../util/capeswapGrades';
 // CapeSwap Photo proof: a photo of the item with a one-time code
 import { useDispatch } from 'react-redux';
 import { useConfiguration } from '../../../../context/configurationContext';
@@ -86,7 +88,8 @@ const EditListingPhotosPanel = props => {
   // Photo proof needs the listing saved with at least one photo to compare with
   const showPhotoProof =
     aiFeatures.photoProof && !!listing?.id && (listing?.images || []).length > 0;
-  const showAiReview = needsAiReview(listing);
+  const sellFormOrder = isSellFormOrderOn();
+  const showAiReview = !sellFormOrder && needsAiReview(listing);
   const aiReviewMissing = showAiReview && !isReviewDone(aiChecks);
   const aiMeta = listing?.attributes?.privateData?.capeswapAi;
 
@@ -120,6 +123,13 @@ const EditListingPhotosPanel = props => {
       <H3 as="h1">
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
+
+      {/* CapeSwap trust rebuild (4-1): the photos are part 3 of the numbered sell form */}
+      {sellFormOrder ? (
+        <h2 className={css.capeswapStepTitle}>
+          <FormattedMessage id="HeroDrop.sellForm.photosTitle" />
+        </h2>
+      ) : null}
 
       {/* CapeSwap Photo Request (2): the photos buyers asked for, each with "Add photo" */}
       <PhotoRequestsPanel

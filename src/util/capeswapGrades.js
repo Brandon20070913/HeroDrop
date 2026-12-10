@@ -5,15 +5,28 @@
  */
 import trust from '../config/configCapeSwapTrust';
 import gradingGuide from '../config/configCapeSwapGradingGuide';
+import { FLAWS } from './capeswapCondition';
 import {
   GRADES,
   OLD_GRADE_BANDS,
   gradeIndexOf,
   availableGrades,
   gradedFactsOf,
+  cleanCertNumber,
+  isSellFormOrderOn,
+  withoutSellFormStepFields,
+  gradedUpdateOf,
 } from './capeswapGradesCore';
 
-export { GRADES, gradeIndexOf, availableGrades, gradedFactsOf };
+export {
+  GRADES,
+  gradeIndexOf,
+  availableGrades,
+  gradedFactsOf,
+  isSellFormOrderOn,
+  withoutSellFormStepFields,
+  gradedUpdateOf,
+};
 
 const { fields: FIELDS } = trust;
 
@@ -150,3 +163,69 @@ export const gradingGuideTabOf = categoryId => {
   const tab = (gradingGuide.tabs || []).find(t => (t.categories || []).includes(categoryId));
   return tab ? tab.id : null;
 };
+
+/**
+ * The Console listing field "Condition", or null.
+ */
+export const conditionFieldOf = listingFields =>
+  (listingFields || []).find(f => f?.key === FIELDS.condition) || null;
+
+/**
+ * Sell form order (4-1): what the Condition step still needs before the seller can go on.
+ *
+ * - 'grade': no grade picked (only asked while Console has the grades)
+ * - 'flaws': no Flaws answer
+ *
+ * @param {Object?} answers the listing's public data, or the step's answers
+ *   ({ condition, flaws, conditionNote })
+ * @param {Array<Object>?} listingFields config.listing.listingFields
+ * @returns {Array<string>}
+ */
+export const conditionStepMissing = (answers, listingFields) => {
+  const { condition, flaws } = answers || {};
+  const grades = availableGrades(conditionFieldOf(listingFields));
+  const missing = [];
+  if (grades.length > 0 && !grades.includes(condition)) {
+    missing.push('grade');
+  }
+  if (!FLAWS.includes(flaws)) {
+    missing.push('flaws');
+  }
+  return missing;
+};
+
+export const isConditionStepDone = (publicData, listingFields) =>
+  conditionStepMissing(publicData, listingFields).length === 0;
+
+/**
+ * Sell form order (4-1): "4. Professionally graded?" in the price step, as the form starts. A
+ * listing with a certificate number counts as graded, so saving never drops the number without
+ * the seller seeing it.
+ *
+ * @param {Object?} publicData the listing's public data
+ * @returns {Object} form values
+ */
+export const gradedInitialValues = publicData => {
+  const facts = gradedFactsOf(publicData);
+  const certNumber = cleanCertNumber(publicData?.[FIELDS.certNumber]);
+  return {
+    capeswapGraded: facts || certNumber ? 'yes' : 'no',
+    capeswapGradingCompany: facts?.company || '',
+    capeswapGradeScore: facts?.score || '',
+    capeswapCertNumber: certNumber || '',
+  };
+};
+
+/**
+ * What the price step's "4. Professionally graded?" saves in public data.
+ *
+ * @param {Object} values the form values
+ * @returns {Object} public data
+ */
+export const gradedUpdateFromValues = values =>
+  gradedUpdateOf({
+    graded: values?.capeswapGraded === 'yes',
+    company: values?.capeswapGradingCompany,
+    score: values?.capeswapGradeScore,
+    certNumber: values?.capeswapCertNumber,
+  });
