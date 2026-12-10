@@ -1,5 +1,11 @@
 import { types as sdkTypes } from '../../../../util/sdkLoader';
-import { PICKS_FROM_HEARTS, PICKS_FROM_VIEWED, PICKS_TRENDING, loadPicks } from './pickedForYou';
+import {
+  PICKS_FROM_HEARTS,
+  PICKS_FROM_HEROES,
+  PICKS_FROM_VIEWED,
+  PICKS_TRENDING,
+  loadPicks,
+} from './pickedForYou';
 
 const { UUID } = sdkTypes;
 
@@ -114,6 +120,53 @@ describe('loadPicks()', () => {
     expect(ids).toEqual(['statue-0', 'dc-1', 'sw-1', 'statue-1', 'dc-2']);
     // The newest first, and never a collection item
     expect(sdk.calls[0]).toMatchObject({ sort: 'createdAt', pub_listingType: ['sell-item'] });
+  });
+
+  it('no shopping history yet: uses the heroes the member picked (22 features, 24)', async () => {
+    const catalog = [
+      ...statues(3),
+      listing('dc-1', 'dc', 'comics'),
+      listing('dc-2', 'dc', 'comics'),
+      listing('mine', 'marvel', 'statues', 'me'),
+      listing('sw-1', 'star-wars', 'statues'),
+    ];
+    const { result, ids, sdk } = await run(catalog, {
+      ownUserId: 'me',
+      heroes: { universes: ['marvel', 'dc'], characters: [] },
+    });
+    expect(result.kind).toBe(PICKS_FROM_HEROES);
+    // The picks take turns, the member's own listing is left out, other universes too
+    expect(ids).toEqual(['statue-0', 'dc-1', 'statue-1', 'dc-2', 'statue-2']);
+    expect(sdk.calls.map(c => c.pub_universe).filter(Boolean)).toEqual(['marvel', 'dc']);
+  });
+
+  it('searches a picked character by name', async () => {
+    const { sdk } = await run(statues(5), {
+      heroes: { universes: [], characters: ['Venom'] },
+    });
+    expect(sdk.calls.some(c => c.keywords === 'Venom')).toBe(true);
+  });
+
+  it('hearts still come first, and too few hero listings hand over to the newest', async () => {
+    const hearted = [listing('h1', 'marvel', 'statues'), ...statues(5)];
+    const first = await run(hearted, {
+      heartedIds: ['h1'],
+      heroes: { universes: ['dc'], characters: [] },
+    });
+    expect(first.result.kind).toBe(PICKS_FROM_HEARTS);
+
+    const second = await run(
+      [
+        ...statues(2),
+        listing('dc-1', 'dc', 'comics'),
+        listing('sw-1', 'star-wars', 'statues'),
+        listing('sw-2', 'star-wars', 'comics'),
+      ],
+      {
+        heroes: { universes: ['dc'], characters: [] },
+      }
+    );
+    expect(second.result.kind).toBe(PICKS_TRENDING);
   });
 
   it('fewer than the minimum anywhere: nothing to show', async () => {

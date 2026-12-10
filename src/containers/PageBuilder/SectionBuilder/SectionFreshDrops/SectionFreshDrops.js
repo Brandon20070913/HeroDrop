@@ -27,7 +27,11 @@ import {
   homeSectionCss,
   useCarousel,
 } from '../HomeSectionParts/HomeSectionParts';
-import { PICKS_FROM_HEARTS, PICKS_FROM_VIEWED } from '../SectionPickedForYou/pickedForYou';
+import {
+  PICKS_FROM_HEARTS,
+  PICKS_FROM_HEROES,
+  PICKS_FROM_VIEWED,
+} from '../SectionPickedForYou/pickedForYou';
 import usePickedForYou from '../SectionPickedForYou/usePickedForYou';
 import css from './SectionFreshDrops.module.css';
 
@@ -40,7 +44,8 @@ const TAB_PICKED = 'picked';
 const TABS = [TAB_FRESH, TAB_PICKED];
 // Only picks that come from this visitor's own hearts or views get a tab of their own. The
 // "trending" picks for a new visitor are new listings too, so they would repeat Fresh Drops.
-const OWN_PICKS = [PICKS_FROM_HEARTS, PICKS_FROM_VIEWED];
+// CapeSwap Pick your heroes (22 features, 24): picks from a member's heroes are their own too
+const OWN_PICKS = [PICKS_FROM_HEARTS, PICKS_FROM_VIEWED, PICKS_FROM_HEROES];
 const TILE_IMAGE_SIZES = '(max-width: 767px) 82vw, (max-width: 1023px) 46vw, 300px';
 
 /**
@@ -256,6 +261,8 @@ const SectionFreshDrops = props => {
         id="HeroDrop.homeSections.pickedForYou.because"
         values={{ title: picked.picks.title }}
       />
+    ) : picked.picks.kind === PICKS_FROM_HEROES ? (
+      <FormattedMessage id="HeroDrop.homeSections.pickedForYou.heroes" />
     ) : (
       <FormattedMessage id="HeroDrop.homeSections.pickedForYou.viewed" />
     );

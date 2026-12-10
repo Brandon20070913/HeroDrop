@@ -30,6 +30,7 @@ const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailV
 const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
 const ShelfCardPage = loadable(() => import(/* webpackChunkName: "ShelfCardPage" */ '../containers/ShelfCardPage/ShelfCardPage'));
 const PackingSlipPage = loadable(() => import(/* webpackChunkName: "PackingSlipPage" */ '../containers/PackingSlipPage/PackingSlipPage'));
+const PickHeroesPage = loadable(() => import(/* webpackChunkName: "PickHeroesPage" */ '../containers/PickHeroesPage/PickHeroesPage'));
 const InsuranceReportPage = loadable(() => import(/* webpackChunkName: "InsuranceReportPage" */ '../containers/InsuranceReportPage/InsuranceReportPage'));
 const FavoriteListingsPage = loadable(() => import(/* webpackChunkName: "FavoriteListingsPage" */ '../containers/FavoriteListingsPage/FavoriteListingsPage'));
 const InboxPage = loadable(() => import(/* webpackChunkName: "InboxPage" */ '../containers/InboxPage/InboxPage'));
@@ -369,6 +370,14 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       loadData: pageDataLoadingAPI.TransactionPage.loadData,
     },
     // CapeSwap Send as a gift (22 features, 10): the seller's packing slip, with no prices
+    // CapeSwap Pick your heroes (22 features, 24): the one optional screen after sign-up
+    {
+      path: '/welcome/heroes',
+      name: 'PickHeroesPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: PickHeroesPage,
+    },
     {
       path: '/sale/:id/packing-slip',
       name: 'PackingSlipPage',

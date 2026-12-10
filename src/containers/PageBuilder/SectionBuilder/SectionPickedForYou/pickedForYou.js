@@ -8,6 +8,7 @@ import {
   seedSearch,
   seedsOf,
 } from '../../../../util/capeswapHomeSections';
+import { heroSearches, takeTurns } from '../../../../util/capeswapHeroes';
 import * as log from '../../../../util/log';
 
 // How many hearted or viewed listings are read to find out what the visitor likes
@@ -21,6 +22,10 @@ const NEWEST_POOL = 60;
 
 export const PICKS_FROM_HEARTS = 'hearts';
 export const PICKS_FROM_VIEWED = 'viewed';
+// CapeSwap Pick your heroes (22 features, 24): from the universes and characters a member picked
+export const PICKS_FROM_HEROES = 'heroes';
+// How many of a member's picks are searched for at most
+const MAX_HERO_SEARCHES = 4;
 export const PICKS_TRENDING = 'trending';
 
 const listingFields = [
@@ -52,7 +57,9 @@ const listingFields = [
  *    hearted listings. Not one they hearted already, and not their own.
  * 2. Otherwise, from what this browser looked at last (kept on the visitor's own device):
  *    listings like those. Not the ones they looked at already.
- * 3. Otherwise, the newest listings, mixed across universes (at most a few from each).
+ * 3. Otherwise, with no shopping history yet: listings for the universes and characters the
+ *    member picked ("Pick your heroes"), the picks taking turns.
+ * 4. Otherwise, the newest listings, mixed across universes (at most a few from each).
  *
  * A step that finds fewer than `minimum` listings hands over to the next one.
  *
@@ -61,12 +68,20 @@ const listingFields = [
  * @param {string?} params.ownUserId the signed-in user's ID: their own listings are left out
  * @param {Array<string>} params.heartedIds the hearted listing IDs, the most recent last
  * @param {Array<string>} params.viewedIds the recently viewed listing IDs, the most recent first
+ * @param {Object?} params.heroes the member's picks { universes, characters }, or null
  * @param {Object} params.settings configHomeSections.pickedForYou
  * @returns {Function} a thunk. It resolves to { kind, title, ids } (ids are UUIDs), with
  *   kind null when no step found enough.
  */
 export const loadPicks = params => (dispatch, getState, sdk) => {
-  const { config, ownUserId = null, heartedIds = [], viewedIds = [], settings = {} } = params;
+  const {
+    config,
+    ownUserId = null,
+    heartedIds = [],
+    viewedIds = [],
+    heroes = null,
+    settings = {},
+  } = params;
   const count = settings.count || 12;
   const minimum = settings.minimum || 4;
   const perUniverse = settings.perUniverse || 2;
@@ -123,6 +138,30 @@ export const loadPicks = params => (dispatch, getState, sdk) => {
 
   const done = (kind, picked, title = '') => ({ kind, title, ids: picked.map(l => l.id) });
 
+  // Listings for the member's picked universes and characters, or null when there are not
+  // enough. One search that fails doesn't lose the others.
+  const fromHeroes = () => {
+    const searches = heroSearches(heroes, MAX_HERO_SEARCHES);
+    if (searches.length === 0) {
+      return Promise.resolve(null);
+    }
+    return Promise.all(
+      searches.map(search =>
+        query({ ...search, sort: 'createdAt', perPage: PER_SEARCH }).catch(() => [])
+      )
+    ).then(results => {
+      const picked = pickListings(takeTurns(results), { ownUserId, count });
+      return picked.length >= minimum ? picked : null;
+    });
+  };
+  const newest = () =>
+    query({ sort: 'createdAt', perPage: NEWEST_POOL }).then(listings => {
+      const picked = pickTrending(listings, { perUniverse, count, ownUserId });
+      return picked.length >= minimum
+        ? done(PICKS_TRENDING, picked)
+        : { kind: null, title: '', ids: [] };
+    });
+
   const recentHearts = heartedIds.slice(-MAX_SEED_LISTINGS).reverse();
   return similarTo(recentHearts, heartedIds)
     .then(fromHearts => {
@@ -134,12 +173,9 @@ export const loadPicks = params => (dispatch, getState, sdk) => {
         if (fromViewed) {
           return done(PICKS_FROM_VIEWED, fromViewed.picked);
         }
-        return query({ sort: 'createdAt', perPage: NEWEST_POOL }).then(newest => {
-          const picked = pickTrending(newest, { perUniverse, count, ownUserId });
-          return picked.length >= minimum
-            ? done(PICKS_TRENDING, picked)
-            : { kind: null, title: '', ids: [] };
-        });
+        return fromHeroes().then(heroPicks =>
+          heroPicks ? done(PICKS_FROM_HEROES, heroPicks) : newest()
+        );
       });
     })
     .catch(e => {

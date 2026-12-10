@@ -20,6 +20,9 @@ const MISSING_INFORMATION_MODAL_WHITELIST = [
   'EmailVerificationPage',
   'PasswordResetPage',
   'StripePayoutPage',
+  // CapeSwap Pick your heroes (22 features, 24): the screen right after sign-up. The
+  // "confirm your email" note comes on the page after it, as before.
+  'PickHeroesPage',
 ];
 
 // HeroDrop: pages that carry their own, softer note about confirming the email address

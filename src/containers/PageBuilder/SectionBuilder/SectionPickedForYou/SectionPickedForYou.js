@@ -24,7 +24,7 @@ import {
   homeSectionCss,
   useCarousel,
 } from '../HomeSectionParts/HomeSectionParts';
-import { PICKS_FROM_HEARTS, PICKS_FROM_VIEWED } from './pickedForYou';
+import { PICKS_FROM_HEARTS, PICKS_FROM_HEROES, PICKS_FROM_VIEWED } from './pickedForYou';
 import usePickedForYou from './usePickedForYou';
 import css from './SectionPickedForYou.module.css';
 
@@ -149,6 +149,8 @@ const SectionPickedForYou = props => {
     />
   ) : picks.kind === PICKS_FROM_VIEWED ? (
     <FormattedMessage id="HeroDrop.homeSections.pickedForYou.viewed" />
+  ) : picks.kind === PICKS_FROM_HEROES ? (
+    <FormattedMessage id="HeroDrop.homeSections.pickedForYou.heroes" />
   ) : (
     <FormattedMessage id="HeroDrop.homeSections.pickedForYou.trending" />
   );

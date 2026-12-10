@@ -15,6 +15,8 @@ import {
 } from '../../util/errors';
 
 import { login, authenticationInProgress, signup, signupWithIdp } from '../../ducks/auth.duck';
+import { useFeature22 } from '../../util/capeswapFeatures22';
+import { clearJustSignedUp, isJustSignedUp, markJustSignedUp } from '../../util/capeswapHeroes';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { sendVerificationEmail } from '../../ducks/user.duck';
 import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
@@ -198,6 +200,8 @@ export const AuthenticationPageComponent = props => {
   const [authInfo, setAuthInfo] = useState(getAuthInfoFromCookies());
   const [authError, setAuthError] = useState(getAuthErrorFromCookies());
   const [mounted, setMounted] = useState(false);
+  // CapeSwap Pick your heroes (22 features, 24)
+  const pickHeroesOn = useFeature22('pickHeroes');
 
   const config = useConfiguration();
   const intl = useIntl();
@@ -295,6 +299,12 @@ export const AuthenticationPageComponent = props => {
         topbarClasses={topbarClasses}
       />
     );
+  }
+
+  // CapeSwap Pick your heroes (22 features, 24): someone who signed up a moment ago sees the
+  // picker first (they can skip it), then goes on to where they were heading
+  if (pickHeroesOn && mounted && isAuthenticated && !isLogin && isJustSignedUp()) {
+    return <NamedRedirect name="PickHeroesPage" state={from ? { from } : {}} />;
   }
 
   if (shouldRedirectToFrom) {
@@ -543,9 +553,21 @@ const AuthenticationPage = props => {
     ({ email, password }) => dispatch(login(email, password)).catch(() => {}),
     [dispatch]
   );
-  const submitSignup = useCallback(params => dispatch(signup(params)).catch(() => {}), [dispatch]);
+  // CapeSwap Pick your heroes (22 features, 24): a new member is offered the picker once,
+  // right after signing up. The note is made before the sign-up is sent (the page draws again
+  // as soon as it succeeds) and taken back when the sign-up fails.
+  const submitSignup = useCallback(
+    params => {
+      markJustSignedUp();
+      return dispatch(signup(params)).catch(() => clearJustSignedUp());
+    },
+    [dispatch]
+  );
   const submitSingupWithIdp = useCallback(
-    params => dispatch(signupWithIdp(params)).catch(() => {}),
+    params => {
+      markJustSignedUp();
+      return dispatch(signupWithIdp(params)).catch(() => clearJustSignedUp());
+    },
     [dispatch]
   );
   const onResendVerificationEmail = useCallback(

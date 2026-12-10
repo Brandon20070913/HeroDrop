@@ -6,6 +6,7 @@ import { makeGetListingsByIdSelector } from '../../../../ducks/marketplaceData.d
 import { selectFavoriteIds } from '../../../../ducks/favorites.duck';
 import { useFamilyMode, withoutFamilyHidden } from '../../../../util/capeswapFamilyMode';
 import { readRecentlyViewed } from '../../../../util/capeswapHomeSections';
+import { heroCount, useHeroes } from '../../../../util/capeswapHeroes';
 import configHomeSections from '../../../../config/configHomeSections';
 
 import { loadPicks } from './pickedForYou';
@@ -34,6 +35,8 @@ const usePickedForYou = ({ enabled = true } = {}) => {
   const ownUserId = currentUser?.id?.uuid || null;
   // A signed-in visitor's hearts are known once their account has loaded
   const isUserKnown = !isAuthenticated || !!ownUserId;
+  // CapeSwap Pick your heroes (22 features, 24): used while there is no shopping history yet
+  const heroes = useHeroes();
 
   const [picks, setPicks] = useState(null);
   const [mounted, setMounted] = useState(false);
@@ -54,6 +57,7 @@ const usePickedForYou = ({ enabled = true } = {}) => {
         ownUserId,
         heartedIds: ownUserId ? heartedIds : [],
         viewedIds: readRecentlyViewed(settings.recentlyViewedKept || 20),
+        heroes: heroCount(heroes) > 0 ? heroes : null,
         settings,
       })
     ).then(result => {

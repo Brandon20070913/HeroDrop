@@ -28,6 +28,7 @@ import DeleteAccountForm from './DeleteAccountForm/DeleteAccountForm';
 import { deleteAccount, resetPassword, updateProfile } from './ManageAccountPage.duck';
 import css from './ManageAccountPage.module.css';
 import { ShelfBudgetSetting } from '../../components/CapeSwapFirsts/ShelfBudget';
+import HeroesSetting from '../../components/CapeSwapHeroes/HeroesSetting';
 import { useShelfBudget } from '../../util/capeswapShelfBudget';
 import PrivateDetailsForm from './PrivateDetailsForm/PrivateDetailsForm';
 
@@ -146,6 +147,8 @@ export const ManageAccountPageComponent = props => {
             <FormattedMessage id="ManageAccountPage.heading" />
           </H3>
           {user.id ? <ShelfBudgetSetting budget={shelfBudget} idPrefix="account" /> : null}
+          {/* CapeSwap Pick your heroes (22 features, 24): the member's favorites */}
+          <HeroesSetting />
           {hasUserTypeFields ? (
             <>
               <PrivateDetailsForm
