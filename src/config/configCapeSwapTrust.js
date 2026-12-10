@@ -73,6 +73,9 @@ const configCapeSwapTrust = {
     // 3-2 Buyers answer "Matched the listing" or "Worse than listed" (reviewAnswers below)
     // instead of picking 1 to 5 stars, with an optional one-line comment.
     reviewAnswers: true,
+    // 3-4 At the bottom of the seller profile: each badge with its rule, earned or with its
+    // progress ("19 of 20").
+    badgeProgress: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -214,6 +217,11 @@ const configCapeSwapTrust = {
   gradingGuidePath: '/grading-guide',
 
   // ================ Stage 3: seller badges (3-3, 3-4, 1-5) ================
+
+  // The set of badge names shown. Each set's names are in en.json:
+  // "HeroDrop.sellerBadges.names.<set>.<badge ID>". Only "original" exists. Another set (only
+  // with a studio's written permission) would get its own names there and be picked here.
+  badgeNameSet: 'original',
 
   // The six seller badges, in the order they show, and their rules
   sellerBadges: {

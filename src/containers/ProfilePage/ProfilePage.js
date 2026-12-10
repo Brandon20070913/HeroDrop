@@ -62,6 +62,8 @@ import VerifiedLinks from '../../components/CapeSwapSafety/VerifiedLinks';
 import ShopBanner from '../../components/CapeSwapShopMakeover/ShopBanner';
 import ShopNotice from '../../components/CapeSwapShopMakeover/ShopNotice';
 import ShopShelfShots from '../../components/CapeSwapShelfShots/ShopShelfShots';
+import { SellerBadgeRules } from '../../components/CapeSwapSellerTrust/SellerTrust';
+import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { shopLookOf, withPinnedFirst } from '../../util/capeswapShopMakeover';
 
@@ -678,6 +680,12 @@ export const ProfileContent = props => {
         <ProfileTabs tabs={view.tabs} current={tab} counts={counts} onSelect={selectTab} />
         <div className={css.panel}>{panels[tab]}</div>
       </section>
+
+      {/* Trust rebuild 3-4: each badge with its rule, earned or with its progress. Only the
+          values the server job saved; nothing while there are none. */}
+      {configCapeSwapTrust.switches?.badgeProgress === true ? (
+        <SellerBadgeRules user={profileUser} className={css.badgeRules} />
+      ) : null}
 
       {/* CapeSwap Block and report (22 features, 5): never on the member's own profile */}
       {profileUser?.id?.uuid ? (

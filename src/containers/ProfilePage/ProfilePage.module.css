@@ -354,3 +354,9 @@
 .reportBlock {
   margin-top: 32px;
 }
+
+/* Trust rebuild 3-4: how the badges are earned, at the bottom */
+.badgeRules {
+  margin-top: 40px;
+  max-width: 880px;
+}

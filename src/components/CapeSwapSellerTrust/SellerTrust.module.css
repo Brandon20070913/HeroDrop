@@ -1,0 +1,254 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap trust rebuild: seller badges and the four numbers. Trust badges carry a green mark
+ * (#138041), never the yellow of the paid Premium sticker.
+ */
+
+/* ================ Badge row ================ */
+
+.badgeArea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+  background-color: #ffffff;
+}
+
+.badgeNew {
+  background-color: var(--hd-tile);
+}
+
+.sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background-color: #138041;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--fontWeightBold);
+}
+
+.badgeNew .sign {
+  background-color: var(--hd-ink);
+  color: var(--hd-yellow);
+}
+
+.signDim {
+  background-color: #ffffff;
+  color: #6b6773;
+  border: 2px dashed #a9a5b1;
+}
+
+.badgeText {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+
+.badgeName {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.badgeMeaning {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+.guarantee {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* ================ Four numbers ================ */
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.number {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background-color: var(--hd-tile);
+}
+
+.numberValue {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  font-variant-numeric: tabular-nums;
+  color: #16141c;
+}
+
+.numberLabel {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+/* ================ 3-4 How the badges are earned ================ */
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rulesTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.rulesIntro {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.ruleList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'sign text'
+    'sign status';
+  align-items: center;
+  gap: 6px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+
+  @media (--viewportMedium) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'sign text status';
+  }
+}
+
+.rule > .sign {
+  grid-area: sign;
+}
+
+.ruleNotEarned {
+  background-color: var(--hd-tile);
+  border-style: dashed;
+  border-color: #c9c5cf;
+}
+
+.ruleNotEarned .badgeName {
+  color: var(--hd-text-2);
+}
+
+.ruleText {
+  grid-area: text;
+  min-width: 0;
+}
+
+.ruleNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.ruleRule {
+  margin: 2px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.earned,
+.progress {
+  grid-area: status;
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  white-space: nowrap;
+
+  @media (--viewportMedium) {
+    justify-self: end;
+  }
+}
+
+.earned {
+  background-color: #eef7f1;
+  color: #0e6633;
+}
+
+.progress {
+  background-color: #ffffff;
+  color: #3a3542;
+  border: 1px solid var(--hd-line-strong);
+}
+
+.notEarnedHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

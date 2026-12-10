@@ -581,6 +581,43 @@ describe('CapeSwap profile: reviews', () => {
   });
 });
 
+describe('Trust rebuild 3-4: how the badges are earned', () => {
+  const trust = {
+    sales: 6,
+    positivePercent: 100,
+    positiveOf: 4,
+    reviewCount: 4,
+    shipDays: 0.5,
+    claims90: 0,
+    newSeller: false,
+    badges: {
+      'truth-teller': { earned: true },
+      'id-verified': { earned: false, note: 'unchecked' },
+      speedster: { earned: true },
+      'on-patrol': { earned: false, have: 3, need: 5, note: 'recent-sales' },
+      'fan-favorite': { earned: false, have: 4, need: 20, note: 'reviews' },
+      'team-up': { earned: false, have: 0, need: 3, note: 'repeat-buyers' },
+    },
+  };
+
+  it('shows each badge with its rule at the bottom of the profile, with progress', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { trust } }));
+    const section = screen
+      .getByRole('heading', { name: 'How this seller earned their badges' })
+      .closest('section');
+    expect(within(section).getAllByText('Earned')).toHaveLength(2);
+    expect(within(section).getByText(/4 of 20 reviews needed/)).toBeInTheDocument();
+    expect(within(section).getByText(/3 of 5 needed/)).toBeInTheDocument();
+  });
+
+  it('has no badge section for a member with nothing saved', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor' }));
+    expect(
+      screen.queryByRole('heading', { name: 'How this seller earned their badges' })
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('CapeSwap profile: link preview', () => {
   it('titles the page "@vaultkid on CapeSwap"', async () => {
     await renderProfile(
