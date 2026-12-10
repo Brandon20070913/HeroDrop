@@ -1031,3 +1031,37 @@
   line-height: 20px;
   color: var(--colorFail);
 }
+
+/* CapeSwap trust rebuild (1-4): "All 5 required photos for Comics" under the photos */
+.photoSlotsLine {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px 0 0 0;
+}
+
+.photoSlotsAll {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.photoSlotsCheck {
+  flex-shrink: 0;
+  margin-top: 2px;
+  stroke: var(--colorSuccess);
+}
+
+.photoSlotsSkipped {
+  margin: 0;
+  padding: 0 0 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}

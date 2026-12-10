@@ -41,6 +41,9 @@ const configCapeSwapTrust = {
     // set by the category and the Box and Flaws answers (photoSlots below). A draft can't
     // be published until every slot is filled. Off = free photo upload, as before.
     photoSlots: true,
+    // 1-4 Photo labels on the listing page: each thumbnail shows its slot ("Front cover"), and
+    // "All 5 required photos for Comics" shows once every slot is there. Needs photoSlots on.
+    photoLabels: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
