@@ -11,6 +11,7 @@
 // The cart is only a list. Nothing here pays for anything: every item is still bought one at a
 // time through the normal checkout.
 import { MAX_CART_ITEMS, canBeAddedToCart, justBoughtListingId } from '../util/heroDropCart';
+import { bundleItemIdOf } from '../util/capeswapDeals';
 
 import {
   SAVED_LIST_ERROR_LIMIT,
@@ -170,5 +171,9 @@ export const removeBoughtItemFromCart = transaction => (dispatch, getState) => {
     return Promise.resolve();
   }
   handledOrders.add(orderId);
-  return dispatch(removeFromCart([listingId]));
+  // CapeSwap Bundle and save (7): the bundle's other items were bought in the same order
+  const bundleIds = (transaction.attributes?.lineItems || [])
+    .map(item => bundleItemIdOf(item.code))
+    .filter(Boolean);
+  return dispatch(removeFromCart([listingId, ...bundleIds]));
 };

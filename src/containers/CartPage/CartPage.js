@@ -49,6 +49,7 @@ import { useShelfBudget } from '../../util/capeswapShelfBudget';
 
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { runningSaleOf } from '../../util/capeswapDeals';
+import { bundleBuyValues, bundleForGroup } from '../../util/capeswapBundles';
 
 import css from './CartPage.module.css';
 
@@ -82,6 +83,47 @@ const GroupTotals = props => {
     <p className={css.groupTotals} data-testid="cart-group-totals">
       <FormattedMessage id={id} values={values} />
     </p>
+  );
+};
+
+/**
+ * CapeSwap Bundle and save (22 features, 7): under a seller's group, what buying its items in
+ * one order would cost, with a button that takes them all to checkout together. The price
+ * here is only shown; the checkout's own lines come from the server.
+ */
+const BundleOffer = props => {
+  const { offer, onBuy, intl } = props;
+  const price = useFirstsPrice(intl);
+  if (!offer) {
+    return null;
+  }
+  const money = cents => price(new Money(cents, offer.currency));
+  return (
+    <div className={css.bundle} data-testid="cart-bundle">
+      <p className={css.bundleText}>
+        <strong>
+          <FormattedMessage
+            id="HeroDrop.bundle.cart.title"
+            values={{ count: offer.count, saving: money(offer.savingCents) }}
+          />
+        </strong>{' '}
+        <FormattedMessage
+          id={
+            offer.shippingCents === 0
+              ? 'HeroDrop.bundle.cart.textFreeShipping'
+              : 'HeroDrop.bundle.cart.text'
+          }
+          values={{
+            items: money(offer.itemsCents - offer.discountCents),
+            shipping: money(offer.shippingCents),
+            total: money(offer.totalCents),
+          }}
+        />
+      </p>
+      <button type="button" className={css.buyNow} onClick={() => onBuy(offer)}>
+        <FormattedMessage id="HeroDrop.bundle.cart.button" />
+      </button>
+    </div>
   );
 };
 
@@ -255,6 +297,7 @@ const CartRow = props => {
  */
 export const CartPage = () => {
   const shopSalesOn = useFeature22('shopSales');
+  const bundlesOn = useFeature22('bundles');
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
@@ -475,6 +518,18 @@ export const CartPage = () => {
                         l => saleOf(l)?.priceCents ?? l.attributes.price.amount
                       )}
                     />
+                    {/* CapeSwap Bundle and save (22 features, 7) */}
+                    {bundlesOn ? (
+                      <BundleOffer
+                        intl={intl}
+                        offer={bundleForGroup(group, {
+                          config,
+                          currentUserId,
+                          salesOn: shopSalesOn,
+                        })}
+                        onBuy={offer => onBuyNow(offer.main, bundleBuyValues(offer))}
+                      />
+                    ) : null}
                   </section>
                 );
               })

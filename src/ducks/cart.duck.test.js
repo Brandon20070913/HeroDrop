@@ -283,6 +283,17 @@ describe('cart duck', () => {
       expect(selectCartIds(store.getState())).toEqual([B]);
     });
 
+    it('CapeSwap bundles: takes every item of a bundle out of the cart', async () => {
+      const { store, account } = setup({ inStore: [A, B, C] });
+      const bundle = order({ id: 'order-bundle' });
+      bundle.attributes.lineItems = [
+        { code: 'line-item/item', reversal: false },
+        { code: `line-item/bundle-item-${B}`, reversal: false },
+      ];
+      await store.dispatch(removeBoughtItemFromCart(bundle));
+      expect(account.privateData.cart).toEqual([C]);
+    });
+
     it('does it once per order: an item put back in the cart stays there', async () => {
       const { store, sdk, account } = setup({ inStore: [A] });
       const paidOrder = order({ id: 'order-once' });

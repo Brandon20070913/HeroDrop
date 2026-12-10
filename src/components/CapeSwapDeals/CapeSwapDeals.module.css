@@ -294,3 +294,15 @@
   font-weight: var(--fontWeightBold);
   letter-spacing: 0.02em;
 }
+
+/* Bundle and save: one line under the price on a listing page */
+.bundleNote {
+  align-self: flex-start;
+  margin: 8px 0 0 0;
+  padding: 8px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-blue);
+  border-radius: 12px;
+}

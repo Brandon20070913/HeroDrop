@@ -212,10 +212,12 @@ export const saveSale = ({ sale, chosenIds, listings, onProgress }) => async (
  * @returns {Function} a thunk
  */
 export const saveShopCodes = codes => (dispatch, getState, sdk) =>
-  sdk.currentUser
-    .updateProfile({
-      privateData: { [SHOP_CODES_KEY]: core.readShopCodes(codes, configFeatures22) },
-    })
+  Promise.resolve()
+    .then(() =>
+      sdk.currentUser.updateProfile({
+        privateData: { [SHOP_CODES_KEY]: core.readShopCodes(codes, configFeatures22) },
+      })
+    )
     .then(() => dispatch(fetchCurrentUser({ enforce: true })))
     .then(() => ({ ok: true }))
     .catch(e => {

@@ -31,7 +31,7 @@ jest.mock('../../ducks/cart.duck', () => {
 });
 
 const { screen, userEvent, within } = testingLibrary;
-const { UUID } = sdkTypes;
+const { UUID, Money } = sdkTypes;
 
 const SHIELD = '11111111-1111-4111-8111-111111111111';
 const HELMET = '22222222-2222-4222-8222-222222222222';
@@ -40,6 +40,9 @@ const CAPE = '44444444-4444-4444-8444-444444444444';
 const DELETED = '55555555-5555-4555-8555-555555555555';
 const BOTH_WAYS = '66666666-6666-4666-8666-666666666666';
 const OWN = '77777777-7777-4777-8777-777777777777';
+// CapeSwap Bundle and save (22 features, 7): two items of a seller who offers bundles
+const RING = '88888888-8888-4888-8888-888888888888';
+const BOOK = '99999999-9999-4999-8999-999999999999';
 
 // The cart's own texts, and the listing card's price text that the rows share
 const cartMessages = Object.fromEntries(
@@ -119,6 +122,14 @@ const sellers = {
   comicfan: createUser('comicfan', { profile: { displayName: 'comicfan', abbreviatedName: 'C' } }),
   capes: createUser('capes', { profile: { displayName: 'Cape Town', abbreviatedName: 'CT' } }),
   'buyer-1': createUser('buyer-1', { profile: { displayName: 'me', abbreviatedName: 'M' } }),
+  // 10% off 2 or more items, and $2 shipping for each extra item
+  bundler: createUser('bundler', {
+    profile: {
+      displayName: 'bundler',
+      abbreviatedName: 'B',
+      publicData: { capeswapBundle: { percent: 10, extraShippingCents: 200 } },
+    },
+  }),
 };
 
 const answerWith = found => ({
@@ -183,6 +194,16 @@ const onSite = [
     publicData: { shippingEnabled: true, pickupEnabled: true },
   }),
   apiListing(OWN, 'My own poster', { seller: 'buyer-1' }),
+  apiListing(RING, 'Bundle ring', {
+    seller: 'bundler',
+    price: new Money(10000, 'USD'),
+    publicData: { shippingPriceInSubunitsOneItem: 800 },
+  }),
+  apiListing(BOOK, 'Bundle book', {
+    seller: 'bundler',
+    price: new Money(5000, 'USD'),
+    publicData: { shippingPriceInSubunitsOneItem: 500 },
+  }),
 ];
 
 // Shows where the visitor is
@@ -469,5 +490,51 @@ describe('CartPage', () => {
     const { state } = await loadPageState({ cart: [SHIELD], onSite });
     await renderPage(state);
     expect(screen.queryByText(GUEST_NOTE)).not.toBeInTheDocument();
+  });
+});
+
+describe('CartPage: CapeSwap Bundle and save (22 features, 7)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    removeFromCart.mockImplementation(() => ({ type: 'test/removeFromCart' }));
+  });
+  const withBundles = state => ({
+    ...state,
+    capeswapFeatures22: {
+      switches: { ...(state.capeswapFeatures22?.switches || {}), bundles: true },
+    },
+  });
+
+  it('offers a seller’s items as one bundle and hands them all to one checkout', async () => {
+    const { state } = await loadPageState({ cart: [RING, BOOK, SHIELD], onSite });
+    const { setInitialValues } = await renderPage(withBundles(state));
+
+    // Only the seller who offers bundles gets the offer
+    expect(screen.getAllByTestId('cart-bundle')).toHaveLength(1);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'HeroDrop.bundle.cart.button' }));
+
+    // The newest item is the order's own listing; the other rides along by its ID
+    expect(setInitialValues).toHaveBeenCalledTimes(1);
+    const [initialValues] = setInitialValues.mock.calls[0];
+    expect(initialValues.listing.id.uuid).toEqual(BOOK);
+    expect(initialValues.orderData).toEqual({
+      quantity: 1,
+      deliveryMethod: 'shipping',
+      bundleListingIds: [RING],
+    });
+    expect(screen.getByTestId('where')).toHaveTextContent(`/l/bundle-book/${BOOK}/checkout`);
+  });
+
+  it('offers nothing while the feature is off, or with one item of that seller', async () => {
+    const two = await loadPageState({ cart: [RING, BOOK], onSite });
+    await renderPage(two.state);
+    expect(screen.queryByTestId('cart-bundle')).not.toBeInTheDocument();
+  });
+
+  it('offers nothing with a single item of the seller in the cart', async () => {
+    const one = await loadPageState({ cart: [RING, SHIELD], onSite });
+    await renderPage(withBundles(one.state));
+    expect(screen.queryByTestId('cart-bundle')).not.toBeInTheDocument();
   });
 });

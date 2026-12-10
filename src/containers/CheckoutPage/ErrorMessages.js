@@ -23,6 +23,14 @@ const isShipsToOrderError = error =>
     error.message === 'capeswap-ships-to-country' ||
     error.data?.capeswapShipsToError === 'country');
 
+// CapeSwap Bundle and save (22 features, 7): the server refused the bundle as asked (an item
+// sold in the meantime, or the seller stopped offering bundles)
+const isBundleOrderError = error =>
+  !!error &&
+  (`${error.statusText || ''}`.indexOf('capeswapBundle/') === 0 ||
+    `${error.message || ''}`.indexOf('capeswapBundle/') === 0 ||
+    !!error.data?.capeswapBundleError);
+
 import css from './CheckoutPage.module.css';
 
 // Collect error message checks to a single function.
@@ -50,6 +58,8 @@ export const getErrorMessages = (
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
   } else if (isShipsToOrderError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.shipsTo.checkout.error" />;
+  } else if (isBundleOrderError(initiateOrderError)) {
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.bundle.checkout.error" />;
   } else if (isAmountTooLowError) {
     initiateOrderErrorMessage = <FormattedMessage id="CheckoutPage.initiateOrderAmountTooLow" />;
   } else if (isTransactionInitiateBookingTimeNotAvailableError(initiateOrderError)) {
@@ -102,6 +112,8 @@ export const getErrorMessages = (
   if (isBlockedOrderError(speculateTransactionError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer
     speculateErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
+  } else if (isBundleOrderError(speculateTransactionError)) {
+    speculateErrorMessage = <FormattedMessage id="HeroDrop.bundle.checkout.error" />;
   } else if (isTransactionInitiateMissingStripeAccountError(speculateTransactionError)) {
     speculateErrorMessage = (
       <FormattedMessage id="CheckoutPage.providerStripeAccountMissingError" />

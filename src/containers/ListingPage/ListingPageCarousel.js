@@ -111,6 +111,7 @@ import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import BoxConditionMap, { BoxFlawsSummary } from '../../components/CapeSwapFirsts/BoxConditionMap';
 import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
+import BundleNote from '../../components/CapeSwapDeals/BundleNote';
 import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
 import { HistoryPanel } from '../../components/CapeSwapFirsts/CapeSwapHistory';
 import { ListingRepairLink } from '../../components/CapeSwapFirsts/RepairLink';
@@ -511,6 +512,8 @@ export const ListingPageComponent = props => {
                   isAuthenticated={isAuthenticated}
                   currentUser={currentUser}
                 />
+                {/* CapeSwap Bundle and save (22 features, 7): the seller's bundle offer */}
+                <BundleNote author={ensuredAuthor} />
                 {/* CapeSwap (fix #18): at most 3 trust chips next to the price, in the owner's
                   order. Everything else is in "Trust details" just below. */}
                 <TrustChips

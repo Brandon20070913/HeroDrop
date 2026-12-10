@@ -200,6 +200,11 @@ const getOrderParams = (
   const customerDefaultMessageMaybe = customerDefaultMessage ? { customerDefaultMessage } : {};
   // CapeSwap Add a Protector (13): the buyer ticked the protector on the listing page
   const protectorMaybe = pageData.orderData?.protector === true ? { protector: true } : {};
+  // CapeSwap Bundle and save (7): the other listings bought in the same order. The server
+  // checks and prices each one itself.
+  const bundleIds = pageData.orderData?.bundleListingIds;
+  const bundleMaybe =
+    Array.isArray(bundleIds) && bundleIds.length > 0 ? { bundleListingIds: bundleIds } : {};
 
   // Persist checkoutPaymentMethod only when more than one Stripe method is offered.
   // Card-only checkouts omit the field; readers fall back to card.
@@ -244,6 +249,7 @@ const getOrderParams = (
     ...bookingDatesMaybe(pageData.orderData?.bookingDates),
     ...priceVariantNameMaybe,
     ...protectorMaybe,
+    ...bundleMaybe,
     ...protectedDataMaybe,
     ...pushPaymentMaybe,
     ...optionalPaymentParams,

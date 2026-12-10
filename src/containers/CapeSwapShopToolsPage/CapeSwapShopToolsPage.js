@@ -9,6 +9,7 @@ import { showCreateListingLinkForUser } from '../../util/userHelpers';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 
 import { LayoutSingleColumn, Page, UserNav } from '../../components';
+import BundlePanel from '../../components/CapeSwapDeals/BundlePanel';
 import InvitePanel from '../../components/CapeSwapDeals/InvitePanel';
 import SalesPanel from '../../components/CapeSwapDeals/SalesPanel';
 
@@ -38,7 +39,8 @@ export const CapeSwapShopToolsPage = () => {
   const currentUser = useSelector(state => state.user?.currentUser);
   const invitesOn = useFeature22('sellerInvites');
   const shopSalesOn = useFeature22('shopSales');
-  const anyOn = invitesOn || shopSalesOn;
+  const bundlesOn = useFeature22('bundles');
+  const anyOn = invitesOn || shopSalesOn || bundlesOn;
   const title = intl.formatMessage({ id: 'HeroDrop.shopTools.title' });
   const showManageListingsLink = showCreateListingLinkForUser(config, currentUser);
   const ready = mounted && !!currentUser?.id;
@@ -67,6 +69,7 @@ export const CapeSwapShopToolsPage = () => {
             </p>
           </header>
           {ready && shopSalesOn ? <SalesPanel /> : null}
+          {ready && bundlesOn ? <BundlePanel /> : null}
           {ready && invitesOn ? <InvitePanel /> : null}
         </div>
       </LayoutSingleColumn>
