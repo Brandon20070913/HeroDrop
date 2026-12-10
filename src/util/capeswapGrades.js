@@ -4,6 +4,7 @@
  * in src/config/configCapeSwapTrust.js; every word is in en.json under "HeroDrop.grades.".
  */
 import trust from '../config/configCapeSwapTrust';
+import gradingGuide from '../config/configCapeSwapGradingGuide';
 import {
   GRADES,
   OLD_GRADE_BANDS,
@@ -134,4 +135,18 @@ export const conditionOptionLabel = (listingFields, condition, intl) => {
   return condition === trust.oldGradedCondition
     ? intl.formatMessage({ id: 'HeroDrop.grades.professionallyGraded' })
     : null;
+};
+
+/**
+ * Grading guide (2-2): the tab a listing's category opens, or null for the first tab.
+ *
+ * @param {string?} categoryId the listing's top category (publicData.categoryLevel1)
+ * @returns {string|null} a tab id of configCapeSwapGradingGuide.js
+ */
+export const gradingGuideTabOf = categoryId => {
+  if (typeof categoryId !== 'string' || !categoryId) {
+    return null;
+  }
+  const tab = (gradingGuide.tabs || []).find(t => (t.categories || []).includes(categoryId));
+  return tab ? tab.id : null;
 };

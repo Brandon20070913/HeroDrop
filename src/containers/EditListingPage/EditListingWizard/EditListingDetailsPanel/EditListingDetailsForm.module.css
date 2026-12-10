@@ -109,3 +109,8 @@
 .moreDetailsBody {
   padding: 8px 0 0 0;
 }
+
+/* CapeSwap trust rebuild (2-2): "See the grading guide", right under Condition */
+.gradingGuideLink {
+  margin: -16px 0 24px;
+}

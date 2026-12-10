@@ -2,6 +2,7 @@ import React from 'react';
 
 import { FormattedMessage } from '../../../util/reactIntl';
 import { BOX, CONTENTS, FLAWS, missingText } from '../../../util/capeswapCondition';
+import GradingGuideLink from '../../../components/CapeSwapTrust/GradingGuideLink';
 
 import css from './ItemFacts.module.css';
 
@@ -64,6 +65,10 @@ const ItemFacts = ({ publicData = {} }) => {
             </li>
           ) : null}
         </ul>
+      ) : null}
+      {/* CapeSwap trust rebuild (2-2): what the grades mean */}
+      {hasCondition ? (
+        <GradingGuideLink className={css.guideLink} categoryId={publicData.categoryLevel1} />
       ) : null}
 
       {items.length > 0 ? (

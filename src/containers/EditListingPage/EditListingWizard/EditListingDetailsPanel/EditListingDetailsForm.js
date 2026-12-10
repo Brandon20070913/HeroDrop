@@ -31,6 +31,7 @@ import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
 // CapeSwap 20 Firsts: In-Hand Promise (8)
 import { FirstsDetailsFields, usePreorderWordsCheck } from '../CapeSwapFirsts/FirstsDetailsFields';
 import { FactTagsFields } from '../CapeSwapFactTags/FactTagsFields';
+import GradingGuideLink from '../../../../components/CapeSwapTrust/GradingGuideLink';
 
 const TITLE_MAX_LENGTH = 60;
 
@@ -283,6 +284,8 @@ const AddListingFields = props => {
     intl,
     labelFor = label => label,
     values = {},
+    // CapeSwap trust rebuild (2-2): something to show right under a field, by its form name
+    afterField = {},
   } = props;
   const targetCategoryIds = Object.values(selectedCategories);
 
@@ -302,18 +305,20 @@ const AddListingFields = props => {
             name: namespacedKey,
             isRequired: !!fieldConfig?.saveConfig?.isRequired,
             element: (
-              <CustomExtendedDataField
-                key={namespacedKey}
-                name={namespacedKey}
-                fieldConfig={withLabel(
-                  fieldConfig,
-                  labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
-                )}
-                defaultRequiredMessage={intl.formatMessage({
-                  id: 'EditListingDetailsForm.defaultRequiredMessage',
-                })}
-                formId={formId}
-              />
+              <React.Fragment key={namespacedKey}>
+                <CustomExtendedDataField
+                  name={namespacedKey}
+                  fieldConfig={withLabel(
+                    fieldConfig,
+                    labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
+                  )}
+                  defaultRequiredMessage={intl.formatMessage({
+                    id: 'EditListingDetailsForm.defaultRequiredMessage',
+                  })}
+                  formId={formId}
+                />
+                {afterField[namespacedKey] || null}
+              </React.Fragment>
             ),
           },
         ]
@@ -565,6 +570,16 @@ const EditListingDetailsForm = props => (
               intl={intl}
               labelFor={labelFor}
               values={values}
+              afterField={{
+                // CapeSwap trust rebuild (2-2): the grading guide, under Condition
+                pub_condition: (
+                  <GradingGuideLink
+                    className={css.gradingGuideLink}
+                    categoryId={pickSelectedCategories(values)?.[`${categoryPrefix}1`]}
+                    newTab
+                  />
+                ),
+              }}
             />
           )}
 
