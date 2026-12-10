@@ -126,14 +126,17 @@ const configCapeSwapTrust = {
     leaderboards: true,
 
     // ================ Stage 6 ================
-    // CapeSwap has no inspection service yet, so this stays off. While it is off,
+    // CapeSwap has no inspection service yet, so both of these stay off. While they are off,
     // nothing on the site says or hints that CapeSwap inspects items, and no inspection fee is
-    // shown. It is display only: turning it on charges nothing and changes no order.
+    // shown. Both are display only: turning them on charges nothing and changes no order.
     //
     // 1-8 Inspection notice on the listing page: under the buy buttons, one line "CapeSwap
     // Verified: inspected by our team before it ships to you" that opens "How it works" just
     // below it (closed at first). Only on items priced at or above inspection.minPrice (below).
     verifiedNotice: false,
+    // 4-5 Inspection notice on the sell form's price step: a box that shows while the price
+    // typed is at or above inspection.minPrice, and goes away when it drops below.
+    verifiedSellNotice: false,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -536,8 +539,8 @@ const configCapeSwapTrust = {
 
   // ================ Stage 6: CapeSwap Verified inspection notices (1-8 and 4-5) ================
 
-  // Placeholder numbers, used only by the inspection notice (switch verifiedNotice above). The
-  // words are in en.json, "HeroDrop.inspection.*".
+  // Placeholder numbers, used only by the two notices (switches verifiedNotice and
+  // verifiedSellNotice above). The words are in en.json, "HeroDrop.inspection.*".
   //
   // The fee is only shown, in the "How it works" explanation. It is not added to the total
   // under the price and checkout never charges it: the price code checkout uses is unchanged.

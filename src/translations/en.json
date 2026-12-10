@@ -2222,6 +2222,8 @@
   "HeroDrop.inspection.priceAbout": "about {price}",
   "HeroDrop.inspection.refund": "If it fails inspection, your order is cancelled and you are refunded in full.",
   "HeroDrop.inspection.required": "Required for items priced {price} or more. The seller ships to CapeSwap first. Our team checks that it is authentic and matches the listed condition, then sends it on to you.",
+  "HeroDrop.inspection.sellBody": "Items priced {price} or more go to our inspection center first. You get a prepaid label to the center. If the item matches your listing, we send it on, and your payout is released when the buyer receives it.",
+  "HeroDrop.inspection.sellTitle": "This item ships through CapeSwap Verified",
   "HeroDrop.inspection.stepBuyer": "Ships to you",
   "HeroDrop.inspection.stepInspect": "CapeSwap inspects ({min} to {max} days)",
   "HeroDrop.inspection.stepInspectDays": "CapeSwap inspects ({days, plural, one {# day} other {# days}})",

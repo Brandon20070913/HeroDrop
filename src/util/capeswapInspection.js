@@ -1,9 +1,9 @@
 /**
- * CapeSwap trust rebuild (1-8): the CapeSwap Verified inspection notice.
+ * CapeSwap trust rebuild (1-8 and 4-5): the CapeSwap Verified inspection notices.
  *
- * Display only. CapeSwap has no inspection service yet, so its switch is off
- * (configCapeSwapTrust.js, verifiedNotice). While it is off, nothing on the site
- * says or hints that CapeSwap inspects items. Even while on, nothing is charged:
+ * Display only. CapeSwap has no inspection service yet, so both switches are off
+ * (configCapeSwapTrust.js, verifiedNotice and verifiedSellNotice). While they are off, nothing
+ * on the site says or hints that CapeSwap inspects items. Even while on, nothing is charged:
  * the fee is shown in the explanation and never added to a total.
  */
 import trust from '../config/configCapeSwapTrust';
@@ -19,6 +19,11 @@ const rules = () => trust.inspection || {};
  * 1-8: the notice under the buy buttons on the listing page.
  */
 export const isVerifiedNoticeOn = () => trust.switches?.verifiedNotice === true;
+
+/**
+ * 4-5: the notice under the price on the sell form.
+ */
+export const isVerifiedSellNoticeOn = () => trust.switches?.verifiedSellNotice === true;
 
 const isAmount = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 

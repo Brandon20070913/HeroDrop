@@ -41,6 +41,7 @@ import {
 } from '../../../../components/CapeSwapSafety/PriceNotes';
 import PriceHelp from './PriceHelp';
 import RecentSalesHint from './RecentSalesHint';
+import InspectionSellNotice from './InspectionSellNotice';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
 import css from './EditListingPricingAndStockForm.module.css';
@@ -319,6 +320,9 @@ export const EditListingPricingAndStockForm = props => (
             <SellFeeNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
           </div>
+          {/* CapeSwap trust rebuild (4-5): "This item ships through CapeSwap Verified" from the
+            inspection price up. Display only, and off until there is an inspection service. */}
+          <InspectionSellNotice price={values.price} />
 
           {/* CapeSwap Retail Check (3): the original retail price and the release year */}
           {showRetail ? <FirstsPriceFields formId={formId} currency={marketplaceCurrency} /> : null}
