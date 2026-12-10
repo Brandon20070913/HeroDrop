@@ -192,6 +192,45 @@
 }
 
 /*
+ CapeSwap trust rebuild (1-1): the description card and the seller card. While the columns
+ stack (phones and tablets) each takes a row of its own after the buy column, as wide as the
+ photo box at most. With two columns they sit in the photo column, under the photos and over
+ the Ask box; the buy column still runs down the right.
+ */
+.detailsArea,
+.sellerArea {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (min-width: 1072px) {
+  .topWithPhotos.topNewOrder {
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'photo info'
+      'details info'
+      'seller info'
+      'ask info';
+  }
+
+  .topWithPhotos .detailsArea {
+    grid-area: details;
+    max-width: none;
+    margin-top: 32px;
+  }
+
+  .topWithPhotos .sellerArea {
+    grid-area: seller;
+    max-width: none;
+    margin-top: 24px;
+  }
+}
+
+/*
  The template's order panel. On desktop its order form shows here.
  On a phone it is only the "Buy now" bar fixed to the bottom of the screen and the order modal,
  so it takes no room in the column (and adds no empty gap to it).

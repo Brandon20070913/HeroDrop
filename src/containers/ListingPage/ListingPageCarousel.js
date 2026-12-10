@@ -402,6 +402,24 @@ export const ListingPageComponent = props => {
         }
       : {};
 
+  // CapeSwap trust rebuild (1-1): the description and the seller move to the photo column
+  const newOrder = isTrustSwitchOn('itemPageOrder');
+  const sellerCard = <ItemSellerCard author={currentListing.author} />;
+  const detailsBlock = (
+    <>
+      {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
+      <TranslateListing
+        listing={currentListing}
+        show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
+      />
+      <ItemDetails
+        heading={<FormattedMessage id="ListingPage.detailsTitle" />}
+        description={showDescription ? description : null}
+        details={details}
+      />
+    </>
+  );
+
   return (
     <Page
       title={headTitle}
@@ -464,7 +482,12 @@ export const ListingPageComponent = props => {
           <div className={itemCss.familyContent} {...familyGate.contentAttributes}>
             <ItemBreadcrumb categoryPath={categoryPath} universe={universeCrumb} title={title} />
 
-            <div className={classNames(itemCss.top, { [itemCss.topWithPhotos]: showListingImage })}>
+            <div
+              className={classNames(itemCss.top, {
+                [itemCss.topWithPhotos]: showListingImage,
+                [itemCss.topNewOrder]: newOrder,
+              })}
+            >
               {showListingImage ? (
                 <div className={itemCss.photoColumn}>
                   <SectionGallery
@@ -644,7 +667,7 @@ export const ListingPageComponent = props => {
                 <AtAGlance listing={currentListing} />
                 {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
                 <DeliveryHeadsUp listing={currentListing} />
-                <ItemSellerCard author={currentListing.author} />
+                {newOrder ? null : sellerCard}
                 <ItemInfoTile icon={TILE_CHAT}>
                   <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
                 </ItemInfoTile>
@@ -652,10 +675,17 @@ export const ListingPageComponent = props => {
                 {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
               </div>
 
+              {/* CapeSwap trust rebuild (1-1): the description and the seller, in the photo
+                column under the photos. When the columns stack (phones), they come after the
+                whole buy column. */}
+              {newOrder ? <div className={itemCss.detailsArea}>{detailsBlock}</div> : null}
+              {newOrder ? <div className={itemCss.sellerArea}>{sellerCard}</div> : null}
+
               {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
                 seller's own listing, and only on a published one. Hidden while it's off.
-                With two columns it sits in the photo column, under the photos; when the
-                columns stack it comes after the buy column, right before Details. */}
+                With two columns it sits in the photo column, under the photos (and, in the
+                new order, under the description and the seller); when the columns stack it
+                comes after the buy column. */}
               <AskThisItem
                 className={itemCss.ask}
                 listingId={currentListing.id?.uuid}
@@ -669,16 +699,7 @@ export const ListingPageComponent = props => {
                 isOwnListing={isOwnListing}
                 config={config}
               />
-              {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
-              <TranslateListing
-                listing={currentListing}
-                show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
-              />
-              <ItemDetails
-                heading={<FormattedMessage id="ListingPage.detailsTitle" />}
-                description={showDescription ? description : null}
-                details={details}
-              />
+              {newOrder ? null : detailsBlock}
               {/* CapeSwap: the seller's condition answers and what's in the box */}
               <ItemFacts publicData={publicData} />
               {/* CapeSwap Box Condition Map (1): the box drawing with the seller's dots */}

@@ -364,6 +364,24 @@ describe('ListingPage variants', () => {
       expect(getByText('HeroDrop.item.guarantee')).toBeInTheDocument();
       expect(getByText('HeroDrop.item.chatNote')).toBeInTheDocument();
     });
+
+    // CapeSwap trust rebuild (1-1): photos, then the buy column (title, price), then the
+    // description, then the seller. On a phone the page reads in this order.
+    const before = (a, b) =>
+      // eslint-disable-next-line no-bitwise
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const photos = screen.getByTestId('carousel');
+    // The page's own title (the other one is in the phone's order modal)
+    const title = screen
+      .getAllByRole('heading', { name: 'ListingPage.orderTitle', level: 1 })
+      .find(h => h.className === 'title');
+    const description = getByRole('heading', { name: 'ListingPage.detailsTitle' });
+    const seller = getByRole('link', { name: 'HeroDrop.item.viewShop' });
+    const reviews = getByRole('heading', { name: 'ListingPage.reviewsTitle' });
+    expect(before(photos, title)).toBe(true);
+    expect(before(title, description)).toBe(true);
+    expect(before(description, seller)).toBe(true);
+    expect(before(seller, reviews)).toBe(true);
   });
 });
 
