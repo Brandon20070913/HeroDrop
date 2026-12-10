@@ -20,7 +20,7 @@ import {
   filterValidReferralData,
   storeReferralData,
 } from './util/webStorageHelpers';
-import { includeCSSProperties } from './util/style';
+import { getCustomCSSPropertiesAsInlineStyle, includeCSSProperties } from './util/style';
 import { IncludeScripts } from './util/includeScripts';
 
 import { MaintenanceMode } from './components';
@@ -210,6 +210,9 @@ export const ClientApp = props => {
   // If set, we need to create CSS Property and set it to DOM (documentElement is selected here)
   // This provides marketplace color for everything under <html> tag (including modals/portals)
   // Note: This is also set on Page component to provide server-side rendering.
+  // CapeSwap: the server's page already carries the same colours on <html> (see renderApp below),
+  // so on a server-drawn page this changes nothing. It still does the work when the page was not
+  // drawn by the server (yarn run dev).
   const elem = window.document.documentElement;
   includeCSSProperties(appConfig.branding, elem);
 
@@ -301,6 +304,7 @@ export const ServerApp = props => {
  * @returns {Object} Object with keys:
  *  - {String} body: Rendered application body of the given route
  *  - {Object} head: Application head metadata from react-helmet
+ *  - {String} htmlStyle: the brand colours as text for the style attribute of <html>
  */
 export const renderApp = (
   url,
@@ -344,7 +348,12 @@ export const renderApp = (
       const { default: ReactDOMServer } = mod;
       const body = ReactDOMServer.renderToString(WithChunks);
       const { helmet: head } = helmetContext;
-      return { head, body };
+      // CapeSwap: the brand colours for the <html> tag of the page the server sends. The browser
+      // puts them there too (ClientApp above), but only once its script runs. Until then the
+      // names that follow the brand colour on :root (--hd-red and others) held the template's
+      // purple, so the header's Sell button and "Deals" were purple for the first moment.
+      const htmlStyle = getCustomCSSPropertiesAsInlineStyle(appConfig.branding);
+      return { head, body, htmlStyle };
     });
   });
 };
