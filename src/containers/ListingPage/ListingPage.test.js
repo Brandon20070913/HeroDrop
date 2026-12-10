@@ -15,6 +15,7 @@ import {
   testingLibrary,
   getRouteConfiguration,
   getHostedConfiguration,
+  withTrustSwitches,
 } from '../../util/testHelpers';
 
 import { storableError } from '../../util/errors';
@@ -43,7 +44,7 @@ jest.mock('../../config/configHeroDropPolicy', () => ({
   default: { linksOn: false, pages: {} },
 }));
 
-const { UUID } = sdkTypes;
+const { UUID, Money } = sdkTypes;
 const { screen, waitFor, within } = testingLibrary;
 const noop = () => null;
 
@@ -384,6 +385,59 @@ describe('ListingPage variants', () => {
     expect(before(title, description)).toBe(true);
     expect(before(description, seller)).toBe(true);
     expect(before(seller, reviews)).toBe(true);
+  });
+});
+
+describe('CapeSwap trust rebuild (1-8): the inspection notice on a $500 item', () => {
+  // A made-up $500 listing in the carousel layout
+  const expensive = createListing(
+    id,
+    { publicData, price: new Money(50000, 'USD') },
+    { author: createUser('user-1') }
+  );
+  const state = {
+    ...initialState,
+    marketplaceData: {
+      entities: { ...initialState.marketplaceData.entities, listing: { listing1: expensive } },
+    },
+  };
+  const renderPage = () => {
+    const config = getConfig('carousel');
+    const routeConfiguration = getRouteConfiguration(config.layout);
+    const ListingPage = routeConfiguration.find(conf => conf.name === 'ListingPage').component;
+    const props = {
+      params: { id, slug },
+      scrollingDisabled: false,
+      onManageDisableScrolling: noop,
+      callSetInitialValues: noop,
+      setInitialValues: noop,
+      onFetchTransactionLineItems: noop,
+      onSendInquiry: noop,
+      onInitializeCardPaymentData: noop,
+      onFetchTimeSlots: noop,
+    };
+    return render(<ListingPage {...props} />, { initialState: state, config, routeConfiguration });
+  };
+
+  it('says nothing about inspection while the switch is off, as it ships', async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('carousel')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('capeswap-inspection-notice')).toBeNull();
+    expect(screen.queryByText(/HeroDrop\.inspection/)).toBeNull();
+  });
+
+  describe('with the switch on', () => {
+    withTrustSwitches({ verifiedNotice: true });
+
+    it('shows the CapeSwap Verified line in the buy column', async () => {
+      renderPage();
+      const notice = await screen.findByTestId('capeswap-inspection-notice');
+      expect(
+        within(notice).getByRole('button', { name: /HeroDrop\.inspection\.line/ })
+      ).toHaveAttribute('aria-expanded', 'false');
+    });
   });
 });
 

@@ -127,6 +127,7 @@ import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/Cond
 import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
+import InspectionNotice from './CapeSwapInspection/InspectionNotice';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -680,6 +681,15 @@ export const ListingPageComponent = props => {
                 {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
                   is still paid for one at a time through the checkout above. */}
                 <AddToCartButton listing={currentListing} />
+                {/* CapeSwap trust rebuild (1-8): "CapeSwap Verified ... How it works", only from
+                  the inspection price up. Display only, and off until there is an inspection
+                  service. */}
+                <InspectionNotice
+                  price={price}
+                  show={
+                    !isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED
+                  }
+                />
                 {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
                 <ShipsToNote listing={currentListing} />
                 {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}

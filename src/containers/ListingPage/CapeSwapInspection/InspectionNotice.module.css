@@ -1,0 +1,134 @@
+/**
+ * CapeSwap trust rebuild (1-8): the CapeSwap Verified line under the buy buttons and its
+ * "How it works" explanation. The mockup's green box: a soft green card (radius 20px) with a
+ * green line, green bold text (#138041 on #e9f7ef, 4.5:1), ink body text.
+ */
+
+.root {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 2px solid #138041;
+  border-radius: 20px;
+  background-color: #e9f7ef;
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: #138041;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #16141c;
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
+}
+
+.check {
+  flex-shrink: 0;
+  margin-top: 3px;
+  stroke: #138041;
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.how {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+  margin-top: 5px;
+  stroke: #138041;
+  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0 4px 24px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 400px) {
+    padding-left: 0;
+  }
+}
+
+.text,
+.fee {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #16141c;
+  overflow-wrap: anywhere;
+}
+
+.fee {
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: #16141c;
+}
+
+.arrow {
+  color: #138041;
+}
+
+.fine {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
