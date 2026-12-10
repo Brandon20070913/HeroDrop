@@ -1,0 +1,175 @@
+/**
+ * CapeSwap emails (the cart reminder, 22 features, 11): unsubscribing with the link from an
+ * email, the member's own setting and the admin's preview, with a fake Sharetribe.
+ */
+jest.mock('../api-util/capeswapFirsts/routeHelpers', () => {
+  const actual = jest.requireActual('../api-util/capeswapFirsts/routeHelpers');
+  return { ...actual, requireUser: jest.fn() };
+});
+
+const { requireUser } = require('../api-util/capeswapFirsts/routeHelpers');
+const { setIntegrationClientForTests } = require('../api-util/capeswapIntegration');
+const { OFF_KEY, tokenFor } = require('../api-util/capeswapEmail/unsubscribe');
+const { unsubscribe, preferences, adminCartPreview } = require('./capeswapEmail');
+
+const BUYER = '00000000-0000-4000-8000-0000000000b1';
+const OTHER = '00000000-0000-4000-8000-0000000000b2';
+const A = '00000000-0000-4000-8000-0000000000a1';
+
+const fakeRes = () => {
+  const res = { statusCode: null, body: null };
+  res.status = code => {
+    res.statusCode = code;
+    return res;
+  };
+  res.set = () => res;
+  res.json = body => {
+    res.body = body;
+    return res;
+  };
+  res.end = () => res;
+  return res;
+};
+
+const fakeClient = (metadata = {}) => {
+  const posts = [];
+  return {
+    posts,
+    get: jest.fn(async (path, query) => {
+      if (path === 'listings/query') {
+        return {
+          data: [
+            {
+              id: { uuid: A },
+              attributes: {
+                title: 'Ring',
+                state: 'published',
+                deleted: false,
+                price: { amount: 2500, currency: 'USD' },
+              },
+              relationships: {
+                currentStock: { data: { id: { uuid: 'stock-a' }, type: 'stock' } },
+                author: { data: { id: { uuid: OTHER }, type: 'user' } },
+              },
+            },
+          ],
+          included: [{ id: { uuid: 'stock-a' }, type: 'stock', attributes: { quantity: 1 } }],
+        };
+      }
+      return { data: { id: query.id, attributes: { profile: { metadata } } } };
+    }),
+    post: jest.fn(async (path, body) => {
+      posts.push({ path, body });
+      return { data: {} };
+    }),
+  };
+};
+
+let ipCount = 0;
+const linkCall = async (client, params, { inBody = false } = {}) => {
+  setIntegrationClientForTests(client);
+  const res = fakeRes();
+  ipCount += 1;
+  const req = { ip: `10.0.0.${ipCount}`, query: inBody ? {} : params, body: inBody ? params : {} };
+  await unsubscribe(req, res);
+  return res;
+};
+
+afterEach(() => {
+  setIntegrationClientForTests(null);
+  requireUser.mockReset();
+});
+
+describe('POST /api/capeswap/email/unsubscribe', () => {
+  const link = { u: BUYER, l: 'cart', t: tokenFor(BUYER, 'cart') };
+
+  it('switches cart emails off with the link from an email, without signing in', async () => {
+    const client = fakeClient();
+    const res = await linkCall(client, link);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ ok: true, list: 'cart' });
+    expect(client.posts).toEqual([
+      {
+        path: 'users/update_profile',
+        body: { id: BUYER, metadata: { [OFF_KEY]: { cart: true } } },
+      },
+    ]);
+    expect(requireUser).not.toHaveBeenCalled();
+  });
+
+  it('takes the link’s parts from the body too, and does nothing twice', async () => {
+    const client = fakeClient({ [OFF_KEY]: { cart: true } });
+    const res = await linkCall(client, link, { inBody: true });
+    expect(res.statusCode).toBe(200);
+    expect(client.posts).toEqual([]);
+  });
+
+  it('refuses a link that was changed, or made for another member', async () => {
+    const client = fakeClient();
+    expect((await linkCall(client, { ...link, u: OTHER })).statusCode).toBe(400);
+    expect((await linkCall(client, { ...link, t: 'f'.repeat(32) })).statusCode).toBe(400);
+    expect((await linkCall(client, { ...link, l: 'everything' })).statusCode).toBe(400);
+    expect((await linkCall(client, {})).statusCode).toBe(400);
+    expect(client.posts).toEqual([]);
+  });
+
+  it('says so when the server keys are missing', async () => {
+    const res = await linkCall(null, link);
+    expect(res.statusCode).toBe(503);
+  });
+});
+
+describe('POST /api/capeswap/email/preferences', () => {
+  const call = async (client, body) => {
+    setIntegrationClientForTests(client);
+    requireUser.mockResolvedValue({ userId: BUYER });
+    const res = fakeRes();
+    await preferences({ body }, res);
+    return res;
+  };
+
+  it('lets a signed-in member switch cart emails off and back on', async () => {
+    const off = fakeClient();
+    expect((await call(off, { cart: false })).body).toEqual({ ok: true, cart: false });
+    expect(off.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { cart: true } } });
+
+    const on = fakeClient({ [OFF_KEY]: { cart: true } });
+    expect((await call(on, { cart: true })).body).toEqual({ ok: true, cart: true });
+    expect(on.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { cart: false } } });
+  });
+
+  it('refuses anything but yes or no', async () => {
+    const client = fakeClient();
+    expect((await call(client, { cart: 'no' })).statusCode).toBe(400);
+    expect((await call(client, {})).statusCode).toBe(400);
+    expect(client.posts).toEqual([]);
+  });
+});
+
+describe('POST /api/capeswap/admin/cart-reminders/preview', () => {
+  const call = async (client, cart) => {
+    setIntegrationClientForTests(client);
+    requireUser.mockResolvedValue({
+      userId: BUYER,
+      user: { attributes: { profile: { firstName: 'Sam', privateData: { cart } } } },
+    });
+    const res = fakeRes();
+    await adminCartPreview({ body: {} }, res);
+    return res;
+  };
+
+  it('shows the email the admin’s own cart would get, and sends or saves nothing', async () => {
+    const client = fakeClient();
+    const res = await call(client, [A]);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.subject).toBe('An item is still in your CapeSwap cart');
+    expect(res.body.text).toContain('- Ring, $25.00');
+    expect(res.body.items).toBe(1);
+    expect(client.posts).toEqual([]);
+    expect(requireUser.mock.calls[0][2]).toEqual({ admin: true });
+  });
+
+  it('says so when the cart is empty', async () => {
+    expect((await call(fakeClient(), [])).body).toEqual({ ok: true, empty: true });
+  });
+});

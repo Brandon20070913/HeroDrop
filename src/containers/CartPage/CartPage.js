@@ -48,6 +48,7 @@ import { useFirstsPrice } from '../../components/CapeSwapFirsts/firstsPrice';
 import { useShelfBudget } from '../../util/capeswapShelfBudget';
 
 import { useFeature22 } from '../../util/capeswapFeatures22';
+import { useMounted } from '../../util/capeswapSafety';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import { bundleBuyValues, bundleForGroup } from '../../util/capeswapBundles';
 
@@ -298,6 +299,8 @@ const CartRow = props => {
 export const CartPage = () => {
   const shopSalesOn = useFeature22('shopSales');
   const bundlesOn = useFeature22('bundles');
+  const cartReminderOn = useFeature22('cartReminder');
+  const mounted = useMounted();
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
@@ -534,6 +537,21 @@ export const CartPage = () => {
                 );
               })
             : null}
+          {/* CapeSwap Cart reminder email (22 features, 11): what to expect, and how to stop */}
+          {cartReminderOn && mounted && !isGuest && groups?.length > 0 ? (
+            <p className={css.reminderNote} data-testid="cart-reminder-note">
+              <FormattedMessage
+                id="HeroDrop.cartReminder.cartNote"
+                values={{
+                  link: (
+                    <NamedLink name="CapeSwapEmailSettingsPage">
+                      <FormattedMessage id="HeroDrop.cartReminder.cartNoteLink" />
+                    </NamedLink>
+                  ),
+                }}
+              />
+            </p>
+          ) : null}
         </div>
       </LayoutSingleColumn>
     </Page>

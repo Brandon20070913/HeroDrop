@@ -41,6 +41,7 @@ const ListingPageCarousel = loadable(() => import(/* webpackChunkName: "ListingP
 const ManageListingsPage = loadable(() => import(/* webpackChunkName: "ManageListingsPage" */ '../containers/ManageListingsPage/ManageListingsPage'));
 const CapeSwapBulkEditPage = loadable(() => import(/* webpackChunkName: "CapeSwapBulkEditPage" */ '../containers/CapeSwapBulkEditPage/CapeSwapBulkEditPage'));
 const CapeSwapCreatorPage = loadable(() => import(/* webpackChunkName: "CapeSwapCreatorPage" */ '../containers/CapeSwapCreatorPage/CapeSwapCreatorPage'));
+const CapeSwapEmailSettingsPage = loadable(() => import(/* webpackChunkName: "CapeSwapEmailSettingsPage" */ '../containers/CapeSwapEmailSettingsPage/CapeSwapEmailSettingsPage'));
 const CapeSwapShopToolsPage = loadable(() => import(/* webpackChunkName: "CapeSwapShopToolsPage" */ '../containers/CapeSwapShopToolsPage/CapeSwapShopToolsPage'));
 const CapeSwapShopSetupPage = loadable(() => import(/* webpackChunkName: "CapeSwapShopSetupPage" */ '../containers/CapeSwapShopSetupPage/CapeSwapShopSetupPage'));
 const CapeSwapEbayImportPage = loadable(() => import(/* webpackChunkName: "CapeSwapEbayImportPage" */ '../containers/CapeSwapEbayImportPage/CapeSwapEbayImportPage'));
@@ -427,6 +428,13 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapCreatorPage,
+    },
+    // CapeSwap email settings (Cart reminder email, 22 features, 11): the unsubscribe link
+    // of an email lands here, so it needs no sign-in
+    {
+      path: '/email-settings',
+      name: 'CapeSwapEmailSettingsPage',
+      component: CapeSwapEmailSettingsPage,
     },
     // CapeSwap Shop tools (22 features, Batch 3): a seller's invite link, sales and codes,
     // and bundle settings. Each part shows only while its own feature is switched on.

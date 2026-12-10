@@ -144,6 +144,11 @@ const configFeatures22 = {
   // many items one email lists at most.
   cartReminderHours: 24,
   cartReminderMaxItems: 6,
+  // How often the server looks at the carts (minutes), the most reminder emails one look
+  // sends, and how many "already reminded" items are remembered per buyer.
+  cartReminderEveryMinutes: 60,
+  cartReminderMaxPerRun: 100,
+  cartReminderKeepSent: 200,
 
   // Shop sales and codes (14): the smallest and largest percent off, the longest sale in
   // days, how many codes a seller can have, and the length of a code.

@@ -1,0 +1,165 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+
+import { createCurrentUser } from '../../util/testData';
+import {
+  getRouteConfiguration,
+  renderWithProviders as render,
+  testingLibrary,
+} from '../../util/testHelpers';
+import messages from '../../translations/en.json';
+
+import CartReminderCard from '../CapeSwapReviewPage/CartReminderCard';
+import { CapeSwapEmailSettingsPage, cartEmailsOffFor } from './CapeSwapEmailSettingsPage';
+
+const { screen, userEvent, waitFor } = testingLibrary;
+
+const answer = (body, status = 200) =>
+  Promise.resolve({
+    ok: status < 400,
+    status,
+    json: () => Promise.resolve({ ok: status < 400, ...body }),
+  });
+
+// The calls this page made to one of this site's own addresses (the page's header makes others)
+const callsTo = path => window.fetch.mock.calls.filter(call => `${call[0]}`.includes(path));
+
+const member = metadata => {
+  const user = createCurrentUser('buyer-1');
+  return {
+    ...user,
+    attributes: {
+      ...user.attributes,
+      profile: { ...user.attributes.profile, metadata: metadata || {} },
+    },
+  };
+};
+
+const renderPage = ({ search = '', currentUser = null } = {}) =>
+  render(<CapeSwapEmailSettingsPage location={{ pathname: '/email-settings', search }} />, {
+    messages,
+    routeConfiguration: getRouteConfiguration(),
+    initialState: {
+      user: { currentUser, currentUserHasListings: false, sendVerificationEmailInProgress: false },
+      auth: { isAuthenticated: !!currentUser },
+    },
+  });
+
+afterEach(() => {
+  delete window.fetch;
+});
+
+describe('Email settings (Cart reminder email, 22 features, 11)', () => {
+  it('stops cart emails from an email’s link with one button, without signing in', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest.fn(() => answer({ list: 'cart' }));
+    renderPage({ search: '?u=00000000-0000-4000-8000-0000000000b1&l=cart&t=abc123' });
+
+    // Opening the link changes nothing by itself
+    expect(callsTo('/api/capeswap/email/')).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Stop cart reminder emails' }));
+    expect(
+      await screen.findByText('Done. You will get no more cart reminder emails.')
+    ).toBeInTheDocument();
+    const [call] = callsTo('/api/capeswap/email/unsubscribe');
+    expect(JSON.parse(call[1].body)).toEqual({
+      u: '00000000-0000-4000-8000-0000000000b1',
+      l: 'cart',
+      t: 'abc123',
+    });
+  });
+
+  it('says so when the link does not work', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest.fn(() => answer({ error: 'bad-request' }, 400));
+    renderPage({ search: '?u=someone&l=cart&t=wrong' });
+    await user.click(screen.getByRole('button', { name: 'Stop cart reminder emails' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This link did not work.');
+  });
+
+  it('lets a signed-in member turn cart emails off and back on', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest.fn(() => answer({ cart: false }));
+    renderPage({ currentUser: member() });
+    expect(await screen.findByTestId('cart-emails-state')).toHaveTextContent(
+      'Cart reminder emails are on.'
+    );
+    await user.click(screen.getByRole('button', { name: 'Turn off cart reminders' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('cart-emails-state')).toHaveTextContent(
+        'Cart reminder emails are off.'
+      )
+    );
+    const [call] = callsTo('/api/capeswap/email/preferences');
+    expect(JSON.parse(call[1].body)).toEqual({ cart: false });
+    expect(screen.getByRole('button', { name: 'Turn on cart reminders' })).toBeInTheDocument();
+  });
+
+  it('reads what the server saved, and asks a visitor to sign in', async () => {
+    expect(cartEmailsOffFor(member({ capeswapEmailOff: { cart: true } }))).toBe(true);
+    expect(cartEmailsOffFor(member())).toBe(false);
+    renderPage({ currentUser: member({ capeswapEmailOff: { cart: true } }) });
+    expect(await screen.findByTestId('cart-emails-state')).toHaveTextContent(
+      'Cart reminder emails are off.'
+    );
+  });
+
+  it('asks a visitor without a link to sign in', async () => {
+    renderPage();
+    expect(await screen.findByText('Sign in to change your email settings.')).toBeInTheDocument();
+  });
+});
+
+describe('Admin page: cart reminder emails', () => {
+  it('says no email service is connected, and shows the email for the admin’s cart', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest
+      .fn()
+      .mockImplementationOnce(() =>
+        answer({ on: true, notRunning: 'no-email-service', service: null, practiceRun: false })
+      )
+      .mockImplementationOnce(() =>
+        answer({
+          subject: 'An item is still in your CapeSwap cart',
+          text: 'Hi Sam,\n- Ring',
+          items: 1,
+        })
+      );
+    render(<CartReminderCard />, { messages });
+    expect(
+      await screen.findByText(
+        'No email service is connected yet, so no cart reminder emails are sent.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('cart-reminder-last-look')).toHaveTextContent(
+      'The server has not looked at the carts yet.'
+    );
+    await user.click(screen.getByRole('button', { name: 'Show the email for my cart' }));
+    const preview = await screen.findByTestId('cart-reminder-preview');
+    expect(preview).toHaveTextContent('Subject: An item is still in your CapeSwap cart');
+    expect(preview).toHaveTextContent('- Ring');
+  });
+
+  it('shows the last look’s counts in a practice run, and nothing while the feature is off', async () => {
+    window.fetch = jest.fn(() =>
+      answer({
+        on: true,
+        service: 'log',
+        practiceRun: true,
+        lastRun: { at: '2026-12-09T18:00:00.000Z', carts: 3, emailed: 0, wouldEmail: 2 },
+      })
+    );
+    render(<CartReminderCard />, { messages });
+    expect(await screen.findByTestId('cart-reminder-last-look')).toHaveTextContent(
+      /3 carts with items, 0 emails sent, 2 would have been sent\./
+    );
+    expect(screen.getByText(/Practice run/)).toBeInTheDocument();
+
+    window.fetch = jest.fn();
+    render(<CartReminderCard />, {
+      messages,
+      initialState: { capeswapFeatures22: { switches: { cartReminder: false } } },
+    });
+    expect(window.fetch).not.toHaveBeenCalled();
+  });
+});

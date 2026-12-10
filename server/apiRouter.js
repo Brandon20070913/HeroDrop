@@ -45,6 +45,7 @@ const capeswapSafety = require('./api/capeswapSafety');
 const capeswapShelfShots = require('./api/capeswapShelfShots');
 const capeswapDeals = require('./api/capeswapDeals');
 const capeswapPickup = require('./api/capeswapPickup');
+const capeswapEmail = require('./api/capeswapEmail');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -284,6 +285,21 @@ router.post(
   requireFeature22('localPickup'),
   smallJson,
   capeswapPickup.confirm
+);
+// CapeSwap Cart reminder email (22 features, 11). Unsubscribing and the email settings
+// answer even while the feature is off, so a link in an old email never stops working.
+router.post('/capeswap/email/unsubscribe', smallJson, capeswapEmail.unsubscribe);
+router.post('/capeswap/email/preferences', smallJson, capeswapEmail.preferences);
+router.get(
+  '/capeswap/admin/cart-reminders',
+  requireFeature22('cartReminder'),
+  capeswapEmail.adminCartReminders
+);
+router.post(
+  '/capeswap/admin/cart-reminders/preview',
+  requireFeature22('cartReminder'),
+  smallJson,
+  capeswapEmail.adminCartPreview
 );
 // CapeSwap admin page: referral and creator code numbers, and the creator codes themselves
 router.get('/capeswap/admin/growth', capeswapDeals.adminGrowth);

@@ -538,3 +538,26 @@ describe('CartPage: CapeSwap Bundle and save (22 features, 7)', () => {
     expect(screen.queryByTestId('cart-bundle')).not.toBeInTheDocument();
   });
 });
+
+describe('CartPage: CapeSwap Cart reminder email (22 features, 11)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    removeFromCart.mockImplementation(() => ({ type: 'test/removeFromCart' }));
+  });
+
+  it('tells a signed-in buyer about the one reminder email, with a link to the settings', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    await renderPage(state);
+    const note = await screen.findByTestId('cart-reminder-note');
+    expect(note).toHaveTextContent('HeroDrop.cartReminder.cartNote');
+  });
+
+  it('says nothing while the feature is off', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    await renderPage({
+      ...state,
+      capeswapFeatures22: { switches: { cartReminder: false } },
+    });
+    expect(screen.queryByTestId('cart-reminder-note')).not.toBeInTheDocument();
+  });
+});

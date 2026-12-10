@@ -331,3 +331,18 @@
   padding: 4px 0;
   border-top: 1px solid var(--hd-line);
 }
+
+/* Cart reminder emails: the email's plain text, as the buyer would read it */
+.emailPreview {
+  margin: 8px 0 0 0;
+  padding: 14px 16px;
+  font-family: var(--fontFamily);
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--hd-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background-color: var(--colorGrey50);
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+}

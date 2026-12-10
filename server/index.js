@@ -49,6 +49,7 @@ const { getSDKProxy } = require('./api-util/sdkCacheProxy');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const { startEventWatcher } = require('./api-util/capeswapEvents');
+const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 
@@ -380,6 +381,9 @@ const server = app.listen(PORT, () => {
   // it stopped after a restart (server/api-util/capeswapEvents/). Off unless the Integration
   // API keys are set and a check is on.
   startEventWatcher();
+  // CapeSwap Cart reminder email (22 features, 11): one look an hour at the carts. Off until
+  // an email service is set (server/api-util/capeswapEmail/sender.js).
+  startCartReminder();
   // CapeSwap listing stats (fix #33): saves view counts, reads hearts
   startListingStats();
   // CapeSwap away mode (fix #34): opens listings again when a seller's away date comes

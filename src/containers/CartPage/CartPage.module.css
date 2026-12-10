@@ -519,3 +519,17 @@
   line-height: 22px;
   color: var(--hd-ink);
 }
+
+/* CapeSwap Cart reminder email (22 features, 11): one quiet line under the cart */
+.reminderNote {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.reminderNote a {
+  color: var(--hd-ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
