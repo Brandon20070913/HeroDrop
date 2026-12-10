@@ -15,6 +15,12 @@ import { useFeature22 } from '../../../util/capeswapFeatures22';
 import { trustLevelOf, trustPartsOf } from '../../../util/capeswapTrustLevel';
 import { TrustLevelBar } from '../../../components';
 
+// CapeSwap Ships to my country (22 features, 12): the "Ships to" styles load here, before the
+// editor's panels, the same order as in the styleguide (where the checkout form brings them
+// first). A different order makes the CSS bundler warn, and the build on Render stops on
+// warnings.
+import '../../../components/CapeSwapShipsTo/ShipsToField';
+
 // Import modules from this directory
 import EditListingAvailabilityPanel from './EditListingAvailabilityPanel/EditListingAvailabilityPanel';
 import EditListingDetailsPanel from './EditListingDetailsPanel/EditListingDetailsPanel';

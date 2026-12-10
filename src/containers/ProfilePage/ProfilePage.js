@@ -57,13 +57,16 @@ import {
 } from '../../util/capeswapProfileView';
 import { METADATA_KEYS, sellerRatingOf, successfulSalesOf } from '../../util/capeswapSellerStats';
 import { wishlistOf, withWish, withoutWish } from '../../util/capeswapWishlist';
+// ReportBlock comes first on purpose: it brings the one-tap styles before the safety and shop
+// styles, the same order as on the profile settings page. A different order makes the CSS
+// bundler warn, and the build on Render stops on warnings.
+import ReportBlock from '../../components/CapeSwapSafety/ReportBlock';
 import VerifiedLinks from '../../components/CapeSwapSafety/VerifiedLinks';
 import ShopBanner from '../../components/CapeSwapShopMakeover/ShopBanner';
 import ShopNotice from '../../components/CapeSwapShopMakeover/ShopNotice';
 import ShopShelfShots from '../../components/CapeSwapShelfShots/ShopShelfShots';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { shopLookOf, withPinnedFirst } from '../../util/capeswapShopMakeover';
-import ReportBlock from '../../components/CapeSwapSafety/ReportBlock';
 
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
