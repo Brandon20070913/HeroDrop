@@ -10,6 +10,8 @@
 const { createIntl, createIntlCache } = require('react-intl');
 const messages = require('../../../src/translations/en.json');
 const configFeatures22 = require('../../../src/config/configFeatures22');
+const dealsCore = require('../../../src/util/capeswapDealsCore');
+const { isFeature22On } = require('../capeswapFeatures22/switches');
 const { settingsUrl, unsubscribeHeaders } = require('../capeswapEmail/unsubscribe');
 
 const intl = createIntl({ locale: 'en', messages }, createIntlCache());
@@ -44,14 +46,33 @@ const slugOf = title =>
     .replace(/^-+|-+$/g, '') || 'item';
 
 /**
+ * The price the listing's page shows right now: the sale price while the seller runs a sale
+ * (Shop sales, 14, and only while that feature is switched on), else the listing's own price.
+ */
+const priceNow = (listing, { env = process.env, now, settings } = {}) => {
+  const price = listing?.attributes?.price;
+  if (!price || !Number.isInteger(price.amount) || !isFeature22On('shopSales', env)) {
+    return price;
+  }
+  const percent = dealsCore.activeSalePercent(
+    listing.attributes.publicData,
+    settings || configFeatures22,
+    now
+  );
+  return percent > 0
+    ? { amount: dealsCore.priceAfterPercent(price.amount, percent), currency: price.currency }
+    : price;
+};
+
+/**
  * One listing as the email shows it: { title, price, url }.
  */
-const itemOf = (listing, rootUrl) => {
+const itemOf = (listing, rootUrl, options) => {
   const id = listing?.id?.uuid || listing?.id;
   const title = `${listing?.attributes?.title || ''}`.trim().slice(0, 120);
   return {
     title,
-    price: formatPrice(listing?.attributes?.price),
+    price: formatPrice(priceNow(listing, options)),
     url: `${rootUrl}/l/${slugOf(title)}/${id}`,
   };
 };
@@ -65,13 +86,14 @@ const itemOf = (listing, rootUrl) => {
  * @param {string} params.postalAddress
  * @param {Object?} params.env
  * @param {Object?} params.settings
+ * @param {Date?} params.now
  * @returns {{ subject, text, html, headers, itemCount }}
  */
 const buildCartEmail = params => {
-  const { rootUrl, userId, firstName, listings, postalAddress, env, settings } = params;
+  const { rootUrl, userId, firstName, listings, postalAddress, env, settings, now } = params;
   const max = (settings || configFeatures22).cartReminderMaxItems;
   const count = listings.length;
-  const items = listings.slice(0, max).map(l => itemOf(l, rootUrl));
+  const items = listings.slice(0, max).map(l => itemOf(l, rootUrl, { env, now, settings }));
   const more = count - items.length;
   const name = `${firstName || ''}`.trim().slice(0, 60);
   const cartUrl = `${rootUrl}/cart`;
@@ -141,4 +163,4 @@ const buildCartEmail = params => {
   };
 };
 
-module.exports = { buildCartEmail, formatPrice, itemOf };
+module.exports = { buildCartEmail, formatPrice, itemOf, priceNow };

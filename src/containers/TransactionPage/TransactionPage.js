@@ -61,6 +61,9 @@ import {
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import VerifyEmailReminder from '../../components/VerifyEmailReminder/VerifyEmailReminder';
+// CapeSwap Local pickup (22 features, 9): loaded here, before this page's own parts, so the
+// pickup style file keeps the same place in every page bundle (the build fails on a clash)
+import '../../components/CapeSwapPickup/PickupNotes';
 
 import { getStateData } from './TransactionPage.stateData';
 import ActionButtons, {

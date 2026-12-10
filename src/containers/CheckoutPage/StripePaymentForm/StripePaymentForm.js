@@ -41,6 +41,8 @@ import {
 } from '../../../components';
 
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
+// CapeSwap Local pickup (22 features, 9)
+import { PickupCheckoutNote } from '../../../components/CapeSwapPickup/PickupNotes';
 
 import css from './StripePaymentForm.module.css';
 
