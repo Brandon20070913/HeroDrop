@@ -1,5 +1,8 @@
 import React, { act } from 'react';
 import '@testing-library/jest-dom';
+import { flushSync } from 'react-dom';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { useLocation } from 'react-router-dom';
 
 import configureStore from '../../store';
@@ -10,6 +13,7 @@ import {
   getRouteConfiguration,
   renderWithProviders as render,
   testingLibrary,
+  TestProvider,
 } from '../../util/testHelpers';
 import messages from '../../translations/en.json';
 import { writeGuestCart } from '../../util/heroDropGuestCart';
@@ -564,5 +568,182 @@ describe('CartPage: CapeSwap Cart reminder email (22 features, 11)', () => {
       capeswapFeatures22: { switches: { cartReminder: false } },
     });
     expect(screen.queryByTestId('cart-reminder-note')).not.toBeInTheDocument();
+  });
+});
+
+// The server draws every page as signed out, and it cannot know what is in the cart, so it
+// sends "Loading your cart". A signed-in browser already knows the member and their cart on its
+// first draw, and that draw must be the same as the server's, or React throws the server's page
+// away and draws it again (errors 418 and 423 in the browser console).
+describe('CartPage: when the page wakes up in the browser', () => {
+  const BUDGET_LINK = 'Set a monthly shelf budget';
+  const EMPTY_TITLE = messages['HeroDrop.cart.page.empty.title'];
+  const wakeMessages = { ...cartMessages, 'HeroDrop.firsts.budget.setLink': BUDGET_LINK };
+  // Everything on the cart that is only for a signed-in member, switched on
+  const switchedOn = {
+    capeswapFirsts: { switches: { shelfBudget: true } },
+    capeswapFeatures22: { switches: { cartReminder: true, bundles: true, shopSales: true } },
+  };
+
+  // What the server works out and hands to the browser: nobody signed in, no items, and the
+  // cart kept in the browser not read (the server cannot read it)
+  const serverState = async () => {
+    const { state } = await loadPageState({ cart: [], onSite, signedIn: false });
+    return { ...state, ...switchedOn, guestCart: { ids: [], loaded: false } };
+  };
+  // Before its first draw the browser asks who is signed in (src/index.js), so that draw
+  // already has the member, with their cart and their shelf budget
+  const signedIn = (state, cart, shelfBudget) => {
+    const user = userWith(cart);
+    const { profile } = user.attributes;
+    const privateData = shelfBudget ? { ...profile.privateData, shelfBudget } : profile.privateData;
+    return {
+      ...state,
+      auth: { ...state.auth, isAuthenticated: true },
+      user: {
+        ...state.user,
+        currentUser: {
+          ...user,
+          attributes: { ...user.attributes, profile: { ...profile, privateData } },
+        },
+      },
+    };
+  };
+
+  const page = state => (
+    <TestProvider initialState={state} config={config} messages={wakeMessages}>
+      <CartPage />
+    </TestProvider>
+  );
+  const drawn = state => renderToString(page(state));
+
+  // Here the server's draw is made where a browser window exists, so React warns that layout
+  // effects do nothing on the server (the test set-up's own wrappers have some, and so has the
+  // cart's `mounted`, which on the real server is a plain effect). That says nothing about the
+  // page, so it is kept out of the test output. Anything else React complains about is kept,
+  // and every test here expects none.
+  let complaints;
+  let consoleError;
+  beforeEach(() => {
+    window.localStorage.clear();
+    removeFromCart.mockImplementation(() => ({ type: 'test/removeFromCart' }));
+    complaints = [];
+    consoleError = jest.spyOn(console, 'error').mockImplementation((...args) => {
+      if (!String(args[0]).includes('useLayoutEffect does nothing on the server')) {
+        complaints.push(args);
+      }
+    });
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  // The browser takes over the page the server drew
+  const wakeUp = async browserState => {
+    const container = document.createElement('div');
+    container.innerHTML = drawn(await serverState());
+    document.body.appendChild(container);
+    const serverMain = container.querySelector('main');
+    const recoverableErrors = [];
+    let root;
+    await act(async () => {
+      root = hydrateRoot(container, page(browserState), {
+        onRecoverableError: e => recoverableErrors.push(e),
+      });
+    });
+    const close = () => {
+      act(() => root.unmount());
+      container.remove();
+    };
+    return { container, serverMain, recoverableErrors, close };
+  };
+
+  it('the server draws the browser line and "Loading your cart"', async () => {
+    const onServer = drawn(await serverState());
+    expect(onServer).toContain(GUEST_NOTE);
+    expect(onServer).toContain('Loading your cart');
+    expect(onServer).not.toContain(BUDGET_LINK);
+    expect(onServer).not.toContain('cart-reminder-note');
+    expect(complaints).toEqual([]);
+  });
+
+  it('first draws the page for a signed-in member exactly as the server drew it', async () => {
+    const server = await serverState();
+    const onServer = drawn(server);
+    // With an item in the cart, with an empty cart, and with a shelf budget saved
+    expect(drawn(signedIn(server, [SHIELD]))).toEqual(onServer);
+    expect(drawn(signedIn(server, []))).toEqual(onServer);
+    expect(drawn(signedIn(server, [SHIELD, CAPE], 30000))).toEqual(onServer);
+    expect(complaints).toEqual([]);
+  });
+
+  it('keeps the server’s page for a signed-in member, then shows what is theirs', async () => {
+    const server = await serverState();
+    const view = await wakeUp(signedIn(server, [SHIELD]));
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    // The very page the server drew is still there: nothing was drawn again
+    expect(view.container.querySelector('main')).toBe(view.serverMain);
+    const main = within(view.serverMain);
+    expect(main.getByRole('heading', { level: 1, name: 'Your cart' })).toBeInTheDocument();
+    // The member's own parts took the visitor's place
+    expect(main.queryByText(GUEST_NOTE)).toBeNull();
+    expect(main.getByRole('button', { name: BUDGET_LINK })).toBeInTheDocument();
+    // The item is on its way (the page asks for it once it runs), so it still says loading
+    expect(main.getByRole('status')).toHaveTextContent('Loading your cart');
+    expect(main.queryByText(EMPTY_TITLE)).toBeNull();
+    view.close();
+  });
+
+  it('keeps the server’s page for a signed-in member with an empty cart', async () => {
+    const server = await serverState();
+    const view = await wakeUp(signedIn(server, []));
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    expect(view.container.querySelector('main')).toBe(view.serverMain);
+    const main = within(view.serverMain);
+    expect(main.queryByText(GUEST_NOTE)).toBeNull();
+    expect(main.getByRole('button', { name: BUDGET_LINK })).toBeInTheDocument();
+    expect(main.getByText(EMPTY_TITLE)).toBeInTheDocument();
+    expect(main.queryByRole('status')).toBeNull();
+    view.close();
+  });
+
+  it('keeps the server’s page for a visitor who is not signed in, with the browser line', async () => {
+    const server = await serverState();
+    const view = await wakeUp(server);
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    expect(view.container.querySelector('main')).toBe(view.serverMain);
+    const main = within(view.serverMain);
+    expect(main.getByText(GUEST_NOTE)).toBeInTheDocument();
+    expect(main.queryByRole('button', { name: BUDGET_LINK })).toBeNull();
+    expect(main.getByRole('status')).toHaveTextContent('Loading your cart');
+    view.close();
+  });
+
+  it('opened from another page, never puts the visitor’s parts on a member’s screen', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    // Outside the test tools' "act", so the page is looked at the moment React has put it
+    // there, which is what the browser paints first. No later redraw has run yet.
+    const actEnvironment = global.IS_REACT_ACT_ENVIRONMENT;
+    global.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      const root = createRoot(container);
+      flushSync(() => root.render(page({ ...state, ...switchedOn })));
+      expect(container).not.toHaveTextContent(GUEST_NOTE);
+      const main = within(container.querySelector('main'));
+      expect(main.getByRole('button', { name: BUDGET_LINK })).toBeInTheDocument();
+      expect(main.getByTestId('cart-reminder-note')).toBeInTheDocument();
+      expect(main.getAllByTestId('cart-row')).toHaveLength(1);
+      expect(main.queryByRole('status')).toBeNull();
+      flushSync(() => root.unmount());
+    } finally {
+      global.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+      container.remove();
+    }
+    expect(complaints).toEqual([]);
   });
 });

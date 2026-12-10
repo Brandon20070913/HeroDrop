@@ -48,7 +48,7 @@ import { useFirstsPrice } from '../../components/CapeSwapFirsts/firstsPrice';
 import { useShelfBudget } from '../../util/capeswapShelfBudget';
 
 import { useFeature22 } from '../../util/capeswapFeatures22';
-import { useMounted } from '../../util/capeswapSafety';
+import { useMountedBeforePaint } from '../../util/capeswapSafety';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import { bundleBuyValues, bundleForGroup } from '../../util/capeswapBundles';
 
@@ -293,6 +293,15 @@ const CartRow = props => {
  * - An item that was deleted cannot be shown. A note says how many are missing and offers to
  *   take them out of the cart.
  *
+ * The server draws every page as signed out, and it cannot read the cart kept in the browser,
+ * so what it sends is the visitor's page with "Loading your cart". The browser's first draw
+ * has to be the same as the server's, or React throws the server's page away and draws it
+ * again (errors 418 and 423 in the browser console). A signed-in browser already knows the
+ * member and their cart on that first draw, so everything that depends on who is signed in
+ * waits for `mounted`: the "kept in this browser" line, the shelf budget, the empty cart and
+ * the reminder line. The member's own page takes the visitor's place before anything is
+ * painted.
+ *
  * @component
  * @returns {JSX.Element} the page
  */
@@ -300,7 +309,8 @@ export const CartPage = () => {
   const shopSalesOn = useFeature22('shopSales');
   const bundlesOn = useFeature22('bundles');
   const cartReminderOn = useFeature22('cartReminder');
-  const mounted = useMounted();
+  // False on the server and on the browser's first draw (see above)
+  const mounted = useMountedBeforePaint();
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
@@ -315,6 +325,8 @@ export const CartPage = () => {
   const currentUserId = useSelector(state => state.user.currentUser?.id?.uuid);
   const isAuthenticated = useSelector(state => state.auth.isAuthenticated);
   const isGuest = !isAuthenticated && !currentUserId;
+  // What a draw may show: the first one is the server's, which knows nobody
+  const drawAsGuest = !mounted || isGuest;
   const guestCartLoaded = useSelector(selectGuestCartLoaded);
   const cartIds = useSelector(selectCartIds);
   const cartError = useSelector(selectCartError);
@@ -354,8 +366,9 @@ export const CartPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newKey, loaded, loadInProgress, loadError]);
 
-  // The browser's cart is not read yet, or new items are on their way
-  const isWaiting = !loadError && ((isGuest && !guestCartLoaded) || newIds.length > 0);
+  // The browser's cart is not read yet, or new items are on their way. On the first draw the
+  // cart is not known at all, as on the server.
+  const isWaiting = !loadError && (!mounted || (isGuest && !guestCartLoaded) || newIds.length > 0);
   const isReady = loaded && !loadError;
   // An item leaves the page the moment "Remove" is clicked: only what is in the cart is shown
   const groups = groupCartBySeller(cartIds, listings);
@@ -415,7 +428,7 @@ export const CartPage = () => {
             </svg>
             <span>
               <FormattedMessage id="HeroDrop.cart.page.note" />
-              {isGuest ? (
+              {drawAsGuest ? (
                 <>
                   {' '}
                   <FormattedMessage id="HeroDrop.cart.page.guestNote" />
@@ -424,7 +437,7 @@ export const CartPage = () => {
             </span>
           </p>
 
-          <CartShelfBudget budget={shelfBudget} />
+          {mounted ? <CartShelfBudget budget={shelfBudget} /> : null}
 
           {showLoading ? (
             <p className={css.status} role="status">

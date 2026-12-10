@@ -5,7 +5,7 @@
  *     member's own private data, written by the server (server/api-util/capeswapSafety/blocks.js).
  *   - The answers a page reads from the server's "blocked" refusal at checkout.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { formatMoney } from './currency';
 import { useFeature22 } from './capeswapFeatures22';
@@ -57,6 +57,24 @@ export const isBlockBetween = (currentUser, otherId) => {
 export const useMounted = () => {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
+    setMounted(true);
+  }, []);
+  return mounted;
+};
+
+// On the server there is nothing to lay out (and React warns about a layout effect there)
+const useBrowserLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+/**
+ * React hook: like useMounted, but it turns true before the browser paints. The first draw is
+ * still the server's, so the browser can take the server's page over as it is. The draw with
+ * the signed-in member's own parts follows at once, with nothing painted in between. Use it
+ * where the first draw shows something a member must not see flash by when they open the page
+ * from another page of the site (the cart's "kept in this browser" line).
+ */
+export const useMountedBeforePaint = () => {
+  const [mounted, setMounted] = useState(false);
+  useBrowserLayoutEffect(() => {
     setMounted(true);
   }, []);
   return mounted;
