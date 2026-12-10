@@ -1,0 +1,373 @@
+/**
+ * CapeSwap safety (22 features, batch 1): Report and Block, Verified collector links, and the
+ * notes in the price step. Plain Apple Store-like pieces: ink on white or a soft tint, 44px
+ * touch targets, no Bangers here (these are sentences, not headings).
+ */
+
+/* ---- Report and Block: two quiet links, and their windows ---- */
+.reportBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  margin: 0;
+}
+
+.quietLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+  text-decoration: underline;
+
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hd-ink);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.windowTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.text,
+.note {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.note {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.inlineLink {
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.legend {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--hd-ink);
+  }
+}
+
+.error {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--colorFail);
+}
+
+.windowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* A page or a chat that is closed off by a block */
+.blockedNote {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+/* The same note above the Report and Block links on a profile: a row of its own */
+.blockedNoteRow {
+  flex-basis: 100%;
+  margin-bottom: 4px;
+}
+
+/* ---- Verified collector links on a profile ---- */
+.verifiedLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verifiedLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 12px 4px 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-blue);
+  border-radius: 999px;
+
+  & a {
+    color: var(--hd-ink);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+}
+
+.verifiedIcon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--hd-blue);
+}
+
+/* ---- Verified collector links in the profile settings ---- */
+.settings {
+  margin: 32px 0 0 0;
+  padding: 24px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.settingsTitle {
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.platforms {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 16px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platform {
+  margin: 0;
+  padding: 16px;
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+.platformHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.platformName {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.statusPill {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 999px;
+}
+
+.statusApproved {
+  background-color: var(--hd-tint-blue);
+}
+
+.statusRejected {
+  background-color: var(--hd-tint-red);
+}
+
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 10px 0 0 0;
+}
+
+.linkField {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.textInput {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--hd-ink);
+  }
+}
+
+.codeBox {
+  margin: 12px 0 0 0;
+  padding: 12px 14px;
+  background-color: var(--hd-white);
+  border: 1px dashed var(--hd-field-border);
+  border-radius: 12px;
+}
+
+.code {
+  display: inline-block;
+  margin: 0 0 4px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 1px;
+  color: var(--hd-ink);
+  user-select: all;
+}
+
+.blockedList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 12px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blockedPerson {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  border-bottom: 1px solid var(--hd-line);
+}
+
+/* ---- Notes in the price step ---- */
+.priceNote {
+  margin: 12px 0 0 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  /* White with a hairline: the price step itself sits on a grey tile */
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+}
+
+.priceNoteStrong {
+  background-color: var(--hd-tint-yellow);
+  border-color: transparent;
+}
+
+.priceNoteTitle {
+  display: block;
+  margin: 0 0 2px 0;
+  font-weight: var(--fontWeightSemiBold);
+}

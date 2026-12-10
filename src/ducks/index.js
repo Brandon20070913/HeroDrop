@@ -6,6 +6,7 @@
 
 import auth from './auth.duck';
 import cart from './cart.duck';
+import capeswapFeatures22 from './capeswapFeatures22.duck';
 import capeswapFirsts from './capeswapFirsts.duck';
 import emailVerification from './emailVerification.duck';
 import favorites from './favorites.duck';
@@ -23,6 +24,7 @@ import user from './user.duck';
 export {
   auth,
   cart,
+  capeswapFeatures22,
   capeswapFirsts,
   emailVerification,
   favorites,

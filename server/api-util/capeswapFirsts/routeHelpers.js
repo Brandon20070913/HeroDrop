@@ -8,7 +8,7 @@
  *      a brake, not a wall).
  */
 const { getSdk } = require('../sdk');
-const { isAdminEmail } = require('../capeswapReview/admins');
+const { isAdminUser } = require('../capeswapReview/admins');
 const { createLimiter } = require('../capeswapAi/limits');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,7 +45,7 @@ const isUuid = value => typeof value === 'string' && UUID_PATTERN.test(value);
  *
  * @param {Object} req
  * @param {Object} res
- * @param {Object?} options { admin: true to also require an email in ADMIN_EMAILS }
+ * @param {Object?} options { admin: true to also require an admin (ADMIN_USER_IDS) }
  * @returns {Promise<{ sdk, user, userId, isAdmin }|null>}
  */
 const requireUser = async (req, res, { admin = false } = {}) => {
@@ -64,7 +64,7 @@ const requireUser = async (req, res, { admin = false } = {}) => {
     sendError(res, 'login');
     return null;
   }
-  const isAdmin = isAdminEmail(user.attributes?.email);
+  const isAdmin = isAdminUser(user);
   if (admin && !isAdmin) {
     sendError(res, 'not-allowed');
     return null;

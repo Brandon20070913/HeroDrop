@@ -1,13 +1,14 @@
 /**
- * CapeSwap review page (/admin/review): the server addresses it calls. Every one checks, here
- * on the server, that the signed-in person's email is in ADMIN_EMAILS.
+ * CapeSwap admin page (/admin, and its older address /admin/review): the server addresses it
+ * calls. Every one checks, here on the server, that the signed-in person is an admin (their
+ * user ID is in ADMIN_USER_IDS; see server/api-util/capeswapReview/admins.js).
  *
  *   GET  /api/capeswap/review              { ok, items, falseAlarms, aiToday, setupNeeded }
  *   POST /api/capeswap/review/approve      { listingId }          clear the flags, open again
  *   POST /api/capeswap/review/keep-closed  { listingId, reason }  stays closed, reason saved
  */
 const { getSdk } = require('../api-util/sdk');
-const { isAdminEmail } = require('../api-util/capeswapReview/admins');
+const { adminRule, isAdminUser } = require('../api-util/capeswapReview/admins');
 const store = require('../api-util/capeswapReview/reviewStore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const budget = require('../api-util/capeswapAi/budget');
@@ -40,7 +41,7 @@ const requireAdmin = async (req, res) => {
     send(res, 401, { ok: false, error: 'login' });
     return null;
   }
-  if (!isAdminEmail(user.attributes?.email)) {
+  if (!isAdminUser(user)) {
     send(res, 403, { ok: false, error: 'not-allowed' });
     return null;
   }
@@ -66,7 +67,15 @@ const list = async (req, res) => {
     const { items, falseAlarms } = await store.listForReview(client, {
       fresh: req.query?.fresh === '1',
     });
-    return send(res, 200, { ok: true, items, falseAlarms, aiToday: budget.today() });
+    return send(res, 200, {
+      ok: true,
+      items,
+      falseAlarms,
+      aiToday: budget.today(),
+      // For the "who can open this page" note: the admin's own ID, and which setting decided
+      adminUserId: admin.id?.uuid || null,
+      adminRule: adminRule(),
+    });
   } catch (e) {
     return send(res, 502, { ok: false, error: 'failed' });
   }
