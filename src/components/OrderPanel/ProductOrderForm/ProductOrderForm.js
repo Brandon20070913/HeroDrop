@@ -5,6 +5,7 @@ import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
 import { numberAtLeast, required } from '../../../util/validators';
 import { PURCHASE_PROCESS_NAME } from '../../../transactions/transaction';
+import configCapeSwapTrust from '../../../config/configCapeSwapTrust';
 
 import {
   Form,
@@ -229,8 +230,14 @@ const renderForm = formRenderProps => {
   };
 
   const breakdownData = {};
+  // CapeSwap trust rebuild (1-3): the listing page shows the total under the price, with the
+  // breakdown a click away, so the form leaves its own out
   const showBreakdown =
-    breakdownData && lineItems && !fetchLineItemsInProgress && !fetchLineItemsError;
+    !configCapeSwapTrust.switches?.totalLine &&
+    breakdownData &&
+    lineItems &&
+    !fetchLineItemsInProgress &&
+    !fetchLineItemsError;
 
   const showContactUser = typeof onContactUser === 'function';
 

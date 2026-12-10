@@ -44,6 +44,11 @@ const configCapeSwapTrust = {
     // 1-4 Photo labels on the listing page: each thumbnail shows its slot ("Front cover"), and
     // "All 5 required photos for Comics" shows once every slot is there. Needs photoSlots on.
     photoLabels: true,
+    // 1-3 Under the listing's price, one line with the total the buyer pays (from the same
+    // server price lines as checkout) and "See price breakdown", closed until clicked. The
+    // order form's own "Order breakdown" is then left out. Off = the line "All fees
+    // included · + $8.00 shipping" and the open breakdown in the order form, as before.
+    totalLine: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field

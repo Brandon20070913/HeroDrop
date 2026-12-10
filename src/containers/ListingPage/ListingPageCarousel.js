@@ -553,6 +553,12 @@ export const ListingPageComponent = props => {
                   showPromoNote={isGrandOpeningPromoOn()}
                   isAuthenticated={isAuthenticated}
                   currentUser={currentUser}
+                  // CapeSwap trust rebuild (1-3): the total from the server's price lines
+                  lineItems={restOfProps.lineItems}
+                  lineItemsReady={
+                    !restOfProps.fetchLineItemsInProgress && !restOfProps.fetchLineItemsError
+                  }
+                  marketplaceName={config.marketplaceName}
                 />
                 {/* CapeSwap Bundle and save (22 features, 7): the seller's bundle offer */}
                 <BundleNote author={ensuredAuthor} />

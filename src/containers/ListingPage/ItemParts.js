@@ -30,6 +30,10 @@ import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandO
 
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { runningSaleOf } from '../../util/capeswapDeals';
+// CapeSwap trust rebuild (1-3): the total from the server's price lines, and their list
+import trust from '../../config/configCapeSwapTrust';
+import { PURCHASE_PROCESS_NAME } from '../../transactions/transaction';
+import EstimatedCustomerBreakdownMaybe from '../../components/OrderPanel/EstimatedCustomerBreakdownMaybe';
 import css from './ItemPage.module.css';
 
 const { Money } = sdkTypes;
@@ -249,6 +253,102 @@ export const ItemPriceFacts = props => {
   );
 };
 
+// CapeSwap trust rebuild (1-3)
+export const isTotalLineOn = () => trust.switches?.totalLine === true;
+const BUYER_FEE_LINE = 'line-item/customer-commission';
+const SHIPPING_LINE = 'line-item/shipping-fee';
+
+/**
+ * What the buyer pays, from the server's price lines: the sum of the buyer's lines.
+ *
+ * @param {Array<Object>?} lineItems from the server (the same code as checkout)
+ * @param {string} currency the listing's currency
+ * @returns {Object|null} { total (Money), hasShipping, hasBuyerFee }, or null without lines
+ */
+export const totalFromLineItems = (lineItems, currency) => {
+  const buyerLines = (Array.isArray(lineItems) ? lineItems : []).filter(
+    line => line?.includeFor?.includes('customer') && !line.reversal
+  );
+  const sameCurrency = buyerLines.every(line => line.lineTotal?.currency === currency);
+  if (buyerLines.length === 0 || !sameCurrency) {
+    return null;
+  }
+  const cents = buyerLines.reduce((sum, line) => sum + line.lineTotal.amount, 0);
+  return {
+    total: new Money(cents, currency),
+    hasShipping: buyerLines.some(line => line.code === SHIPPING_LINE),
+    hasBuyerFee: buyerLines.some(
+      line => line.code === BUYER_FEE_LINE && line.lineTotal.amount !== 0
+    ),
+  };
+};
+
+/**
+ * CapeSwap trust rebuild (1-3): under the price, "$5,050.00 total with shipping · All fees
+ * included" and "See price breakdown", which opens the line-by-line list (closed at first).
+ *
+ * The total and the list come from the server's price lines, the same code checkout uses. Until
+ * they are there (they are asked for in the browser, and never for the seller's own listing)
+ * the line under the price is the plain "All fees included · + $8.00 shipping".
+ * "All fees included" shows only while the lines have no buyer fee.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.price the listing's price (Money)
+ * @param {Object?} props.publicData the listing's public data
+ * @param {Array<Object>?} props.lineItems the server's price lines
+ * @param {boolean} props.lineItemsReady false while they load or after an error
+ * @param {string?} props.marketplaceName
+ * @returns {JSX.Element}
+ */
+export const ItemTotalLine = props => {
+  const intl = useIntl();
+  const smallPrice = useSmallPrice(intl);
+  const [open, setOpen] = useState(false);
+  const { price, publicData, lineItems, lineItemsReady, marketplaceName } = props;
+  const sum = lineItemsReady ? totalFromLineItems(lineItems, price.currency) : null;
+  if (!sum) {
+    return <ItemPriceFacts price={price} publicData={publicData} />;
+  }
+  const listId = 'capeswapPriceBreakdown';
+  return (
+    <>
+      <span className={css.priceFacts}>
+        <span className={css.priceFact}>
+          <FormattedMessage
+            id={sum.hasShipping ? 'HeroDrop.priceTotal.withShipping' : 'HeroDrop.priceTotal.total'}
+            values={{ total: <strong className={css.totalAmount}>{smallPrice(sum.total)}</strong> }}
+          />
+        </span>
+        {sum.hasBuyerFee ? null : (
+          <span className={css.priceFact}>
+            <FormattedMessage id="HeroDrop.money.item.allFeesIncluded" />
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        className={css.breakdownToggle}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(current => !current)}
+      >
+        <FormattedMessage id={open ? 'HeroDrop.priceTotal.hide' : 'HeroDrop.priceTotal.see'} />
+      </button>
+      <div id={listId} className={css.breakdownBox} hidden={!open}>
+        {open ? (
+          <EstimatedCustomerBreakdownMaybe
+            lineItems={lineItems}
+            currency={price.currency}
+            marketplaceName={marketplaceName}
+            processName={PURCHASE_PROCESS_NAME}
+          />
+        ) : null}
+      </div>
+    </>
+  );
+};
+
 /**
  * The price block: the "Buy Now price" label, the price, and the promo note while the
  * grand opening offer is on. The note says what the item costs with the code, for example
@@ -277,6 +377,10 @@ export const ItemPriceFacts = props => {
  * @param {boolean?} props.isAuthenticated true when the visitor is signed in (HeroDrop Gold's
  *   sentence links a signed-out visitor to the create account page)
  * @param {Object?} props.currentUser the signed-in user, for "Your Gold price"
+ * @param {Array<Object>?} props.lineItems CapeSwap trust rebuild (1-3): the server's price
+ *   lines for the total under the price
+ * @param {boolean?} props.lineItemsReady the lines are loaded without an error
+ * @param {string?} props.marketplaceName
  * @returns {JSX.Element|null} the price block
  */
 export const ItemPrice = props => {
@@ -297,6 +401,9 @@ export const ItemPrice = props => {
     showPromoNote,
     isAuthenticated,
     currentUser,
+    lineItems,
+    lineItemsReady,
+    marketplaceName,
   } = props;
 
   const listingTypeConfig = validListingTypes.find(
@@ -371,7 +478,17 @@ export const ItemPrice = props => {
           />
         </span>
       ) : null}
-      <ItemPriceFacts price={price} publicData={publicData} />
+      {isTotalLineOn() ? (
+        <ItemTotalLine
+          price={price}
+          publicData={publicData}
+          lineItems={lineItems}
+          lineItemsReady={lineItemsReady}
+          marketplaceName={marketplaceName}
+        />
+      ) : (
+        <ItemPriceFacts price={price} publicData={publicData} />
+      )}
       {goldSaving > 0 ? (
         <span className={css.goldPrice}>
           <FormattedMessage
