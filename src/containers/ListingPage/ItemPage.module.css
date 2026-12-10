@@ -273,6 +273,19 @@
   flex-shrink: 0;
 }
 
+/* CapeSwap Share kit (22 features, 18): the Share button and the heart. On a phone one sits
+   under the other, so the title keeps its room. */
+.titleActions {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+  }
+}
+
 .title {
   flex: 1 1 auto;
   min-width: 0;

@@ -102,6 +102,9 @@ import { useTrackListingViewed } from '../../util/capeswapAnalytics';
 import { withoutFirstsFields } from '../../util/capeswapFirstsFields';
 import { withoutOlderShipsField } from '../../components/CapeSwapShipsTo/ShipsToField';
 import ShipsToNote from '../../components/CapeSwapShipsTo/ShipsToNote';
+import ShareKit from '../../components/CapeSwapShareKit/ShareKit';
+import SharePreviewTags from '../../components/CapeSwapShareKit/SharePreviewTags';
+import { sharePhotoUrlOf, sharePriceText } from '../../util/capeswapShareKit';
 import RetailCheck from '../../components/CapeSwapFirsts/RetailCheck';
 import CareBadges from '../../components/CapeSwapFirsts/CareBadges';
 import InHandPromise from '../../components/CapeSwapFirsts/InHandPromise';
@@ -177,6 +180,7 @@ export const ListingPageComponent = props => {
   });
   const searchSnippetsOn = useFeature22('searchSnippets');
   const shipsToOn = useFeature22('shipsTo');
+  const shareKitOn = useFeature22('shareKit');
   const {
     richProductSchema,
     listingConfig,
@@ -375,6 +379,23 @@ export const ListingPageComponent = props => {
     }
   };
 
+  // CapeSwap Share kit (22 features, 18): the listing's own price and address for the share
+  // picture, and a link preview (Discord, texts) that shows the price next to the title
+  const sharePrice = sharePriceText(intl, price);
+  const shareUrl = `${config.marketplaceRootURL}${location.pathname}`;
+  const sharePreviewMaybe =
+    shareKitOn && sharePrice
+      ? {
+          socialSharing: {
+            title: intl.formatMessage(
+              { id: 'HeroDrop.shareKit.preview.title' },
+              { title, price: sharePrice }
+            ),
+            description: headDescription,
+          },
+        }
+      : {};
+
   return (
     <Page
       title={headTitle}
@@ -383,6 +404,7 @@ export const ListingPageComponent = props => {
       description={headDescription}
       facebookImages={facebookImages}
       twitterImages={twitterImages}
+      {...sharePreviewMaybe}
       {...noIndexMaybe}
       schema={
         // CapeSwap Google search snippets (22 features, 27): one copy of the product data.
@@ -405,6 +427,17 @@ export const ListingPageComponent = props => {
             }
       }
     >
+      {shareKitOn ? (
+        <SharePreviewTags
+          price={price}
+          formattedPrice={sharePrice}
+          inStock={
+            currentListing.currentStock
+              ? (currentListing.currentStock.attributes?.quantity || 0) > 0
+              : undefined
+          }
+        />
+      ) : null}
       <LayoutSingleColumn className={itemCss.pageRoot} topbar={topbar} footer={<FooterContainer />}>
         <div className={itemCss.itemPage}>
           <Notifications
@@ -450,14 +483,24 @@ export const ListingPageComponent = props => {
                   <h1 className={itemCss.title}>
                     <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
                   </h1>
-                  {canBeSaved ? (
-                    <FavoriteButton
-                      className={itemCss.favorite}
-                      listingId={currentListing.id.uuid}
-                      listingTitle={title}
-                      variant="round"
+                  {/* CapeSwap Share kit (22 features, 18): the Share button, then the heart */}
+                  <div className={itemCss.titleActions}>
+                    <ShareKit
+                      title={title}
+                      price={sharePrice}
+                      photoUrl={sharePhotoUrlOf(currentListing)}
+                      url={shareUrl}
+                      onManageDisableScrolling={onManageDisableScrolling}
                     />
-                  ) : null}
+                    {canBeSaved ? (
+                      <FavoriteButton
+                        className={itemCss.favorite}
+                        listingId={currentListing.id.uuid}
+                        listingTitle={title}
+                        variant="round"
+                      />
+                    ) : null}
+                  </div>
                 </div>
                 <ItemPrice
                   price={price}
