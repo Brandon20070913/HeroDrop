@@ -55,9 +55,16 @@
   min-width: 0;
 }
 
-/* The white field and the yellow button inside the form */
+/**
+ * The white field and the yellow button inside the form.
+ * "width: 0" with "min-width: 100%" still fills the form. The difference from "width: 100%" is
+ * that the field no longer asks the page for its own preferred width (about 327px). With that
+ * request, a full row made the whole page wider than the screen, so every page scrolled
+ * sideways on a narrow laptop. Now the search box gets narrower instead.
+ */
 .searchField {
-  width: 100%;
+  width: 0;
+  min-width: 100%;
   height: 46px;
 }
 
@@ -133,13 +140,28 @@
   }
 }
 
-/* HeroDrop: "Help" shows only from 1200px wide. Below that, the search box would get too
-   narrow; the Customer Service page is still in the footer there. */
+/* HeroDrop: "Help" shows only from 1280px wide. Below that, the search box would get too
+   narrow; the Customer Service page is still in the footer there. (It was 1200px until Family
+   Mode joined the row. From 1280px the whole row fits, signed in or out.) */
 .helpLink {
   display: none;
 
-  @media (min-width: 1200px) {
+  @media (min-width: 1280px) {
     display: inline-flex;
+  }
+}
+
+/* A narrow laptop screen (below 1200px): "Translate" is only its globe, which leaves the
+   search box about 60px more. The link's aria-label still says what it does. */
+.translateLink {
+  @media (max-width: 1199px) {
+    justify-content: center;
+    min-width: 24px;
+  }
+}
+.translateText {
+  @media (max-width: 1199px) {
+    display: none;
   }
 }
 
