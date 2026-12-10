@@ -57,6 +57,14 @@
   color: var(--hd-text-2);
 }
 
+.guideLink {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}
+
 .section {
   display: flex;
   flex-direction: column;

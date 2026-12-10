@@ -3,7 +3,8 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
-import { savedSellerTrustOf } from '../../util/capeswapSellerTrust';
+import { isBadgeGuideOn, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
+import NamedLink from '../NamedLink/NamedLink';
 
 import css from './SellerTrust.module.css';
 
@@ -17,10 +18,10 @@ import css from './SellerTrust.module.css';
  * Trust badges are drawn with a green mark, so they never look like the paid Premium sticker.
  */
 
-const ORIGIN_STORY = 'origin-story';
+export const ORIGIN_STORY = 'origin-story';
 
 // The small sign in each badge's circle
-const BADGE_SIGNS = {
+export const BADGE_SIGNS = {
   'truth-teller': '✓',
   'id-verified': 'ID',
   speedster: '⚡',
@@ -54,7 +55,7 @@ export const ruleValues = () => {
   };
 };
 
-const BadgeSign = props => {
+export const BadgeSign = props => {
   const { id, dim } = props;
   return (
     <span aria-hidden="true" className={classNames(css.sign, { [css.signDim]: dim })}>
@@ -224,6 +225,15 @@ export const SellerBadgeRules = props => {
       </h2>
       <p className={css.rulesIntro}>
         <FormattedMessage id="HeroDrop.sellerBadges.rulesIntro" />
+        {/* 6-1 The badge guide: every badge and rank */}
+        {isBadgeGuideOn() ? (
+          <>
+            {' '}
+            <NamedLink name="BadgeGuidePage" className={css.guideLink}>
+              <FormattedMessage id="HeroDrop.badgeGuide.link" />
+            </NamedLink>
+          </>
+        ) : null}
       </p>
       <ul className={css.ruleList}>
         {trust.badges.map(badge => {

@@ -72,6 +72,7 @@ const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapP
 const SellerHelpPage = loadable(() => import(/* webpackChunkName: "SellerHelpPage" */ '../containers/SellerHelpPage/SellerHelpPage'));
 const GradingGuidePage = loadable(() => import(/* webpackChunkName: "GradingGuidePage" */ '../containers/GradingGuidePage/GradingGuidePage'));
 const HallOfFamePage = loadable(() => import(/* webpackChunkName: "HallOfFamePage" */ '../containers/HallOfFamePage/HallOfFamePage'));
+const BadgeGuidePage = loadable(() => import(/* webpackChunkName: "BadgeGuidePage" */ '../containers/BadgeGuidePage/BadgeGuidePage'));
 // CapeSwap: "What you can't sell" (fix #39; sections in config/configCapeSwapProhibited.js)
 const ProhibitedItemsPage = loadable(() => import(/* webpackChunkName: "ProhibitedItemsPage" */ '../containers/ProhibitedItemsPage/ProhibitedItemsPage'));
 // CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
@@ -625,6 +626,13 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/hall-of-fame',
       name: 'HallOfFamePage',
       component: HallOfFamePage,
+    },
+    // CapeSwap trust rebuild (6-1): the badge guide (seller badges, buyer badges, ranks). Not
+    // found while the "badgeGuide" switch in configCapeSwapTrust.js is off.
+    {
+      path: '/badges',
+      name: 'BadgeGuidePage',
+      component: BadgeGuidePage,
     },
     // CapeSwap: "What you can't sell" (fix #39). The listing editor's first step links here.
     {

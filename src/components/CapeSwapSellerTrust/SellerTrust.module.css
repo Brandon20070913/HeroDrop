@@ -314,3 +314,10 @@
   font-weight: var(--fontWeightBold);
   color: #16141c;
 }
+
+/* 6-1 "See every badge and rank", after the rules' intro */
+.guideLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: #16141c;
+  text-decoration: underline;
+}

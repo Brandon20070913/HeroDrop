@@ -14,6 +14,9 @@ export const isSellerBadgesOn = () => configCapeSwapTrust.switches?.sellerBadges
 // Trust rebuild 3-1 (owner's decision 8): star ratings are no longer shown for sellers
 export const areStarsRetired = () => configCapeSwapTrust.switches?.retireStars === true;
 
+// 6-1 The badge guide page at /badges
+export const isBadgeGuideOn = () => configCapeSwapTrust.switches?.badgeGuide === true;
+
 // 1-5 The seller card on the listing page
 export const isSellerCardOn = () => configCapeSwapTrust.switches?.sellerCard === true;
 

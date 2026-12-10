@@ -5,6 +5,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { isRanksOn, LEGEND } from '../../util/capeswapRanks';
+import { isBadgeGuideOn } from '../../util/capeswapSellerTrust';
 import { formatSellerName } from '../../util/heroDropListing';
 
 import { Avatar, LayoutSingleColumn, NamedLink, Page } from '../../components';
@@ -169,6 +170,12 @@ const HallOfFamePage = props => {
             <p className={css.lead}>
               <FormattedMessage id="HeroDrop.hallOfFame.lead" />
             </p>
+            {/* 6-1 The badge guide explains the ranks */}
+            {isBadgeGuideOn() ? (
+              <NamedLink name="BadgeGuidePage" className={css.guideLink}>
+                <FormattedMessage id="HeroDrop.hallOfFame.guideLink" />
+              </NamedLink>
+            ) : null}
           </header>
           {body}
         </div>

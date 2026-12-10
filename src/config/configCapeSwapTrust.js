@@ -102,6 +102,9 @@ const configCapeSwapTrust = {
     // "Not as described", and one that ends in a refund is a confirmed fake (Legend sellers
     // have none). Off = the reason isn't offered; claims already made with it still count.
     fakeClaimReason: true,
+    // 6-1 The badge guide page at /badges: seller badges, buyer badges and ranks, each with its
+    // name, its plain meaning and its rule. Off = the page is not found and nothing links to it.
+    badgeGuide: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
