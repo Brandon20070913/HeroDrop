@@ -859,3 +859,23 @@
 .breakdownBox[hidden] {
   display: none;
 }
+
+/* Trust rebuild 1-5: member since, the badge row and the four numbers in the seller card */
+.sellerSince {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+.sellerTrust {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The card is already tinted: the number tiles are white on it */
+.sellerNumbers > li {
+  background-color: var(--hd-white);
+}

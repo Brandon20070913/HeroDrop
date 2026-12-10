@@ -85,6 +85,9 @@ const configCapeSwapTrust = {
     // 3-1 (owner's decision 8, approved 2026-12-10) Stars are no longer shown: "96% positive"
     // and "Matched the listing" or "Worse than listed" instead. On = retired.
     retireStars: true,
+    // 1-5 The seller card on the listing page: name, member since, location, "View shop", the
+    // badge row and the four numbers, or "New seller" with a note about the Guarantee.
+    sellerCard: true,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field

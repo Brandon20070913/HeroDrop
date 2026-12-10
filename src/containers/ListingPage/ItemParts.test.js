@@ -3,6 +3,8 @@ import '@testing-library/jest-dom';
 
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { createUser } from '../../util/testData';
+import en from '../../translations/en.json';
+import trustConfig from '../../config/configCapeSwapTrust';
 import {
   renderWithProviders as render,
   testingLibrary,
@@ -297,17 +299,21 @@ describe('ItemSellerCard', () => {
     });
   });
 
-  it('trust rebuild 3-1: shows "% positive" from the saved numbers, never stars', () => {
-    const author = createUser('seller-8');
-    author.attributes.profile.metadata = {
-      sellerRating: { average: 4.86, count: 38 },
-      sellerTrust: { sales: 30, positivePercent: 96, positiveOf: 20, badges: {} },
-    };
-    render(<ItemSellerCard author={author} />, {
-      messages: { 'HeroDrop.profile.stats.positive': '{percent}% positive' },
+  describe('without the 1-5 card', () => {
+    withTrustSwitches({ sellerCard: false });
+
+    it('trust rebuild 3-1: shows "% positive" from the saved numbers, never stars', () => {
+      const author = createUser('seller-8');
+      author.attributes.profile.metadata = {
+        sellerRating: { average: 4.86, count: 38 },
+        sellerTrust: { sales: 30, positivePercent: 96, positiveOf: 20, badges: {} },
+      };
+      render(<ItemSellerCard author={author} />, {
+        messages: { 'HeroDrop.profile.stats.positive': '{percent}% positive' },
+      });
+      expect(screen.getByText('96% positive')).toBeInTheDocument();
+      expect(screen.queryByText(/★/)).toBeNull();
     });
-    expect(screen.getByText('96% positive')).toBeInTheDocument();
-    expect(screen.queryByText(/★/)).toBeNull();
   });
 
   it('shows no badge and no "Trusted Seller" line for a seller who is not marked', () => {
@@ -353,5 +359,104 @@ describe('ItemDetails', () => {
   it('shows nothing when there is neither', () => {
     const { container } = render(<ItemDetails heading="Item details" description="  " />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('Trust rebuild 1-5: the seller card on the listing page', () => {
+  withTrustSwitches({ sellerCard: true, sellerBadges: true });
+
+  const sellerWith = (id, sellerTrust) => {
+    const author = createUser(id);
+    author.attributes.profile.displayName = 'CollectorCave';
+    author.attributes.createdAt = new Date(Date.UTC(2027, 1, 3));
+    if (sellerTrust) {
+      author.attributes.profile.metadata = { sellerTrust };
+    }
+    return author;
+  };
+  const trust = {
+    sales: 48,
+    positivePercent: 98,
+    positiveOf: 20,
+    reviewCount: 24,
+    shipDays: 1,
+    claims90: 0,
+    newSeller: false,
+    badges: {
+      'truth-teller': { earned: true },
+      'id-verified': { earned: true },
+      speedster: { earned: false, have: 2, need: 1, note: 'slow' },
+    },
+  };
+
+  it('name, member since, "View shop", the badges with their meaning and the four numbers', () => {
+    render(<ItemSellerCard author={sellerWith('seller-20', trust)} />, { messages: en });
+
+    expect(screen.getByRole('link', { name: '@CollectorCave' })).toHaveAttribute(
+      'href',
+      '/u/seller-20'
+    );
+    expect(screen.getByRole('link', { name: 'View shop' })).toHaveAttribute('href', '/u/seller-20');
+    expect(screen.getByText('Member since Feb 2027')).toBeInTheDocument();
+
+    expect(screen.getByText('Truth Teller')).toBeInTheDocument();
+    expect(screen.getByText('Accurate descriptions')).toBeInTheDocument();
+    expect(screen.getByText('Secret Identity: Verified')).toBeInTheDocument();
+    expect(screen.queryByText('Speedster')).not.toBeInTheDocument();
+
+    const numbers = within(screen.getByRole('list', { name: 'Seller numbers' }))
+      .getAllByRole('listitem')
+      .map(li => li.textContent);
+    expect(numbers).toEqual([
+      '48sales',
+      '98%positive (last 20)',
+      '1 dayavg. to ship',
+      '0claims in 90 days',
+    ]);
+    // No stars, and no Guarantee note for a seller with badges
+    expect(screen.queryByText(/★/)).toBeNull();
+    expect(screen.queryByText(/covered by the CapeSwap Guarantee/)).toBeNull();
+  });
+
+  it('a seller with no badges: the "New seller" label and the Guarantee note', () => {
+    const fresh = {
+      sales: 1,
+      positivePercent: null,
+      positiveOf: 0,
+      shipDays: null,
+      claims90: 0,
+      newSeller: true,
+      badges: {},
+    };
+    render(<ItemSellerCard author={sellerWith('seller-21', fresh)} />, { messages: en });
+    expect(screen.getByText('New seller')).toBeInTheDocument();
+    expect(screen.getByText(/covered by the CapeSwap Guarantee/)).toBeInTheDocument();
+    const numbers = within(screen.getByRole('list', { name: 'Seller numbers' }))
+      .getAllByRole('listitem')
+      .map(li => li.textContent);
+    expect(numbers[0]).toBe('1sale');
+    expect(numbers[1]).toMatch(/^–/);
+    expect(numbers[2]).toMatch(/^–/);
+  });
+
+  it('nothing saved for the seller yet: no numbers, no made-up badges, only the Guarantee', () => {
+    render(<ItemSellerCard author={sellerWith('seller-22', null)} />, { messages: en });
+    expect(screen.getByRole('link', { name: 'View shop' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Seller numbers' })).toBeNull();
+    expect(screen.queryByText('New seller')).toBeNull();
+    expect(screen.getByText(/covered by the CapeSwap Guarantee/)).toBeInTheDocument();
+  });
+
+  it('switched off: the card as before, without badges or numbers', () => {
+    const before = trustConfig.switches.sellerCard;
+    trustConfig.switches.sellerCard = false;
+    try {
+      render(<ItemSellerCard author={sellerWith('seller-23', trust)} />, { messages: en });
+      expect(screen.queryByRole('list', { name: 'Seller numbers' })).toBeNull();
+      expect(screen.queryByText('Truth Teller')).toBeNull();
+      expect(screen.getByText('98% positive')).toBeInTheDocument();
+    } finally {
+      trustConfig.switches.sellerCard = before;
+    }
   });
 });

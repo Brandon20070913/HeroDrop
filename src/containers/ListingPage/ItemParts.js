@@ -12,7 +12,17 @@ import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
 import { isTrustedSeller } from '../../util/heroDropBadges';
 import { needsReviewsForRating, sellerRatingOf } from '../../util/capeswapSellerStats';
-import { areStarsRetired, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
+import {
+  areStarsRetired,
+  isSellerCardOn,
+  savedSellerTrustOf,
+} from '../../util/capeswapSellerTrust';
+import {
+  GuaranteeNote,
+  MemberSince,
+  SellerBadgeRow,
+  SellerNumbers,
+} from '../../components/CapeSwapSellerTrust/SellerTrust';
 import { getPolicyLinkProps, POLICY_RETURNS } from '../../util/heroDropPolicy';
 import {
   GOLD_ANCHOR,
@@ -680,7 +690,11 @@ export const ItemSellerCard = props => {
   const { loaded: ratingLoaded, rating } = useSellerRating(author);
   // Trust rebuild 3-1 (decision 8): "96% positive" from the server job in place of stars
   const starsRetired = areStarsRetired();
-  const positive = starsRetired ? savedSellerTrustOf(author)?.positivePercent : null;
+  const savedTrust = savedSellerTrustOf(author);
+  const positive = starsRetired ? savedTrust?.positivePercent : null;
+  // Trust rebuild 1-5: member since, the badge row and the four numbers, only from what the
+  // server job saved, so the card shows the same values as the seller's profile
+  const cardOn = isSellerCardOn();
 
   if (!author) {
     return null;
@@ -714,10 +728,12 @@ export const ItemSellerCard = props => {
             <FormattedMessage id="HeroDrop.badge.trustedSeller" />
           </span>
         ) : null}
+        {cardOn ? <MemberSince user={author} className={css.sellerSince} /> : null}
         {/* CapeSwap Packing Score (15): "Packs like a pro · 4.9", from 3 ratings */}
         <PackingBadge user={author} />
-        {/* CapeSwap: the seller's rating, or "No ratings yet" */}
-        {starsRetired ? (
+        {/* CapeSwap: the seller's rating, or "No ratings yet". With the 1-5 card, the
+            % positive is one of the four numbers below. */}
+        {cardOn && savedTrust ? null : starsRetired ? (
           positive != null ? (
             <span className={css.sellerRating}>
               <FormattedMessage
@@ -743,6 +759,20 @@ export const ItemSellerCard = props => {
         <NamedLink className={css.viewShop} {...profileLinkProps}>
           <FormattedMessage id="HeroDrop.item.viewShop" />
         </NamedLink>
+      ) : null}
+      {cardOn ? (
+        <div className={css.sellerTrust}>
+          {savedTrust ? (
+            <>
+              <SellerBadgeRow user={author} />
+              <SellerNumbers user={author} className={css.sellerNumbers} />
+            </>
+          ) : (
+            // Nothing saved for this seller yet: no badges or numbers to show, only the
+            // Guarantee, which covers every order
+            <GuaranteeNote />
+          )}
+        </div>
       ) : null}
     </div>
   );
