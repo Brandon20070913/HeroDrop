@@ -24,6 +24,7 @@ const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCountry');
+const { assertDeliveryMethod } = require('../api-util/capeswapPickup/pickup');
 const capeswapDeals = require('../api-util/capeswapDeals');
 
 const { Money } = sharetribeSdk.types;
@@ -199,6 +200,11 @@ module.exports = (req, res) => {
       // CapeSwap Ships to my country (22 features, 12): the address must be in a country the
       // listing ships to. It changes no price, fee or line item.
       assertShipsToAddress(listing, bodyParams?.params?.protectedData);
+      // CapeSwap Local pickup (22 features, 9): a payment's delivery method must be one the
+      // listing offers
+      if (heroDropPromo.REQUEST_PAYMENT_TRANSITIONS.includes(transitionName)) {
+        assertDeliveryMethod(listing, orderData, bodyParams?.params?.protectedData);
+      }
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
       const existingMetadata = transaction?.attributes?.metadata;

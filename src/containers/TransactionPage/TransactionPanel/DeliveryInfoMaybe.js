@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import getCountryCodes from '../../../translations/countryCodes';
 import { FormattedMessage } from '../../../util/reactIntl';
+import { useFeature22 } from '../../../util/capeswapFeatures22';
 import { Heading } from '../../../components';
 
 import AddressLinkMaybe from './AddressLinkMaybe';
@@ -16,8 +17,12 @@ const DeliveryInfoMaybe = props => {
   const deliveryMethod = protectedData?.deliveryMethod;
   const isShipping = deliveryMethod === 'shipping';
   const isPickup = deliveryMethod === 'pickup';
+  // CapeSwap Local pickup (22 features, 9): the pickup card (PickupPanel) shows the address
+  const pickupCodeOn = useFeature22('localPickup');
 
-  if (isPickup) {
+  if (isPickup && pickupCodeOn) {
+    return null;
+  } else if (isPickup) {
     const pickupLocation = listing?.attributes?.publicData?.location || {};
     return (
       <div className={classes}>

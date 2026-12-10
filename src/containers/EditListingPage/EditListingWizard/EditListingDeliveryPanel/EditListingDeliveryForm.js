@@ -30,6 +30,8 @@ import css from './EditListingDeliveryForm.module.css';
 import { FirstsBoxFields } from '../CapeSwapFirsts/FirstsBoxFields';
 import { ShipsToField } from '../../../../components/CapeSwapShipsTo/ShipsToField';
 import ShippingPresets from './ShippingPresets';
+// CapeSwap Local pickup (22 features, 9): the pickup area and the private pickup address
+import PickupFields from '../CapeSwapPickup/PickupFields';
 
 const identity = v => v;
 
@@ -77,6 +79,7 @@ export const EditListingDeliveryForm = props => (
         updateInProgress,
         fetchErrors,
         values,
+        pickupCodeOn = false,
       } = formRenderProps;
       const intl = useIntl();
       // CapeSwap Shipping price helper: the panel reads the values typed so far through this
@@ -145,8 +148,27 @@ export const EditListingDeliveryForm = props => (
         setFeeBoxKey(k => k + 1);
       };
 
-      return (
-        <Form className={classes} onSubmit={handleSubmit}>
+      const saveErrors = (
+        <>
+          {updateListingError ? (
+            <p className={css.error}>
+              <FormattedMessage id="EditListingDeliveryForm.updateFailed" />
+            </p>
+          ) : null}
+
+          {showListingsError ? (
+            <p className={css.error}>
+              <FormattedMessage id="EditListingDeliveryForm.showListingFailed" />
+            </p>
+          ) : null}
+        </>
+      );
+      // The template's own pickup boxes (a public address found on a map). With CapeSwap Local
+      // pickup on, PickupFields below the shipping boxes takes their place.
+      const templatePickup = pickupCodeOn ? (
+        saveErrors
+      ) : (
+        <>
           <FieldCheckbox
             id={formId ? `${formId}.pickup` : 'pickup'}
             className={classNames(css.deliveryCheckbox, { [css.hidden]: !displayMultipleDelivery })}
@@ -155,17 +177,7 @@ export const EditListingDeliveryForm = props => (
             value="pickup"
           />
           <div className={pickupClasses}>
-            {updateListingError ? (
-              <p className={css.error}>
-                <FormattedMessage id="EditListingDeliveryForm.updateFailed" />
-              </p>
-            ) : null}
-
-            {showListingsError ? (
-              <p className={css.error}>
-                <FormattedMessage id="EditListingDeliveryForm.showListingFailed" />
-              </p>
-            ) : null}
+            {saveErrors}
 
             <FieldLocationAutocompleteInput
               disabled={!pickupEnabled}
@@ -217,6 +229,12 @@ export const EditListingDeliveryForm = props => (
               disabled={!pickupEnabled}
             />
           </div>
+        </>
+      );
+
+      return (
+        <Form className={classes} onSubmit={handleSubmit}>
+          {templatePickup}
 
           <FieldCheckbox
             id={formId ? `${formId}.shipping` : 'shipping'}
@@ -310,6 +328,10 @@ export const EditListingDeliveryForm = props => (
           <ShipsToField formId={formId || 'delivery'} shippingEnabled={shippingEnabled} />
 
           <FirstsBoxFields formId={formId || 'delivery'} shippingEnabled={shippingEnabled} />
+
+          {pickupCodeOn && displayPickup ? (
+            <PickupFields formId={formId || 'delivery'} pickupEnabled={!!pickupEnabled} />
+          ) : null}
 
           <Button
             className={css.submitButton}

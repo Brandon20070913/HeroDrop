@@ -44,6 +44,7 @@ const capeswapReview = require('./api/capeswap-review');
 const capeswapSafety = require('./api/capeswapSafety');
 const capeswapShelfShots = require('./api/capeswapShelfShots');
 const capeswapDeals = require('./api/capeswapDeals');
+const capeswapPickup = require('./api/capeswapPickup');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -276,6 +277,14 @@ router.post('/capeswap/admin/founding-seller', smallJson, capeswapSafety.foundin
 
 // CapeSwap deals (22 features, Batch 3): the money features' own addresses. Each answers 404
 // while its feature is switched off.
+// CapeSwap Local pickup with a handoff code (22 features, 9)
+router.get('/capeswap/pickup/:id', requireFeature22('localPickup'), capeswapPickup.status);
+router.post(
+  '/capeswap/pickup/:id/confirm',
+  requireFeature22('localPickup'),
+  smallJson,
+  capeswapPickup.confirm
+);
 // CapeSwap admin page: referral and creator code numbers, and the creator codes themselves
 router.get('/capeswap/admin/growth', capeswapDeals.adminGrowth);
 router.post(

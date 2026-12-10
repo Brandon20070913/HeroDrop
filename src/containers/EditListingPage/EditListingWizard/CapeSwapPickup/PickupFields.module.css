@@ -1,0 +1,48 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/* CapeSwap Local pickup (22 features, 9): the pickup choice in the listing form */
+.root {
+  margin-bottom: 24px;
+}
+
+.checkbox {
+  margin-bottom: 16px;
+}
+
+.fields {
+  margin-left: 30px;
+
+  @media (--viewportMedium) {
+    margin-left: 60px;
+  }
+}
+
+.disabled {
+  color: var(--hd-text-4);
+}
+
+.input {
+  margin-bottom: 6px;
+}
+
+.hint {
+  margin: 0 0 20px 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.disabled .hint,
+.disabled .safety {
+  color: var(--hd-text-4);
+}
+
+.safety {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-blue);
+  border-radius: 12px;
+}

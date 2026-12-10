@@ -16,6 +16,7 @@ const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCountry');
+const { assertDeliveryMethod } = require('../api-util/capeswapPickup/pickup');
 const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
 const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
@@ -141,6 +142,9 @@ module.exports = (req, res) => {
       // CapeSwap Ships to my country (22 features, 12): the address must be in a country the
       // listing ships to. It changes no price, fee or line item.
       assertShipsToAddress(listing, bodyParams?.params?.protectedData);
+      // CapeSwap Local pickup (22 features, 9): the order's delivery method must be one the
+      // listing offers. It changes no price, fee or line item.
+      assertDeliveryMethod(listing, orderData, bodyParams?.params?.protectedData);
       const commissionAsset = fetchAssetsResponse.data.data[0];
 
       const currency = listing.attributes.price?.currency || orderData.currency;

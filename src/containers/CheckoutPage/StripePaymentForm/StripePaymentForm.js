@@ -305,6 +305,7 @@ const LocationOrShippingDetails = props => {
     fieldId,
     shipsTo,
     country,
+    pickupArea,
   } = props;
 
   const locationDetails = listingLocation?.building
@@ -324,12 +325,16 @@ const LocationOrShippingDetails = props => {
       country={country}
     />
   ) : showPickUpLocation ? (
-    <div className={css.locationWrapper}>
-      <Heading as="h3" rootClassName={css.heading}>
-        <FormattedMessage id="StripePaymentForm.pickupDetailsTitle" />
-      </Heading>
-      <p className={css.locationDetails}>{locationDetails}</p>
-    </div>
+    // CapeSwap Local pickup (22 features, 9): the pickup address is only shown after the
+    // order is paid. While the feature is off, the template's own box shows.
+    <PickupCheckoutNote area={pickupArea}>
+      <div className={css.locationWrapper}>
+        <Heading as="h3" rootClassName={css.heading}>
+          <FormattedMessage id="StripePaymentForm.pickupDetailsTitle" />
+        </Heading>
+        <p className={css.locationDetails}>{locationDetails}</p>
+      </div>
+    </PickupCheckoutNote>
   ) : showLocation && !isFuzzyLocation ? (
     <div className={css.locationWrapper}>
       <Heading as="h3" rootClassName={css.heading}>
@@ -624,6 +629,7 @@ class StripePaymentForm extends Component {
       hasHandledCardPayment,
       defaultPaymentMethod,
       listingLocation,
+      pickupArea,
       askShippingDetails,
       showLocation,
       showPickUpLocation,
@@ -770,6 +776,7 @@ class StripePaymentForm extends Component {
           showPickUpLocation={showPickUpLocation}
           showLocation={showLocation}
           listingLocation={listingLocation}
+          pickupArea={pickupArea}
           isFuzzyLocation={isFuzzyLocation}
           formApi={formApi}
           locale={locale}

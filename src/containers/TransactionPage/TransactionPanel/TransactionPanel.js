@@ -15,6 +15,7 @@ import BreakdownMaybe from './BreakdownMaybe';
 import DetailCardHeadingsMaybe from './DetailCardHeadingsMaybe';
 import DetailCardImage from './DetailCardImage';
 import DeliveryInfoMaybe from './DeliveryInfoMaybe';
+import PickupPanel from './PickupPanel';
 import BookingLocationMaybe from './BookingLocationMaybe';
 import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
@@ -313,6 +314,15 @@ export class TransactionPanelComponent extends Component {
                   showBookingLocation={showBookingLocation}
                 />
               </div>
+            ) : null}
+            {deliveryMethod === 'pickup' ? (
+              // CapeSwap Local pickup (22 features, 9): the address, the buyer's handoff code
+              // and the seller's code box
+              <PickupPanel
+                transactionId={transactionId?.uuid}
+                transactionRole={transactionRole}
+                lastTransition={transitions?.[transitions.length - 1]?.transition}
+              />
             ) : null}
             {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
               // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."

@@ -76,6 +76,7 @@ import { cleanGiftMessage } from '../../util/capeswapGiftCore';
 // CapeSwap Ships to my country (22 features, 12)
 import { chooseBuyerCountry } from '../../util/capeswapShipsTo';
 import { shipsToOf } from '../../util/capeswapShipsToCore';
+import { pickupAreaOf } from '../../util/capeswapPickup';
 import {
   OverBudgetNote,
   ShelfBudgetMeter,
@@ -1278,6 +1279,8 @@ export const CheckoutPageWithPayment = props => {
                 showPickUpLocation={showPickUpLocation}
                 showLocation={showLocation}
                 listingLocation={listingLocation}
+                // CapeSwap Local pickup (22 features, 9): the public pickup area
+                pickupArea={pickupAreaOf(listing)}
                 totalPrice={totalPrice}
                 locale={config.localization.locale}
                 stripePublishableKey={config.stripe.publishableKey}

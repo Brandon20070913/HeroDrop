@@ -333,6 +333,7 @@ const isOffsiteMessage = message =>
 
 export const TransactionPageComponent = props => {
   const dealBlockerOn = useFeature22('dealBlocker');
+  const pickupCodeOn = useFeature22('localPickup');
   const [isDisputeModalOpen, setDisputeModalOpen] = useState(false);
   const [disputeSubmitted, setDisputeSubmitted] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
@@ -768,6 +769,8 @@ export const TransactionPageComponent = props => {
           onCheckoutRedirect: handleSubmitOrderRequest,
           onMakeOfferRedirect: onMakeOffer,
           intl,
+          // CapeSwap Local pickup (22 features, 9)
+          pickupCodeOn,
         },
         process
       )

@@ -2,7 +2,8 @@ const { URL } = require('node:url');
 const log = require('./log');
 const { getRootURL } = require('./api-util/rootURL');
 const { firstsSwitches } = require('./api-util/capeswapFirsts/switches');
-const { feature22Switches } = require('./api-util/capeswapFeatures22/switches');
+const { feature22Switches, isFeature22On } = require('./api-util/capeswapFeatures22/switches');
+const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
 
@@ -47,7 +48,11 @@ exports.loadData = function(requestUrl, sdk, appInfo) {
   }
 
   const dataLoadingCalls = hostedConfigAsset => {
-    const config = mergeConfig(hostedConfigAsset, defaultConfig);
+    // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
+    const config = withLocalPickup(
+      mergeConfig(hostedConfigAsset, defaultConfig),
+      isFeature22On('localPickup')
+    );
     const matchedRoutes = matchPathname(pathname, routeConfiguration(config.layout));
     return matchedRoutes.reduce((calls, match) => {
       const { route, params } = match;

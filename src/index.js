@@ -45,6 +45,8 @@ import { fetchCurrentUser } from './ducks/user.duck';
 import routeConfiguration from './routing/routeConfiguration';
 // App it self
 import { ClientApp, renderApp } from './app';
+import { isFeature22OnInState } from './util/capeswapFeatures22';
+import { withLocalPickup } from './util/capeswapPickup';
 
 const render = (store, shouldHydrate) => {
   // If the server already loaded the auth information, render the app
@@ -77,7 +79,11 @@ const render = (store, shouldHydrate) => {
       const hostedConfig = configEntries.reduce((collectedData, [name, content]) => {
         return { ...collectedData, [name]: content.data || {} };
       }, {});
-      const appConfig = mergeConfig(hostedConfig, defaultConfig);
+      // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
+      const appConfig = withLocalPickup(
+        mergeConfig(hostedConfig, defaultConfig),
+        isFeature22OnInState(store.getState(), 'localPickup')
+      );
 
       if (shouldHydrate) {
         const container = document.getElementById('root');

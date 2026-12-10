@@ -34,11 +34,13 @@ import {
   firstsBoxUpdate,
   pickBoxValues,
 } from '../CapeSwapFirsts/FirstsBoxFields';
+// CapeSwap Local pickup (22 features, 9)
+import { pickupInitialValues, pickupUpdate } from '../../../../util/capeswapPickup';
 import css from './EditListingDeliveryPanel.module.css';
 
 const { Money } = sdkTypes;
 
-const getInitialValues = props => {
+const getInitialValues = (props, pickupCodeOn = false) => {
   const { listing, listingTypes, marketplaceCurrency } = props;
   const { geolocation, publicData, price } = listing?.attributes || {};
 
@@ -67,6 +69,11 @@ const getInitialValues = props => {
   if (pickupEnabled || (!displayMultipleDelivery && displayPickup)) {
     deliveryOptions.push('pickup');
   }
+  // CapeSwap Local pickup: a listing with no choice saved yet starts with shipping ticked,
+  // as it did before pickup was offered
+  if (pickupCodeOn && displayShipping && shippingEnabled == null && pickupEnabled == null) {
+    deliveryOptions.push('shipping');
+  }
 
   const currency = price?.currency || marketplaceCurrency;
   const shippingOneItemAsMoney =
@@ -93,6 +100,8 @@ const getInitialValues = props => {
     ...firstsBoxInitialValues(publicData),
     // CapeSwap Ships to my country (22 features, 12)
     ...shipsToInitialValues(publicData),
+    // CapeSwap Local pickup (22 features, 9)
+    ...(pickupCodeOn ? pickupInitialValues(listing) : {}),
   };
 };
 
@@ -118,7 +127,8 @@ const getInitialValues = props => {
 const EditListingDeliveryPanel = props => {
   // State is needed since LocationAutocompleteInput doesn't have internal state
   // and therefore re-rendering would overwrite the values during XHR call.
-  const [state, setState] = useState({ initialValues: getInitialValues(props) });
+  const pickupCodeOn = useFeature22('localPickup');
+  const [state, setState] = useState({ initialValues: getInitialValues(props, pickupCodeOn) });
   // CapeSwap Shipping price helper: the form starts again (keeping what was typed) when the
   // seller uses the suggested price, because the price box only reads its value at the start
   const aiFeatures = useAiFeatures();
@@ -217,8 +227,14 @@ const EditListingDeliveryPanel = props => {
             const address = location?.selectedPlace?.address || null;
             const origin = location?.selectedPlace?.origin || null;
 
-            const pickupDataMaybe =
-              pickupEnabled && address ? { location: { address, building } } : {};
+            // CapeSwap Local pickup (22 features, 9): a public area and a private address
+            // in place of the template's public address
+            const codePickup = pickupCodeOn ? pickupUpdate(values, pickupEnabled) : null;
+            const pickupDataMaybe = codePickup
+              ? codePickup.publicData
+              : pickupEnabled && address
+              ? { location: { address, building } }
+              : {};
 
             const shippingDataMaybe =
               shippingEnabled && shippingPriceInSubunitsOneItem != null
@@ -244,6 +260,7 @@ const EditListingDeliveryPanel = props => {
                 // CapeSwap Ships to my country (12)
                 ...shipsToUpdate(values, shipsToOn, shippingEnabled),
               },
+              ...(codePickup ? { privateData: codePickup.privateData } : {}),
             };
 
             // Save the initialValues to state
@@ -258,11 +275,15 @@ const EditListingDeliveryPanel = props => {
                 deliveryOptions,
                 ...pickBoxValues(values),
                 ...pickShipsToValue(values),
+                ...(pickupCodeOn
+                  ? { pickupArea: values.pickupArea, pickupAddress: values.pickupAddress }
+                  : {}),
               },
             });
             onSubmit(updateValues);
           }}
           listingTypeConfig={listingTypeConfig}
+          pickupCodeOn={pickupCodeOn}
           marketplaceCurrency={marketplaceCurrency}
           allowOrdersOfMultipleItems={allowOrdersOfMultipleItems}
           saveActionMsg={submitButtonText}

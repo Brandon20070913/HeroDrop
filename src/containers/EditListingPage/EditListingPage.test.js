@@ -331,6 +331,10 @@ describe('EditListingPage', () => {
   };
 
   const initialState = (listing, currentUser) => ({
+    // These tests cover the template's own delivery step, which is what shows while CapeSwap
+    // Local pickup (22 features, 9) is off. The pickup boxes that replace it are tested in
+    // src/components/CapeSwapPickup/CapeSwapPickup.test.js.
+    capeswapFeatures22: { switches: { localPickup: false } },
     EditListingPage: {
       createListingDraftError: null,
       listingId: listing?.id || null,

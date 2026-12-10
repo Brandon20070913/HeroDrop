@@ -26,6 +26,8 @@ import { IncludeScripts } from './util/includeScripts';
 import { MaintenanceMode } from './components';
 import GuestCartKeeper from './components/GuestCartKeeper/GuestCartKeeper';
 import InviteKeeper from './components/CapeSwapDeals/InviteKeeper';
+import { isFeature22OnInState } from './util/capeswapFeatures22';
+import { withLocalPickup } from './util/capeswapPickup';
 
 // routing
 import routeConfiguration from './routing/routeConfiguration';
@@ -318,7 +320,11 @@ export const renderApp = (
   // Load defaults + mergeConfig (same async chunk as CSR), then collectChunks so
   // the appConfig chunk is included in the SSR HTML script tags.
   return loadAppConfig().then(({ defaultConfig, mergeConfig }) => {
-    const appConfig = mergeConfig(hostedConfig, defaultConfig);
+    // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
+    const appConfig = withLocalPickup(
+      mergeConfig(hostedConfig, defaultConfig),
+      isFeature22OnInState(store.getState(), 'localPickup')
+    );
     // When rendering the app on server, we wrap the app with webExtractor.collectChunks
     // This is needed to figure out correct chunks/scripts to be included to server-rendered page.
     // https://loadable-components.com/docs/server-side-rendering/#3-setup-chunkextractor-server-side

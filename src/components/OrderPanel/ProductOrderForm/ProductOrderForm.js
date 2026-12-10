@@ -19,6 +19,8 @@ import {
 import EstimatedCustomerBreakdownMaybe from '../EstimatedCustomerBreakdownMaybe';
 import { useProtectorWords } from '../../CapeSwapFirsts/ProtectorChoice';
 
+import { PickupChoiceNote } from '../../CapeSwapPickup/PickupNotes';
+
 import FetchLineItemsError from '../FetchLineItemsError/FetchLineItemsError.js';
 
 import css from './ProductOrderForm.module.css';
@@ -73,23 +75,27 @@ const DeliveryMethodMaybe = props => {
   const showDeliveryMethodSelector = displayDeliveryMethod && hasMultipleDeliveryMethods;
   const showSingleDeliveryMethod = displayDeliveryMethod && deliveryMethod;
   return !hasStock ? null : showDeliveryMethodSelector ? (
-    <FieldSelect
-      id={`${formId}.deliveryMethod`}
-      className={css.deliveryField}
-      name="deliveryMethod"
-      label={intl.formatMessage({ id: 'ProductOrderForm.deliveryMethodLabel' })}
-      validate={required(intl.formatMessage({ id: 'ProductOrderForm.deliveryMethodRequired' }))}
-    >
-      <option disabled value="">
-        {intl.formatMessage({ id: 'ProductOrderForm.selectDeliveryMethodOption' })}
-      </option>
-      <option value={'pickup'}>
-        {intl.formatMessage({ id: 'ProductOrderForm.pickupOption' })}
-      </option>
-      <option value={'shipping'}>
-        {intl.formatMessage({ id: 'ProductOrderForm.shippingOption' })}
-      </option>
-    </FieldSelect>
+    <>
+      <FieldSelect
+        id={`${formId}.deliveryMethod`}
+        className={css.deliveryField}
+        name="deliveryMethod"
+        label={intl.formatMessage({ id: 'ProductOrderForm.deliveryMethodLabel' })}
+        validate={required(intl.formatMessage({ id: 'ProductOrderForm.deliveryMethodRequired' }))}
+      >
+        <option disabled value="">
+          {intl.formatMessage({ id: 'ProductOrderForm.selectDeliveryMethodOption' })}
+        </option>
+        <option value={'pickup'}>
+          {intl.formatMessage({ id: 'ProductOrderForm.pickupOption' })}
+        </option>
+        <option value={'shipping'}>
+          {intl.formatMessage({ id: 'ProductOrderForm.shippingOption' })}
+        </option>
+      </FieldSelect>
+      {/* CapeSwap Local pickup (22 features, 9): "Meet in a busy public place." */}
+      {deliveryMethod === 'pickup' ? <PickupChoiceNote /> : null}
+    </>
   ) : showSingleDeliveryMethod ? (
     <div className={css.deliveryField}>
       <H3 as={sectionHeadingAs} rootClassName={css.singleDeliveryMethodLabel}>
@@ -100,6 +106,7 @@ const DeliveryMethodMaybe = props => {
           ? intl.formatMessage({ id: 'ProductOrderForm.shippingOption' })
           : intl.formatMessage({ id: 'ProductOrderForm.pickupOption' })}
       </p>
+      {deliveryMethod === 'pickup' ? <PickupChoiceNote /> : null}
       <FieldTextInput
         id={`${formId}.deliveryMethod`}
         className={css.deliveryField}

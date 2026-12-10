@@ -13,9 +13,13 @@ import {
  * @param {*} processInfo  details about process
  */
 export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
-  const { transaction, transactionRole, nextTransitions } = txInfo;
+  const { transaction, transactionRole, nextTransitions, pickupCodeOn = false } = txInfo;
   const isProviderBanned = transaction?.provider?.attributes?.banned;
   const isShippable = transaction?.attributes?.protectedData?.deliveryMethod === 'shipping';
+  // CapeSwap Local pickup (22 features, 9): a pickup is finished with the buyer's code
+  // (the pickup card), not with the plain "mark delivered" button
+  const needsHandoffCode =
+    pickupCodeOn && transaction?.attributes?.protectedData?.deliveryMethod === 'pickup';
   const _ = CONDITIONAL_RESOLVER_WILDCARD;
 
   const {
@@ -52,6 +56,9 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
       };
     })
     .cond([states.PURCHASED, PROVIDER], () => {
+      if (needsHandoffCode) {
+        return { processName, processState, showDetailCardHeadings: true };
+      }
       const actionButtonTranslationId = isShippable
         ? `TransactionPage.${processName}.${PROVIDER}.transition-mark-delivered.actionButtonShipped`
         : `TransactionPage.${processName}.${PROVIDER}.transition-mark-delivered.actionButton`;
