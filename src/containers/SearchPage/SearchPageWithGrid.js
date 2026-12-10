@@ -18,6 +18,7 @@ import {
   onResetAll,
   createFilterValueChangeHandler,
   onSortBy,
+  paginationAfterHiding,
 } from './SearchPage.shared';
 
 import FilterComponent from './FilterComponent';
@@ -423,6 +424,12 @@ const SearchPage = props => {
   // CapeSwap Collector fact tags (22 features, 21): the "Collector facts" filter, kept here
   // while Sharetribe's search can't do it
   const listings = useFactTagsSearch(shippedListings, props);
+  // The count goes with what these two leave on the page
+  const hiddenCount = familyListings.length - listings.length;
+  const shownPagination = useMemo(() => paginationAfterHiding(pagination, hiddenCount), [
+    pagination,
+    hiddenCount,
+  ]);
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
 
   const onManageDisableScrolling = useCallback(
@@ -437,7 +444,7 @@ const SearchPage = props => {
       PageComponent={SearchPageComponent}
       currentUser={currentUser}
       listings={listings}
-      pagination={pagination}
+      pagination={shownPagination}
       scrollingDisabled={scrollingDisabled}
       searchInProgress={searchInProgress}
       searchListingsError={searchListingsError}

@@ -456,6 +456,22 @@ export const pickListingFieldFilters = params => {
   return pickedFields;
 };
 /**
+ * CapeSwap Ships to my country and Collector fact tags (22 features, 12 and 21): while
+ * Sharetribe can't search on these, the page hides the listings that don't match itself. When
+ * that happens on the only page of results, the count goes down with it: "0 results" and the
+ * "no results" message, instead of an empty page under "4 results". With more pages the count
+ * stays what Sharetribe found.
+ *
+ * @param {Object?} pagination Sharetribe's page info: { totalItems, totalPages, ... }
+ * @param {number} hiddenCount how many listings of this page the page hides itself
+ * @returns {Object?} the page info to show
+ */
+export const paginationAfterHiding = (pagination, hiddenCount) =>
+  pagination && hiddenCount > 0 && pagination.totalItems != null && !(pagination.totalPages > 1)
+    ? { ...pagination, totalItems: Math.max(0, pagination.totalItems - hiddenCount) }
+    : pagination;
+
+/**
  * Returns listing fields (extended data configs) grouped into arrays. [primaryConfigArray, secondaryConfigArray]
  * @param {Object} configs listing extended data config
  * @param {Array<String>} activeListingTypes select configs that are marked only for these active listing types

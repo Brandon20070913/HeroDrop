@@ -30,6 +30,8 @@ export const factTagsFilterField = intl => {
     })),
     filterConfig: {
       indexForSearch: true,
+      // The search page draws a filter only when this is set (isFilterEnabled in util/search.js)
+      showFilter: true,
       filterType: 'SelectMultipleFilter',
       label,
       searchMode: 'has_any',

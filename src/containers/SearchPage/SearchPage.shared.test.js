@@ -8,6 +8,7 @@ import {
   pickSearchParamsOnly,
   searchParamsPicker,
   groupListingFieldConfigs,
+  paginationAfterHiding,
 } from './SearchPage.shared.js';
 
 const urlParams = {
@@ -188,6 +189,25 @@ const sortConfig = {
     { key: 'relevance', label: 'Relevance', longLabel: 'Relevance (Keyword search)' },
   ],
 };
+
+describe('paginationAfterHiding (22 features, 12 and 21)', () => {
+  const onePage = { totalItems: 4, totalPages: 1, page: 1, perPage: 24 };
+
+  it('lowers the count by what the page hides on the only page of results', () => {
+    expect(paginationAfterHiding(onePage, 4)).toEqual({ ...onePage, totalItems: 0 });
+    expect(paginationAfterHiding(onePage, 1)).toEqual({ ...onePage, totalItems: 3 });
+    expect(paginationAfterHiding(onePage, 9).totalItems).toBe(0);
+  });
+
+  it('leaves the count alone when nothing is hidden or there are more pages', () => {
+    expect(paginationAfterHiding(onePage, 0)).toBe(onePage);
+    const manyPages = { totalItems: 60, totalPages: 3, page: 1, perPage: 24 };
+    expect(paginationAfterHiding(manyPages, 5)).toBe(manyPages);
+    expect(paginationAfterHiding(null, 2)).toBe(null);
+    const noCount = { paginationUnsupported: true };
+    expect(paginationAfterHiding(noCount, 2)).toBe(noCount);
+  });
+});
 
 describe('SearchPage.helpers', () => {
   describe('omitLimitedListingFieldParams', () => {

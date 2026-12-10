@@ -11,6 +11,9 @@ import {
   wantedFactTags,
   withFactTagsFilter,
 } from '../../../../util/capeswapFactTags';
+import { isFilterEnabled } from '../../../../util/search';
+import { groupListingFieldConfigs } from '../../../SearchPage/SearchPage.shared';
+import { factTagMatches } from '../../../SearchPage/useFactTagsSearch';
 
 import {
   FactTagsFields,
@@ -219,6 +222,11 @@ describe('Collector fact tags as a search filter (22 features, 21)', () => {
       schemaType: 'multi-enum',
       filterConfig: { indexForSearch: true, label: 'Collector facts', searchMode: 'has_any' },
     });
+    // The search page's own rules: it is drawn, with the other secondary filters
+    expect(isFilterEnabled(field.filterConfig)).toBe(true);
+    const [primary, secondary] = groupListingFieldConfigs([field], ['sell-new-products']);
+    expect(primary).toEqual([]);
+    expect(secondary.map(f => f.key)).toEqual(['factTags']);
     expect(field.enumOptions.map(o => o.label)).toEqual([
       'Key issue',
       'Retired',
@@ -238,6 +246,19 @@ describe('Collector fact tags as a search filter (22 features, 21)', () => {
     // A Console field with the same key wins
     const own = { listing: { listingFields: [{ key: 'factTags' }] } };
     expect(withFactTagsFilter(own, true, intl)).toBe(own);
+  });
+
+  it('keeps only the listings that match the filter in the search address', () => {
+    const listing = (id, factTags) => ({ id, attributes: { publicData: { factTags } } });
+    const all = [listing('a', ['key-issue']), listing('b', ['chase', 'retired']), listing('c')];
+    expect(factTagMatches(all, '?pub_factTags=has_any%3Akey-issue%2Cchase').map(l => l.id)).toEqual(
+      ['a', 'b']
+    );
+    expect(factTagMatches(all, '?pub_factTags=has_any%3Aexclusive')).toEqual([]);
+    // No filter, or only tags that don't exist: every listing stays
+    expect(factTagMatches(all, '?keywords=venom')).toBe(all);
+    expect(factTagMatches(all, '?pub_factTags=has_any%3Anope')).toBe(all);
+    expect(factTagMatches(all, undefined)).toBe(all);
   });
 
   it('reads the tags a search address asks for', () => {
