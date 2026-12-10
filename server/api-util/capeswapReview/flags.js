@@ -13,13 +13,14 @@
  *   }
  *
  * Kinds: 'knockoff' (9. Knockoff word check), 'photo-proof' (7. Photo proof, when the AI isn't
- * sure), 'photo-reuse' (8. Reused photo catcher), 'snap-knockoff' (Snap and list's warning).
+ * sure), 'photo-reuse' (8. Reused photo catcher), 'snap-knockoff' (Snap and list's warning),
+ * 'low-price' (22 features, 4: a price far below the retail price).
  * The reason is a short plain sentence about the listing. Never a person's details.
  */
 const { isFirstOn } = require('../capeswapFirsts/switches');
 
 const REVIEW_KEY = 'capeswapReview';
-const FLAG_KINDS = ['knockoff', 'photo-proof', 'photo-reuse', 'snap-knockoff'];
+const FLAG_KINDS = ['knockoff', 'photo-proof', 'photo-reuse', 'snap-knockoff', 'low-price'];
 const MAX_FLAGS = 10;
 const MAX_REASON = 300;
 
@@ -77,6 +78,11 @@ const cleanFlag = (flag, at) => {
   if (typeof flag.proofDate === 'string') {
     clean.proofDate = flag.proofDate;
   }
+  // Too-good-to-be-true check: the price and the retail price it was flagged at, in cents
+  if (Number.isInteger(flag.price) && Number.isInteger(flag.retail)) {
+    clean.price = flag.price;
+    clean.retail = flag.retail;
+  }
   return clean;
 };
 
@@ -115,8 +121,11 @@ const withFlag = (review, flag, { closed = false, at = new Date().toISOString() 
 
 /**
  * Approve: the flags are cleared and, if a check closed the listing, it opens again.
+ *
+ * "remember: false" is for a flag that went away by itself (the seller corrected a price that
+ * was far below retail): nobody approved anything, so nothing is added to the approved list.
  */
-const approvedReview = (review, { at = new Date().toISOString() } = {}) => ({
+const approvedReview = (review, { at = new Date().toISOString(), remember = true } = {}) => ({
   state: STATE_APPROVED,
   flags: [],
   closedByReview: false,
@@ -126,12 +135,16 @@ const approvedReview = (review, { at = new Date().toISOString() } = {}) => ({
   // an approved pair of listings with the same photos is not flagged again
   approvedFlags: [
     ...(Array.isArray(review.approvedFlags) ? review.approvedFlags : []),
-    ...review.flags
+    ...(remember ? review.flags : [])
       .filter(f => f.kind === 'knockoff' || f.kind === 'snap-knockoff')
       .map(f => ({ kind: f.kind, words: f.words || [], at: f.at })),
-    ...review.flags
+    ...(remember ? review.flags : [])
       .filter(f => f.kind === 'photo-reuse' && f.otherListingId)
       .map(f => ({ kind: f.kind, otherListingId: f.otherListingId, at: f.at })),
+    // An approved low price is not flagged again while the two prices stay the same
+    ...(remember ? review.flags : [])
+      .filter(f => f.kind === 'low-price' && Number.isInteger(f.price))
+      .map(f => ({ kind: f.kind, price: f.price, retail: f.retail, at: f.at })),
   ].slice(-20),
 });
 

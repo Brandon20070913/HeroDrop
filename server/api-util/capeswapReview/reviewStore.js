@@ -1,14 +1,16 @@
 /**
  * CapeSwap review: reading and writing review flags with the Integration API.
  *
- * - flagListing: a check found something. Saves the flag on the listing and, for knockoffs,
- *   closes it.
+ * - flagListing: a check found something. Saves the flag on the listing and, for knockoffs
+ *   and prices far below retail, closes it. A listing that is still "pending approval" (the
+ *   listing review gate) can't be closed: it is held back instead, and stays pending.
  * - listForReview: everything waiting for the owner, newest first, plus the false alarms he
  *   approved (to tune the knockoff word list later).
  * - approve / keepClosed: his two buttons on /admin/review.
  */
 const flags = require('./flags');
 const { scanListings, includedLookup, imagesOf, idOf } = require('./listingScan');
+const { isFeature22On } = require('../capeswapFeatures22/switches');
 
 const PHOTO_VARIANT = 'scaled-small';
 const REVIEW_LIST_CACHE_MS = 30 * 1000;
@@ -43,7 +45,9 @@ const flagListing = async ({ client, listingId, flag, close = false, extraMetada
   }
   const { metadata = {}, state } = listing.attributes || {};
   const willClose = close && state === 'published';
-  const review = flags.withFlag(flags.reviewOf(metadata), flag, { closed: willClose });
+  // "Held": closed now, or kept from being approved while it waits as pending
+  const held = willClose || (close && state === 'pendingApproval');
+  const review = flags.withFlag(flags.reviewOf(metadata), flag, { closed: held });
   await client.post('listings/update', {
     id: listingId,
     metadata: { ...extraMetadata, [flags.REVIEW_KEY]: review },
@@ -128,7 +132,7 @@ const listForReview = async (client, { fresh = false } = {}) => {
  * Approve: clear the flags and open the listing again if a check closed it. An approved photo
  * proof gets its badge.
  */
-const approve = async ({ client, listingId, now = new Date() }) => {
+const approve = async ({ client, listingId, now = new Date(), remember = true }) => {
   const listing = await readListing(client, listingId);
   if (!listing) {
     return { ok: false, error: 'not-found' };
@@ -151,15 +155,27 @@ const approve = async ({ client, listingId, now = new Date() }) => {
     : {};
   await client.post('listings/update', {
     id: listingId,
-    metadata: { ...proofMaybe, [flags.REVIEW_KEY]: flags.approvedReview(review) },
+    // remember: false when a flag cleared by itself, so it is not kept as "approved"
+    metadata: { ...proofMaybe, [flags.REVIEW_KEY]: flags.approvedReview(review, { remember }) },
   });
   const reopen = review.closedByReview && state === 'closed';
   if (reopen) {
     await client.post('listings/open', { id: listingId });
   }
+  // Listing review gate: a held-back pending listing goes live with the owner's Approve
+  const goLive = state === 'pendingApproval' && isFeature22On('reviewGate');
+  if (goLive) {
+    await client.post('listings/approve', { id: listingId });
+  }
   listCache = null;
-  logReview({ action: 'approved', listingId, kinds: review.flags.map(f => f.kind), reopen });
-  return { ok: true, reopened: reopen };
+  logReview({
+    action: 'approved',
+    listingId,
+    kinds: review.flags.map(f => f.kind),
+    reopen,
+    ...(goLive ? { goLive } : {}),
+  });
+  return { ok: true, reopened: reopen || goLive };
 };
 
 /**

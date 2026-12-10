@@ -232,6 +232,9 @@ const EditListingPricingAndStockPanel = props => {
           updated={panelUpdated}
           updateInProgress={updateInProgress}
           fetchErrors={errors}
+          // CapeSwap New seller limits (22 features, 3): a listing that is live already counts
+          // among the seller's open listings
+          isLiveListing={['published', 'pendingApproval'].includes(listing?.attributes?.state)}
           showRetail={showRetail}
           showProtector={showProtector}
           showLaterNote={showLaterNote}

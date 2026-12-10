@@ -10,6 +10,7 @@ import { STOCK_INFINITE_ITEMS, STOCK_MULTIPLE_ITEMS, propTypes } from '../../../
 import { isOldTotalMismatchStockError } from '../../../../util/errors';
 import * as validators from '../../../../util/validators';
 import { formatMoney } from '../../../../util/currency';
+import { plainMoney } from '../../../../util/capeswapSafety';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 
 import { getPolicyLinkProps, POLICY_FEES } from '../../../../util/heroDropPolicy';
@@ -28,6 +29,11 @@ import {
 // Import modules from this directory
 import { SellPriceBreakdown, TakeHomeBox } from './CapeSwapSellMoney';
 import { FirstsPriceFields, FirstsProtectorFields } from '../CapeSwapFirsts/FirstsPriceFields';
+import {
+  LowPriceNote,
+  SellerLimitsNote,
+  useSellerLimits,
+} from '../../../../components/CapeSwapSafety/PriceNotes';
 import PriceHelp from './PriceHelp';
 import css from './EditListingPricingAndStockForm.module.css';
 
@@ -68,7 +74,12 @@ const SellFeeNote = () => {
   );
 };
 
-const getPriceValidators = (listingMinimumPriceSubUnits, marketplaceCurrency, intl) => {
+const getPriceValidators = (
+  listingMinimumPriceSubUnits,
+  marketplaceCurrency,
+  intl,
+  sellerLimits
+) => {
   const priceRequiredMsgId = { id: 'EditListingPricingAndStockForm.priceRequired' };
   const priceRequiredMsg = intl.formatMessage(priceRequiredMsgId);
   const priceRequired = validators.required(priceRequiredMsg);
@@ -82,9 +93,24 @@ const getPriceValidators = (listingMinimumPriceSubUnits, marketplaceCurrency, in
     listingMinimumPriceSubUnits
   );
 
+  // CapeSwap New seller limits (22 features, 3): a new seller's price can't be over $500.
+  // (The server checks it too, so this is only the kind early word.)
+  const maxCents = sellerLimits?.maxPriceCents;
+  const maxPriceMsg = maxCents
+    ? intl.formatMessage(
+        { id: 'HeroDrop.safety.limits.priceTooHigh' },
+        {
+          maxPrice: plainMoney(intl, new Money(maxCents, marketplaceCurrency)),
+          salesNeeded: sellerLimits.salesNeeded,
+        }
+      )
+    : null;
+  const maxPriceCheck = value =>
+    maxCents && value instanceof Money && value.amount > maxCents ? maxPriceMsg : undefined;
+
   return listingMinimumPriceSubUnits
-    ? validators.composeValidators(priceRequired, minPriceRequired)
-    : priceRequired;
+    ? validators.composeValidators(priceRequired, minPriceRequired, maxPriceCheck)
+    : validators.composeValidators(priceRequired, maxPriceCheck);
 };
 
 /**
@@ -186,6 +212,7 @@ export const EditListingPricingAndStockForm = props => (
         showProtector = true,
         showLaterNote = false,
         listingId,
+        isLiveListing = false,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -196,10 +223,13 @@ export const EditListingPricingAndStockForm = props => (
         form.change('price', newPrice);
         setPriceBoxKey(key => key + 1);
       };
+      // CapeSwap New seller limits (22 features, 3): what applies to this seller, if anything
+      const sellerLimits = useSellerLimits();
       const priceValidators = getPriceValidators(
         listingMinimumPriceSubUnits,
         marketplaceCurrency,
-        intl
+        intl,
+        sellerLimits
       );
       // Note: outdated listings don't have listingType!
       // I.e. listings that are created with previous listing type setup.
@@ -234,7 +264,8 @@ export const EditListingPricingAndStockForm = props => (
             </p>
           ) : null}
           <FieldCurrencyInput
-            key={priceBoxKey}
+            // Drawn afresh when the seller's limits arrive, so the price is checked against them
+            key={`${priceBoxKey}-${sellerLimits ? 'limited' : 'open'}`}
             id={`${formId}.price`}
             name="price"
             className={css.input}
@@ -248,6 +279,20 @@ export const EditListingPricingAndStockForm = props => (
             })}
             currencyConfig={appSettings.getCurrencyFormatting(marketplaceCurrency)}
             validate={priceValidators}
+          />
+          {/* CapeSwap New seller limits (22 features, 3): the kind note before the limit */}
+          <SellerLimitsNote
+            limits={sellerLimits}
+            price={values.price}
+            currency={marketplaceCurrency}
+            isLive={isLiveListing}
+            className={css.safetyNote}
+          />
+          {/* CapeSwap Too-good-to-be-true check (22 features, 4): "Typo? Retail was $400." */}
+          <LowPriceNote
+            className={css.safetyNote}
+            price={values.price}
+            retailPrice={values.firstsRetailPrice}
           />
           {/* CapeSwap money: what buyers pay, CapeSwap's fee and what the seller gets */}
           <div className={css.heroDropMoney}>

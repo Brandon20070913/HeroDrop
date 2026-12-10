@@ -9,9 +9,11 @@
  *     seller's listing is flagged for the team; the listing stays open
  *   - CapeSwap 20 Firsts (capeswapFirsts/listingGuards.js): In-Hand Promise (8) closes a live
  *     listing that says "preorder" and opens it again once the words are gone
+ *   - CapeSwap 22 features (capeswapSafety/listingRules.js): New seller limits (3), the
+ *     Too-good-to-be-true check (4) and the listing review gate
  *
  * They run from two places: the browser asks right after the seller saves (so the seller sees
- * the result at once), and the listing watcher (listingWatcher.js) reads Sharetribe's listing
+ * the result at once), and the event watcher (capeswapEvents/) reads Sharetribe's listing
  * events, so a change made anywhere is checked. The same text is checked once: a second run
  * within the hour costs nothing.
  *
@@ -26,6 +28,7 @@ const reviewStore = require('./reviewStore');
 const knockoffCheck = require('./knockoffCheck');
 const { checkPhotoReuse } = require('./photoReuse');
 const { runFirstsListingGuards } = require('../capeswapFirsts/listingGuards');
+const { anySafetyRuleOn, runSafetyListingRules } = require('../capeswapSafety/listingRules');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
 const CHECKED_MS = 60 * 60 * 1000;
@@ -154,6 +157,22 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
     } catch (e) {
       log({ action: 'photo-reuse-failed', listingId, from });
     }
+  }
+
+  // CapeSwap 22 features: New seller limits (3), Too-good-to-be-true check (4), review gate.
+  // Each has its own switch. They run last, so the gate approves only what passed the rest.
+  const afterChecks = anySafetyRuleOn()
+    ? await client.get('listings/show', { id: listingId })
+    : null;
+  if (afterChecks?.data) {
+    const safety = await runSafetyListingRules({
+      client,
+      listingId,
+      listing: afterChecks.data,
+      reclosed: !!result.reclosed,
+      now,
+    });
+    Object.assign(result, safety);
   }
 
   // What the seller is told: under review while a review is open

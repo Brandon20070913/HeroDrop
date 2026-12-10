@@ -45,6 +45,20 @@
 
 /* CapeSwap money: the breakdown, the fee line and the take-home box, right under the price
    field. It sits partly in the space the field leaves under itself. */
+/*
+ * CapeSwap 22 features: the New seller limits and "Typo?" notes sit between the price and the
+ * money box. Same pull-up and gap as the money box below, so the three stack evenly. The class
+ * is doubled so it wins over the note's own margin whatever order the style files load in.
+ */
+.safetyNote.safetyNote {
+  flex-shrink: 0;
+  margin: -8px 0 24px;
+
+  @media (--viewportMedium) {
+    margin: -16px 0 32px;
+  }
+}
+
 .heroDropMoney {
   flex-shrink: 0;
   display: flex;

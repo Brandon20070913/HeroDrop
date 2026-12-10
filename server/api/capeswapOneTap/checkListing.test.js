@@ -11,7 +11,8 @@ const { setIntegrationClientForTests } = require('../../api-util/capeswapIntegra
 const reviewStore = require('../../api-util/capeswapReview/reviewStore');
 const listingChecks = require('../../api-util/capeswapReview/listingChecks');
 const knockoff = require('../../api-util/capeswapReview/knockoffCheck');
-const { createListingWatcher } = require('../../api-util/capeswapReview/listingWatcher');
+const { createListingHandler } = require('../../api-util/capeswapReview/listingWatcher');
+const { createEventWatcher } = require('../../api-util/capeswapEvents/eventWatcher');
 const { fakeClaude } = require('../../api-util/capeswapAi/testHelpers');
 const {
   fakeSdk,
@@ -125,7 +126,13 @@ describe('POST /api/ai/check-listing', () => {
     const fake = fakeClaude({ verdict: 'knockoff', reason: 'Sold as a KO copy.' });
     claudeClient.setTransportForTests(fake.transport);
     const res = await check(KO);
-    expect(res.body).toEqual({ ok: true, underReview: true, closed: true });
+    expect(res.body).toEqual({
+      ok: true,
+      underReview: true,
+      closed: true,
+      sellerLimit: null,
+      lowPrice: false,
+    });
     const { state, metadata } = attributesOf(KO);
     expect(state).toBe('closed');
     expect(metadata.capeswapReview.flags[0]).toMatchObject({ kind: 'knockoff', words: ['KO'] });
@@ -211,6 +218,10 @@ describe('POST /api/ai/check-listing', () => {
   it("refuses another seller's listing, and is off with the switch off", async () => {
     expect((await check(PLAIN)).statusCode).toBe(404);
     process.env.KNOCKOFF_CHECK_ENABLED = 'false';
+    // The 22 features' safety rules run in the same check, so it stays on while one is on
+    expect((await check(KO)).body.ok).toBe(true);
+    process.env.FEATURE_SELLER_LIMITS_ENABLED = 'false';
+    process.env.FEATURE_PRICE_CHECK_ENABLED = 'false';
     expect((await check(KO)).body.error).toBe('off');
   });
 });
@@ -218,6 +229,9 @@ describe('POST /api/ai/check-listing', () => {
 describe('the listing watcher', () => {
   it("checks listings from Sharetribe's events, and skips changes this server made", async () => {
     const checked = [];
+    const event = (sequenceId, source, id) => ({
+      attributes: { eventType: 'listing/updated', sequenceId, source, resourceId: { uuid: id } },
+    });
     const client = {
       get: async (path, query) => {
         expect(path).toBe('events/query');
@@ -226,34 +240,21 @@ describe('the listing watcher', () => {
           ? { data: [] }
           : {
               data: [
-                {
-                  attributes: {
-                    sequenceId: 1,
-                    source: 'source/marketplace-api',
-                    resourceId: { uuid: 'a' },
-                  },
-                },
-                {
-                  attributes: {
-                    sequenceId: 2,
-                    source: 'source/integration-api',
-                    resourceId: { uuid: 'b' },
-                  },
-                },
-                {
-                  attributes: {
-                    sequenceId: 3,
-                    source: 'source/console',
-                    resourceId: { uuid: 'c' },
-                  },
-                },
+                event(1, 'source/marketplace-api', 'a'),
+                event(2, 'source/integration-api', 'b'),
+                event(3, 'source/console', 'c'),
+                // The same listing twice in one look is checked once
+                event(4, 'source/marketplace-api', 'a'),
               ],
             };
       },
     };
-    const watcher = createListingWatcher({ client, check: async id => checked.push(id) });
-    expect(await watcher.pollOnce()).toEqual({ listings: 2, failed: 0 });
+    const watcher = createEventWatcher({
+      client,
+      handlers: [createListingHandler({ client, check: async id => checked.push(id) })],
+    });
+    expect(await watcher.pollOnce()).toEqual({ events: 4, failed: 0 });
     expect(checked).toEqual(['a', 'c']);
-    expect(await watcher.pollOnce()).toEqual({ listings: 0, failed: 0 });
+    expect(await watcher.pollOnce()).toEqual({ events: 0, failed: 0 });
   });
 });

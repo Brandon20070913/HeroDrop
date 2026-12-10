@@ -11,6 +11,7 @@ import { createResourceLocatorString } from '../../../util/routes';
 import { fetchAiFeatures } from '../../../util/capeswapAi';
 import { postJson } from '../../../util/capeswapOneTap';
 import { useFirsts } from '../../../util/capeswapFirsts';
+import { useFeature22 } from '../../../util/capeswapFeatures22';
 import { trustLevelOf, trustPartsOf } from '../../../util/capeswapTrustLevel';
 import { TrustLevelBar } from '../../../components';
 
@@ -140,6 +141,13 @@ const EditListingWizardTab = props => {
     filesRequired,
   } = props;
 
+  // CapeSwap 22 features: New seller limits (3), Too-good-to-be-true check (4), review gate.
+  // While one is on, a saved change to a live listing is checked by the server right away.
+  const sellerLimitsOn = useFeature22('sellerLimits');
+  const priceCheckOn = useFeature22('priceCheck');
+  const reviewGateOn = useFeature22('reviewGate');
+  const safetyRulesOn = sellerLimitsOn || priceCheckOn || reviewGateOn;
+
   const { type } = params;
   const isNewURI = type === LISTING_PAGE_PARAM_TYPE_NEW;
   const isDraftURI = type === LISTING_PAGE_PARAM_TYPE_DRAFT;
@@ -215,7 +223,8 @@ const EditListingWizardTab = props => {
           // check, Reused photo catcher). The answer shows on the listing page; nothing here
           // waits for it.
           fetchAiFeatures().then(features => {
-            if (features.knockoffCheck || features.photoReuse) {
+            // (The 22 features' safety rules run in the same check: limits, price, review gate)
+            if (features.knockoffCheck || features.photoReuse || safetyRulesOn) {
               postJson('/api/ai/check-listing', { listingId: currentListing.id.uuid });
             }
             // CapeSwap Get found on Google: new words when the title, description or fields

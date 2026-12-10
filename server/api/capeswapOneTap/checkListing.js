@@ -1,6 +1,6 @@
 /**
  * POST /api/ai/check-listing with { listingId }
- * Answers { ok, underReview, closed }.
+ * Answers { ok, underReview, closed, sellerLimit, lowPrice }.
  *
  * The listing checks (server/api-util/capeswapReview/listingChecks.js) for the seller's own
  * listing, right after they save it, so they see at once when it is under review. The listing
@@ -10,11 +10,13 @@
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { runListingChecks } = require('../../api-util/capeswapReview/listingChecks');
 const { WATCHED_FEATURES } = require('../../api-util/capeswapReview/listingWatcher');
+const { anySafetyRuleOn } = require('../../api-util/capeswapSafety/listingRules');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, UUID_PATTERN } = require('./common');
 
 const checkListing = async (req, res) => {
   const client = getIntegrationClient();
-  if (!client || !WATCHED_FEATURES.some(f => settings.isFeatureOn(f))) {
+  // On while a listing check is on: an AI check, or a 22 features safety rule
+  if (!client || !(WATCHED_FEATURES.some(f => settings.isFeatureOn(f)) || anySafetyRuleOn())) {
     return sendError(res, 'off');
   }
   const listingId = req.body?.listingId;
@@ -32,7 +34,14 @@ const checkListing = async (req, res) => {
       return sendError(res, 'not-found');
     }
     const result = await runListingChecks({ client, listingId, from: 'browser' });
-    return sendOk(res, { underReview: !!result.underReview, closed: !!result.closed });
+    return sendOk(res, {
+      underReview: !!result.underReview,
+      closed: !!result.closed,
+      // CapeSwap 22 features: 'price' | 'count' when a new seller limit holds the listing back,
+      // and true when the price is far below retail
+      sellerLimit: result.sellerLimit || null,
+      lowPrice: result.lowPrice === true,
+    });
   } catch (e) {
     return sendError(res, 'failed');
   }
