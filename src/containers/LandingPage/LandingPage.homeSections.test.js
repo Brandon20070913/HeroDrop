@@ -48,9 +48,10 @@ const devToday = () => ({
 });
 
 describe('withHomeSections(): the CapeSwap sections on the home page', () => {
-  it('Dev today: hero, tiles, Fresh Drops in place of New listings, the offer, Premium, the rest', () => {
+  it('Dev today: slider, hero, tiles, Fresh Drops in place of New listings, the offer, Premium, the rest', () => {
     const result = withHomeSections(devToday(), true, true, ALL_ON);
     expect(ids(result)).toEqual([
+      'news',
       'capeswap-hero',
       'tiles',
       FRESH,
@@ -67,6 +68,7 @@ describe('withHomeSections(): the CapeSwap sections on the home page', () => {
 
   it('with Premium off, Fresh Drops is followed by the other CapeSwap sections', () => {
     expect(ids(withHomeSections(devToday(), false, false, ALL_ON))).toEqual([
+      'news',
       'capeswap-hero',
       'tiles',
       FRESH,
@@ -80,8 +82,8 @@ describe('withHomeSections(): the CapeSwap sections on the home page', () => {
   it('starts with the CapeSwap sections in the order of CAPESWAP_HOME_SECTIONS', () => {
     expect(CAPESWAP_HOME_SECTIONS[0].sectionId).toBe(FRESH);
     const result = withHomeSections(devToday(), true, true, ALL_ON);
-    // After the hero and the tiles
-    const types = result.sections.slice(2, 3).map(s => s.sectionType);
+    // After the slider, the hero and the tiles
+    const types = result.sections.slice(3, 4).map(s => s.sectionType);
     expect(types).toEqual(['capeswapFreshDrops']);
   });
 });
@@ -257,14 +259,14 @@ describe('withCapeSwapSections(): the Premium panel and the "Premium picks" shel
 describe('withCapeSwapHero(): the hero at the top of the home page', () => {
   const HERO = 'capeswap-hero';
 
-  it('goes first, above the tiles, on the home page as Dev has it today', () => {
+  it('goes right under the news slider, above the tiles, on the home page as Dev has it today', () => {
     const result = withHomeSections(devToday(), true, true, ALL_ON);
-    expect(result.sections[0]).toEqual({
+    expect(result.sections[1]).toEqual({
       sectionType: 'capeswapHero',
       sectionId: HERO,
       sectionName: 'CapeSwap hero',
     });
-    expect(ids(result).slice(0, 3)).toEqual([HERO, 'tiles', FRESH]);
+    expect(ids(result).slice(0, 4)).toEqual(['news', HERO, 'tiles', FRESH]);
   });
 
   it('leaves out the cream panel, so the page never has two heroes', () => {
@@ -280,9 +282,9 @@ describe('withCapeSwapHero(): the hero at the top of the home page', () => {
   it('changes nothing while its switch is off', () => {
     const page = { sections: [{ sectionType: 'hero', sectionId: 'hero' }] };
     expect(withCapeSwapHero(page, false)).toBe(page);
-    expect(ids(withHomeSections(devToday(), false, false, { ...ALL_ON, hero: false }))[0]).toBe(
-      'tiles'
-    );
+    expect(
+      ids(withHomeSections(devToday(), false, false, { ...ALL_ON, hero: false })).slice(0, 2)
+    ).toEqual(['news', 'tiles']);
   });
 
   it('leaves a page without sections, or no page at all, as it is', () => {

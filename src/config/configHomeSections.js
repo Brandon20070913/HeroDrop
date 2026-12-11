@@ -25,7 +25,10 @@
 const configHomeSections = {
   // ON/OFF for each section. false hides that section from the home page.
   sections: {
-    // the hero at the very top: headline, trust points, "Shop now" and "Start selling"
+    // the news slider at the very top, above the hero. Its slides and how fast it moves are in
+    // src/config/configHeroDropNews.js
+    news: true,
+    // the hero under the news slider: headline, trust points, "Shop now" and "Start selling"
     hero: true,
     freshDrops: true,
     // the "Picked for you" tab of Fresh Drops

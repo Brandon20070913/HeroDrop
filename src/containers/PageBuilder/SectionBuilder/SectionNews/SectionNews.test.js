@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
 import messages from '../../../../translations/en.json';
 
-import SectionNews, { getConsoleSlides } from './SectionNews';
+import SectionNews, { getConsoleSlides, isWithinSlideDates } from './SectionNews';
 
 // The grand opening offer as it is on the site, with a last day far away so these tests
 // do not expire.
@@ -159,9 +159,10 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(within(guarantee).getByRole('link', { hidden: true })).toHaveTextContent(
         'How it works'
       );
+      // The Returns and refunds page is the CapeSwap Guarantee page
       expect(within(guarantee).getByRole('link', { hidden: true })).toHaveAttribute(
         'href',
-        '/p/about'
+        '/p/returns-and-refunds'
       );
     });
 
@@ -196,14 +197,54 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(within(allSlides()[0]).getByText('List it free.')).toBeInTheDocument();
     });
 
-    it('gives the slides HeroDrop colors: red, yellow, blue', () => {
+    it('gives every slide the CapeSwap look: ink with a yellow dot pattern, no picture', () => {
       renderNews();
       const [offer, sell, guarantee] = allSlides();
 
-      expect(offer).toHaveClass('red');
-      expect(sell).toHaveClass('yellow');
-      expect(guarantee).toHaveClass('blue');
+      expect(offer).toHaveClass('ink');
+      expect(sell).toHaveClass('ink');
+      expect(guarantee).toHaveClass('ink');
       expect(slider().querySelector('img')).not.toBeInTheDocument();
+    });
+
+    it('shows a slide only from its start date and through its end date', () => {
+      const settings = {
+        secondsPerSlide: 3,
+        timeZone: 'America/Los_Angeles',
+        starterSlides: [
+          { id: 'always', titleKey: 'HeroDrop.home.sellCard.title' },
+          {
+            id: 'later',
+            titleKey: 'HeroDrop.news.guarantee.title',
+            startDate: '2027-01-15',
+          },
+          {
+            id: 'over',
+            titleKey: 'HeroDrop.news.guarantee.title',
+            endDate: '2027-01-10',
+          },
+        ],
+      };
+      // Jan 12, 2027, 10:00 in Los Angeles
+      renderNews({ settings, showOffer: false, now: new Date('2027-01-12T18:00:00Z') });
+      expect(allSlides()).toHaveLength(1);
+      expect(within(allSlides()[0]).getByText('List it free.')).toBeInTheDocument();
+      // One slide: no arrows, no dots, no pause button
+      expect(screen.queryByRole('button', { name: 'Next slide' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Go to slide 1' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Pause the slides' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('isWithinSlideDates()', () => {
+    it('counts both days, and ignores a missing or badly written date', () => {
+      const slide = { startDate: '2027-01-15', endDate: '2027-01-20' };
+      expect(isWithinSlideDates(slide, '2027-01-14')).toBe(false);
+      expect(isWithinSlideDates(slide, '2027-01-15')).toBe(true);
+      expect(isWithinSlideDates(slide, '2027-01-20')).toBe(true);
+      expect(isWithinSlideDates(slide, '2027-01-21')).toBe(false);
+      expect(isWithinSlideDates({}, '2027-01-21')).toBe(true);
+      expect(isWithinSlideDates({ endDate: 'Jan 1' }, '2027-01-21')).toBe(true);
     });
   });
 
@@ -532,12 +573,12 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(screen.queryByText('List it free.')).not.toBeInTheDocument();
     });
 
-    it('gives a slide without a picture a HeroDrop color by its place', () => {
+    it('gives a slide without a picture the CapeSwap look: ink with a yellow dot pattern', () => {
       renderNews({ blocks: consoleBlocks });
       const [drop, guide] = allSlides();
 
       expect(drop).toHaveClass('withPicture');
-      expect(guide).toHaveClass('yellow');
+      expect(guide).toHaveClass('ink');
       expect(within(guide).queryByRole('img', { hidden: true })).not.toBeInTheDocument();
     });
 

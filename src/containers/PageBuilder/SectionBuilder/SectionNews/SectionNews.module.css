@@ -81,7 +81,8 @@
   background-color: var(--hd-purple);
 }
 .ink {
-  --hdNewsDot: rgba(255, 255, 255, 0.1);
+  /* CapeSwap ink with a yellow dot pattern (#ffd23f, faint) */
+  --hdNewsDot: rgba(255, 210, 63, 0.2);
   background-color: var(--hd-ink);
 }
 
