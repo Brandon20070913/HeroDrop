@@ -12,8 +12,12 @@ import {
   getHostedConfiguration,
   renderWithProviders as render,
   testingLibrary,
+  OLD_TRUST_LOOK,
+  withTrustSwitches,
 } from '../../util/testHelpers';
 import en from '../../translations/en.json';
+
+import trustConfig from '../../config/configCapeSwapTrust';
 
 import ProfilePage from './ProfilePage';
 
@@ -25,7 +29,16 @@ const SELLER_ID = 'seller1';
 const COLLECTION = 'capeswap-collection';
 const config = getHostedConfiguration();
 
-const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle } = {}) => ({
+const sellerProfile = ({
+  sales,
+  rating,
+  ships,
+  showValues,
+  badgeStyle,
+  trust,
+  buyerBadges,
+  rank,
+} = {}) => ({
   displayName: 'vaultkid',
   abbreviatedName: 'VK',
   bio: 'Golden age comics and vinyl.',
@@ -46,6 +59,10 @@ const sellerProfile = ({ sales, rating, ships, showValues, badgeStyle } = {}) =>
       : {}),
     ...(rating ? { sellerRating: rating } : {}),
     ...(ships ? { shipDays: ships } : {}),
+    // Trust rebuild: what the server job saves
+    ...(trust ? { sellerTrust: trust } : {}),
+    ...(buyerBadges ? { buyerBadges } : {}),
+    ...(rank ? { rank } : {}),
   },
 });
 
@@ -176,6 +193,9 @@ const tabNames = () =>
     .map(b => b.textContent);
 
 describe('CapeSwap profile: who sees what', () => {
+  // The look before Stage 3; the new look has its own tests below
+  withTrustSwitches(OLD_TRUST_LOOK);
+
   it('the owner sees Edit shop, both share pills, the badge card, the values and the Wishlist tab', async () => {
     await renderProfile(stateFor({ viewer: 'owner', profile: { sales: 7 } }));
 
@@ -429,6 +449,9 @@ describe('CapeSwap profile: values stay private', () => {
 });
 
 describe('CapeSwap profile: stats line and badge', () => {
+  // The look before Stage 3; the new look has its own tests below
+  withTrustSwitches(OLD_TRUST_LOOK);
+
   it('a seller with 0 sales and no reviews: no badge, no rating, no sales in the line', async () => {
     await renderProfile(stateFor({ viewer: 'visitor', profile: { sales: 0 } }));
 
@@ -507,12 +530,53 @@ describe('CapeSwap profile: reviews', () => {
       }
     );
 
-  it('shows "No ratings yet" when there are none, in the stats line and the Reviews tab', async () => {
+  it('shows "No reviews yet" in the Reviews tab when nothing is saved', async () => {
     await renderProfile(stateFor({ viewer: 'visitor' }), '?tab=reviews');
-    expect(screen.getAllByText('No ratings yet')).toHaveLength(2);
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument();
   });
 
-  it('lists reviews newest first with stars, comment, @name, date and the item bought', async () => {
+  it('shows "% positive" of the last 20 reviews, as the server job saved it', async () => {
+    const trust = { sales: 30, positivePercent: 95, positiveOf: 20, reviewCount: 24, badges: {} };
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { trust } }), '?tab=reviews');
+    expect(screen.getByText('95% positive')).toBeInTheDocument();
+    expect(screen.getByText('last 20 reviews')).toBeInTheDocument();
+  });
+
+  it('a buyer review shows its answer, the comment, @name, date, and the item and its grade', async () => {
+    const reviews = [
+      reviewOf('r1', 5, 2, 'Fast and well packed.'),
+      reviewOf('r2', 1, 20, 'Worse than listed'),
+      reviewOf('r3', 4, 11, 'As described.'),
+    ];
+    await renderProfile(stateFor({ viewer: 'visitor', reviews }), '?tab=reviews');
+
+    expect(screen.getAllByText('Matched the listing')).toHaveLength(2);
+    // The answer's own words, saved because there was no comment, are not shown as a comment
+    expect(screen.getAllByText('Worse than listed')).toHaveLength(1);
+    const comments = screen
+      .getAllByText(/Fast and well packed\.|As described\./)
+      .map(el => el.textContent);
+    expect(comments).toEqual(['As described.', 'Fast and well packed.']);
+    expect(screen.getByText('@r2buyer')).toBeInTheDocument();
+    expect(screen.getByText('November 20, 2026')).toBeInTheDocument();
+    expect(screen.getByText('Bought: r2item title')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /out of 5/ })).not.toBeInTheDocument();
+  });
+
+  it('with the review answers switch off: stars, as before', async () => {
+    const before = trustConfig.switches.reviewAnswers;
+    trustConfig.switches.reviewAnswers = false;
+    try {
+      await renderProfile(stateFor({ viewer: 'visitor' }), '?tab=reviews');
+      expect(screen.getAllByText('No ratings yet').length).toBeGreaterThan(0);
+    } finally {
+      trustConfig.switches.reviewAnswers = before;
+    }
+  });
+
+  it('lists reviews newest first with stars, comment, @name, date and the item bought (switch off)', async () => {
+    const before = trustConfig.switches.reviewAnswers;
+    trustConfig.switches.reviewAnswers = false;
     const reviews = [
       reviewOf('r1', 5, 2, 'Fast and well packed.'),
       reviewOf('r2', 4, 20, 'Great copy.'),
@@ -532,6 +596,200 @@ describe('CapeSwap profile: reviews', () => {
     expect(screen.getByText('November 20, 2026')).toBeInTheDocument();
     expect(screen.getByText('Bought: r2item title')).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Rated 5 out of 5' })).toHaveLength(2);
+    trustConfig.switches.reviewAnswers = before;
+  });
+});
+
+describe('Trust rebuild 3-1: the seller profile in the mockup order', () => {
+  const trust = {
+    sales: 48,
+    positivePercent: 98,
+    positiveOf: 20,
+    reviewCount: 24,
+    shipDays: 1,
+    claims90: 0,
+    newSeller: false,
+    badges: {
+      'truth-teller': { earned: true },
+      'id-verified': { earned: true },
+      speedster: { earned: false, have: 2, need: 1, note: 'slow' },
+      'on-patrol': { earned: true },
+      'fan-favorite': { earned: true },
+      'team-up': { earned: false, have: 2, need: 3, note: 'repeat-buyers' },
+    },
+  };
+
+  it('header (name, badges, four numbers), then listings, reviews and how the badges are earned', async () => {
+    const state = stateFor({ viewer: 'visitor', profile: { sales: 48, trust } });
+    state.marketplaceData.entities.user[SELLER_ID].attributes.createdAt = new Date(
+      Date.UTC(2027, 1, 3)
+    );
+    await renderProfile(state);
+
+    const header = screen.getByRole('heading', { level: 1, name: '@vaultkid' }).closest('section');
+    expect(within(header).getByText('Truth Teller')).toBeInTheDocument();
+    expect(within(header).getByText('Accurate descriptions')).toBeInTheDocument();
+    expect(within(header).queryByText('Team-Up')).not.toBeInTheDocument();
+    const numbers = within(within(header).getByRole('list', { name: 'Seller numbers' }))
+      .getAllByRole('listitem')
+      .map(li => li.textContent);
+    expect(numbers).toEqual([
+      '48sales',
+      '98%positive (last 20)',
+      '1 dayavg. to ship',
+      '0claims in 90 days',
+    ]);
+    expect(within(header).getByText('Member since Feb 2027')).toBeInTheDocument();
+
+    const shop = screen.getByRole('group', { name: 'Shop view' });
+    const reviews = screen.getByRole('heading', { name: 'Reviews' });
+    const rules = screen.getByRole('heading', { name: 'How this seller earned their badges' });
+    const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(header, shop)).toBe(true);
+    expect(follows(shop, reviews)).toBe(true);
+    expect(follows(reviews, rules)).toBe(true);
+    expect(
+      screen.getByText('Only buyers with a completed order can leave one.')
+    ).toBeInTheDocument();
+  });
+
+  it('reviews are a section, not a tab; an old Reviews link opens the shop with the section', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { trust } }), '?tab=reviews');
+    expect(tabNames()).toEqual(['For sale (1)', 'Collection (1)']);
+    expect(screen.getByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
+  });
+
+  it('no Trusted Seller badge, no stars and no "Badge style" card, even with 42 sales', async () => {
+    await renderProfile(
+      stateFor({
+        viewer: 'owner',
+        profile: { sales: 42, rating: { average: 4.9, count: 38 }, trust },
+      })
+    );
+    expect(screen.queryByText('Trusted Seller')).not.toBeInTheDocument();
+    expect(screen.queryByText(/★ 4\.9/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Trusted Seller badge/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Trusted Seller/ })).not.toBeInTheDocument();
+  });
+
+  it('a seller with nothing saved, no badges and nothing for sale: the page still works', async () => {
+    const state = stateFor({ viewer: 'visitor' });
+    state.ProfilePage.userListingRefs = [];
+    await renderProfile(state);
+    expect(screen.getByRole('heading', { level: 1, name: '@vaultkid' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Seller numbers' })).not.toBeInTheDocument();
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'How this seller earned their badges' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('a new seller gets the "New seller" label and the Guarantee note', async () => {
+    const fresh = {
+      ...trust,
+      sales: 1,
+      newSeller: true,
+      positivePercent: null,
+      positiveOf: 0,
+      shipDays: null,
+      badges: {},
+    };
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { trust: fresh } }));
+    const header = screen.getByRole('heading', { level: 1, name: '@vaultkid' }).closest('section');
+    expect(within(header).getByText('New seller')).toBeInTheDocument();
+    expect(within(header).getByText(/covered by the CapeSwap Guarantee/)).toBeInTheDocument();
+  });
+});
+
+describe('Trust rebuild 3-4: how the badges are earned', () => {
+  const trust = {
+    sales: 6,
+    positivePercent: 100,
+    positiveOf: 4,
+    reviewCount: 4,
+    shipDays: 0.5,
+    claims90: 0,
+    newSeller: false,
+    badges: {
+      'truth-teller': { earned: true },
+      'id-verified': { earned: false, note: 'unchecked' },
+      speedster: { earned: true },
+      'on-patrol': { earned: false, have: 3, need: 5, note: 'recent-sales' },
+      'fan-favorite': { earned: false, have: 4, need: 20, note: 'reviews' },
+      'team-up': { earned: false, have: 0, need: 3, note: 'repeat-buyers' },
+    },
+  };
+
+  it('shows each badge with its rule at the bottom of the profile, with progress', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { trust } }));
+    const section = screen
+      .getByRole('heading', { name: 'How this seller earned their badges' })
+      .closest('section');
+    expect(within(section).getAllByText('Earned')).toHaveLength(2);
+    expect(within(section).getByText(/4 of 20 reviews needed/)).toBeInTheDocument();
+    expect(within(section).getByText(/3 of 5 needed/)).toBeInTheDocument();
+  });
+
+  it('has no badge section for a member with nothing saved', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor' }));
+    expect(
+      screen.queryByRole('heading', { name: 'How this seller earned their badges' })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('Trust rebuild 6-2: buyer badges on the profile', () => {
+  withTrustSwitches({ buyerBadges: true });
+
+  it('shows the buyer badges the member holds, with their meaning, and no amount', async () => {
+    await renderProfile(
+      stateFor({
+        viewer: 'visitor',
+        profile: {
+          buyerBadges: {
+            'billionaire-by-day': true,
+            completionist: false,
+            eyewitness: false,
+            'good-citizen': true,
+            'lightning-hands': false,
+          },
+        },
+      })
+    );
+    const list = screen.getByRole('list', { name: 'Buyer badges' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('Good Citizen'),
+      expect.stringContaining('Billionaire by Day'),
+    ]);
+    expect(list).toHaveTextContent('Big spender');
+    expect(list.textContent).not.toMatch(/\$|\d/);
+  });
+
+  it('shows nothing for a member who holds none', async () => {
+    await renderProfile(
+      stateFor({ viewer: 'visitor', profile: { buyerBadges: { 'good-citizen': false } } })
+    );
+    expect(screen.queryByRole('list', { name: 'Buyer badges' })).toBeNull();
+  });
+});
+
+describe('Trust rebuild 6-3: the rank frame on the profile', () => {
+  withTrustSwitches({ ranks: true });
+
+  it('a Legend has the Legend frame around the photo', async () => {
+    await renderProfile(
+      stateFor({
+        viewer: 'visitor',
+        profile: { rank: { level: 'legend', seller: 'rookie', buyer: 'legend' } },
+      })
+    );
+    expect(screen.getByText('Legend rank')).toBeInTheDocument();
+  });
+
+  it('a Rookie has no frame', async () => {
+    await renderProfile(stateFor({ viewer: 'visitor', profile: { rank: { level: 'rookie' } } }));
+    expect(screen.queryByText(/ rank$/)).toBeNull();
   });
 });
 

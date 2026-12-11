@@ -15,6 +15,13 @@ import { H3, ListingLink } from '../../../../components';
 import EditListingPricingAndStockForm from './EditListingPricingAndStockForm';
 import { firstsPriceInitialValues, firstsPriceUpdate } from '../CapeSwapFirsts/FirstsPriceFields';
 import { partFitsItemType } from '../../../../util/capeswapTrustLevel';
+import {
+  gradedInitialValues,
+  gradedUpdateFromValues,
+  isSellFormOrderOn,
+} from '../../../../util/capeswapGrades';
+// CapeSwap AI: the seller checks what the AI filled in before publishing
+import AiReviewBox, { isReviewDone, needsAiReview } from '../CapeSwapAi/AiReviewBox';
 import css from './EditListingPricingAndStockPanel.module.css';
 
 const { Money } = sdkTypes;
@@ -51,8 +58,10 @@ const getInitialValues = props => {
 
   // CapeSwap Retail Check (3) and Add a Protector (13): what was saved before
   const firstsValues = firstsPriceInitialValues(publicData, price?.currency || 'USD');
+  // CapeSwap trust rebuild (4-1): "4. Professionally graded?"
+  const gradedValues = isSellFormOrderOn() ? gradedInitialValues(publicData) : {};
 
-  return { price, stock, stockTypeInfinity, ...firstsValues };
+  return { price, stock, stockTypeInfinity, ...firstsValues, ...gradedValues };
 };
 
 /**
@@ -109,6 +118,14 @@ const EditListingPricingAndStockPanel = props => {
   const showRetail = isRetailCheckOn && !quickList && partFitsItemType('retail', itemTypeData);
   const showProtector = isProtectorOn && !quickList && partFitsItemType('protector', itemTypeData);
   const showLaterNote = quickList && (isRetailCheckOn || isProtectorOn);
+  // CapeSwap trust rebuild (4-1): with the new order the price step asks "Professionally
+  // graded?", and it is where the seller has seen the condition, the flaws and the price, so the
+  // AI check ("Check before you publish") is here instead of in the photos step
+  const sellFormOrder = isSellFormOrderOn();
+  const [aiChecks, setAiChecks] = useState({});
+  const showAiReview = sellFormOrder && needsAiReview(listing);
+  const aiReviewMissing = showAiReview && !isReviewDone(aiChecks);
+  const aiMeta = listing?.attributes?.privateData?.capeswapAi;
 
   // Form needs to know data from listingType
   const publicData = listing?.attributes?.publicData;
@@ -157,6 +174,13 @@ const EditListingPricingAndStockPanel = props => {
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
       {trustLevel}
+      {showAiReview ? (
+        <AiReviewBox
+          meta={aiMeta}
+          checks={aiChecks}
+          onChange={(item, checked) => setAiChecks(current => ({ ...current, [item]: checked }))}
+        />
+      ) : null}
       {priceCurrencyValid ? (
         <EditListingPricingAndStockForm
           className={css.form}
@@ -196,14 +220,30 @@ const EditListingPricingAndStockPanel = props => {
               retailCheck: isRetailCheckOn,
               protector: isProtectorOn,
             });
+            // CapeSwap trust rebuild (4-1): the grading company, score and certificate number
+            const gradedPublicData = sellFormOrder ? gradedUpdateFromValues(values) : {};
+            const pricePublicData = { ...firstsPublicData, ...gradedPublicData };
             const firstsPublicDataMaybe =
-              Object.keys(firstsPublicData).length > 0 ? { publicData: firstsPublicData } : {};
+              Object.keys(pricePublicData).length > 0 ? { publicData: pricePublicData } : {};
+            // CapeSwap AI: record that the seller checked the AI's suggestions
+            const aiReviewedMaybe = showAiReview
+              ? {
+                  privateData: {
+                    capeswapAi: {
+                      ...aiMeta,
+                      needsReview: false,
+                      reviewedAt: new Date().toISOString(),
+                    },
+                  },
+                }
+              : {};
 
             // New values for listing attributes
             const updateValues = {
               price,
               ...stockUpdateMaybe,
               ...firstsPublicDataMaybe,
+              ...aiReviewedMaybe,
             };
             // Save the initialValues to state
             // Otherwise, re-rendering would overwrite the values during XHR call.
@@ -218,6 +258,14 @@ const EditListingPricingAndStockPanel = props => {
                 firstsProtectorPrice: values.firstsProtectorType
                   ? values.firstsProtectorPrice || null
                   : null,
+                ...(sellFormOrder
+                  ? {
+                      capeswapGraded: values.capeswapGraded || 'no',
+                      capeswapGradingCompany: values.capeswapGradingCompany || '',
+                      capeswapGradeScore: values.capeswapGradeScore || '',
+                      capeswapCertNumber: values.capeswapCertNumber || '',
+                    }
+                  : {}),
               },
             });
             onSubmit(updateValues);
@@ -227,7 +275,7 @@ const EditListingPricingAndStockPanel = props => {
           listingType={listingTypeConfig}
           unitType={unitType}
           saveActionMsg={submitButtonText}
-          disabled={disabled}
+          disabled={disabled || aiReviewMissing}
           ready={ready}
           updated={panelUpdated}
           updateInProgress={updateInProgress}
@@ -239,6 +287,7 @@ const EditListingPricingAndStockPanel = props => {
           showProtector={showProtector}
           showLaterNote={showLaterNote}
           listingId={listing?.id?.uuid}
+          showGraded={sellFormOrder}
         />
       ) : (
         <div className={css.priceCurrencyInvalid}>

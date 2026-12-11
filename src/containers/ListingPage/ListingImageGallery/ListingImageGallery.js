@@ -167,6 +167,8 @@ const getFirstImageAspectRatio = (firstImage, scaledVariant) => {
  * @param {number} [props.aspectHeight] - Hosted listing-image crop aspect height (for thumbnails)
  * @param {Object} [props.altTexts] - CapeSwap Photo descriptions: { imageId: text }
  * @param {Object} [props.imageLabels] - CapeSwap 20 Firsts: words shown on a photo, { imageId: text }
+ * @param {Object} [props.slotLabels] - CapeSwap trust rebuild (1-4): the required photo slot
+ *   of a photo, shown under its thumbnail, { imageId: name }
  * @returns {JSX.Element} listing image gallery component
  */
 const ListingImageGallery = props => {
@@ -182,6 +184,7 @@ const ListingImageGallery = props => {
     aspectHeight: listingImageAspectHeight = 1,
     altTexts = {},
     imageLabels = {},
+    slotLabels = {},
   } = props;
   const thumbVariants = thumbnailVariants || imageVariants;
   // imageVariants are scaled variants (main slide uses natural image aspect, capped).
@@ -205,6 +208,8 @@ const ListingImageGallery = props => {
   const thumbVariantsKey = thumbVariants.join(',');
   const altTextsKey = JSON.stringify(altTexts);
   const imageLabelsKey = JSON.stringify(imageLabels);
+  const slotLabelsKey = JSON.stringify(slotLabels);
+  const hasSlotLabels = Object.keys(slotLabels).length > 0;
   const items = useMemo(
     () =>
       images.map((img, i) => {
@@ -218,12 +223,18 @@ const ListingImageGallery = props => {
           // requires the `original` key from each item.
           original: '',
           // CapeSwap Photo descriptions: the photo's own description, when it has one
+          // CapeSwap trust rebuild (1-4): otherwise its slot, "Front cover (photo 1 of 6)"
           alt:
             altTexts[(img.id?.uuid)] ||
-            intl.formatMessage(
-              { id: 'ListingImageGallery.imageAltText' },
-              { index: i + 1, count: images.length }
-            ),
+            (slotLabels[(img.id?.uuid)]
+              ? intl.formatMessage(
+                  { id: 'HeroDrop.photoSlots.photoAlt' },
+                  { slot: slotLabels[(img.id?.uuid)], index: i + 1, count: images.length }
+                )
+              : intl.formatMessage(
+                  { id: 'ListingImageGallery.imageAltText' },
+                  { index: i + 1, count: images.length }
+                )),
           thumbAlt: intl.formatMessage(
             { id: 'ListingImageGallery.imageThumbnailAltText' },
             { index: i + 1, count: images.length }
@@ -232,11 +243,13 @@ const ListingImageGallery = props => {
           image: img,
           // CapeSwap 20 Firsts: "Lights tested" on the photo of the item lit up
           label: imageLabels[(img.id?.uuid)] || null,
+          // CapeSwap trust rebuild (1-4): "Front cover" under the thumbnail
+          slotLabel: slotLabels[(img.id?.uuid)] || null,
         };
       }),
     // images / thumbVariants are read from the render that changed these keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by gallery composition
-    [imagesKey, thumbVariantsKey, altTextsKey, imageLabelsKey, intl]
+    [imagesKey, thumbVariantsKey, altTextsKey, imageLabelsKey, slotLabelsKey, intl]
   );
   // HeroDrop: match the item page's photo column. One column with 16px gutters below 768px;
   // one column, at most 720px wide, until the two columns fit side by side at 1072px;
@@ -271,7 +284,7 @@ const ListingImageGallery = props => {
     );
   };
   const renderThumbInner = item => {
-    return (
+    const thumbnail = (
       <LazyThumbnail
         image={item.image}
         alt={item.thumbAlt}
@@ -280,6 +293,15 @@ const ListingImageGallery = props => {
         width={thumbDisplaySize.width}
         height={thumbDisplaySize.height}
       />
+    );
+    // CapeSwap trust rebuild (1-4): the photo's slot under its thumbnail
+    return hasSlotLabels ? (
+      <span className={css.thumbWithSlot}>
+        <span className={css.thumbBox}>{thumbnail}</span>
+        <span className={css.thumbSlotLabel}>{item.slotLabel || ''}</span>
+      </span>
+    ) : (
+      thumbnail
     );
   };
 
@@ -341,7 +363,9 @@ const ListingImageGallery = props => {
     return <ResponsiveImage className={css.noImage} image={null} variants={[]} alt="" />;
   }
 
-  const classes = classNames(rootClassName || css.root, className);
+  const classes = classNames(rootClassName || css.root, className, {
+    [css.withSlotLabels]: hasSlotLabels && !isFullscreen,
+  });
   // Explicit rendered thumb size (longer side ≤ 88px) for CSS layout reservation.
   const rootStyle = {
     '--listing-thumb-display-width': `${thumbDisplaySize.width}px`,

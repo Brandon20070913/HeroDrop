@@ -14,6 +14,8 @@ import EditListingPhotosForm from './EditListingPhotosForm';
 import css from './EditListingPhotosPanel.module.css';
 // CapeSwap AI: the seller checks what the AI filled in before publishing
 import AiReviewBox, { isReviewDone, needsAiReview } from '../CapeSwapAi/AiReviewBox';
+// CapeSwap trust rebuild (4-1): "3. Photos"; the AI check moves to the price step
+import { isSellFormOrderOn } from '../../../../util/capeswapGrades';
 // CapeSwap Photo proof: a photo of the item with a one-time code
 import { useDispatch } from 'react-redux';
 import { useConfiguration } from '../../../../context/configurationContext';
@@ -26,6 +28,16 @@ import PhotoRequestsPanel from '../CapeSwapFirsts/PhotoRequestsPanel';
 // CapeSwap Box Condition Map (1): its dots keep pointing at the same photos
 import { remapPhotoNumbers } from '../../../../util/capeswapFirstsFields';
 import { listingImageApiId, listingImageIdString } from '../../EditListingPage.shared';
+// CapeSwap trust rebuild (4-3): required photo slots
+import trust from '../../../../config/configCapeSwapTrust';
+import {
+  imagesInSlotOrder,
+  photoSlotsFor,
+  photoSlotsUpdate,
+  savedPhotoSlots,
+  savedSkippedSlots,
+  slotImages,
+} from '../../../../util/capeswapPhotoSlots';
 
 const getInitialValues = params => {
   const { images = [] } = params;
@@ -86,7 +98,8 @@ const EditListingPhotosPanel = props => {
   // Photo proof needs the listing saved with at least one photo to compare with
   const showPhotoProof =
     aiFeatures.photoProof && !!listing?.id && (listing?.images || []).length > 0;
-  const showAiReview = needsAiReview(listing);
+  const sellFormOrder = isSellFormOrderOn();
+  const showAiReview = !sellFormOrder && needsAiReview(listing);
   const aiReviewMissing = showAiReview && !isReviewDone(aiChecks);
   const aiMeta = listing?.attributes?.privateData?.capeswapAi;
 
@@ -96,6 +109,10 @@ const EditListingPhotosPanel = props => {
   const listingType = listing?.attributes?.publicData?.listingType;
   const listingTypeConfig = listingTypes.find(conf => conf.listingType === listingType);
   const maxImages = getListingImageMaxCount(listingTypeConfig);
+
+  // CapeSwap trust rebuild (4-3): the slots this listing asks for (category, Box and Flaws)
+  const listingPublicData = listing?.attributes?.publicData;
+  const photoSlots = photoSlotsFor(listingPublicData);
 
   const panelHeadingProps = isPublished
     ? {
@@ -121,6 +138,13 @@ const EditListingPhotosPanel = props => {
         <FormattedMessage id={panelHeadingProps.id} values={{ ...panelHeadingProps.values }} />
       </H3>
 
+      {/* CapeSwap trust rebuild (4-1): the photos are part 3 of the numbered sell form */}
+      {sellFormOrder ? (
+        <h2 className={css.capeswapStepTitle}>
+          <FormattedMessage id="HeroDrop.sellForm.photosTitle" />
+        </h2>
+      ) : null}
+
       {/* CapeSwap Photo Request (2): the photos buyers asked for, each with "Add photo" */}
       <PhotoRequestsPanel
         listing={listing}
@@ -142,8 +166,25 @@ const EditListingPhotosPanel = props => {
         fetchErrors={errors}
         initialValues={getInitialValues(props)}
         onImageUpload={onImageUpload}
+        photoSlots={photoSlots}
+        initialSlotMap={savedPhotoSlots(listingPublicData)}
+        initialSkippedSlots={savedSkippedSlots(listingPublicData, photoSlots)}
+        requireSlots={!isPublished}
+        flawSlotId={trust.flawPhotoSlot}
         onSubmit={values => {
-          const { addImage, ...updateValues } = values;
+          const { addImage, capeswapPhotoSlots, ...updateValues } = values;
+          // CapeSwap trust rebuild (4-3): the slot photos first, in slot order, and which photo
+          // fills which slot
+          let photoSlotsData = {};
+          if (photoSlots.length > 0 && capeswapPhotoSlots) {
+            const filled = slotImages(
+              photoSlots,
+              capeswapPhotoSlots.slotMap,
+              updateValues.images || []
+            );
+            updateValues.images = imagesInSlotOrder(updateValues.images, photoSlots, filled);
+            photoSlotsData = photoSlotsUpdate(photoSlots, filled, capeswapPhotoSlots.skipped);
+          }
           // CapeSwap AI: record that the seller checked the AI's suggestions
           const aiReviewedMaybe = showAiReview
             ? {
@@ -162,7 +203,9 @@ const EditListingPhotosPanel = props => {
             (listing?.images || []).map(img => img?.id?.uuid),
             (updateValues.images || []).map(img => listingImageIdString(listingImageApiId(img)))
           );
-          const remappedMaybe = Object.keys(remapped).length > 0 ? { publicData: remapped } : {};
+          const publicDataUpdate = { ...remapped, ...photoSlotsData };
+          const remappedMaybe =
+            Object.keys(publicDataUpdate).length > 0 ? { publicData: publicDataUpdate } : {};
           onSubmit({ ...updateValues, ...aiReviewedMaybe, ...remappedMaybe });
         }}
         onRemoveImage={onRemoveImage}

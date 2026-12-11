@@ -1,0 +1,34 @@
+/* CapeSwap trust rebuild (2-2): "See the grading guide", an underlined ink link */
+.link {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 1.4;
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration-thickness: 2px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* Read out to screen readers only: "(opens in a new tab)" */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

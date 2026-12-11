@@ -89,6 +89,7 @@ import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import GuaranteeBadge from './GuaranteeBadge/GuaranteeBadge';
 import { FactTagsDetails, TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
+import ListingQuestions from '../../components/CapeSwapQuestions/ListingQuestions';
 import { useAiFeatures } from '../../util/capeswapAi';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 import AtAGlance from './CapeSwapItemFacts/AtAGlance';
@@ -121,6 +122,12 @@ import ReceiptOnFile from '../../components/CapeSwapFirsts/ReceiptOnFile';
 import FamilyModeNotice, {
   useFamilyModeGate,
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
+import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
+import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/ConditionCard';
+import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
+import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
+import { useRecentSales } from '../../util/capeswapRecentSales';
+import InspectionNotice from './CapeSwapInspection/InspectionNotice';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -232,6 +239,8 @@ export const ListingPageComponent = props => {
   useTrackListingViewed(currentListing, isOwnListing);
   // CapeSwap Family Mode (10): a mature listing shows "Hidden by Family Mode" while it is on
   const familyGate = useFamilyModeGate(currentListing, isOwnListing);
+  // CapeSwap trust rebuild (1-7): recent sales of the same item, asked after the page is drawn
+  const recentSales = useRecentSales(currentListing?.id?.uuid);
 
   const topbar = <TopbarContainer />;
 
@@ -314,15 +323,24 @@ export const ListingPageComponent = props => {
     universeLabel && universeSearch
       ? { label: universeLabel, search: { ...(category?.search || {}), ...universeSearch } }
       : null;
-  const gradeLabel = getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
+  // CapeSwap trust rebuild (2-1): a graded item shows "CGC 9.8"
+  const gradeLabel = isTrustSwitchOn('fiveGrades')
+    ? gradedLabelOf(publicData, intl, listingConfig.listingFields)
+    : getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
   const conditionLabel = getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
   // When the listing has a grade, the grade is shown in place of the condition (as on the cards)
   const conditionOrGrade = gradeLabel || conditionLabel;
+  // CapeSwap trust rebuild (1-2): the condition card under the title shows the condition, so
+  // there is no condition chip, and the lists further down leave the condition out
+  const conditionCardOn = isTrustSwitchOn('conditionCard');
   const chips = [
     universeLabel ? { key: 'universe', label: universeLabel, isRed: true } : null,
     category ? { key: 'category', label: category.name } : null,
-    conditionOrGrade ? { key: 'condition', label: conditionOrGrade } : null,
+    conditionOrGrade && !conditionCardOn ? { key: 'condition', label: conditionOrGrade } : null,
   ].filter(chip => !!chip);
+  const detailFields = conditionCardOn
+    ? listingFields.filter(f => !CONDITION_CARD_KEYS.includes(f?.key))
+    : listingFields;
 
   const categoryDetailMaybe = category
     ? [
@@ -338,7 +356,7 @@ export const ListingPageComponent = props => {
     ...getListingDetails({
       publicData,
       metadata,
-      listingFieldConfigs: listingFields,
+      listingFieldConfigs: detailFields,
       categoryConfiguration: config.categoryConfiguration,
       intl,
     }),
@@ -397,6 +415,39 @@ export const ListingPageComponent = props => {
           },
         }
       : {};
+
+  // CapeSwap trust rebuild (1-1): the description and the seller move to the photo column
+  const newOrder = isTrustSwitchOn('itemPageOrder');
+  const sellerCard = <ItemSellerCard author={currentListing.author} />;
+  // CapeSwap trust rebuild (1-6): public questions and answers, right under the seller, who
+  // answers them. Hidden while the "publicQuestions" switch is off.
+  const questions = (
+    <ListingQuestions
+      listing={currentListing}
+      isOwnListing={isOwnListing}
+      currentUser={currentUser}
+    />
+  );
+  const detailsBlock = (
+    <>
+      {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
+      <TranslateListing
+        listing={currentListing}
+        show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
+      />
+      <ItemDetails
+        heading={<FormattedMessage id="ListingPage.detailsTitle" />}
+        description={showDescription ? description : null}
+        details={details}
+      />
+      {/* CapeSwap trust rebuild (1-7): "Recent sales on CapeSwap", hidden with fewer than 3 */}
+      <RecentSalesTable
+        recentSales={recentSales}
+        publicData={publicData}
+        listingFields={listingConfig.listingFields}
+      />
+    </>
+  );
 
   return (
     <Page
@@ -460,7 +511,12 @@ export const ListingPageComponent = props => {
           <div className={itemCss.familyContent} {...familyGate.contentAttributes}>
             <ItemBreadcrumb categoryPath={categoryPath} universe={universeCrumb} title={title} />
 
-            <div className={classNames(itemCss.top, { [itemCss.topWithPhotos]: showListingImage })}>
+            <div
+              className={classNames(itemCss.top, {
+                [itemCss.topWithPhotos]: showListingImage,
+                [itemCss.topNewOrder]: newOrder,
+              })}
+            >
               {showListingImage ? (
                 <div className={itemCss.photoColumn}>
                   <SectionGallery
@@ -480,7 +536,8 @@ export const ListingPageComponent = props => {
 
               <div className={itemCss.infoColumn}>
                 <ItemChips chips={chips} />
-                {/* The title, with the heart that saves the listing at its right */}
+                {/* The title, with the heart that saves the listing at its right. Under it,
+                  the condition card (trust rebuild 1-2), before the price. */}
                 <div className={itemCss.titleRow}>
                   <h1 className={itemCss.title}>
                     <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
@@ -504,6 +561,13 @@ export const ListingPageComponent = props => {
                     ) : null}
                   </div>
                 </div>
+                {conditionCardOn ? (
+                  <ConditionCard
+                    publicData={publicData}
+                    metadata={metadata}
+                    listingFields={listingConfig.listingFields}
+                  />
+                ) : null}
                 <ItemPrice
                   price={price}
                   publicData={publicData}
@@ -512,6 +576,17 @@ export const ListingPageComponent = props => {
                   showPromoNote={isGrandOpeningPromoOn()}
                   isAuthenticated={isAuthenticated}
                   currentUser={currentUser}
+                  // CapeSwap trust rebuild (1-3): the total from the server's price lines
+                  lineItems={restOfProps.lineItems}
+                  lineItemsReady={
+                    !restOfProps.fetchLineItemsInProgress && !restOfProps.fetchLineItemsError
+                  }
+                  marketplaceName={config.marketplaceName}
+                />
+                {/* CapeSwap trust rebuild (1-7): "Very Good usually sells for $40 to $55" */}
+                <RecentSalesLine
+                  recentSales={recentSales}
+                  listingFields={listingConfig.listingFields}
                 />
                 {/* CapeSwap Bundle and save (22 features, 7): the seller's bundle offer */}
                 <BundleNote author={ensuredAuthor} />
@@ -606,6 +681,15 @@ export const ListingPageComponent = props => {
                 {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
                   is still paid for one at a time through the checkout above. */}
                 <AddToCartButton listing={currentListing} />
+                {/* CapeSwap trust rebuild (1-8): "CapeSwap Verified ... How it works", only from
+                  the inspection price up. Display only, and off until there is an inspection
+                  service. */}
+                <InspectionNotice
+                  price={price}
+                  show={
+                    !isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED
+                  }
+                />
                 {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
                 <ShipsToNote listing={currentListing} />
                 {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
@@ -640,7 +724,8 @@ export const ListingPageComponent = props => {
                 <AtAGlance listing={currentListing} />
                 {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
                 <DeliveryHeadsUp listing={currentListing} />
-                <ItemSellerCard author={currentListing.author} />
+                {newOrder ? null : sellerCard}
+                {newOrder ? null : questions}
                 <ItemInfoTile icon={TILE_CHAT}>
                   <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
                 </ItemInfoTile>
@@ -648,10 +733,22 @@ export const ListingPageComponent = props => {
                 {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
               </div>
 
+              {/* CapeSwap trust rebuild (1-1): the description and the seller, in the photo
+                column under the photos. When the columns stack (phones), they come after the
+                whole buy column. */}
+              {newOrder ? <div className={itemCss.detailsArea}>{detailsBlock}</div> : null}
+              {newOrder ? (
+                <div className={itemCss.sellerArea}>
+                  {sellerCard}
+                  {questions}
+                </div>
+              ) : null}
+
               {/* CapeSwap AI: a shopper's question, answered from this listing only. Not on the
                 seller's own listing, and only on a published one. Hidden while it's off.
-                With two columns it sits in the photo column, under the photos; when the
-                columns stack it comes after the buy column, right before Details. */}
+                With two columns it sits in the photo column, under the photos (and, in the
+                new order, under the description and the seller); when the columns stack it
+                comes after the buy column. */}
               <AskThisItem
                 className={itemCss.ask}
                 listingId={currentListing.id?.uuid}
@@ -665,18 +762,9 @@ export const ListingPageComponent = props => {
                 isOwnListing={isOwnListing}
                 config={config}
               />
-              {/* CapeSwap Translate this listing: for a visitor whose browser is set to another language */}
-              <TranslateListing
-                listing={currentListing}
-                show={!isOwnListing && currentListing.attributes?.state === LISTING_STATE_PUBLISHED}
-              />
-              <ItemDetails
-                heading={<FormattedMessage id="ListingPage.detailsTitle" />}
-                description={showDescription ? description : null}
-                details={details}
-              />
+              {newOrder ? null : detailsBlock}
               {/* CapeSwap: the seller's condition answers and what's in the box */}
-              <ItemFacts publicData={publicData} />
+              <ItemFacts publicData={publicData} hideCondition={conditionCardOn} />
               {/* CapeSwap Box Condition Map (1): the box drawing with the seller's dots */}
               <BoxConditionMap
                 listing={currentListing}
@@ -688,7 +776,7 @@ export const ListingPageComponent = props => {
                 sectionRootClassName={itemCss.extraSection}
                 publicData={publicData}
                 metadata={metadata}
-                listingFieldConfigs={listingFields}
+                listingFieldConfigs={detailFields}
                 categoryConfiguration={config.categoryConfiguration}
                 intl={intl}
               />

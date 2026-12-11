@@ -26,12 +26,16 @@ const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) 
  * @param {Object} client from createIntegrationClient
  * @param {Object} options
  * @param {Function} options.now () => milliseconds
+ * @param {Function?} options.toSale (tx, listing) => sale or null; saleOf by default. Recent
+ *   sale prices (1-7) read the same orders with their own recentSaleOf.
+ * @param {number?} options.windowDays
  * @returns {Promise<Array<Object>>} sales, see saleOf
  */
-const loadRecentSales = async (client, { now = Date.now } = {}) => {
-  const createdAtStart = new Date(
-    now() - (CAPESWAP_VALUE_RULES.windowDays + EXTRA_DAYS) * DAY_MS
-  ).toISOString();
+const loadRecentSales = async (
+  client,
+  { now = Date.now, toSale = saleOf, windowDays = CAPESWAP_VALUE_RULES.windowDays } = {}
+) => {
+  const createdAtStart = new Date(now() - (windowDays + EXTRA_DAYS) * DAY_MS).toISOString();
   const sales = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const res = await client.get('transactions/query', {
@@ -45,7 +49,7 @@ const loadRecentSales = async (client, { now = Date.now } = {}) => {
     );
     (res?.data || []).forEach(tx => {
       const listing = listings.get(idOf(tx?.relationships?.listing?.data?.id));
-      const sale = listing ? saleOf(tx, { ...listing, id: idOf(listing.id) }) : null;
+      const sale = listing ? toSale(tx, { ...listing, id: idOf(listing.id) }) : null;
       if (sale) {
         sales.push(sale);
       }
@@ -59,20 +63,25 @@ const loadRecentSales = async (client, { now = Date.now } = {}) => {
 };
 
 /**
- * The sales list, read at most every 6 hours.
+ * The sales list, read at most every 6 hours (or cacheMs).
  *
  * @returns {{ get: Function, invalidate: Function }}
  */
-const createSalesIndex = (client, { now = Date.now } = {}) => {
+const createSalesIndex = (client, { now = Date.now, toSale, windowDays, cacheMs } = {}) => {
   let cached = null; // { at, sales }
   let loading = null;
+  const keepMs = Number.isFinite(cacheMs) && cacheMs > 0 ? cacheMs : CACHE_MS;
   return {
     get: async () => {
-      if (cached && now() - cached.at < CACHE_MS) {
+      if (cached && now() - cached.at < keepMs) {
         return cached.sales;
       }
       if (!loading) {
-        loading = loadRecentSales(client, { now })
+        loading = loadRecentSales(client, {
+          now,
+          ...(toSale ? { toSale } : {}),
+          ...(windowDays ? { windowDays } : {}),
+        })
           .then(sales => {
             cached = { at: now(), sales };
             return sales;

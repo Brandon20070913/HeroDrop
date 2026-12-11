@@ -1,6 +1,11 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
 import { formatMoneyShort } from '../../util/currency';
-import { formatSellerName, getListingMetaLabels, isNewListing } from '../../util/heroDropListing';
+import {
+  formatSellerName,
+  getGradeAndBoxLabels,
+  getListingMetaLabels,
+  isNewListing,
+} from '../../util/heroDropListing';
 import { isTrustedSeller } from '../../util/heroDropBadges';
 import { isPremiumMember } from '../../util/heroDropPremium';
 import { richText } from '../../util/richText';
@@ -96,7 +101,11 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     ? intl.formatMessage({ id: 'ListingCard.author' }, { authorName: sellerName })
     : '';
 
-  const metaLine = getListingMetaLabels(config.listing.listingFields, publicData).join(' · ');
+  // Trust rebuild 3-1: on a seller's profile, "Like New · Opened" (grade and box)
+  const metaLabels = options.gradeAndBox
+    ? getGradeAndBoxLabels(config.listing.listingFields, publicData, intl)
+    : getListingMetaLabels(config.listing.listingFields, publicData, intl);
+  const metaLine = metaLabels.join(' · ');
   const isNew = isNewListing(createdAt);
   const newTagText = intl.formatMessage({ id: 'HeroDrop.listingCard.newTag' });
 

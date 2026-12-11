@@ -1,9 +1,18 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  OLD_TRUST_LOOK,
+  withTrustSwitches,
+} from '../../../util/testHelpers';
 import messages from '../../../translations/en.json';
 import { FactTagsDetails, TrustChips, TrustDetails } from './TrustChips';
+
+// These tests check the look before Stage 3 (Trusted Seller badge, stars), which the trust
+// switches can bring back
+withTrustSwitches(OLD_TRUST_LOOK);
 
 const { screen, fireEvent } = testingLibrary;
 

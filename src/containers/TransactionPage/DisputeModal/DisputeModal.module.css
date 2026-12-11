@@ -71,3 +71,30 @@
     margin-bottom: 0;
   }
 }
+
+/* Trust rebuild 3-3: "What went wrong?" */
+.reasonGroup {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.reasonTitle {
+  padding: 0;
+  font-weight: var(--fontWeightBold);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--colorGrey800);
+}
+
+.reasonHint {
+  margin: 4px 0 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorGrey700);
+}
+
+.reasonOption {
+  margin-top: 4px;
+}

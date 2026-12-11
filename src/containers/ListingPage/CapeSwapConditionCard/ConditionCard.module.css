@@ -1,0 +1,197 @@
+@import '../../../styles/customMediaQueries.css';
+
+/*
+ CapeSwap trust rebuild (1-2): the condition card under the title. A light tile (radius 20px),
+ the five grades as a row of steps, the item's grade in ink with yellow text.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 20px;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  font-weight: var(--fontWeightBold);
+  line-height: 1.3;
+  color: var(--hd-ink);
+}
+
+/* The five grades, best on the left */
+.scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 2px;
+  font-size: 12px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--hd-text-3);
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.stepOn {
+  color: var(--hd-yellow);
+  background-color: var(--hd-ink);
+  border-color: var(--hd-ink);
+}
+
+.definition {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-ink);
+}
+
+.guideLink {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(84px, 30%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hd-line-strong);
+}
+
+.rowLabel {
+  margin: 0;
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 1.45;
+  color: var(--hd-text-3);
+}
+
+.rowValue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 1.45;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.flawsLabel {
+  font-weight: var(--fontWeightSemiBold);
+}
+
+/* The seller's own words, and the certificate number */
+.note {
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+  white-space: pre-line;
+}
+
+/* ================ CapeSwap trust rebuild (2-3): the certificate ================ */
+
+/* "Look up on CGC": a text link, at least 44px tall to tap */
+.certLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 1.45;
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration-thickness: 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* "Cert verified": a green outline pill in plain text, unlike the Premium sticker */
+.certVerified {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.certPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: var(--fontWeightSemiBold);
+  line-height: 18px;
+  color: var(--colorSuccess);
+  background-color: var(--hd-white);
+  border: 1.5px solid var(--colorSuccess);
+  border-radius: 999px;
+}
+
+.certCheck {
+  flex-shrink: 0;
+  stroke: var(--colorSuccess);
+}
+
+.certVerifiedHint {
+  font-size: 13px;
+  font-weight: var(--fontWeightRegular);
+  line-height: 1.45;
+  color: var(--hd-text-2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -198,3 +198,25 @@
   border: 1px solid var(--colorGrey100);
   border-radius: 999px;
 }
+
+/* Trust rebuild 3-1: member since, the badges and the four numbers */
+.memberSince {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.trustBadges {
+  margin-top: 14px;
+}
+
+.trustNumbers {
+  margin-top: 14px;
+  max-width: 640px;
+}
+
+.buyerBadges {
+  margin-top: 14px;
+}

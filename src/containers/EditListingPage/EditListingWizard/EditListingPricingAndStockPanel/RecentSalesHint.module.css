@@ -1,0 +1,19 @@
+/**
+ * CapeSwap trust rebuild (1-7): the recent sales hint under "You receive". A file of its own,
+ * so the sell form doesn't share a style file with other pages.
+ */
+
+.hint {
+  margin: 8px 0 0 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  background-color: #f5f4f7;
+  border-radius: 12px;
+}
+
+.strong {
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}

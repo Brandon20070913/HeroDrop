@@ -138,17 +138,17 @@ const WhyCapeSwapPage = () => {
                   </span>
                   <div className={css.perkBody}>
                     <h2 id={headingId} className={css.perkTitle}>
-                      <FormattedMessage id={`HeroDrop.perks.${perk.id}.title`} />
+                      <FormattedMessage id={`HeroDrop.perks.${perk.textKey || perk.id}.title`} />
                     </h2>
                     <p className={css.perkText}>
                       <FormattedMessage
-                        id={`HeroDrop.perks.${perk.id}.text`}
+                        id={`HeroDrop.perks.${perk.textKey || perk.id}.text`}
                         values={perk.values}
                       />
                     </p>
                     <p className={css.perkMore}>
                       <FormattedMessage
-                        id={`HeroDrop.perks.${perk.id}.more`}
+                        id={`HeroDrop.perks.${perk.textKey || perk.id}.more`}
                         values={{ ...perk.values, ...moreValues[perk.id] }}
                       />
                     </p>

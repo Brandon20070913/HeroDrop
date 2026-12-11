@@ -17,6 +17,7 @@ const premium = require('../../../src/config/configHeroDropPremium');
 const gold = require('../../../src/config/configHeroDropGold');
 const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
+const trust = require('../../../src/config/configCapeSwapTrust');
 const {
   SALES_FOR_TRUSTED_BADGE,
   QUALIFYING_SALE_MIN_CENTS,
@@ -43,6 +44,59 @@ const fill = (text, values) =>
   );
 
 const usd = n => `$${n}`;
+
+// "{days, plural, one {# day} other {# days}}" with its number, then the plain {name} values
+const fillPlural = (text, values) =>
+  fill(
+    `${text || ''}`.replace(
+      /\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/g,
+      (all, name, one, other) =>
+        Number.isFinite(values[name])
+          ? (values[name] === 1 ? one : other).replace(/#/g, values[name])
+          : all
+    ),
+    values
+  );
+
+/**
+ * Trust rebuild 3-1 (owner's decision 8): the six seller badges, their plain meaning and rule,
+ * from the site's texts and the numbers in configCapeSwapTrust.js.
+ */
+const sellerBadgesSource = () => {
+  const b = trust.sellerBadges || {};
+  const set = trust.badgeNameSet || 'original';
+  const values = {
+    'truth-teller': { last: b.truthTellerLastSales, min: b.minCompletedSales },
+    'id-verified': {},
+    speedster: {
+      days: b.speedsterMaxBusinessDays,
+      last: b.speedsterLastSales,
+      min: b.minCompletedSales,
+    },
+    'on-patrol': { sales: b.onPatrolSales, days: b.onPatrolDays },
+    'fan-favorite': { percent: b.fanFavoriteMinPositivePercent, reviews: b.fanFavoriteMinReviews },
+    'team-up': { buyers: b.teamUpRepeatBuyers },
+  };
+  const lines = (b.order || []).map(id => {
+    const name = messages[`HeroDrop.sellerBadges.names.${set}.${id}`];
+    const meaning = messages[`HeroDrop.sellerBadges.meaning.${id}`];
+    const rule = fillPlural(messages[`HeroDrop.sellerBadges.rule.${id}`], values[id] || {});
+    return name && meaning && rule ? `${name} (${meaning}): ${rule}` : null;
+  });
+  return {
+    id: 'seller-badges',
+    page: 'Seller badges',
+    title: 'Seller badges',
+    path: null,
+    text: [
+      messages['HeroDrop.sellerBadges.rulesIntro'],
+      ...lines,
+      messages['HeroDrop.sellerTrust.guaranteeNote'],
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  };
+};
 
 /**
  * The Customer Service page: one source per question.
@@ -128,6 +182,10 @@ const siteSources = () => {
         values
       ),
     });
+  }
+  if (trust.switches?.retireTrustedSeller === true) {
+    sources.push(sellerBadgesSource());
+    return sources;
   }
   const trustedValues = {
     needed: SALES_FOR_TRUSTED_BADGE,

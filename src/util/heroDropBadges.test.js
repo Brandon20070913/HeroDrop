@@ -6,6 +6,11 @@ import {
   getBadgeDrawing,
   isTrustedSeller,
 } from './heroDropBadges';
+import { OLD_TRUST_LOOK, withTrustSwitches } from './testHelpers';
+
+// These tests check the look before Stage 3 (Trusted Seller badge, stars), which the trust
+// switches can bring back
+withTrustSwitches(OLD_TRUST_LOOK);
 
 const userWithProfile = profile =>
   createUser('seller', { profile: { displayName: 'seller', abbreviatedName: 'S', ...profile } });

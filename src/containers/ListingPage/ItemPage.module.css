@@ -192,6 +192,45 @@
 }
 
 /*
+ CapeSwap trust rebuild (1-1): the description card and the seller card. While the columns
+ stack (phones and tablets) each takes a row of its own after the buy column, as wide as the
+ photo box at most. With two columns they sit in the photo column, under the photos and over
+ the Ask box; the buy column still runs down the right.
+ */
+.detailsArea,
+.sellerArea {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (min-width: 1072px) {
+  .topWithPhotos.topNewOrder {
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'photo info'
+      'details info'
+      'seller info'
+      'ask info';
+  }
+
+  .topWithPhotos .detailsArea {
+    grid-area: details;
+    max-width: none;
+    margin-top: 32px;
+  }
+
+  .topWithPhotos .sellerArea {
+    grid-area: seller;
+    max-width: none;
+    margin-top: 24px;
+  }
+}
+
+/*
  The template's order panel. On desktop its order form shows here.
  On a phone it is only the "Buy now" bar fixed to the bottom of the screen and the order modal,
  so it takes no room in the column (and adds no empty gap to it).
@@ -772,4 +811,71 @@
   background-color: var(--hd-tint-yellow);
   border-radius: 999px;
   white-space: nowrap;
+}
+
+/* ================ CapeSwap trust rebuild (1-3): the total under the price ================ */
+
+.totalAmount {
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+/* "See price breakdown": a text button, at least 44px tall to tap */
+.breakdownToggle {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.breakdownBox {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 16px;
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+}
+
+.breakdownBox[hidden] {
+  display: none;
+}
+
+/* Trust rebuild 1-5: member since, the badge row and the four numbers in the seller card */
+.sellerSince {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+.sellerTrust {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The card is already tinted: the number tiles are white on it */
+.sellerNumbers > li {
+  background-color: var(--hd-white);
 }

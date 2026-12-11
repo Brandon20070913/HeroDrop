@@ -2,10 +2,19 @@ import React from 'react';
 import '@testing-library/jest-dom';
 
 import { createListing, createUser, fakeIntl } from '../../util/testData';
-import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  OLD_TRUST_LOOK,
+  withTrustSwitches,
+} from '../../util/testHelpers';
 
 import { ListingCard } from '../ListingCard/ListingCard';
 import UserBadges from './UserBadges';
+
+// These tests check the look before Stage 3 (Trusted Seller badge, stars), which the trust
+// switches can bring back
+withTrustSwitches(OLD_TRUST_LOOK);
 
 // Premium is switched on for these tests, whichever way the real switch stands.
 jest.mock('../../config/configHeroDropPremium', () => ({

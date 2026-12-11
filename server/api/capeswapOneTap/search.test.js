@@ -50,18 +50,18 @@ describe('Say-it search: reading the answer', () => {
       },
     ],
     [
-      'cheapest graded batman comics',
+      'cheapest cgc batman comics',
       answer({
         keywords: 'Batman',
         category: 'comics',
-        filters: [{ key: 'universe', value: 'dc' }, { key: 'condition', value: 'graded' }],
+        filters: [{ key: 'universe', value: 'dc' }, { key: 'gradingCompany', value: 'cgc' }],
         sort: 'lowestPrice',
       }),
       {
         keywords: 'Batman',
         pub_categoryLevel1: 'comics',
         pub_universe: 'dc',
-        pub_condition: 'graded',
+        pub_gradingCompany: 'cgc',
         sort: '-price',
       },
     ],

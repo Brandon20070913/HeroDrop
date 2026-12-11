@@ -1,0 +1,251 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap trust rebuild (6-1): the badge guide. Ink text on the light page, white cards with a
+ * thin line (radius 20px), a short comic-font tag at the top. Badge signs are the green trust
+ * circles used on the profile, never the Premium yellow.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: calc(880px + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 32px;
+    padding: 56px var(--hd-page-gutter) 96px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.eyebrow {
+  padding: 2px 12px 0;
+  font-family: var(--hd-font-comic);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: var(--hd-ink);
+  background-color: var(--hd-yellow);
+  border-radius: 999px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--hd-ink);
+}
+
+.lead {
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+
+  @media (--viewportMedium) {
+    padding: 28px;
+  }
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  color: var(--hd-ink);
+}
+
+.sectionNote,
+.smallPrint {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.smallPrint {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ================ Badges ================ */
+
+.badges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+}
+
+/* "New seller" is a label, not a trust badge: a soft tile */
+.badgeLabel {
+  background-color: var(--hd-tile);
+}
+
+.badgeText {
+  min-width: 0;
+}
+
+.badgeNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.badgeName {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.badgeMeaning {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.badgeRule {
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #3a3542;
+}
+
+/* ================ Ranks ================ */
+
+.ranks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.rank {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+}
+
+.rank_hero {
+  border-color: #d92d20;
+}
+
+.rank_legend {
+  border: 2px solid #16141c;
+}
+
+.rankHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 6px;
+}
+
+.sample {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background-color: var(--hd-tile);
+}
+
+.rankName {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  color: var(--hd-ink);
+}
+
+.rankTagline {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.rankRules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+  color: #3a3542;
+}
+
+.rankPerks {
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--hd-line);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.rankLink {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}

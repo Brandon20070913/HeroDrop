@@ -1,0 +1,147 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap trust rebuild (6-3): the Hall of Fame. Ink text on the light page, white cards with
+ * a thin line (radius 20px), a short comic-font tag at the top.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: calc(880px + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 32px;
+    padding: 56px var(--hd-page-gutter) 96px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.eyebrow {
+  padding: 2px 12px 0;
+  font-family: var(--hd-font-comic);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: #ffffff;
+  background-color: #16141c;
+  border-radius: 999px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--hd-ink);
+}
+
+.lead {
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+.guideLink {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+
+  @media (--viewportMedium) {
+    padding: 28px;
+  }
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  color: var(--hd-ink);
+}
+
+.sectionNote,
+.empty,
+.status {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.status {
+  text-align: center;
+}
+
+.members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 20px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member {
+  display: flex;
+  justify-content: center;
+}
+
+.memberLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px;
+  border-radius: 16px;
+  color: var(--hd-ink);
+  text-decoration: none;
+
+  &:hover {
+    background-color: var(--hd-tile);
+    text-decoration: none;
+  }
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+}
+
+.memberName {
+  max-width: 120px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  text-align: center;
+}

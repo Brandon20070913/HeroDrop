@@ -2,6 +2,7 @@ import { getPremiumRewards, isPremiumRewardsOn } from './heroDropPremium';
 import { getMoneyPercents } from './capeswapMoney';
 import { SALES_FOR_TRUSTED_BADGE } from './capeswapSellerStats';
 import { SHIP_DAYS } from './capeswapShop';
+import configCapeSwapTrust from '../config/configCapeSwapTrust';
 
 /**
  * CapeSwap perks: the four shown in "Why collectors pick CapeSwap" on the home page and,
@@ -33,7 +34,8 @@ export const PERK_SHIPPING = 'shipping';
 export const maxShipDays = () => Math.max(...SHIP_DAYS);
 
 /**
- * The four perks, in order, with the numbers their words use.
+ * The four perks, in order, with the numbers their words use. "textKey", when there, names the
+ * perk's words in place of its id.
  *
  * @param {Object?} premiumConfig the Premium settings. Defaults to configHeroDropPremium.js
  * @returns {Array<{ id: string, values: Object }>}
@@ -48,7 +50,11 @@ export const perksToShow = premiumConfig => {
     showRewards
       ? { id: PERK_REWARDS, values: { percent: premiumPercent } }
       : { id: PERK_FREE_TO_LIST, values: { sellerFee: getMoneyPercents().sellerFee } },
-    { id: PERK_TRUSTED, values: { sales: SALES_FOR_TRUSTED_BADGE } },
+    // Trust rebuild 3-1 (decision 8): with the Trusted Seller badge retired, this perk tells
+    // about the seller badges instead (text keys "HeroDrop.perks.sellerBadges.*")
+    configCapeSwapTrust.switches?.retireTrustedSeller === true
+      ? { id: PERK_TRUSTED, textKey: 'sellerBadges', values: {} }
+      : { id: PERK_TRUSTED, values: { sales: SALES_FOR_TRUSTED_BADGE } },
     { id: PERK_SHIPPING, values: { days: maxShipDays() } },
   ];
 };

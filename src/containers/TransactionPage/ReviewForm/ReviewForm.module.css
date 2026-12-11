@@ -51,3 +51,99 @@
     margin-bottom: 0;
   }
 }
+
+/* Trust rebuild 3-2: "Matched the listing" or "Worse than listed" */
+.answerGroup {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.answerTitle {
+  padding: 0;
+  margin-bottom: 12px;
+  font-weight: var(--fontWeightBold);
+  font-size: 16px;
+  line-height: 24px;
+  color: #16141c;
+}
+
+.answerRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+  }
+}
+
+.answer {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 2px solid #d8d6de;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #16141c;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  cursor: pointer;
+}
+
+.answer:hover {
+  border-color: #16141c;
+}
+
+/* The real radio stays for keyboards and screen readers, drawn by the label */
+.answerInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.answer:focus-within {
+  outline: 3px solid #16141c;
+  outline-offset: 2px;
+}
+
+.answerMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background-color: #f5f4f7;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.answer_matched.answerChosen {
+  border-color: #138041;
+  background-color: #eef7f1;
+}
+
+.answer_matched.answerChosen .answerMark {
+  background-color: #138041;
+  color: #ffffff;
+}
+
+.answer_worse.answerChosen {
+  border-color: #d92d20;
+  background-color: #fdf0ef;
+}
+
+.answer_worse.answerChosen .answerMark {
+  background-color: #d92d20;
+  color: #ffffff;
+}

@@ -11,6 +11,7 @@ import {
 } from '../../util/testHelpers';
 import { TIME_SLOT_TIME } from '../../util/types';
 
+import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import OrderPanel from './OrderPanel';
 
 const { screen, waitFor } = testingLibrary;
@@ -499,7 +500,13 @@ describe('OrderPanel', () => {
       expect(getByText('ProductOrderForm.quantityLabel')).toBeInTheDocument();
       expect(getByText('ProductOrderForm.deliveryMethodLabel')).toBeInTheDocument();
       expect(getByText('ProductOrderForm.pickupOption')).toBeInTheDocument();
-      expect(getByText('ProductOrderForm.breakdownTitle')).toBeInTheDocument();
+      // CapeSwap trust rebuild (1-3): with the total line on, the listing page shows the
+      // breakdown under the price, so the form leaves its own out
+      if (configCapeSwapTrust.switches.totalLine) {
+        expect(queryAllByText('ProductOrderForm.breakdownTitle')).toHaveLength(0);
+      } else {
+        expect(getByText('ProductOrderForm.breakdownTitle')).toBeInTheDocument();
+      }
       expect(getByText('ProductOrderForm.ctaButton')).toBeInTheDocument();
       expect(getByText('ProductOrderForm.finePrint')).toBeInTheDocument();
       expect(getByText('OrderPanel.ctaButtonMessagePurchase')).toBeInTheDocument();

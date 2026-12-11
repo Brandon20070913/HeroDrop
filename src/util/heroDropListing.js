@@ -5,6 +5,7 @@
  */
 
 import { constructQueryParamName } from './search';
+import { gradeName, gradedLabelOf, isTrustSwitchOn } from './capeswapGrades';
 
 // The IDs of the listing fields in Console > Listings > Listing fields.
 export const LISTING_FIELD_UNIVERSE = 'universe';
@@ -39,15 +40,52 @@ export const getListingFieldLabel = (listingFields, fieldKey, publicData) => {
  * When the listing has a grade, the grade is shown in place of the condition.
  * A part the listing does not have is left out.
  *
+ * CapeSwap trust rebuild (2-1): with the five grades on, a professionally graded item shows
+ * its grading company and score ("CGC 9.8") in place of the condition. That needs intl.
+ *
  * @param {Array<Object>} listingFields config.listing.listingFields
  * @param {Object?} publicData the listing's public data
+ * @param {Object?} intl
  * @returns {Array<string>} the labels to show, in order (0 to 2 of them)
  */
-export const getListingMetaLabels = (listingFields, publicData) => {
+export const getListingMetaLabels = (listingFields, publicData, intl) => {
   const universe = getListingFieldLabel(listingFields, LISTING_FIELD_UNIVERSE, publicData);
-  const grade = getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
+  const grade =
+    intl && isTrustSwitchOn('fiveGrades')
+      ? gradedLabelOf(publicData, intl, listingFields)
+      : getListingFieldLabel(listingFields, LISTING_FIELD_GRADE, publicData);
   const condition = getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
   return [universe, grade || condition].filter(label => !!label);
+};
+
+/**
+ * Trust rebuild 3-1: the line on a seller profile's listing card, "Like New · Opened": the grade
+ * ("CGC 9.8" for a graded item, else the condition) and the box. A part the listing does not
+ * have is left out.
+ *
+ * @param {Array<Object>} listingFields config.listing.listingFields
+ * @param {Object?} publicData the listing's public data
+ * @param {Object} intl
+ * @returns {Array<string>} 0 to 2 labels
+ */
+export const getGradeAndBoxLabels = (listingFields, publicData, intl) => {
+  if (!publicData || !intl) {
+    return [];
+  }
+  const graded = gradedLabelOf(publicData, intl, listingFields);
+  const grade =
+    graded ||
+    gradeName(intl, publicData.condition) ||
+    getListingFieldLabel(listingFields, LISTING_FIELD_CONDITION, publicData);
+  const boxId = publicData.box ? `HeroDrop.condition.box.${publicData.box}` : null;
+  const box =
+    !graded && boxId && typeof intl.messages?.[boxId] === 'string'
+      ? intl.formatMessage({ id: boxId })
+      : null;
+  // "New / Sealed · Sealed" says the same thing twice: the box is left out when the grade
+  // already names it
+  const repeatsGrade = !!grade && !!box && grade.toLowerCase().includes(box.toLowerCase());
+  return [grade, repeatsGrade ? null : box].filter(label => !!label);
 };
 
 /**

@@ -24,6 +24,7 @@ const shipping = require('./configCapeSwapShipping');
 const away = require('./configCapeSwapAway');
 const help = require('./configHeroDropHelp');
 const sellerStats = require('../util/capeswapSellerStatsCore');
+const trust = require('./configCapeSwapTrust');
 
 const sellerFee = money.sellerFeePercent;
 const shipDays = shipping.defaultShipDays;
@@ -43,6 +44,46 @@ const presets = (shipping.presets || [])
   .filter(p => PRESET_NAMES[p.id])
   .map(p => `${PRESET_NAMES[p.id]} $${p.usd}`)
   .join(', ');
+
+// The question about seller badges. Trust rebuild 3-1 (owner's decision 8): once the Trusted
+// Seller badge is retired (configCapeSwapTrust.js, retireTrustedSeller), the answer is about the
+// six seller badges, with the numbers from configCapeSwapTrust.js.
+const badges = trust.sellerBadges || {};
+const sellerBadgeQuestion =
+  trust.switches?.retireTrustedSeller === true
+    ? {
+        id: 'seller-badges',
+        question: 'How do I earn seller badges?',
+        answer: [
+          "Badges come from your real orders. CapeSwap checks them again every day, and a badge drops off when its rule is no longer met. They can't be bought.",
+          [
+            `Truth Teller (accurate descriptions): no "not as described" claims in your last ${badges.truthTellerLastSales} sales.`,
+            'Secret Identity: Verified (ID verified): your identity is confirmed on your Stripe payout account.',
+            `Speedster (fast shipper): you ship within ${days(
+              badges.speedsterMaxBusinessDays
+            ).replace('day', 'business day')} of payment on average, over your last ${
+              badges.speedsterLastSales
+            } sales.`,
+            `On Patrol (active seller): ${badges.onPatrolSales} or more sales in the last ${badges.onPatrolDays} days.`,
+            `Fan Favorite (top rated): ${badges.fanFavoriteMinPositivePercent}% positive or better across at least ${badges.fanFavoriteMinReviews} reviews.`,
+            `Team-Up (repeat buyers): ${badges.teamUpRepeatBuyers} or more buyers have ordered from you again.`,
+          ],
+          `Truth Teller and Speedster need at least ${badges.minCompletedSales} completed sales. Until your first ${badges.newSellerUntilSales} sales, your shop shows a "New seller" label.`,
+          'The bottom of your profile shows every badge, its rule and how far along you are, for example "2 of 3 needed".',
+        ],
+      }
+    : {
+        id: 'trusted-seller',
+        question: 'How do I get the Trusted Seller badge?',
+        answer: [
+          `After ${
+            sellerStats.SALES_FOR_TRUSTED_BADGE
+          } qualifying sales. A sale qualifies when the order is completed and the item price is ${usd(
+            sellerStats.QUALIFYING_SALE_MIN_CENTS
+          )} or more (shipping not included). Each buyer counts once, and orders sent to your own address don't count.`,
+          `Your profile shows how far along you are, for example "7 of ${sellerStats.SALES_FOR_TRUSTED_BADGE} qualifying sales". Once you have the badge, it shows next to your @name on your shop and on every listing.`,
+        ],
+      };
 
 const configCapeSwapSellerHelp = {
   questions: [
@@ -154,18 +195,7 @@ const configCapeSwapSellerHelp = {
       check:
         'How a seller sends their side is not written elsewhere: the answer says the order chat plus an email with photos, like the buyer side. Check it matches how your team works claims.',
     },
-    {
-      id: 'trusted-seller',
-      question: 'How do I get the Trusted Seller badge?',
-      answer: [
-        `After ${
-          sellerStats.SALES_FOR_TRUSTED_BADGE
-        } qualifying sales. A sale qualifies when the order is completed and the item price is ${usd(
-          sellerStats.QUALIFYING_SALE_MIN_CENTS
-        )} or more (shipping not included). Each buyer counts once, and orders sent to your own address don't count.`,
-        `Your profile shows how far along you are, for example "7 of ${sellerStats.SALES_FOR_TRUSTED_BADGE} qualifying sales". Once you have the badge, it shows next to your @name on your shop and on every listing.`,
-      ],
-    },
+    sellerBadgeQuestion,
     {
       id: 'ebay',
       question: 'Can I bring my eBay listings over?',

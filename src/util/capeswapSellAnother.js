@@ -19,6 +19,8 @@ export const COLLECTION_LISTING_TYPE = 'capeswap-collection';
 export const NOT_COPIED = [
   'condition',
   'grade',
+  'gradingCompany',
+  'gradeScore',
   'certNumber',
   'box',
   'contents',

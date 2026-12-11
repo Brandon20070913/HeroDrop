@@ -1,0 +1,171 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap trust rebuild (6-4): this month's leaderboards on the Hall of Fame page. A white card
+ * like the Legends lists (radius 20px, thin line), with the two boards side by side on wide
+ * screens and one under the other on phones.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+  scroll-margin-top: 96px;
+
+  @media (--viewportMedium) {
+    padding: 28px;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  color: var(--hd-ink);
+}
+
+.lead,
+.footnote {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.footnote {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.boards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 4px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background-color: #f5f4f7;
+  border-radius: 20px;
+}
+
+.boardTitle {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 800;
+  color: var(--hd-ink);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hd-line-strong);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.place {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 800;
+  color: var(--hd-ink);
+  text-align: center;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--hd-ink);
+  text-decoration: none;
+
+  &:hover .name {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #16141c;
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
+.hiddenAvatar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--hd-text-2);
+  background-color: #ffffff;
+  border: 1px dashed #8a8494;
+  border-radius: 999px;
+}
+
+.name {
+  min-width: 0;
+  /* Long names wrap rather than being cut off */
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.statsLine {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightRegular);
+  color: var(--hd-text-2);
+}

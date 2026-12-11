@@ -9,6 +9,8 @@ import { useFirst } from '../../../../util/capeswapFirsts';
 import { retailCompare } from '../../../../util/capeswapFirstsCore';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import { postJson, oneTapErrorId } from '../../../../util/capeswapOneTap';
+import { isRecentSalesOn } from '../../../../util/capeswapRecentSalesCore';
+import { useRecentSales } from '../../../../util/capeswapRecentSales';
 
 import css from './EditListingPricingAndStockForm.module.css';
 
@@ -88,6 +90,9 @@ const retailLineOf = (intl, values) => {
  *   lowest, the highest and the middle price,
  * - otherwise, while the AI price estimate is on: a price range on request, always labeled
  *   "Estimate based on the item and condition. Not CapeSwap sales data yet."
+ * While recent sale prices (1-7) are on, CapeSwap sales show once, under "You receive", with
+ * the 1-7 rule (same item, same condition, last 90 days). This box then leaves its own sales
+ * line out, and offers the AI's range only while there is no such range.
  * Nothing here changes the price.
  *
  * @component
@@ -102,11 +107,15 @@ const PriceHelp = props => {
   const intl = useIntl();
   const ai = useAiFeatures();
   const isRetailCheckOn = useFirst('retailCheck');
-  const itemSales = useItemSales(listingId);
+  const recentOn = isRecentSalesOn();
+  const itemSales = useItemSales(recentOn ? null : listingId);
+  const recentSales = useRecentSales(recentOn ? listingId : null);
   const [estimate, setEstimate] = useState({ status: 'idle' });
 
-  const sales = itemSales.sales;
-  const hasSales = Number.isInteger(sales?.lowCents) && sales.count >= 3;
+  const sales = recentOn ? null : itemSales.sales;
+  const hasSales = recentOn
+    ? !!recentSales?.range
+    : Number.isInteger(sales?.lowCents) && sales.count >= 3;
   const canEstimate = !!listingId && ai.priceEstimate && itemSales.status === 'done' && !hasSales;
   const retailLine = showRetail && isRetailCheckOn ? retailLineOf(intl, values) : null;
 
@@ -122,7 +131,9 @@ const PriceHelp = props => {
   };
 
   const parts = [];
-  if (hasSales) {
+  if (hasSales && recentOn) {
+    // Shown under "You receive" (RecentSalesHint)
+  } else if (hasSales) {
     parts.push(
       <div key="sales">
         <p className={css.priceHelpLine}>

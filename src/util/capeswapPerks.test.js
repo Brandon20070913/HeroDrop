@@ -1,4 +1,5 @@
 import { maxShipDays, perksToShow } from './capeswapPerks';
+import { OLD_TRUST_LOOK, withTrustSwitches } from './testHelpers';
 
 const premium = (overrides = {}) => ({
   premiumOn: true,
@@ -30,10 +31,21 @@ describe('perksToShow()', () => {
     });
   });
 
-  it('the Trusted Seller sales and the ship days come from the site rules', () => {
+  it('trust rebuild 3-1: the third perk tells about the seller badges', () => {
     const perks = perksToShow(premium());
-    expect(perks[2].values).toEqual({ sales: 10 });
+    expect(perks[2]).toEqual({ id: 'trusted', textKey: 'sellerBadges', values: {} });
     expect(perks[3].values).toEqual({ days: 3 });
     expect(maxShipDays()).toBe(3);
+  });
+
+  describe('before Stage 3 (switches off)', () => {
+    withTrustSwitches(OLD_TRUST_LOOK);
+
+    it('the Trusted Seller sales and the ship days come from the site rules', () => {
+      const perks = perksToShow(premium());
+      expect(perks[2].values).toEqual({ sales: 10 });
+      expect(perks[3].values).toEqual({ days: 3 });
+      expect(maxShipDays()).toBe(3);
+    });
   });
 });

@@ -27,7 +27,12 @@ import {
 } from '../../../../components';
 
 // Import modules from this directory
-import { SellPriceBreakdown, TakeHomeBox } from './CapeSwapSellMoney';
+import {
+  PayoutPreview,
+  SellPriceBreakdown,
+  TakeHomeBox,
+  isPayoutPreviewOn,
+} from './CapeSwapSellMoney';
 import { FirstsPriceFields, FirstsProtectorFields } from '../CapeSwapFirsts/FirstsPriceFields';
 import {
   LowPriceNote,
@@ -35,6 +40,10 @@ import {
   useSellerLimits,
 } from '../../../../components/CapeSwapSafety/PriceNotes';
 import PriceHelp from './PriceHelp';
+import RecentSalesHint from './RecentSalesHint';
+import InspectionSellNotice from './InspectionSellNotice';
+// CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
+import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
 import css from './EditListingPricingAndStockForm.module.css';
 
 const { Money } = sdkTypes;
@@ -213,6 +222,7 @@ export const EditListingPricingAndStockForm = props => (
         showLaterNote = false,
         listingId,
         isLiveListing = false,
+        showGraded = false,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -263,6 +273,9 @@ export const EditListingPricingAndStockForm = props => (
               <FormattedMessage id="EditListingPricingAndStockForm.showListingFailed" />
             </p>
           ) : null}
+          {/* CapeSwap trust rebuild (4-1): "4. Professionally graded?", then "5. Price" */}
+          {showGraded ? <GradedFields formId={formId} /> : null}
+          {showGraded ? <PriceTitle /> : null}
           <FieldCurrencyInput
             // Drawn afresh when the seller's limits arrive, so the price is checked against them
             key={`${priceBoxKey}-${sellerLimits ? 'limited' : 'open'}`}
@@ -296,10 +309,20 @@ export const EditListingPricingAndStockForm = props => (
           />
           {/* CapeSwap money: what buyers pay, CapeSwap's fee and what the seller gets */}
           <div className={css.heroDropMoney}>
-            <SellPriceBreakdown price={values.price} />
+            {/* CapeSwap trust rebuild (4-4): "You receive $X", worked out by the server */}
+            {isPayoutPreviewOn() && listingId ? (
+              <PayoutPreview listingId={listingId} price={values.price} />
+            ) : (
+              <SellPriceBreakdown price={values.price} />
+            )}
+            {/* CapeSwap trust rebuild (1-7): "In Very Good, this item sold for $40 to $55 ..." */}
+            {listingId ? <RecentSalesHint listingId={listingId} /> : null}
             <SellFeeNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
           </div>
+          {/* CapeSwap trust rebuild (4-5): "This item ships through CapeSwap Verified" from the
+            inspection price up. Display only, and off until there is an inspection service. */}
+          <InspectionSellNotice price={values.price} />
 
           {/* CapeSwap Retail Check (3): the original retail price and the release year */}
           {showRetail ? <FirstsPriceFields formId={formId} currency={marketplaceCurrency} /> : null}

@@ -7,6 +7,7 @@
  */
 import * as core from './capeswapSellerStatsCore';
 import { isTrustedSeller } from './heroDropBadges';
+import { areStarsRetired, savedSellerTrustOf } from './capeswapSellerTrust';
 import { REVIEW_TYPE_OF_PROVIDER } from './types';
 
 export const {
@@ -113,8 +114,14 @@ export const statsLineParts = ({ user, reviews, forSaleCount, collectionCount })
   if (isTrustedSeller(user)) {
     parts.push({ id: 'HeroDrop.profile.stats.trusted', values: {} });
   }
-  const rating = sellerRatingOf(user, reviews);
-  if (rating) {
+  const rating = areStarsRetired() ? null : sellerRatingOf(user, reviews);
+  const positive = areStarsRetired() ? savedSellerTrustOf(user)?.positivePercent : null;
+  if (areStarsRetired()) {
+    // Trust rebuild 3-1: "96% positive" from the server job, in place of stars
+    if (positive != null) {
+      parts.push({ id: 'HeroDrop.profile.stats.positive', values: { percent: positive } });
+    }
+  } else if (rating) {
     parts.push({
       id: 'HeroDrop.profile.stats.rating',
       values: { average: rating.average.toFixed(1), count: rating.count },

@@ -319,7 +319,16 @@ const sellerStatsFromOrders = (txs, reviews, sellerId, options = {}) => {
   };
 };
 
-const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// The same value, whatever order an object's keys come back in from Sharetribe
+const stableText = value =>
+  JSON.stringify(value ?? null, (key, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.keys(v)
+          .sort()
+          .reduce((acc, k) => ({ ...acc, [k]: v[k] }), {})
+      : v
+  );
+const sameValue = (a, b) => stableText(a) === stableText(b);
 
 /**
  * Which metadata keys must change to match the new numbers. Empty when nothing changed, so the

@@ -22,6 +22,9 @@
  */
 import { types as sdkTypes } from './sdkLoader';
 import * as core from './capeswapValueCore';
+import trust from '../config/configCapeSwapTrust';
+
+const fiveGradesOn = trust.switches.fiveGrades === true;
 
 const { Money } = sdkTypes;
 
@@ -298,8 +301,13 @@ export const saleDraftParams = (item, listingType) => {
   const { title, publicData = {}, privateData = {} } = item?.attributes || {};
   const { listingType: typeId, transactionType = {} } = listingType || {};
   const category = publicData[COLLECTION_KEYS.category];
-  const condition = publicData[COLLECTION_KEYS.condition];
-  const grade = publicData[COLLECTION_KEYS.grade];
+  const savedCondition = publicData[COLLECTION_KEYS.condition];
+  // CapeSwap trust rebuild (2-1): "Graded" is no longer a listing condition. A graded
+  // collection item starts its listing with no condition: the seller picks the grade and
+  // types the grading company, score and certificate number.
+  const condition =
+    fiveGradesOn && savedCondition === trust.oldGradedCondition ? null : savedCondition;
+  const grade = fiveGradesOn ? null : publicData[COLLECTION_KEYS.grade];
   const identity = cleanIdentity(privateData[COLLECTION_PRIVATE_KEYS.itemIdentity]);
   return {
     title,

@@ -31,6 +31,9 @@ import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
 // CapeSwap 20 Firsts: In-Hand Promise (8)
 import { FirstsDetailsFields, usePreorderWordsCheck } from '../CapeSwapFirsts/FirstsDetailsFields';
 import { FactTagsFields } from '../CapeSwapFactTags/FactTagsFields';
+import GradingGuideLink from '../../../../components/CapeSwapTrust/GradingGuideLink';
+// CapeSwap trust rebuild (1-7): "What is this item?"
+import ItemDetailsFields, { asksItemDetails } from '../CapeSwapItemDetails/ItemDetailsFields';
 
 const TITLE_MAX_LENGTH = 60;
 
@@ -283,6 +286,8 @@ const AddListingFields = props => {
     intl,
     labelFor = label => label,
     values = {},
+    // CapeSwap trust rebuild (2-2): something to show right under a field, by its form name
+    afterField = {},
   } = props;
   const targetCategoryIds = Object.values(selectedCategories);
 
@@ -302,18 +307,20 @@ const AddListingFields = props => {
             name: namespacedKey,
             isRequired: !!fieldConfig?.saveConfig?.isRequired,
             element: (
-              <CustomExtendedDataField
-                key={namespacedKey}
-                name={namespacedKey}
-                fieldConfig={withLabel(
-                  fieldConfig,
-                  labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
-                )}
-                defaultRequiredMessage={intl.formatMessage({
-                  id: 'EditListingDetailsForm.defaultRequiredMessage',
-                })}
-                formId={formId}
-              />
+              <React.Fragment key={namespacedKey}>
+                <CustomExtendedDataField
+                  name={namespacedKey}
+                  fieldConfig={withLabel(
+                    fieldConfig,
+                    labelFor(fieldConfig?.saveConfig?.label || fieldConfig?.label, namespacedKey)
+                  )}
+                  defaultRequiredMessage={intl.formatMessage({
+                    id: 'EditListingDetailsForm.defaultRequiredMessage',
+                  })}
+                  formId={formId}
+                />
+                {afterField[namespacedKey] || null}
+              </React.Fragment>
             ),
           },
         ]
@@ -473,6 +480,15 @@ const EditListingDetailsForm = props => (
       // CapeSwap AI: adds "AI suggestion" to the label of each field the AI filled in
       const labelFor = aiLabel(aiNotes, values);
 
+      // CapeSwap trust rebuild (1-7): "What is this item?" for the chosen top category. It asks
+      // the Console field "Item or set number" itself, so that field isn't asked twice.
+      const topCategoryId = pickSelectedCategories(values)?.[`${categoryPrefix}1`];
+      const askItemDetails = asksItemDetails(topCategoryId);
+      const itemNumberConfig = listingFieldsConfig.find(f => f?.key === 'itemNumber');
+      const shownListingFields = askItemDetails
+        ? listingFieldsConfig.filter(f => f?.key !== 'itemNumber')
+        : listingFieldsConfig;
+
       const classes = classNames(css.root, className);
       const submitReady = (updated && pristine) || ready;
       const submitInProgress = updateInProgress;
@@ -556,15 +572,35 @@ const EditListingDetailsForm = props => (
             />
           )}
 
+          {showListingFields && isCompatibleCurrency && askItemDetails ? (
+            <ItemDetailsFields
+              formId={formId}
+              intl={intl}
+              categoryId={topCategoryId}
+              numberRequiredInConsole={!!itemNumberConfig?.saveConfig?.isRequired}
+              labelFor={labelFor}
+            />
+          ) : null}
+
           {showListingFields && isCompatibleCurrency && (
             <AddListingFields
               listingType={listingType}
-              listingFieldsConfig={listingFieldsConfig}
+              listingFieldsConfig={shownListingFields}
               selectedCategories={pickSelectedCategories(values)}
               formId={formId}
               intl={intl}
               labelFor={labelFor}
               values={values}
+              afterField={{
+                // CapeSwap trust rebuild (2-2): the grading guide, under Condition
+                pub_condition: (
+                  <GradingGuideLink
+                    className={css.gradingGuideLink}
+                    categoryId={pickSelectedCategories(values)?.[`${categoryPrefix}1`]}
+                    newTab
+                  />
+                ),
+              }}
             />
           )}
 

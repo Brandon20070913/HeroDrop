@@ -1,0 +1,274 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/*
+ CapeSwap trust rebuild, the sell form (4-1, 4-2): the Condition step and "4. Professionally
+ graded?" in the price step. White sections with a thin line (radius 20px), numbered titles,
+ and pill buttons, in the look of the other steps.
+ */
+
+.stepPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.panelForm {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.section {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+    padding: 20px 24px;
+  }
+}
+
+/* fieldset and legend without the browser's own frame */
+fieldset.section {
+  min-inline-size: 0;
+}
+
+/* "1. Condition", "2. Box, contents and flaws" ... */
+.sectionTitle {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+legend.sectionTitle {
+  float: left;
+  width: 100%;
+
+  & + * {
+    clear: left;
+  }
+}
+
+.hint {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.ruleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 12px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.guideLink {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* The AI's guess from the Snap and list photos, or a note on an older listing */
+.notice {
+  margin: 0 0 12px 0;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tint-yellow);
+  border-radius: 12px;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 12px 0 6px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* The site's own select and text box look (marketplaceDefaults.css), full width */
+.select {
+  width: 100%;
+}
+
+.textInput {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+}
+
+.inputInvalid {
+  border-color: var(--colorFail);
+}
+
+/* Box, Contents and Flaws side by side from tablet width */
+.threeSelects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 12px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.counter {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+  color: var(--hd-text-3);
+}
+
+.aiRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0 0;
+}
+
+.aiNote {
+  margin: 8px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.error {
+  margin: 6px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.submitButton {
+  margin-top: 8px;
+  margin-bottom: 8px;
+
+  @media (--viewportLarge) {
+    display: inline-block;
+    width: 241px;
+  }
+}
+
+/* ================ 4. Professionally graded? (price step) ================ */
+
+.gradedSection {
+  margin: 0 0 24px 0;
+}
+
+.radioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 4px 0;
+}
+
+.gradedFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 12px;
+  margin-top: 8px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.gradedInput {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+/* "5. Price": the title over the price box */
+.priceTitle {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+/* ================ Grade cards (4-2) ================ */
+
+/* The five grades, best first, one under the other */
+.gradeCards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gradeCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  background-color: var(--colorWhite);
+  border: 1px solid var(--hd-field-border);
+  border-radius: 16px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hd-ink);
+  }
+}
+
+/* The grade picked: a thicker ink line and the soft yellow */
+.gradeCardOn {
+  padding: 11px 13px;
+  background-color: var(--hd-tint-yellow);
+  border: 2px solid var(--hd-ink);
+}
+
+.gradeRadio {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0 0;
+  accent-color: var(--hd-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.gradeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gradeName {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.gradeDefinition {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}

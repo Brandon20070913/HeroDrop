@@ -70,6 +70,9 @@ const CustomerServicePage = loadable(() => import(/* webpackChunkName: "Customer
 const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
 // CapeSwap: Seller help (fix #40; questions in config/configCapeSwapSellerHelp.js)
 const SellerHelpPage = loadable(() => import(/* webpackChunkName: "SellerHelpPage" */ '../containers/SellerHelpPage/SellerHelpPage'));
+const GradingGuidePage = loadable(() => import(/* webpackChunkName: "GradingGuidePage" */ '../containers/GradingGuidePage/GradingGuidePage'));
+const HallOfFamePage = loadable(() => import(/* webpackChunkName: "HallOfFamePage" */ '../containers/HallOfFamePage/HallOfFamePage'));
+const BadgeGuidePage = loadable(() => import(/* webpackChunkName: "BadgeGuidePage" */ '../containers/BadgeGuidePage/BadgeGuidePage'));
 // CapeSwap: "What you can't sell" (fix #39; sections in config/configCapeSwapProhibited.js)
 const ProhibitedItemsPage = loadable(() => import(/* webpackChunkName: "ProhibitedItemsPage" */ '../containers/ProhibitedItemsPage/ProhibitedItemsPage'));
 // CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
@@ -609,6 +612,27 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/help/sellers',
       name: 'SellerHelpPage',
       component: SellerHelpPage,
+    },
+    // CapeSwap trust rebuild (2-2): the condition grading guide. The page is not found while
+    // its switch (gradingGuide in configCapeSwapTrust.js) is off.
+    {
+      path: '/grading-guide',
+      name: 'GradingGuidePage',
+      component: GradingGuidePage,
+    },
+    // CapeSwap trust rebuild (6-3): the Hall of Fame (Legends). Not found while the "ranks"
+    // switch in configCapeSwapTrust.js is off.
+    {
+      path: '/hall-of-fame',
+      name: 'HallOfFamePage',
+      component: HallOfFamePage,
+    },
+    // CapeSwap trust rebuild (6-1): the badge guide (seller badges, buyer badges, ranks). Not
+    // found while the "badgeGuide" switch in configCapeSwapTrust.js is off.
+    {
+      path: '/badges',
+      name: 'BadgeGuidePage',
+      component: BadgeGuidePage,
     },
     // CapeSwap: "What you can't sell" (fix #39). The listing editor's first step links here.
     {

@@ -856,3 +856,57 @@
     border-radius: 4px;
   }
 }
+
+/* Trust rebuild 6-3: the Legend perk "Priority support", a white card with an ink ring (the
+   Legend frame's colour) and a short comic-font tag */
+.priority {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 20px 20px;
+  background-color: var(--hd-white);
+  border: 2px solid #16141c;
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 28px;
+  }
+}
+
+.priorityTag {
+  padding: 1px 10px 0;
+  font-family: var(--hd-font-comic);
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background-color: #16141c;
+  border-radius: 999px;
+}
+
+.priorityButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: #ffffff;
+  background-color: #16141c;
+  border-radius: 999px;
+
+  &:hover {
+    color: #ffffff;
+    text-decoration: none;
+    background-color: #3a3542;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #16141c;
+    outline-offset: 3px;
+  }
+}

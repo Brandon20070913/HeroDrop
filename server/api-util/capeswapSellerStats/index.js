@@ -4,13 +4,17 @@
  * after the server starts listening.
  *
  * Off unless CAPESWAP_SELLER_STATS_ENABLED=true and both Integration API keys are set
- * (settings.js). Each look writes one log line, "[capeswap-seller-stats] {...}", with counts
+ * (settings.js). With the trust switch "sellerBadges" on, it also runs a daily pass over every
+ * seller (dailyPass.js), so badges with a time window drop off when the days pass. Each look writes one log line, "[capeswap-seller-stats] {...}", with counts
  * only: never a name, an email or a key.
  */
 const settings = require('./settings');
 const { createIntegrationClient } = require('./integrationClient');
 const { recountSeller } = require('./recountSeller');
 const { createEventPoller } = require('./eventPoller');
+const { createDailyPass } = require('./dailyPass');
+const { createStripeIdentity } = require('./stripeIdentity');
+const trust = require('../../../src/config/configCapeSwapTrust');
 const { startCollectionValues } = require('../capeswapCollectionValues');
 
 const logLine = entry => {
@@ -32,11 +36,15 @@ const startSellerStats = (env = process.env) => {
   const client = createIntegrationClient(settings.credentials(env));
   // CapeSwap collection values run with this job, on the same client (one pace for both)
   const collectionValues = startCollectionValues({ client, env });
+  const stripeKey = settings.stripeKey(env);
+  const stripeIdentity = stripeKey ? createStripeIdentity({ key: stripeKey }) : null;
+  const recount = sellerId => recountSeller(client, sellerId, { stripeIdentity });
   const poller = createEventPoller({
     client,
-    recount: async sellerId => {
-      const result = await recountSeller(client, sellerId);
-      if (collectionValues) {
+    recount: async (sellerId, { asSeller = true } = {}) => {
+      const result = await recount(sellerId);
+      // Trust rebuild 6-2: a member counted only as the buyer of an order sold nothing
+      if (collectionValues && asSeller) {
         await collectionValues.sellerChanged(sellerId);
       }
       return result;
@@ -50,12 +58,35 @@ const startSellerStats = (env = process.env) => {
   // The job never keeps the server process alive on its own
   firstTimer.unref?.();
   interval.unref?.();
-  logLine({ event: 'on', everyMinutes: settings.pollMs(env) / 60000 });
+
+  // Trust rebuild 3-3: the daily pass over every seller
+  const daily =
+    trust.switches?.sellerBadges === true
+      ? createDailyPass({ client, recount, log: logLine })
+      : null;
+  const dailyTimers = daily
+    ? [
+        setTimeout(() => daily.runOnce(), settings.FIRST_DAILY_DELAY_MS),
+        setInterval(() => daily.runOnce(), settings.dailyMs(env)),
+      ]
+    : [];
+  dailyTimers.forEach(t => t.unref?.());
+
+  logLine({
+    event: 'on',
+    everyMinutes: settings.pollMs(env) / 60000,
+    dailyEveryHours: daily ? settings.dailyMs(env) / 3600000 : null,
+    stripeCheck: !!stripeIdentity,
+  });
 
   return {
     stop: () => {
       clearTimeout(firstTimer);
       clearInterval(interval);
+      dailyTimers.forEach(t => {
+        clearTimeout(t);
+        clearInterval(t);
+      });
     },
   };
 };

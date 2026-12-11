@@ -110,3 +110,46 @@
     margin-right: 0;
   }
 }
+
+/* Trust rebuild 3-2: the buyer's answer */
+.answerMatched,
+.answerWorse {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+}
+
+.answerMatched {
+  background-color: #eef7f1;
+  color: #0e6633;
+}
+
+.answerWorse {
+  background-color: #fdf0ef;
+  color: #b42318;
+}
+
+.answerMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.answerMatched .answerMark {
+  background-color: #138041;
+}
+
+.answerWorse .answerMark {
+  background-color: #d92d20;
+}

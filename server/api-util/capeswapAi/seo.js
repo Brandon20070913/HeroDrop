@@ -10,6 +10,7 @@
  * numbers the listing doesn't have, no hype or hurry, no links or contact details. Anything
  * else is dropped and the page keeps its plain title and description.
  */
+const { gradedFactsOf } = require('../../../src/util/capeswapGradesCore');
 const { callClaude } = require('./claudeClient');
 const settings = require('./settings');
 const { mentionsAuthenticity, mentionsContactOrOffPlatform } = require('./textGuards');
@@ -106,15 +107,26 @@ const listingFacts = (listing, setup) => {
     title: `${listing.title || ''}`.slice(0, 200),
     description: `${listing.description || ''}`.slice(0, MAX_SOURCE_DESCRIPTION),
   };
-  ['universe', 'condition', 'grade'].forEach(key => {
-    const value = publicData[key];
-    if (typeof value !== 'string' || !value) {
-      return;
-    }
+  const labelOf = (key, value) => {
     const field = (setup.fields || []).find(f => f.key === key);
     const option = field ? field.enumOptions.find(o => o.option === value) : null;
-    facts[key] = option ? option.label : value;
+    return option ? option.label : value;
+  };
+  ['universe', 'condition'].forEach(key => {
+    const value = publicData[key];
+    if (typeof value === 'string' && value) {
+      facts[key] = labelOf(key, value);
+    }
   });
+  // CapeSwap trust rebuild (2-1): a professionally graded item, "CGC 9.8". An older listing
+  // may only have the old score band.
+  const graded = gradedFactsOf(publicData);
+  if (graded) {
+    const company =
+      graded.company && graded.company !== 'other' ? labelOf('gradingCompany', graded.company) : '';
+    const score = graded.score || (graded.oldGrade ? labelOf('grade', graded.oldGrade) : '');
+    facts.grade = [company, score].filter(Boolean).join(' ') || 'professionally graded';
+  }
   const categoryIds = ['categoryLevel3', 'categoryLevel2', 'categoryLevel1']
     .map(key => publicData[key])
     .filter(id => typeof id === 'string' && id);

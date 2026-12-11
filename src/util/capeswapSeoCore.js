@@ -10,8 +10,11 @@
  * written: a page never shows words about an older version of the listing.
  *
  * This file is read by the website and by the server. It is a plain CommonJS file with
- * simple syntax on purpose: keep it free of imports and of React.
+ * simple syntax on purpose: keep it free of React and of imports other than the shared
+ * grade rules.
  */
+
+var isProfessionallyGraded = require('./capeswapGradesCore').isProfessionallyGraded;
 
 var SEO_KEY = 'capeswapSeo';
 var MAX_TITLE = 60;
@@ -19,13 +22,18 @@ var MAX_DESCRIPTION = 155;
 
 // The listing fields that, with the title and description, the words are written from
 var SOURCE_FIELDS = ['universe', 'condition', 'grade', 'categoryLevel1', 'categoryLevel2'];
+// CapeSwap trust rebuild (2-1): the grading company and score. Added to the key only when the
+// listing has them, so the words of every other listing stay current.
+var GRADED_SOURCE_FIELDS = ['gradingCompany', 'gradeScore'];
 
 // Condition options (Console listing field "condition") that say plainly what schema.org
 // condition the item is in. Graded items are left out: a grade says nothing about new or used.
 var SCHEMA_CONDITIONS = {
   'new-sealed': 'https://schema.org/NewCondition',
   'like-new': 'https://schema.org/UsedCondition',
+  'very-good': 'https://schema.org/UsedCondition',
   good: 'https://schema.org/UsedCondition',
+  fair: 'https://schema.org/UsedCondition',
 };
 
 // A short fingerprint of a text (not for security, only to notice a change)
@@ -53,6 +61,12 @@ function seoSourceKey(params) {
   SOURCE_FIELDS.forEach(function(key) {
     var value = publicData[key];
     parts.push(value === undefined || value === null ? '' : String(value));
+  });
+  GRADED_SOURCE_FIELDS.forEach(function(key) {
+    var value = publicData[key];
+    if (value !== undefined && value !== null && value !== '') {
+      parts.push(key + '=' + String(value));
+    }
   });
   var text = parts.join('\u0001');
   return 'v1-' + text.length.toString(36) + '-' + hashText(text);
@@ -100,6 +114,9 @@ function seoHeadFor(listing, marketplaceName) {
  */
 function schemaCondition(publicData) {
   var condition = publicData && publicData.condition;
+  if (isProfessionallyGraded(publicData)) {
+    return null;
+  }
   return (typeof condition === 'string' && SCHEMA_CONDITIONS[condition]) || null;
 }
 
@@ -109,7 +126,9 @@ function schemaCondition(publicData) {
 var PRODUCT_CONDITIONS = {
   'new-sealed': 'https://schema.org/NewCondition',
   'like-new': 'https://schema.org/UsedCondition',
+  'very-good': 'https://schema.org/UsedCondition',
   good: 'https://schema.org/UsedCondition',
+  fair: 'https://schema.org/UsedCondition',
   graded: 'https://schema.org/UsedCondition',
 };
 
@@ -120,6 +139,9 @@ var AVAILABILITY = {
 
 function productCondition(publicData) {
   var condition = publicData && publicData.condition;
+  if (isProfessionallyGraded(publicData)) {
+    return PRODUCT_CONDITIONS.graded;
+  }
   return (typeof condition === 'string' && PRODUCT_CONDITIONS[condition]) || null;
 }
 

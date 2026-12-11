@@ -39,6 +39,17 @@ import { StatusLine } from '../../../../components/CapeSwapOneTap/CapeSwapOneTap
 import { SELL_ANOTHER_PARAM, isSellAnotherCopy } from '../../../../util/capeswapSellAnother';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 import { withoutFirstsFields } from '../../../../util/capeswapFirstsFields';
+// CapeSwap trust rebuild (1-7): "What is this item?"
+import {
+  itemDetailsFromAi,
+  itemDetailsInitialValues,
+  itemDetailsUpdate,
+} from '../../../../util/capeswapRecentSalesCore';
+import {
+  GRADES,
+  isSellFormOrderOn,
+  withoutSellFormStepFields,
+} from '../../../../util/capeswapGrades';
 import { useFirsts } from '../../../../util/capeswapFirsts';
 import { useFeature22 } from '../../../../util/capeswapFeatures22';
 import { withoutOlderShipsField } from '../../../../components/CapeSwapShipsTo/ShipsToField';
@@ -65,6 +76,11 @@ import {
  */
 const aiPrivateData = (existing, aiFill) => {
   const { notes = {}, suggestion, oneTap = [] } = aiFill || {};
+  // CapeSwap trust rebuild (4-1): with the Condition step, Snap and list's grade is kept as a
+  // guess for that step to show. The seller picks the grade there.
+  const guessedGrade = suggestion?.fields?.condition?.value;
+  const conditionGuessMaybe =
+    isSellFormOrderOn() && GRADES.includes(guessedGrade) ? { conditionGuess: guessedGrade } : {};
   // CapeSwap one-tap tools (Make my listing better and others) only note what they filled
   const oneTapUsed = [...new Set([...(existing?.oneTapUsed || []), ...oneTap])];
   if (!suggestion) {
@@ -88,6 +104,7 @@ const aiPrivateData = (existing, aiFill) => {
     ...(signs.length > 0 ? { knockoffSigns: signs } : {}),
     ...(Object.keys(identity).length > 0 ? { identity } : {}),
     ...(oneTapUsed.length > 0 ? { oneTapUsed } : {}),
+    ...conditionGuessMaybe,
     needsReview: true,
   };
 };
@@ -338,6 +355,8 @@ const getInitialValues = (
     ),
     // CapeSwap 20 Firsts: "I have this item in hand" (8)
     ...firstsDetailsInitialValues(publicData),
+    // CapeSwap trust rebuild (1-7): "What is this item?"
+    ...itemDetailsInitialValues(publicData),
     // CapeSwap Collector fact tags (22 features, 21)
     ...factTagsInitialValues(publicData),
   };
@@ -406,8 +425,14 @@ const EditListingDetailsPanel = props => {
   // CapeSwap Collector fact tags (22 features, 21): Key issue, Retired, Exclusive, Chase and
   // Variant cover are ticked in one group, so the older fields don't ask them a second time
   const factTagsOn = useFeature22('factTags');
+  // CapeSwap trust rebuild (4-1): the grade, Box, Contents and Flaws (Condition step) and the
+  // graded fields (price step) have steps of their own, so they are left out here too
+  const sellFormOrder = isSellFormOrderOn();
   const listingFields = fieldsForFactTagsForm(
-    withoutOlderShipsField(withoutFirstsFields(config.listing.listingFields), shipsToOn),
+    withoutOlderShipsField(
+      withoutSellFormStepFields(withoutFirstsFields(config.listing.listingFields)),
+      shipsToOn
+    ),
     factTagsOn
   );
   const firstsSwitches = useFirsts();
@@ -464,13 +489,21 @@ const EditListingDetailsPanel = props => {
   const showImportLink = aiFeatures.import && !listing?.id && !!canShowEditListingDetailsForm;
 
   const handleAiFill = suggestion => {
-    const { values, notes } = buildAiFormValues({
+    const filled = buildAiFormValues({
       suggestion,
       currentValues: latestValues.current || initialValues,
       categoryKey,
       categories: listingCategories,
       listingFields,
     });
+    // CapeSwap trust rebuild (1-7): what the AI read off the item, into "What is this item?"
+    const fromAi = itemDetailsFromAi(
+      suggestion?.identified,
+      filled.values,
+      filled.values[`${categoryKey}1`]
+    );
+    const values = { ...filled.values, ...fromAi.values };
+    const notes = { ...filled.notes, ...fromAi.notes };
     setAiFill(prev => ({
       values,
       notes: { ...(prev?.notes || {}), ...notes },
@@ -605,7 +638,7 @@ const EditListingDetailsPanel = props => {
       {canShowEditListingDetailsForm &&
       (aiFeatures.categoryPicker ||
         aiFeatures.listingBetter ||
-        aiFeatures.condition ||
+        (aiFeatures.condition && !sellFormOrder) ||
         aiFeatures.boxContents) ? (
         <div className={css.oneTapTools}>
           {aiFeatures.categoryPicker ? (
@@ -638,7 +671,8 @@ const EditListingDetailsPanel = props => {
               listingFields={listingFields}
             />
           ) : null}
-          {aiFeatures.condition ? (
+          {/* With the sell form order (4-1) the Condition step asks these, with the same AI */}
+          {aiFeatures.condition && !sellFormOrder ? (
             <ConditionTaps
               saved={listing?.attributes?.publicData || {}}
               getTitle={() => currentFormValues()?.title || ''}
@@ -728,6 +762,8 @@ const EditListingDetailsPanel = props => {
                 ...publicListingFields,
                 // CapeSwap 20 Firsts: "I have this item in hand" (8)
                 ...firstsDetailsUpdate(values, firstsSwitches),
+                // CapeSwap trust rebuild (1-7): "What is this item?" and the item number
+                ...itemDetailsUpdate(values, nestedCategories[`${categoryKey}1`]),
                 // CapeSwap Collector fact tags (22 features, 21), with the older fields in step
                 ...factTagsUpdate(values, factTagsOn, {
                   listingFields: config.listing.listingFields,

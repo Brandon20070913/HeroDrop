@@ -138,3 +138,20 @@
 
 .showOlderButton {
 }
+
+/* Trust rebuild 3-2: the buyer's answer in place of stars */
+.answerMatched,
+.answerWorse {
+  margin: 8px 0 0 0;
+  font-weight: var(--fontWeightSemiBold);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.answerMatched {
+  color: #0e6633;
+}
+
+.answerWorse {
+  color: #b42318;
+}

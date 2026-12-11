@@ -34,6 +34,11 @@ const capeswapCollection = require('./api/capeswap-collection');
 const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapAway = require('./api/capeswapAway');
 const capeswapPriceHelp = require('./api/capeswapPriceHelp');
+const capeswapPayoutPreview = require('./api/capeswapPayoutPreview');
+const capeswapHallOfFame = require('./api/capeswapHallOfFame');
+const capeswapQuestions = require('./api/capeswapQuestions');
+const capeswapRecentSales = require('./api/capeswapRecentSales');
+const capeswapLeaderboards = require('./api/capeswapLeaderboards');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
@@ -159,6 +164,25 @@ router.post('/capeswap/away/on', bodyParser.json({ limit: '1kb' }), capeswapAway
 router.post('/capeswap/away/off', bodyParser.json({ limit: '1kb' }), capeswapAway.turnOff);
 // CapeSwap price help (fix #37): CapeSwap sales of the same item, for the price step
 router.get('/capeswap/price-help', capeswapPriceHelp.sales);
+// CapeSwap trust rebuild (4-4): "You receive $X" for the seller's own listing at a typed price
+router.get('/capeswap/payout-preview', capeswapPayoutPreview.preview);
+// CapeSwap trust rebuild (6-3): the Hall of Fame list (Legends), for everyone
+router.get('/capeswap/hall-of-fame', capeswapHallOfFame.list);
+// CapeSwap trust rebuild (6-4): this month's leaderboards, for everyone. 404 while the
+// "leaderboards" or "ranks" switch is off.
+router.get('/capeswap/leaderboards', (req, res) => capeswapLeaderboards.leaderboards(req, res));
+// CapeSwap trust rebuild (1-6): public questions and answers on a listing. 404 while the
+// "publicQuestions" switch is off.
+router.post('/capeswap/questions', bodyParser.json({ limit: '4kb' }), (req, res) =>
+  capeswapQuestions.ask(req, res)
+);
+router.post('/capeswap/questions/answer', bodyParser.json({ limit: '6kb' }), (req, res) =>
+  capeswapQuestions.answer(req, res)
+);
+router.get('/capeswap/questions/askers', (req, res) => capeswapQuestions.askers(req, res));
+// CapeSwap trust rebuild (1-7): recent sale prices of a listing's item. 404 while the
+// "recentSales" switch is off.
+router.get('/capeswap/recent-sales', (req, res) => capeswapRecentSales.recentSales(req, res));
 router.post(
   '/capeswap/search-counts',
   bodyParser.json({ limit: '96kb' }),

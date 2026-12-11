@@ -15,6 +15,7 @@ import {
   testingLibrary,
   getRouteConfiguration,
   getHostedConfiguration,
+  withTrustSwitches,
 } from '../../util/testHelpers';
 
 import { storableError } from '../../util/errors';
@@ -43,7 +44,7 @@ jest.mock('../../config/configHeroDropPolicy', () => ({
   default: { linksOn: false, pages: {} },
 }));
 
-const { UUID } = sdkTypes;
+const { UUID, Money } = sdkTypes;
 const { screen, waitFor, within } = testingLibrary;
 const noop = () => null;
 
@@ -276,7 +277,8 @@ describe('ListingPage variants', () => {
       expect(sectionReviews.getByText('It was awesome!')).toBeInTheDocument();
       expect(sectionReviews.getByText('reviewerA display name')).toBeInTheDocument();
       expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
-      expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
+      // Trust rebuild 3-2: 4 stars reads as "Matched the listing"
+      expect(sectionReviews.getByText('HeroDrop.reviewAnswer.matched')).toBeInTheDocument();
 
       // Has details provider/author title
       expect(getByRole('heading', { name: 'ListingPage.aboutProviderTitle' })).toBeInTheDocument();
@@ -336,7 +338,8 @@ describe('ListingPage variants', () => {
       expect(sectionReviews.getByText('It was awesome!')).toBeInTheDocument();
       expect(sectionReviews.getByText('reviewerA display name')).toBeInTheDocument();
       expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
-      expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
+      // Trust rebuild 3-2: 4 stars reads as "Matched the listing"
+      expect(sectionReviews.getByText('HeroDrop.reviewAnswer.matched')).toBeInTheDocument();
 
       // HeroDrop: the seller card links to the seller's profile page ("View shop")
       const viewShop = getByRole('link', { name: 'HeroDrop.item.viewShop' });
@@ -363,6 +366,77 @@ describe('ListingPage variants', () => {
       expect(getByRole('link', { name: 'HeroDrop.item.buyerNoteLink' })).toBeInTheDocument();
       expect(getByText('HeroDrop.item.guarantee')).toBeInTheDocument();
       expect(getByText('HeroDrop.item.chatNote')).toBeInTheDocument();
+    });
+
+    // CapeSwap trust rebuild (1-1): photos, then the buy column (title, price), then the
+    // description, then the seller. On a phone the page reads in this order.
+    const before = (a, b) =>
+      // eslint-disable-next-line no-bitwise
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const photos = screen.getByTestId('carousel');
+    // The page's own title (the other one is in the phone's order modal)
+    const title = screen
+      .getAllByRole('heading', { name: 'ListingPage.orderTitle', level: 1 })
+      .find(h => h.className === 'title');
+    const description = getByRole('heading', { name: 'ListingPage.detailsTitle' });
+    const seller = getByRole('link', { name: 'HeroDrop.item.viewShop' });
+    const reviews = getByRole('heading', { name: 'ListingPage.reviewsTitle' });
+    expect(before(photos, title)).toBe(true);
+    expect(before(title, description)).toBe(true);
+    expect(before(description, seller)).toBe(true);
+    expect(before(seller, reviews)).toBe(true);
+  });
+});
+
+describe('CapeSwap trust rebuild (1-8): the inspection notice on a $500 item', () => {
+  // A made-up $500 listing in the carousel layout
+  const expensive = createListing(
+    id,
+    { publicData, price: new Money(50000, 'USD') },
+    { author: createUser('user-1') }
+  );
+  const state = {
+    ...initialState,
+    marketplaceData: {
+      entities: { ...initialState.marketplaceData.entities, listing: { listing1: expensive } },
+    },
+  };
+  const renderPage = () => {
+    const config = getConfig('carousel');
+    const routeConfiguration = getRouteConfiguration(config.layout);
+    const ListingPage = routeConfiguration.find(conf => conf.name === 'ListingPage').component;
+    const props = {
+      params: { id, slug },
+      scrollingDisabled: false,
+      onManageDisableScrolling: noop,
+      callSetInitialValues: noop,
+      setInitialValues: noop,
+      onFetchTransactionLineItems: noop,
+      onSendInquiry: noop,
+      onInitializeCardPaymentData: noop,
+      onFetchTimeSlots: noop,
+    };
+    return render(<ListingPage {...props} />, { initialState: state, config, routeConfiguration });
+  };
+
+  it('says nothing about inspection while the switch is off, as it ships', async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('carousel')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('capeswap-inspection-notice')).toBeNull();
+    expect(screen.queryByText(/HeroDrop\.inspection/)).toBeNull();
+  });
+
+  describe('with the switch on', () => {
+    withTrustSwitches({ verifiedNotice: true });
+
+    it('shows the CapeSwap Verified line in the buy column', async () => {
+      renderPage();
+      const notice = await screen.findByTestId('capeswap-inspection-notice');
+      expect(
+        within(notice).getByRole('button', { name: /HeroDrop\.inspection\.line/ })
+      ).toHaveAttribute('aria-expanded', 'false');
     });
   });
 });

@@ -1,0 +1,49 @@
+/**
+ * CapeSwap trust rebuild (4-5): the CapeSwap Verified box under the price on the sell form. The
+ * mockup's green box: a soft green card (radius 20px) with a green line, a green bold title
+ * (#138041 on #e9f7ef, 4.5:1) and ink body text. A file of its own, so the sell form doesn't
+ * share a style file with other pages.
+ */
+
+.root:empty {
+  display: none;
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 2px solid #138041;
+  border-radius: 20px;
+  background-color: #e9f7ef;
+}
+
+.title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: #138041;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  flex-shrink: 0;
+  margin-top: 3px;
+  stroke: #138041;
+}
+
+.text {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #16141c;
+  overflow-wrap: anywhere;
+}

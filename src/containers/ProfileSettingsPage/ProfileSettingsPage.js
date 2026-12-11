@@ -16,6 +16,7 @@ import {
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { BADGE_STYLE_KEY } from '../../util/heroDropBadges';
 import { KEEP_ALL_UPDATED_KEY, SHOW_VALUES_KEY } from '../../util/capeswapCollection';
+import { isRanksOn, SHOW_NAME_KEY } from '../../util/capeswapRanks';
 import { syncShownValuesForOwnCollection } from '../ProfilePage/ProfileCollection.duck';
 
 import { H3, Page, UserNav, NamedLink, LayoutSingleColumn } from '../../components';
@@ -108,6 +109,7 @@ export const ProfileSettingsPageComponent = props => {
       bio: rawBio,
       showCollectionValues,
       keepCapeswapValues,
+      showNameOnBoards,
       ...rest
     } = values;
     // CapeSwap, the two Values switches, both off unless switched on:
@@ -134,6 +136,9 @@ export const ProfileSettingsPageComponent = props => {
       publicData: {
         ...pickUserFieldsData(rest, 'public', userType, userFields),
         [SHOW_VALUES_KEY]: showValues,
+        // Trust rebuild 6-3: "Show my name as a buyer in the Hall of Fame", off unless the
+        // member switches it on. Left as it is while ranks are off.
+        ...(isRanksOn() ? { [SHOW_NAME_KEY]: showNameOnBoards === true } : {}),
       },
       privateData: {
         [KEEP_ALL_UPDATED_KEY]: keepAllUpdated,
@@ -183,6 +188,7 @@ export const ProfileSettingsPageComponent = props => {
         ...initialValuesForUserFields(publicData, 'public', userType, userFields),
         showCollectionValues: publicData?.[SHOW_VALUES_KEY] === true,
         keepCapeswapValues: privateData?.[KEEP_ALL_UPDATED_KEY] === true,
+        showNameOnBoards: publicData?.[SHOW_NAME_KEY] === true,
       }}
       profileImage={profileImage}
       onImageUpload={e => onImageUploadHandler(e, onImageUpload)}

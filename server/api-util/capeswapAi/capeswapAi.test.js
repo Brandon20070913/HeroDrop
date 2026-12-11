@@ -221,10 +221,17 @@ describe('listing setup from Console', () => {
   });
 
   it('knows which fields belong to which category', () => {
-    const grade = SETUP.fields.find(f => f.key === 'grade');
-    expect(fieldAppliesTo(grade, 'comics', 'sell-new-products')).toBe(true);
-    expect(fieldAppliesTo(grade, 'action-figures', 'sell-new-products')).toBe(false);
-    expect(describeSetupForAi(SETUP)).toContain('grade ("Grade")');
+    const company = SETUP.fields.find(f => f.key === 'gradingCompany');
+    expect(fieldAppliesTo(company, 'comics', 'sell-new-products')).toBe(true);
+    expect(fieldAppliesTo(company, 'action-figures', 'sell-new-products')).toBe(false);
+    expect(describeSetupForAi(SETUP)).toContain('gradingCompany ("Grading company")');
+  });
+
+  it('leaves out the old "Graded" condition and "Grade" field (five grades)', () => {
+    expect(SETUP.fields.find(f => f.key === 'grade')).toBeUndefined();
+    const condition = SETUP.fields.find(f => f.key === 'condition');
+    expect(condition.enumOptions.map(o => o.option)).not.toContain('graded');
+    expect(describeSetupForAi(SETUP)).not.toContain('graded (Graded)');
   });
 });
 

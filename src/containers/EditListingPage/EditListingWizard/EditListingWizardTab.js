@@ -36,6 +36,8 @@ import EditListingCarePanel from './CapeSwapFirsts/EditListingCarePanel';
 import EditListingBoxPanel from './CapeSwapFirsts/EditListingBoxPanel';
 import EditListingProofPanel from './CapeSwapFirsts/EditListingProofPanel';
 import { CARE, BOX_CONDITION, PROOF } from './CapeSwapFirsts/firstsTabs';
+// CapeSwap trust rebuild (4-1): the Condition step, after Details
+import EditListingConditionPanel from './CapeSwapTrust/EditListingConditionPanel';
 
 import css from './EditListingWizardTab.module.css';
 
@@ -48,6 +50,7 @@ export const LOCATION = 'location';
 export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
+export const CONDITION = 'condition';
 export { CARE, BOX_CONDITION, PROOF };
 
 // EditListingWizardTab component supports these tabs
@@ -64,6 +67,7 @@ export const SUPPORTED_TABS = [
   CARE,
   BOX_CONDITION,
   PROOF,
+  CONDITION,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -384,6 +388,15 @@ const EditListingWizardTab = props => {
           allFilesUploadedAndVerified={allFilesUploadedAndVerified}
           filesTabParams={filesTabParams}
           filesRequired={filesRequired}
+        />
+      );
+    }
+    case CONDITION: {
+      // CapeSwap trust rebuild (4-1): 1 Condition, 2 Box, contents and flaws
+      return (
+        <EditListingConditionPanel
+          {...panelProps(CONDITION)}
+          listingFields={config.listing.listingFields}
         />
       );
     }

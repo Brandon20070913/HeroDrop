@@ -1,7 +1,12 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  withTrustSwitches,
+} from '../../../../util/testHelpers';
+import { clearRecentSalesForTests } from '../../../../util/capeswapRecentSales';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { postJson } from '../../../../util/capeswapOneTap';
 import { useAiFeatures } from '../../../../util/capeswapAi';
@@ -33,6 +38,8 @@ const answerSales = sales => {
 };
 
 describe('PriceHelp (fix #37)', () => {
+  // Its own sales line, as before recent sale prices (1-7)
+  withTrustSwitches({ recentSales: false });
   const realFetch = window.fetch;
   afterEach(() => {
     window.fetch = realFetch;
@@ -101,5 +108,47 @@ describe('PriceHelp (fix #37)', () => {
     await screen.findByText((_, el) => el?.getAttribute('role') === 'status' && !el.textContent);
     await user.click(button);
     expect(await screen.findByText('HeroDrop.priceHelp.estimateUnsure')).toBeInTheDocument();
+  });
+});
+
+describe('PriceHelp with recent sale prices on (1-7)', () => {
+  withTrustSwitches({ recentSales: true });
+  const realFetch = window.fetch;
+  afterEach(() => {
+    window.fetch = realFetch;
+    clearRecentSalesForTests();
+    jest.clearAllMocks();
+  });
+
+  const answerRecent = range => {
+    window.fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({ ok: true, available: true, count: 3, days: 90, sales: [], range }),
+      })
+    );
+  };
+
+  it('leaves the sales to the hint under "You receive", and offers no AI range then', async () => {
+    useAiFeatures.mockReturnValue({ priceEstimate: true });
+    answerRecent({ low: 4000, high: 5500, count: 3, condition: 'very-good' });
+    const { container } = render(
+      <PriceHelp listingId={LISTING_ID} showRetail={false} values={{}} />
+    );
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(window.fetch.mock.calls[0][0]).toContain(`recent-sales?listingId=${LISTING_ID}`);
+    expect(window.fetch.mock.calls.some(([url]) => url.includes('price-help'))).toBe(false);
+    expect(screen.queryByText('HeroDrop.priceHelp.sales')).toBeNull();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('offers the AI range while there is no recent range', async () => {
+    useAiFeatures.mockReturnValue({ priceEstimate: true });
+    answerRecent(null);
+    render(<PriceHelp listingId={LISTING_ID} showRetail={false} values={{}} />);
+    expect(
+      await screen.findByRole('button', { name: 'HeroDrop.priceHelp.estimateButton' })
+    ).toBeInTheDocument();
   });
 });

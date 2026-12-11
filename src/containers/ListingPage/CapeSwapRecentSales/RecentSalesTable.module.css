@@ -1,0 +1,101 @@
+/**
+ * CapeSwap trust rebuild (1-7): "Recent sales on CapeSwap". A white card like the seller card
+ * (radius 20px, thin line), ink text. A file of its own, so the listing page doesn't share a
+ * style file with other pages.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: #ffffff;
+  scroll-margin-top: 96px;
+
+  @media (max-width: 400px) {
+    padding: 16px 14px;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  color: #16141c;
+}
+
+.intro,
+.matched,
+.footnote {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+.footnote {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  margin: 4px 0 0 0;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  color: #16141c;
+
+  & th,
+  & td {
+    padding: 8px 8px 8px 0;
+    text-align: left;
+    vertical-align: top;
+    border-top: 1px solid var(--hd-line);
+  }
+
+  & th {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: var(--fontWeightBold);
+    color: var(--hd-text-2);
+    border-top: 0;
+  }
+
+  & td {
+    font-weight: var(--fontWeightRegular);
+  }
+
+  & .priceCell {
+    padding-right: 0;
+    text-align: right;
+    font-weight: var(--fontWeightBold);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 400px) {
+    font-size: 13px;
+    line-height: 18px;
+
+    & th,
+    & td {
+      padding-right: 6px;
+    }
+  }
+}
+
+/* The price column, set inside .table above */
+.priceCell {
+  white-space: nowrap;
+}

@@ -293,3 +293,66 @@
   font-weight: var(--fontWeightSemiBold);
   pointer-events: none;
 }
+
+/* ================ CapeSwap trust rebuild (1-4): the slot under each thumbnail ================ */
+
+/* Room for two lines of slot name under the thumbnails */
+.root.withSlotLabels :global(.image-gallery-thumbnails) {
+  min-height: 136px;
+}
+
+/* The thumbnail button holds the photo box and the name; the box gets the outline */
+.root.withSlotLabels :global(.image-gallery-thumbnails) :global(.image-gallery-thumbnail) {
+  height: auto;
+  overflow: visible;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+
+  &:hover,
+  &:focus,
+  &:global(.active) {
+    border: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.thumbWithSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.thumbBox {
+  display: block;
+  height: 88px;
+  overflow: hidden;
+  background-color: var(--hd-tile);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  transition: border-color 0.2s ease-out;
+}
+
+.root.withSlotLabels :global(.image-gallery-thumbnail):hover .thumbBox,
+.root.withSlotLabels :global(.image-gallery-thumbnail):focus .thumbBox,
+.root.withSlotLabels :global(.image-gallery-thumbnail.active) .thumbBox {
+  border-color: var(--hd-ink);
+}
+
+.thumbSlotLabel {
+  display: -webkit-box;
+  min-height: 32px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
