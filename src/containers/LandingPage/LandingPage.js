@@ -38,9 +38,9 @@ const SECTION_ID_PREMIUM_PICKS = 'premium-picks';
 // settings are in config/configHomeSections.js ("key" is the name of each one's on/off switch
 // there). Keep the IDs the same as in PageBuilder/SectionBuilder/SectionBuilder.js.
 //
-// Since the "50 fixes" job (#2) the home page is shorter: Picked For You is a tab of Fresh Drops,
-// and the Build Your Collection buttons sit under the Collect For Less tiles. Their switches
-// (pickedForYou, buildYourCollection) still work, inside those two sections.
+// Since the "50 fixes" job (#2) Picked For You is a tab of Fresh Drops (switch: pickedForYou).
+// Build Your Collection is its own section again, right before Join the CapeSwap Crew, as it was
+// before that job (the owner asked for it back on 2026-12-10).
 export const CAPESWAP_HOME_SECTIONS = [
   {
     key: 'freshDrops',
@@ -75,6 +75,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionName: 'Founding sellers',
   },
   {
+    key: 'buildYourCollection',
+    sectionId: 'build-your-collection',
+    sectionType: 'capeswapBuildYourCollection',
+    sectionName: 'Build Your Collection',
+  },
+  {
     key: 'crew',
     sectionId: 'capeswap-crew',
     sectionType: 'capeswapCrew',
@@ -104,10 +110,38 @@ export const withoutOldHero = pageData => {
   return kept.length === pageData.sections.length ? pageData : { ...pageData, sections: kept };
 };
 
-// The news slider is no longer added to the home page by the site (fix #1 of the "50 fixes"
-// job): its three starter slides said the same as the slim top bar, the grand opening block and
-// the hero. A section with the ID "news" in Console is still drawn as the slider, with that
-// section's blocks as its slides, wherever Console has it.
+/**
+ * HeroDrop news slider: the home page gets the slider as its very first section, right under
+ * the header and the shop menu (above the CapeSwap hero). Nothing has to be set up in Console
+ * for that: the slider then shows the starter slides from config/configHeroDropNews.js.
+ *
+ * If Console has a section with the ID "news", the slider is drawn in that section's place
+ * instead, with that section's blocks as its slides, and nothing is added.
+ *
+ * Fix #1 of the "50 fixes" job had taken the slider off the home page; the owner asked for it
+ * back on 2026-12-10. Its switch is sections.news in config/configHomeSections.js.
+ *
+ * @param {Object?} pageData the home page content, with every other place already added
+ * @param {boolean} newsIsOn the slider's switch
+ * @returns {Object?} the same content, with the slider's place added when needed
+ */
+export const withNewsSection = (pageData, newsIsOn = true) => {
+  const sections = pageData?.sections;
+  // An empty list still gets the slider: the home page should never be blank.
+  if (
+    !newsIsOn ||
+    !Array.isArray(sections) ||
+    sections.some(s => s?.sectionId === SECTION_ID_NEWS)
+  ) {
+    return pageData;
+  }
+  const place = {
+    sectionType: 'heroDropNews',
+    sectionId: SECTION_ID_NEWS,
+    sectionName: 'News slider',
+  };
+  return { ...pageData, sections: [place, ...sections] };
+};
 
 /**
  * HeroDrop grand opening offer: while the offer is on, the home page gets the grand opening
@@ -176,8 +210,8 @@ export const withTilesSection = pageData => {
 /**
  * CapeSwap home sections: the block of sections under the universe tiles, in this order:
  * Fresh Drops (in place of the New listings shelf), Collect For Less, Why Collectors Pick
- * CapeSwap, the Premium panel and the "Premium picks" shelf while Premium is on, then Join the
- * CapeSwap Crew. (The grand opening block moves in right under Fresh Drops afterwards:
+ * CapeSwap, the Premium panel and the "Premium picks" shelf while Premium is on, Fresh on
+ * shelves, Founding sellers, Build Your Collection, then Join the CapeSwap Crew. (The grand opening block moves in right under Fresh Drops afterwards:
  * withGrandOpeningUnderFreshDrops.)
  *
  * The block goes where Console has the New listings shelf (the first "Listings" section that
@@ -296,7 +330,7 @@ export const withGrandOpeningUnderFreshDrops = pageData => {
  * CapeSwap hero (fix #8 of the "50 fixes" job): the home page starts with the CapeSwap hero
  * (headline, line, trust points, "Shop now" and "Start selling"). The site draws it itself.
  *
- * It goes first on the page. The cream panel (a Console section with the ID "hero") is left
+ * It goes first on the page, with only the news slider above it. The cream panel (a Console section with the ID "hero") is left
  * out while the hero is on, so the page never has two heroes. A Console section with the ID
  * "capeswap-hero" is used as the hero's place instead, wherever Console has it.
  * With the switch off (config/configHomeSections.js, sections.hero) nothing changes.
@@ -325,7 +359,8 @@ export const withCapeSwapHero = (pageData, heroIsOn = true) => {
  * Everything the site does to the home page content from Console, in order: the old dark hero
  * is left out, the grand opening block gets a place while the offer is on, the universe tiles
  * get theirs, the CapeSwap sections (with the Premium panel under Why CapeSwap) come after that,
- * the grand opening block moves right under Fresh Drops, and last the CapeSwap hero goes first.
+ * the grand opening block moves right under Fresh Drops, the CapeSwap hero goes first, and last
+ * the news slider goes above it, at the very top.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
@@ -339,15 +374,18 @@ export const withHomeSections = (
   premiumIsOn = false,
   switches = configHomeSections.sections
 ) =>
-  withCapeSwapHero(
-    withGrandOpeningUnderFreshDrops(
-      withCapeSwapSections(
-        withTilesSection(withGrandOpeningSection(withoutOldHero(pageData), promoIsOn)),
-        premiumIsOn,
-        switches
-      )
+  withNewsSection(
+    withCapeSwapHero(
+      withGrandOpeningUnderFreshDrops(
+        withCapeSwapSections(
+          withTilesSection(withGrandOpeningSection(withoutOldHero(pageData), promoIsOn)),
+          premiumIsOn,
+          switches
+        )
+      ),
+      switches?.hero !== false
     ),
-    switches?.hero !== false
+    switches?.news !== false
   );
 
 export const LandingPageComponent = props => {

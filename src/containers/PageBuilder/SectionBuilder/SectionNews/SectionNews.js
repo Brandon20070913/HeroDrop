@@ -8,6 +8,7 @@ import { formatMoneyShort } from '../../../../util/currency';
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import {
+  dayInTimeZone,
   formatPromoEndDate,
   getPromo,
   isGrandOpeningPromoOn,
@@ -24,8 +25,10 @@ import css from './SectionNews.module.css';
 
 const { Money } = sdkTypes;
 
-// A slide without a picture gets one of these colors, by its place in the row
+// The colors a slide without a picture can have. Without a color of its own it is CapeSwap ink
+// (#16141c) with a yellow dot pattern.
 const COLORS = ['red', 'yellow', 'blue', 'purple', 'ink'];
+const DEFAULT_COLOR = 'ink';
 const COLOR_CLASSES = {
   red: css.red,
   yellow: css.yellow,
@@ -42,6 +45,23 @@ const OFFER_BLOCK_ID = 'grand-opening';
 const SWIPE_MIN_PX = 40;
 
 const DEFAULT_SECONDS_PER_SLIDE = 3;
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Is a starter slide inside its own dates today? A slide shows from its startDate and through its
+ * endDate (both 'YYYY-MM-DD', both optional). A date written any other way is ignored.
+ *
+ * @param {Object} slide a starter slide from config/configHeroDropNews.js
+ * @param {string} today the day, as 'YYYY-MM-DD', in the slider's time zone
+ * @returns {boolean}
+ */
+export const isWithinSlideDates = (slide, today) => {
+  const day = value => (typeof value === 'string' && DAY_PATTERN.test(value) ? value : null);
+  const start = day(slide?.startDate);
+  const end = day(slide?.endDate);
+  return (!start || today >= start) && (!end || today <= end);
+};
 
 /**
  * The slides a "news" section from Console can show: one for each block that has a title or
@@ -123,7 +143,7 @@ const isOnScreen = element => {
 /**
  * HeroDrop: the news slider at the top of the home page, as wide as the page.
  *
- * Each slide has a background (a picture, or a HeroDrop color with the dot pattern), a headline,
+ * Each slide has a background (a picture, or CapeSwap ink with a yellow dot pattern), a headline,
  * one or two lines of text and one button. The text sits centered near the bottom, on a dark
  * fade, so it stays readable on any background.
  *
@@ -148,6 +168,7 @@ const isOnScreen = element => {
  * @param {Object?} props.options extra options for the section component (e.g. custom fieldComponents)
  * @param {Object?} props.settings overrides config/configHeroDropNews.js (for the style guide and tests)
  * @param {boolean?} props.showOffer overrides the offer's own on/off (for the style guide and tests)
+ * @param {Date?} props.now the moment the slides' dates are checked against (for tests)
  * @returns {JSX.Element|null} the slider, or nothing when there is no slide to show
  */
 const SectionNews = props => {
@@ -159,6 +180,7 @@ const SectionNews = props => {
     options,
     settings = newsSettings,
     showOffer = isGrandOpeningPromoOn(),
+    now,
   } = props;
   const intl = useIntl();
   const config = useConfiguration();
@@ -168,8 +190,13 @@ const SectionNews = props => {
   // The grand opening slide is only there while the offer is on.
   const withoutEndedOffer = slides => slides.filter(slide => !slide.offer || showOffer);
   const fromConsole = withoutEndedOffer(getConsoleSlides(blocks, fieldOptions));
+  // A starter slide shows only between its own start and end dates, if it has any. "Today" is
+  // the day in the slider's time zone, so the server and every browser agree on it.
+  const today = dayInTimeZone(now || new Date(), settings?.timeZone);
   const starters = withoutEndedOffer(
-    (settings?.starterSlides || []).map(slide => ({ ...slide, key: slide.id, starter: true }))
+    (settings?.starterSlides || [])
+      .filter(slide => isWithinSlideDates(slide, today))
+      .map(slide => ({ ...slide, key: slide.id, starter: true }))
   );
   const slides = fromConsole.length > 0 ? fromConsole : starters;
   const count = slides.length;
@@ -427,7 +454,7 @@ const SectionNews = props => {
               : consoleParts(slide);
             const { sticker, title, lines = [], text, button } = parts;
             const hasWords = !!(sticker || title || lines.length > 0 || text || button);
-            const color = COLORS.includes(slide.color) ? slide.color : COLORS[i % COLORS.length];
+            const color = COLORS.includes(slide.color) ? slide.color : DEFAULT_COLOR;
             const picture = slide.picture;
             const variants = picture ? Object.keys(picture.image?.attributes?.variants || {}) : [];
             // The words on the slide say what it is about, so the picture only needs a
