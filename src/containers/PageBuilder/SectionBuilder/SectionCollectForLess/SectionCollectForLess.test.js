@@ -16,11 +16,8 @@ const { screen, within } = testingLibrary;
 
 const KEY = 'HeroDrop.homeSections.collectForLess';
 
-const BUTTON_KEY = 'HeroDrop.homeSections.buildYourCollection.button';
-
-// The first list is the four tiles; the second is the shortcut buttons under them
 const tileLinks = () => {
-  const list = screen.getAllByRole('list')[0];
+  const list = screen.getByRole('list');
   return within(list)
     .getAllByRole('link')
     .map(link => [link.textContent, link.getAttribute('href')]);
@@ -76,19 +73,13 @@ describe('SectionCollectForLess', () => {
     expect(tileLinks()).toEqual(whileOn);
   });
 
-  it('shows the Build Your Collection shortcut buttons under the tiles', () => {
+  it('has only its four tiles: the shortcut buttons are in Build Your Collection', () => {
     isGrandOpeningPromoOn.mockReturnValue(true);
     render(<SectionCollectForLess />);
 
-    const buttons = screen.getByRole('list', { name: `${KEY}.moreWays` });
+    expect(screen.getAllByRole('list')).toHaveLength(1);
     expect(
-      within(buttons)
-        .getAllByRole('link')
-        .map(link => [link.textContent, link.getAttribute('href')])
-    ).toEqual([
-      [`📦${BUTTON_KEY}.stillSealed`, '/s?pub_box=sealed'],
-      [`🧱${BUTTON_KEY}.legoSets`, '/s?pub_categoryLevel1=lego-sets'],
-      [`📈${BUTTON_KEY}.collectionWorth`, '/signup'],
-    ]);
+      screen.queryByText('HeroDrop.homeSections.buildYourCollection.button.stillSealed')
+    ).not.toBeInTheDocument();
   });
 });

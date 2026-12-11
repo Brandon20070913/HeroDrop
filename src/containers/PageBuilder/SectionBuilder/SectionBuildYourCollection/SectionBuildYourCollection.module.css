@@ -41,9 +41,10 @@
   padding: 44px var(--hd-page-gutter) 0;
 }
 
+/* 1 button across on phones, 2 on tablets, 3 on computers */
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 10px;
   max-width: 920px;
   margin: 0 auto;
@@ -51,8 +52,12 @@
   list-style: none;
 
   @media (--viewportMedium) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 14px;
+  }
+
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -62,8 +67,8 @@
   padding: 0;
 }
 
-/* On a phone, a last button on its own takes the whole row */
-@media (max-width: 767px) {
+/* On a tablet, a last button on its own takes the whole row */
+@media (min-width: 768px) and (max-width: 1023px) {
   .item:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }

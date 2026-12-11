@@ -41,17 +41,22 @@ export const buttonLink = (button, { ownUserId, premiumOn }) => {
 };
 
 /**
- * The dark shortcut buttons (config/configHomeSections.js, buildYourCollection.buttons), as a
- * grid: 3 across, 2 on phones. Since the "50 fixes" job (#2) the home page shows them under the
- * Collect For Less tiles; this section draws them only when Console has a section with its ID.
+ * CapeSwap Build Your Collection: a light warm gray band with a gentle slant at the top, the
+ * title with the current year, one short line, and a grid of dark buttons with a small icon
+ * each: 3 across on computers, 2 on tablets, 1 on phones. It sits right before Join the CapeSwap
+ * Crew on the home page.
  *
+ * The buttons are in config/configHomeSections.js; their words are text keys under
+ * "HeroDrop.homeSections.buildYourCollection.".
+ *
+ * @component
  * @param {Object} props
+ * @param {string?} props.sectionId the section's id
  * @param {string?} props.className more style rules
- * @param {string?} props.label a spoken name for the list
- * @returns {JSX.Element|null} the grid, or nothing when no button has a page to open
+ * @returns {JSX.Element|null}
  */
-export const CollectionButtons = props => {
-  const { className, label } = props;
+const SectionBuildYourCollection = props => {
+  const { sectionId = 'build-your-collection', className } = props;
   const intl = useIntl();
   const config = useConfiguration();
   const currentUserId = useSelector(state => state.user?.currentUser?.id?.uuid || null);
@@ -60,6 +65,10 @@ export const CollectionButtons = props => {
   // collection link is filled in once the page runs in the browser.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  if (configHomeSections.sections?.buildYourCollection === false) {
+    return null;
+  }
 
   const premiumOn = isPremiumOn();
   const ownUserId = mounted ? currentUserId : null;
@@ -74,50 +83,6 @@ export const CollectionButtons = props => {
     button.maxPrice
       ? formatMoneyShort(intl, new Money(button.maxPrice * 100, config.currency))
       : '';
-
-  return (
-    <ul className={classNames(css.grid, className)} role="list" aria-label={label}>
-      {buttons.map(button => (
-        <li key={button.id} className={css.item}>
-          <Link className={css.button} to={button.href}>
-            {button.emoji ? (
-              <span className={css.emoji} aria-hidden="true">
-                {button.emoji}
-              </span>
-            ) : null}
-            <span className={css.label}>
-              <FormattedMessage
-                id={`HeroDrop.homeSections.buildYourCollection.button.${button.id}`}
-                values={{ price: priceOf(button) }}
-              />
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-};
-
-/**
- * CapeSwap Build Your Collection: a light warm gray band with a gentle slant at the top, the
- * title with the current year, and a grid of dark buttons (3 across, 2 on phones).
- *
- * The buttons are in config/configHomeSections.js; their words are text keys under
- * "HeroDrop.homeSections.buildYourCollection.".
- *
- * @component
- * @param {Object} props
- * @param {string?} props.sectionId the section's id
- * @param {string?} props.className more style rules
- * @returns {JSX.Element|null}
- */
-const SectionBuildYourCollection = props => {
-  const { sectionId = 'build-your-collection', className } = props;
-
-  if (configHomeSections.sections?.buildYourCollection === false) {
-    return null;
-  }
-
   const titleId = `${sectionId}-title`;
 
   return (
@@ -138,7 +103,25 @@ const SectionBuildYourCollection = props => {
             }
             subtitle={<FormattedMessage id="HeroDrop.homeSections.buildYourCollection.subtitle" />}
           />
-          <CollectionButtons />
+          <ul className={css.grid} role="list">
+            {buttons.map(button => (
+              <li key={button.id} className={css.item}>
+                <Link className={css.button} to={button.href}>
+                  {button.emoji ? (
+                    <span className={css.emoji} aria-hidden="true">
+                      {button.emoji}
+                    </span>
+                  ) : null}
+                  <span className={css.label}>
+                    <FormattedMessage
+                      id={`HeroDrop.homeSections.buildYourCollection.button.${button.id}`}
+                      values={{ price: priceOf(button) }}
+                    />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

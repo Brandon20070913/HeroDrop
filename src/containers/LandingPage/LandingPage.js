@@ -38,9 +38,9 @@ const SECTION_ID_PREMIUM_PICKS = 'premium-picks';
 // settings are in config/configHomeSections.js ("key" is the name of each one's on/off switch
 // there). Keep the IDs the same as in PageBuilder/SectionBuilder/SectionBuilder.js.
 //
-// Since the "50 fixes" job (#2) the home page is shorter: Picked For You is a tab of Fresh Drops,
-// and the Build Your Collection buttons sit under the Collect For Less tiles. Their switches
-// (pickedForYou, buildYourCollection) still work, inside those two sections.
+// Since the "50 fixes" job (#2) Picked For You is a tab of Fresh Drops (switch: pickedForYou).
+// Build Your Collection is its own section again, right before Join the CapeSwap Crew, as it was
+// before that job (the owner asked for it back on 2026-12-10).
 export const CAPESWAP_HOME_SECTIONS = [
   {
     key: 'freshDrops',
@@ -73,6 +73,12 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionId: 'founding-sellers',
     sectionType: 'capeswapFoundingSellers',
     sectionName: 'Founding sellers',
+  },
+  {
+    key: 'buildYourCollection',
+    sectionId: 'build-your-collection',
+    sectionType: 'capeswapBuildYourCollection',
+    sectionName: 'Build Your Collection',
   },
   {
     key: 'crew',
@@ -204,8 +210,8 @@ export const withTilesSection = pageData => {
 /**
  * CapeSwap home sections: the block of sections under the universe tiles, in this order:
  * Fresh Drops (in place of the New listings shelf), Collect For Less, Why Collectors Pick
- * CapeSwap, the Premium panel and the "Premium picks" shelf while Premium is on, then Join the
- * CapeSwap Crew. (The grand opening block moves in right under Fresh Drops afterwards:
+ * CapeSwap, the Premium panel and the "Premium picks" shelf while Premium is on, Fresh on
+ * shelves, Founding sellers, Build Your Collection, then Join the CapeSwap Crew. (The grand opening block moves in right under Fresh Drops afterwards:
  * withGrandOpeningUnderFreshDrops.)
  *
  * The block goes where Console has the New listings shelf (the first "Listings" section that

@@ -278,21 +278,3 @@
   line-height: 1.35;
   color: var(--hd-text-on-dark-2);
 }
-
-/* ================ The shortcut buttons under the tiles ================ */
-
-/* Build Your Collection's buttons (fix #2: two sections of shortcuts made one) */
-.buttons {
-  width: 100%;
-  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
-  margin: 0 auto;
-  padding: 20px var(--hd-page-gutter) 0;
-
-  & > ul {
-    max-width: 980px;
-  }
-
-  @media (--viewportMedium) {
-    padding-top: 24px;
-  }
-}

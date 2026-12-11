@@ -3,6 +3,7 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
 import { createCurrentUser } from '../../../../util/testData';
+import configHeroDropPremium from '../../../../config/configHeroDropPremium';
 
 import SectionBuildYourCollection, { buttonLink } from './SectionBuildYourCollection';
 
@@ -34,17 +35,36 @@ describe('buttonLink()', () => {
 });
 
 describe('SectionBuildYourCollection', () => {
-  it('signed out: the title with the year and the buttons no other part of the home page has', () => {
+  it('signed out: the title with the year and nine buttons', () => {
     render(<SectionBuildYourCollection sectionId="build-your-collection" />);
 
     expect(
       screen.getByRole('region', { name: 'HeroDrop.homeSections.buildYourCollection.title' })
     ).toBeInTheDocument();
     expect(buttonsOf()).toEqual([
+      [`🔥${KEY}.freshDrops`, '/s?sort=createdAt'],
+      [`💸${KEY}.under25`, '/s?price=0,25'],
+      [`🎁${KEY}.giftsUnder50`, '/s?price=0,50'],
       [`📦${KEY}.stillSealed`, '/s?pub_box=sealed'],
+      [`🧸${KEY}.looseDisplayed`, '/s?pub_box=opened,no-box'],
       [`🧱${KEY}.legoSets`, '/s?pub_categoryLevel1=lego-sets'],
       [`📈${KEY}.collectionWorth`, '/signup'],
+      [`⭐${KEY}.goPremium`, '/premium'],
+      [`🚀${KEY}.startSelling`, '/l/new'],
     ]);
+  });
+
+  it('hides Go Premium while Premium is switched off, and keeps the other eight', () => {
+    const before = configHeroDropPremium.premiumOn;
+    configHeroDropPremium.premiumOn = false;
+    try {
+      render(<SectionBuildYourCollection />);
+      const ids = buttonsOf().map(([text]) => text);
+      expect(ids).toHaveLength(8);
+      expect(ids).not.toContain(`⭐${KEY}.goPremium`);
+    } finally {
+      configHeroDropPremium.premiumOn = before;
+    }
   });
 
   it('signed in: the collection button opens their own collection', () => {
