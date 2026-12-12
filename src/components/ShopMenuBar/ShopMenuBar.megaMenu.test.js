@@ -8,6 +8,8 @@ import {
   testingLibrary,
 } from '../../util/testHelpers';
 import { loadMegaMenuPhoto, peekMegaMenuPhoto } from '../MegaMenu/megaMenuPhoto';
+import { consoleBarLinks } from '../../util/capeswapMegaMenu.consoleCopy';
+import { clearSearchCounts } from '../../util/capeswapSearchCounts';
 
 import ShopMenuBar from './ShopMenuBar';
 
@@ -195,5 +197,60 @@ describe('ShopMenuBar menus', () => {
     act(() => jest.advanceTimersByTime(130));
     jest.useRealTimers();
     await waitFor(() => expect(screen.getByText('📚')).toBeInTheDocument());
+  });
+});
+
+describe('ShopMenuBar menus with the live shop bar', () => {
+  const liveConfig = {
+    ...getHostedConfiguration(),
+    topbar: {
+      customLinks: consoleBarLinks.map(l => ({ group: 'primary', type: 'internal', ...l })),
+    },
+  };
+  // Any search the page asks the site to count finds nothing: an empty marketplace
+  const realFetch = window.fetch;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    clearSearchCounts();
+    window.sessionStorage.clear();
+    loadMegaMenuPhoto.mockImplementation(() => () => Promise.resolve(null));
+    peekMegaMenuPhoto.mockImplementation(() => ({ done: false, listing: null }));
+    window.fetch = jest.fn((url, options) => {
+      const items = JSON.parse(options?.body || '{}').items || [];
+      const counts = Object.fromEntries(items.map(item => [item.id, 0]));
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, counts }) });
+    });
+  });
+  afterEach(() => {
+    window.fetch = realFetch;
+    jest.useRealTimers();
+  });
+
+  it('opens a menu with links for each of the 12 items, even when nothing is listed', async () => {
+    render(<ShopMenuBar showGuaranteeStrip={false} />, { config: liveConfig });
+    // Long enough for any count of the menu links to come back
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(30000);
+      });
+    }
+
+    const counts = consoleBarLinks.map(({ text }) => {
+      const link = barLink(text);
+      link.focus();
+      fireEvent.keyDown(link, { key: 'ArrowDown' });
+      const panel = document.getElementById(link.getAttribute('aria-controls'));
+      // The links under the headings and the universe tiles; not "Shop all", the promo button
+      // or "All universes"
+      const count = panel
+        ? [...panel.querySelectorAll('a.link, a.tile')].filter(a => !a.matches('.tileAll')).length
+        : 0;
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+      return [text, count];
+    });
+
+    expect(counts.filter(([, count]) => count === 0).map(([text]) => text)).toEqual([]);
+    counts.forEach(([text, count]) => expect([text, count >= 8]).toEqual([text, true]));
   });
 });

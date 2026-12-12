@@ -3,14 +3,23 @@ import configMegaMenu from '../config/configMegaMenu';
 import { isSiteLink } from './capeswapHomeSections';
 import {
   buildMenu,
+  categoryIdsOfLink,
   findMenuFor,
   linkOfItem,
+  menuAddresses,
   menuKeys,
-  menuSearchLinks,
+  menuLinkCount,
+  menuProblems,
   photoSearchOf,
+  warnAboutMenuProblems,
   pickPromo,
   withSearchParam,
 } from './capeswapMegaMenu';
+import {
+  consoleBarLinks,
+  consoleCategories,
+  consoleListingFields,
+} from './capeswapMegaMenu.consoleCopy';
 
 // An intl that knows the real words, like the site
 const intlWith = words => ({
@@ -169,54 +178,180 @@ describe('buildMenu()', () => {
     expect(built.chips).toEqual([]);
   });
 
-  it('leaves out links, chips and tiles known to find nothing, and empty columns (fix #3)', () => {
-    const empty = new Set([
-      '/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other',
-      '/s?pub_categoryLevel1=comics&pub_universe=dc',
-      '/s?pub_universe=marvel',
+  it('shows every link of the menu, also when the marketplace has no listings', () => {
+    // Fix #3 (2026-12-09) hid the links whose search found nothing, which emptied the menus.
+    // buildMenu takes no count: every link with an address and words shows.
+    configMegaMenu.menus.forEach(menu => {
+      const built = buildMenu(menu, { intl, listingFields: consoleListingFields });
+      menu.columns.forEach(column => {
+        const shown = built.columns.find(c => c.key === column.id);
+        const expected = Math.min(column.links.length, menu.maxLinksPerColumn || 8);
+        expect([menu.id, column.id, shown?.links.length]).toEqual([menu.id, column.id, expected]);
+      });
+    });
+  });
+});
+
+describe('the menus of the live shop bar (Console copy of 2026-12-11)', () => {
+  const builtFor = barLink =>
+    buildMenu(findMenuFor(barLink), { intl, listingFields: consoleListingFields });
+
+  it('has 12 bar items, and each one opens a menu', () => {
+    expect(consoleBarLinks.map(l => l.text)).toEqual([
+      'New listings',
+      'Deals',
+      'Comics',
+      'Action figures',
+      'Statues',
+      'Trading cards',
+      'Vinyl figures',
+      'LEGO sets',
+      'Apparel',
+      'Cosplay and props',
+      'Bundles and lots',
+      'Universes',
     ]);
-    const findsNothing = href => empty.has(href);
-    const comics = buildMenu(menuById('comics'), {
-      intl,
-      listingFields: [universeField],
-      findsNothing,
-    });
-    const links = comics.columns.flatMap(c => c.links.map(l => l.href));
-    expect(links).not.toContain('/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other');
-    expect(links.length).toBeGreaterThan(3);
-    expect(comics.chips.map(c => c.key)).toEqual(['marvel', 'star-wars']);
-    expect(comics.shopAllLink).toEqual('/s?pub_categoryLevel1=comics');
-
-    const universes = buildMenu(menuById('universes'), {
-      intl,
-      listingFields: [universeField],
-      findsNothing,
-    });
-    expect(universes.tiles.map(t => t.key)).toEqual(['dc', 'star-wars', 'all']);
-
-    // A column whose links all find nothing goes too
-    const allEmpty = buildMenu(menuById('comics'), {
-      intl,
-      listingFields: [universeField],
-      findsNothing: () => true,
-    });
-    expect(allEmpty.columns).toEqual([]);
-    expect(allEmpty.chips).toEqual([]);
+    consoleBarLinks.forEach(barLink =>
+      expect([barLink.text, !!findMenuFor(barLink)]).toEqual([barLink.text, true])
+    );
   });
 
-  it('lists every search link of a built menu for counting, but not Shop all or ALL', () => {
-    const built = buildMenu(menuById('universes'), { intl, listingFields: [universeField] });
-    const links = menuSearchLinks(built);
-    // Its column links, then its tiles; not the ALL tile (/s)
-    expect(links.slice(-3)).toEqual([
-      '/s?pub_universe=marvel',
-      '/s?pub_universe=dc',
-      '/s?pub_universe=star-wars',
+  it('never opens a menu with zero links', () => {
+    const counts = consoleBarLinks.map(barLink => [barLink.text, menuLinkCount(builtFor(barLink))]);
+    const empty = counts.filter(([, count]) => count === 0).map(([text]) => text);
+    expect(empty).toEqual([]);
+    // Each menu has at least two columns' worth of links (the Universes menu: its tiles too)
+    counts.forEach(([text, count]) => expect([text, count >= 8]).toEqual([text, true]));
+  });
+
+  it('links only to category ids that exist in Console', () => {
+    const known = new Set(consoleCategories.map(c => c.id));
+    const unknown = configMegaMenu.menus.flatMap(menu =>
+      menuAddresses(menu)
+        .flatMap(categoryIdsOfLink)
+        .filter(id => !known.has(id))
+        .map(id => `${menu.id}: ${id}`)
+    );
+    expect(unknown).toEqual([]);
+  });
+
+  it('opens, for a category in the bar, the menu of that same category', () => {
+    consoleBarLinks
+      .filter(barLink => categoryIdsOfLink(barLink.href).length > 0)
+      .forEach(barLink => {
+        const menu = findMenuFor(barLink);
+        expect([barLink.text, categoryIdsOfLink(menu.shopAllLink)]).toEqual([
+          barLink.text,
+          categoryIdsOfLink(barLink.href),
+        ]);
+      });
+  });
+
+  it('filters only by listing fields and options that exist in Console', () => {
+    const fields = Object.fromEntries(
+      consoleListingFields.map(f => [`pub_${f.key}`, new Set(f.enumOptions.map(o => o.option))])
+    );
+    const wrong = [];
+    configMegaMenu.menus.forEach(menu =>
+      menuAddresses(menu).forEach(href => {
+        new URLSearchParams(href.split('?')[1] || '').forEach((value, name) => {
+          if (!name.startsWith('pub_') || name === 'pub_categoryLevel1') {
+            return;
+          }
+          const options = fields[name];
+          const picked = value.replace(/^has_any:/, '').split(',');
+          if (!options) {
+            wrong.push(`${menu.id}: ${name} is not a listing field`);
+          } else {
+            picked
+              .filter(option => !options.has(option))
+              .forEach(option => wrong.push(`${menu.id}: ${name}=${option} is not an option`));
+          }
+        });
+      })
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('finds no problem to warn about', () => {
+    expect(
+      menuProblems({
+        barLinks: consoleBarLinks,
+        intl,
+        listingFields: consoleListingFields,
+        categories: consoleCategories,
+      })
+    ).toEqual([]);
+  });
+
+  it('warns, naming the bar item, about a menu with no links or a category Console lacks', () => {
+    const settings = {
+      enabled: true,
+      menus: [
+        { id: 'empty', barLink: { text: 'Empty' }, shopAllLink: '/s', columns: [] },
+        {
+          id: 'comics',
+          barLink: { text: 'Comics' },
+          shopAllLink: '/s?pub_categoryLevel1=comics',
+          columns: [{ id: 'top', links: [{ id: 'a', link: '/s?pub_categoryLevel1=old-comics' }] }],
+        },
+      ],
+    };
+    const problems = menuProblems({
+      barLinks: [{ text: 'Empty', href: '/s' }, { text: 'Comics', href: '/s?x' }],
+      intl: intlWith({ 'HeroDrop.megaMenu.comics.top.a': 'A' }),
+      listingFields: [],
+      categories: consoleCategories,
+      settings,
+    });
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toMatch(/"Empty" has no links/);
+    expect(problems[1]).toMatch(/"Comics" links to categories that are not in Console: old-comics/);
+
+    // Without Console's categories (not loaded) only empty menus are reported
+    expect(
+      menuProblems({
+        barLinks: [{ text: 'Comics', href: '/s?x' }],
+        intl: intlWith({ 'HeroDrop.megaMenu.comics.top.a': 'A' }),
+        listingFields: [],
+        settings,
+      })
+    ).toEqual([]);
+  });
+
+  it('prints the warning in development only', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const env = process.env.NODE_ENV;
+    const params = {
+      barLinks: [{ text: 'Action figures', href: '/s?pub_categoryLevel1=action-figures' }],
+      // No words for any link: the menu would open empty
+      intl: intlWith({}),
+      listingFields: consoleListingFields,
+      categories: consoleCategories,
+    };
+    try {
+      process.env.NODE_ENV = 'production';
+      warnAboutMenuProblems(params);
+      expect(warn).not.toHaveBeenCalled();
+
+      process.env.NODE_ENV = 'development';
+      warnAboutMenuProblems(params);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(/shop menu "Action figures" has no links/);
+    } finally {
+      process.env.NODE_ENV = env;
+      warn.mockRestore();
+    }
+  });
+
+  it('reads the category ids of an address', () => {
+    expect(categoryIdsOfLink('/s?pub_categoryLevel1=comics&sort=createdAt')).toEqual(['comics']);
+    expect(categoryIdsOfLink('/s?pub_categoryLevel1=comics,statues')).toEqual([
+      'comics',
+      'statues',
     ]);
-    expect(links).toContain('/s?pub_universe=dc&keywords=Justice%20League');
-    expect(links).not.toContain('/s');
-    const comics = buildMenu(menuById('comics'), { intl, listingFields: [universeField] });
-    expect(menuSearchLinks(comics)).toContain('/s?pub_categoryLevel1=comics&pub_universe=dc');
+    expect(categoryIdsOfLink('/s?pub_universe=dc')).toEqual([]);
+    expect(categoryIdsOfLink(null)).toEqual([]);
   });
 });
 

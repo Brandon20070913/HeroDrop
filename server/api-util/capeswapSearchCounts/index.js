@@ -1,7 +1,7 @@
 /**
  * CapeSwap search counts (fix #3 of the "50 fixes" job): how many listings a search finds, for
- * hiding the shop menu links that find nothing and for suggesting searches that do find
- * something when a search comes up empty.
+ * suggesting searches that do find something when a search comes up empty. (The shop menus no
+ * longer hide their links that find nothing: that left the menus empty. Undone 2026-12-11.)
  *
  * The browser sends the searches it wants counted (the same search the search page would send
  * to Sharetribe). The answer is what is known now; a search that isn't known yet, or was last
