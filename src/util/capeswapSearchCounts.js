@@ -6,8 +6,9 @@ import { validListingTypeParams } from './capeswapCollection';
 
 /**
  * CapeSwap search counts (fix #3 of the "50 fixes" job): how many listings a search link finds.
- * The shop menus hide links that find nothing, and an empty search suggests only searches that
- * find something.
+ * An empty search suggests only searches that find something. (The shop menus no longer use
+ * these counts: hiding their links that found nothing left the menus empty, so every menu link
+ * shows again since 2026-12-11.)
  *
  * The counts come from the site's server (POST /api/capeswap/search-counts), which asks
  * Sharetribe about each search at most once an hour. The browser keeps what it got for 10

@@ -203,6 +203,9 @@ const PromoCard = props => {
 const MegaMenuPanel = forwardRef((props, ref) => {
   const { menu, built, id, animate, className, ...handlers } = props;
   const isUniverses = built.layout === 'universes';
+  // A menu with no links is a small card with "Shop all" and the promo, never a wide empty
+  // panel. It should not happen: tests and a warning in development watch for it.
+  const isCompact = built.columns.length === 0 && built.tiles.length === 0;
 
   return (
     <div
@@ -211,8 +214,13 @@ const MegaMenuPanel = forwardRef((props, ref) => {
       className={classNames(css.root, { [css.animate]: animate }, className)}
       {...handlers}
     >
-      <div className={css.card}>
-        <div className={classNames(css.body, { [css.bodyUniverses]: isUniverses })}>
+      <div className={classNames(css.card, { [css.cardCompact]: isCompact })}>
+        <div
+          className={classNames(css.body, {
+            [css.bodyUniverses]: isUniverses,
+            [css.bodyCompact]: isCompact,
+          })}
+        >
           {built.tiles.length > 0 ? (
             <ul className={css.tiles}>
               {built.tiles.map(tile => (

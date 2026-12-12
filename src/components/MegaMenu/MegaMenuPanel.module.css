@@ -64,6 +64,16 @@
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1.55fr);
 }
 
+/* A menu with no links: a small card that fits "Shop all" and the promo card, never a wide
+   empty panel */
+.cardCompact {
+  max-width: 500px;
+}
+
+.bodyCompact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .column {
   min-width: 0;
 }
@@ -147,6 +157,8 @@
 }
 
 .promo {
+  /* The picture follows the card's own width (see .promoPhoto) */
+  container-type: inline-size;
   flex: 1 1 auto;
   display: flex;
   align-items: stretch;
@@ -176,6 +188,8 @@
   font-weight: var(--fontWeightHeavy);
   letter-spacing: -0.01em;
   color: var(--hd-ink);
+  /* Never wider than its room, even with one very long word */
+  overflow-wrap: break-word;
 }
 
 .promoLine {
@@ -198,11 +212,13 @@
   background-color: var(--hd-ink);
   border-radius: 999px;
 
+  /* One line when there is room; it wraps rather than run under the picture */
+  max-width: 100%;
   font-size: 14px;
   line-height: 1.2;
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-white);
-  white-space: nowrap;
+  text-align: center;
 
   &:hover {
     background-color: var(--hd-text-2);
@@ -219,6 +235,23 @@
 .promoPhoto {
   flex: 0 0 176px;
   display: flex;
+}
+
+/* A narrow card (smaller windows, the Universes menu): a smaller picture, then none, so the
+   headline, the line and the button always have room and the picture never sits on them.
+   The words need about 185px: the widest button, "Shop cosplay & props", is 183px wide on one
+   line. The widths below are the card's inside width (without its 18px padding): 185px of
+   words + 16px gap + the picture. */
+@container (max-width: 376px) {
+  .promoPhoto {
+    flex-basis: 120px;
+  }
+}
+
+@container (max-width: 320px) {
+  .promoPhoto {
+    display: none;
+  }
 }
 
 /* The listing photo (or the owner's picture), square, with the price at the bottom left */

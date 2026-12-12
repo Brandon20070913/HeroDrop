@@ -106,17 +106,17 @@ export const menuKeys = menuId => ({
  * out, and so are empty columns. A column shows at most 8 links (or the menu's
  * maxLinksPerColumn).
  *
- * Links that are known to find nothing (fix #3: counted by the server at most once an hour) are
- * left out too, and so are columns left with no links. "Shop all" and the ALL tile always show.
+ * Every link shows, also one whose search finds nothing yet: a menu is never emptied because the
+ * marketplace has few listings (fix #3 hid those links and left the menus empty; undone
+ * 2026-12-11). Never hide, remove or empty a menu or its links without asking the owner first.
  *
  * @param {Object} menu a menu of configMegaMenu.js
  * @param {Object} params
  * @param {Object} params.intl
  * @param {Array<Object>} params.listingFields config.listing.listingFields
- * @param {Function?} params.findsNothing (href) => true for a link known to find nothing
  * @returns {Object} { id, shopAllLink, shopAllText, columns, chips, tiles }
  */
-export const buildMenu = (menu, { intl, listingFields, findsNothing = () => false }) => {
+export const buildMenu = (menu, { intl, listingFields }) => {
   const keys = menuKeys(menu.id);
   const shopAllLink = shopAllOf(menu);
   const maxLinks = Number.isInteger(menu.maxLinksPerColumn)
@@ -129,7 +129,7 @@ export const buildMenu = (menu, { intl, listingFields, findsNothing = () => fals
         .map(item => {
           const href = linkOfItem(item, menu);
           const textId = keys.link(column.id, item?.id);
-          return href && item?.id && hasText(intl, textId) && !findsNothing(href)
+          return href && item?.id && hasText(intl, textId)
             ? { key: item.id, href, text: intl.formatMessage({ id: textId }) }
             : null;
         })
@@ -147,9 +147,8 @@ export const buildMenu = (menu, { intl, listingFields, findsNothing = () => fals
     ? (Array.isArray(menu.universes) ? menu.universes : [])
         .map(id => {
           const option = field.options.find(o => o?.option === id);
-          const href = withSearchParam(shopAllLink, field.param, id);
-          return option?.label && !findsNothing(href)
-            ? { key: id, text: option.label, href }
+          return option?.label
+            ? { key: id, text: option.label, href: withSearchParam(shopAllLink, field.param, id) }
             : null;
         })
         .filter(Boolean)
@@ -160,7 +159,7 @@ export const buildMenu = (menu, { intl, listingFields, findsNothing = () => fals
   const tiles =
     universeTiles.length > 0
       ? [
-          ...universeTiles.filter(tile => !findsNothing(tile.href)),
+          ...universeTiles,
           {
             key: 'all',
             label: intl.formatMessage({ id: `${KEY_PREFIX}.allUniverses` }),
@@ -182,18 +181,129 @@ export const buildMenu = (menu, { intl, listingFields, findsNothing = () => fals
   };
 };
 
+// ================ Checks: a menu must never open empty ================ //
+
+// The search parameter of a top-level category (Console > Listings > Listing categories)
+const CATEGORY_PARAM = 'pub_categoryLevel1';
+
+const decodePart = value => {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch (e) {
+    return '';
+  }
+};
+
 /**
- * Every search link a built menu shows (its column links, chips and universe tiles, but not
- * "Shop all" or the ALL tile), for counting.
+ * How many links a built menu shows in its body: the column links and the universe tiles (not
+ * the ALL tile). "Shop all", the promo button and the universe chips are not counted.
  *
  * @param {Object} built what buildMenu returned
- * @returns {Array<string>} the addresses
+ * @returns {number}
  */
-export const menuSearchLinks = built => [
-  ...(built?.columns || []).flatMap(column => column.links.map(link => link.href)),
-  ...(built?.chips || []).map(chip => chip.href),
-  ...(built?.tiles || []).filter(tile => tile.key !== 'all').map(tile => tile.href),
-];
+export const menuLinkCount = built =>
+  (built?.columns || []).reduce((sum, column) => sum + (column?.links?.length || 0), 0) +
+  (built?.tiles || []).filter(tile => tile.key !== 'all').length;
+
+/**
+ * The category ids a site address searches, for example ["comics"] for
+ * "/s?pub_categoryLevel1=comics&sort=createdAt".
+ *
+ * @param {string} href
+ * @returns {Array<string>}
+ */
+export const categoryIdsOfLink = href => {
+  const query = typeof href === 'string' ? href.split('?')[1] || '' : '';
+  return query
+    .split('&')
+    .filter(part => part.split('=')[0] === CATEGORY_PARAM)
+    .flatMap(part => decodePart(part.slice(CATEGORY_PARAM.length + 1)).split(','))
+    .map(id => id.trim())
+    .filter(Boolean);
+};
+
+/**
+ * Every address a menu of configMegaMenu.js uses: its "Shop all" link (its universe chips
+ * search inside it) and the links of its columns.
+ *
+ * @param {Object} menu
+ * @returns {Array<string>}
+ */
+export const menuAddresses = menu =>
+  [
+    shopAllOf(menu),
+    ...(Array.isArray(menu?.columns) ? menu.columns : []).flatMap(column =>
+      (Array.isArray(column?.links) ? column.links : []).map(item => linkOfItem(item, menu))
+    ),
+  ].filter(Boolean);
+
+// Every category id in Console's list, the subcategories' too
+const allCategoryIds = categories =>
+  (Array.isArray(categories) ? categories : []).flatMap(category => [
+    category?.id,
+    ...allCategoryIds(category?.subcategories),
+  ]);
+
+/**
+ * What is wrong with the menus of the shop bar: a bar item whose menu would open with no links,
+ * and a menu link that searches a category id Console does not have (renamed or removed in
+ * Console, so the link finds nothing).
+ *
+ * @param {Object} params
+ * @param {Array<Object>} params.barLinks the shop bar's links from Console: { text, href }
+ * @param {Object} params.intl
+ * @param {Array<Object>?} params.listingFields config.listing.listingFields
+ * @param {Array<Object>?} params.categories config.categoryConfiguration.categories. Without
+ *   them the category ids are not checked.
+ * @param {Object?} params.settings config/configMegaMenu.js
+ * @returns {Array<string>} one sentence for each problem
+ */
+export const menuProblems = params => {
+  const { barLinks, intl, listingFields, categories, settings = configMegaMenu } = params;
+  const known = new Set(allCategoryIds(categories).filter(Boolean));
+  const checkCategories = known.size > 0;
+
+  return (Array.isArray(barLinks) ? barLinks : []).flatMap(barLink => {
+    const menu = findMenuFor(barLink, settings);
+    if (!menu) {
+      return [];
+    }
+    const name = barLink.text;
+    const problems = [];
+    if (menuLinkCount(buildMenu(menu, { intl, listingFields })) === 0) {
+      problems.push(
+        `CapeSwap shop menu "${name}" has no links. Check its columns in ` +
+          `src/config/configMegaMenu.js (menu "${menu.id}") and their words in en.json.`
+      );
+    }
+    if (checkCategories) {
+      const unknown = [...new Set(menuAddresses(menu).flatMap(categoryIdsOfLink))].filter(
+        id => !known.has(id)
+      );
+      if (unknown.length > 0) {
+        problems.push(
+          `CapeSwap shop menu "${name}" links to categories that are not in Console: ` +
+            `${unknown.join(', ')}. Update src/config/configMegaMenu.js (menu "${menu.id}").`
+        );
+      }
+    }
+    return problems;
+  });
+};
+
+/**
+ * In development only: a console warning for each problem menuProblems finds, naming the bar
+ * item. Nothing is checked or logged on the live site.
+ *
+ * @param {Object} params what menuProblems takes
+ */
+export const warnAboutMenuProblems = params => {
+  if (process.env.NODE_ENV !== 'development') {
+    return;
+  }
+  // eslint-disable-next-line no-console
+  menuProblems(params).forEach(problem => console.warn(problem));
+};
 
 /**
  * The promo card a menu shows now: its `promo`, or `promoWhenOff` while what the promo needs

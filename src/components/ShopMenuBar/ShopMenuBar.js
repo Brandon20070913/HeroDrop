@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect } from 'react';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
@@ -6,8 +6,7 @@ import configMegaMenu from '../../config/configMegaMenu';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getResolvedCustomLinks } from '../../util/customLinks';
-import { buildMenu, findMenuFor, menuSearchLinks } from '../../util/capeswapMegaMenu';
-import { findsNothing, useSearchCounts } from '../../util/capeswapSearchCounts';
+import { buildMenu, findMenuFor, warnAboutMenuProblems } from '../../util/capeswapMegaMenu';
 import { findRouteByRouteName, pathByRouteName } from '../../util/routes';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 
@@ -138,22 +137,16 @@ const ShopMenuBar = props => {
   const hasLinks = links.length > 0;
   const listingFields = config?.listing?.listingFields;
 
-  // CapeSwap (fix #3): menu links that find nothing are left out. Their counts are asked for
-  // a few seconds after the page loads, so the page itself comes first.
+  // CapeSwap: every menu shows all its links, also those whose search finds nothing yet. In
+  // development a console warning names a menu that would open with no links, or whose links
+  // use a category id Console doesn't have.
   const linksKey = links.map(l => `${l.text}|${l.href}`).join(',');
-  const searchLinks = useMemo(
-    () =>
-      links
-        .map(linkConfig => findMenuFor(linkConfig))
-        .filter(Boolean)
-        .flatMap(menu => menuSearchLinks(buildMenu(menu, { intl, listingFields }))),
-    [linksKey, listingFields, intl]
-  );
-  useSearchCounts(
-    searchLinks,
-    { listingTypes: config?.listing?.listingTypes, currency: config?.currency },
-    { delayMs: 2500 }
-  );
+  const categories = config?.categoryConfiguration?.categories;
+  useEffect(() => {
+    warnAboutMenuProblems({ barLinks: links, intl, listingFields, categories });
+    // Once per set of bar links and Console lists
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linksKey, listingFields, categories]);
 
   if (!hasLinks && !showGuaranteeStrip) {
     return null;
@@ -190,7 +183,7 @@ const ShopMenuBar = props => {
                     <MegaMenuPanel
                       id={panelId}
                       menu={menu}
-                      built={buildMenu(menu, { intl, listingFields, findsNothing })}
+                      built={buildMenu(menu, { intl, listingFields })}
                       animate={megaMenu.animate}
                       {...megaMenu.panelProps}
                     />
