@@ -26,6 +26,7 @@ import {
 } from '../../../../components';
 
 import IconGlobe from '../IconGlobe';
+import { useOwnProfileLink } from '../ownProfileLink';
 import FamilyModeSwitch from '../../../../components/CapeSwapFirsts/FamilyModeSwitch';
 import { useFirst } from '../../../../util/capeswapFirsts';
 
@@ -149,6 +150,8 @@ const TopbarMobileMenu = props => {
   // HeroDrop: how many items are in the cart. Read from the user data that is loaded already.
   const cartCount = useSelector(selectCartCount);
   const user = ensureCurrentUser(currentUser);
+  // CapeSwap: the member's own public profile, as in the desktop menu
+  const ownProfile = useOwnProfileLink(currentUser);
 
   const extraLinks = customLinks.map((linkConfig, index) => {
     return (
@@ -292,6 +295,18 @@ const TopbarMobileMenu = props => {
         </InlineTextButton>
 
         <ul className={css.accountLinksWrapper}>
+          {/* CapeSwap: the member's own public profile, first, as in the desktop menu */}
+          {ownProfile.linkProps ? (
+            <li
+              className={classNames(css.navigationLink, {
+                [css.currentPage]: ownProfile.isCurrent,
+              })}
+            >
+              <NamedLink name={ownProfile.linkProps.name} params={ownProfile.linkProps.params}>
+                <FormattedMessage id="HeroDrop.topbar.viewProfile" />
+              </NamedLink>
+            </li>
+          ) : null}
           <li className={classNames(css.inbox, currentPageClass(`InboxPage:${inboxTab}`))}>
             <NamedLink name="InboxPage" params={{ tab: inboxTab }}>
               <FormattedMessage id="TopbarMobileMenu.inboxLink" />

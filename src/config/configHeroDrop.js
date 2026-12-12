@@ -22,6 +22,11 @@ const configHeroDrop = {
   // where the Translate link goes
   translatePath: '/translate',
 
+  // The round picture with your initials at the top right of the desktop header.
+  // true: a click opens your own public profile, and resting the mouse on it opens the account
+  // menu (on a tablet, the first tap opens the menu). false: the old way, a click opens the menu.
+  profileMenuOpensOnHover: true,
+
   // HeroDrop's support email: the one place the site's code keeps it. Every address the code
   // shows and every email link it makes read this line: the Customer Service page's "Contact
   // us" button, its "No results" line and the "email us" links in its answers. To change the
