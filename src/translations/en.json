@@ -3753,6 +3753,8 @@
   "HeroDrop.topbar.searchButton": "Search",
   "HeroDrop.topbar.translate": "Translate",
   "HeroDrop.topbar.translateLabel": "Translate {marketplaceName} into your language",
+  "HeroDrop.topbar.viewProfile": "View profile",
+  "HeroDrop.topbar.yourProfile": "Your profile",
   "HeroDrop.tracking.linkLabel": "Track {number} with {carrier}",
   "HeroDrop.translate.backToShopping": "Back to shopping",
   "HeroDrop.translate.browsersNote": "Pick your browser.",

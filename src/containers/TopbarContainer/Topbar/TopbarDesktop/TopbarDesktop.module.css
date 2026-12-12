@@ -272,6 +272,40 @@
 .profileMenuIsOpen {
 }
 
+/**
+ * CapeSwap: the avatar and its menu when the menu opens on hover (the default). The avatar is a
+ * link to the member's profile there. The box is the one the shared Menu component draws.
+ */
+.profileMenu {
+  position: relative;
+  width: auto;
+  height: 100%;
+  outline: none;
+}
+
+/* The avatar as a link: no line under the initials */
+.profileMenuLink {
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+/**
+ * An invisible strip from the avatar down to the menu, which starts 13px lower (see
+ * .profileMenuContent). With it the mouse never leaves the avatar's area on its way down,
+ * so the menu does not start closing in that gap. 14px also covers the menu's 1px top line.
+ */
+.profileMenuContentHover::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 14px;
+}
+
 /* The class is doubled up on purpose, so these rules win over the Avatar's own styles */
 .profileMenuLabel .avatar {
   width: 44px;

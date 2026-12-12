@@ -43,6 +43,7 @@ const AVATAR_IMAGE_VARIANTS = [
  * @param {Object?} props.user API entity
  * @param {string} props.renderSizes
  * @param {boolean} props.disableProfileLink
+ * @param {boolean?} props.disableTitle true leaves out the name the browser shows on hover
  * @returns {JSX.Element} search icon
  */
 export const Avatar = props => {
@@ -54,6 +55,7 @@ export const Avatar = props => {
     user,
     renderSizes = AVATAR_SIZES,
     disableProfileLink,
+    disableTitle = false,
   } = props;
   const classes = classNames(rootClassName || css.root, className);
 
@@ -79,7 +81,10 @@ export const Avatar = props => {
 
   const displayName = userDisplayNameAsString(avatarUser, defaultUserDisplayName);
   const abbreviatedName = userAbbreviatedName(avatarUser, defaultUserAbbreviatedName);
-  const rootProps = { className: classes, title: displayName };
+  // CapeSwap: the top bar's avatar leaves out the name tooltip, which covered its menu
+  const rootProps = disableTitle
+    ? { className: classes }
+    : { className: classes, title: displayName };
   const linkProps =
     isUnauthorizedUser && avatarUser.id
       ? {

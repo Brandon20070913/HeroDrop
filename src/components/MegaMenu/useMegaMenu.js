@@ -6,6 +6,13 @@ import { useLocation } from 'react-router-dom';
 const AIM_DELAY_MS = 150;
 // How many recent mouse positions tell which way the mouse is going
 const MOVES_KEPT = 6;
+// How far (in pixels) the mouse may be from where it clicked and still count as not moved
+const STILL_PX = 2;
+
+// stayClosedAfterClick: the item and the spot the mouse clicked it, until the mouse leaves it.
+// Kept outside the hook because the next page draws a new bar, under a mouse that has not
+// moved; the browser then reports the mouse as entering the new item.
+let clickedAt = null;
 
 /**
  * Is the mouse heading down, toward the open panel? The panel lies under the whole bar, so any
@@ -36,14 +43,24 @@ export const isHeadingDown = moves => {
  *   tap follows it.
  * - Keyboard: the Down arrow on a bar item opens its menu and moves to its first link. Esc
  *   closes it and goes back to the bar item. Tabbing out of the item and its panel closes it.
+ *   With openOnFocus, tabbing onto the item opens its menu too (the top bar's avatar menu).
  * - A click or tap outside the bar, Esc, and going to another page close it.
+ * - With stayClosedAfterClick, a mouse click that follows the item's link keeps its menu closed
+ *   until the mouse leaves the item, also on the page the click opens (the avatar menu).
  *
  * @param {Object} params
  * @param {number} params.openDelayMs
  * @param {number} params.closeDelayMs
+ * @param {boolean} params.openOnFocus true: reaching the item with the keyboard opens its menu
+ * @param {boolean} params.stayClosedAfterClick true: no reopening under the mouse after a click
  * @returns {Object} the open item's key, whether it should fade in, refs and event handlers
  */
-export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
+export const useMegaMenu = ({
+  openDelayMs = 120,
+  closeDelayMs = 200,
+  openOnFocus = false,
+  stayClosedAfterClick = false,
+} = {}) => {
   const [openKey, setOpenKey] = useState(null);
   const [animate, setAnimate] = useState(false);
 
@@ -54,6 +71,8 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
   const moves = useRef([]);
   const pointerType = useRef(null);
   const focusFirstLink = useRef(false);
+  // True while Esc puts the focus back on the bar item, so that focus does not reopen the menu
+  const returningFocus = useRef(false);
   const navRef = useRef(null);
   const panelRef = useRef(null);
   const itemElements = useRef({});
@@ -90,7 +109,10 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
     }
     setOpen(null);
     if (returnFocus) {
+      // The browser sends the focus event while focus() runs
+      returningFocus.current = true;
       itemElements.current[key]?.focus();
+      returningFocus.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -105,6 +127,16 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
   const onItemPointerEnter = (key, hasMenu) => e => {
     if (e.pointerType !== 'mouse') {
       return;
+    }
+    if (stayClosedAfterClick && clickedAt) {
+      const notMoved =
+        clickedAt.key === key &&
+        Math.abs(e.clientX - clickedAt.x) <= STILL_PX &&
+        Math.abs(e.clientY - clickedAt.y) <= STILL_PX;
+      if (notMoved) {
+        return;
+      }
+      clickedAt = null;
     }
     hoverKey.current = key;
     clearTimer('close');
@@ -142,6 +174,9 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
     if (e.pointerType !== 'mouse') {
       return;
     }
+    if (stayClosedAfterClick && clickedAt?.key === key) {
+      clickedAt = null;
+    }
     if (hoverKey.current === key) {
       hoverKey.current = null;
     }
@@ -168,6 +203,9 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
       open(key);
     } else {
       close();
+      if (stayClosedAfterClick && type === 'mouse' && !e.defaultPrevented) {
+        clickedAt = { key, x: e.clientX, y: e.clientY };
+      }
     }
   };
 
@@ -184,10 +222,23 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
     }
   };
 
+  // openOnFocus: tabbing onto the item opens its menu. A mouse press or a tap also moves the
+  // focus there (it is pressed at that moment); the hover and the tap rules above handle those.
+  const onItemFocus = key => () => {
+    if (pointerType.current !== null || returningFocus.current) {
+      return;
+    }
+    open(key);
+  };
+
   // Tabbing out of the bar item and its panel closes the menu. A click on the panel's background
   // moves the focus nowhere (no relatedTarget) and keeps it open.
   const onItemBlur = key => e => {
     const next = e.relatedTarget;
+    if (openOnFocus && next && !e.currentTarget.contains(next)) {
+      // A press that never became a click (the pointer slid off) is over now
+      pointerType.current = null;
+    }
     if (next && openKeyRef.current === key && !e.currentTarget.contains(next)) {
       close();
     }
@@ -260,6 +311,8 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
     animate,
     navRef,
     panelRef,
+    // Closes the open menu at once, for example when a button in it is pressed
+    close,
     navProps: { onPointerMove: onNavPointerMove },
     // For each bar item's <li>. The open panel is inside it, so the mouse on the panel is still
     // on the item.
@@ -276,6 +329,7 @@ export const useMegaMenu = ({ openDelayMs = 120, closeDelayMs = 200 } = {}) => {
       onPointerDown: onItemPointerDown,
       onClick: onItemClick(key, hasMenu),
       onKeyDown: onItemKeyDown(key, hasMenu),
+      ...(openOnFocus && hasMenu ? { onFocus: onItemFocus(key) } : {}),
     }),
     panelProps: {
       ref: panelRef,

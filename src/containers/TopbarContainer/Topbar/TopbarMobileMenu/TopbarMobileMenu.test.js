@@ -108,4 +108,24 @@ describe('TopbarMobileMenu', () => {
     expect(link).toHaveAttribute('href', '/customer-service');
     expect(link.closest('li').className).toMatch(/currentPage/);
   });
+  it('has "View profile" first among a signed-in member\'s links, going to their own profile', () => {
+    render(
+      <TopbarMobileMenu
+        {...signedOutProps}
+        isAuthenticated
+        currentUser={createCurrentUser('some-user')}
+        inboxTab="orders"
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'HeroDrop.topbar.viewProfile' });
+    expect(link).toHaveAttribute('href', '/u/some-user');
+    expect(link.closest('li')).toBe(link.closest('ul').firstElementChild);
+  });
+
+  it('has no "View profile" for a signed-out visitor', () => {
+    render(<TopbarMobileMenu {...signedOutProps} />);
+
+    expect(screen.queryByRole('link', { name: 'HeroDrop.topbar.viewProfile' })).toBe(null);
+  });
 });
