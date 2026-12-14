@@ -938,6 +938,7 @@
   "HeroDrop.capeswapHero.shopNow": "Shop now",
   "HeroDrop.capeswapHero.startSelling": "Start selling",
   "HeroDrop.capeswapHero.title": "Buy and sell collectibles from the universes you love.",
+  "HeroDrop.card.pickupOnly": "Local pickup only",
   "HeroDrop.cart.add": "Add to cart",
   "HeroDrop.cart.error.limit": "Your cart is full. It holds up to {max} items.",
   "HeroDrop.cart.error.save": "We could not update your cart. Try again.",
