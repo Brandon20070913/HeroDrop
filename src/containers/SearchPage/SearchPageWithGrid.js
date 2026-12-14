@@ -433,7 +433,8 @@ const SearchPage = props => {
   // while Sharetribe's search can't do it
   const listings = useFactTagsSearch(shippedListings, props);
   // The count goes with what these two leave on the page
-  const hiddenCount = familyListings.length - listings.length;
+  // User friction #19: the count left in the mature listings Family Mode hides
+  const hiddenCount = allListings.length - listings.length;
   const shownPagination = useMemo(() => paginationAfterHiding(pagination, hiddenCount), [
     pagination,
     hiddenCount,
