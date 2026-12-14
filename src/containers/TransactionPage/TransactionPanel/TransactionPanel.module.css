@@ -656,3 +656,15 @@
   line-height: 20px;
   color: var(--colorFail);
 }
+
+/* CapeSwap launch basics, Build 5: the tracking number, linked to the carrier's page (the same
+   look as a tracking number in the chat, Message.module.css .trackingLink) */
+.orderCardLink {
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

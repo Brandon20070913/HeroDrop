@@ -9,6 +9,8 @@ import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { useFirst } from '../../util/capeswapFirsts';
 import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
+import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import { withSwappedAnswers } from '../../util/capeswapLineSwaps';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
 
@@ -130,7 +132,16 @@ const CustomerServicePage = () => {
     state => state.user?.currentUser?.attributes?.profile?.firstName || null
   );
 
-  const { topics, popular, links } = configHeroDropHelp;
+  const { popular, links } = configHeroDropHelp;
+  // Launch basics, Build 5: the payout is counted from delivery
+  const afterDelivery = useLaunchBasic('payoutAfterDelivery');
+  const topics = useMemo(
+    () =>
+      afterDelivery
+        ? withSwappedAnswers(configHeroDropHelp.topics, configHeroDropHelp.afterDeliveryLines)
+        : configHeroDropHelp.topics,
+    [afterDelivery]
+  );
   const questionIds = useMemo(() => questionIdsOf(topics), [topics]);
   const topicNames = useMemo(
     () =>

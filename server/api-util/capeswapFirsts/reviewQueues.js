@@ -47,7 +47,13 @@ const PHOTO_VARIANT = 'scaled-small';
 const LIST_CACHE_MS = 30 * 1000;
 const RETURN_SCAN_PAGES = 10;
 // A claim: the buyer (or the team) opened a dispute on a delivered order
-const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/operator-dispute'];
+const CLAIM_TRANSITIONS = [
+  'transition/dispute',
+  'transition/operator-dispute',
+  // Launch basics Build 5: the same, after the carrier's tracking showed it delivered
+  'transition/dispute-after-carrier-delivered',
+  'transition/operator-dispute-after-carrier-delivered',
+];
 
 const QUEUES = ['mature', 'edition', 'certs', 'receipts', 'returns'];
 // The feature (or features) a queue follows; it shows while any of them is on

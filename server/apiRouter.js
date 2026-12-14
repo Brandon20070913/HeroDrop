@@ -43,6 +43,7 @@ const capeswapLeaderboards = require('./api/capeswapLeaderboards');
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
 const capeswapReportWindow = require('./api/capeswapReportWindow');
+const capeswapOrderTracking = require('./api/capeswapOrderTracking');
 // CapeSwap listing reports (fix #42): "Report this listing" and its queue on /admin/review
 const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
@@ -190,6 +191,11 @@ router.post(
 );
 router.post('/capeswap/order-arrived', bodyParser.json({ limit: '1kb' }), (req, res) =>
   capeswapReportWindow.arrived(req, res)
+);
+// CapeSwap launch basics, Build 5: the seller saves the tracking number of a shipped order.
+// 404 while Build 5 is off.
+router.post('/capeswap/order-tracking', bodyParser.json({ limit: '1kb' }), (req, res) =>
+  capeswapOrderTracking.save(req, res)
 );
 router.post('/capeswap/listing-report', bodyParser.json({ limit: '1kb' }), (req, res) =>
   capeswapListingReports.report(req, res)

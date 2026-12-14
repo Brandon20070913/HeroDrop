@@ -27,8 +27,18 @@ const {
 } = require('./capeswapSellerStatsCore');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/operator-dispute'];
-const BUYER_CLAIM_TRANSITION = 'transition/dispute';
+const CLAIM_TRANSITIONS = [
+  'transition/dispute',
+  'transition/operator-dispute',
+  // Launch basics Build 5: the same, after the carrier's tracking showed it delivered
+  'transition/dispute-after-carrier-delivered',
+  'transition/operator-dispute-after-carrier-delivered',
+];
+// The claims a buyer opened (the others CapeSwap opened)
+const BUYER_CLAIM_TRANSITIONS = [
+  'transition/dispute',
+  'transition/dispute-after-carrier-delivered',
+];
 // The metadata key the job writes
 const SELLER_TRUST_KEY = 'sellerTrust';
 
@@ -124,7 +134,7 @@ const isNotAsDescribedClaim = tx => {
   const reason = attributesOf(tx).protectedData?.disputeReasonType;
   const known = (settings.claimReasons || []).includes(reason);
   return (
-    step.transition !== BUYER_CLAIM_TRANSITION ||
+    !BUYER_CLAIM_TRANSITIONS.includes(step.transition) ||
     !known ||
     reason === settings.notAsDescribedReason ||
     (!!settings.fakeReason && reason === settings.fakeReason)

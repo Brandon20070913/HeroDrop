@@ -33,3 +33,15 @@ export const useLaunchBasic = id => {
   const switches = useSelector(state => state?.capeswapLaunchBasics?.switches);
   return isLaunchBasicOnIn(switches, id);
 };
+
+/**
+ * React hook, Build 5: the first order process version that follows the new payout rules, or
+ * null while Build 5 is off (or the server doesn't know the version yet).
+ *
+ * @returns {number|null}
+ */
+export const usePayoutFromVersion = () => {
+  const on = useLaunchBasic('payoutAfterDelivery');
+  const version = useSelector(state => state?.capeswapLaunchBasics?.settings?.payoutFromVersion);
+  return on && Number.isInteger(version) && version > 0 ? version : null;
+};

@@ -21,6 +21,8 @@ import { getCurrentUserTypeRoles, hasPermissionToViewData } from '../../util/use
 import { userDisplayNameAsString } from '../../util/data';
 import { getBuyerRewards } from '../../util/capeswapMoney';
 import { useFeature22 } from '../../util/capeswapFeatures22';
+import { usePayoutFromVersion } from '../../util/capeswapLaunchBasics';
+import { isNewFlowOrder } from '../../util/capeswapPayoutAfterDeliveryCore';
 import { findOffsite } from '../../util/capeswapDealBlockerCore';
 import configFeatures22 from '../../config/configFeatures22';
 import { isMobileSafari } from '../../util/userAgent';
@@ -79,6 +81,7 @@ import TransactionFields from './TransactionFields/TransactionFields.js';
 import ActivityFeed from './ActivityFeed/ActivityFeed';
 import FileAttachments from './FileAttachments/FileAttachments';
 import DisputeModal from './DisputeModal/DisputeModal';
+import ShipModal from './ShipModal/ShipModal';
 import ReportModal from './ReportModal/ReportModal';
 import ReviewModal from './ReviewModal/ReviewModal';
 import RequestChangesModal from './RequestChangesModal/RequestChangesModal';
@@ -349,6 +352,10 @@ const isOffsiteMessage = message =>
 export const TransactionPageComponent = props => {
   const dealBlockerOn = useFeature22('dealBlocker');
   const pickupCodeOn = useFeature22('localPickup');
+  // CapeSwap launch basics, Build 5: "Mark as shipped" asks for the tracking number first, on
+  // orders that follow the new rules (null while Build 5 is off)
+  const payoutFromVersion = usePayoutFromVersion();
+  const [isShipModalOpen, setShipModalOpen] = useState(false);
   const [isDisputeModalOpen, setDisputeModalOpen] = useState(false);
   const [disputeSubmitted, setDisputeSubmitted] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
@@ -413,6 +420,14 @@ export const TransactionPageComponent = props => {
   const { listing, provider, customer, booking, protectedFileAttachments } = transaction || {};
   const txTransitions = transaction?.attributes?.transitions || [];
   const isProviderRole = transactionRole === PROVIDER;
+  // Build 5: older orders keep today's button and today's tracking box
+  const shipWithTrackingOn = isNewFlowOrder(
+    {
+      processName: transaction?.attributes?.processName,
+      processVersion: transaction?.attributes?.processVersion,
+    },
+    payoutFromVersion
+  );
   const isCustomerRole = transactionRole === CUSTOMER;
   // Trust rebuild 3-2: the buyer reviews the seller with "Matched" or "Worse"; a seller's review
   // of a buyer keeps its stars
@@ -700,6 +715,17 @@ export const TransactionPageComponent = props => {
     }
   };
 
+  // CapeSwap Shipping help (fix #31) and Build 5: sends a tracking number as a chat message
+  const sendTrackingMessage = showSendMessageForm
+    ? message =>
+        onSendMessage(transaction.id, message, config, null).then(resp => {
+          if (resp?.payload?.uuid) {
+            scrollToMessage(resp.payload.uuid);
+          }
+          return resp;
+        })
+    : null;
+
   const onMessageSubmit = (values, form) => {
     const message = values.message ? values.message.trim() : null;
     if (!message) {
@@ -794,6 +820,8 @@ export const TransactionPageComponent = props => {
           intl,
           // CapeSwap Local pickup (22 features, 9)
           pickupCodeOn,
+          // CapeSwap launch basics, Build 5
+          onOpenShipModal: shipWithTrackingOn ? () => setShipModalOpen(true) : null,
         },
         process
       )
@@ -899,6 +927,8 @@ export const TransactionPageComponent = props => {
       processName={processName}
       protectedData={transaction?.attributes?.protectedData}
       transactionMetadata={transaction?.attributes?.metadata}
+      // CapeSwap launch basics, Build 5: which rules the order follows
+      processVersion={transaction?.attributes?.processVersion}
       marketplaceName={config.marketplaceName}
       messages={messages}
       savePaymentMethodFailed={savePaymentMethodFailed}
@@ -910,18 +940,9 @@ export const TransactionPageComponent = props => {
       showBookingLocation={showBookingLocation}
       hasViewingRights={hasViewingRights}
       showListingImage={showListingImage}
-      // CapeSwap Shipping help (fix #31): the tracking box sends its number as a chat message
-      onSendTracking={
-        showSendMessageForm
-          ? message =>
-              onSendMessage(transaction.id, message, config, null).then(resp => {
-                if (resp?.payload?.uuid) {
-                  scrollToMessage(resp.payload.uuid);
-                }
-                return resp;
-              })
-          : null
-      }
+      // CapeSwap Shipping help (fix #31): the tracking box sends its number as a chat message.
+      // Build 5: on orders with the "Mark as shipped" window, the window sends it instead.
+      onSendTracking={shipWithTrackingOn ? null : sendTrackingMessage}
       sendTrackingInProgress={sendMessageInProgress}
       sendMessageForm={
         showSendMessageForm ? (
@@ -1145,6 +1166,20 @@ export const TransactionPageComponent = props => {
             reportError={transitionError}
           />
         ) : null}
+        {shipWithTrackingOn && process?.transitions?.MARK_DELIVERED && transaction?.id ? (
+          <ShipModal
+            id="ShipOrderModal"
+            isOpen={isShipModalOpen}
+            transactionId={transaction.id.uuid}
+            focusElementId={`${actionButtonContainer}_${ACTION_BUTTON_1_ID}`}
+            onCloseModal={() => setShipModalOpen(false)}
+            onManageDisableScrolling={onManageDisableScrolling}
+            onMarkShipped={() =>
+              onTransition(transaction.id, process.transitions.MARK_DELIVERED, {})
+            }
+            onSendTracking={sendTrackingMessage}
+          />
+        ) : null}
         {process?.transitions?.DISPUTE ? (
           <DisputeModal
             id="DisputeOrderModal"
@@ -1154,12 +1189,16 @@ export const TransactionPageComponent = props => {
             onManageDisableScrolling={onManageDisableScrolling}
             onDisputeOrder={onDisputeOrder(
               transaction?.id,
-              process.transitions.DISPUTE,
+              // CapeSwap launch basics, Build 5: after the carrier's tracking showed it
+              // delivered, the order step has its own dispute
+              stateData.disputeTransition || process.transitions.DISPUTE,
               onTransition,
               setDisputeSubmitted
             )}
             disputeSubmitted={disputeSubmitted}
-            disputeInProgress={transitionInProgress === process.transitions.DISPUTE}
+            disputeInProgress={
+              transitionInProgress === (stateData.disputeTransition || process.transitions.DISPUTE)
+            }
             disputeError={transitionError}
           />
         ) : null}

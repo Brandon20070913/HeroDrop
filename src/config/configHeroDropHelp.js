@@ -30,6 +30,8 @@
 const money = require('./configMoney');
 // The claim numbers ("within 3 days of delivery") come from configCapeSwapGuarantee.js
 const guarantee = require('./configCapeSwapGuarantee');
+const payouts = require('./configCapeSwapPayouts');
+const afterDelivery = require('./configPayoutAfterDelivery');
 
 const sellerFee = money.sellerFeePercent;
 // An amount in dollars as the answers write it: $105, $10.50
@@ -42,7 +44,26 @@ const feeOn = cents => Math.round((cents * sellerFee) / 100);
 const EXAMPLE_ITEM = 10500;
 const EXAMPLE_SHIPPING = 800;
 
+// "How do I get paid?": when the payout is sent. While launch basics Build 5 is on, the line in
+// afterDeliveryLines (below) shows in its place.
+const GET_PAID_LINE = `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or ${payouts.autoReceivedDays} days after you mark it shipped, whichever comes first. The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
+// The shipping button asks for the carrier and tracking number while Build 5 is on
+const SHIP_STEP_LINE = 'Click "I\'ve shipped this order" on the sale page.';
+const SHIP_STEP_LINE_AFTER_DELIVERY =
+  'Click "I\'ve shipped this order" on the sale page and add the carrier and tracking number.';
+const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete: ${days(
+  afterDelivery.afterDeliveryDays
+)} after tracking shows it delivered, or sooner if the buyer marks it received. If tracking never shows it delivered, the order completes ${
+  payouts.autoReceivedDays
+} days after you mark it shipped. The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
+
 const configHeroDropHelp = {
+  // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place
+  // of the ones they follow (the Customer Service page, its search and Ask CapeSwap)
+  afterDeliveryLines: {
+    [GET_PAID_LINE]: GET_PAID_LINE_AFTER_DELIVERY,
+    [SHIP_STEP_LINE]: SHIP_STEP_LINE_AFTER_DELIVERY,
+  },
   // The six topics, in the order they show. The id names the topic's icon, color and name.
   topics: [
     {
@@ -111,7 +132,7 @@ const configHeroDropHelp = {
           question: 'How do I get paid?',
           answer: [
             'Payments are handled by Stripe. Before your first listing goes live, add your [payout details](payouts): choose your account type and country, click "Save details", then finish on Stripe\'s own page, where you verify your identity and add your bank account.',
-            `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`,
+            GET_PAID_LINE,
           ],
         },
         {
@@ -122,7 +143,7 @@ const configHeroDropHelp = {
             [
               'Pack the item by the packing rules and ship it within 3 business days of the order being paid.',
               'Send the tracking number in the order chat the day it ships. An order with no tracking number counts as not shipped.',
-              'Click "I\'ve shipped this order" on the sale page.',
+              SHIP_STEP_LINE,
             ],
             'An item over $500 ships with signature confirmation and insurance for the full price. See the [Shipping rules](shipping).',
           ],

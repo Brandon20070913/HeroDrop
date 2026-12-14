@@ -1,0 +1,64 @@
+@import '../../../styles/customMediaQueries.css';
+
+/* CapeSwap launch basics, Build 5: the same window as "Dispute order" (DisputeModal) */
+.root {
+  composes: marketplaceModalBaseStyles from global;
+  padding-top: 70px;
+
+  @media (--viewportMedium) {
+    flex-basis: 567px;
+  }
+}
+
+.modalContent {
+  flex-grow: 1;
+}
+
+.modalTitle {
+  composes: marketplaceModalTitleStyles from global;
+}
+
+.modalMessage {
+  composes: marketplaceModalParagraphStyles from global;
+}
+
+.formRoot {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.field {
+  margin-top: 24px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2, var(--colorGrey700));
+}
+
+.error {
+  margin: 16px 0 0;
+  color: var(--colorFail);
+}
+
+.errorEmpty {
+  margin: 0;
+}
+
+.submitButton {
+  margin-top: 24px;
+  flex-shrink: 0;
+
+  @media (--viewportMedium) {
+    width: 100%;
+    margin-top: 36px;
+  }
+}

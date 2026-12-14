@@ -156,6 +156,8 @@ export class TransactionPanelComponent extends Component {
       // CapeSwap Return Fingerprint (16)
       transactionId,
       transactionMetadata,
+      // CapeSwap launch basics, Build 5
+      processVersion,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -370,14 +372,20 @@ export class TransactionPanelComponent extends Component {
               transactionRole={transactionRole}
               lastTransition={transitions?.[transitions.length - 1]?.transition}
               transitions={transitions}
+              processName={processName}
+              processVersion={processVersion}
+              metadata={transactionMetadata}
             />
             {/* CapeSwap report window (fix #19): "It arrived", then the days left to report */}
             <ReportWindow
               transactionId={transactionId?.uuid}
               transactionRole={transactionRole}
               lastTransition={transitions?.[transitions.length - 1]?.transition}
+              transitions={transitions}
               deliveryMethod={deliveryMethod}
               metadata={transactionMetadata}
+              processName={processName}
+              processVersion={processVersion}
             />
             {/* CapeSwap Packing Score (15): "How was the packing?" for the buyer, once it arrived */}
             <PackingScore

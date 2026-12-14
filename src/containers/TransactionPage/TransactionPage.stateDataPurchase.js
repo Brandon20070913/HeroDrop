@@ -13,7 +13,13 @@ import {
  * @param {*} processInfo  details about process
  */
 export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
-  const { transaction, transactionRole, nextTransitions, pickupCodeOn = false } = txInfo;
+  const {
+    transaction,
+    transactionRole,
+    nextTransitions,
+    pickupCodeOn = false,
+    onOpenShipModal = null,
+  } = txInfo;
   const isProviderBanned = transaction?.provider?.attributes?.banned;
   const isShippable = transaction?.attributes?.protectedData?.deliveryMethod === 'shipping';
   // CapeSwap Local pickup (22 features, 9): a pickup is finished with the buyer's code
@@ -63,6 +69,10 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
         ? `TransactionPage.${processName}.${PROVIDER}.transition-mark-delivered.actionButtonShipped`
         : `TransactionPage.${processName}.${PROVIDER}.transition-mark-delivered.actionButton`;
 
+      // CapeSwap launch basics, Build 5: the button opens the "Mark as shipped" window, which
+      // saves the tracking number first (TransactionPage passes onOpenShipModal only while
+      // Build 5 is on)
+      const shipWithTracking = isShippable && typeof onOpenShipModal === 'function';
       return {
         processName,
         processState,
@@ -70,6 +80,7 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
         showActionButtons: true,
         primaryButtonProps: actionButtonProps(transitions.MARK_DELIVERED, PROVIDER, {
           actionButtonTranslationId,
+          ...(shipWithTracking ? { onAction: onOpenShipModal } : {}),
         }),
       };
     })
@@ -81,6 +92,23 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
         showDispute: true,
         showActionButtons: true,
         primaryButtonProps: actionButtonProps(transitions.MARK_RECEIVED, CUSTOMER),
+      };
+    })
+    .cond([states.CARRIER_DELIVERED, CUSTOMER], () => {
+      // CapeSwap launch basics, Build 5: the carrier's tracking shows it delivered (orders on
+      // the prepared process version only). The buyer can report a problem, with this order
+      // step's own dispute, or mark it received.
+      return {
+        processName,
+        processState,
+        showDetailCardHeadings: true,
+        showDispute: true,
+        disputeTransition: transitions.DISPUTE_AFTER_CARRIER_DELIVERED,
+        showActionButtons: true,
+        primaryButtonProps: actionButtonProps(
+          transitions.MARK_RECEIVED_AFTER_CARRIER_DELIVERED,
+          CUSTOMER
+        ),
       };
     })
     .cond([states.COMPLETED, _], () => {

@@ -25,7 +25,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SHOW_NAME_KEY = 'showNameOnBoards';
 const SELLER_TRUST_KEY = 'sellerTrust';
 const RANK_KEY = 'rank';
-const CLAIM_TRANSITION = 'transition/dispute';
+// A buyer's claim (Launch basics Build 5 adds the one after the carrier's tracking showed it
+// delivered)
+const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/dispute-after-carrier-delivered'];
 const IMAGE_VARIANTS = ['square-small', 'square-small2x'];
 
 const rules = () => settings.leaderboards || {};
@@ -147,12 +149,12 @@ const troubleSeenIn = (txs, now) => {
   const sellers = new Set();
   const buyers = new Set();
   (Array.isArray(txs) ? txs : []).forEach(tx => {
-    if (within(stepTimes(tx, [CLAIM_TRANSITION]), claimDays) && sellerIdOf(tx)) {
+    if (within(stepTimes(tx, CLAIM_TRANSITIONS), claimDays) && sellerIdOf(tx)) {
       sellers.add(sellerIdOf(tx));
     }
     const failed = within(stepTimes(tx, FAILED_DEAL_TRANSITIONS), buyerDays);
     const denied =
-      stepTimes(tx, [CLAIM_TRANSITION]).length > 0 &&
+      stepTimes(tx, CLAIM_TRANSITIONS).length > 0 &&
       within(stepTimes(tx, CLAIM_DENIED_TRANSITIONS), buyerDays);
     if ((failed || denied) && buyerIdOf(tx)) {
       buyers.add(buyerIdOf(tx));

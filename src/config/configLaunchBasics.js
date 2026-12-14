@@ -37,6 +37,19 @@ const configLaunchBasics = {
     // footer (Help), Seller help and the sell form's price step. Any text still marked
     // [PLACEHOLDER] keeps the page out of Google.
     { number: 4, id: 'sellerProtection', name: 'Seller Protection page', enabled: false },
+    // Build 5 (MONEY RULE: stays off until Brandon says the developer review is done): the
+    // payout and the buyer's 3 days to report a problem are counted from the day the carrier's
+    // tracking shows the order delivered. Sellers type the tracking number when they mark an
+    // order shipped. Settings: configPayoutAfterDelivery.js. It needs the new order process
+    // (ext/launch-basics/default-purchase/, NOT live) and counts as off until the server also
+    // has LAUNCH_PAYOUT_FROM_PROCESS_VERSION, the version number that process got.
+    {
+      number: 5,
+      id: 'payoutAfterDelivery',
+      name: 'Payout and report window after delivery',
+      enabled: false,
+      money: true,
+    },
   ],
 
   // Build 2 settings.

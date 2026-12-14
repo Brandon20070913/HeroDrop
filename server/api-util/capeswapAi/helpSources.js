@@ -19,6 +19,7 @@ const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
 const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
 const {
   hasPlaceholder,
@@ -116,7 +117,11 @@ const sellerBadgesSource = () => {
  * The Customer Service page: one source per question.
  */
 const customerServiceSources = () =>
-  (help.topics || []).reduce(
+  // Launch basics, Build 5: while it is on, the payout is counted from delivery
+  (isLaunchBasicOn('payoutAfterDelivery')
+    ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
+    : help.topics || []
+  ).reduce(
     (all, topic) =>
       all.concat(
         (topic.questions || []).map(q => ({

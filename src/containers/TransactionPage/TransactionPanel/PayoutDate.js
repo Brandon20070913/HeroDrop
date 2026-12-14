@@ -2,7 +2,16 @@ import React, { useEffect, useState } from 'react';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { payoutDateOf } from '../../../util/capeswapPayoutDateCore';
+import {
+  isNewFlowOrder,
+  payoutAfterDeliveryOf,
+  trackingOf,
+} from '../../../util/capeswapPayoutAfterDeliveryCore';
+import { usePayoutFromVersion } from '../../../util/capeswapLaunchBasics';
 import configCapeSwapPayouts from '../../../config/configCapeSwapPayouts';
+import configPayoutAfterDelivery from '../../../config/configPayoutAfterDelivery';
+import configCapeSwapShipping from '../../../config/configCapeSwapShipping';
+import TrackingLine from './TrackingLine';
 
 import css from './TransactionPanel.module.css';
 
@@ -21,6 +30,17 @@ const MESSAGE_IDS = {
   claim: 'HeroDrop.payoutDate.claim',
 };
 
+// Launch basics, Build 5: the lines for an order on the new rules, before the payout is sent
+const AFTER_DELIVERY_IDS = {
+  notShipped: { line: 'HeroDrop.payoutDate.notShipped', how: 'HeroDrop.launch.payout.how' },
+  onItsWay: { line: 'HeroDrop.launch.payout.paidAbout', how: 'HeroDrop.launch.payout.how' },
+  noTracking: { line: 'HeroDrop.payoutDate.shipped', how: 'HeroDrop.launch.payout.noTrackingHow' },
+  delivered: {
+    line: 'HeroDrop.launch.payout.paidAbout',
+    how: 'HeroDrop.launch.payout.deliveredHow',
+  },
+};
+
 /**
  * CapeSwap payout date (fix #29): "You'll be paid about Dec 18." on the seller's page of every
  * paid sale, worked out from the current rules (util/capeswapPayoutDateCore.js), with how the
@@ -31,12 +51,24 @@ const MESSAGE_IDS = {
  * @param {string} props.transactionRole 'customer' or 'provider'
  * @param {string?} props.lastTransition the order's last step
  * @param {Array<Object>?} props.transitions the order's steps
+ * @param {string?} props.processName the order's process (Build 5)
+ * @param {number?} props.processVersion the order's process version (Build 5)
+ * @param {Object?} props.metadata the order's metadata: the tracking (Build 5)
  * @returns {JSX.Element|null}
  */
 const PayoutDate = props => {
-  const { transactionRole, lastTransition, transitions } = props;
+  const {
+    transactionRole,
+    lastTransition,
+    transitions,
+    processName,
+    processVersion,
+    metadata,
+  } = props;
   const intl = useIntl();
   const [now, setNow] = useState(null);
+  // Launch basics, Build 5: null unless it is on
+  const fromVersion = usePayoutFromVersion();
 
   useEffect(() => {
     setNow(new Date());
@@ -50,6 +82,12 @@ const PayoutDate = props => {
     timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch (e) {
     timeZone = undefined;
+  }
+  const afterDelivery =
+    isNewFlowOrder({ processName, processVersion }, fromVersion) &&
+    payoutAfterDeliveryOf({ lastTransition, transitions, metadata, now, timeZone });
+  if (afterDelivery) {
+    return <PayoutAfterDelivery intl={intl} state={afterDelivery} metadata={metadata} />;
   }
   const state = payoutDateOf({ lastTransition, transitions, now, timeZone });
   if (state.status === 'none') {
@@ -83,6 +121,46 @@ const PayoutDate = props => {
           />
         </p>
       ) : null}
+    </section>
+  );
+};
+
+/**
+ * Launch basics, Build 5: the card for an order on the new rules, before the payout is sent.
+ */
+const PayoutAfterDelivery = ({ intl, state, metadata }) => {
+  const { autoReceivedDays, bankBusinessDays } = configCapeSwapPayouts;
+  const ids = AFTER_DELIVERY_IDS[state.status];
+  const day = value => (value ? dayLabelOf(intl, value) : null);
+  const values = {
+    date: day(state.paidAbout),
+    deliveredOn: day(state.deliveredOn),
+    sentOn: day(state.sentOn),
+    days: configPayoutAfterDelivery.afterDeliveryDays,
+    fallbackDays: autoReceivedDays,
+    bankDays: bankBusinessDays,
+  };
+  const isEstimate = state.status === 'notShipped' || state.status === 'onItsWay';
+  return (
+    <section className={css.orderCard} aria-labelledby="payout-date-title">
+      <h2 className={css.orderCardTitle} id="payout-date-title">
+        <FormattedMessage id="HeroDrop.payoutDate.title" />
+      </h2>
+      <p className={css.orderCardBig}>
+        <FormattedMessage id={ids.line} values={values} />
+      </p>
+      <p className={css.orderCardText}>
+        <FormattedMessage id={ids.how} values={values} />
+      </p>
+      {isEstimate ? (
+        <p className={css.orderCardText}>
+          <FormattedMessage
+            id="HeroDrop.launch.payout.estimate"
+            values={{ transitDays: configCapeSwapShipping.domesticTransitDays.max }}
+          />
+        </p>
+      ) : null}
+      <TrackingLine tracking={trackingOf(metadata)} />
     </section>
   );
 };

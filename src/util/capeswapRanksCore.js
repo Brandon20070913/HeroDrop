@@ -23,7 +23,12 @@ const ROOKIE = 'rookie';
 const HERO = 'hero';
 const LEGEND = 'legend';
 
-const BUYER_CLAIM_TRANSITION = 'transition/dispute';
+// A buyer's claim (Launch basics Build 5 adds the one after the carrier's tracking showed it
+// delivered)
+const BUYER_CLAIM_TRANSITIONS = [
+  'transition/dispute',
+  'transition/dispute-after-carrier-delivered',
+];
 const REFUNDED_FROM_CLAIM_TRANSITIONS = [
   'transition/cancel-from-disputed',
   'transition/auto-cancel-from-disputed',
@@ -54,7 +59,7 @@ const higherRank = (a, b) => {
  * Is this a "Fake or bootleg" claim that ended in a refund?
  */
 const isConfirmedFake = tx =>
-  !!firstStep(tx, [BUYER_CLAIM_TRANSITION]) &&
+  !!firstStep(tx, BUYER_CLAIM_TRANSITIONS) &&
   attributesOf(tx).protectedData?.disputeReasonType === settings.fakeReason &&
   !!firstStep(tx, REFUNDED_FROM_CLAIM_TRANSITIONS);
 
