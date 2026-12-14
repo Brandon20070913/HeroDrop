@@ -5,6 +5,7 @@ import { connect } from 'react-redux';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import appSettings from '../../config/settings';
+import configHeroDrop from '../../config/configHeroDrop';
 import { useIntl } from '../../util/reactIntl';
 import {
   NO_ACCESS_PAGE_INITIATE_TRANSACTIONS,
@@ -128,9 +129,10 @@ export const NoAccessPageComponent = props => {
       }
     : isInitiateTransactionsPage
     ? {
-        schemaTitle: 'NoAccessPage.initiateTransactions.schemaTitle',
-        heading: 'NoAccessPage.initiateTransactions.heading',
-        content: 'NoAccessPage.initiateTransactions.content',
+        // User friction #49: "You don't have transaction rights" gave no reason and no way on
+        schemaTitle: 'HeroDrop.noAccess.buy.heading',
+        heading: 'HeroDrop.noAccess.buy.heading',
+        content: 'HeroDrop.noAccess.buy.content',
         ctaData: permissionToInitiateCTA,
       }
     : isViewingRightsPage
@@ -176,7 +178,10 @@ export const NoAccessPageComponent = props => {
               {intl.formatMessage({ id: pageData.heading })}
             </Heading>
             <p className={css.modalMessage}>
-              {intl.formatMessage({ id: pageData.content }, { marketplaceName })}
+              {intl.formatMessage(
+                { id: pageData.content },
+                { marketplaceName, email: configHeroDrop.supportEmail }
+              )}
             </p>
             <CTAButtonMaybe
               data={pageData.ctaData}

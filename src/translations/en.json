@@ -2646,6 +2646,8 @@
   "HeroDrop.news.play": "Play the slides",
   "HeroDrop.news.previous": "Previous slide",
   "HeroDrop.news.slideLabel": "{number} of {total}",
+  "HeroDrop.noAccess.buy.content": "You can still browse, but you can't buy right now. If you think this is a mistake, email {email} and we'll look into it.",
+  "HeroDrop.noAccess.buy.heading": "Buying is turned off on your account",
   "HeroDrop.noResults.clearSearch": "Clear search",
   "HeroDrop.noResults.suggestion.actionFigures": "Action figures",
   "HeroDrop.noResults.suggestion.comics": "Comics",
