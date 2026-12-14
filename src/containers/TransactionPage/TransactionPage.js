@@ -1117,12 +1117,15 @@ export const TransactionPageComponent = props => {
       )
     : null;
 
+  // User friction X5: the stock title says "Sale details", which is right for the seller only.
+  // The buyer's own order gets its own title.
+  const schemaTitleId = isCustomerRole
+    ? 'HeroDrop.transactionPage.orderSchemaTitle'
+    : 'TransactionPage.schemaTitle';
+
   return (
     <Page
-      title={intl.formatMessage(
-        { id: 'TransactionPage.schemaTitle' },
-        { title: listingTitle, h1: pageHeading }
-      )}
+      title={intl.formatMessage({ id: schemaTitleId }, { title: listingTitle, h1: pageHeading })}
       scrollingDisabled={scrollingDisabled}
     >
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>

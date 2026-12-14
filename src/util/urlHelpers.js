@@ -14,6 +14,19 @@ export const LISTING_PAGE_PARAM_TYPES = [
   LISTING_PAGE_PARAM_TYPE_EDIT,
 ];
 
+// User friction X8: "Finish listing" on a draft adds this to the sell form's address, and the
+// form then opens the first step that isn't done yet (EditListingWizard).
+export const RESUME_DRAFT_PARAM = 'resume';
+export const RESUME_DRAFT_SEARCH = `?${RESUME_DRAFT_PARAM}=1`;
+
+/**
+ * @param {Object?} locationSearch the page address's search part, from parse() (which turns
+ *   "1" into the number 1)
+ * @returns {boolean} true when the address asks the sell form to resume a draft
+ */
+export const asksToResumeDraft = locationSearch =>
+  String(locationSearch?.[RESUME_DRAFT_PARAM]) === '1';
+
 export const PROFILE_PAGE_PENDING_APPROVAL_VARIANT = 'pending-approval';
 
 // No access page - path params:

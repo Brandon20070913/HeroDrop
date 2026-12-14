@@ -217,7 +217,12 @@ describe('TransactionPage', () => {
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
-      expect(screen.queryAllByText('OrderBreakdown.refund')).toHaveLength(expectedLengthReversal);
+      // User friction X5: a payment that lapsed before it was paid says "Not charged"
+      const refundLabel =
+        tr === 'transition/expire-payment'
+          ? 'HeroDrop.money.breakdown.notCharged'
+          : 'OrderBreakdown.refund';
+      expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission
@@ -368,7 +373,12 @@ describe('TransactionPage', () => {
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
-      expect(screen.queryAllByText('OrderBreakdown.refund')).toHaveLength(expectedLengthReversal);
+      // User friction X5: a payment that lapsed before it was paid says "Not charged"
+      const refundLabel =
+        tr === 'transition/expire-payment'
+          ? 'HeroDrop.money.breakdown.notCharged'
+          : 'OrderBreakdown.refund';
+      expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission (customer should no see this)
@@ -565,7 +575,12 @@ describe('TransactionPage', () => {
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
-      expect(screen.queryAllByText('OrderBreakdown.refund')).toHaveLength(expectedLengthReversal);
+      // User friction X5: a payment that lapsed before it was paid says "Not charged"
+      const refundLabel =
+        tr === 'transition/expire-payment'
+          ? 'HeroDrop.money.breakdown.notCharged'
+          : 'OrderBreakdown.refund';
+      expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission
@@ -740,7 +755,12 @@ describe('TransactionPage', () => {
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
-      expect(screen.queryAllByText('OrderBreakdown.refund')).toHaveLength(expectedLengthReversal);
+      // User friction X5: a payment that lapsed before it was paid says "Not charged"
+      const refundLabel =
+        tr === 'transition/expire-payment'
+          ? 'HeroDrop.money.breakdown.notCharged'
+          : 'OrderBreakdown.refund';
+      expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission (customer should no see this)
@@ -906,7 +926,12 @@ describe('TransactionPage', () => {
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
-      expect(screen.queryAllByText('OrderBreakdown.refund')).toHaveLength(expectedLengthReversal);
+      // User friction X5: a payment that lapsed before it was paid says "Not charged"
+      const refundLabel =
+        tr === 'transition/expire-payment'
+          ? 'HeroDrop.money.breakdown.notCharged'
+          : 'OrderBreakdown.refund';
+      expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$30.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission
@@ -1084,7 +1109,12 @@ describe('TransactionPage', () => {
 
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
-      expect(screen.queryAllByText('OrderBreakdown.refund')).toHaveLength(expectedLengthReversal);
+      // User friction X5: a payment that lapsed before it was paid says "Not charged"
+      const refundLabel =
+        tr === 'transition/expire-payment'
+          ? 'HeroDrop.money.breakdown.notCharged'
+          : 'OrderBreakdown.refund';
+      expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$30.00')).toHaveLength(expectedLengthReversal);
 
       // Order breakdown: commission (customer should no see this)

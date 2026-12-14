@@ -58,6 +58,21 @@
   }
 }
 
+/* User friction X4: the Account tab is a button (it opens the phone menu). It looks exactly
+   like the other tabs. */
+.menuButton {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hd-text-3);
+  }
+}
+
 .current,
 .current:hover {
   color: var(--hd-ink);

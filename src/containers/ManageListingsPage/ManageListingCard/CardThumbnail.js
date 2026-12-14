@@ -16,6 +16,7 @@ import {
   LISTING_PAGE_PARAM_TYPE_DRAFT,
   LISTING_PAGE_PARAM_TYPE_EDIT,
   LISTING_PAGE_PENDING_APPROVAL_VARIANT,
+  RESUME_DRAFT_SEARCH,
 } from '../../../util/urlHelpers';
 import { isBookingProcessAlias, isPurchaseProcessAlias } from '../../../transactions/transaction';
 
@@ -140,6 +141,8 @@ const DraftOverlay = props => {
           className={css.finishListingDraftLink}
           name="EditListingPage"
           params={{ id: listingId.uuid, slug, type: LISTING_PAGE_PARAM_TYPE_DRAFT, tab: 'photos' }}
+          // User friction X8: the form then opens the first step that isn't done yet
+          to={{ search: RESUME_DRAFT_SEARCH }}
           ariaLabel={`${intl.formatMessage({
             id: 'ManageListingCard.finishListingDraft',
           })}: ${title}`}

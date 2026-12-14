@@ -42,6 +42,7 @@ import LineItemProtectorMaybe from './LineItemProtectorMaybe';
 import { formatMoney } from '../../util/currency';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 import { getBaseCurrency } from '../../util/displayCurrency';
+import { resolveLatestProcessName, getProcess } from '../../transactions/transaction';
 
 import css from './OrderBreakdown.module.css';
 
@@ -108,6 +109,13 @@ export const OrderBreakdownComponent = props => {
     transaction.attributes.protectedData?.protectorType ||
     transaction.listing?.attributes?.publicData?.protectorType ||
     protectorTypeFromPage;
+
+  // User friction X5: an order whose payment lapsed before it was paid. Its lines are reversed,
+  // but nothing was ever taken, so the reversal is "Not charged", not "Refund".
+  const processName = resolveLatestProcessName(transaction.attributes.processName);
+  const paymentExpired = processName
+    ? !!getProcess(processName)?.hasPaymentExpired?.(transaction)
+    : false;
 
   const classes = classNames(rootClassName || css.root, className);
 
@@ -183,7 +191,12 @@ export const OrderBreakdownComponent = props => {
         intl={intl}
         marketplaceCurrency={currency}
       />
-      <LineItemRefundMaybe lineItems={lineItems} intl={intl} marketplaceCurrency={currency} />
+      <LineItemRefundMaybe
+        lineItems={lineItems}
+        intl={intl}
+        marketplaceCurrency={currency}
+        notCharged={paymentExpired}
+      />
 
       <LineItemCustomerCommissionMaybe
         lineItems={lineItems}

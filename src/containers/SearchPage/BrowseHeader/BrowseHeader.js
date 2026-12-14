@@ -48,6 +48,7 @@ export const getCategoryPath = (categoryConfiguration, queryParams) => {
  * @param {string?} props.className add more style rules in addition to components own css.root
  * @param {string?} props.rootClassName overwrite components own css.root
  * @param {Array<Object>?} props.categoryPath the picked category, from getCategoryPath()
+ * @param {string?} props.keywords the words searched for, if any
  * @param {number?} props.resultsCount how many listings the search found
  * @param {boolean?} props.listingsAreLoaded
  * @param {boolean?} props.searchInProgress
@@ -60,6 +61,7 @@ const BrowseHeader = props => {
     rootClassName,
     className,
     categoryPath = [],
+    keywords,
     resultsCount,
     listingsAreLoaded,
     searchInProgress = false,
@@ -70,8 +72,23 @@ const BrowseHeader = props => {
   const shopAll = intl.formatMessage({ id: 'HeroDrop.browse.shopAll' });
 
   const hasCategory = categoryPath.length > 0;
-  const parents = categoryPath.slice(0, -1);
-  const title = hasCategory ? categoryPath[categoryPath.length - 1].name : shopAll;
+  const categoryName = hasCategory ? categoryPath[categoryPath.length - 1].name : null;
+  // User friction X7: after a word search the page is named after the words, not "Shop all".
+  // The picked category, if any, stays in the title and becomes the last link of the path.
+  const searchWords = typeof keywords === 'string' ? keywords.trim() : '';
+  const hasWords = searchWords.length > 0;
+  const parents = hasWords ? categoryPath : categoryPath.slice(0, -1);
+  const resultsTitle = hasWords
+    ? intl.formatMessage(
+        { id: hasCategory ? 'HeroDrop.browse.resultsForIn' : 'HeroDrop.browse.resultsFor' },
+        { keywords: searchWords, category: categoryName }
+      )
+    : null;
+  const crumbTitle = hasWords
+    ? intl.formatMessage({ id: 'HeroDrop.browse.resultsFor' }, { keywords: searchWords })
+    : categoryName || shopAll;
+  const title = resultsTitle || categoryName || shopAll;
+  const showShopAllLink = hasCategory || hasWords;
 
   return (
     <header className={classes}>
@@ -85,7 +102,7 @@ const BrowseHeader = props => {
               <FormattedMessage id="HeroDrop.browse.home" />
             </NamedLink>
           </li>
-          {hasCategory ? (
+          {showShopAllLink ? (
             <li className={css.crumb}>
               <NamedLink name="SearchPage" className={css.crumbLink}>
                 {shopAll}
@@ -104,7 +121,7 @@ const BrowseHeader = props => {
             </li>
           ))}
           <li className={classNames(css.crumb, css.crumbCurrent)} aria-current="page">
-            {title}
+            {crumbTitle}
           </li>
         </ol>
       </nav>

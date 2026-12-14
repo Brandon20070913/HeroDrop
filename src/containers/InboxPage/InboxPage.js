@@ -329,8 +329,10 @@ export const InboxPageComponent = props => {
 
   const isOrders = tab === 'orders';
   const hasNoResults = !fetchInProgress && transactions.length === 0 && !fetchOrdersOrSalesError;
-  const ordersTitle = intl.formatMessage({ id: 'InboxPage.ordersTitle' });
-  const salesTitle = intl.formatMessage({ id: 'InboxPage.salesTitle' });
+  // User friction X9: the stock tab names "As a customer" and "As a provider" (Console texts)
+  // are replaced by plain ones, under new keys so the Console's old texts don't win.
+  const ordersTitle = intl.formatMessage({ id: 'HeroDrop.inbox.ordersTitle' });
+  const salesTitle = intl.formatMessage({ id: 'HeroDrop.inbox.salesTitle' });
   const title = isOrders ? ordersTitle : salesTitle;
   const search = parse(location.search);
 
@@ -389,7 +391,7 @@ export const InboxPageComponent = props => {
         {
           text: (
             <span>
-              <FormattedMessage id="InboxPage.ordersTabTitle" />
+              <FormattedMessage id="HeroDrop.inbox.ordersTab" />
               {customerNotificationCount > 0 ? (
                 <NotificationBadge count={customerNotificationCount} />
               ) : null}
@@ -409,7 +411,7 @@ export const InboxPageComponent = props => {
         {
           text: (
             <span>
-              <FormattedMessage id="InboxPage.salesTabTitle" />
+              <FormattedMessage id="HeroDrop.inbox.salesTab" />
               {providerNotificationCount > 0 ? (
                 <NotificationBadge count={providerNotificationCount} />
               ) : null}

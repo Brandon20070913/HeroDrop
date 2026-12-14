@@ -17,6 +17,7 @@ import {
 import {
   LISTING_PAGE_PARAM_TYPE_DRAFT,
   LISTING_PAGE_PARAM_TYPE_NEW,
+  asksToResumeDraft,
 } from '../../../util/urlHelpers';
 import { createResourceLocatorString } from '../../../util/routes';
 import {
@@ -401,6 +402,20 @@ const tabsActive = (isNew, listing, tabs, config, options = {}) => {
   }, {});
 };
 
+/**
+ * User friction X8: "Finish listing" on a draft (with RESUME_DRAFT_SEARCH in the address) opens
+ * the first step that isn't done yet. It used to open Photos, whatever was missing.
+ * The first step of the wizard that isn't done yet, or the last step when all are done.
+ *
+ * @param {Array<string>} tabs the wizard's steps, in order
+ * @param {Object} listing the draft
+ * @param {Object} config
+ * @param {Object} options as for tabCompleted
+ * @returns {string} a step of tabs
+ */
+export const firstUnfinishedTab = (tabs, listing, config, options = {}) =>
+  tabs.find(tab => !tabCompleted(tab, listing, config, options)) || tabs[tabs.length - 1];
+
 const scrollToTab = (tabPrefix, tabId) => {
   const el = document.querySelector(`#${tabPrefix}_${tabId}`);
   if (el && el.scrollIntoView) {
@@ -700,6 +715,19 @@ class EditListingWizard extends Component {
     // Redirect user to first tab when encoutering outdated draft listings.
     if (invalidExistingListingType && isNewListingFlow && selectedTab !== tabs[0]) {
       return <NamedRedirect name="EditListingPage" params={{ ...params, tab: tabs[0] }} />;
+    }
+
+    // User friction X8: "Finish listing" on a draft opens the first step that isn't done yet
+    const isResumingDraft =
+      params.type === LISTING_PAGE_PARAM_TYPE_DRAFT &&
+      !!currentListing.id &&
+      !invalidExistingListingType &&
+      asksToResumeDraft(this.props.locationSearch);
+    if (isResumingDraft) {
+      const resumeTab = firstUnfinishedTab(tabs, currentListing, config, { firsts });
+      if (resumeTab && resumeTab !== selectedTab) {
+        return <NamedRedirect name="EditListingPage" params={{ ...params, tab: resumeTab }} />;
+      }
     }
 
     // If selectedTab is not active for listing with valid listing type,

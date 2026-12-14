@@ -192,8 +192,12 @@ const TopbarComponent = props => {
     const sayItParams = isMainSearchTypeKeywords(config)
       ? sayItSearchParams(values?.keywords, aiFeatures.sayItSearch)
       : null;
+    // User friction X7: a word search from the top bar is a new search. It used to keep the
+    // category and filters of the results page it was typed on, without saying so, which gave
+    // surprise empty results. (A place search keeps the template's way.)
+    const keptSearchParams = isMainSearchTypeKeywords(config) ? {} : currentSearchParams;
     const searchParams = sayItParams || {
-      ...currentSearchParams,
+      ...keptSearchParams,
       ...topbarSearchParams(),
     };
 

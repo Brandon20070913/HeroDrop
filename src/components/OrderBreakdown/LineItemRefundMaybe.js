@@ -49,10 +49,13 @@ const nonCommissionReversalLineItems = lineItems => {
  * @param {Object} props
  * @param {Array<propTypes.lineItem>} props.lineItems - The line items to render
  * @param {intlShape} props.intl - The intl object
+ * @param {boolean?} props.notCharged - User friction X5: the payment never went through (it
+ *   lapsed before it was paid), so nothing was taken back. The line says "Not charged", not
+ *   "Refund".
  * @returns {JSX.Element}
  */
 const LineItemRefundMaybe = props => {
-  const { lineItems, intl, marketplaceCurrency } = props;
+  const { lineItems, intl, marketplaceCurrency, notCharged = false } = props;
 
   // all non-commission, reversal line items
   const refundLineItems = nonCommissionReversalLineItems(lineItems);
@@ -64,7 +67,9 @@ const LineItemRefundMaybe = props => {
   return formattedRefund ? (
     <div className={css.lineItem}>
       <span className={css.itemLabel}>
-        <FormattedMessage id="OrderBreakdown.refund" />
+        <FormattedMessage
+          id={notCharged ? 'HeroDrop.money.breakdown.notCharged' : 'OrderBreakdown.refund'}
+        />
       </span>
       <span className={css.itemValue} translate="no">
         {formattedRefund}
