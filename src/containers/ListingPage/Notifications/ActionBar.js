@@ -5,6 +5,7 @@ import { useConfiguration } from '../../../context/configurationContext';
 import { useRouteConfiguration } from '../../../context/routeConfigurationContext';
 import { FormattedMessage } from '../../../util/reactIntl';
 import { generateLinkProps } from '../../../util/routes';
+import { RESUME_DRAFT_SEARCH } from '../../../util/urlHelpers';
 import {
   LISTING_STATE_PENDING_APPROVAL,
   LISTING_STATE_CLOSED,
@@ -143,6 +144,8 @@ export const ActionBar = props => {
             className={classNames(css.editListingLink, { [css.CTAEnabled]: isCTAEnabled })}
             name="EditListingPage"
             params={editParams}
+            // User friction X8: "Finish listing" opens the first step that isn't done yet
+            to={isDraft ? { search: RESUME_DRAFT_SEARCH } : undefined}
           >
             <EditIcon className={css.editIcon} />
             <FormattedMessage id={message} />
