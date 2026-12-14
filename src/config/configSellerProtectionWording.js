@@ -2,9 +2,8 @@
 // and for the "Lost or broken in shipping" part added to the Shipping rules page.
 //
 // Brandon writes these words. He chose the draft "Seller Protection: draft wording" on
-// December 14, 2026. Two spots wait for his decision and stay placeholders: the "Last updated"
-// date, and card disputes after an order is complete. While any text still has "[PLACEHOLDER"
-// in it:
+// December 14, 2026, and chose to leave card disputes off the page. The "Last updated" date
+// waits for him and stays a placeholder. While any text still has "[PLACEHOLDER" in it:
 // - the page tells Google not to list it (and so does the Shipping rules page while the
 //   lost-or-broken part is a placeholder), and
 // - the Ask CapeSwap help assistant does not read it.
@@ -70,7 +69,6 @@ const configSellerProtectionWording = {
 - A sale paid for outside CapeSwap.
 - An item that is fake or not what the listing said. The buyer gets a full refund and you pay the return shipping. See [Returns and refunds](/p/returns-and-refunds).
 - An item lost or broken in shipping. You are responsible until the carrier delivers it. See [Shipping rules](/p/shipping).
-- **[PLACEHOLDER: card disputes after the order is complete]**
 
 ---
 
