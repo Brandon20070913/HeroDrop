@@ -23,6 +23,58 @@ const createListingLink = (listingId, label, listingDeleted, searchParams = {}, 
   }
 };
 
+// User friction #45: where a shipped order is, as steps under the headline
+const ORDER_STEPS = ['paid', 'shipped', 'arrived', 'done'];
+const STEP_OF_STATE = {
+  purchased: 0,
+  delivered: 1,
+  received: 2,
+  completed: 3,
+  reviewed: 3,
+  'reviewed-by-customer': 3,
+  'reviewed-by-provider': 3,
+};
+
+/**
+ * The step a shipped purchase is at, or null when the steps don't fit (an inquiry, an unpaid,
+ * canceled or disputed order, a pickup, another process).
+ *
+ * @param {string} processName
+ * @param {string} processState
+ * @param {string} deliveryMethod
+ * @returns {number|null} 0 paid, 1 shipped, 2 arrived, 3 done
+ */
+export const orderStepOf = (processName, processState, deliveryMethod) =>
+  processName === 'default-purchase' &&
+  deliveryMethod === 'shipping' &&
+  STEP_OF_STATE[processState] != null
+    ? STEP_OF_STATE[processState]
+    : null;
+
+const OrderSteps = props => {
+  const { step, intl } = props;
+  return (
+    <ol
+      className={css.orderSteps}
+      aria-label={intl.formatMessage({ id: 'HeroDrop.order.steps.label' })}
+    >
+      {ORDER_STEPS.map((name, i) => (
+        <li
+          key={name}
+          className={classNames(css.orderStep, {
+            [css.orderStepDone]: i <= step,
+            [css.orderStepCurrent]: i === step,
+          })}
+          aria-current={i === step ? 'step' : undefined}
+        >
+          <span className={css.orderStepDot} aria-hidden="true" />
+          <FormattedMessage id={`HeroDrop.order.steps.${name}`} />
+        </li>
+      ))}
+    </ol>
+  );
+};
+
 // Component to render the main heading for an order or a sale. Optionally also
 // renders an info message based on the transaction state.
 const PanelHeading = props => {
@@ -54,17 +106,22 @@ const PanelHeading = props => {
   const titleClasses = classNames(rootClassName || defaultRootClassName, className);
   const listingLink = createListingLink(listingId, listingTitle, listingDeleted);
   const breakline = <br />;
+  const orderStep = orderStepOf(processName, processState, deliveryMethod);
+  // User friction #45: once the seller marks a shipped order as sent, the headline said
+  // "You delivered this order"
+  const titleId =
+    orderStep === 1 && isProvider
+      ? 'HeroDrop.order.provider.shipped.title'
+      : `TransactionPage.${processName}.${transactionRole}.${processState}.title`;
 
   return (
     <>
       <H1 className={titleClasses}>
         <span className={css.mainTitle}>
-          <FormattedMessage
-            id={`TransactionPage.${processName}.${transactionRole}.${processState}.title`}
-            values={{ customerName, providerName, breakline }}
-          />
+          <FormattedMessage id={titleId} values={{ customerName, providerName, breakline }} />
         </span>
       </H1>
+      {orderStep != null ? <OrderSteps step={orderStep} intl={intl} /> : null}
       <H2 className={css.listingTitleMobile}>
         <FormattedMessage id="TransactionPage.listingTitleMobile" values={{ listingLink }} />
 

@@ -192,6 +192,53 @@
   border-radius: 16px;
 }
 
+/* User friction #45: Paid, Shipped, Arrived, Done under the headline */
+.orderSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 24px 0 24px;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportLarge) {
+    margin: 12px 0 0 0;
+  }
+}
+
+.orderStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.orderStepDot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border: 2px solid var(--hd-line-strong);
+  border-radius: 50%;
+}
+
+.orderStepDone {
+  color: var(--hd-ink);
+
+  & .orderStepDot {
+    background-color: var(--hd-ink);
+    border-color: var(--hd-ink);
+  }
+}
+
+.orderStepCurrent {
+  font-weight: var(--fontWeightSemiBold);
+}
+
 .listingTitleMobile {
   margin: 16px 24px 0 24px;
 
