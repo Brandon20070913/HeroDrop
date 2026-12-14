@@ -38,6 +38,7 @@ import {
   StripeCardFields,
   StripePaymentAddress,
   CustomExtendedDataField,
+  MissingFieldsNote,
 } from '../../../components';
 
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
@@ -691,11 +692,17 @@ class StripePaymentForm extends Component {
     // Currently, we provide translation support for one:
     // https://stripe.com/docs/error-codes
     const piAuthenticationFailure = 'payment_intent_authentication_failure';
+    // User friction #31: after Stripe's own words (e.g. "Your card was declined."), say what to
+    // do next. A card error means the payment didn't go through, so nothing was charged.
+    const isCardError = confirmCardPaymentError?.type === 'card_error';
+    const cardMessage = confirmCardPaymentError?.message || '';
     const paymentErrorMessage =
       confirmCardPaymentError && confirmCardPaymentError.code === piAuthenticationFailure
-        ? intl.formatMessage({ id: 'StripePaymentForm.confirmCardPaymentError' })
+        ? intl.formatMessage({ id: 'HeroDrop.checkout.bankCheckFailed' })
+        : isCardError
+        ? `${cardMessage} ${intl.formatMessage({ id: 'HeroDrop.checkout.cardDeclinedNext' })}`
         : confirmCardPaymentError
-        ? confirmCardPaymentError.message
+        ? `${cardMessage} ${intl.formatMessage({ id: 'HeroDrop.checkout.tryAgainNext' })}`
         : confirmPaymentError
         ? intl.formatMessage({ id: 'StripePaymentForm.confirmPaymentError' })
         : intl.formatMessage({ id: 'StripePaymentForm.genericError' });
@@ -895,7 +902,9 @@ class StripePaymentForm extends Component {
         ) : null}
         <div className={css.submitContainer}>
           {hasPaymentErrors ? (
-            <span className={css.errorMessage}>{paymentErrorMessage}</span>
+            <span className={css.errorMessage} role="alert">
+              {paymentErrorMessage}
+            </span>
           ) : null}
           <PrimaryButton
             className={css.submitButton}
@@ -915,6 +924,19 @@ class StripePaymentForm extends Component {
               />
             )}
           </PrimaryButton>
+          {/* User friction #30: words, not only a spinner, while the payment is sent */}
+          {submitInProgress ? (
+            <p className={css.processing} role="status">
+              <FormattedMessage id="HeroDrop.checkout.processing" />
+            </p>
+          ) : null}
+          {/* User friction #32: a greyed-out Pay button says why */}
+          <MissingFieldsNote show={!submitInProgress} />
+          {!submitInProgress && !invalid && onetimePaymentNeedsAttention ? (
+            <p className={css.cardNeeded}>
+              <FormattedMessage id="HeroDrop.checkout.cardNeeded" />
+            </p>
+          ) : null}
           {!isDownload && (
             <p className={css.paymentInfo}>
               <FormattedMessage

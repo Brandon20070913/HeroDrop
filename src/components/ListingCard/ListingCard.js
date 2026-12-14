@@ -23,6 +23,7 @@ import {
 } from '../../components';
 
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { getListingCardTranslations } from './ListingCard.helpers';
 
 import { isCollectionItem } from '../../util/capeswapCollection';
@@ -165,6 +166,8 @@ export const ListingCard = props => {
     sale,
     // Trust rebuild 3-1: a seller profile's cards show the grade and the box
     gradeAndBox: variant === 'profile' && isSellerProfileLayoutOn(),
+    // User friction #24: the shipping line under the price
+    withShipping: true,
   });
   const {
     titlePlain,
@@ -179,6 +182,7 @@ export const ListingCard = props => {
     newTagText,
     wasPrice,
     saleTagText,
+    shippingText,
   } = translations;
 
   const classes = classNames(rootClassName || css.root, className, {
@@ -211,6 +215,8 @@ export const ListingCard = props => {
 
   const hasAuthorLine = showAuthorInfo && !!authorName;
   const hasPriceLine = showPrice && !!priceMessage;
+  // User friction #24: "+ $8 shipping" under the price
+  const hasShippingLine = hasPriceLine && !!shippingText;
 
   // CapeSwap: a collection item is never for sale, so it never gets a listing card. Searches
   // leave collection items out already; this is the second lock.
@@ -291,15 +297,29 @@ export const ListingCard = props => {
               {wasPrice ? (
                 <>
                   {' '}
-                  <s className={css.wasPrice}>{wasPrice}</s>{' '}
+                  <s className={css.wasPrice} translate="no" {...PRICE_MARK}>
+                    {wasPrice}
+                  </s>{' '}
                   <span className={css.saleTag}>{saleTagText}</span>
                 </>
               ) : null}
             </div>
           ) : null}{' '}
+          {hasShippingLine ? (
+            <>
+              <div
+                className={classNames(css.shipping, { [css.lightText]: darkMode })}
+                {...PRICE_MARK}
+              >
+                {shippingText}
+              </div>{' '}
+            </>
+          ) : null}
           {hasAuthorLine ? (
             <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              <span className={css.authorName}>{authorName}</span>{' '}
+              <span className={css.authorName} translate="no">
+                {authorName}
+              </span>{' '}
               {/* HeroDrop: the Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
               <UserBadges user={listing?.author} size="card" />
             </div>
@@ -308,7 +328,10 @@ export const ListingCard = props => {
       </NamedLink>
       {/* The heart sits at the right end of the price row. It is not part of the link. */}
       <FavoriteButton
-        className={classNames(css.heart, { [css.heartAboveSeller]: hasAuthorLine })}
+        className={classNames(css.heart, {
+          [css.heartAboveSeller]: hasAuthorLine,
+          [css.heartAboveShipping]: hasShippingLine,
+        })}
         listingId={id}
         listingTitle={titlePlain}
         onDark={darkMode}

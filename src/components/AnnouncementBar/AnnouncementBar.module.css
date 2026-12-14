@@ -85,6 +85,19 @@
   display: inline-block;
   margin-left: 6px;
 
+  /* User friction #11: a 44px-tall tap area around the small link. The text and the bar keep
+     their size; like the close button, the area may reach a few pixels past the slim bar. */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
   color: var(--hd-ink);
   font-weight: var(--fontWeightBold);
   text-decoration: underline;

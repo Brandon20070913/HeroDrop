@@ -6,6 +6,11 @@ import { postAi, aiErrorMessageId, useAiFeatures } from '../../../util/capeswapA
 
 import css from './AskThisItem.module.css';
 
+// The public questions on the item page (ListingQuestions), when they are switched on. Only read
+// after a question was asked, so never while the server draws the page.
+const hasPublicQuestions = () =>
+  typeof document !== 'undefined' && !!document.getElementById('questions');
+
 const MAX_QUESTION = 300;
 const SUGGESTIONS = [1, 2, 3];
 
@@ -169,6 +174,23 @@ export const AskThisItemBox = props => {
         {error ? (
           <p className={css.error} role="alert">
             <FormattedMessage id={aiErrorMessageId(error, 'ask')} />
+            {/* User friction #23: when the AI can't answer, another way to ask, if the page has
+                public questions (they can be switched off) */}
+            {hasPublicQuestions() ? (
+              <>
+                {' '}
+                <FormattedMessage
+                  id="HeroDrop.ai.ask.otherWay"
+                  values={{
+                    link: (
+                      <a className={css.otherWayLink} href="#questions">
+                        <FormattedMessage id="HeroDrop.ai.ask.otherWayLink" />
+                      </a>
+                    ),
+                  }}
+                />
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>

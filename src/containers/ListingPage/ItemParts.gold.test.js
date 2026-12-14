@@ -378,5 +378,31 @@ describe('The item page and HeroDrop Gold', () => {
       expect(screen.getByText('$5,000')).toBeInTheDocument();
       expect(note(container)).toBeNull();
     });
+
+    // User friction #22: a sold item can't be bought, so nothing about buying it for less
+    it('is not there on a sold item, and neither is the grand opening price', () => {
+      const sold = render(
+        <ItemPrice
+          {...props}
+          price={new Money(500000, 'USD')}
+          isAuthenticated
+          showPromoNote
+          isSold
+        />,
+        { messages }
+      );
+      expect(sold.getByText('$5,000')).toBeInTheDocument();
+      expect(note(sold.container)).toBeNull();
+      expect(sold.queryByText('HeroDrop.promo.item.withCode')).toBeNull();
+      sold.unmount();
+
+      // The same item still for sale has both
+      const live = render(
+        <ItemPrice {...props} price={new Money(500000, 'USD')} isAuthenticated showPromoNote />,
+        { messages }
+      );
+      expect(note(live.container)).toHaveTextContent('save $150.');
+      expect(live.getByText('HeroDrop.promo.item.withCode')).toBeInTheDocument();
+    });
   });
 });

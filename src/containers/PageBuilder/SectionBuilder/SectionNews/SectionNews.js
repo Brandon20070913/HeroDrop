@@ -140,6 +140,16 @@ const isOnScreen = element => {
   return bottom > top && middle > 0 && middle < window.innerHeight;
 };
 
+// User friction #1: does the browser show the selection on this control, as it does when it was
+// reached with the keyboard? Older browsers that don't know :focus-visible say no.
+const isFocusVisible = event => {
+  try {
+    return !!event?.target?.matches?.(':focus-visible');
+  } catch (e) {
+    return false;
+  }
+};
+
 /**
  * HeroDrop: the news slider at the top of the home page, as wide as the page.
  *
@@ -155,9 +165,10 @@ const isOnScreen = element => {
  *
  * How it moves: by itself to the next slide every few seconds, back to the first after the last.
  * By hand with the arrow buttons, the dots, a swipe, or the left and right arrow keys. A change
- * by hand starts the wait over. It waits while the mouse is over it, while one of its controls
- * is selected with the keyboard, while the page is in a background tab, and after the pause
- * button. When the visitor's device asks for reduced motion it never moves by itself.
+ * by hand starts the wait over. It waits while the mouse is over it, while a finger is on it
+ * (user friction #1), while one of its controls is selected with the keyboard, while the page is
+ * in a background tab, and after the pause button. When the visitor's device asks for reduced
+ * motion it never moves by itself.
  *
  * @component
  * @param {Object} props
@@ -209,6 +220,8 @@ const SectionNews = props => {
   // null until the browser has said whether the visitor wants reduced motion
   const [motionIsOk, setMotionIsOk] = useState(null);
   const [mouseIsOver, setMouseIsOver] = useState(false);
+  // User friction #1: a finger resting on the slide, to read it
+  const [fingerIsOn, setFingerIsOn] = useState(false);
   const [keyboardIsInside, setKeyboardIsInside] = useState(false);
   const [pageIsHidden, setPageIsHidden] = useState(false);
   const [isStopped, setIsStopped] = useState(false);
@@ -308,7 +321,7 @@ const SectionNews = props => {
 
   // Moving on by itself
   const movesByItself = count > 1 && motionIsOk === true && !isStopped;
-  const isWaiting = mouseIsOver || keyboardIsInside || pageIsHidden;
+  const isWaiting = mouseIsOver || fingerIsOn || keyboardIsInside || pageIsHidden;
   useEffect(() => {
     if (!movesByItself || isWaiting) {
       return undefined;
@@ -333,7 +346,10 @@ const SectionNews = props => {
     }
   };
 
-  const handleFocus = () => setKeyboardIsInside(lastInputWasKey.current);
+  // A control selected with the keyboard. User friction #1: also when the browser itself says the
+  // selection should show (:focus-visible), as with a screen reader that moves without key presses.
+  const handleFocus = event =>
+    setKeyboardIsInside(lastInputWasKey.current || isFocusVisible(event));
   const handleBlur = event => {
     if (!rootRef.current?.contains(event.relatedTarget)) {
       setKeyboardIsInside(false);
@@ -343,11 +359,14 @@ const SectionNews = props => {
   const handleTouchStart = event => {
     const touch = event.touches?.length === 1 ? event.touches[0] : null;
     touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    setFingerIsOn(true);
   };
   const handleTouchEnd = event => {
     const start = touchStart.current;
     const touch = event.changedTouches?.[0];
     touchStart.current = null;
+    // The wait starts over when the finger lifts
+    setFingerIsOn(false);
     if (!start || !touch) {
       return;
     }
@@ -364,6 +383,7 @@ const SectionNews = props => {
   };
   const handleTouchCancel = () => {
     touchStart.current = null;
+    setFingerIsOn(false);
   };
 
   // The words of the grand opening slide: the same numbers and date the checkout uses

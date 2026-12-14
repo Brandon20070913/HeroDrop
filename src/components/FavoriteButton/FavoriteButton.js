@@ -7,6 +7,7 @@ import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { useIntl } from '../../util/reactIntl';
 import { createResourceLocatorString } from '../../util/routes';
 import { MAX_FAVORITES } from '../../util/heroDropFavorites';
+import { rememberPendingHeart } from '../../util/heroDropPendingHeart';
 import {
   FAVORITE_ERROR_LIMIT,
   clearFavoriteError,
@@ -24,7 +25,8 @@ const ERROR_SHOWN_MS = 6000;
  * HeroDrop: the heart that saves a listing to the visitor's favorites.
  * An outline heart when the listing is not saved, a filled red heart when it is.
  * A click saves or removes the listing. It never opens the listing.
- * A signed-out visitor is sent to the sign-in page and comes back to the same page after.
+ * A signed-out visitor is sent to the sign-in page and comes back to the same page after, where
+ * the listing is saved (user friction #21, see PendingHeartKeeper).
  *
  * @component
  * @param {Object} props
@@ -70,6 +72,7 @@ export const FavoriteButton = props => {
     e.stopPropagation();
 
     if (!isAuthenticated) {
+      rememberPendingHeart(listingId);
       const from = `${location.pathname}${location.search}${location.hash}`;
       history.push(createResourceLocatorString('LoginPage', routeConfiguration, {}, {}), { from });
       return;

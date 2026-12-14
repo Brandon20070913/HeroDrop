@@ -50,7 +50,12 @@ const UserDisplayName = props => {
     : null;
 
   const classes = classNames(rootClassName, className);
-  return <span className={classes}>{displayName}</span>;
+  // User friction #16: the browser's translator leaves names as they are
+  return (
+    <span className={classes} translate="no">
+      {displayName}
+    </span>
+  );
 };
 
 export default UserDisplayName;

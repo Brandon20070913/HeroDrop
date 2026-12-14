@@ -14,6 +14,11 @@
   margin: 0 auto;
   padding: 32px var(--hd-page-gutter) 64px;
 
+  /* User friction #10: while the lists are on their way (see HallOfFamePage.js) */
+  &.waiting {
+    min-height: 100vh;
+  }
+
   @media (--viewportMedium) {
     gap: 32px;
     padding: 56px var(--hd-page-gutter) 96px;

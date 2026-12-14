@@ -574,6 +574,10 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         // CapeSwap Ships to my country (12): where the listing ships
         'publicData.shipsTo',
         'publicData.shipsInternationally',
+        // User friction #24: the card's shipping line
+        'publicData.shippingEnabled',
+        'publicData.shippingPriceInSubunitsOneItem',
+        'publicData.pickupEnabled',
         // CapeSwap Collector fact tags (21): the tags, and the older fields that held them
         'publicData.factTags',
         'publicData.comicFeatures',

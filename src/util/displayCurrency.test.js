@@ -10,6 +10,7 @@ import {
   getBaseCurrency,
   getCurrencyList,
   isDisplayCurrencyOn,
+  labelBaseAmount,
   readSavedCurrency,
   saveCurrency,
 } from './displayCurrency';
@@ -125,5 +126,15 @@ describe('displayCurrency', () => {
       expect(formatEstimate(intl, new Money(15000, 'EUR'), 'GBP', 0.77)).toBeNull();
       expect(formatEstimate(intl, null, 'GBP', 0.77)).toBeNull();
     });
+  });
+});
+
+// User friction #18: an amount that stays in dollars says so next to prices in another currency
+describe('labelBaseAmount', () => {
+  it('writes US$ only while another currency is shown', () => {
+    expect(labelBaseAmount('$25', 'CAD')).toBe('US$25');
+    expect(labelBaseAmount('$25', 'USD')).toBe('$25');
+    expect(labelBaseAmount('$25', null)).toBe('$25');
+    expect(labelBaseAmount('', 'CAD')).toBe('');
   });
 });

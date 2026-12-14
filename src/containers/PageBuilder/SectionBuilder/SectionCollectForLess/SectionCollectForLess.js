@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom';
 import { useConfiguration } from '../../../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { formatMoneyShort } from '../../../../util/currency';
+import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
+import { PRICE_MARK, labelBaseAmount } from '../../../../util/displayCurrency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { getPromo, isGrandOpeningPromoOn } from '../../../../util/heroDropPromo';
 import { isSiteLink, linkOfItem } from '../../../../util/capeswapHomeSections';
@@ -47,6 +49,7 @@ const SectionCollectForLess = props => {
   const { sectionId = 'collect-for-less', className } = props;
   const intl = useIntl();
   const config = useConfiguration();
+  const { active: activeCurrency } = useDisplayCurrency();
   const settings = configHomeSections.collectForLess || {};
 
   const offerIsOn = isGrandOpeningPromoOn();
@@ -56,12 +59,15 @@ const SectionCollectForLess = props => {
   }
 
   const { percentOff, maxDiscountInCents } = getPromo();
-  const dollars = amount => formatMoneyShort(intl, new Money(amount * 100, config.currency));
+  // User friction #18: "Under US$25" while the visitor sees prices in another currency
+  const usd = text => labelBaseAmount(text, activeCurrency);
+  const dollars = amount => usd(formatMoneyShort(intl, new Money(amount * 100, config.currency)));
   const tileValues = tile => ({
     percent: percentOff,
-    max: formatMoneyShort(intl, new Money(maxDiscountInCents || 0, config.currency)),
+    max: usd(formatMoneyShort(intl, new Money(maxDiscountInCents || 0, config.currency))),
     price: tile.maxPrice ? dollars(tile.maxPrice) : '',
   });
+  const priceMark = tile => (tile.maxPrice || tile.id === 'grandOpening' ? PRICE_MARK : {});
 
   const titleId = `${sectionId}-title`;
   const seeAllLink = isSiteLink(settings.seeAllLink) ? settings.seeAllLink : '/s?sort=-price';
@@ -118,14 +124,14 @@ const SectionCollectForLess = props => {
                     />
                   ) : null}
                   <span className={css.words}>
-                    <span className={css.label}>
+                    <span className={css.label} {...priceMark(tile)}>
                       <FormattedMessage
                         id={`HeroDrop.homeSections.collectForLess.tile.${tile.id}`}
                         values={tileValues(tile)}
                       />
                     </span>
                     {tile.id === 'grandOpening' ? (
-                      <span className={css.small}>
+                      <span className={css.small} {...PRICE_MARK}>
                         <FormattedMessage
                           id="HeroDrop.homeSections.collectForLess.tile.grandOpening.text"
                           values={tileValues(tile)}

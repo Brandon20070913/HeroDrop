@@ -11,7 +11,15 @@ import css from './CapeSwapEbayImportPage.module.css';
 const { Money } = sdkTypes;
 
 const ACCEPT = '.csv,text/csv,text/plain,application/vnd.ms-excel';
-const SKIP_REASONS = ['not-allowed', 'unclear', 'no-title', 'not-mapped', 'save-failed'];
+// already-imported: user friction #41, the item is on CapeSwap from an earlier import
+const SKIP_REASONS = [
+  'not-allowed',
+  'unclear',
+  'no-title',
+  'not-mapped',
+  'save-failed',
+  'already-imported',
+];
 
 // { amount: 34.99, currency: 'USD' } => "$34.99"
 const formatPrice = (intl, price) => {

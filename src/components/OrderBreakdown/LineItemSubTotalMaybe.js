@@ -92,7 +92,9 @@ const LineItemSubTotalMaybe = props => {
         <span className={css.itemLabel}>
           <FormattedMessage id="OrderBreakdown.subTotal" />
         </span>
-        <span className={css.itemValue}>{formattedSubTotal}</span>
+        <span className={css.itemValue} translate="no">
+          {formattedSubTotal}
+        </span>
       </div>
     </>
   ) : null;

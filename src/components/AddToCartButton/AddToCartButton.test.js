@@ -236,4 +236,43 @@ describe('AddToCartButton', () => {
     const { container } = setup({ item: null });
     expect(container.querySelector('button')).toBeNull();
   });
+
+  // User friction #10: the server draws the page without knowing who is looking. It keeps the
+  // button's place, so the page doesn't jump when the button appears.
+  describe('before the page knows who is looking', () => {
+    const { renderToString } = require('react-dom/server');
+    const drawOnServer = item => {
+      const base = configureStore({}).getState();
+      const store = configureStore({ initialState: base });
+      return renderToString(
+        <RouteConfigurationProvider value={getRouteConfiguration()}>
+          <IntlProvider locale="en" messages={messages} textComponent="span">
+            <Provider store={store}>
+              <MemoryRouter initialEntries={[PAGE]}>
+                <AddToCartButton listing={item} />
+              </MemoryRouter>
+            </Provider>
+          </IntlProvider>
+        </RouteConfigurationProvider>
+      );
+    };
+
+    it('keeps an empty place the size of the button, hidden from screen readers', () => {
+      const html = drawOnServer(listing());
+      expect(html).toContain('data-testid="add-to-cart-placeholder"');
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).not.toContain('Add to cart');
+    });
+
+    it('keeps no place for a listing that can’t be added', () => {
+      expect(drawOnServer(listing({ stock: 0 }))).toBe('');
+      expect(drawOnServer(listing({ state: 'closed' }))).toBe('');
+    });
+
+    it('swaps the place for the button once the page has loaded', () => {
+      setup();
+      expect(screen.queryByTestId('add-to-cart-placeholder')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add to cart' })).toBeInTheDocument();
+    });
+  });
 });

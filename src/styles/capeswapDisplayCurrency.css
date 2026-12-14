@@ -1,0 +1,10 @@
+/*
+  User friction #18: while a visitor who picked another currency waits for the prices in it,
+  they stay invisible instead of showing in US dollars first. The class "capeswapPricePending"
+  is put on <html> before the page is drawn (server/renderer.js) and taken away as soon as the
+  prices are shown in the picked currency (src/context/displayCurrencyContext.js), or after 10
+  seconds at most. Their space is kept, so nothing on the page moves.
+*/
+html.capeswapPricePending [data-capeswap-price] {
+  visibility: hidden;
+}

@@ -40,10 +40,11 @@ describe('NoAccessPageComponent', () => {
       );
     });
 
-    const initiateTransactionsHeading = 'NoAccessPage.initiateTransactions.heading';
+    // User friction #49: plain words with a contact
+    const initiateTransactionsHeading = 'HeroDrop.noAccess.buy.heading';
     const found = screen.getByText(initiateTransactionsHeading);
     expect(found).toBeInTheDocument();
-    const initiateTransactionsContent = 'NoAccessPage.initiateTransactions.content';
+    const initiateTransactionsContent = 'HeroDrop.noAccess.buy.content';
     const found2 = screen.getByText(initiateTransactionsContent);
     expect(found2).toBeInTheDocument();
   });

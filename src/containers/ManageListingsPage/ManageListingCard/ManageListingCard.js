@@ -31,7 +31,7 @@ import { canSellAnother } from '../../../util/capeswapSellAnother';
 import CardMenu from './CardMenu';
 import ListingStats from './ListingStats';
 import QuestionsWaitingBadge from '../../../components/CapeSwapQuestions/QuestionsWaitingBadge';
-import CardThumbnail from './CardThumbnail';
+import CardThumbnail, { getListingStatus } from './CardThumbnail';
 import Overlay from './Overlay';
 import PriceInfo from './PriceInfo';
 import css from './ManageListingCard.module.css';
@@ -223,6 +223,7 @@ export const ManageListingCard = props => {
   const editListingLinkType = isDraft
     ? LISTING_PAGE_PARAM_TYPE_DRAFT
     : LISTING_PAGE_PARAM_TYPE_EDIT;
+  const status = getListingStatus(currentListing);
 
   return (
     <div className={classes}>
@@ -263,6 +264,12 @@ export const ManageListingCard = props => {
         />
 
         <div className={css.mainInfo}>
+          {/* User friction #44: Live, Sold, Draft, Closed or Waiting for approval */}
+          {status ? (
+            <span className={classNames(css.status, css[`status_${status}`])}>
+              <FormattedMessage id={`HeroDrop.manageListings.status.${status}`} />
+            </span>
+          ) : null}
           <div className={css.titleWrapper}>
             <LinkedListingTitle state={state} id={id} slug={slug} title={title} />
           </div>

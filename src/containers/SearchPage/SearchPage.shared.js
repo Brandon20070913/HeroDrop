@@ -20,6 +20,7 @@ import {
   stringifyDateToISO8601,
 } from '../../util/dates';
 import { isFieldForCategory, isFieldForListingType } from '../../util/fieldHelpers';
+import { getCategoryPath } from './BrowseHeader/BrowseHeader';
 
 const validURLParamForCategoryData = (prefix, categories, level, params) => {
   const levelKey = constructQueryParamName(`${prefix}${level}`, 'public');
@@ -513,10 +514,24 @@ export const createSearchResultSchema = (
   const searchTitle =
     address || keywordsMaybe || intl.formatMessage({ id: 'SearchPage.schemaForSearch' });
   const schemaDescription = intl.formatMessage({ id: 'SearchPage.schemaDescription' });
-  const schemaTitle = intl.formatMessage(
-    { id: 'SearchPage.schemaTitle' },
-    { searchTitle, marketplaceName, h1: pageHeading }
-  );
+  // User friction #25: the tab said "Search results for a query | CapeSwap | 4 results". It
+  // now names what is shown: 'Search: "batman" | CapeSwap', "LEGO sets | CapeSwap" or
+  // "Shop all | CapeSwap".
+  const categoryPath = getCategoryPath(config?.categoryConfiguration, mainSearchData);
+  const categoryName = categoryPath.length > 0 ? categoryPath[categoryPath.length - 1].name : null;
+  const searchedWords = keywords || address;
+  const schemaTitle = searchedWords
+    ? intl.formatMessage(
+        { id: 'HeroDrop.search.tabTitleWords' },
+        { words: searchedWords, marketplaceName }
+      )
+    : intl.formatMessage(
+        { id: 'HeroDrop.search.tabTitle' },
+        {
+          what: categoryName || intl.formatMessage({ id: 'HeroDrop.browse.shopAll' }),
+          marketplaceName,
+        }
+      );
 
   const schemaListings = listings.map((l, i) => {
     const title = l.attributes.title;

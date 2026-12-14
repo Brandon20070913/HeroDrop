@@ -312,7 +312,11 @@ legend.groupTitle {
   border: 1px solid var(--hd-line-strong);
   border-radius: 10px;
   background-color: var(--colorWhite);
-  font-size: 15px;
+  /* User friction #12: 16px on phones, so iPhone doesn't zoom in while typing */
+  font-size: 16px;
+  @media (--viewportMedium) {
+    font-size: 15px;
+  }
   color: var(--hd-ink);
 }
 

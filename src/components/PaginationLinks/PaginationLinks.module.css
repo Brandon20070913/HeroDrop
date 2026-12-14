@@ -99,6 +99,19 @@
   /* Dimensions */
   padding: 21px 5px;
 
+  /* User friction #11: a page number is about 20px wide. Its tap area is 40px wide, centered
+     on it, without moving the numbers. */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 40px;
+    transform: translateX(-50%);
+  }
+
   /* Color for svg icons */
   color: var(--colorGrey700);
 

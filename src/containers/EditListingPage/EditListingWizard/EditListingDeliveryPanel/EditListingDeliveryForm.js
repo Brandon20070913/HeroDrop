@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import isEqual from 'lodash/isEqual';
 import { Form as FinalForm } from 'react-final-form';
 import classNames from 'classnames';
 
@@ -22,6 +23,7 @@ import {
   FieldCurrencyInput,
   FieldTextInput,
   FieldCheckbox,
+  MissingFieldsNote,
 } from '../../../../components';
 
 // Import modules from this directory
@@ -59,6 +61,10 @@ const identity = v => v;
  */
 export const EditListingDeliveryForm = props => (
   <FinalForm
+    // User friction #38: starting values are compared by what they hold. The page draws again
+    // when its address changes (opening the phone menu adds ?mobilemenu=open), and new but equal
+    // starting values used to reset the form and wipe what the seller had typed.
+    initialValuesEqual={isEqual}
     {...props}
     render={formRenderProps => {
       const {
@@ -118,7 +124,7 @@ export const EditListingDeliveryForm = props => (
         id: 'EditListingDeliveryForm.optionalText',
       });
 
-      const { updateListingError, showListingsError } = fetchErrors || {};
+      const { updateListingError, showListingsError, publishListingError } = fetchErrors || {};
 
       const classes = classNames(css.root, className);
       const submitReady = (updated && pristine) || ready;
@@ -333,6 +339,12 @@ export const EditListingDeliveryForm = props => (
             <PickupFields formId={formId || 'delivery'} pickupEnabled={!!pickupEnabled} />
           ) : null}
 
+          {publishListingError ? (
+            <p className={css.error} role="alert">
+              <FormattedMessage id="EditListingDeliveryForm.publishListingFailed" />
+            </p>
+          ) : null}
+
           <Button
             className={css.submitButton}
             type="submit"
@@ -342,6 +354,7 @@ export const EditListingDeliveryForm = props => (
           >
             {saveActionMsg}
           </Button>
+          <MissingFieldsNote show={!submitInProgress && !disabled} />
         </Form>
       );
     }}

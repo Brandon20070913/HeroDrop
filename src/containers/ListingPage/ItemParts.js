@@ -7,6 +7,7 @@ import { displayPrice } from '../../util/configHelpers';
 import { formatMoney, formatMoneyShort } from '../../util/currency';
 import { getPromo, promoPriceInCents } from '../../util/heroDropPromo';
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
@@ -256,7 +257,7 @@ export const ItemPriceFacts = props => {
   );
 
   return (
-    <span className={css.priceFacts}>
+    <span className={css.priceFacts} {...PRICE_MARK}>
       <span className={css.priceFact}>
         <FormattedMessage id="HeroDrop.money.item.allFeesIncluded" />
       </span>
@@ -325,7 +326,7 @@ export const ItemTotalLine = props => {
   const listId = 'capeswapPriceBreakdown';
   return (
     <>
-      <span className={css.priceFacts}>
+      <span className={css.priceFacts} {...PRICE_MARK}>
         <span className={css.priceFact}>
           <FormattedMessage
             id={sum.hasShipping ? 'HeroDrop.priceTotal.withShipping' : 'HeroDrop.priceTotal.total'}
@@ -393,6 +394,7 @@ export const ItemTotalLine = props => {
  *   lines for the total under the price
  * @param {boolean?} props.lineItemsReady the lines are loaded without an error
  * @param {string?} props.marketplaceName
+ * @param {boolean?} props.isSold user friction #22: sold or closed, so no discount or Gold lines
  * @returns {JSX.Element|null} the price block
  */
 export const ItemPrice = props => {
@@ -416,6 +418,7 @@ export const ItemPrice = props => {
     lineItems,
     lineItemsReady,
     marketplaceName,
+    isSold = false,
   } = props;
 
   const listingTypeConfig = validListingTypes.find(
@@ -439,35 +442,44 @@ export const ItemPrice = props => {
   const estimate = formatEstimate(shownPrice);
   const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
   // No note when the code would take nothing off
+  // User friction #22: a sold item can't be bought, so no line about buying it for less
   const hasPromoPrice =
-    showPromoNote && promoPrice < price.amount && price.amount - promoPrice > saleSaving;
+    !isSold && showPromoNote && promoPrice < price.amount && price.amount - promoPrice > saleSaving;
 
   // CapeSwap Gold: the member's own price, only in the browser and only for a member
   const isGold =
     mounted && isAuthenticated && price.currency === 'USD' && isGoldMember(currentUser);
   const goldSavingOnPrice = isGold ? getGoldSavingInCents(price.amount) : 0;
-  const goldSaving = goldSavingOnPrice > saleSaving ? goldSavingOnPrice : 0;
+  const goldSaving = !isSold && goldSavingOnPrice > saleSaving ? goldSavingOnPrice : 0;
 
   return (
-    <div className={css.priceBlock}>
+    <div className={css.priceBlock} {...PRICE_MARK}>
       <span className={css.priceLabel}>
         <FormattedMessage id="HeroDrop.item.buyNowLabel" />
       </span>
       {estimate ? (
         <>
           <span className={classNames(css.price, css.priceEstimate)}>
-            <FormattedMessage id="HeroDrop.currency.about" values={{ price: estimate }} />
+            <FormattedMessage
+              id="HeroDrop.currency.about"
+              values={{ price: <span translate="no">{estimate}</span> }}
+            />
           </span>
           {/* The real price, always in the marketplace's own currency */}
           <span className={css.realPrice}>
             <FormattedMessage
               id="HeroDrop.currency.realPrice"
-              values={{ price: formatMoneyShort(intl, shownPrice), currency: price.currency }}
+              values={{
+                price: <span translate="no">{formatMoneyShort(intl, shownPrice)}</span>,
+                currency: price.currency,
+              }}
             />
           </span>
         </>
       ) : (
-        <span className={css.price}>{formatMoneyShort(intl, shownPrice)}</span>
+        <span className={css.price} translate="no">
+          {formatMoneyShort(intl, shownPrice)}
+        </span>
       )}
       {sale ? (
         <span className={css.saleLine}>
@@ -533,7 +545,9 @@ export const ItemPrice = props => {
       ) : null}
       {/* HeroDrop Gold: nothing while Gold is switched off, the item costs less than $1,000
           or the visitor is a Gold member already (they see their Gold price above) */}
-      {isGold || sale ? null : <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />}
+      {isGold || sale || isSold ? null : (
+        <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />
+      )}
     </div>
   );
 };
@@ -718,7 +732,7 @@ export const ItemSellerCard = props => {
       <div className={css.sellerInfo}>
         <div className={css.sellerNameRow}>
           {profileLinkProps && sellerName ? (
-            <NamedLink className={css.sellerName} {...profileLinkProps}>
+            <NamedLink className={css.sellerName} translate="no" {...profileLinkProps}>
               {sellerName}
             </NamedLink>
           ) : (

@@ -330,6 +330,69 @@ describe('Import your listings addresses', () => {
     expect(again.body.error).toBe('expired');
   });
 
+  // User friction #41
+  it('skip items already on CapeSwap from an earlier import, without asking the AI about them', async () => {
+    const createDraft = jest.fn(draft =>
+      Promise.resolve({ data: { data: { id: { uuid: `draft-${draft.title.length}` } } } })
+    );
+    // The Falcon (1001) was imported before and is a draft now
+    const query = jest.fn(() =>
+      Promise.resolve({
+        data: {
+          data: [
+            {
+              attributes: {
+                privateData: { capeswapAi: { source: 'ebay', ebayItemNumber: '1001' } },
+              },
+            },
+            { attributes: { privateData: {} } },
+          ],
+          meta: { totalPages: 1 },
+        },
+      })
+    );
+    getSdk.mockReturnValue({ ...fakeSdk('seller-41'), ownListings: { createDraft, query } });
+    const fake = fakeClaude({ rows: importAnswer.rows.slice(1) });
+    claudeClient.setTransportForTests(fake.transport);
+
+    const read = mockRes();
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, read);
+    expect(query).toHaveBeenCalledWith(
+      expect.objectContaining({ states: ['draft', 'pendingApproval', 'published', 'closed'] })
+    );
+
+    const res = mockRes();
+    await capeswapAi.importMap({ body: { importId: read.body.importId, offset: 0 } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.created.map(c => c.itemNumber)).toEqual(['1002']);
+    expect(res.body.skipped).toEqual([
+      {
+        row: 0,
+        title: 'LEGO Star Wars Millennium Falcon 75192',
+        reason: 'already-imported',
+      },
+      { row: 2, title: 'Pokemon Charizard card', reason: 'not-allowed' },
+    ]);
+    expect(createDraft).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(fake.calls[0].body)).not.toContain('Millennium');
+  });
+
+  it('go on as before when the earlier imports cannot be read', async () => {
+    const createDraft = jest.fn(draft =>
+      Promise.resolve({ data: { data: { id: { uuid: `draft-${draft.title.length}` } } } })
+    );
+    const query = jest.fn(() => Promise.reject(new Error('network')));
+    getSdk.mockReturnValue({ ...fakeSdk('seller-42'), ownListings: { createDraft, query } });
+    claudeClient.setTransportForTests(fakeClaude(importAnswer).transport);
+
+    const read = mockRes();
+    await capeswapAi.importRead({ body: { csv, confirmed: true } }, read);
+    expect(read.statusCode).toBe(200);
+    const res = mockRes();
+    await capeswapAi.importMap({ body: { importId: read.body.importId, offset: 0 } }, res);
+    expect(res.body.created).toHaveLength(2);
+  });
+
   it("never let a seller use another seller's import", async () => {
     getSdk.mockReturnValue(fakeSdk('seller-14'));
     const read = mockRes();

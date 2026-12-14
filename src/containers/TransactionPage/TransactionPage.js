@@ -91,6 +91,8 @@ import {
   sendMessage,
   sendReview,
   fetchMoreMessages,
+  refreshMessagesThunk,
+  MESSAGES_REFRESH_MS,
   fetchTimeSlots,
   fetchTransactionLineItems,
   uploadFile,
@@ -1159,6 +1161,7 @@ export const TransactionPageComponent = props => {
               setDisputeSubmitted
             )}
             disputeSubmitted={disputeSubmitted}
+            orderId={transaction?.id?.uuid}
             disputeInProgress={transitionInProgress === process.transitions.DISPUTE}
             disputeError={transitionError}
           />
@@ -1277,6 +1280,27 @@ const TransactionPage = props => {
     // "transaction" is left out on purpose: the IDs and the last step say when it has changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, orderId, orderListingId, orderCustomerId, orderLastTransition, currentUserId]);
+
+  // User friction #46: new messages show up without a refresh, while the page is on screen
+  const config = useConfiguration();
+  const orderIdRef = useRef(null);
+  orderIdRef.current = transaction?.id || null;
+  useEffect(() => {
+    if (!orderId || typeof document === 'undefined') {
+      return undefined;
+    }
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && orderIdRef.current) {
+        dispatch(refreshMessagesThunk({ txId: orderIdRef.current, config }));
+      }
+    };
+    const timer = window.setInterval(refresh, MESSAGES_REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [dispatch, orderId, config]);
 
   // Dispatch callbacks
   const onTransition = useCallback(

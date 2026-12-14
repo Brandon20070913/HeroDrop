@@ -8,7 +8,13 @@ import { propTypes } from '../../../util/types';
 import * as validators from '../../../util/validators';
 import { getPropsForCustomUserFieldInputs } from '../../../util/userHelpers';
 
-import { Form, PrimaryButton, FieldTextInput, CustomExtendedDataField } from '../../../components';
+import {
+  Form,
+  PrimaryButton,
+  FieldTextInput,
+  CustomExtendedDataField,
+  MissingFieldsNote,
+} from '../../../components';
 
 import FieldSelectUserType from '../FieldSelectUserType';
 import UserFieldDisplayName from '../UserFieldDisplayName';
@@ -197,6 +203,13 @@ const SignupFormComponent = props => (
                 })}
                 validate={passwordValidators}
               />
+              {/* User friction #34: the rule shows before the person types, not after */}
+              <p className={css.passwordHint}>
+                <FormattedMessage
+                  id="HeroDrop.checkoutDetails.passwordHint"
+                  values={{ minLength: validators.PASSWORD_MIN_LENGTH }}
+                />
+              </p>
 
               <UserFieldPhoneNumber
                 formName="SignupForm"
@@ -225,6 +238,7 @@ const SignupFormComponent = props => (
             <PrimaryButton type="submit" inProgress={submitInProgress} disabled={submitDisabled}>
               <FormattedMessage id="SignupForm.signUp" />
             </PrimaryButton>
+            <MissingFieldsNote show={!submitInProgress} afterStart />
           </div>
         </Form>
       );

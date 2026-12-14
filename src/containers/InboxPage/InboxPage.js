@@ -241,7 +241,9 @@ export const InboxItem = props => {
         <div className={css.itemText}>
           <div className={css.itemTitle}>{listing?.attributes?.title}</div>
           <div className={css.itemUsername}>
-            <span className={css.itemUsernameText}>{otherUserDisplayName}</span>
+            <span className={css.itemUsernameText} translate="no">
+              {otherUserDisplayName}
+            </span>
             {/* HeroDrop: the Trusted Seller badge, after the name of the seller of an order */}
             {isCustomer ? <UserBadges user={otherUser} size="inbox" showPremium={false} /> : null}
           </div>

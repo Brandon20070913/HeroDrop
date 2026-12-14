@@ -41,10 +41,26 @@ const useShow = (listing, isOwnListing) => {
 };
 
 /**
- * In the buy column of a sold or closed listing: a link down to the closest matches.
+ * In the buy column of a sold or closed listing: a link down to the closest matches. While the
+ * closest matches are switched off, a link to more of the same category and universe instead,
+ * so the page is not a dead end (user friction #22).
  */
 export const ClosestMatchesLink = ({ listing, isOwnListing }) => {
-  if (!useShow(listing, isOwnListing)) {
+  const show = useShow(listing, isOwnListing);
+  const soldNoMatches =
+    !show && !isOwnListing && !!soldOrClosed(listing) && !isCollectionItem(listing);
+  if (soldNoMatches) {
+    return (
+      <NamedLink
+        name="SearchPage"
+        to={{ search: `?${stringify(moreLikeThis(listing.attributes?.publicData || {}))}` }}
+        className={css.jumpLink}
+      >
+        <FormattedMessage id="HeroDrop.closestMatches.more" />
+      </NamedLink>
+    );
+  }
+  if (!show) {
     return null;
   }
   return (

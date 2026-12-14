@@ -1,5 +1,7 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
 import { formatMoneyShort } from '../../util/currency';
+import { PRICE_MARK } from '../../util/displayCurrency';
+import { FormattedMessage } from '../../util/reactIntl';
 import {
   formatSellerName,
   getGradeAndBoxLabels,
@@ -57,6 +59,36 @@ const priceData = (price, currency, intl, formatEstimate) => {
 };
 
 /**
+ * User friction #24: the shipping line of a card, as on the item page: "+ $8 shipping" (an
+ * estimate while the visitor picked another currency), "Free shipping", or "Local pickup only".
+ * Null when the listing says nothing about delivery.
+ *
+ * @param {Object?} publicData the listing's public data
+ * @param {string} currency the listing's currency
+ * @param {Object} intl
+ * @param {Function?} formatEstimate (price) => "CA$11.20", or null
+ * @returns {string|null}
+ */
+export const cardShippingText = (publicData, currency, intl, formatEstimate) => {
+  const shippingInCents = publicData?.shippingPriceInSubunitsOneItem;
+  if (publicData?.shippingEnabled && typeof shippingInCents === 'number') {
+    if (shippingInCents <= 0) {
+      return intl.formatMessage({ id: 'HeroDrop.money.item.freeShipping' });
+    }
+    const money = new Money(shippingInCents, currency);
+    const estimate = formatEstimate ? formatEstimate(money) : null;
+    const price = estimate
+      ? intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: estimate })
+      : formatMoneyShort(intl, money);
+    return intl.formatMessage({ id: 'HeroDrop.money.item.shipping' }, { price });
+  }
+  if (!publicData?.shippingEnabled && publicData?.pickupEnabled === true) {
+    return intl.formatMessage({ id: 'HeroDrop.card.pickupOnly' });
+  }
+  return null;
+};
+
+/**
  * Returns all translated and formatted strings for ListingCard so the
  * presentational component can stay simple and aria-labels use the same copy.
  *
@@ -66,6 +98,8 @@ const priceData = (price, currency, intl, formatEstimate) => {
  * @param {Function?} formatEstimate - HeroDrop display currency: (price) => "CA$213.90", or
  *   null while prices show in the marketplace's own currency (see useEstimateFormatter)
  * @param {Object?} options
+ * @param {boolean?} options.withShipping - User friction #24: the card shows the shipping line,
+ *   so the label says it too
  * @param {string?} options.soldText - HeroDrop: the text of the "Sold" sticker when the card
  *   shows one. It takes the place of the NEW tag in the card's label.
  * @param {string?} options.exactText - CapeSwap: the text of the "Exact match" sticker, when shown
@@ -135,12 +169,19 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
 
   // Visible price block uses JSX spans for styling; aria-label needs a plain string.
   // An estimate reads "About €184" (fix #13 of the "50 fixes" job)
+  // User friction #18: marked, so it waits for the picked currency instead of showing dollars
   const priceValue = isEstimate ? (
-    <span className={css.priceValue}>
-      {intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: formattedPrice })}
+    <span className={css.priceValue} {...PRICE_MARK}>
+      {/* User friction #16: the browser's translator leaves amounts as they are */}
+      <FormattedMessage
+        id="HeroDrop.currency.about"
+        values={{ price: <span translate="no">{formattedPrice}</span> }}
+      />
     </span>
   ) : (
-    <span className={css.priceValue}>{formattedPrice}</span>
+    <span className={css.priceValue} translate="no" {...PRICE_MARK}>
+      {formattedPrice}
+    </span>
   );
   const pricePerUnit = isBookable ? <span className={css.perUnit}>{perUnitString}</span> : '';
   const priceMessage =
@@ -173,6 +214,11 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
   const salePlain = wasPrice
     ? intl.formatMessage({ id: 'HeroDrop.sale.cardLabel' }, { percent: sale.percent, wasPrice })
     : null;
+  // User friction #24: what shipping costs, under the price (only on cards that show it)
+  const shippingText =
+    options.withShipping && showPrice && listPrice?.currency === config.currency
+      ? cardShippingText(publicData, listPrice.currency, intl, formatEstimate)
+      : null;
   // The seller's badges are pictures after the name, so the label names them in words
   const author = listing?.author;
   const trustedText =
@@ -189,6 +235,7 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     metaLine,
     priceMessagePlain,
     salePlain,
+    shippingText,
     authorName,
     // The PREMIUM sticker is the only badge with words, right after the name, so it comes first
     premiumText,
@@ -214,5 +261,6 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     cardAriaLabel,
     wasPrice,
     saleTagText,
+    shippingText,
   };
 };

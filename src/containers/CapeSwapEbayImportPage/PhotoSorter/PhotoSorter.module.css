@@ -453,7 +453,11 @@
 }
 
 .select {
-  font-size: 15px;
+  /* User friction #12: 16px on phones, so iPhone doesn't zoom in while typing */
+  font-size: 16px;
+  @media (--viewportMedium) {
+    font-size: 15px;
+  }
 }
 
 /* ---------- Drafts ---------- */

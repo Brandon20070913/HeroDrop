@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 
 // Import contexts and util modules
 import { FormattedMessage, intlShape } from '../../util/reactIntl';
@@ -56,6 +57,7 @@ import {
   STRIPE_PI_USER_ACTIONS_DONE_STATUSES,
 } from './CheckoutPageTransactionHelpers.js';
 import { getErrorMessages } from './ErrorMessages';
+import { selectCartCount } from '../../ducks/cart.duck';
 
 import StripePaymentForm from './StripePaymentForm/StripePaymentForm';
 import DetailsSideCard from './DetailsSideCard';
@@ -685,6 +687,8 @@ const onStripeInitialized = (stripe, process, props) => {
  */
 export const CheckoutPageWithPayment = props => {
   const [submitting, setSubmitting] = useState(false);
+  // User friction #27: what's in the cart, for the way on after a sold-out error
+  const cartCount = useSelector(selectCartCount);
   // CapeSwap (fix #46): the "Checkout started" analytics event, once per item and tab
   const checkoutListingId = props.pageData?.listing?.id?.uuid;
   useEffect(() => {
@@ -848,13 +852,27 @@ export const CheckoutPageWithPayment = props => {
     </NamedLink>
   );
 
+  // User friction #27: when the item sold to someone else, back to the cart (where the rest
+  // still waits), or on to shopping
+  const soldOutNext =
+    cartCount > 0 ? (
+      <NamedLink name="CartPage">
+        <FormattedMessage id="HeroDrop.checkout.soldOutBackToCart" />
+      </NamedLink>
+    ) : (
+      <NamedLink name="SearchPage">
+        <FormattedMessage id="HeroDrop.checkout.soldOutKeepShopping" />
+      </NamedLink>
+    );
+
   const errorMessages = getErrorMessages(
     listingNotFound,
     initiateOrderError,
     isPaymentExpired,
     retrievePaymentIntentError,
     speculateTransactionError,
-    listingLink
+    listingLink,
+    soldOutNext
   );
 
   const isBooking = processName === BOOKING_PROCESS_NAME;

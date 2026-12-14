@@ -133,6 +133,6 @@ describe('required photo slots in the photo step (trust rebuild 4-3)', () => {
   it('is the plain photo upload without slots', () => {
     renderForm({ images: [imageOf('a')], photoSlots: [] });
     expect(screen.queryByText('HeroDrop.photoSlots.title')).toBeNull();
-    expect(screen.getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.photos.tip')).toBeInTheDocument();
   });
 });

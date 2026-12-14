@@ -10,6 +10,8 @@ import { getRouteConfiguration, testingLibrary } from '../../util/testHelpers';
 import { RouteConfigurationProvider } from '../../context/routeConfigurationContext';
 import messages from '../../translations/en.json';
 
+import { takePendingHeart } from '../../util/heroDropPendingHeart';
+
 import FavoriteButton from './FavoriteButton';
 
 // A failed save is written to the log. Keep the test output clean.
@@ -155,6 +157,8 @@ describe('FavoriteButton', () => {
     await user.click(screen.getByRole('button', { name: 'Save Red cape to favorites' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent(`/login from ${PAGE}`);
+    // The listing is remembered, to be saved after signing in (user friction #21)
+    expect(takePendingHeart()).toBe(A);
     expect(sdk.currentUser.show).not.toHaveBeenCalled();
     expect(sdk.currentUser.updateProfile).not.toHaveBeenCalled();
     expect(cardClicked).not.toHaveBeenCalled();

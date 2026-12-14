@@ -73,14 +73,21 @@ const Board = ({ id, titleId, children }) => (
  * everyone.
  *
  * @component
+ * @param {Object} props
+ * @param {Function?} props.onSettled user friction #10: called once the boards have come (or
+ *   won't come), so the page can stop keeping room for them
+ * @param {boolean?} props.isHeldBack user friction #10: true while the Legends above are still
+ *   on their way, so the boards don't show first and then get pushed down
  * @returns {JSX.Element|null}
  */
-const MonthlyLeaderboards = () => {
+const MonthlyLeaderboards = props => {
+  const { onSettled, isHeldBack = false } = props;
   const intl = useIntl();
   const [boards, setBoards] = useState(null);
 
   useEffect(() => {
     if (!isLeaderboardsOn() || typeof fetch !== 'function') {
+      onSettled?.();
       return undefined;
     }
     let active = true;
@@ -90,8 +97,11 @@ const MonthlyLeaderboards = () => {
       .then(body => {
         if (active) {
           setBoards(body?.ok && body.available ? body : null);
+          onSettled?.();
         }
       });
+    // Asked once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => {
       active = false;
     };
@@ -99,7 +109,7 @@ const MonthlyLeaderboards = () => {
 
   const sellers = Array.isArray(boards?.sellers) ? boards.sellers : [];
   const collectors = Array.isArray(boards?.collectors) ? boards.collectors : [];
-  if (!isLeaderboardsOn() || (sellers.length === 0 && collectors.length === 0)) {
+  if (isHeldBack || !isLeaderboardsOn() || (sellers.length === 0 && collectors.length === 0)) {
     return null;
   }
   const month = /^\d{4}-\d{2}$/.test(boards.month || '')

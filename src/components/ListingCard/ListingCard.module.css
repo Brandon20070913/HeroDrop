@@ -24,6 +24,7 @@
   /* Sizes the heart needs to find the price row */
   --hd-card-price-line: 21px;
   --hd-card-seller-line: 18px;
+  --hd-card-shipping-line: 18px;
   --hd-card-line-gap: 3px;
 }
 
@@ -72,6 +73,18 @@
 .heartAboveSeller {
   bottom: calc(
     var(--hd-card-seller-line) + var(--hd-card-line-gap) + (var(--hd-card-price-line) - 44px) / 2
+  );
+}
+/* User friction #24: with the shipping line under the price, the price row is higher up too */
+.heartAboveShipping {
+  bottom: calc(
+    var(--hd-card-shipping-line) + var(--hd-card-line-gap) + (var(--hd-card-price-line) - 44px) / 2
+  );
+}
+.heartAboveSeller.heartAboveShipping {
+  bottom: calc(
+    var(--hd-card-seller-line) + var(--hd-card-shipping-line) + 2 * var(--hd-card-line-gap) +
+      (var(--hd-card-price-line) - 44px) / 2
   );
 }
 
@@ -220,6 +233,23 @@
   color: var(--hd-text-3);
 }
 
+/* User friction #24: "+ $8 shipping", "Free shipping" or "Local pickup only". Always one line,
+   so the heart above it stays on the price row. */
+.shipping {
+  height: var(--hd-card-shipping-line);
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  /* Font */
+  font-size: 12px;
+  line-height: var(--hd-card-shipping-line);
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+  color: var(--hd-text-3);
+}
+
 /* The seller's name: always one line, so the heart above it stays on the price row.
    A name too long for the card ends with "…". */
 .authorInfo {
@@ -254,7 +284,8 @@
   text-overflow: ellipsis;
 }
 
-.authorInfo.lightText {
+.authorInfo.lightText,
+.shipping.lightText {
   color: var(--hd-text-on-dark-2);
 }
 

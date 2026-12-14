@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 import { useHistory } from 'react-router-dom';
 import classNames from 'classnames';
 
+import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 import { useConfiguration } from '../../context/configurationContext';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
@@ -804,6 +805,7 @@ export const ProfileContent = props => {
 export const ProfilePageComponent = props => {
   const config = useConfiguration();
   const intl = useIntl();
+  const familyMode = useFamilyMode();
   const [mounted, setMounted] = useState(false);
   // CapeSwap Shop makeover (22 features, 16): the banner is the shop's link preview picture
   const shopMakeoverOn = useFeature22('shopMakeover');
@@ -910,8 +912,12 @@ export const ProfilePageComponent = props => {
   // browser's first pass are the same
   const isOwner = !!(mounted && isCurrentUser);
   const shownReviews = hasNoViewingRightsOnPrivateMarketplace ? [] : reviews;
+  // User friction #19: Family Mode hides mature items in someone else's collection too (the owner
+  // always sees their own)
   const collectionItems =
-    isOwner && ownCollectionLoaded ? ownCollectionItems : publicCollectionItems;
+    isOwner && ownCollectionLoaded
+      ? ownCollectionItems
+      : withoutFamilyHidden(publicCollectionItems, familyMode);
   const description = previewDescription(intl, profileUser, shownReviews, name, marketplaceName);
   const images = previewImages(profileUser, shopMakeoverOn);
 

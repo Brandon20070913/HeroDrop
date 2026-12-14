@@ -23,6 +23,37 @@ export const getBaseCurrency = () => settings.baseCurrency;
  */
 export const isDisplayCurrencyOn = () => settings.on === true;
 
+// User friction #18: the class on <html> that keeps prices invisible until they show in the
+// visitor's picked currency. The same name is in server/renderer.js and
+// src/styles/capeswapDisplayCurrency.css.
+export const PRICE_PENDING_CLASS = 'capeswapPricePending';
+
+/**
+ * The prices are shown in the picked currency now (or can't be): let them be seen.
+ */
+export const showPendingPrices = () => {
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.remove(PRICE_PENDING_CLASS);
+  }
+};
+
+// Spread on an element that shows a price which becomes an estimate in the picked currency
+export const PRICE_MARK = { 'data-capeswap-price': '' };
+
+/**
+ * User friction #18: an amount that stays in US dollars (a tile's "Under $25"), said so while
+ * the visitor sees the other prices in the currency they picked: "US$25".
+ *
+ * @param {string} text the amount as written, for example "$25"
+ * @param {string} activeCode the currency prices are shown in (useDisplayCurrency().active)
+ * @returns {string}
+ */
+export const labelBaseAmount = (text, activeCode) => {
+  const base = getBaseCurrency();
+  const marked = base === 'USD' && activeCode && activeCode !== base && /^\$/.test(text || '');
+  return marked ? `US${text}` : text;
+};
+
 /**
  * Every currency of the settings file, in the order of the pop-up: the pinned ones first, in
  * their own order, then the rest from A to Z by name. Lines that are not filled in properly

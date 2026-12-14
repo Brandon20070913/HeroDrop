@@ -60,7 +60,9 @@ export const LineItemBundleItemsMaybe = props => {
                 <FormattedMessage id="HeroDrop.deals.breakdown.bundleItem" values={{ n: i + 2 }} />
               )}
             </span>
-            <span className={css.itemValue}>{formatMoney(intl, item.lineTotal)}</span>
+            <span className={css.itemValue} translate="no">
+              {formatMoney(intl, item.lineTotal)}
+            </span>
           </div>
         );
       })}
@@ -99,7 +101,9 @@ export const LineItemSellerOfferMaybe = props => {
           values={{ percent: percentOf(note), code: codeOf(note) }}
         />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, line.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, line.lineTotal)}
+      </span>
     </div>
   ) : null;
 };
@@ -127,7 +131,9 @@ export const LineItemCreatorCodeMaybe = props => {
           values={{ code: codeOf(noteOf(protectedData)) }}
         />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, line.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, line.lineTotal)}
+      </span>
     </div>
   ) : null;
 };

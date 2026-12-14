@@ -53,6 +53,34 @@ describe('Ask about this item', () => {
     );
   });
 
+  // User friction #23
+  it('points to the public questions when the AI cannot answer', async () => {
+    const questions = document.createElement('section');
+    questions.id = 'questions';
+    document.body.appendChild(questions);
+    const onAsk = jest.fn(() => Promise.resolve({ ok: false, error: 'timeout' }));
+    render(<AskThisItemBox onAsk={onAsk} />, { messages: aiMessages });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Your question about this item'), 'Any flaws?');
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('You can also ask the seller in Questions and answers.');
+    expect(screen.getByRole('link', { name: 'Questions and answers' })).toHaveAttribute(
+      'href',
+      '#questions'
+    );
+    questions.remove();
+  });
+
+  it('says nothing more when the page has no public questions', async () => {
+    const onAsk = jest.fn(() => Promise.resolve({ ok: false, error: 'timeout' }));
+    render(<AskThisItemBox onAsk={onAsk} />, { messages: aiMessages });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Your question about this item'), 'Any flaws?');
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByRole('alert')).not.toHaveTextContent('ask the seller');
+  });
+
   describe('on the item page', () => {
     const realFetch = window.fetch;
     afterEach(() => {
