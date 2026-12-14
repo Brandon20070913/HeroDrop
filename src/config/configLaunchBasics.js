@@ -30,6 +30,13 @@ const configLaunchBasics = {
     // one sentence in en.json "HeroDrop.launch.idChecked.sentence". No Stripe logo; nothing
     // private is shown or saved, only yes or no.
     { number: 3, id: 'idChecked', name: '"ID checked" mark', enabled: false },
+    // Build 4: the Seller Protection page (/seller-protection) and a "Lost or broken in
+    // shipping" part at the end of the Shipping rules page. Their words are in
+    // configSellerProtectionWording.js. While off, the page is "not found", the part is not
+    // shown, and nothing links to either. While on, Seller Protection is linked from the
+    // footer (Help), Seller help and the sell form's price step. Any text still marked
+    // [PLACEHOLDER] keeps the page out of Google.
+    { number: 4, id: 'sellerProtection', name: 'Seller Protection page', enabled: false },
   ],
 
   // Build 2 settings.

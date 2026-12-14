@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 import configHeroDrop from '../../../../config/configHeroDrop';
@@ -8,6 +9,7 @@ import { useRouteConfiguration } from '../../../../context/routeConfigurationCon
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { getPolicyLinkProps } from '../../../../util/heroDropPolicy';
 import { useAiFeatures } from '../../../../util/capeswapAi';
+import { isLaunchBasicOnIn } from '../../../../util/capeswapLaunchBasics';
 
 import { ExternalLink, LinkedLogo, NamedLink } from '../../../../components';
 
@@ -152,6 +154,8 @@ const SectionFooter = props => {
   const intl = useIntl();
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
+  // Launch basics: a starter link with "launchBasic" shows only while that build is on
+  const launchSwitches = useSelector(state => state?.capeswapLaunchBasics?.switches);
   // Which link groups are open on a phone. They all start closed.
   const [openGroups, setOpenGroups] = useState([]);
 
@@ -193,7 +197,10 @@ const SectionFooter = props => {
   const starterGroupsWithPages = (starterGroups || [])
     .map(group => ({
       ...group,
-      links: (group.links || []).map(withPolicyPage).filter(link => link && hasPage(link.page)),
+      links: (group.links || [])
+        .filter(link => !link.launchBasic || isLaunchBasicOnIn(launchSwitches, link.launchBasic))
+        .map(withPolicyPage)
+        .filter(link => link && hasPage(link.page)),
     }))
     .filter(group => group.links.length > 0);
 

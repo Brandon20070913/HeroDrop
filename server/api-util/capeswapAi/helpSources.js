@@ -19,6 +19,12 @@ const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
+const {
+  hasPlaceholder,
+  sellerProtectionPageData,
+  withLostOrBroken,
+} = require('../../../src/util/capeswapSellerProtectionCore');
 const {
   SALES_FOR_TRUSTED_BADGE,
   QUALIFYING_SALE_MIN_CENTS,
@@ -140,6 +146,16 @@ const textsOf = (prefix, keys, values) =>
  */
 const siteSources = () => {
   const sources = [];
+  // Launch basics, Build 4: Seller Protection, once it is on and its words are final
+  if (isLaunchBasicOn('sellerProtection') && !hasPlaceholder(sellerProtectionWording.page)) {
+    sources.push({
+      id: 'seller-protection',
+      page: sellerProtectionWording.page.title,
+      title: sellerProtectionWording.page.title,
+      path: '/seller-protection',
+      text: pageText(sellerProtectionPageData(sellerProtectionWording)),
+    });
+  }
   if (premium.premiumOn) {
     const values = {
       monthly: usd(premium.monthlyPriceUsd),
@@ -235,7 +251,13 @@ const loadPage = async (sdk, pageId) => {
       path: `content/pages/${pageId}.json`,
       alias: 'latest',
     });
-    return pageText(response?.data?.data);
+    const data = response?.data?.data;
+    // Launch basics, Build 4: "Lost or broken in shipping", once it is on and its words are final
+    const lostOrBrokenOn =
+      pageId === policy.pages?.shipping &&
+      isLaunchBasicOn('sellerProtection') &&
+      !hasPlaceholder(sellerProtectionWording.lostOrBroken);
+    return pageText(lostOrBrokenOn ? withLostOrBroken(data, sellerProtectionWording) : data);
   } catch (e) {
     return '';
   }

@@ -16,6 +16,7 @@ import {
   ID_CHECKED_NAME_ID,
   ID_CHECKED_SENTENCE_ID,
 } from '../../components/CapeSwapSellerTrust/SellerTrust';
+import SellerProtectionLink from '../../components/CapeSwapSellerProtection/SellerProtectionLink';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
 
@@ -118,6 +119,8 @@ const SellerHelpPage = () => {
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const { questions = [], links } = configCapeSwapSellerHelp;
   const email = configHeroDrop.supportEmail;
+  // Launch basics, Build 4: a link to Seller Protection, only while the build is on
+  const sellerProtectionOn = useLaunchBasic('sellerProtection');
 
   const title = intl.formatMessage(
     { id: 'HeroDrop.sellerHelp.pageTitle' },
@@ -145,6 +148,13 @@ const SellerHelpPage = () => {
                 values={{ count: `${questions.length}` }}
               />
             </p>
+            {sellerProtectionOn ? (
+              <p className={css.answerText}>
+                <SellerProtectionLink className={css.link}>
+                  <FormattedMessage id="HeroDrop.launch.sellerProtection.link" />
+                </SellerProtectionLink>
+              </p>
+            ) : null}
           </header>
 
           <nav className={css.card} aria-labelledby="seller-help-list">

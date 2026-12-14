@@ -21,6 +21,8 @@ const configHeroDropFooter = {
   // - "policy" (in place of "page") is one of the policy pages from configHeroDropPolicy.js:
   //   'fees', 'shipping' or 'returns'. These links show only while the links are switched on
   //   in that file.
+  // - "launchBasic" is a build id from configLaunchBasics.js: the link shows only while that
+  //   build is switched on.
   starterGroups: [
     {
       id: 'about',
@@ -52,6 +54,12 @@ const configHeroDropFooter = {
         { label: 'HeroDrop.footer.link.fees', policy: 'fees' },
         { label: 'HeroDrop.footer.link.shippingRules', policy: 'shipping' },
         { label: 'HeroDrop.footer.link.returns', policy: 'returns' },
+        // launch basics, Build 4: the Seller Protection page, only while the build is on
+        {
+          label: 'HeroDrop.launch.sellerProtection.footerLink',
+          page: 'SellerProtectionPage',
+          launchBasic: 'sellerProtection',
+        },
         { label: 'HeroDrop.footer.link.translate', page: 'TranslatePage' },
         // these two ask a signed-out visitor to sign in first
         { label: 'HeroDrop.footer.link.favorites', page: 'FavoriteListingsPage' },
