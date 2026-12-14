@@ -24,7 +24,11 @@
   margin: 0;
   padding: 12px 14px;
   font-family: inherit;
-  font-size: 15px;
+  /* User friction #12: 16px on phones, so iPhone doesn't zoom in while typing */
+  font-size: 16px;
+  @media (--viewportMedium) {
+    font-size: 15px;
+  }
   line-height: 22px;
   color: var(--hd-ink);
   background-color: var(--hd-white);
