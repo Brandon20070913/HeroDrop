@@ -2274,6 +2274,7 @@
   "HeroDrop.item.guarantee": "<b>CapeSwap Guarantee.</b> Get the item as described or get your money back.",
   "HeroDrop.item.guaranteeLinked": "<link>Covered by the CapeSwap Guarantee</link>. Get the item as described or get your money back.",
   "HeroDrop.item.questionsTitle": "Questions before you buy",
+  "HeroDrop.item.soldOutButton": "Sold out",
   "HeroDrop.item.viewShop": "View shop",
   "HeroDrop.itemDetails.cards.brand.hint": "The company that made the card, as printed on it.",
   "HeroDrop.itemDetails.cards.brand.label": "Maker",

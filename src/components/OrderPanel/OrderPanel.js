@@ -664,7 +664,8 @@ const OrderPanel = props => {
             {isBooking ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
             ) : isOutOfStock ? (
-              <FormattedMessage id="OrderPanel.ctaButtonMessageNoStock" />
+              // User friction #22: "Sold out" instead of "Out of stock"
+              <FormattedMessage id="HeroDrop.item.soldOutButton" />
             ) : isPurchase ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessagePurchase" />
             ) : showNegotiationForm ? (

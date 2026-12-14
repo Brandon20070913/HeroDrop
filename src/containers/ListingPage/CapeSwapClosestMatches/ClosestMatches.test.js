@@ -75,4 +75,19 @@ describe('Sold out? Closest matches', () => {
     expect(screen.queryByText('HeroDrop.closestMatches.jump')).toBe(null);
     expect(getJson).not.toHaveBeenCalled();
   });
+
+  // User friction #22: with the switch off, a sold item's page still has a way on
+  it('with the switch off, links a sold listing to more of the same kind', () => {
+    useAiFeatures.mockReturnValue({ closestMatches: false });
+    render(<ClosestMatchesLink listing={sold} isOwnListing={false} />);
+    const more = screen.getByText('HeroDrop.closestMatches.more');
+    expect(more.closest('a').getAttribute('href')).toContain('pub_universe=marvel');
+    expect(screen.queryByText('HeroDrop.closestMatches.jump')).toBe(null);
+
+    // Not on a listing still for sale, nor on your own
+    const live = { ...sold, currentStock: { attributes: { quantity: 1 } } };
+    render(<ClosestMatchesLink listing={live} isOwnListing={false} />);
+    render(<ClosestMatchesLink listing={sold} isOwnListing />);
+    expect(screen.getAllByText('HeroDrop.closestMatches.more')).toHaveLength(1);
+  });
 });

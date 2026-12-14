@@ -394,6 +394,7 @@ export const ItemTotalLine = props => {
  *   lines for the total under the price
  * @param {boolean?} props.lineItemsReady the lines are loaded without an error
  * @param {string?} props.marketplaceName
+ * @param {boolean?} props.isSold user friction #22: sold or closed, so no discount or Gold lines
  * @returns {JSX.Element|null} the price block
  */
 export const ItemPrice = props => {
@@ -417,6 +418,7 @@ export const ItemPrice = props => {
     lineItems,
     lineItemsReady,
     marketplaceName,
+    isSold = false,
   } = props;
 
   const listingTypeConfig = validListingTypes.find(
@@ -440,14 +442,15 @@ export const ItemPrice = props => {
   const estimate = formatEstimate(shownPrice);
   const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
   // No note when the code would take nothing off
+  // User friction #22: a sold item can't be bought, so no line about buying it for less
   const hasPromoPrice =
-    showPromoNote && promoPrice < price.amount && price.amount - promoPrice > saleSaving;
+    !isSold && showPromoNote && promoPrice < price.amount && price.amount - promoPrice > saleSaving;
 
   // CapeSwap Gold: the member's own price, only in the browser and only for a member
   const isGold =
     mounted && isAuthenticated && price.currency === 'USD' && isGoldMember(currentUser);
   const goldSavingOnPrice = isGold ? getGoldSavingInCents(price.amount) : 0;
-  const goldSaving = goldSavingOnPrice > saleSaving ? goldSavingOnPrice : 0;
+  const goldSaving = !isSold && goldSavingOnPrice > saleSaving ? goldSavingOnPrice : 0;
 
   return (
     <div className={css.priceBlock} {...PRICE_MARK}>
@@ -534,7 +537,9 @@ export const ItemPrice = props => {
       ) : null}
       {/* HeroDrop Gold: nothing while Gold is switched off, the item costs less than $1,000
           or the visitor is a Gold member already (they see their Gold price above) */}
-      {isGold || sale ? null : <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />}
+      {isGold || sale || isSold ? null : (
+        <ItemGoldNote price={price} isAuthenticated={isAuthenticated} />
+      )}
     </div>
   );
 };
