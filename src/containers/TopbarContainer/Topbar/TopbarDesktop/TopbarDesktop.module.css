@@ -50,9 +50,15 @@
 }
 
 /* Search: the form stretches to fill the row */
+/**
+ * User friction #17: with longer (translated) words in the links, the search box was squeezed
+ * to nothing. Now it takes the room the links leave, but never less than 240px; past that the
+ * links wrap onto two lines instead (.account, .topbarLink). In English the links always fit
+ * on one line, so the row looks the same as before.
+ */
 .searchLink {
-  flex: 1 1 380px;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: 240px;
 }
 
 /**
@@ -78,7 +84,8 @@
 .account {
   display: flex;
   flex-direction: row;
-  flex-shrink: 0;
+  /* User friction #17: only gives up room when the search box is down to its 240px */
+  flex-shrink: 1;
   align-items: center;
   justify-content: flex-end;
   gap: 20px;
@@ -111,7 +118,9 @@
 /* These is used with Translate, Inbox, Sign up, and Log in */
 .topbarLink {
   display: inline-flex;
-  flex-shrink: 0;
+  /* User friction #17: a long (translated) label wraps onto a second line only when the row is
+     full. In English there is room, so nothing changes. */
+  flex-shrink: 1;
   align-items: center;
   gap: 6px;
   min-height: 44px;
@@ -122,7 +131,8 @@
   font-size: 14px;
   line-height: 20px;
   letter-spacing: 0;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   color: var(--hd-white);
   transition: var(--transitionStyleButton);
 

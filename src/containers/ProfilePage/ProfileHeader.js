@@ -118,7 +118,7 @@ const ProfileHeader = props => {
       </RankFrame>
       <div className={css.text}>
         <div className={css.nameRow}>
-          <H2 as="h1" className={css.name} id="profile-name">
+          <H2 as="h1" className={css.name} id="profile-name" translate="no">
             {name}
           </H2>
           {/* The Trusted Seller badge (and the PREMIUM sticker), right after the @name */}

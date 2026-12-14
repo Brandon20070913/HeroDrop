@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import isEqual from 'lodash/isEqual';
 import { Field, Form as FinalForm } from 'react-final-form';
 import arrayMutators from 'final-form-arrays';
 import classNames from 'classnames';
@@ -25,6 +26,7 @@ import {
   FieldCheckboxGroup,
   FieldTextInput,
   PolicyPageLink,
+  MissingFieldsNote,
 } from '../../../../components';
 
 // Import modules from this directory
@@ -218,6 +220,10 @@ const UpdateStockToInfinityCheckboxMaybe = ({ hasInfiniteStock, currentStock, fo
  */
 export const EditListingPricingAndStockForm = props => (
   <FinalForm
+    // User friction #38: starting values are compared by what they hold. The page draws again
+    // when its address changes (opening the phone menu adds ?mobilemenu=open), and new but equal
+    // starting values used to reset the form and wipe what the seller had typed.
+    initialValuesEqual={isEqual}
     {...props}
     mutators={{ ...arrayMutators }}
     render={formRenderProps => {
@@ -411,6 +417,7 @@ export const EditListingPricingAndStockForm = props => (
           >
             {saveActionMsg}
           </Button>
+          <MissingFieldsNote show={!submitInProgress && !disabled} />
         </Form>
       );
     }}

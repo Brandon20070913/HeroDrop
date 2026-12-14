@@ -6,6 +6,7 @@ import classNames from 'classnames';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
 import { types as sdkTypes } from '../../util/sdkLoader';
@@ -67,7 +68,8 @@ const GroupTotals = props => {
     return null;
   }
   const { count, itemsCents, shippingCents, shipsCount, currency } = totals;
-  const money = cents => price(new Money(cents, currency));
+  // User friction #16: amounts are left as they are by the browser's translator
+  const money = cents => <span translate="no">{price(new Money(cents, currency))}</span>;
   const values = {
     count,
     items: money(itemsCents),
@@ -98,7 +100,7 @@ const BundleOffer = props => {
   if (!offer) {
     return null;
   }
-  const money = cents => price(new Money(cents, offer.currency));
+  const money = cents => <span translate="no">{price(new Money(cents, offer.currency))}</span>;
   return (
     <div className={css.bundle} data-testid="cart-bundle">
       <p className={css.bundleText}>
@@ -212,7 +214,11 @@ const CartRow = props => {
           {titleFormatted}
         </NamedLink>
         {metaLine ? <p className={css.rowMeta}>{metaLine}</p> : null}
-        {sellerName ? <p className={css.rowSeller}>{sellerName}</p> : null}
+        {sellerName ? (
+          <p className={css.rowSeller} translate="no">
+            {sellerName}
+          </p>
+        ) : null}
       </div>
 
       {showPrice && priceMessage ? (
@@ -221,7 +227,9 @@ const CartRow = props => {
           {wasPrice ? (
             <>
               {' '}
-              <s className={css.wasPrice}>{wasPrice}</s>{' '}
+              <s className={css.wasPrice} translate="no" {...PRICE_MARK}>
+                {wasPrice}
+              </s>{' '}
               <span className={css.saleTag}>{saleTagText}</span>
             </>
           ) : null}

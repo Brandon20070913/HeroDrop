@@ -338,7 +338,8 @@ const renderForm = formRenderProps => {
           {hasStock ? (
             <FormattedMessage id="ProductOrderForm.ctaButton" />
           ) : (
-            <FormattedMessage id="ProductOrderForm.ctaButtonNoStock" />
+            // User friction #22: "Sold out" instead of "Out of stock"
+            <FormattedMessage id="HeroDrop.item.soldOutButton" />
           )}
         </PrimaryButton>
       </div>

@@ -266,6 +266,7 @@ export class TransactionPanelComponent extends Component {
               listingId={listing?.id?.uuid}
               listingTitle={listingTitle}
               listingDeleted={listingDeleted}
+              orderId={transactionId?.uuid}
             />
 
             {/* Trust rebuild 6-2: the seller sees the buyer badges the buyer holds */}

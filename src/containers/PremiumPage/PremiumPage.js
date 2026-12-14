@@ -33,6 +33,7 @@ import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 
 import GoldSection from './GoldSection';
 
+import CancelByEmail from './CancelByEmail';
 import css from './PremiumPage.module.css';
 
 /**
@@ -197,7 +198,11 @@ export const PremiumPageComponent = props => {
                 <ExternalLink className={css.textLink} href={manageUrl}>
                   <FormattedMessage id="HeroDrop.premium.page.manage" />
                 </ExternalLink>
-              ) : null}
+              ) : (
+                <p className={css.underPlans}>
+                  <CancelByEmail linkClassName={css.textLink} />
+                </p>
+              )}
             </div>
           ) : null}
 
@@ -244,6 +249,12 @@ export const PremiumPageComponent = props => {
               })}
             </ul>
 
+            {/* User friction #36: how to cancel, before joining, while there is no portal link */}
+            {!isMember && !hasManageLink ? (
+              <p className={css.underPlans}>
+                <CancelByEmail linkClassName={css.textLink} />
+              </p>
+            ) : null}
             {!isMember && !isWaitingForUser && showJoin && canJoinSomething ? (
               <p className={css.underPlans}>
                 <FormattedMessage id="HeroDrop.premium.page.payNote" />

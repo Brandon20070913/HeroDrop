@@ -15,6 +15,7 @@ import classNames from 'classnames';
 import { FormattedMessage, injectIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
 import { ensurePaymentMethodCard } from '../../../util/data';
+import { isStripeChargeDisabledMessage } from '../../../util/errors';
 import { getPropsForCustomTransactionFieldInputs } from '../../../util/fieldHelpers';
 import { STRIPE_JS_LOADED_EVENT } from '../../../util/includeScripts';
 import { createCardFields, noCardErrors, CARD_FIELD_KEYS } from '../../../util/stripeCardFields';
@@ -38,6 +39,7 @@ import {
   StripeCardFields,
   StripePaymentAddress,
   CustomExtendedDataField,
+  MissingFieldsNote,
 } from '../../../components';
 
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
@@ -691,11 +693,22 @@ class StripePaymentForm extends Component {
     // Currently, we provide translation support for one:
     // https://stripe.com/docs/error-codes
     const piAuthenticationFailure = 'payment_intent_authentication_failure';
+    // User friction #31: after Stripe's own words (e.g. "Your card was declined."), say what to
+    // do next. A card error means the payment didn't go through, so nothing was charged.
+    const isCardError = confirmCardPaymentError?.type === 'card_error';
+    const cardMessage = confirmCardPaymentError?.message || '';
+    // #31 follow-up: Stripe's own note when the seller's account can't take payments is written
+    // for developers ("look for requirements which restrict the card_payments feature").
+    const isSellerChargeDisabled = isStripeChargeDisabledMessage(cardMessage);
     const paymentErrorMessage =
       confirmCardPaymentError && confirmCardPaymentError.code === piAuthenticationFailure
-        ? intl.formatMessage({ id: 'StripePaymentForm.confirmCardPaymentError' })
+        ? intl.formatMessage({ id: 'HeroDrop.checkout.bankCheckFailed' })
+        : isSellerChargeDisabled
+        ? intl.formatMessage({ id: 'HeroDrop.checkout.sellerCantTakePayments' })
+        : isCardError
+        ? `${cardMessage} ${intl.formatMessage({ id: 'HeroDrop.checkout.cardDeclinedNext' })}`
         : confirmCardPaymentError
-        ? confirmCardPaymentError.message
+        ? `${cardMessage} ${intl.formatMessage({ id: 'HeroDrop.checkout.tryAgainNext' })}`
         : confirmPaymentError
         ? intl.formatMessage({ id: 'StripePaymentForm.confirmPaymentError' })
         : intl.formatMessage({ id: 'StripePaymentForm.genericError' });
@@ -895,7 +908,9 @@ class StripePaymentForm extends Component {
         ) : null}
         <div className={css.submitContainer}>
           {hasPaymentErrors ? (
-            <span className={css.errorMessage}>{paymentErrorMessage}</span>
+            <span className={css.errorMessage} role="alert">
+              {paymentErrorMessage}
+            </span>
           ) : null}
           <PrimaryButton
             className={css.submitButton}
@@ -915,6 +930,19 @@ class StripePaymentForm extends Component {
               />
             )}
           </PrimaryButton>
+          {/* User friction #30: words, not only a spinner, while the payment is sent */}
+          {submitInProgress ? (
+            <p className={css.processing} role="status">
+              <FormattedMessage id="HeroDrop.checkout.processing" />
+            </p>
+          ) : null}
+          {/* User friction #32: a greyed-out Pay button says why */}
+          <MissingFieldsNote show={!submitInProgress} />
+          {!submitInProgress && !invalid && onetimePaymentNeedsAttention ? (
+            <p className={css.cardNeeded}>
+              <FormattedMessage id="HeroDrop.checkout.cardNeeded" />
+            </p>
+          ) : null}
           {!isDownload && (
             <p className={css.paymentInfo}>
               <FormattedMessage

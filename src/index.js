@@ -22,6 +22,8 @@ import { loadableReady } from '@loadable/component';
 import './styles/marketplaceDefaults.css';
 // CapeSwap Family Mode (10): hides mature listings while a visitor has it on
 import './styles/capeswapFamilyMode.css';
+// User friction #18: prices wait for the visitor's picked currency instead of flashing dollars
+import './styles/capeswapDisplayCurrency.css';
 
 // Configs and store setup
 import appSettings from './config/settings';

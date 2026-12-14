@@ -36,6 +36,7 @@ import TopbarDesktop from './TopbarDesktop/TopbarDesktop';
 
 import css from './Topbar.module.css';
 import { getCurrentUserTypeRoles, showCreateListingLinkForUser } from '../../../util/userHelpers';
+import { closePopupStep, openPopupStep } from '../../../util/capeswapModalHistory';
 
 const MAX_MOBILE_SCREEN_WIDTH = 1024;
 
@@ -45,20 +46,21 @@ const SEARCH_DISPLAY_ONLY_SEARCH_PAGE = 'onlySearchPage';
 const MOBILE_MENU_BUTTON_ID = 'mobileMenuButton';
 const MOBILE_SEARCH_BUTTON_ID = 'mobileSearchButton';
 
+// User friction #13: the popup's own history step, taken back again when it closes
 const redirectToURLWithModalState = (history, location, modalStateParam) => {
-  const { pathname, search, state } = location;
+  const { pathname, search } = location;
   const searchString = `?${stringify({ [modalStateParam]: 'open', ...parse(search) })}`;
-  history.push(`${pathname}${searchString}`, state);
+  openPopupStep(history, location, `${pathname}${searchString}`, modalStateParam);
 };
 
 const redirectToURLWithoutModalState = (history, location, modalStateParam) => {
-  const { pathname, search, state } = location;
+  const { pathname, search } = location;
   const queryParams = pickBy(parse(search), (v, k) => {
     return k !== modalStateParam;
   });
   const stringified = stringify(queryParams);
   const searchString = stringified ? `?${stringified}` : '';
-  history.push(`${pathname}${searchString}`, state);
+  closePopupStep(history, location, `${pathname}${searchString}`, modalStateParam);
 };
 
 const isPrimary = o => o.group === 'primary';

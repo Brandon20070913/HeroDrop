@@ -80,7 +80,9 @@ const LineItemBasePriceMaybe = props => {
   return quantity && total ? (
     <div className={css.lineItem}>
       <span className={css.itemLabel}>{message}</span>
-      <span className={css.itemValue}>{total}</span>
+      <span className={css.itemValue} translate="no">
+        {total}
+      </span>
     </div>
   ) : null;
 };

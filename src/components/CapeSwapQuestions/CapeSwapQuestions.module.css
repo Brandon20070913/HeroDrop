@@ -1,3 +1,5 @@
+@import '../../styles/customMediaQueries.css';
+
 /**
  * CapeSwap trust rebuild (1-6): public questions and answers. A white card like the seller card
  * above it (radius 20px, thin line), ink text, pill buttons.
@@ -180,7 +182,11 @@
   min-height: 72px;
   padding: 10px 12px;
   font-family: inherit;
-  font-size: 15px;
+  /* User friction #12: 16px on phones, so iPhone doesn't zoom in while typing */
+  font-size: 16px;
+  @media (--viewportMedium) {
+    font-size: 15px;
+  }
   line-height: 22px;
   color: #16141c;
   background-color: #ffffff;

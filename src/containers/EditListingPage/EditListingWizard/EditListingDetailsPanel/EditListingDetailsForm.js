@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import isEqual from 'lodash/isEqual';
 import { Field, Form as FinalForm, FormSpy } from 'react-final-form';
 import arrayMutators from 'final-form-arrays';
 import classNames from 'classnames';
@@ -23,6 +24,7 @@ import {
   FieldTextInput,
   Heading,
   CustomExtendedDataField,
+  MissingFieldsNote,
 } from '../../../../components';
 // Import modules from this directory
 import css from './EditListingDetailsForm.module.css';
@@ -399,6 +401,10 @@ const getListingTypeConfig = (config, listingType) => {
  */
 const EditListingDetailsForm = props => (
   <FinalForm
+    // User friction #38: starting values are compared by what they hold. The page draws again
+    // when its address changes (opening the phone menu adds ?mobilemenu=open), and new but equal
+    // starting values used to reset the form and wipe what the seller had typed.
+    initialValuesEqual={isEqual}
     {...props}
     mutators={{ ...arrayMutators }}
     render={formRenderProps => {
@@ -635,6 +641,7 @@ const EditListingDetailsForm = props => (
           >
             {saveActionMsg}
           </Button>
+          <MissingFieldsNote show={!submitInProgress && !disabled} />
         </Form>
       );
     }}

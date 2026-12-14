@@ -50,6 +50,11 @@
   }
 }
 
+/* User friction #10: the button's place while the page finds out who is looking */
+.placeholder {
+  min-height: 54px;
+}
+
 /* After the click: "In cart" on the left, "View cart" on the right */
 .inCart {
   display: flex;

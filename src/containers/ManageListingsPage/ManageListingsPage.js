@@ -27,6 +27,7 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import ManageListingCard from './ManageListingCard/ManageListingCard';
+import { getListingStatus } from './ManageListingCard/CardThumbnail';
 
 import {
   closeListing,
@@ -41,17 +42,42 @@ import EbayReminder from './EbayReminder';
 import useListingStats from './useListingStats';
 import AwayListingsNote from './AwayListingsNote';
 
+// User friction #44: the heading counts the listings by state, when they are all on this page
+const STATUS_ORDER = ['live', 'sold', 'pendingApproval', 'draft', 'closed'];
+export const countByStatus = listings =>
+  STATUS_ORDER.map(status => ({
+    status,
+    count: listings.filter(l => getListingStatus(l) === status).length,
+  })).filter(part => part.count > 0);
+
 const Heading = props => {
-  const { listingsAreLoaded, pagination } = props;
+  const { listingsAreLoaded, pagination, listings = [] } = props;
+  const intl = useIntl();
   const hasResults = listingsAreLoaded && pagination.totalItems > 0;
   const hasNoResults = listingsAreLoaded && pagination.totalItems === 0;
+  const allOnThisPage = hasResults && listings.length === pagination.totalItems;
+  const parts = allOnThisPage ? countByStatus(listings) : [];
 
   return hasResults ? (
     <H3 as="h1" className={css.heading}>
-      <FormattedMessage
-        id="ManageListingsPage.youHaveListings"
-        values={{ count: pagination.totalItems }}
-      />
+      {parts.length > 0 ? (
+        <FormattedMessage
+          id="HeroDrop.manageListings.countByStatus"
+          values={{
+            total: pagination.totalItems,
+            parts: parts
+              .map(({ status, count }) =>
+                intl.formatMessage({ id: `HeroDrop.manageListings.count.${status}` }, { count })
+              )
+              .join(', '),
+          }}
+        />
+      ) : (
+        <FormattedMessage
+          id="ManageListingsPage.youHaveListings"
+          values={{ count: pagination.totalItems }}
+        />
+      )}
     </H3>
   ) : hasNoResults ? (
     <div className={css.noResultsContainer}>
@@ -247,7 +273,11 @@ export const ManageListingsPageComponent = props => {
         {queryListingsError ? queryError : null}
 
         <div className={css.listingPanel}>
-          <Heading listingsAreLoaded={listingsAreLoaded} pagination={pagination} />
+          <Heading
+            listingsAreLoaded={listingsAreLoaded}
+            pagination={pagination}
+            listings={listings}
+          />
           {aiFeatures.bulkEdit && listingsAreLoaded && pagination?.totalItems > 0 ? (
             // CapeSwap feature 13: change many listings with one sentence
             <p className={css.bulkEditLinkParagraph}>

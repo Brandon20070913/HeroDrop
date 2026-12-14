@@ -86,6 +86,10 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           // CapeSwap Ships to my country (12): where the listing ships
           'publicData.shipsTo',
           'publicData.shipsInternationally',
+          // User friction #24: the card's shipping line
+          'publicData.shippingEnabled',
+          'publicData.shippingPriceInSubunitsOneItem',
+          'publicData.pickupEnabled',
           'publicData.unitType',
           'publicData.cardStyle',
           // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag

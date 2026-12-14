@@ -83,4 +83,35 @@ describe('NoSearchResultsMaybe suggestions (fix #3)', () => {
     expect(screen.getByText('SearchPage.noResults')).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
+
+  // User friction #6: after a search with words only, "Reset filters" led to the same empty page
+  it('offers "Clear search" after a search with words only, and "Reset filters" with filters', () => {
+    window.fetch = jest.fn(() => new Promise(() => null));
+    const resetAll = jest.fn();
+    const { unmount } = render(
+      <NoSearchResultsMaybe
+        listingsAreLoaded
+        totalItems={0}
+        location={{ pathname: '/s', search: '?keywords=zzz' }}
+        resetAll={resetAll}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'HeroDrop.noResults.clearSearch' })).toHaveAttribute(
+      'href',
+      '/s'
+    );
+    expect(screen.queryByRole('button', { name: 'SearchPage.resetAllFilters' })).toBeNull();
+    unmount();
+
+    render(
+      <NoSearchResultsMaybe
+        listingsAreLoaded
+        totalItems={0}
+        location={{ pathname: '/s', search: '?keywords=zzz&pub_categoryLevel1=comics' }}
+        resetAll={resetAll}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'SearchPage.resetAllFilters' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'HeroDrop.noResults.clearSearch' })).toBeNull();
+  });
 });

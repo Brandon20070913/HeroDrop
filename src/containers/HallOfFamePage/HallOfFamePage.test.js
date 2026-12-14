@@ -107,6 +107,28 @@ describe('Hall of Fame page', () => {
     expect(screen.getByText('No Legend collectors listed yet.')).toBeInTheDocument();
   });
 
+  // User friction #10: nothing on the screen moves when the lists come
+  it('stays at least one screen tall until both lists have come', async () => {
+    let finish;
+    global.fetch = jest.fn(
+      url =>
+        new Promise(resolve => {
+          const body = `${url}`.includes('/leaderboards') ? NO_BOARDS : HALL;
+          finish = finish || [];
+          finish.push(() => resolve({ ok: true, json: () => Promise.resolve(body) }));
+        })
+    );
+    render(<HallOfFamePage />, { config, messages: en });
+    const page = () =>
+      screen.getByRole('heading', { level: 1, name: 'Hall of Fame' }).closest('header')
+        .parentElement;
+    expect(page()).toHaveClass('waiting');
+    await act(async () => {
+      finish.forEach(done => done());
+    });
+    expect(page()).not.toHaveClass('waiting');
+  });
+
   it('says it is not ready while the server cannot read the list', async () => {
     answer({ ok: true, available: false, sellers: [], buyers: [] });
     await renderPage();
@@ -119,6 +141,28 @@ describe("this month's leaderboards on the Hall of Fame page (6-4)", () => {
   const fetchBefore = global.fetch;
   afterEach(() => {
     global.fetch = fetchBefore;
+  });
+
+  // User friction #10: boards that come first wait for the Legends, so they aren't pushed down
+  it('waits for the Legends before showing the boards', async () => {
+    const answers = {};
+    global.fetch = jest.fn(
+      url =>
+        new Promise(resolve => {
+          const body = `${url}`.includes('/leaderboards') ? BOARDS : HALL;
+          answers[`${url}`.includes('/leaderboards') ? 'boards' : 'hall'] = () =>
+            resolve({ ok: true, json: () => Promise.resolve(body) });
+        })
+    );
+    render(<HallOfFamePage />, { config, messages: en });
+    await act(async () => {
+      answers.boards();
+    });
+    expect(screen.queryByRole('region', { name: "This month's leaderboards" })).toBeNull();
+    await act(async () => {
+      answers.hall();
+    });
+    expect(screen.getByRole('region', { name: "This month's leaderboards" })).toBeInTheDocument();
   });
 
   it('lists top sellers and top collectors with counts, and no amounts', async () => {

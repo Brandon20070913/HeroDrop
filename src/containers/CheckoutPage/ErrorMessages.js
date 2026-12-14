@@ -33,6 +33,14 @@ const isBundleOrderError = error =>
 
 import css from './CheckoutPage.module.css';
 
+// User friction #31: the server's guard found that the total changed between the page and the
+// payment (server/api-util/assertExpectedPayinTotal.js). Nothing was charged.
+const PAYIN_TOTAL_CHANGED = 'Payin total has changed';
+const isPayinTotalChangedError = error =>
+  !!error &&
+  error.status === 409 &&
+  (error.statusText === PAYIN_TOTAL_CHANGED || error.data?.message === PAYIN_TOTAL_CHANGED);
+
 // Collect error message checks to a single function.
 export const getErrorMessages = (
   listingNotFound,
@@ -40,8 +48,16 @@ export const getErrorMessages = (
   isPaymentExpired,
   retrievePaymentIntentError,
   speculateTransactionError,
-  listingLink
+  listingLink,
+  soldOutNext = null
 ) => {
+  // User friction #27: after "this item just sold", a way on (back to the cart, or shopping)
+  const soldOut = (
+    <>
+      <FormattedMessage id="HeroDrop.checkout.soldOut" />
+      {soldOutNext ? <> {soldOutNext}</> : null}
+    </>
+  );
   let listingNotFoundErrorMessage = null;
   let initiateOrderErrorMessage = null;
   let speculateErrorMessage = null;
@@ -73,9 +89,14 @@ export const getErrorMessages = (
     );
   } else if (isTransactionInitiateListingInsufficientStockError(initiateOrderError)) {
     // If stock management is used, there could be error related to that
-    initiateOrderErrorMessage = <FormattedMessage id="CheckoutPage.notEnoughStockMessage" />;
+    // User friction #31: say what happened and that nothing was charged
+    initiateOrderErrorMessage = soldOut;
+  } else if (isPayinTotalChangedError(initiateOrderError)) {
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.totalChanged" />;
   } else if (isChargeDisabledError) {
-    initiateOrderErrorMessage = <FormattedMessage id="CheckoutPage.chargeDisabledMessage" />;
+    // User friction #31 follow-up: the seller's Stripe account can't take payments. Plain words,
+    // the same as when Stripe says so at Pay (StripePaymentForm).
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.sellerCantTakePayments" />;
   } else if (stripeErrors && stripeErrors.length > 0) {
     const noAccountMsg =
       'Your destination account needs to have at least one of the following capabilities enabled';
@@ -103,8 +124,9 @@ export const getErrorMessages = (
     );
   } else if (initiateOrderError) {
     // Generic initiate order error
+    // User friction #31: say that nothing was charged and what to do
     initiateOrderErrorMessage = (
-      <FormattedMessage id="CheckoutPage.initiateOrderError" values={{ listingLink }} />
+      <FormattedMessage id="HeroDrop.checkout.initiateOrderError" values={{ listingLink }} />
     );
   }
 
@@ -121,7 +143,7 @@ export const getErrorMessages = (
   } else if (isTransactionInitiateBookingTimeNotAvailableError(speculateTransactionError)) {
     speculateErrorMessage = <FormattedMessage id="CheckoutPage.bookingTimeNotAvailableMessage" />;
   } else if (isTransactionInitiateListingInsufficientStockError(speculateTransactionError)) {
-    speculateErrorMessage = <FormattedMessage id="CheckoutPage.notEnoughStockMessage" />;
+    speculateErrorMessage = soldOut;
   } else if (isTransactionZeroPaymentError(speculateTransactionError)) {
     speculateErrorMessage = <FormattedMessage id="CheckoutPage.initiateOrderAmountTooLow" />;
   } else if (isTransitionQuantityInfoMissingError(speculateTransactionError)) {
@@ -141,10 +163,14 @@ export const getErrorMessages = (
     <p className={css.notFoundError}>{listingNotFoundErrorMessage}</p>
   ) : null;
   const initiateOrderErrorMessageParagraph = initiateOrderErrorMessage ? (
-    <p className={css.orderError}>{initiateOrderErrorMessage}</p>
+    <p className={css.orderError} role="alert">
+      {initiateOrderErrorMessage}
+    </p>
   ) : null;
   const speculateErrorMessageParagraph = speculateErrorMessage ? (
-    <p className={css.orderError}>{speculateErrorMessage}</p>
+    <p className={css.orderError} role="alert">
+      {speculateErrorMessage}
+    </p>
   ) : null;
   const speculateTransactionErrorMessageParagraph =
     speculateTransactionError &&

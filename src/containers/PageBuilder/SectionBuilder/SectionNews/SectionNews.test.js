@@ -306,10 +306,36 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(showing()).toBe('2 of 3');
     });
 
-    it('does not wait for a finger: a touch never "leaves" the slider again', () => {
+    it('does not wait for a finger that came and went: a touch never "leaves" the slider again', () => {
       renderNews();
 
       fireEvent.pointerEnter(slider(), { pointerType: 'touch' });
+      wait(SLIDE_MS);
+      expect(showing()).toBe('2 of 3');
+    });
+
+    // User friction #1
+    it('waits while a finger rests on the slide, and starts the wait over when it lifts', () => {
+      renderNews();
+
+      wait(SLIDE_MS - 1000);
+      fireEvent.touchStart(stage(), { touches: [{ clientX: 200, clientY: 200 }] });
+      wait(SLIDE_MS * 5);
+      expect(showing()).toBe('1 of 3');
+
+      fireEvent.touchEnd(stage(), { changedTouches: [{ clientX: 200, clientY: 200 }] });
+      wait(SLIDE_MS - 1);
+      expect(showing()).toBe('1 of 3');
+      wait(1);
+      expect(showing()).toBe('2 of 3');
+    });
+
+    it('goes on again when the browser cancels the touch', () => {
+      renderNews();
+
+      fireEvent.touchStart(stage(), { touches: [{ clientX: 200, clientY: 200 }] });
+      wait(SLIDE_MS * 2);
+      fireEvent.touchCancel(stage());
       wait(SLIDE_MS);
       expect(showing()).toBe('2 of 3');
     });
@@ -327,8 +353,24 @@ describe('SectionNews: the news slider on the home page', () => {
       expect(showing()).toBe('2 of 3');
     });
 
+    it('waits when the browser shows the selection, also without a key press', () => {
+      renderNews();
+      const next = button('Next slide');
+      const matches = next.matches.bind(next);
+      next.matches = selector => selector === ':focus-visible' || matches(selector);
+
+      fireEvent.pointerDown(document.body);
+      act(() => next.focus());
+      wait(SLIDE_MS * 3);
+      expect(showing()).toBe('1 of 3');
+    });
+
     it('does not wait when a control was only clicked with the mouse', () => {
       renderNews();
+      // As browsers do after a click: the selection is not shown
+      const next = button('Next slide');
+      const matches = next.matches.bind(next);
+      next.matches = selector => selector !== ':focus-visible' && matches(selector);
 
       fireEvent.pointerDown(button('Next slide'));
       act(() => button('Next slide').focus());

@@ -37,7 +37,9 @@ const LineItemProtectorMaybe = props => {
           }}
         />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, line.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, line.lineTotal)}
+      </span>
     </div>
   );
 };

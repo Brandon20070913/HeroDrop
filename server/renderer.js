@@ -6,6 +6,7 @@ const { types } = require('sharetribe-flex-sdk');
 const heroDropPromoSettings = require('../src/config/heroDropPromo');
 const heroDropPromoCore = require('../src/util/heroDropPromoCore');
 const { isFirstOn } = require('./api-util/capeswapFirsts/switches');
+const displayCurrencySettings = require('../src/config/configDisplayCurrency');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
 
@@ -34,6 +35,24 @@ const capeswapFamilyModeScript = nonceMaybe =>
   isFirstOn('familyMode')
     ? `<script ${nonceMaybe}>try{if(window.localStorage.getItem('capeswapFamilyMode')==='on'){document.documentElement.classList.add('capeswapFamilyMode')}}catch(e){}</script>`
     : '';
+
+// User friction #18: a visitor who picked another currency should not see the prices in US
+// dollars first. The server can't see their choice, so it draws dollars; this tiny script runs
+// before the page is drawn and, when the browser remembers another currency, puts a class on
+// <html> that keeps the prices invisible (src/styles/capeswapDisplayCurrency.css) until the
+// page shows them in that currency (src/context/displayCurrencyContext.js takes the class
+// away). After 10 seconds the class goes anyway, so a price is never kept hidden. The names
+// must stay the same as PRICE_PENDING_CLASS in src/util/displayCurrency.js and the storage key
+// in src/config/configDisplayCurrency.js.
+const capeswapPricePendingScript = nonceMaybe => {
+  if (displayCurrencySettings.on !== true) {
+    return '';
+  }
+  const asJs = value => JSON.stringify(value).replace(/</g, '\\u003c');
+  const key = asJs(displayCurrencySettings.storageKey);
+  const base = asJs(displayCurrencySettings.baseCurrency);
+  return `<script ${nonceMaybe}>try{var c=window.localStorage.getItem(${key});if(c&&c!==${base}){var h=document.documentElement;h.classList.add('capeswapPricePending');setTimeout(function(){h.classList.remove('capeswapPricePending')},10000)}}catch(e){}</script>`;
+};
 
 // CapeSwap: the brand colours go on the <html> tag of the page the server sends, next to the
 // attributes from Helmet (lang). The colours come from Sharetribe Console through the app
@@ -144,6 +163,21 @@ const replacer = (key = null, value) => {
   return types.replacer(key, cleanedValue);
 };
 
+// User friction #25: members-only pages come from the server empty, with an empty <title>, so
+// the browser tab was blank until the page had loaded. It shows the site's name instead.
+const titleOrSiteName = title => {
+  const siteName = (process.env.REACT_APP_MARKETPLACE_NAME || '').trim();
+  if (!siteName || !/<title[^>]*>\s*<\/title>/.test(title || '')) {
+    return title;
+  }
+  const safeName = siteName
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return title ? title.replace(/(<title[^>]*>)\s*(<\/title>)/, `$1${safeName}$2`) : title;
+};
+exports.titleOrSiteName = titleOrSiteName;
+
 exports.render = function(requestUrl, context, data, renderApp, webExtractor, nonce) {
   const { preloadedState, translations, hostedConfig } = data;
 
@@ -187,12 +221,12 @@ exports.render = function(requestUrl, context, data, renderApp, webExtractor, no
 
     return template({
       htmlAttributes: htmlAttributesWithStyle(head.htmlAttributes.toString(), htmlStyle),
-      title: head.title.toString(),
+      title: titleOrSiteName(head.title.toString()),
       link: head.link.toString(),
       meta: head.meta.toString(),
       script: `${heroDropPromoBarScript(nonceMaybe)}${capeswapFamilyModeScript(
         nonceMaybe
-      )}${head.script.toString()}`,
+      )}${capeswapPricePendingScript(nonceMaybe)}${head.script.toString()}`,
       preloadedStateScript,
       ssrStyles: webExtractor.getStyleTags(),
       ssrLinks: webExtractor.getLinkTags(),

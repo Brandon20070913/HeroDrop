@@ -69,6 +69,27 @@ export const isNotFoundError = error =>
 export const isTooManyRequestsError = error => error?.status === 429;
 
 /**
+ * CapeSwap (user friction #34): why a sign-in or sign-up failed, so the person is told the real
+ * reason instead of "wrong password" every time.
+ * - 'tooManyTries': Sharetribe's rate limit (429)
+ * - 'notReached': no answer at all (connection dropped) or a problem on Sharetribe's side (5xx)
+ * - 'rejected': anything else, such as a wrong email or password (401)
+ *
+ * @param {Object} error a storable API error
+ * @returns {'tooManyTries'|'notReached'|'rejected'}
+ */
+export const authFailureKind = error => {
+  const status = error?.status;
+  if (status === 429) {
+    return 'tooManyTries';
+  }
+  if (!status || status >= 500) {
+    return 'notReached';
+  }
+  return 'rejected';
+};
+
+/**
  * Check if the given API error (from `sdk.currentuser.create()`) is
  * due to the email address already being in use.
  */
@@ -182,6 +203,15 @@ export const isTransactionInitiateAmountTooLowError = error => {
 };
 
 /**
+ * Check if a message from Stripe says that the seller's Stripe account can't take payments
+ * (charge creation is disabled on it).
+ */
+export const isStripeChargeDisabledMessage = msg =>
+  typeof msg === 'string' &&
+  (msg.startsWith('Your account cannot currently make charges.') ||
+    !!msg.match(/verification.disabled_reason/));
+
+/**
  * Check if the given API error (from `sdk.transaction.initiate()`) is
  * due to the transaction charge creation disabled by Stripe.
  */
@@ -192,10 +222,7 @@ export const isTransactionChargeDisabledError = error => {
 
     let isChargeCreationDisabled = false;
     try {
-      const msg = apiError.meta.stripeMessage;
-      isChargeCreationDisabled =
-        msg.startsWith('Your account cannot currently make charges.') ||
-        msg.match(/verification.disabled_reason/);
+      isChargeCreationDisabled = isStripeChargeDisabledMessage(apiError.meta.stripeMessage);
     } catch (e) {
       // Ignore
     }

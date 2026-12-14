@@ -48,6 +48,14 @@ export const selectFavoriteError = favorites.selectError;
 export const removeFavorites = favorites.removeMany;
 
 /**
+ * Save a listing with the heart. One that is saved already stays saved (used for a heart tapped
+ * before signing in, user friction #21).
+ *
+ * @param {string} listingId the listing's ID
+ */
+export const addFavorite = favorites.add;
+
+/**
  * Save a listing with the heart, or remove it if it is saved already. The heart changes at
  * once. If the save fails, it goes back and an error is kept for the heart to show.
  * For signed-in users only: the heart button sends everyone else to the sign-in page.

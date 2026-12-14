@@ -173,7 +173,9 @@ export const SnapSummary = props => {
       ) : null}
 
       <p className={css.reviewNote}>
-        <FormattedMessage id="HeroDrop.ai.snap.reviewNote" />
+        {/* User friction #40: it said "on the last step", but the checks are on the price step
+            (or the photos step in the older form order) */}
+        <FormattedMessage id="HeroDrop.ai.snap.reviewNoteBeforePublish" />
       </p>
     </div>
   );

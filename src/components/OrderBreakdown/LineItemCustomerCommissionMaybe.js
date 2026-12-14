@@ -58,7 +58,9 @@ const LineItemCustomerCommissionMaybe = props => {
             values={{ marketplaceName }}
           />
         </span>
-        <span className={css.itemValue}>{formattedCommission}</span>
+        <span className={css.itemValue} translate="no">
+          {formattedCommission}
+        </span>
       </div>
     );
   }

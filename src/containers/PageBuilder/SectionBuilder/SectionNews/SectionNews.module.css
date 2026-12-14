@@ -325,6 +325,12 @@
   height: 44px;
   padding: 0 5px;
 
+  /* User friction #11: on touch screens each dot gets a full 44px-wide tap area, so a thumb
+     can't hit the one next to it. With a mouse the dots keep their closer spacing. */
+  @media (pointer: coarse) {
+    min-width: 44px;
+  }
+
   background: none;
   border: none;
   border-radius: 8px;

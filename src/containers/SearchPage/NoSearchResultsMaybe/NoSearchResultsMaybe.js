@@ -79,6 +79,14 @@ const NoSearchResultsMaybe = props => {
   const config = useConfiguration();
   const hasNoResult = listingsAreLoaded && totalItems === 0;
   const hasSearchParams = location.search?.length > 0;
+  // User friction #6: "Reset filters" keeps the search words, so after a search with words and
+  // no filters it led back to the same empty page. Then the button clears the search instead.
+  const params = paramsOf(location.search);
+  const hasKeywords = params.some(p => p.name === 'keywords' && p.value);
+  const hasFilters = params.some(
+    p => p.name !== 'keywords' && FILTER_PARAM.test(p.name) && p.value
+  );
+  const isWordsOnly = hasKeywords && !hasFilters;
 
   const candidates = hasNoResult ? suggestionCandidates(location.search) : [];
   const { ready } = useSearchCounts(
@@ -106,7 +114,11 @@ const NoSearchResultsMaybe = props => {
       </p>
       {hasSearchParams || createListingLinkMaybe ? (
         <div className={css.actions}>
-          {hasSearchParams ? (
+          {isWordsOnly ? (
+            <Link className={css.resetAllFiltersButton} to={location.pathname || '/s'}>
+              <FormattedMessage id="HeroDrop.noResults.clearSearch" />
+            </Link>
+          ) : hasSearchParams ? (
             <button type="button" className={css.resetAllFiltersButton} onClick={e => resetAll(e)}>
               <FormattedMessage id={'SearchPage.resetAllFilters'} />
             </button>

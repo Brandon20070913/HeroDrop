@@ -7,7 +7,7 @@ import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
 import { parse } from '../../util/urlHelpers';
-import { isSignupEmailTakenError } from '../../util/errors';
+import { authFailureKind, isSignupEmailTakenError } from '../../util/errors';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { login, signup } from '../../ducks/auth.duck';
 
@@ -32,6 +32,18 @@ const MODE_LOG_IN = 'login';
 const NOTICE_EMAIL_TAKEN = 'email-taken';
 const NOTICE_SIGNUP_FAILED = 'signup-failed';
 const NOTICE_LOGIN_FAILED = 'login-failed';
+const NOTICE_TOO_MANY_TRIES = 'too-many-tries';
+const NOTICE_NOT_REACHED = 'not-reached';
+
+// User friction #34: a dropped connection or too many tries isn't a wrong password
+const noticeFor = (error, otherwise) => {
+  const kind = authFailureKind(error);
+  return kind === 'tooManyTries'
+    ? NOTICE_TOO_MANY_TRIES
+    : kind === 'notReached'
+    ? NOTICE_NOT_REACHED
+    : otherwise;
+};
 
 /**
  * HeroDrop: "Your details", the first step of checkout for a visitor who is not signed in.
@@ -116,7 +128,9 @@ export const CheckoutDetailsPage = () => {
     const submitSignup = params =>
       dispatch(signup(params)).catch(e => {
         if (isMounted.current) {
-          setNotice(isSignupEmailTakenError(e) ? NOTICE_EMAIL_TAKEN : NOTICE_SIGNUP_FAILED);
+          setNotice(
+            isSignupEmailTakenError(e) ? NOTICE_EMAIL_TAKEN : noticeFor(e, NOTICE_SIGNUP_FAILED)
+          );
         }
       });
     // The very same request the create account page sends, with only these fields filled in
@@ -131,9 +145,9 @@ export const CheckoutDetailsPage = () => {
     const loginEmail = values.email.trim();
     setEmail(loginEmail);
     setNotice(null);
-    dispatch(login(loginEmail, values.password)).catch(() => {
+    dispatch(login(loginEmail, values.password)).catch(e => {
       if (isMounted.current) {
-        setNotice(NOTICE_LOGIN_FAILED);
+        setNotice(noticeFor(e, NOTICE_LOGIN_FAILED));
       }
     });
   };
@@ -189,14 +203,22 @@ export const CheckoutDetailsPage = () => {
     </p>
   );
 
+  const connectionNotice =
+    notice === NOTICE_TOO_MANY_TRIES
+      ? errorNotice('AuthenticationPage.tooManyTries')
+      : notice === NOTICE_NOT_REACHED
+      ? errorNotice('AuthenticationPage.notReached')
+      : null;
   const signupNotice =
-    notice === NOTICE_EMAIL_TAKEN
+    connectionNotice ||
+    (notice === NOTICE_EMAIL_TAKEN
       ? emailTakenNotice
       : notice === NOTICE_SIGNUP_FAILED
       ? errorNotice('HeroDrop.checkoutDetails.signupFailed')
-      : null;
+      : null);
   const loginNotice =
-    notice === NOTICE_LOGIN_FAILED ? errorNotice('HeroDrop.checkoutDetails.loginFailed') : null;
+    connectionNotice ||
+    (notice === NOTICE_LOGIN_FAILED ? errorNotice('HeroDrop.checkoutDetails.loginFailed') : null);
 
   // Read in the browser only: until then, the page shows that it is loading
   const isReading = order === null;

@@ -32,7 +32,23 @@ describe('widenKeywords (fix #17)', () => {
   });
 
   it('never repeats a word already searched', () => {
-    expect(widen('spidey spider-man')).toEqual('spidey spider-man');
+    expect(widen('spidey spider-man')).toEqual('spidey spider-man spiderman');
+    expect(widen('spiderman spider-man')).toEqual('spiderman spider-man');
+  });
+
+  // User friction #7
+  it('joins a name written apart or with a hyphen', () => {
+    expect(widen('Spider Man figure').split(' ')).toEqual(
+      expect.arrayContaining(['spiderman', 'spider-man'])
+    );
+    expect(widen('spider-man')).toEqual('spider-man spiderman');
+    expect(widen('X Men')).toEqual('X Men xmen x-men');
+    expect(widen('bat man')).toEqual('bat man batman');
+    expect(widen('Iron Man')).toEqual('Iron Man ironman');
+    expect(widen('Star Wars')).toEqual('Star Wars starwars');
+    // Words that make no known name stay apart
+    expect(widen('red figure')).toEqual('red figure');
+    expect(widen('amazing 300')).toEqual('amazing 300');
   });
 });
 

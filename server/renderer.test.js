@@ -75,3 +75,57 @@ describe('the <html> tag of the page the server sends', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
   });
 });
+
+// User friction #18: a visitor who picked another currency doesn't see dollars first
+describe('the early script for a picked currency', () => {
+  it('keeps the prices waiting only when the browser remembers another currency', async () => {
+    const html = await render({ head: head('lang="en-US"'), body: '' });
+    const script = html.match(/<script[^>]*>[^<]*capeswapPricePending[^<]*<\/script>/);
+    expect(script).not.toBeNull();
+    expect(script[0]).toContain(`getItem("heroDropDisplayCurrency")`);
+    expect(script[0]).toContain(`c!=="USD"`);
+    // Never kept hidden for long
+    expect(script[0]).toContain('10000');
+
+    // What the script does in a browser, step by step
+    const run = saved => {
+      const classes = new Set();
+      const timers = [];
+      const window = { localStorage: { getItem: () => saved } };
+      const document = {
+        documentElement: {
+          classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
+        },
+      };
+      const setTimeout = fn => timers.push(fn);
+      const body = script[0].replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
+      new Function('window', 'document', 'setTimeout', body)(window, document, setTimeout);
+      return { classes, timers };
+    };
+    expect(run(null).classes.size).toBe(0);
+    expect(run('USD').classes.size).toBe(0);
+    const cad = run('CAD');
+    expect(cad.classes.has('capeswapPricePending')).toBe(true);
+    cad.timers.forEach(fn => fn());
+    expect(cad.classes.size).toBe(0);
+  });
+});
+
+// User friction #25: members-only pages had a blank tab title until they had loaded
+describe('the tab title of the page the server sends', () => {
+  const before = process.env.REACT_APP_MARKETPLACE_NAME;
+  afterEach(() => {
+    process.env.REACT_APP_MARKETPLACE_NAME = before;
+  });
+
+  it("is the site's name when the page gave none", () => {
+    process.env.REACT_APP_MARKETPLACE_NAME = 'CapeSwap';
+    expect(renderer.titleOrSiteName('<title data-rh="true"></title>')).toEqual(
+      '<title data-rh="true">CapeSwap</title>'
+    );
+    expect(renderer.titleOrSiteName('<title data-rh="true">Fees | CapeSwap</title>')).toEqual(
+      '<title data-rh="true">Fees | CapeSwap</title>'
+    );
+    expect(renderer.titleOrSiteName('')).toEqual('');
+  });
+});

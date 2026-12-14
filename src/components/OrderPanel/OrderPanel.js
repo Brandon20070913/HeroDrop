@@ -24,6 +24,7 @@ import {
 } from '../../util/types';
 import { formatMoneyShort } from '../../util/currency';
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { createSlug, parse, stringify } from '../../util/urlHelpers';
 import { userDisplayNameAsString } from '../../util/data';
 import {
@@ -49,6 +50,7 @@ import { runningSaleOf } from '../../util/capeswapDeals';
 import { types as sdkTypes } from '../../util/sdkLoader';
 
 import css from './OrderPanel.module.css';
+import { closePopupStep, openPopupStep } from '../../util/capeswapModalHistory';
 
 const { Money } = sdkTypes;
 
@@ -127,17 +129,18 @@ const openOrderModal = (isOwnListing, isClosed, history, location) => {
   if (isOwnListing || isClosed) {
     window.scrollTo(0, 0);
   } else {
-    const { pathname, search, state } = location;
+    const { pathname, search } = location;
     const searchString = `?${stringify({ ...parse(search), orderOpen: true })}`;
-    history.push(`${pathname}${searchString}`, state);
+    // User friction #13: the popup's own history step, taken back again when it closes
+    openPopupStep(history, location, `${pathname}${searchString}`, 'orderOpen');
   }
 };
 
 const closeOrderModal = (history, location) => {
-  const { pathname, search, state } = location;
+  const { pathname, search } = location;
   const { orderOpen, ...searchParams } = parse(search);
   const searchString = `?${stringify(searchParams)}`;
-  history.push(`${pathname}${searchString}`, state);
+  closePopupStep(history, location, `${pathname}${searchString}`, 'orderOpen');
 };
 
 const handleSubmit = (isOwnListing, isClosed, isDirectSubmit, onSubmit, history, location) => {
@@ -196,7 +199,7 @@ const PriceMaybe = props => {
   // TODO: In CTA, we don't have space to show proper error message for a mismatch of marketplace currency
   //       Instead, we show the currency code in place of the price
   return showCurrencyMismatch ? (
-    <div className={css.priceContainerInCTA}>
+    <div className={css.priceContainerInCTA} {...PRICE_MARK}>
       <div className={css.priceValueInCTA} title={priceTitle}>
         <FormattedMessage
           id="OrderPanel.priceInMobileCTA"
@@ -208,7 +211,7 @@ const PriceMaybe = props => {
       </div>
     </div>
   ) : (
-    <div className={classNames(css.priceContainer, className)}>
+    <div className={classNames(css.priceContainer, className)} {...PRICE_MARK}>
       <p className={css.price}>
         <FormattedMessage id="OrderPanel.price" values={{ priceValue, pricePerUnit }} />
         {wasPrice ? (
@@ -669,7 +672,8 @@ const OrderPanel = props => {
             {isBooking ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
             ) : isOutOfStock ? (
-              <FormattedMessage id="OrderPanel.ctaButtonMessageNoStock" />
+              // User friction #22: "Sold out" instead of "Out of stock"
+              <FormattedMessage id="HeroDrop.item.soldOutButton" />
             ) : isPurchase ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessagePurchase" />
             ) : showNegotiationForm ? (

@@ -261,7 +261,18 @@ const ListingImageGallery = props => {
           '(max-width: 767px) calc(100vw - 32px), (max-width: 1071px) 720px, (max-width: 1303px) calc(50vw + 4px), 656px',
       };
   const firstImageId = images[0]?.id?.uuid;
+  // User friction #20: a small photo is shown at most at its real size, not stretched to fill the
+  // box and blurred. The box keeps its size; the photo sits in the middle of it.
+  const realSizeStyle = image => {
+    const variants = image?.attributes?.variants || {};
+    const largest = imageVariants
+      .map(name => variants[name])
+      .filter(v => v?.width > 0 && v?.height > 0)
+      .reduce((best, v) => (!best || v.width > best.width ? v : best), null);
+    return largest ? { maxWidth: `${largest.width}px`, maxHeight: `${largest.height}px` } : null;
+  };
   const renderItem = item => {
+    const sizeStyle = realSizeStyle(item.image);
     const isLcpImage = !!firstImageId && item.image?.id?.uuid === firstImageId;
     return (
       <AspectRatioWrapper
@@ -277,6 +288,7 @@ const ListingImageGallery = props => {
             variants={imageVariants}
             {...imageSizesMaybe}
             {...(isLcpImage ? { fetchpriority: 'high' } : {})}
+            {...(sizeStyle ? { style: sizeStyle } : {})}
           />
           {item.label ? <span className={css.imageLabel}>{item.label}</span> : null}
         </div>

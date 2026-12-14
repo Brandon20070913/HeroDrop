@@ -74,6 +74,27 @@
   }
 }
 
+/* User friction #8: "Go to the home page", a plain link with a thumb-sized tap area */
+.homeLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 8px;
+
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration-thickness: 2px;
+  }
+}
+
 /* HeroDrop: the search box is a normal HeroDrop field with a magnifier in it */
 .searchForm {
   width: 100%;

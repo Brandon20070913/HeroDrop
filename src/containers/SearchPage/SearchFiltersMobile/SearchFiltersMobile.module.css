@@ -16,6 +16,40 @@
   top: 0;
   z-index: 1;
 }
+/* User friction #5 and #12: with the filters open, above the bottom bar and the cards */
+.filtersOpen {
+  z-index: var(--zIndexModal);
+}
+
+/* User friction #5: "Filtered by: LEGO sets, Marvel  Clear all" under the buttons */
+.picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  margin: 8px 0 0;
+
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+}
+.pickedNames {
+  min-width: 0;
+}
+/* A text button with a thumb-sized tap area around it */
+.clearAll {
+  margin: -13px -8px;
+  padding: 13px 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  font: inherit;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 .searchResultSummary {
   display: flex;
@@ -116,6 +150,8 @@
 
   width: 100vw;
   padding: 14px var(--hd-page-gutter);
+  /* User friction #12: clear of the phone's own bottom edge */
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 
   background: var(--hd-white);
   border-top: 1px solid var(--hd-line);

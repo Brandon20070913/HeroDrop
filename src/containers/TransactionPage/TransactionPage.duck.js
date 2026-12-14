@@ -470,6 +470,15 @@ export const fetchMessagesThunk = createAsyncThunk(
   fetchMessagesPayloadCreator
 );
 
+// User friction #46: new messages came only with a page refresh. The order page asks for the
+// newest page again now and then; it is merged like any other page, without the loading state
+// (which would hide "Show older messages" for a moment each time).
+export const MESSAGES_REFRESH_MS = 20000;
+export const refreshMessagesThunk = createAsyncThunk(
+  'TransactionPage/refreshMessages',
+  ({ txId, config }, thunkAPI) => fetchMessagesPayloadCreator({ txId, page: 1, config }, thunkAPI)
+);
+
 // Backward compatible wrapper for fetchMessages
 export const fetchMessages = (txId, page, config) => dispatch => {
   return dispatch(fetchMessagesThunk({ txId, page, config }));
@@ -989,6 +998,13 @@ const transactionPageSlice = createSlice({
       .addCase(fetchMessagesThunk.rejected, (state, action) => {
         state.fetchMessagesInProgress = false;
         state.fetchMessagesError = action.payload;
+      })
+      // User friction #46: a quiet refresh of the newest messages
+      .addCase(refreshMessagesThunk.fulfilled, (state, action) => {
+        const { messages, pagination } = action.payload;
+        state.messages = mergeEntityArrays(state.messages, messages);
+        state.totalMessages = pagination.totalItems;
+        state.totalMessagePages = pagination.totalPages;
       })
       // sendMessage cases
       .addCase(sendMessageThunk.pending, state => {

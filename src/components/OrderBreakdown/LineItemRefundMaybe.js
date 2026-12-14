@@ -66,7 +66,9 @@ const LineItemRefundMaybe = props => {
       <span className={css.itemLabel}>
         <FormattedMessage id="OrderBreakdown.refund" />
       </span>
-      <span className={css.itemValue}>{formattedRefund}</span>
+      <span className={css.itemValue} translate="no">
+        {formattedRefund}
+      </span>
     </div>
   ) : null;
 };

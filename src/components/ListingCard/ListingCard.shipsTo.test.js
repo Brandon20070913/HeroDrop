@@ -45,6 +45,24 @@ describe('ListingCard, Ships to line (launch basics, Build 1)', () => {
     expect(getByText('Ships to: United States and Canada')).toBeInTheDocument();
   });
 
+  it('sits above the price, with the shipping cost under the price (user friction #24)', () => {
+    const { getByText, getByRole } = render(
+      <ListingCard
+        listing={cardOf({ shippingEnabled: true, shippingPriceInSubunitsOneItem: 800 })}
+      />,
+      { messages, initialState: withSwitches({ usOnly: true }) }
+    );
+    const shipsTo = getByText('Ships to: United States only');
+    const shipping = getByText('+ $8 shipping');
+    // Ships to, then the price, then the shipping cost: in the card and in its label
+    expect(
+      shipsTo.compareDocumentPosition(shipping) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(getByRole('link').getAttribute('aria-label')).toMatch(
+      /Ships to: United States only, \$\d+.*, \+ \$8 shipping/
+    );
+  });
+
   it('shows nothing for a pickup-only listing, or while Ships to my country is off', () => {
     const pickupOnly = render(
       <ListingCard listing={cardOf({ shippingEnabled: false, pickupEnabled: true })} />,

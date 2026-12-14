@@ -48,6 +48,19 @@
   color: var(--hd-text-3);
   text-decoration: none;
 
+  /* User friction #11: a 44px-tall tap area around the small link, in the space above and
+     below the line. The text keeps its size. */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
   &:hover {
     color: var(--hd-blue);
     text-decoration: underline;

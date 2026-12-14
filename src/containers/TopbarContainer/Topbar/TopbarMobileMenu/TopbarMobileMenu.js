@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { useSelector } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { ACCOUNT_SETTINGS_PAGES } from '../../../../routing/routeConfiguration';
@@ -13,6 +14,7 @@ import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import { selectCartCount } from '../../../../ducks/cart.duck';
 import { isPremiumOn } from '../../../../util/heroDropPremium';
 import { useAiFeatures } from '../../../../util/capeswapAi';
+import { authLinkTo } from '../../../../util/capeswapAuthReturn';
 import { findMenuFor } from '../../../../util/capeswapMegaMenu';
 import MegaMenuMobileSection from '../../../../components/MegaMenu/MegaMenuMobileSection';
 
@@ -145,6 +147,8 @@ const TopbarMobileMenu = props => {
 
   const { isOn: showCurrency } = useDisplayCurrency();
   const familyModeOn = useFirst('familyMode');
+  // The menu opens through the address (?mobilemenu=open); authLinkTo leaves that out
+  const authBack = authLinkTo(useLocation());
   // CapeSwap: "Set up your shop" shows in the menu while Shop set up is switched on
   const aiFeatures = useAiFeatures();
   // HeroDrop: how many items are in the cart. Read from the user data that is loaded already.
@@ -208,14 +212,15 @@ const TopbarMobileMenu = props => {
   );
 
   if (!isAuthenticated) {
+    // User friction #28: signing in or up from the menu comes back to this page after
     const signup = (
-      <NamedLink name="SignupPage" className={css.signupLink}>
+      <NamedLink name="SignupPage" className={css.signupLink} to={authBack}>
         <FormattedMessage id="TopbarMobileMenu.signupLink" />
       </NamedLink>
     );
 
     const login = (
-      <NamedLink name="LoginPage" className={css.loginLink}>
+      <NamedLink name="LoginPage" className={css.loginLink} to={authBack}>
         <FormattedMessage id="TopbarMobileMenu.loginLink" />
       </NamedLink>
     );

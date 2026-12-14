@@ -133,6 +133,13 @@ describe("Build 5 on: the buyer's report card", () => {
     expect(screen.queryByRole('button', { name: 'It arrived' })).not.toBeInTheDocument();
   });
 
+  it('after delivery: says where to email the photos, with the order number', () => {
+    report({ lastTransition: 'transition/operator-mark-carrier-delivered' });
+    const email = screen.getByRole('link', { name: 'support@capeswap.com' });
+    expect(email.getAttribute('href')).toMatch(/^mailto:support@capeswap\.com\?subject=Order%20/);
+    expect(email.closest('p').textContent).toMatch(/with your order number, \S+\./);
+  });
+
   it('on its way with tracking: no "It arrived" button, the window starts at delivery', () => {
     report({ lastTransition: 'transition/mark-delivered', transitions: steps.slice(0, 2) });
     expect(

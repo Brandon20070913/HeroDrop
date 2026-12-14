@@ -3,6 +3,7 @@ import { Form as FinalForm, Field } from 'react-final-form';
 
 import { FormattedMessage } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
+import { authFailureKind } from '../../../util/errors';
 import {
   Heading,
   Form,
@@ -29,15 +30,56 @@ const EmailVerificationForm = props => (
   <FinalForm
     {...props}
     render={formRenderProps => {
-      const { currentUser, inProgress = false, handleSubmit, verificationError } = formRenderProps;
+      const {
+        currentUser,
+        inProgress = false,
+        handleSubmit,
+        verificationError,
+        onResendVerificationEmail,
+        newLink = {},
+      } = formRenderProps;
 
       const { email, emailVerified, pendingEmail, profile } = currentUser.attributes;
       const emailToVerify = <strong>{pendingEmail || email}</strong>;
       const name = profile.firstName;
 
+      // User friction #35: a refused link is used up or expired, so offer a new one at once.
+      // A connection problem keeps the Verify button, to try again.
+      const failure = verificationError ? authFailureKind(verificationError) : null;
+      const linkIsUsedUp = failure === 'rejected' && !!onResendVerificationEmail;
+      const errorMessageId =
+        failure === 'tooManyTries'
+          ? 'AuthenticationPage.tooManyTries'
+          : failure === 'notReached'
+          ? 'AuthenticationPage.notReached'
+          : linkIsUsedUp
+          ? 'HeroDrop.emailVerify.linkUsedUp'
+          : 'EmailVerificationForm.verificationFailed';
       const errorMessage = (
-        <div className={css.error}>
-          <FormattedMessage id="EmailVerificationForm.verificationFailed" />
+        <div className={css.error} role="alert">
+          <FormattedMessage id={errorMessageId} />
+        </div>
+      );
+
+      const newLinkBox = newLink.sent ? (
+        <p className={css.modalMessage} role="status">
+          <FormattedMessage id="HeroDrop.newLink.sent" values={{ email: emailToVerify }} />
+        </p>
+      ) : (
+        <div className={css.bottomWrapper}>
+          {newLink.failed ? (
+            <p className={css.error} role="alert">
+              <FormattedMessage id="HeroDrop.newLink.failed" />
+            </p>
+          ) : null}
+          <PrimaryButton
+            type="button"
+            inProgress={!!newLink.inProgress}
+            disabled={!!newLink.inProgress}
+            onClick={onResendVerificationEmail}
+          >
+            <FormattedMessage id="HeroDrop.newLink.send" />
+          </PrimaryButton>
         </div>
       );
 
@@ -62,19 +104,27 @@ const EmailVerificationForm = props => (
             {verificationError ? errorMessage : null}
           </div>
 
-          <Form onSubmit={handleSubmit}>
-            <Field component="input" type="hidden" name="verificationToken" />
+          {linkIsUsedUp ? (
+            newLinkBox
+          ) : (
+            <Form onSubmit={handleSubmit}>
+              <Field component="input" type="hidden" name="verificationToken" />
 
-            <div className={css.bottomWrapper}>
-              <PrimaryButton type="submit" inProgress={submitInProgress} disabled={submitDisabled}>
-                {inProgress ? (
-                  <FormattedMessage id="EmailVerificationForm.verifying" />
-                ) : (
-                  <FormattedMessage id="EmailVerificationForm.verify" />
-                )}
-              </PrimaryButton>
-            </div>
-          </Form>
+              <div className={css.bottomWrapper}>
+                <PrimaryButton
+                  type="submit"
+                  inProgress={submitInProgress}
+                  disabled={submitDisabled}
+                >
+                  {inProgress ? (
+                    <FormattedMessage id="EmailVerificationForm.verifying" />
+                  ) : (
+                    <FormattedMessage id="EmailVerificationForm.verify" />
+                  )}
+                </PrimaryButton>
+              </div>
+            </Form>
+          )}
         </div>
       );
 

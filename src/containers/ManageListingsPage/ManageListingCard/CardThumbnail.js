@@ -65,6 +65,24 @@ export const getOverlayType = ({ state, showOutOfStockOverlay }) => {
   return null;
 };
 
+/**
+ * User friction #44: the state a listing is in, as the seller reads it on My listings.
+ *
+ * @param {Object} listing an own listing
+ * @returns {'live'|'sold'|'draft'|'closed'|'pendingApproval'|null}
+ */
+export const getListingStatus = listing => {
+  const { state, publicData } = listing?.attributes || {};
+  const isBookable = isBookingProcessAlias(publicData?.transactionProcessAlias);
+  const overlayType = getOverlayType({
+    state,
+    showOutOfStockOverlay: getShowOutOfStockOverlay({ listing, isBookable }),
+  });
+  return overlayType === 'outOfStock'
+    ? 'sold'
+    : overlayType || (state === LISTING_STATE_PUBLISHED ? 'live' : null);
+};
+
 const Thumbnail = props => {
   const {
     as = 'div',
@@ -244,7 +262,8 @@ const OutOfStockOverlay = props => {
   return (
     <Overlay
       message={intl.formatMessage(
-        { id: 'ManageListingCard.outOfStockOverlayText' },
+        // User friction #44: a sold item said "out of stock"
+        { id: 'HeroDrop.manageListings.soldOutOverlay' },
         { listingTitle: title }
       )}
     >

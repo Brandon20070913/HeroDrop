@@ -10,7 +10,7 @@ import { createResourceLocatorString } from '../../util/routes';
 import { isMainSearchTypeKeywords } from '../../util/search';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 
-import { Heading, Page, LayoutSingleColumn } from '../../components';
+import { Heading, Page, LayoutSingleColumn, NamedLink } from '../../components';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -70,6 +70,10 @@ export class NotFoundPageComponent extends Component {
                 isKeywordSearch={isKeywordSearch}
                 onSubmit={handleSearchSubmit}
               />
+              {/* User friction #8: a plain way home */}
+              <NamedLink name="LandingPage" className={css.homeLink}>
+                <FormattedMessage id="HeroDrop.notFound.homeLink" />
+              </NamedLink>
             </div>
           </div>
         </LayoutSingleColumn>

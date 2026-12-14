@@ -117,8 +117,11 @@ describe('display currency around the site', () => {
         messages: { 'HeroDrop.currency.about': 'About {price}' },
       });
 
-      // "About" goes before the estimate (fix #13)
-      expect(await screen.findByText('About CA$210.00')).toBeInTheDocument();
+      // "About" goes before the estimate (fix #13); the amount is left alone by the browser's
+      // translator (user friction #16)
+      const amount = await screen.findByText('CA$210.00');
+      expect(amount).toHaveAttribute('translate', 'no');
+      expect(amount.parentElement).toHaveTextContent('About CA$210.00');
       expect(screen.getByText('HeroDrop.currency.realPrice')).toBeInTheDocument();
       expect(screen.queryByText('$150')).not.toBeInTheDocument();
     });
@@ -135,7 +138,9 @@ describe('display currency around the site', () => {
       render(withCurrency(<ListingCard listing={listing} />), { messages });
 
       // $55 at 1.4
-      const estimate = await screen.findByText(/CA\$77\.00/);
+      const amount = await screen.findByText(/CA\$77\.00/);
+      expect(amount).toHaveAttribute('translate', 'no');
+      const estimate = amount.parentElement;
       expect(estimate).toHaveTextContent('About CA$77.00');
       expect(estimate.closest('[title]')).toHaveAttribute('title', 'Real price: $55 USD');
       expect(screen.getByRole('link')).toHaveAccessibleName(
@@ -221,5 +226,51 @@ describe('display currency around the site', () => {
       expect(screen.getByText('$150')).toBeInTheDocument();
       expect(fetchExchangeRates).not.toHaveBeenCalled();
     });
+  });
+});
+
+// User friction #18: prices drawn in dollars before the page ran stay invisible until they show
+// in the picked currency (the class comes from a script in server/renderer.js)
+describe('prices waiting for the picked currency', () => {
+  const pending = () => document.documentElement.classList.contains('capeswapPricePending');
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    fetchExchangeRates.mockReset();
+    document.documentElement.classList.add('capeswapPricePending');
+  });
+  afterEach(() => document.documentElement.classList.remove('capeswapPricePending'));
+
+  it('are shown once the estimate is ready, not before', async () => {
+    window.localStorage.setItem('testDisplayCurrency', 'CAD');
+    let answer;
+    fetchExchangeRates.mockReturnValue(new Promise(resolve => (answer = resolve)));
+    render(withCurrency(<ItemPrice {...itemPriceProps} />), {
+      messages: { 'HeroDrop.currency.about': 'About {price}' },
+    });
+    await ratesLoaded();
+    // The price is marked, and still waiting
+    expect(screen.getByText('$150').closest('[data-capeswap-price]')).not.toBeNull();
+    expect(pending()).toBe(true);
+
+    answer(RATES);
+    expect((await screen.findByText('CA$210.00')).parentElement).toHaveTextContent(
+      'About CA$210.00'
+    );
+    await waitFor(() => expect(pending()).toBe(false));
+  });
+
+  it('are shown in dollars when the rates cannot be loaded', async () => {
+    window.localStorage.setItem('testDisplayCurrency', 'CAD');
+    fetchExchangeRates.mockRejectedValue(new Error('no rates'));
+    render(withCurrency(<ItemPrice {...itemPriceProps} />));
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(screen.getByText('$150')).toBeInTheDocument();
+  });
+
+  it('are shown at once with US dollars picked', async () => {
+    render(withCurrency(<ItemPrice {...itemPriceProps} />));
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(fetchExchangeRates).not.toHaveBeenCalled();
   });
 });

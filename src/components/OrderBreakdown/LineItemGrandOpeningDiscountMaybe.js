@@ -29,7 +29,9 @@ const LineItemGrandOpeningDiscountMaybe = props => {
       <span className={css.itemLabel}>
         <FormattedMessage id="HeroDrop.promo.breakdown.discount" />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, discountLineItem.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, discountLineItem.lineTotal)}
+      </span>
     </div>
   ) : null;
 };

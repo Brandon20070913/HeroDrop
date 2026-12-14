@@ -29,7 +29,9 @@ const LineItemProviderCommissionRefundMaybe = props => {
       <span className={css.itemLabel}>
         <FormattedMessage id="OrderBreakdown.refundProviderFee" values={{ marketplaceName }} />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, refund.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, refund.lineTotal)}
+      </span>
     </div>
   ) : null;
 };

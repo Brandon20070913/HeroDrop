@@ -130,6 +130,36 @@ export const widenKeywords = (keywords, options = {}) => {
     }
   }
 
+  // User friction #7: a name written apart, together or with a hyphen ("spider man",
+  // "spiderman", "spider-man") finds the other ways of writing it. A hyphenated word always adds
+  // its joined form; two words side by side add their joined form when it is a known name.
+  const joinedKnown = new Map();
+  known.forEach(w => {
+    const joined = w.replace(/-/g, '');
+    if (!joinedKnown.has(joined) || w.includes('-')) {
+      joinedKnown.set(joined, w);
+    }
+  });
+  const isLetters = w => /^[\p{L}-]+$/u.test(w);
+  words.forEach(word => {
+    if (word.includes('-') && isLetters(word)) {
+      addText(word.replace(/-/g, ''));
+    }
+  });
+  for (let i = 0; i + 1 < words.length; i += 1) {
+    const a = words[i];
+    const b = words[i + 1];
+    const joined = `${a}${b}`.replace(/-/g, '');
+    const knownName = isLetters(a) && isLetters(b) ? joinedKnown.get(joined) : null;
+    if (knownName) {
+      addText(joined);
+      addText(knownName);
+      if (nicknames[joined]) {
+        addText(nicknames[joined]);
+      }
+    }
+  }
+
   // Typos of known words
   words.forEach(word => {
     const allowed = allowedTypos(word);

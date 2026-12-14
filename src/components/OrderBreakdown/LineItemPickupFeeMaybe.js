@@ -26,7 +26,9 @@ const LineItemPickupFeeMaybe = props => {
       <span className={css.itemLabel}>
         <FormattedMessage id="OrderBreakdown.pickupFee" />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, pickupFeeLineItem.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, pickupFeeLineItem.lineTotal)}
+      </span>
     </div>
   ) : null;
 };

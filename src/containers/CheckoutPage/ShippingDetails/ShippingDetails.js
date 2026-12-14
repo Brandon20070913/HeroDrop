@@ -78,16 +78,16 @@ const ShippingDetails = props => {
         name="recipientPhoneNumber"
         disabled={disabled}
         className={css.fieldFullWidth}
-        type="text"
+        // User friction #32: the phone keypad, not the letters keyboard
+        type="tel"
+        inputMode="tel"
         // "tel" is the autofill word browsers know for a phone number (fix #50)
         autoComplete="shipping tel"
         label={intl.formatMessage(
           { id: 'ShippingDetails.recipientPhoneNumberLabel' },
           { optionalText: optionalText }
         )}
-        placeholder={intl.formatMessage({
-          id: 'ShippingDetails.recipientPhoneNumberPlaceholder',
-        })}
+        placeholder={intl.formatMessage({ id: 'HeroDrop.address.phonePlaceholder' })}
         onUnmount={() => formApi.change('recipientPhoneNumber', undefined)}
       />
       <div className={css.formRow}>
@@ -99,9 +99,7 @@ const ShippingDetails = props => {
           type="text"
           autoComplete="shipping address-line1"
           label={intl.formatMessage({ id: 'ShippingDetails.addressLine1Label' })}
-          placeholder={intl.formatMessage({
-            id: 'ShippingDetails.addressLine1Placeholder',
-          })}
+          placeholder={intl.formatMessage({ id: 'HeroDrop.address.line1Placeholder' })}
           validate={validators.required(
             intl.formatMessage({ id: 'ShippingDetails.addressLine1Required' })
           )}
@@ -119,9 +117,7 @@ const ShippingDetails = props => {
             { id: 'ShippingDetails.addressLine2Label' },
             { optionalText: optionalText }
           )}
-          placeholder={intl.formatMessage({
-            id: 'ShippingDetails.addressLine2Placeholder',
-          })}
+          placeholder={intl.formatMessage({ id: 'HeroDrop.address.line2Placeholder' })}
           onUnmount={() => formApi.change('recipientAddressLine2', undefined)}
         />
       </div>
@@ -134,9 +130,7 @@ const ShippingDetails = props => {
           type="text"
           autoComplete="shipping postal-code"
           label={intl.formatMessage({ id: 'ShippingDetails.postalCodeLabel' })}
-          placeholder={intl.formatMessage({
-            id: 'ShippingDetails.postalCodePlaceholder',
-          })}
+          placeholder={intl.formatMessage({ id: 'HeroDrop.address.postalCodePlaceholder' })}
           validate={validators.required(
             intl.formatMessage({ id: 'ShippingDetails.postalCodeRequired' })
           )}
@@ -151,7 +145,7 @@ const ShippingDetails = props => {
           type="text"
           autoComplete="shipping address-level2"
           label={intl.formatMessage({ id: 'ShippingDetails.cityLabel' })}
-          placeholder={intl.formatMessage({ id: 'ShippingDetails.cityPlaceholder' })}
+          placeholder={intl.formatMessage({ id: 'HeroDrop.address.cityPlaceholder' })}
           validate={validators.required(intl.formatMessage({ id: 'ShippingDetails.cityRequired' }))}
           onUnmount={() => formApi.change('recipientCity', undefined)}
         />
@@ -175,6 +169,8 @@ const ShippingDetails = props => {
         <FieldSelect
           id={`${fieldId}.recipientCountry`}
           name="recipientCountry"
+          // User friction #32: lets the browser fill in the country with the rest of the address
+          autoComplete="shipping country"
           disabled={disabled}
           className={css.field}
           label={intl.formatMessage({ id: 'ShippingDetails.countryLabel' })}

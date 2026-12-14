@@ -24,6 +24,7 @@ import {
 import FilterComponent from './FilterComponent';
 import BrowseHeader, { getCategoryPath } from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
+import { getPickedFilters } from './SearchFiltersMobile/pickedFilters';
 import SortBy from './SortBy/SortBy';
 import SearchResultsPanel from './SearchResultsPanel/SearchResultsPanel';
 import NoSearchResultsMaybe from './NoSearchResultsMaybe/NoSearchResultsMaybe';
@@ -330,6 +331,13 @@ export class SearchPageComponent extends Component {
                 onCloseModal={this.onCloseMobileModal}
                 resetAll={this.resetAll}
                 selectedFiltersCount={selectedFiltersCountForMobile}
+                pickedFilters={getPickedFilters({
+                  urlQueryParams: validQueryParams,
+                  filterConfigs: availableFilters,
+                  listingCategories,
+                  marketplaceCurrency,
+                  intl,
+                })}
                 isMapVariant={false}
                 noResultsInfo={noResultsInfo}
                 location={location}
@@ -425,7 +433,8 @@ const SearchPage = props => {
   // while Sharetribe's search can't do it
   const listings = useFactTagsSearch(shippedListings, props);
   // The count goes with what these two leave on the page
-  const hiddenCount = familyListings.length - listings.length;
+  // User friction #19: the count left in the mature listings Family Mode hides
+  const hiddenCount = allListings.length - listings.length;
   const shownPagination = useMemo(() => paginationAfterHiding(pagination, hiddenCount), [
     pagination,
     hiddenCount,

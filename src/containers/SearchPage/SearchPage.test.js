@@ -300,6 +300,10 @@ const getSearchParams = config => {
       // CapeSwap Ships to my country (22 features, 12)
       'publicData.shipsTo',
       'publicData.shipsInternationally',
+      // User friction #24: the card's shipping line
+      'publicData.shippingEnabled',
+      'publicData.shippingPriceInSubunitsOneItem',
+      'publicData.pickupEnabled',
       // CapeSwap Collector fact tags (22 features, 21)
       'publicData.factTags',
       'publicData.comicFeatures',

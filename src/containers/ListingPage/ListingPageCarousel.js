@@ -94,6 +94,7 @@ import { useAiFeatures } from '../../util/capeswapAi';
 import ItemFacts from './CapeSwapItemFacts/ItemFacts';
 import AtAGlance from './CapeSwapItemFacts/AtAGlance';
 import ClosestMatches, { ClosestMatchesLink } from './CapeSwapClosestMatches/ClosestMatches';
+import { soldOrClosed } from '../../util/capeswapClosestMatches';
 import TranslateListing from './CapeSwapTranslate/TranslateListing';
 import OwnListingTools from './CapeSwapItemFacts/OwnListingTools';
 import PhotoProofBadge from '../../components/CapeSwapPhotoProof/PhotoProofBadge';
@@ -581,6 +582,8 @@ export const ListingPageComponent = props => {
                     !restOfProps.fetchLineItemsInProgress && !restOfProps.fetchLineItemsError
                   }
                   marketplaceName={config.marketplaceName}
+                  // User friction #22: sold or closed, so no discount or Gold lines
+                  isSold={!!soldOrClosed(currentListing)}
                 />
                 {/* CapeSwap trust rebuild (1-7): "Very Good usually sells for $40 to $55" */}
                 <RecentSalesLine

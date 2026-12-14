@@ -6,6 +6,8 @@ import { Link } from 'react-router-dom';
 import { useConfiguration } from '../../../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { formatMoneyShort } from '../../../../util/currency';
+import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
+import { PRICE_MARK, labelBaseAmount } from '../../../../util/displayCurrency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { getPremiumPagePath, isPremiumOn } from '../../../../util/heroDropPremium';
 import { TAB_COLLECTION, TAB_QUERY_PARAM } from '../../../../util/capeswapProfileView';
@@ -60,6 +62,7 @@ const SectionBuildYourCollection = props => {
   const intl = useIntl();
   const config = useConfiguration();
   const currentUserId = useSelector(state => state.user?.currentUser?.id?.uuid || null);
+  const { active: activeCurrency } = useDisplayCurrency();
 
   // The page from the server and the first draw in the browser are the same: the visitor's own
   // collection link is filled in once the page runs in the browser.
@@ -79,9 +82,13 @@ const SectionBuildYourCollection = props => {
     return null;
   }
 
+  // User friction #18: "Under US$25" while the visitor sees prices in another currency
   const priceOf = button =>
     button.maxPrice
-      ? formatMoneyShort(intl, new Money(button.maxPrice * 100, config.currency))
+      ? labelBaseAmount(
+          formatMoneyShort(intl, new Money(button.maxPrice * 100, config.currency)),
+          activeCurrency
+        )
       : '';
   const titleId = `${sectionId}-title`;
 
@@ -112,7 +119,7 @@ const SectionBuildYourCollection = props => {
                       {button.emoji}
                     </span>
                   ) : null}
-                  <span className={css.label}>
+                  <span className={css.label} {...(button.maxPrice ? PRICE_MARK : {})}>
                     <FormattedMessage
                       id={`HeroDrop.homeSections.buildYourCollection.button.${button.id}`}
                       values={{ price: priceOf(button) }}

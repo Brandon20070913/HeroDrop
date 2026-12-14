@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 
 import { useConfiguration } from '../../context/configurationContext';
@@ -85,6 +86,9 @@ const HallOfFamePage = props => {
   const intl = useIntl();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const [state, setState] = useState({ status: 'loading', sellers: [], buyers: [] });
+  // User friction #10: the monthly boards come a moment later than the Legends
+  const [boardsSettled, setBoardsSettled] = useState(false);
+  const onBoardsSettled = useCallback(() => setBoardsSettled(true), []);
 
   useEffect(() => {
     if (!isRanksOn()) {
@@ -160,7 +164,13 @@ const HallOfFamePage = props => {
   return (
     <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
-        <div className={css.root}>
+        {/* User friction #10: while the lists are on their way, the page is at least one screen
+            tall, so the footer is out of sight and nothing on the screen moves when they come */}
+        <div
+          className={classNames(css.root, {
+            [css.waiting]: state.status === 'loading' || !boardsSettled,
+          })}
+        >
           <header className={css.header}>
             <span className={css.eyebrow}>
               <FormattedMessage id="HeroDrop.hallOfFame.eyebrow" />
@@ -180,7 +190,10 @@ const HallOfFamePage = props => {
           </header>
           {body}
           {/* 6-4 This month's leaderboards, under the Legends. Hidden while nobody is on them. */}
-          <MonthlyLeaderboards />
+          <MonthlyLeaderboards
+            onSettled={onBoardsSettled}
+            isHeldBack={state.status === 'loading'}
+          />
         </div>
       </LayoutSingleColumn>
     </Page>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 
 import configHeroDrop from '../../../../config/configHeroDrop';
@@ -12,6 +12,7 @@ import { showCreateListingLinkForUser } from '../../../../util/userHelpers';
 import { isPremiumOn } from '../../../../util/heroDropPremium';
 import { useDisplayCurrency } from '../../../../context/displayCurrencyContext';
 import { useAiFeatures } from '../../../../util/capeswapAi';
+import { authLinkTo } from '../../../../util/capeswapAuthReturn';
 import {
   Avatar,
   CartLink,
@@ -36,9 +37,16 @@ import FamilyModeSwitch from '../../../../components/CapeSwapFirsts/FamilyModeSw
 
 import css from './TopbarDesktop.module.css';
 
+// User friction #28: signing in or up from the top bar comes back to this page after
 const SignupLink = () => {
+  const location = useLocation();
   return (
-    <NamedLink id="signup-link" name="SignupPage" className={css.topbarLink}>
+    <NamedLink
+      id="signup-link"
+      name="SignupPage"
+      className={css.topbarLink}
+      to={authLinkTo(location)}
+    >
       <span className={css.topbarLinkLabel}>
         <FormattedMessage id="TopbarDesktop.signup" />
       </span>
@@ -47,8 +55,14 @@ const SignupLink = () => {
 };
 
 const LoginLink = () => {
+  const location = useLocation();
   return (
-    <NamedLink id="login-link" name="LoginPage" className={css.topbarLink}>
+    <NamedLink
+      id="login-link"
+      name="LoginPage"
+      className={css.topbarLink}
+      to={authLinkTo(location)}
+    >
       <span className={css.topbarLinkLabel}>
         <FormattedMessage id="TopbarDesktop.login" />
       </span>

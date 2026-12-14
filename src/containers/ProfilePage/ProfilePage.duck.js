@@ -59,7 +59,8 @@ const queryUserListingsPayloadCreator = (
   const aspectRatio = aspectHeight / aspectWidth;
 
   const queryParams = {
-    include: ['author', 'images'],
+    // currentStock: user friction #22, a sold item is not "for sale"
+    include: ['author', 'images', 'currentStock'],
     'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],
     ...createImageVariantConfig(`${variantPrefix}`, 400, aspectRatio),
     ...createImageVariantConfig(`${variantPrefix}-2x`, 800, aspectRatio),
@@ -78,6 +79,9 @@ const queryUserListingsPayloadCreator = (
     : sdk.listings.query({
         author_id: userId,
         ...forSaleTypes,
+        // User friction #22: sold items are left out, as in search (and the count follows)
+        minStock: 1,
+        stockMode: 'match-undefined',
         ...queryParams,
       });
 
@@ -85,15 +89,27 @@ const queryUserListingsPayloadCreator = (
     .then(response => {
       // Pick only the id and type properties from the response listings
       const listings = response.data.data;
+      // User friction #22: the owner's own copy can't be asked for stock only, so a sold item
+      // (none left) is left out here, and taken off the count
+      const stockById = new Map(
+        (response.data.included || [])
+          .filter(i => i.type === 'stock')
+          .map(i => [i.id?.uuid, i.attributes?.quantity])
+      );
+      const isSold = l => stockById.get(l.relationships?.currentStock?.data?.id?.uuid) === 0;
+      const soldCount = listings.filter(isSold).length;
       const listingRefs = listings
         .filter(l => !l.attributes.deleted && l.attributes.state === 'published')
         .filter(l => l.attributes.publicData?.listingType !== COLLECTION_LISTING_TYPE)
+        .filter(l => !isSold(l))
         .map(({ id, type }) => ({ id, type }));
       dispatch(addMarketplaceEntities(response));
       const totalItems = response.data.meta?.totalItems;
       return {
         listingRefs,
-        forSaleCount: Number.isInteger(totalItems) ? totalItems : listingRefs.length,
+        forSaleCount: Number.isInteger(totalItems)
+          ? Math.max(totalItems - soldCount, listingRefs.length)
+          : listingRefs.length,
       };
     })
     .catch(e => {

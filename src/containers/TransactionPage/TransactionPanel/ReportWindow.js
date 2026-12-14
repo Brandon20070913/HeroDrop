@@ -13,6 +13,7 @@ import configCapeSwapGuarantee from '../../../config/configCapeSwapGuarantee';
 import configPayoutAfterDelivery from '../../../config/configPayoutAfterDelivery';
 import TrackingLine from './TrackingLine';
 
+import PhotosByEmail from '../DisputeModal/PhotosByEmail';
 import css from './TransactionPanel.module.css';
 
 const MINUTE_MS = 60 * 1000;
@@ -152,7 +153,7 @@ const ReportWindow = props => {
             />
           </p>
           <p className={css.orderCardText}>
-            <FormattedMessage id="HeroDrop.reportWindow.how" />
+            <PhotosByEmail messageId="HeroDrop.reportWindow.howWithEmail" orderId={transactionId} />
           </p>
         </>
       ) : (
@@ -211,7 +212,7 @@ const ReportByCard = ({ intl, transactionId, state, tracking }) => {
             />
           </p>
           <p className={css.orderCardText}>
-            <FormattedMessage id="HeroDrop.reportWindow.how" />
+            <PhotosByEmail messageId="HeroDrop.reportWindow.howWithEmail" orderId={transactionId} />
           </p>
         </>
       ) : (

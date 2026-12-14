@@ -1,0 +1,85 @@
+/* User friction #9: signs that a page is still loading, or that the device is offline */
+
+.bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: calc(var(--zIndexModal) + 1);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  animation: appear 0.2s ease-out 0.3s forwards;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background-color: var(--marketplaceColor);
+    animation: slide 1.4s ease-in-out infinite;
+  }
+}
+
+.late {
+  animation-delay: 1s;
+}
+
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 60vh;
+  padding: 24px;
+  opacity: 0;
+  animation: appear 0.2s ease-out 0.3s forwards;
+}
+
+.fallbackText {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorGrey700);
+}
+
+.offline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: calc(var(--zIndexModal) + 1);
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--colorWhite);
+  background-color: var(--colorGrey800);
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar::before {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+}

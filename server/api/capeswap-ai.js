@@ -182,8 +182,41 @@ const snap = async (req, res) => {
 // never kept: it is read from the request and dropped.
 const IMPORT_SESSION_MS = 30 * 60 * 1000;
 const MAX_FILE_CHARACTERS = 5 * 1024 * 1024;
-// importId => { userId, rows, createdAt, mapCalls, confirmedAt }
+// importId => { userId, rows, createdAt, mapCalls, confirmedAt, imported }
 const importSessions = new Map();
+
+// User friction #41: the eBay item numbers already on this seller's CapeSwap listings (drafts,
+// waiting, live or closed), so a second import of the same file doesn't make a second copy.
+// Read with the seller's own sign-in. When it can't be read, the import goes on as before.
+const IMPORTED_PAGES = 10;
+const loadImportedItemNumbers = async sdk => {
+  const found = new Set();
+  if (!sdk?.ownListings?.query) {
+    return found;
+  }
+  try {
+    for (let page = 1; page <= IMPORTED_PAGES; page += 1) {
+      const response = await sdk.ownListings.query({
+        states: ['draft', 'pendingApproval', 'published', 'closed'],
+        perPage: 100,
+        page,
+      });
+      (response?.data?.data || []).forEach(l => {
+        const itemNumber = l?.attributes?.privateData?.capeswapAi?.ebayItemNumber;
+        if (itemNumber) {
+          found.add(`${itemNumber}`);
+        }
+      });
+      const totalPages = response?.data?.meta?.totalPages || 1;
+      if (page >= totalPages) {
+        break;
+      }
+    }
+  } catch (e) {
+    console.log('capeswap-ai: could not read earlier imports', e?.message || e);
+  }
+  return found;
+};
 
 const forgetOldImports = () => {
   const now = Date.now();
@@ -268,12 +301,14 @@ const importRead = async (req, res) => {
     }
   });
   const importId = crypto.randomUUID();
+  const imported = await loadImportedItemNumbers(seller.sdk);
   importSessions.set(importId, {
     userId: seller.userId,
     rows: read.rows,
     createdAt: Date.now(),
     mapCalls: 0,
     confirmedAt: new Date().toISOString(),
+    imported,
   });
 
   return res
@@ -334,16 +369,41 @@ const importMap = async (req, res) => {
   }
 
   const rows = session.rows.slice(offset, offset + batchSize);
+  // User friction #41: an item already on CapeSwap from an earlier import (or earlier in this
+  // file) is skipped, and isn't sent to the AI. Taken before the drafts are made, all at once.
+  const imported = session.imported || new Set();
+  const alreadyImported = [];
+  const freshRows = rows.filter(row => {
+    const itemNumber = row.itemNumber ? `${row.itemNumber}` : null;
+    if (itemNumber && imported.has(itemNumber)) {
+      alreadyImported.push({
+        skipped: { row: row.row, title: row.title, reason: 'already-imported' },
+      });
+      return false;
+    }
+    if (itemNumber) {
+      imported.add(itemNumber);
+    }
+    return true;
+  });
+  // A failed save frees the item number again, so a later try can make it
+  const release = row => {
+    if (row.itemNumber) {
+      imported.delete(`${row.itemNumber}`);
+    }
+  };
+
   let setup;
   let mapped;
   try {
     setup = await marketplaceSetup.loadSetup(seller.sdk);
-    mapped = await mapRowsWithAi({ rows, setup });
+    mapped = freshRows.length > 0 ? await mapRowsWithAi({ rows: freshRows, setup }) : new Map();
   } catch (e) {
+    freshRows.forEach(release);
     return sendError(res, errorFor(e));
   }
 
-  const results = await inGroups(rows, 4, async row => {
+  const madeResults = await inGroups(freshRows, 4, async row => {
     const built = buildDraft({
       row,
       mapped: mapped.get(row.row),
@@ -351,6 +411,7 @@ const importMap = async (req, res) => {
       confirmedAt: session.confirmedAt,
     });
     if (built.skip) {
+      release(row);
       return { skipped: { row: row.row, title: row.title, reason: built.skip } };
     }
     try {
@@ -372,9 +433,13 @@ const importMap = async (req, res) => {
         },
       };
     } catch (e) {
+      release(row);
       return { skipped: { row: row.row, title: row.title, reason: 'save-failed' } };
     }
   });
+  const results = [...madeResults, ...alreadyImported].sort(
+    (a, b) => (a.created || a.skipped).row - (b.created || b.skipped).row
+  );
 
   const next = offset + batchSize < session.rows.length ? offset + batchSize : null;
   if (next === null) {

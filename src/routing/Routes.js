@@ -13,6 +13,11 @@ import { locationChanged } from '../ducks/routing.duck';
 
 import { NamedRedirect } from '../components';
 import NotFoundPage from '../containers/NotFoundPage/NotFoundPage';
+import {
+  FirstLoadBar,
+  OfflineNotice,
+  PageLoadingFallback,
+} from '../components/PageLoading/PageLoading';
 
 import LoadableComponentErrorBoundary from './LoadableComponentErrorBoundary/LoadableComponentErrorBoundary';
 
@@ -184,15 +189,25 @@ class RouteComponentRenderer extends Component {
     const restrictedPageWithCurrentUser = !canShow && hasCurrentUser;
     // Banned users are redirected to LandingPage
     const isBannedFromAuthPages = restrictedPageWithCurrentUser && isBanned(currentUser);
+    // User friction #9: a page whose code is still downloading shows a spinner, not a blank
+    // screen. Only pages loaded on demand (loadable) take it.
+    const fallbackMaybe =
+      typeof RouteComponent?.preload === 'function' ? { fallback: <PageLoadingFallback /> } : {};
+    // The loading line sits next to the page, so it is only in the server's HTML when the server
+    // drew the page (members-only pages come from the server empty).
     return canShow ? (
-      <LoadableComponentErrorBoundary>
-        <RouteComponent
-          params={match.params}
-          location={location}
-          staticContext={staticContext}
-          {...extraProps}
-        />
-      </LoadableComponentErrorBoundary>
+      <>
+        <FirstLoadBar />
+        <LoadableComponentErrorBoundary resetKey={`${location.pathname}${location.search}`}>
+          <RouteComponent
+            params={match.params}
+            location={location}
+            staticContext={staticContext}
+            {...extraProps}
+            {...fallbackMaybe}
+          />
+        </LoadableComponentErrorBoundary>
+      </>
     ) : isBannedFromAuthPages || accountMarkedDeleted ? (
       <NamedRedirect name="LandingPage" />
     ) : (
@@ -263,11 +278,15 @@ const Routes = (props, context) => {
     );
   };
 
+  // User friction #9: a notice while the device is offline
   return (
-    <Switch>
-      {routeConfiguration.map(toRouteComponent)}
-      <Route component={NotFoundPage} />
-    </Switch>
+    <>
+      <OfflineNotice />
+      <Switch>
+        {routeConfiguration.map(toRouteComponent)}
+        <Route component={NotFoundPage} />
+      </Switch>
+    </>
   );
 };
 
