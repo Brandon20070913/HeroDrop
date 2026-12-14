@@ -838,6 +838,8 @@
   "HeroDrop.browse.breadcrumbLabel": "Breadcrumb",
   "HeroDrop.browse.filtersTitle": "Filters",
   "HeroDrop.browse.home": "Home",
+  "HeroDrop.browse.resultsFor": "Results for “{keywords}”",
+  "HeroDrop.browse.resultsForIn": "Results for “{keywords}” in {category}",
   "HeroDrop.browse.shopAll": "Shop all",
   "HeroDrop.bulkEdit.applied": "Done. {count, plural, one {# listing changed} other {# listings changed}}.",
   "HeroDrop.bulkEdit.apply": "Apply {count, plural, one {# change} other {# changes}}",

@@ -251,6 +251,7 @@ export class SearchPageComponent extends Component {
         <div id="main-content" className={css.browsePage} role="main">
           <BrowseHeader
             categoryPath={categoryPath}
+            keywords={validQueryParams.keywords}
             resultsCount={totalItems}
             listingsAreLoaded={listingsAreLoaded}
             searchInProgress={searchInProgress}

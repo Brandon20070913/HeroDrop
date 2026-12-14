@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
+import messages from '../../../translations/en.json';
 
 import BrowseHeader, { getCategoryPath } from './BrowseHeader';
 
@@ -107,6 +108,58 @@ describe('BrowseHeader', () => {
     const steps = within(breadcrumb).getAllByRole('listitem');
     expect(steps[3]).toHaveTextContent('Golden age');
     expect(steps[3]).toHaveAttribute('aria-current', 'page');
+  });
+
+  // User friction X7: after a word search the heading said "Shop all"
+  it('names the page after the searched words', () => {
+    render(
+      <BrowseHeader categoryPath={[]} keywords=" batman " resultsCount={2} listingsAreLoaded />,
+      { messages }
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Results for “batman”' })
+    ).toBeInTheDocument();
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    const links = within(breadcrumb).getAllByRole('link');
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/', '/s']);
+    expect(links[1]).toHaveTextContent('Shop all');
+    const steps = within(breadcrumb).getAllByRole('listitem');
+    expect(steps[2]).toHaveTextContent('Results for “batman”');
+    expect(steps[2]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps the picked category in the title and the path of a word search', () => {
+    const categoryPath = getCategoryPath(categoryConfiguration, { pub_categoryLevel1: 'comics' });
+    render(
+      <BrowseHeader
+        categoryPath={categoryPath}
+        keywords="batman"
+        resultsCount={1}
+        listingsAreLoaded
+      />,
+      { messages }
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Results for “batman” in Comics' })
+    ).toBeInTheDocument();
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    const links = within(breadcrumb).getAllByRole('link');
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      '/',
+      '/s',
+      '/s?pub_categoryLevel1=comics',
+    ]);
+    const steps = within(breadcrumb).getAllByRole('listitem');
+    expect(steps[3]).toHaveTextContent('Results for “batman”');
+  });
+
+  it('stays "Shop all" when the search words are blank', () => {
+    render(<BrowseHeader categoryPath={[]} keywords="   " resultsCount={8} listingsAreLoaded />, {
+      messages,
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Shop all' })).toBeInTheDocument();
   });
 
   it('says the search is running in place of the count', () => {
