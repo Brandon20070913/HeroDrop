@@ -2,8 +2,8 @@
 // and for the "Lost or broken in shipping" part added to the Shipping rules page.
 //
 // Brandon writes these words. He chose the draft "Seller Protection: draft wording" on
-// December 14, 2026, and chose to leave card disputes off the page. The "Last updated" date
-// waits for him and stays a placeholder. While any text still has "[PLACEHOLDER" in it:
+// December 14, 2026, left card disputes off the page, and set the date to January 20, 2027.
+// No text is a placeholder now. If a text ever has "[PLACEHOLDER" in it again:
 // - the page tells Google not to list it (and so does the Shipping rules page while the
 //   lost-or-broken part is a placeholder), and
 // - the Ask CapeSwap help assistant does not read it.
@@ -20,7 +20,7 @@ const configSellerProtectionWording = {
     // The page's heading, also used in the browser tab
     title: 'Seller Protection',
     // Under the heading, like "Last updated December 4, 2026" on the Shipping rules page
-    updated: '[PLACEHOLDER: the "Last updated" date]',
+    updated: 'Last updated January 20, 2027',
     // One sentence for search results and link previews
     description:
       'How CapeSwap protects sellers: buyers pay before you ship, every claim needs proof, and buyers who break the rules are paused or banned.',

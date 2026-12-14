@@ -79,7 +79,7 @@ describe('Launch basics, Build 4: the Seller Protection page', () => {
     expect(screen.queryByRole('heading', { name: 'Seller Protection' })).toBeNull();
   });
 
-  it('shows the page with its placeholders, hidden from search engines, while on', async () => {
+  it('shows the final page, open to search engines, while on', async () => {
     render(<SellerProtectionPage staticContext={{}} />, {
       config,
       messages: en,
@@ -88,8 +88,25 @@ describe('Launch basics, Build 4: the Seller Protection page', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Seller Protection' })
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/\[PLACEHOLDER/).length).toBeGreaterThan(0);
-    await waitFor(() => expect(robots()).toHaveAttribute('content', 'noindex'));
+    expect(screen.getByText('Last updated January 20, 2027')).toBeInTheDocument();
+    expect(screen.queryByText(/\[PLACEHOLDER/)).toBeNull();
+    expect(robots()).toBeNull();
+  });
+
+  it('hides the page from search engines while any text is a placeholder', async () => {
+    const before = wording.page.updated;
+    wording.page.updated = '[PLACEHOLDER: the date]';
+    try {
+      render(<SellerProtectionPage staticContext={{}} />, {
+        config,
+        messages: en,
+        initialState: stateWith(true),
+      });
+      expect(await screen.findByText('[PLACEHOLDER: the date]')).toBeInTheDocument();
+      await waitFor(() => expect(robots()).toHaveAttribute('content', 'noindex'));
+    } finally {
+      wording.page.updated = before;
+    }
   });
 
   it('adds "Lost or broken in shipping" to the Shipping rules page only while on', async () => {
