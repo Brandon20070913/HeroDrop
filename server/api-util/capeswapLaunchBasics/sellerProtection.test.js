@@ -49,6 +49,8 @@ describe('Launch basics, Build 4: the help assistant', () => {
   });
 
   it('never reads the placeholders, even while on', async () => {
+    wording.page.updated = '[PLACEHOLDER: the date]';
+    wording.lostOrBroken.text = '**[PLACEHOLDER]** Words to come.';
     await withEnv('true', async () => {
       expect(hasSellerProtection()).toBe(false);
       expect(await shippingText()).not.toMatch(/Lost or broken|PLACEHOLDER/);

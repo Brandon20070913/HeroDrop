@@ -12,6 +12,7 @@ import {
   testingLibrary,
 } from '../../util/testHelpers';
 import en from '../../translations/en.json';
+import wording from '../../config/configSellerProtectionWording';
 import { CMSPageComponent } from '../CMSPage/CMSPage';
 import SectionFooter from '../PageBuilder/SectionBuilder/SectionFooter/SectionFooter';
 import SellerHelpPage from '../SellerHelpPage/SellerHelpPage';
@@ -97,7 +98,23 @@ describe('Launch basics, Build 4: the Seller Protection page', () => {
       await screen.findByRole('heading', { name: 'Lost or broken in shipping' })
     ).toBeInTheDocument();
     expect(screen.getByText('Questions? Ask us.')).toBeInTheDocument();
-    await waitFor(() => expect(robots()).toHaveAttribute('content', 'noindex'));
+    // The part's words are final, so search engines may list the Shipping rules page
+    expect(screen.queryByText(/\[PLACEHOLDER/)).toBeNull();
+    expect(robots()).toBeNull();
+  });
+
+  it('hides the Shipping rules page from search engines while the part is a placeholder', async () => {
+    const before = wording.lostOrBroken.text;
+    wording.lostOrBroken.text = '**[PLACEHOLDER]** Words to come.';
+    try {
+      renderCmsPage('shipping', true);
+      expect(
+        await screen.findByRole('heading', { name: 'Lost or broken in shipping' })
+      ).toBeInTheDocument();
+      await waitFor(() => expect(robots()).toHaveAttribute('content', 'noindex'));
+    } finally {
+      wording.lostOrBroken.text = before;
+    }
   });
 
   it('leaves the Shipping rules page as it was while off', async () => {

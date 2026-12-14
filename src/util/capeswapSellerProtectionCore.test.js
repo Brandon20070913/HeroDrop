@@ -34,9 +34,11 @@ const shippingPage = lastText => ({
 });
 
 describe('Launch basics, Build 4: Seller Protection words', () => {
-  it('starts with every text marked as a placeholder', () => {
+  it("keeps the page a placeholder until Brandon's last two decisions; the lost-or-broken part is final", () => {
     expect(hasPlaceholder(wording.page)).toBe(true);
-    expect(hasPlaceholder(wording.lostOrBroken)).toBe(true);
+    expect(wording.page.updated).toMatch(/^\[PLACEHOLDER/);
+    expect(wording.page.text).toContain('[PLACEHOLDER: card disputes');
+    expect(hasPlaceholder(wording.lostOrBroken)).toBe(false);
     expect(wording.page.title).toBe('Seller Protection');
     expect(wording.lostOrBroken.title).toBe('Lost or broken in shipping');
     expect(hasPlaceholder(FINAL.page)).toBe(false);
