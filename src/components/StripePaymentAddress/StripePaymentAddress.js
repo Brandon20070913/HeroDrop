@@ -31,9 +31,8 @@ const StripePaymentAddress = props => {
   const addressLine1Label = intl.formatMessage({
     id: 'StripePaymentAddress.addressLine1Label',
   });
-  const addressLine1Placeholder = intl.formatMessage({
-    id: 'StripePaymentAddress.addressLine1Placeholder',
-  });
+  // User friction #32: US examples. New names, because Console holds the old ones.
+  const addressLine1Placeholder = intl.formatMessage({ id: 'HeroDrop.address.line1Placeholder' });
   const addressLine1Required = validators.required(
     intl.formatMessage({
       id: 'StripePaymentAddress.addressLine1Required',
@@ -45,13 +44,11 @@ const StripePaymentAddress = props => {
     { optionalText: optionalText }
   );
 
-  const addressLine2Placeholder = intl.formatMessage({
-    id: 'StripePaymentAddress.addressLine2Placeholder',
-  });
+  const addressLine2Placeholder = intl.formatMessage({ id: 'HeroDrop.address.line2Placeholder' });
 
   const postalCodeLabel = intl.formatMessage({ id: 'StripePaymentAddress.postalCodeLabel' });
   const postalCodePlaceholder = intl.formatMessage({
-    id: 'StripePaymentAddress.postalCodePlaceholder',
+    id: 'HeroDrop.address.postalCodePlaceholder',
   });
   const postalCodeRequired = validators.required(
     intl.formatMessage({
@@ -60,7 +57,7 @@ const StripePaymentAddress = props => {
   );
 
   const cityLabel = intl.formatMessage({ id: 'StripePaymentAddress.cityLabel' });
-  const cityPlaceholder = intl.formatMessage({ id: 'StripePaymentAddress.cityPlaceholder' });
+  const cityPlaceholder = intl.formatMessage({ id: 'HeroDrop.address.cityPlaceholder' });
   const cityRequired = validators.required(
     intl.formatMessage({
       id: 'StripePaymentAddress.cityRequired',
@@ -165,6 +162,7 @@ const StripePaymentAddress = props => {
         <FieldSelect
           id={`${fieldId}.country`}
           name="country"
+          autoComplete="billing country"
           disabled={disabled}
           className={css.field}
           label={countryLabel}

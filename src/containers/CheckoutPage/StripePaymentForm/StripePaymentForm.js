@@ -38,6 +38,7 @@ import {
   StripeCardFields,
   StripePaymentAddress,
   CustomExtendedDataField,
+  MissingFieldsNote,
 } from '../../../components';
 
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
@@ -915,6 +916,13 @@ class StripePaymentForm extends Component {
               />
             )}
           </PrimaryButton>
+          {/* User friction #32: a greyed-out Pay button says why */}
+          <MissingFieldsNote show={!submitInProgress} />
+          {!submitInProgress && !invalid && onetimePaymentNeedsAttention ? (
+            <p className={css.cardNeeded}>
+              <FormattedMessage id="HeroDrop.checkout.cardNeeded" />
+            </p>
+          ) : null}
           {!isDownload && (
             <p className={css.paymentInfo}>
               <FormattedMessage
