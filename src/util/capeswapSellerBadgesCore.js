@@ -338,6 +338,32 @@ const isStripeIdentityVerified = account => {
   return account.payouts_enabled === true && !due.some(field => /verification/.test(field));
 };
 
+/**
+ * CapeSwap launch basics, Build 3 ("ID checked"): has the seller finished their Stripe payout
+ * setup? Stripe has everything it asked for (details_submitted), payouts are on, and nothing is
+ * due, overdue or still being checked.
+ *
+ * @param {Object?} account the account as Stripe's API sends it
+ * @returns {boolean}
+ */
+const isPayoutSetupFinished = account => {
+  if (!account || typeof account !== 'object') {
+    return false;
+  }
+  const req = account.requirements || {};
+  const open = [
+    ...(req.currently_due || []),
+    ...(req.past_due || []),
+    ...(req.pending_verification || []),
+  ];
+  return (
+    account.details_submitted === true &&
+    account.payouts_enabled === true &&
+    open.length === 0 &&
+    !req.disabled_reason
+  );
+};
+
 module.exports = {
   SELLER_TRUST_KEY,
   CLAIM_TRANSITIONS,
@@ -348,4 +374,5 @@ module.exports = {
   badgesOf,
   sellerTrustOf,
   isStripeIdentityVerified,
+  isPayoutSetupFinished,
 };

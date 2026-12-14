@@ -25,6 +25,11 @@ const configLaunchBasics = {
     // shows "Cert verified"; two open listings with the same grading company and certificate
     // number are both closed and go to "Certificate duplicates" on /admin/review.
     { number: 2, id: 'certCheck', name: 'Certificate check for graded items', enabled: false },
+    // Build 3: the seller ID badge becomes "ID checked". It goes to sellers who finished their
+    // Stripe payout setup (the daily seller numbers job asks Stripe), and tapping it shows the
+    // one sentence in en.json "HeroDrop.launch.idChecked.sentence". No Stripe logo; nothing
+    // private is shown or saved, only yes or no.
+    { number: 3, id: 'idChecked', name: '"ID checked" mark', enabled: false },
   ],
 
   // Build 2 settings.

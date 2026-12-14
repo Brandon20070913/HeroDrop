@@ -18,6 +18,7 @@ const gold = require('../../../src/config/configHeroDropGold');
 const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
+const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const {
   SALES_FOR_TRUSTED_BADGE,
   QUALIFYING_SALE_MIN_CENTS,
@@ -77,7 +78,14 @@ const sellerBadgesSource = () => {
     'fan-favorite': { percent: b.fanFavoriteMinPositivePercent, reviews: b.fanFavoriteMinReviews },
     'team-up': { buyers: b.teamUpRepeatBuyers },
   };
+  // Launch basics, Build 3: the ID badge is "ID checked", explained by its one sentence
+  const idChecked = isLaunchBasicOn('idChecked');
   const lines = (b.order || []).map(id => {
+    if (idChecked && id === 'id-verified') {
+      const name = messages['HeroDrop.launch.idChecked.name'];
+      const sentence = messages['HeroDrop.launch.idChecked.sentence'];
+      return name && sentence ? `${name}: ${sentence}` : null;
+    }
     const name = messages[`HeroDrop.sellerBadges.names.${set}.${id}`];
     const meaning = messages[`HeroDrop.sellerBadges.meaning.${id}`];
     const rule = fillPlural(messages[`HeroDrop.sellerBadges.rule.${id}`], values[id] || {});

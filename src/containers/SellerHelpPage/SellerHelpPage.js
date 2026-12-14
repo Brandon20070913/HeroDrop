@@ -11,6 +11,11 @@ import configCapeSwapSellerHelp from '../../config/configCapeSwapSellerHelp';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 // The same "[words](where)" reading as the Customer Service page (no styles in that file)
 import { splitLinks } from '../CustomerServicePage/CustomerServicePage.helpers';
+import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import {
+  ID_CHECKED_NAME_ID,
+  ID_CHECKED_SENTENCE_ID,
+} from '../../components/CapeSwapSellerTrust/SellerTrust';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
 
@@ -72,13 +77,22 @@ const AnswerLine = ({ line, links }) =>
     )
   );
 
-const Answer = ({ lines, links }) =>
-  (lines || []).map((line, i) =>
+const Answer = ({ lines, links }) => {
+  const intl = useIntl();
+  // Launch basics, Build 3: the ID badge's line is "ID checked" and its one sentence
+  const idChecked = useLaunchBasic('idChecked');
+  const lineOf = item =>
+    idChecked && item === configCapeSwapSellerHelp.idBadgeLine
+      ? `${intl.formatMessage({ id: ID_CHECKED_NAME_ID })}: ${intl.formatMessage({
+          id: ID_CHECKED_SENTENCE_ID,
+        })}`
+      : item;
+  return (lines || []).map((line, i) =>
     Array.isArray(line) ? (
       <ul key={i} className={css.bullets}>
         {line.map((item, j) => (
           <li key={j}>
-            <AnswerLine line={item} links={links} />
+            <AnswerLine line={lineOf(item)} links={links} />
           </li>
         ))}
       </ul>
@@ -88,6 +102,7 @@ const Answer = ({ lines, links }) =>
       </p>
     )
   );
+};
 
 /**
  * CapeSwap: Seller help, at /help/sellers (fix #40 of the "50 fixes" job). The questions and
