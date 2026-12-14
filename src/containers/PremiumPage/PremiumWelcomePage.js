@@ -17,6 +17,7 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 
+import CancelByEmail from './CancelByEmail';
 import css from './PremiumPage.module.css';
 
 /**
@@ -90,7 +91,12 @@ export const PremiumWelcomePageComponent = props => {
                 <FormattedMessage id="HeroDrop.premium.page.manage" />
               </ExternalLink>
             </p>
-          ) : null}
+          ) : (
+            // User friction #36: no portal link yet, so who to write to
+            <p className={css.manage}>
+              <CancelByEmail linkClassName={css.textLink} />
+            </p>
+          )}
         </div>
       </LayoutSingleColumn>
     </Page>

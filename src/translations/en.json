@@ -2859,6 +2859,7 @@
   "HeroDrop.pickup.safety": "Meet in a busy public place.",
   "HeroDrop.policy.onThisPage": "On this page",
   "HeroDrop.premium.badge": "Premium",
+  "HeroDrop.premium.cancelByEmail": "To change or cancel a membership, email {email}.",
   "HeroDrop.premium.link": "CapeSwap Premium",
   "HeroDrop.premium.memberLabel": "Premium member",
   "HeroDrop.premium.page.intro": "One paid membership for fans who buy and sell on CapeSwap. {monthly} a month or {yearly} a year.",

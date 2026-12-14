@@ -26,6 +26,7 @@ import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 import { ExternalLink, NamedLink, StickerTag } from '../../components';
 import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
+import CancelByEmail from './CancelByEmail';
 import css from './GoldSection.module.css';
 
 const { Money } = sdkTypes;
@@ -247,6 +248,12 @@ const GoldSection = props => {
               <ExternalLink className={css.textLink} href={manageUrl}>
                 <FormattedMessage id="HeroDrop.gold.page.manage" />
               </ExternalLink>
+            </p>
+          ) : isMember ? (
+            // User friction #36: no portal link yet, so who to write to (others see it under
+            // the Premium plans)
+            <p className={css.manage}>
+              <CancelByEmail linkClassName={css.textLink} />
             </p>
           ) : null}
         </div>
