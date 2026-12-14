@@ -935,7 +935,7 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingPhotosPanel.title')).toBeInTheDocument();
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.imageTypes')).toBeInTheDocument();
+      expect(getByText('HeroDrop.photos.imageTypes')).toBeInTheDocument();
       expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
@@ -2486,7 +2486,7 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingPhotosPanel.title')).toBeInTheDocument();
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.imageTypes')).toBeInTheDocument();
+      expect(getByText('HeroDrop.photos.imageTypes')).toBeInTheDocument();
       expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
@@ -3047,7 +3047,7 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingPhotosPanel.title')).toBeInTheDocument();
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.imageTypes')).toBeInTheDocument();
+      expect(getByText('HeroDrop.photos.imageTypes')).toBeInTheDocument();
       expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });

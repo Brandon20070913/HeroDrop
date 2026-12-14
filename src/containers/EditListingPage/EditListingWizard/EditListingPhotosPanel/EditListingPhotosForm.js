@@ -22,6 +22,7 @@ import ListingImage from './ListingImage';
 import css from './EditListingPhotosForm.module.css';
 // CapeSwap trust rebuild (4-3): required photo slots
 import PhotoSlots from './PhotoSlots';
+import { cleanPhotoForUpload } from '../../../../util/capeswapPhotos';
 import { imageIdsOf, missingPhotoSlots, slotImages } from '../../../../util/capeswapPhotoSlots';
 
 const ACCEPT_IMAGES = 'image/*';
@@ -81,8 +82,17 @@ const SortableController = props => {
   return null;
 };
 
+// User friction #39: an iPhone photo (HEIC) that this browser can't open, so it couldn't be
+// turned into a JPEG first
+const isHeicFile = file =>
+  /^image\/hei[cf]/i.test(file?.type || '') || /\.hei[cf]$/i.test(file?.name || '');
+
 const ImageUploadError = props => {
-  return props.uploadOverLimit ? (
+  return props.heicFailed ? (
+    <p className={css.error} role="alert">
+      <FormattedMessage id="HeroDrop.photos.heicFailed" />
+    </p>
+  ) : props.uploadOverLimit ? (
     <p className={css.error}>
       <FormattedMessage id="EditListingPhotosForm.imageUploadFailed.uploadOverLimit" />
     </p>
@@ -282,7 +292,12 @@ const UseAsSlot = props => {
  * @returns {JSX.Element}
  */
 export const EditListingPhotosForm = props => {
-  const [state, setState] = useState({ imageUploadRequested: false });
+  // preparing: the photo is being made ready on the device; heicFailed: see isHeicFile
+  const [state, setState] = useState({
+    imageUploadRequested: false,
+    preparing: false,
+    heicFailed: false,
+  });
   // CapeSwap trust rebuild (4-3): which photo fills which slot, by any of the photo's IDs
   const photoSlots = props.photoSlots || [];
   const hasSlots = photoSlots.length > 0;
@@ -348,20 +363,31 @@ export const EditListingPhotosForm = props => {
     }
 
     if (file) {
-      setState({ imageUploadRequested: true });
+      setState({ imageUploadRequested: true, preparing: true, heicFailed: false });
       const uploadId = `${file.name}_${Date.now()}`;
       // CapeSwap trust rebuild (4-3): a photo added to a slot fills that slot
       if (slotId) {
         setSlotMap(current => ({ ...withoutSlot(current, slotId), [uploadId]: slotId }));
       }
 
-      onImageUpload({ id: uploadId, file }, listingImageConfig)
-        .then(() => {
-          setState({ imageUploadRequested: false });
-        })
-        .catch(() => {
-          setState({ imageUploadRequested: false });
-        });
+      const upload = uploadFile => {
+        setState({ imageUploadRequested: true, preparing: false, heicFailed: false });
+        return onImageUpload({ id: uploadId, file: uploadFile }, listingImageConfig)
+          .then(() => {
+            setState({ imageUploadRequested: false, preparing: false, heicFailed: false });
+          })
+          .catch(() => {
+            const heicFailed = isHeicFile(uploadFile);
+            setState({ imageUploadRequested: false, preparing: false, heicFailed });
+          });
+      };
+      // User friction #39: as on the other photo steps, the photo is made ready on the device
+      // first: a big photo is made smaller, a sideways one is turned the right way up, an iPhone
+      // photo (HEIC) becomes a JPEG where the browser can open it, and location and camera
+      // details are taken out. If that can't be done, the photo goes up as it is, as before.
+      cleanPhotoForUpload(file, currentImages.length + 1)
+        .catch(() => file)
+        .then(upload);
     }
   };
   const intl = useIntl();
@@ -691,7 +717,7 @@ export const EditListingPhotosForm = props => {
                         <FormattedMessage id="EditListingPhotosForm.chooseImage" />
                       </span>
                       <span className={css.imageTypes}>
-                        <FormattedMessage id="EditListingPhotosForm.imageTypes" />
+                        <FormattedMessage id="HeroDrop.photos.imageTypes" />
                       </span>
                     </span>
                   }
@@ -707,9 +733,19 @@ export const EditListingPhotosForm = props => {
 
             {imagesError ? <div className={css.arrayError}>{imagesError}</div> : null}
 
+            {/* User friction #39: words, not only a spinner, while a photo is on its way */}
+            {state.imageUploadRequested ? (
+              <p className={css.uploadStatus} role="status">
+                <FormattedMessage
+                  id={state.preparing ? 'HeroDrop.photos.preparing' : 'HeroDrop.photos.uploading'}
+                />
+              </p>
+            ) : null}
+
             <ImageUploadError
               uploadOverLimit={uploadOverLimit}
               uploadImageError={uploadImageError}
+              heicFailed={state.heicFailed}
             />
 
             {hasSlots ? null : (
