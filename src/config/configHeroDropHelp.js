@@ -89,7 +89,7 @@ const configHeroDropHelp = {
           id: 'find-orders',
           question: 'Where can I see my orders?',
           answer: [
-            'Click Messages at the top of the page, then "As a customer". Each order has its own page with its status and a chat with the seller. [See your orders](orders).',
+            'Click Messages at the top of the page, then "Purchases". Each order has its own page with its status and a chat with the seller. [See your orders](orders).',
           ],
         },
         {
@@ -139,7 +139,7 @@ const configHeroDropHelp = {
           id: 'item-sold',
           question: 'What do I do when my item sells?',
           answer: [
-            'You get an email, and the sale shows under Messages, "As a provider". [See your sales](sales).',
+            'You get an email, and the sale shows under Messages, "Sales". [See your sales](sales).',
             [
               'Pack the item by the packing rules and ship it within 3 business days of the order being paid.',
               'Send the tracking number in the order chat the day it ships. An order with no tracking number counts as not shipped.',
