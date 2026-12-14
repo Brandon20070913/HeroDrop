@@ -7,6 +7,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { propTypes } from '../../util/types';
 import { parse } from '../../util/urlHelpers';
+import { authFailureKind } from '../../util/errors';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 
 import {
@@ -15,6 +16,7 @@ import {
   NamedLink,
   IconKeys,
   IconKeysSuccess,
+  PrimaryButton,
   ResponsiveBackgroundImageContainer,
   LayoutSingleColumn,
 } from '../../components';
@@ -25,6 +27,7 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import PasswordResetForm from './PasswordResetForm/PasswordResetForm';
 
 import { resetPassword } from './PasswordResetPage.duck';
+import { recoverPassword } from '../PasswordRecoveryPage/PasswordRecoveryPage.duck';
 import css from './PasswordResetPage.module.css';
 
 const parseUrlParams = location => {
@@ -48,27 +51,79 @@ const ParamsMissingContent = () => {
   );
 };
 
+// User friction #35: a reset link that expired or was already used offers a new one at once
+const NewLinkBox = props => {
+  const { email, onRequestNewLink, newLink } = props;
+  const { inProgress, sent, failed } = newLink;
+  return sent ? (
+    <p className={css.modalMessage} role="status">
+      <FormattedMessage id="HeroDrop.newLink.sent" values={{ email: <strong>{email}</strong> }} />
+    </p>
+  ) : (
+    <>
+      <PrimaryButton
+        type="button"
+        className={css.newLinkButton}
+        inProgress={inProgress}
+        disabled={inProgress}
+        onClick={onRequestNewLink}
+      >
+        <FormattedMessage id="HeroDrop.newLink.send" />
+      </PrimaryButton>
+      {failed ? (
+        <p className={css.error} role="alert">
+          <FormattedMessage id="HeroDrop.newLink.failed" />
+        </p>
+      ) : null}
+    </>
+  );
+};
+
 const ResetFormContent = props => {
-  const { handleSubmit, resetPasswordInProgress, resetPasswordError } = props;
+  const {
+    handleSubmit,
+    resetPasswordInProgress,
+    resetPasswordError,
+    email,
+    onRequestNewLink,
+    newLink,
+  } = props;
+  // A refusal (403) means the link is used up; anything else is a connection problem
+  const failure = resetPasswordError ? authFailureKind(resetPasswordError) : null;
+  const linkIsUsedUp = failure === 'rejected';
+  const failureMessageId =
+    failure === 'tooManyTries'
+      ? 'AuthenticationPage.tooManyTries'
+      : failure === 'notReached'
+      ? 'AuthenticationPage.notReached'
+      : failure
+      ? 'HeroDrop.passwordReset.linkUsedUp'
+      : null;
   return (
     <div className={css.content}>
       <IconKeys className={css.modalIcon} />
       <Heading as="h1" rootClassName={css.modalTitle}>
         <FormattedMessage id="PasswordResetPage.mainHeading" />
       </Heading>
-      <p className={css.modalMessage}>
-        <FormattedMessage id="PasswordResetPage.helpText" />
-      </p>
-      {resetPasswordError ? (
-        <p className={css.error}>
-          <FormattedMessage id="PasswordResetPage.resetFailed" />
+      {linkIsUsedUp ? null : (
+        <p className={css.modalMessage}>
+          <FormattedMessage id="PasswordResetPage.helpText" />
+        </p>
+      )}
+      {failureMessageId ? (
+        <p className={css.error} role="alert">
+          <FormattedMessage id={failureMessageId} />
         </p>
       ) : null}
-      <PasswordResetForm
-        className={css.form}
-        onSubmit={handleSubmit}
-        inProgress={resetPasswordInProgress}
-      />
+      {linkIsUsedUp ? (
+        <NewLinkBox email={email} onRequestNewLink={onRequestNewLink} newLink={newLink} />
+      ) : (
+        <PasswordResetForm
+          className={css.form}
+          onSubmit={handleSubmit}
+          inProgress={resetPasswordInProgress}
+        />
+      )}
     </div>
   );
 };
@@ -104,6 +159,7 @@ const ResetDoneContent = () => {
  */
 export const PasswordResetPageComponent = props => {
   const [state, setState] = useState({ newPasswordSubmitted: false });
+  const [newLink, setNewLink] = useState({ inProgress: false, sent: false, failed: false });
   const config = useConfiguration();
   const intl = useIntl();
   const {
@@ -112,11 +168,19 @@ export const PasswordResetPageComponent = props => {
     resetPasswordInProgress,
     resetPasswordError,
     onSubmitPassword,
+    onRequestNewLink,
   } = props;
 
   const { token, email } = parseUrlParams(location);
   const hasParams = !!(token && email);
   const isPasswordSubmitted = state.newPasswordSubmitted && !resetPasswordError;
+
+  const requestNewLink = () => {
+    setNewLink({ inProgress: true, sent: false, failed: false });
+    onRequestNewLink(email)
+      .then(() => setNewLink({ inProgress: false, sent: true, failed: false }))
+      .catch(() => setNewLink({ inProgress: false, sent: false, failed: true }));
+  };
 
   const handleSubmit = values => {
     const { password } = values;
@@ -156,6 +220,9 @@ export const PasswordResetPageComponent = props => {
               handleSubmit={handleSubmit}
               resetPasswordInProgress={resetPasswordInProgress}
               resetPasswordError={resetPasswordError}
+              email={email}
+              onRequestNewLink={requestNewLink}
+              newLink={newLink}
             />
           )}
         </ResponsiveBackgroundImageContainer>
@@ -175,6 +242,7 @@ const mapStateToProps = state => {
 
 const mapDispatchToProps = dispatch => ({
   onSubmitPassword: (email, token, password) => dispatch(resetPassword(email, token, password)),
+  onRequestNewLink: email => dispatch(recoverPassword({ email })).unwrap(),
 });
 
 // Note: it is important that the withRouter HOC is **outside** the

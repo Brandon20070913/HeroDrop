@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { propTypes } from '../../util/types';
 import { parse } from '../../util/urlHelpers';
 import { ensureCurrentUser } from '../../util/data';
 import { verify } from '../../ducks/emailVerification.duck';
+import { sendVerificationEmail } from '../../ducks/user.duck';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import {
   Page,
@@ -72,7 +73,16 @@ export const EmailVerificationPageComponent = props => {
     emailVerificationInProgress,
     verificationError,
     location,
+    onResendVerificationEmail,
   } = props;
+  // User friction #35: "Email me a new link" when the link is used up
+  const [newLink, setNewLink] = useState({ inProgress: false, sent: false, failed: false });
+  const resendVerificationEmail = () => {
+    setNewLink({ inProgress: true, sent: false, failed: false });
+    onResendVerificationEmail()
+      .then(() => setNewLink({ inProgress: false, sent: true, failed: false }))
+      .catch(() => setNewLink({ inProgress: false, sent: false, failed: true }));
+  };
 
   const initialValues = {
     verificationToken: parseVerificationToken(location ? location.search : null),
@@ -115,6 +125,8 @@ export const EmailVerificationPageComponent = props => {
                 currentUser={user}
                 inProgress={emailVerificationInProgress}
                 verificationError={verificationError}
+                onResendVerificationEmail={resendVerificationEmail}
+                newLink={newLink}
               />
             ) : (
               <FormattedMessage id="EmailVerificationPage.loadingUserInformation" />
@@ -142,6 +154,7 @@ const mapDispatchToProps = dispatch => ({
   submitVerification: ({ verificationToken }) => {
     return dispatch(verify(verificationToken));
   },
+  onResendVerificationEmail: () => dispatch(sendVerificationEmail()),
 });
 
 // Note: it is important that the withRouter HOC is **outside** the
