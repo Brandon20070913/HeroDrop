@@ -22,6 +22,7 @@ const LoginFormComponent = props => (
         invalid,
         values,
         errors,
+        returnTo,
       } = fieldRenderProps;
 
       // email
@@ -63,6 +64,8 @@ const LoginFormComponent = props => (
           to={{
             search:
               values?.email && !errors?.email ? `email=${encodeURIComponent(values.email)}` : '',
+            // User friction #48: where they were going, for after the new password
+            ...(returnTo ? { state: { from: returnTo } } : {}),
           }}
         >
           <FormattedMessage id="LoginForm.forgotPassword" />

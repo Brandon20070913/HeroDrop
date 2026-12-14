@@ -412,6 +412,7 @@ export const AuthenticationPageComponent = props => {
                   className={css.loginForm}
                   onSubmit={submitLogin}
                   inProgress={authInProgress}
+                  returnTo={from}
                 />
               ) : (
                 <>

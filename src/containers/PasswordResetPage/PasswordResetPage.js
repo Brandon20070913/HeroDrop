@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router-dom';
 
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { forgetAfterPasswordReset, peekAfterPasswordReset } from '../../util/capeswapAuthReturn';
 import { propTypes } from '../../util/types';
 import { parse } from '../../util/urlHelpers';
 import { authFailureKind } from '../../util/errors';
@@ -129,6 +130,11 @@ const ResetFormContent = props => {
 };
 
 const ResetDoneContent = () => {
+  // User friction #48: signing in with the new password goes back to where they were going
+  const [returnTo] = useState(() => peekAfterPasswordReset());
+  useEffect(() => {
+    forgetAfterPasswordReset();
+  }, []);
   return (
     <div className={css.content}>
       <IconKeysSuccess className={css.modalIcon} />
@@ -138,7 +144,11 @@ const ResetDoneContent = () => {
       <p className={css.modalMessage}>
         <FormattedMessage id="PasswordResetPage.passwordChangedHelpText" />
       </p>
-      <NamedLink name="LoginPage" className={css.submitButton}>
+      <NamedLink
+        name="LoginPage"
+        className={css.submitButton}
+        to={returnTo ? { state: { from: returnTo } } : {}}
+      >
         <FormattedMessage id="PasswordResetPage.loginButtonText" />
       </NamedLink>
     </div>

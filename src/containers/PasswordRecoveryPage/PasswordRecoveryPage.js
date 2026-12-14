@@ -7,6 +7,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { propTypes } from '../../util/types';
 import { isPasswordRecoveryEmailNotFoundError } from '../../util/errors';
+import { rememberAfterPasswordReset } from '../../util/capeswapAuthReturn';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 
 import {
@@ -157,12 +158,18 @@ export const PasswordRecoveryPageComponent = props => {
     onRetypeEmail,
   } = props;
   const alreadyrequested = submittedEmail || passwordRequested;
+  // User friction #48: remember where they were going, for after the new password
+  const returnTo = location.state?.from || null;
+  const submitEmail = email => {
+    rememberAfterPasswordReset(returnTo);
+    return onSubmitEmail(email);
+  };
   const emailToUse = emailParam || initialEmail;
   const showPasswordRecoveryForm = (
     <PasswordRecovery
       initialEmail={emailToUse}
       onChange={onChange}
-      onSubmitEmail={onSubmitEmail}
+      onSubmitEmail={submitEmail}
       recoveryInProgress={recoveryInProgress}
       recoveryError={recoveryError}
     />
@@ -198,7 +205,7 @@ export const PasswordRecoveryPageComponent = props => {
               initialEmail={initialEmail}
               submittedEmail={submittedEmail}
               onRetypeEmail={onRetypeEmail}
-              onSubmitEmail={onSubmitEmail}
+              onSubmitEmail={submitEmail}
               recoveryInProgress={recoveryInProgress}
             />
           ) : (

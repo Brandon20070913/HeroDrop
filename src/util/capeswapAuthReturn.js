@@ -47,9 +47,10 @@ export const authLinkTo = location => {
   return from ? { state: { from } } : {};
 };
 
-// After confirming an email address: the page the person was on when they signed up
+// After an email link (confirming the address, or a new password): the page the person was on
 const AFTER_CONFIRM_KEY = 'capeswap.afterEmailConfirm';
-const AFTER_CONFIRM_DAYS = 7;
+const AFTER_RESET_KEY = 'capeswap.afterPasswordReset';
+const KEEP_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const storage = () => {
@@ -60,13 +61,7 @@ const storage = () => {
   }
 };
 
-/**
- * Remember where someone signing up was going, for after they confirm their email address.
- *
- * @param {string|null} from a path on this site
- * @param {number} [now]
- */
-export const rememberAfterEmailConfirm = (from, now = Date.now()) => {
+const remember = key => (from, now = Date.now()) => {
   const s = storage();
   if (!s) {
     return;
@@ -75,14 +70,48 @@ export const rememberAfterEmailConfirm = (from, now = Date.now()) => {
     const path = typeof from === 'string' ? from : null;
     const safe = path && path.startsWith('/') && !path.startsWith('//') ? path : null;
     if (safe && returnPathOf(new URL(safe, 'http://x'))) {
-      s.setItem(AFTER_CONFIRM_KEY, JSON.stringify({ from: safe, at: now }));
+      s.setItem(key, JSON.stringify({ from: safe, at: now }));
     } else {
-      s.removeItem(AFTER_CONFIRM_KEY);
+      s.removeItem(key);
     }
   } catch (e) {
     // ignore
   }
 };
+
+const peek = key => (now = Date.now()) => {
+  const s = storage();
+  if (!s) {
+    return null;
+  }
+  try {
+    const kept = JSON.parse(s.getItem(key));
+    const fresh = kept && typeof kept.from === 'string' && now - kept.at < KEEP_DAYS * DAY_MS;
+    return fresh ? kept.from : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const forget = key => () => {
+  const s = storage();
+  try {
+    if (s) {
+      s.removeItem(key);
+    }
+  } catch (e) {
+    // ignore
+  }
+};
+
+/**
+ * Remember where someone signing up was going, for after they confirm their email address
+ * (kept 7 days, in this browser). Only pages on this site.
+ *
+ * @param {string|null} from a path on this site
+ * @param {number} [now]
+ */
+export const rememberAfterEmailConfirm = remember(AFTER_CONFIRM_KEY);
 
 /**
  * Where to go after the email address is confirmed, or null for the home page.
@@ -90,31 +119,27 @@ export const rememberAfterEmailConfirm = (from, now = Date.now()) => {
  * @param {number} [now]
  * @returns {string|null}
  */
-export const peekAfterEmailConfirm = (now = Date.now()) => {
-  const s = storage();
-  if (!s) {
-    return null;
-  }
-  try {
-    const kept = JSON.parse(s.getItem(AFTER_CONFIRM_KEY));
-    const fresh =
-      kept && typeof kept.from === 'string' && now - kept.at < AFTER_CONFIRM_DAYS * DAY_MS;
-    return fresh ? kept.from : null;
-  } catch (e) {
-    return null;
-  }
-};
+export const peekAfterEmailConfirm = peek(AFTER_CONFIRM_KEY);
+
+/** Forget it, once the email address is confirmed. */
+export const forgetAfterEmailConfirm = forget(AFTER_CONFIRM_KEY);
 
 /**
- * Forget it, once the email address is confirmed.
+ * User friction #48: remember where someone who forgot their password was going, for after they
+ * choose a new one through the emailed link.
+ *
+ * @param {string|null} from a path on this site
+ * @param {number} [now]
  */
-export const forgetAfterEmailConfirm = () => {
-  const s = storage();
-  try {
-    if (s) {
-      s.removeItem(AFTER_CONFIRM_KEY);
-    }
-  } catch (e) {
-    // ignore
-  }
-};
+export const rememberAfterPasswordReset = remember(AFTER_RESET_KEY);
+
+/**
+ * Where to go after signing in with the new password, or null.
+ *
+ * @param {number} [now]
+ * @returns {string|null}
+ */
+export const peekAfterPasswordReset = peek(AFTER_RESET_KEY);
+
+/** Forget it, once it has been used. */
+export const forgetAfterPasswordReset = forget(AFTER_RESET_KEY);
