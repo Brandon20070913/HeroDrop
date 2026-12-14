@@ -12,6 +12,12 @@
  * Every other order keeps today's 14-day timer, and so does an order whose tracking never says
  * DELIVERED. Running twice is safe: an order that moved on is no longer on its way.
  *
+ * A DELIVERED answer only counts when the carrier delivered it after the order was placed. A
+ * number from an older parcel (delivered before this order) would otherwise start the 3 days
+ * and the payout without the buyer getting anything: such an order is counted as "reused" and
+ * keeps the 14-day timer. (Shippo's pretend numbers, saved only with a test key, have fixed
+ * old dates, so they skip this check.)
+ *
  * Off unless Build 5 is on, SHIPPO_API_KEY and the Integration API keys are set. Logs counts
  * only, never a person or a tracking number.
  */
@@ -26,6 +32,33 @@ const PER_PAGE = 100;
 
 const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
 
+const timeOf = value => {
+  const time =
+    value instanceof Date ? value.getTime() : typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? time : null;
+};
+
+// When the order was placed: its payment step, or else when it was made (always earlier)
+const placedAtOf = attributes => {
+  const paid = (attributes?.transitions || []).find(
+    t => t?.transition === 'transition/confirm-payment'
+  );
+  return timeOf(paid?.createdAt) ?? timeOf(attributes?.createdAt);
+};
+
+/**
+ * Did the carrier deliver this parcel after the order was placed? False when either date is
+ * missing: without proof the order keeps the 14-day timer.
+ */
+const isDeliveredAfterOrder = (attributes, tracking, track) => {
+  if (tracking?.carrier === core.TEST_CARRIER) {
+    return true;
+  }
+  const deliveredAt = timeOf(track?.statusDate);
+  const placedAt = placedAtOf(attributes);
+  return deliveredAt !== null && placedAt !== null && deliveredAt >= placedAt;
+};
+
 const defaultLog = entry => {
   console.log(`[capeswap-delivery-watch] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
 };
@@ -39,7 +72,8 @@ const defaultLog = entry => {
  * @param {number} params.fromVersion
  * @param {number?} params.maxPages
  * @param {Function?} params.log
- * @returns {Promise<{ checked: number, delivered: number, skipped: number, failed: number }>}
+ * @returns {Promise<{ checked: number, delivered: number, reused: number, skipped: number,
+ *   failed: number }>}
  */
 const lookOnce = async ({
   client,
@@ -48,7 +82,10 @@ const lookOnce = async ({
   maxPages = settings.maxPages,
   log = defaultLog,
 }) => {
-  const counts = { checked: 0, delivered: 0, skipped: 0, failed: 0 };
+  const counts = { checked: 0, delivered: 0, reused: 0, skipped: 0, failed: 0 };
+  // Every page first: moving an order on takes it off this list, which would shift the later
+  // pages and skip orders until the next look
+  const orders = [];
   for (let page = 1; page <= maxPages; page += 1) {
     const res = await client.get('transactions/query', {
       lastTransitions: core.SHIPPED.join(','),
@@ -56,39 +93,42 @@ const lookOnce = async ({
       perPage: PER_PAGE,
       page,
     });
-    for (const tx of res?.data || []) {
-      const attributes = tx?.attributes || {};
-      const tracking = core.trackingOf(attributes.metadata);
-      const follow =
-        core.isNewFlowOrder(attributes, fromVersion) &&
-        core.SHIPPED.includes(attributes.lastTransition) &&
-        attributes.protectedData?.deliveryMethod === 'shipping' &&
-        core.isFollowable(tracking);
-      if (!follow) {
-        counts.skipped += 1;
-        continue;
-      }
-      counts.checked += 1;
-      try {
-        const track = await getTrack({
-          carrier: core.shippoCarrierOf(tracking.carrier),
-          number: tracking.number,
-        });
-        if (track.status === 'DELIVERED') {
-          await client.post('transactions/transition', {
-            id: idOf(tx.id),
-            transition: core.TRANSITIONS.MARK_CARRIER_DELIVERED,
-            params: {},
-          });
-          counts.delivered += 1;
-        }
-      } catch (e) {
-        counts.failed += 1;
-        log({ event: 'order-failed', status: e?.status || null });
-      }
-    }
+    orders.push(...(res?.data || []));
     if (page >= (res?.meta?.totalPages || 1)) {
       break;
+    }
+  }
+  for (const tx of orders) {
+    const attributes = tx?.attributes || {};
+    const tracking = core.trackingOf(attributes.metadata);
+    const follow =
+      core.isNewFlowOrder(attributes, fromVersion) &&
+      core.SHIPPED.includes(attributes.lastTransition) &&
+      attributes.protectedData?.deliveryMethod === 'shipping' &&
+      core.isFollowable(tracking);
+    if (!follow) {
+      counts.skipped += 1;
+      continue;
+    }
+    counts.checked += 1;
+    try {
+      const track = await getTrack({
+        carrier: core.shippoCarrierOf(tracking.carrier),
+        number: tracking.number,
+      });
+      if (track.status === 'DELIVERED' && !isDeliveredAfterOrder(attributes, tracking, track)) {
+        counts.reused += 1;
+      } else if (track.status === 'DELIVERED') {
+        await client.post('transactions/transition', {
+          id: idOf(tx.id),
+          transition: core.TRANSITIONS.MARK_CARRIER_DELIVERED,
+          params: {},
+        });
+        counts.delivered += 1;
+      }
+    } catch (e) {
+      counts.failed += 1;
+      log({ event: 'order-failed', status: e?.status || null });
     }
   }
   log({ event: 'look', ...counts });
@@ -142,4 +182,4 @@ const startDeliveryWatch = (env = process.env) => {
   };
 };
 
-module.exports = { lookOnce, startDeliveryWatch };
+module.exports = { lookOnce, startDeliveryWatch, isDeliveredAfterOrder };

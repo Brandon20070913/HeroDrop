@@ -123,6 +123,22 @@ describe('Mark as shipped (Build 5)', () => {
     expect(onCloseModal).not.toHaveBeenCalled();
   });
 
+  it('says so, and sends nothing to the chat, when the order step answers with an error', async () => {
+    window.fetch = jest.fn(() => answer(200, { ok: true }));
+    const user = userEvent.setup();
+    const { onCloseModal, onSendTracking } = openModal({
+      // What the order step's dispatch gives back when Sharetribe says no
+      onMarkShipped: () => Promise.resolve({ error: { message: 'Rejected' } }),
+    });
+    await fillIn(user, 'FedEx', '123456789012');
+    await user.click(screen.getByRole('button', { name: 'Mark as shipped' }));
+    expect(
+      await screen.findByText(/The tracking number is saved, but the order wasn't marked shipped/)
+    ).toBeInTheDocument();
+    expect(onSendTracking).not.toHaveBeenCalled();
+    expect(onCloseModal).not.toHaveBeenCalled();
+  });
+
   it('tells the seller that another carrier means the 14-day timer', async () => {
     const user = userEvent.setup();
     openModal();

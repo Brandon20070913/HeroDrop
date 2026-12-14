@@ -88,7 +88,13 @@ const ShipModal = props => {
         return null;
       }
       return Promise.resolve(onMarkShipped())
-        .then(() => sendToChat(answer.tracking))
+        .then(result => {
+          // The order step answers with a failed action instead of throwing
+          if (result?.error) {
+            throw result.error;
+          }
+          return sendToChat(answer.tracking);
+        })
         .then(() => {
           setBusy(false);
           onCloseModal();

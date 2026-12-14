@@ -13,7 +13,7 @@ jest.mock('../capeswapFirsts/routeHelpers', () => {
 const { requireUser } = require('../capeswapFirsts/routeHelpers');
 const { setIntegrationClientForTests } = require('../capeswapIntegration');
 const { isLaunchBasicOn, launchBasicSettings, launchBasicSwitches } = require('./switches');
-const { lookOnce } = require('./deliveryWatch');
+const { lookOnce, isDeliveredAfterOrder } = require('./deliveryWatch');
 const { createShippo, isShippoTestKey } = require('./shippo');
 const { save } = require('../../api/capeswapOrderTracking');
 const { refundRules } = require('../capeswapAi/policyRules');
@@ -271,12 +271,18 @@ describe('POST /api/capeswap/order-tracking', () => {
 });
 
 describe('the hourly look at the carriers', () => {
+  const PAID_AT = '2027-02-01T10:00:00.000Z';
   const order = (
     id,
     { version = 3, carrier = 'usps', last = 'transition/mark-delivered', method = 'shipping' } = {}
   ) => ({
     id: { uuid: id },
     attributes: {
+      createdAt: '2027-02-01T09:58:00.000Z',
+      transitions: [
+        { transition: 'transition/request-payment', createdAt: '2027-02-01T09:58:00.000Z' },
+        { transition: 'transition/confirm-payment', createdAt: PAID_AT },
+      ],
       processName: 'default-purchase',
       processVersion: version,
       lastTransition: last,
@@ -298,7 +304,10 @@ describe('the hourly look at the carriers', () => {
       if (status instanceof Error) {
         throw status;
       }
-      return { status: status || 'TRANSIT', statusDate: null };
+      if (status && typeof status === 'object') {
+        return status;
+      }
+      return { status: status || 'TRANSIT', statusDate: '2027-02-04T15:00:00Z' };
     });
     const counts = await lookOnce({ client, getTrack, fromVersion: 3, log: () => {} });
     return { counts, posts, client, getTrack };
@@ -315,7 +324,7 @@ describe('the hourly look at the carriers', () => {
         body: { id: 'a', transition: 'transition/operator-mark-carrier-delivered', params: {} },
       },
     ]);
-    expect(counts).toEqual({ checked: 2, delivered: 1, skipped: 0, failed: 0 });
+    expect(counts).toEqual({ checked: 2, delivered: 1, reused: 0, skipped: 0, failed: 0 });
     expect(client.get).toHaveBeenCalledWith('transactions/query', {
       lastTransitions: 'transition/mark-delivered,transition/operator-mark-delivered',
       processNames: 'default-purchase',
@@ -344,8 +353,49 @@ describe('the hourly look at the carriers', () => {
       Na0000000: new Error('Shippo is slow'),
       Nb0000000: 'DELIVERED',
     });
-    expect(counts).toEqual({ checked: 2, delivered: 1, skipped: 0, failed: 1 });
+    expect(counts).toEqual({ checked: 2, delivered: 1, reused: 0, skipped: 0, failed: 1 });
     expect(posts.map(p => p.body.id)).toEqual(['b']);
+  });
+
+  it("doesn't move an order on with a number delivered before the order was placed", async () => {
+    const { counts, posts } = await run([order('a'), order('b'), order('c')], {
+      // An older parcel's number: delivered the day before this order was paid
+      Na0000000: { status: 'DELIVERED', statusDate: '2027-01-31T12:00:00Z' },
+      // No date from the carrier: nothing proves it, so the 14-day timer stays
+      Nb0000000: { status: 'DELIVERED', statusDate: null },
+      Nc0000000: { status: 'DELIVERED', statusDate: '2027-02-03T12:00:00Z' },
+    });
+    expect(posts.map(p => p.body.id)).toEqual(['c']);
+    expect(counts).toEqual({ checked: 3, delivered: 1, reused: 2, skipped: 0, failed: 0 });
+  });
+
+  it("lets Shippo's pretend numbers through (their dates are old on purpose)", () => {
+    expect(
+      isDeliveredAfterOrder(
+        order('a').attributes,
+        { carrier: 'shippo', number: 'SHIPPO_DELIVERED' },
+        { status: 'DELIVERED', statusDate: '2016-01-01T00:00:00Z' }
+      )
+    ).toBe(true);
+  });
+
+  it('reads every page before it moves any order on', async () => {
+    const pages = [[order('a'), order('b')], [order('c')]];
+    const calls = [];
+    const client = {
+      get: jest.fn(async (p, query) => {
+        calls.push(`get ${query.page}`);
+        return { data: pages[query.page - 1], meta: { totalPages: 2 } };
+      }),
+      post: jest.fn(async (p, body) => {
+        calls.push(`move ${body.id}`);
+        return {};
+      }),
+    };
+    const getTrack = async () => ({ status: 'DELIVERED', statusDate: '2027-02-04T15:00:00Z' });
+    const counts = await lookOnce({ client, getTrack, fromVersion: 3, log: () => {} });
+    expect(calls).toEqual(['get 1', 'get 2', 'move a', 'move b', 'move c']);
+    expect(counts.delivered).toBe(3);
   });
 });
 
