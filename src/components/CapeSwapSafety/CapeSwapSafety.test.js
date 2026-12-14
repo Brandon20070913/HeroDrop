@@ -269,9 +269,7 @@ describe('Verified collector links (22 features, 2) in profile settings', () => 
       return { ok: true, ready: true, platforms: PLATFORMS, links: {} };
     });
     render(<VerifiedLinksSettings />, { messages });
-    expect(
-      await screen.findByRole('heading', { name: 'Verified collector links' })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Collector links' })).toBeInTheDocument();
     const field = screen.getByLabelText('Your Instagram link or name');
     const buttons = screen.getAllByRole('button', { name: 'Get my code' });
     expect(buttons).toHaveLength(4);

@@ -3378,7 +3378,7 @@
   "HeroDrop.safety.links.status.approved": "Verified",
   "HeroDrop.safety.links.status.pending": "Waiting for our check",
   "HeroDrop.safety.links.status.rejected": "Not verified",
-  "HeroDrop.safety.links.title": "Verified collector links",
+  "HeroDrop.safety.links.title": "Collector links",
   "HeroDrop.safety.links.tryAgain": "Try again",
   "HeroDrop.safety.links.verified": "Verified {platform} {handle}",
   "HeroDrop.safety.logIn": "{link} to report or block.",
