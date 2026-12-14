@@ -44,6 +44,15 @@
   composes: marketplaceModalPasswordMargins from global;
 }
 
+/* User friction #34: the password rule, shown before typing */
+.passwordHint {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
 /* HeroDrop: the button follows the fields closely, so the card ends where the form ends */
 .bottomWrapper {
   composes: marketplaceModalBottomWrapper from global;

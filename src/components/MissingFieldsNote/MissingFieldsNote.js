@@ -68,19 +68,22 @@ const firstFieldWithError = (formEl, names) => {
  * @component
  * @param {Object} props
  * @param {boolean} [props.show] false hides the line, e.g. while the form is saving
+ * @param {boolean} [props.afterStart] wait until the person has typed in or left a field, for
+ *   forms that are plainly empty at first (sign-up)
  * @param {string} [props.className] extra class for the line
  * @returns {JSX.Element|null}
  */
 const MissingFieldsNote = props => {
-  const { show = true, className } = props;
+  const { show = true, afterStart = false, className } = props;
   const form = useForm();
-  const { errors, hasValidationErrors } = useFormState({
-    subscription: { errors: true, hasValidationErrors: true },
+  const { errors, hasValidationErrors, dirty, touched } = useFormState({
+    subscription: { errors: true, hasValidationErrors: true, dirty: true, touched: true },
   });
   const ref = useRef(null);
 
   const names = errorFieldNames(errors);
-  if (!show || !hasValidationErrors || names.length === 0) {
+  const started = dirty || Object.values(touched || {}).some(Boolean);
+  if (!show || !hasValidationErrors || names.length === 0 || (afterStart && !started)) {
     return null;
   }
 

@@ -24,7 +24,7 @@ const TextField = ({ name }) => (
   </Field>
 );
 
-const renderForm = onSubmit =>
+const renderForm = (onSubmit, noteProps = {}) =>
   render(
     <IntlProvider locale="en" messages={messages}>
       <FinalForm
@@ -36,7 +36,7 @@ const renderForm = onSubmit =>
             <button type="submit" disabled={invalid}>
               Next
             </button>
-            <MissingFieldsNote />
+            <MissingFieldsNote {...noteProps} />
           </form>
         )}
       />
@@ -87,6 +87,14 @@ describe('MissingFieldsNote (user friction #43)', () => {
     await waitFor(() => expect(titleBox).toHaveFocus());
     expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('can wait until the person has started filling in the form', async () => {
+    renderForm(jest.fn(), { afterStart: true });
+    expect(screen.queryByRole('button', { name: 'Show me' })).not.toBeInTheDocument();
+    const [titleBox] = screen.getAllByRole('textbox');
+    await userEvent.type(titleBox, 'C');
+    expect(screen.getByText('One field still needs your attention.')).toBeInTheDocument();
   });
 
   it('counts down and goes away once everything is filled in', async () => {
