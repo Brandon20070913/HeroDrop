@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { useConfiguration } from '../../context/configurationContext';
 import { IconSpinner, LayoutComposer, ShopMenuBar } from '../../components/index.js';
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer.js';
 import FooterContainer from '../FooterContainer/FooterContainer.js';
@@ -48,6 +49,30 @@ const getMetadata = (meta, schemaType, fieldOptions) => {
     schema: pageSchemaForSEO,
     socialSharing: openGraph,
   };
+};
+
+/**
+ * User friction #25: a Console page with no page title in its SEO settings had "CapeSwap" as its
+ * tab title. It now takes its first section's heading: "Fees | CapeSwap". A title set in
+ * Console still wins.
+ *
+ * @param {Object} pageMetaProps from getMetadata
+ * @param {Array<Object>} sections the page's sections
+ * @param {string?} marketplaceName
+ * @returns {Object} pageMetaProps with a title when the page has a heading
+ */
+export const withHeadingTitle = (pageMetaProps, sections, marketplaceName) => {
+  if (pageMetaProps.title) {
+    return pageMetaProps;
+  }
+  const heading = (sections || [])
+    .map(section => section?.title?.content)
+    .find(text => typeof text === 'string' && text.trim() !== '');
+  if (!heading) {
+    return pageMetaProps;
+  }
+  const title = marketplaceName ? `${heading.trim()} | ${marketplaceName}` : heading.trim();
+  return { ...pageMetaProps, title, schema: { ...pageMetaProps.schema, name: title } };
 };
 
 const LoadingSpinner = () => {
@@ -111,6 +136,7 @@ const PageBuilder = props => {
     featuredListings,
     ...pageProps
   } = props;
+  const config = useConfiguration();
 
   if (!pageAssetsData && fallbackPage && !inProgress && error) {
     return fallbackPage;
@@ -120,7 +146,11 @@ const PageBuilder = props => {
   // - "sections" (data that goes inside <body>)
   // - "meta" (which is data that goes inside <head>)
   const { sections = [], meta = {} } = pageAssetsData || {};
-  const pageMetaProps = getMetadata(meta, schemaType, options?.fieldComponents);
+  const pageMetaProps = withHeadingTitle(
+    getMetadata(meta, schemaType, options?.fieldComponents),
+    sections,
+    config?.marketplaceName
+  );
 
   // HeroDrop: "shop-menu" is the white menu row and the guarantee strip.
   // It has its own area, so only the dark header row above it stays at the top of the window.

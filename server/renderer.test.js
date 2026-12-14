@@ -110,3 +110,22 @@ describe('the early script for a picked currency', () => {
     expect(cad.classes.size).toBe(0);
   });
 });
+
+// User friction #25: members-only pages had a blank tab title until they had loaded
+describe('the tab title of the page the server sends', () => {
+  const before = process.env.REACT_APP_MARKETPLACE_NAME;
+  afterEach(() => {
+    process.env.REACT_APP_MARKETPLACE_NAME = before;
+  });
+
+  it("is the site's name when the page gave none", () => {
+    process.env.REACT_APP_MARKETPLACE_NAME = 'CapeSwap';
+    expect(renderer.titleOrSiteName('<title data-rh="true"></title>')).toEqual(
+      '<title data-rh="true">CapeSwap</title>'
+    );
+    expect(renderer.titleOrSiteName('<title data-rh="true">Fees | CapeSwap</title>')).toEqual(
+      '<title data-rh="true">Fees | CapeSwap</title>'
+    );
+    expect(renderer.titleOrSiteName('')).toEqual('');
+  });
+});

@@ -163,6 +163,21 @@ const replacer = (key = null, value) => {
   return types.replacer(key, cleanedValue);
 };
 
+// User friction #25: members-only pages come from the server empty, with an empty <title>, so
+// the browser tab was blank until the page had loaded. It shows the site's name instead.
+const titleOrSiteName = title => {
+  const siteName = (process.env.REACT_APP_MARKETPLACE_NAME || '').trim();
+  if (!siteName || !/<title[^>]*>\s*<\/title>/.test(title || '')) {
+    return title;
+  }
+  const safeName = siteName
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return title ? title.replace(/(<title[^>]*>)\s*(<\/title>)/, `$1${safeName}$2`) : title;
+};
+exports.titleOrSiteName = titleOrSiteName;
+
 exports.render = function(requestUrl, context, data, renderApp, webExtractor, nonce) {
   const { preloadedState, translations, hostedConfig } = data;
 
@@ -206,7 +221,7 @@ exports.render = function(requestUrl, context, data, renderApp, webExtractor, no
 
     return template({
       htmlAttributes: htmlAttributesWithStyle(head.htmlAttributes.toString(), htmlStyle),
-      title: head.title.toString(),
+      title: titleOrSiteName(head.title.toString()),
       link: head.link.toString(),
       meta: head.meta.toString(),
       script: `${heroDropPromoBarScript(nonceMaybe)}${capeswapFamilyModeScript(

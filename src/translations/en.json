@@ -3453,6 +3453,8 @@
   "HeroDrop.sayIt.working": "Reading your search…",
   "HeroDrop.search.clearAll": "Clear all",
   "HeroDrop.search.pickedFilters": "Filtered by: {names}",
+  "HeroDrop.search.tabTitle": "{what} | {marketplaceName}",
+  "HeroDrop.search.tabTitleWords": "Search: \"{words}\" | {marketplaceName}",
   "HeroDrop.sell.feeNote": "How fees work ›",
   "HeroDrop.sell.feeNoteLabel": "How fees work. Opens the Fees page in a new tab",
   "HeroDrop.sell.money.buyersPay": "Buyers pay",
