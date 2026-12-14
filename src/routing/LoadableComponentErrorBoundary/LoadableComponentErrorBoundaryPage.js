@@ -24,12 +24,6 @@ export const LoadableComponentErrorBoundaryPage = props => {
     }
   };
 
-  const landingPageLink = (
-    <InlineTextButton onClick={handleOnClick}>
-      <FormattedMessage id="LoadableComponentErrorBoundaryPage.landingPageLink" />
-    </InlineTextButton>
-  );
-
   return (
     <div>
       <LayoutSingleColumn
@@ -60,16 +54,23 @@ export const LoadableComponentErrorBoundaryPage = props => {
               </p>
             </div>
           ) : (
-            <div className={css.content}>
-              <div className={css.number}>404</div>
+            // User friction #8: no "404" (nothing is missing), what to do, and a way home
+            <div className={css.content} role="alert">
               <Heading as="h1" rootClassName={css.heading}>
-                <FormattedMessage id="LoadableComponentErrorBoundaryPage.heading" />
+                <FormattedMessage id="HeroDrop.pageError.heading" />
               </Heading>
               <p className={css.description}>
-                <FormattedMessage
-                  id="LoadableComponentErrorBoundaryPage.description"
-                  values={{ link: landingPageLink }}
-                />
+                <FormattedMessage id="HeroDrop.pageError.text" />
+              </p>
+              <p className={css.description}>
+                <InlineTextButton onClick={handleTryAgain}>
+                  <FormattedMessage id="HeroDrop.pageError.tryAgain" />
+                </InlineTextButton>
+              </p>
+              <p className={css.description}>
+                <InlineTextButton onClick={handleOnClick}>
+                  <FormattedMessage id="HeroDrop.pageError.homeLink" />
+                </InlineTextButton>
               </p>
             </div>
           )}

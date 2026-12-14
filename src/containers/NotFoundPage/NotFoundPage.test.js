@@ -42,4 +42,22 @@ describe('NotFoundPage', () => {
 
     // TODO: when isKeywordSearch = false, the form uses LocationAutocompleteInput, which is code-splitted
   });
+
+  // User friction #8: a plain way home
+  it('links to the home page', () => {
+    render(
+      <NotFoundPageComponent
+        scrollingDisabled={false}
+        marketplaceName="My Marketplace"
+        isKeywordSearch={true}
+        intl={fakeIntl}
+        routeConfiguration={routeConfiguration}
+        history={{ push: noop }}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'HeroDrop.notFound.homeLink' })).toHaveAttribute(
+      'href',
+      '/'
+    );
+  });
 });

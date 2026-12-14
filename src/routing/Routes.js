@@ -198,7 +198,7 @@ class RouteComponentRenderer extends Component {
     return canShow ? (
       <>
         <FirstLoadBar />
-        <LoadableComponentErrorBoundary>
+        <LoadableComponentErrorBoundary resetKey={`${location.pathname}${location.search}`}>
           <RouteComponent
             params={match.params}
             location={location}
