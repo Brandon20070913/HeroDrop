@@ -359,6 +359,9 @@ export const consoleListingFields = [
       { option: 'psa', label: 'PSA' },
       { option: 'afa', label: 'AFA' },
       { option: 'other', label: 'Other' },
+      // Added in Console (Dev and Test) on 2026-12-14
+      { option: 'beckett', label: 'Beckett' },
+      { option: 'sgc', label: 'SGC' },
     ],
   },
 ];

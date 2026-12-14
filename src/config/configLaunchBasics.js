@@ -55,7 +55,8 @@ const configLaunchBasics = {
   // Build 2 settings.
   certCheck: {
     // The grading companies on the sell form while Build 2 is on, in this order. The IDs are
-    // the option IDs of the Console listing field "Grading company" (add beckett and sgc there).
+    // the option IDs of the Console listing field "Grading company" (beckett and sgc were added
+    // there, in Dev and Test, on 2026-12-14; the shop menu's "Graded" links include them).
     // The names shown are in en.json, "HeroDrop.grades.company.<id>". "other" shows as "Other".
     companies: ['cgc', 'cbcs', 'psa', 'beckett', 'sgc', 'afa', 'other'],
     // The companies above that the older list (configCapeSwapTrust.js gradingCompanies) lacks.

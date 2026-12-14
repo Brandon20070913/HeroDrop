@@ -119,7 +119,7 @@ describe('buildMenu()', () => {
     expect(built.columns[0].links[1]).toEqual({
       key: 'graded',
       text: 'Graded comics',
-      href: '/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other',
+      href: '/s?pub_categoryLevel1=comics&pub_gradingCompany=cgc,cbcs,psa,afa,other,beckett,sgc',
     });
     // Image, Dark Horse and the others are not options of this field
     expect(built.chips).toEqual([
