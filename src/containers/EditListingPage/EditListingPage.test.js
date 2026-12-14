@@ -317,6 +317,8 @@ describe('EditListingPage', () => {
   beforeEach(() => {
     // This is not defined by default on test env. Availability panel needs it.
     window.scrollTo = jest.fn();
+    // A new listing's details are kept in the browser (user friction #38); each test starts clean
+    window.localStorage.clear();
   });
 
   afterAll(() => {

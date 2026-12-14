@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 // Import util modules
@@ -35,7 +36,13 @@ import ConditionTaps from '../CapeSwapAi/ConditionTaps';
 import BoxContents from '../CapeSwapAi/BoxContents';
 import CategoryPicker from '../CapeSwapAi/CategoryPicker';
 import ShopSetupBanner from '../../../../components/CapeSwapShopSetup/ShopSetupBanner';
-import { StatusLine } from '../../../../components/CapeSwapOneTap/CapeSwapOneTap';
+import { StatusLine, LinkButton } from '../../../../components/CapeSwapOneTap/CapeSwapOneTap';
+import {
+  readKeptSellForm,
+  keepSellForm,
+  forgetKeptSellForm,
+  hasTypedSomething,
+} from '../../../../util/capeswapSellFormKeep';
 import { SELL_ANOTHER_PARAM, isSellAnotherCopy } from '../../../../util/capeswapSellAnother';
 import { IDENTITY_KEYS } from '../../../../util/capeswapCollection';
 import { withoutFirstsFields } from '../../../../util/capeswapFirstsFields';
@@ -471,6 +478,34 @@ const EditListingDetailsPanel = props => {
     categoryKey
   );
 
+  // User friction #38: until the first "Next" saves a new listing as a draft, what the seller
+  // types is kept in this browser, so a refresh, Back or signing out doesn't lose it. A copy made
+  // with Sell another one starts from the copied listing instead.
+  const currentUserId = useSelector(state => state.user?.currentUser?.id?.uuid);
+  const keepOn =
+    !listing?.id && !isSellAnotherCopy(listing) && !locationSearch?.[SELL_ANOTHER_PARAM];
+  const [kept, setKept] = useState(null);
+  // Changes are written only after the check for a kept copy, so the form's first, empty values
+  // never replace it
+  const keepArmed = useRef(false);
+  useEffect(() => {
+    if (!keepOn || !currentUserId) {
+      return;
+    }
+    const keptValues = readKeptSellForm(currentUserId);
+    const typedAlready = hasTypedSomething(latestValues.current, initialValues);
+    if (keptValues && !typedAlready) {
+      latestValues.current = { ...initialValues, ...keptValues };
+      setKept(keptValues);
+    }
+    keepArmed.current = true;
+  }, [keepOn, currentUserId]);
+  const startOver = () => {
+    forgetKeptSellForm(currentUserId);
+    latestValues.current = null;
+    setKept(null);
+  };
+
   const noListingTypesSet = listingTypes?.length === 0;
   const hasListingTypesSet = listingTypes?.length > 0;
   const canShowEditListingDetailsForm =
@@ -610,6 +645,17 @@ const EditListingDetailsPanel = props => {
         <ShopSetupBanner />
       ) : null}
 
+      {kept && !aiFill ? (
+        <div className={css.copyNote}>
+          <StatusLine>
+            <FormattedMessage id="HeroDrop.sellForm.keptNotice" />
+          </StatusLine>
+          <LinkButton type="button" onClick={startOver}>
+            <FormattedMessage id="HeroDrop.sellForm.startOver" />
+          </LinkButton>
+        </div>
+      ) : null}
+
       {isCopy && !isPublished && !hasPhotos ? (
         // Sell another one: a copy has no photos, condition or quantity of its own yet
         <div className={css.copyNote} role="status">
@@ -703,12 +749,17 @@ const EditListingDetailsPanel = props => {
       {canShowEditListingDetailsForm ? (
         <EditListingDetailsForm
           // A new key after the AI fills in fields, so the form starts again from those values
-          key={aiFill ? `ai-${aiFill.version}` : 'form'}
+          key={aiFill ? `ai-${aiFill.version}` : kept ? 'kept' : 'form'}
           className={css.form}
-          initialValues={aiFill ? aiFill.values : initialValues}
+          initialValues={
+            aiFill ? aiFill.values : kept ? { ...initialValues, ...kept } : initialValues
+          }
           aiNotes={aiFill?.notes}
           onValuesChange={values => {
             latestValues.current = values;
+            if (keepOn && keepArmed.current) {
+              keepSellForm(currentUserId, values, initialValues);
+            }
           }}
           saveActionMsg={submitButtonText}
           onSubmit={values => {
@@ -777,6 +828,10 @@ const EditListingDetailsPanel = props => {
               ...aiImagesMaybe,
             };
 
+            // The draft is being saved, so the browser's copy isn't needed any more
+            if (keepOn) {
+              forgetKeptSellForm(currentUserId);
+            }
             onSubmit(updateValues);
           }}
           selectableListingTypes={listingTypes.map(conf =>

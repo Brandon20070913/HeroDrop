@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import isEqual from 'lodash/isEqual';
 import { Form as FinalForm } from 'react-final-form';
 import classNames from 'classnames';
 
@@ -60,6 +61,10 @@ const identity = v => v;
  */
 export const EditListingDeliveryForm = props => (
   <FinalForm
+    // User friction #38: starting values are compared by what they hold. The page draws again
+    // when its address changes (opening the phone menu adds ?mobilemenu=open), and new but equal
+    // starting values used to reset the form and wipe what the seller had typed.
+    initialValuesEqual={isEqual}
     {...props}
     render={formRenderProps => {
       const {
