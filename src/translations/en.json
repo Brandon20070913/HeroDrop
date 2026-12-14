@@ -514,6 +514,8 @@
   "HeroDrop.ai.ask.intro": "Get a quick answer from what this listing says. Answers come from AI, not from the seller.",
   "HeroDrop.ai.ask.jump": "Ask about this item",
   "HeroDrop.ai.ask.label": "Your question about this item",
+  "HeroDrop.ai.ask.otherWay": "You can also ask the seller in {link}.",
+  "HeroDrop.ai.ask.otherWayLink": "Questions and answers",
   "HeroDrop.ai.ask.placeholder": "Does it come with the box?",
   "HeroDrop.ai.ask.submit": "Ask",
   "HeroDrop.ai.ask.suggestion1": "What condition is it in?",
