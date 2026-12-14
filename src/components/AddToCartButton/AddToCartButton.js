@@ -71,7 +71,16 @@ export const AddToCartButton = props => {
   // Signed in, but the user data is still on its way: wait, so the owner is not offered the button
   const isUserPending = isAuthenticated && !currentUserId;
 
-  if (!mounted || !listingId || isOwnListing || isUserPending) {
+  // User friction #10: until it is known who is looking, the button's place is kept, so the page
+  // doesn't jump down when it appears under "Buy now". Only for a listing that can be added.
+  if (!mounted || isUserPending) {
+    return listingId && canBeAddedToCart(listing) ? (
+      <div className={classNames(css.root, className)} aria-hidden="true">
+        <div className={css.placeholder} data-testid="add-to-cart-placeholder" />
+      </div>
+    ) : null;
+  }
+  if (!listingId || isOwnListing) {
     return null;
   }
 
