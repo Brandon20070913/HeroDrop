@@ -14,6 +14,7 @@ import {
   isCertVerified,
   isTrustSwitchOn,
 } from '../../../util/capeswapGrades';
+import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
 import GradingGuideLink from '../../../components/CapeSwapTrust/GradingGuideLink';
 
 import css from './ConditionCard.module.css';
@@ -53,15 +54,25 @@ const IconCheck = () => (
 /**
  * CapeSwap trust rebuild (2-3): the certificate number, the link to the grading company's
  * lookup page, and "Cert verified" when the owner has checked the number by hand.
+ *
+ * CapeSwap launch basics, Build 2 (certCheckOn): the link says "Check this certificate on
+ * [company]'s site", and "Cert verified" never shows: CapeSwap never says a certificate is real.
  */
 const CertDetails = props => {
-  const { publicData, metadata, certNumber } = props;
+  const { publicData, metadata, certNumber, certCheckOn } = props;
   const intl = useIntl();
-  const lookup = certLookupOf(publicData);
-  const verified = isCertVerified(publicData, metadata);
+  const lookup = certLookupOf(publicData, certCheckOn);
+  const verified = !certCheckOn && isCertVerified(publicData, metadata);
   const company = lookup
     ? intl.formatMessage({ id: `HeroDrop.grades.company.${lookup.company}` })
     : null;
+  const linkId = certCheckOn
+    ? lookup?.needsAccount
+      ? 'HeroDrop.launch.cert.checkAccount'
+      : 'HeroDrop.launch.cert.check'
+    : lookup?.needsAccount
+    ? 'HeroDrop.cert.lookupAccount'
+    : 'HeroDrop.cert.lookup';
   return (
     <>
       <span className={css.note}>
@@ -69,10 +80,7 @@ const CertDetails = props => {
       </span>
       {lookup ? (
         <a className={css.certLink} href={lookup.url} target="_blank" rel="noopener noreferrer">
-          <FormattedMessage
-            id={lookup.needsAccount ? 'HeroDrop.cert.lookupAccount' : 'HeroDrop.cert.lookup'}
-            values={{ company }}
-          />
+          <FormattedMessage id={linkId} values={{ company }} />
           <span className={css.visuallyHidden}>
             {' '}
             <FormattedMessage id="HeroDrop.cert.newTab" />
@@ -128,6 +136,7 @@ const ConditionCard = props => {
   const note = typeof publicData.conditionNote === 'string' ? publicData.conditionNote.trim() : '';
   const graded = gradedFactsOf(publicData);
   const gradedLabel = gradedLabelOf(publicData, intl, listingFields);
+  const certCheckOn = useLaunchBasic('certCheck');
 
   if (!grade && !box && !contents && !flaws && !note && !graded) {
     return null;
@@ -195,11 +204,12 @@ const ConditionCard = props => {
           {graded ? (
             <>
               <span className={css.flawsLabel}>{gradedLabel}</span>
-              {graded.certNumber && isTrustSwitchOn('certDetails') ? (
+              {graded.certNumber && (certCheckOn || isTrustSwitchOn('certDetails')) ? (
                 <CertDetails
                   publicData={publicData}
                   metadata={metadata}
                   certNumber={graded.certNumber}
+                  certCheckOn={certCheckOn}
                 />
               ) : graded.certNumber ? (
                 <span className={css.note}>

@@ -242,6 +242,10 @@ export const GOLD_COUNTED_TRANSITIONS = [
   'transition/mark-received',
   'transition/auto-mark-received',
   'transition/mark-received-from-disputed',
+  // Launch basics Build 5: the carrier's tracking showed it delivered, and what can follow
+  'transition/operator-mark-carrier-delivered',
+  'transition/mark-received-after-carrier-delivered',
+  'transition/auto-mark-received-after-carrier-delivered',
   'transition/auto-complete',
   'transition/review-1-by-provider',
   'transition/review-2-by-provider',

@@ -70,6 +70,8 @@ const CustomerServicePage = loadable(() => import(/* webpackChunkName: "Customer
 const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
 // CapeSwap: Seller help (fix #40; questions in config/configCapeSwapSellerHelp.js)
 const SellerHelpPage = loadable(() => import(/* webpackChunkName: "SellerHelpPage" */ '../containers/SellerHelpPage/SellerHelpPage'));
+// CapeSwap launch basics, Build 4: Seller Protection (words in config/configSellerProtectionWording.js)
+const SellerProtectionPage = loadable(() => import(/* webpackChunkName: "SellerProtectionPage" */ '../containers/SellerProtectionPage/SellerProtectionPage'));
 const GradingGuidePage = loadable(() => import(/* webpackChunkName: "GradingGuidePage" */ '../containers/GradingGuidePage/GradingGuidePage'));
 const HallOfFamePage = loadable(() => import(/* webpackChunkName: "HallOfFamePage" */ '../containers/HallOfFamePage/HallOfFamePage'));
 const BadgeGuidePage = loadable(() => import(/* webpackChunkName: "BadgeGuidePage" */ '../containers/BadgeGuidePage/BadgeGuidePage'));
@@ -612,6 +614,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/help/sellers',
       name: 'SellerHelpPage',
       component: SellerHelpPage,
+    },
+    // CapeSwap launch basics, Build 4: Seller Protection. Not found while the build is off.
+    {
+      path: '/seller-protection',
+      name: 'SellerProtectionPage',
+      component: SellerProtectionPage,
     },
     // CapeSwap trust rebuild (2-2): the condition grading guide. The page is not found while
     // its switch (gradingGuide in configCapeSwapTrust.js) is off.

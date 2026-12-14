@@ -25,6 +25,8 @@ const away = require('./configCapeSwapAway');
 const help = require('./configHeroDropHelp');
 const sellerStats = require('../util/capeswapSellerStatsCore');
 const trust = require('./configCapeSwapTrust');
+const payouts = require('./configCapeSwapPayouts');
+const afterDelivery = require('./configPayoutAfterDelivery');
 
 const sellerFee = money.sellerFeePercent;
 const shipDays = shipping.defaultShipDays;
@@ -49,6 +51,10 @@ const presets = (shipping.presets || [])
 // Seller badge is retired (configCapeSwapTrust.js, retireTrustedSeller), the answer is about the
 // six seller badges, with the numbers from configCapeSwapTrust.js.
 const badges = trust.sellerBadges || {};
+// The ID badge's line. While launch basics Build 3 is on, the page shows "ID checked" and its one
+// sentence (en.json "HeroDrop.launch.idChecked.sentence") in its place (SellerHelpPage.js).
+const ID_BADGE_LINE =
+  'Secret Identity: Verified (ID verified): your identity is confirmed on your Stripe payout account.';
 const sellerBadgeQuestion =
   trust.switches?.retireTrustedSeller === true
     ? {
@@ -58,7 +64,7 @@ const sellerBadgeQuestion =
           "Badges come from your real orders. CapeSwap checks them again every day, and a badge drops off when its rule is no longer met. They can't be bought.",
           [
             `Truth Teller (accurate descriptions): no "not as described" claims in your last ${badges.truthTellerLastSales} sales.`,
-            'Secret Identity: Verified (ID verified): your identity is confirmed on your Stripe payout account.',
+            ID_BADGE_LINE,
             `Speedster (fast shipper): you ship within ${days(
               badges.speedsterMaxBusinessDays
             ).replace('day', 'business day')} of payment on average, over your last ${
@@ -85,7 +91,27 @@ const sellerBadgeQuestion =
         ],
       };
 
+// "How and when do I get paid?": when the payout is sent. While launch basics Build 5 is on, the
+// line in afterDeliveryLines (below) shows in its place (SellerHelpPage.js).
+const GET_PAID_LINE = `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or ${payouts.autoReceivedDays} days after you mark it shipped, whichever comes first. Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
+// The shipping button asks for the carrier and tracking number while Build 5 is on
+const SHIP_STEP_LINE = 'Click "I\'ve shipped this order" on the sale page.';
+const SHIP_STEP_LINE_AFTER_DELIVERY =
+  'Click "I\'ve shipped this order" on the sale page and add the carrier and tracking number.';
+const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete: ${days(
+  afterDelivery.afterDeliveryDays
+)} after tracking shows it delivered, or sooner if the buyer marks it received. If tracking never shows it delivered, the order completes ${
+  payouts.autoReceivedDays
+} days after you mark it shipped. Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
+
 const configCapeSwapSellerHelp = {
+  idBadgeLine: ID_BADGE_LINE,
+  // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place
+  // of the ones they follow
+  afterDeliveryLines: {
+    [GET_PAID_LINE]: GET_PAID_LINE_AFTER_DELIVERY,
+    [SHIP_STEP_LINE]: SHIP_STEP_LINE_AFTER_DELIVERY,
+  },
   questions: [
     {
       id: 'how-to-list',
@@ -115,7 +141,7 @@ const configCapeSwapSellerHelp = {
       question: 'How and when do I get paid?',
       answer: [
         "Payments are handled by Stripe. Before your first listing goes live, add your [payout details](payouts) and finish on Stripe's page, where you verify your identity and add your bank account.",
-        `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or 14 days after you mark it shipped, whichever comes first. Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`,
+        GET_PAID_LINE,
       ],
       check:
         "How many days the money then takes to reach the bank isn't written anywhere on the site: it depends on the Stripe payout schedule. Add it once you know it.",
@@ -141,7 +167,7 @@ const configCapeSwapSellerHelp = {
         `Within ${shipDays} business days of the order being paid. You get an email when an item sells, and the sale shows in your [sales](sales).`,
         [
           'Send the tracking number in the order chat the day it ships. An order with no tracking number counts as not shipped.',
-          'Click "I\'ve shipped this order" on the sale page.',
+          SHIP_STEP_LINE,
         ],
         `If an order hasn't shipped after ${shipDays} business days, the buyer can ask CapeSwap to cancel it for a full refund.`,
       ],

@@ -49,6 +49,7 @@ const { getSDKProxy } = require('./api-util/sdkCacheProxy');
 const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const { startEventWatcher } = require('./api-util/capeswapEvents');
+const { startDeliveryWatch } = require('./api-util/capeswapLaunchBasics/deliveryWatch');
 const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
@@ -388,6 +389,9 @@ const server = app.listen(PORT, () => {
   startListingStats();
   // CapeSwap away mode (fix #34): opens listings again when a seller's away date comes
   startAwayMode();
+  // CapeSwap launch basics, Build 5: asks the carriers (Shippo) once an hour which shipped
+  // orders were delivered. Off unless Build 5 is on and SHIPPO_API_KEY is set.
+  startDeliveryWatch();
   // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
   // when they differ. It only reads, and never stops the server.
   checkConsoleFees();

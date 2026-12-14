@@ -16,6 +16,7 @@ import { types as sdkTypes } from '../../../../util/sdkLoader';
 
 import { getPolicyLinkProps, POLICY_FEES } from '../../../../util/heroDropPolicy';
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
+import { useLaunchBasic } from '../../../../util/capeswapLaunchBasics';
 
 // Import shared components
 import {
@@ -41,9 +42,9 @@ import {
   SellerLimitsNote,
   useSellerLimits,
 } from '../../../../components/CapeSwapSafety/PriceNotes';
+import SellerProtectionLink from '../../../../components/CapeSwapSellerProtection/SellerProtectionLink';
 import PriceHelp from './PriceHelp';
 import RecentSalesHint from './RecentSalesHint';
-import InspectionSellNotice from './InspectionSellNotice';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
 import css from './EditListingPricingAndStockForm.module.css';
@@ -81,6 +82,29 @@ const SellFeeNote = () => {
           </PolicyPageLink>
         </>
       ) : null}
+    </p>
+  );
+};
+
+/**
+ * CapeSwap launch basics, Build 4: "Seller Protection ›" under the fee note, opening the page in a
+ * new tab. Nothing while the build is off.
+ */
+const SellerProtectionNote = () => {
+  const intl = useIntl();
+  const isOn = useLaunchBasic('sellerProtection');
+  if (!isOn) {
+    return null;
+  }
+  return (
+    <p className={css.heroDropFeeNote}>
+      <SellerProtectionLink
+        className={css.heroDropFeeLink}
+        newTab
+        ariaLabel={intl.formatMessage({ id: 'HeroDrop.launch.sellerProtection.newTabLabel' })}
+      >
+        <FormattedMessage id="HeroDrop.launch.sellerProtection.link" />
+      </SellerProtectionLink>
     </p>
   );
 };
@@ -324,12 +348,9 @@ export const EditListingPricingAndStockForm = props => (
             {/* CapeSwap trust rebuild (1-7): "In Very Good, this item sold for $40 to $55 ..." */}
             {listingId ? <RecentSalesHint listingId={listingId} /> : null}
             <SellFeeNote />
+            <SellerProtectionNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />
           </div>
-          {/* CapeSwap trust rebuild (4-5): "This item ships through CapeSwap Verified" from the
-            inspection price up. Display only, and off until there is an inspection service. */}
-          <InspectionSellNotice price={values.price} />
-
           {/* CapeSwap Retail Check (3): the original retail price and the release year */}
           {showRetail ? <FirstsPriceFields formId={formId} currency={marketplaceCurrency} /> : null}
 

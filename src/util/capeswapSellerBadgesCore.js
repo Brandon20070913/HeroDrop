@@ -27,8 +27,18 @@ const {
 } = require('./capeswapSellerStatsCore');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/operator-dispute'];
-const BUYER_CLAIM_TRANSITION = 'transition/dispute';
+const CLAIM_TRANSITIONS = [
+  'transition/dispute',
+  'transition/operator-dispute',
+  // Launch basics Build 5: the same, after the carrier's tracking showed it delivered
+  'transition/dispute-after-carrier-delivered',
+  'transition/operator-dispute-after-carrier-delivered',
+];
+// The claims a buyer opened (the others CapeSwap opened)
+const BUYER_CLAIM_TRANSITIONS = [
+  'transition/dispute',
+  'transition/dispute-after-carrier-delivered',
+];
 // The metadata key the job writes
 const SELLER_TRUST_KEY = 'sellerTrust';
 
@@ -124,7 +134,7 @@ const isNotAsDescribedClaim = tx => {
   const reason = attributesOf(tx).protectedData?.disputeReasonType;
   const known = (settings.claimReasons || []).includes(reason);
   return (
-    step.transition !== BUYER_CLAIM_TRANSITION ||
+    !BUYER_CLAIM_TRANSITIONS.includes(step.transition) ||
     !known ||
     reason === settings.notAsDescribedReason ||
     (!!settings.fakeReason && reason === settings.fakeReason)
@@ -338,6 +348,32 @@ const isStripeIdentityVerified = account => {
   return account.payouts_enabled === true && !due.some(field => /verification/.test(field));
 };
 
+/**
+ * CapeSwap launch basics, Build 3 ("ID checked"): has the seller finished their Stripe payout
+ * setup? Stripe has everything it asked for (details_submitted), payouts are on, and nothing is
+ * due, overdue or still being checked.
+ *
+ * @param {Object?} account the account as Stripe's API sends it
+ * @returns {boolean}
+ */
+const isPayoutSetupFinished = account => {
+  if (!account || typeof account !== 'object') {
+    return false;
+  }
+  const req = account.requirements || {};
+  const open = [
+    ...(req.currently_due || []),
+    ...(req.past_due || []),
+    ...(req.pending_verification || []),
+  ];
+  return (
+    account.details_submitted === true &&
+    account.payouts_enabled === true &&
+    open.length === 0 &&
+    !req.disabled_reason
+  );
+};
+
 module.exports = {
   SELLER_TRUST_KEY,
   CLAIM_TRANSITIONS,
@@ -348,4 +384,5 @@ module.exports = {
   badgesOf,
   sellerTrustOf,
   isStripeIdentityVerified,
+  isPayoutSetupFinished,
 };

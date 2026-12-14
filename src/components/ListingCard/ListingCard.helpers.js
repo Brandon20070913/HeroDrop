@@ -113,8 +113,8 @@ export const cardShippingText = (publicData, currency, intl, formatEstimate) => 
  *   - priceTooltip: string for the price element's title attribute (tooltip on hover)
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
  *   - cardAriaLabel: ready-to-use aria-label for the card link, in the order shown (sold, exact
- *     match or NEW tag, listing title, meta line, plain price line, seller and the seller's badges,
- *     then the real price when the card shows an estimate in another currency)
+ *     match or NEW tag, listing title, meta line, "Ships to" line, plain price line, seller and
+ *     the seller's badges, then the real price when the card shows an estimate in another currency)
  *   - authorName: "ListingCard.author" string containing the seller's name, or '' when it is not known
  *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
  *   - isNew: true when the listing was posted in the last 7 days
@@ -233,6 +233,8 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     tagText,
     title,
     metaLine,
+    // CapeSwap launch basics, Build 1: "Ships to: United States only", under the meta line
+    options.shipsToLine || null,
     priceMessagePlain,
     salePlain,
     shippingText,

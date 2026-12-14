@@ -31,7 +31,7 @@ import { isCollectionItem } from '../../util/capeswapCollection';
 import { altTextFor } from '../../util/capeswapAltTextCore';
 import { useFamilyModeMark } from '../../util/capeswapFamilyMode';
 import { useBlockLists } from '../../util/capeswapSafety';
-import { useShipsToHides } from '../../util/capeswapShipsTo';
+import { shipsToLineOf, useShipsToHides, useShipsToLineOn } from '../../util/capeswapShipsTo';
 import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
 import css from './ListingCard.module.css';
@@ -149,6 +149,10 @@ export const ListingCard = props => {
   // CapeSwap Ships to my country (22 features, 12): a visitor outside the United States sees
   // only the listings that ship to them
   const shipsToHides = useShipsToHides();
+  // CapeSwap launch basics, Build 1: "Ships to: United States only" under the item's details
+  const shipsToLineOn = useShipsToLineOn();
+  const shipsToLine =
+    shipsToLineOn && !isSold ? shipsToLineOf(listing?.attributes?.publicData, intl) : null;
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
   const exactText =
     !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
@@ -166,6 +170,7 @@ export const ListingCard = props => {
     sale,
     // Trust rebuild 3-1: a seller profile's cards show the grade and the box
     gradeAndBox: variant === 'profile' && isSellerProfileLayoutOn(),
+    shipsToLine,
     // User friction #24: the shipping line under the price
     withShipping: true,
   });
@@ -288,6 +293,13 @@ export const ListingCard = props => {
           {metaLine ? (
             <div className={classNames(css.meta, { [css.lightText]: darkMode })}>{metaLine}</div>
           ) : null}{' '}
+          {shipsToLine ? (
+            <>
+              <div className={classNames(css.meta, { [css.lightText]: darkMode })}>
+                {shipsToLine}
+              </div>{' '}
+            </>
+          ) : null}
           {showPrice ? (
             <div
               className={classNames(css.price, { [css.lightText]: darkMode })}

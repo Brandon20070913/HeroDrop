@@ -3,6 +3,10 @@ const log = require('./log');
 const { getRootURL } = require('./api-util/rootURL');
 const { firstsSwitches } = require('./api-util/capeswapFirsts/switches');
 const { feature22Switches, isFeature22On } = require('./api-util/capeswapFeatures22/switches');
+const {
+  launchBasicSwitches,
+  launchBasicSettings,
+} = require('./api-util/capeswapLaunchBasics/switches');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
@@ -35,6 +39,9 @@ exports.loadData = function(requestUrl, sdk, appInfo) {
   store.dispatch({ type: 'app/capeswapFirsts/SET_SWITCHES', payload: firstsSwitches() });
   // CapeSwap 22 features: the same, for their switches (src/ducks/capeswapFeatures22.duck.js)
   store.dispatch({ type: 'app/capeswapFeatures22/SET_SWITCHES', payload: feature22Switches() });
+  // CapeSwap launch basics: the same, for their switches (src/ducks/capeswapLaunchBasics.duck.js)
+  store.dispatch({ type: 'app/capeswapLaunchBasics/SET_SWITCHES', payload: launchBasicSwitches() });
+  store.dispatch({ type: 'app/capeswapLaunchBasics/SET_SETTINGS', payload: launchBasicSettings() });
 
   if (PREVENT_DATA_LOADING_IN_SSR) {
     // This might help certain temporary scenarios, where DDOS attack adds load to server.

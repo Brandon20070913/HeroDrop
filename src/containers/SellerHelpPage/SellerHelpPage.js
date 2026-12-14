@@ -11,6 +11,13 @@ import configCapeSwapSellerHelp from '../../config/configCapeSwapSellerHelp';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 // The same "[words](where)" reading as the Customer Service page (no styles in that file)
 import { splitLinks } from '../CustomerServicePage/CustomerServicePage.helpers';
+import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import { swapLines } from '../../util/capeswapLineSwaps';
+import {
+  ID_CHECKED_NAME_ID,
+  ID_CHECKED_SENTENCE_ID,
+} from '../../components/CapeSwapSellerTrust/SellerTrust';
+import SellerProtectionLink from '../../components/CapeSwapSellerProtection/SellerProtectionLink';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
 
@@ -72,22 +79,36 @@ const AnswerLine = ({ line, links }) =>
     )
   );
 
-const Answer = ({ lines, links }) =>
-  (lines || []).map((line, i) =>
+const Answer = ({ lines, links }) => {
+  const intl = useIntl();
+  // Launch basics, Build 3: the ID badge's line is "ID checked" and its one sentence
+  const idChecked = useLaunchBasic('idChecked');
+  // Launch basics, Build 5: the payout is counted from delivery
+  const afterDelivery = useLaunchBasic('payoutAfterDelivery');
+  const lineOf = item =>
+    idChecked && item === configCapeSwapSellerHelp.idBadgeLine
+      ? `${intl.formatMessage({ id: ID_CHECKED_NAME_ID })}: ${intl.formatMessage({
+          id: ID_CHECKED_SENTENCE_ID,
+        })}`
+      : afterDelivery
+      ? swapLines(item, configCapeSwapSellerHelp.afterDeliveryLines)
+      : item;
+  return (lines || []).map((line, i) =>
     Array.isArray(line) ? (
       <ul key={i} className={css.bullets}>
         {line.map((item, j) => (
           <li key={j}>
-            <AnswerLine line={item} links={links} />
+            <AnswerLine line={lineOf(item)} links={links} />
           </li>
         ))}
       </ul>
     ) : (
       <p key={i} className={css.answerText}>
-        <AnswerLine line={line} links={links} />
+        <AnswerLine line={lineOf(line)} links={links} />
       </p>
     )
   );
+};
 
 /**
  * CapeSwap: Seller help, at /help/sellers (fix #40 of the "50 fixes" job). The questions and
@@ -103,6 +124,8 @@ const SellerHelpPage = () => {
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const { questions = [], links } = configCapeSwapSellerHelp;
   const email = configHeroDrop.supportEmail;
+  // Launch basics, Build 4: a link to Seller Protection, only while the build is on
+  const sellerProtectionOn = useLaunchBasic('sellerProtection');
 
   const title = intl.formatMessage(
     { id: 'HeroDrop.sellerHelp.pageTitle' },
@@ -130,6 +153,13 @@ const SellerHelpPage = () => {
                 values={{ count: `${questions.length}` }}
               />
             </p>
+            {sellerProtectionOn ? (
+              <p className={css.answerText}>
+                <SellerProtectionLink className={css.link}>
+                  <FormattedMessage id="HeroDrop.launch.sellerProtection.link" />
+                </SellerProtectionLink>
+              </p>
+            ) : null}
           </header>
 
           <nav className={css.card} aria-labelledby="seller-help-list">

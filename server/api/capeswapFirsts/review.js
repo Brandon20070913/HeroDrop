@@ -2,16 +2,15 @@
  * CapeSwap 20 Firsts: the four new queues on /admin/review (0.5). Only for the emails in
  * ADMIN_EMAILS, checked here on the server for every request.
  *
- *   GET  /api/firsts/review          { ok, on, mature, edition, receipts, returns }
+ *   GET  /api/firsts/review          { ok, on, mature, edition, certs, receipts, returns }
  *   POST /api/firsts/review/decide   { queue, id, action: 'approve'|'reject', reason? }
  *
- * Each queue belongs to a feature (reviewQueues.js QUEUE_FEATURE; Edition duplicates to two). The
- * list answers 404 while all of them are off, and a decision answers 404 while its queue's
- * features are off.
+ * Each queue belongs to a feature (reviewQueues.js QUEUE_FEATURE; Edition duplicates to two), or
+ * to a launch basics build (QUEUE_LAUNCH_BASIC; Certificate duplicates to Build 2). The list
+ * answers 404 while all of them are off, and a decision answers 404 while its queue is off.
  */
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const queues = require('../../api-util/capeswapFirsts/reviewQueues');
-const { isFirstOn } = require('../../api-util/capeswapFirsts/switches');
 const {
   createUserLimit,
   isUuid,
@@ -22,8 +21,9 @@ const {
 
 const decideLimit = createUserLimit({ perMinute: 30, perDay: 2000 });
 
-// A queue shows while any of its features is on (Edition duplicates: 6 and 17)
-const queueOn = queue => [].concat(queues.QUEUE_FEATURE[queue]).some(id => isFirstOn(id));
+// A queue shows while any of its features is on (Edition duplicates: 6 and 17), or its
+// launch basics build (Certificate duplicates: Build 2)
+const { queueOn } = queues;
 
 const list = async (req, res) => {
   if (!queues.QUEUES.some(queueOn)) {
@@ -40,6 +40,7 @@ const list = async (req, res) => {
       on: [],
       mature: [],
       edition: [],
+      certs: [],
       receipts: [],
       returns: [],
     });

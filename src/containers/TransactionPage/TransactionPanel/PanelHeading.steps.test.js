@@ -14,6 +14,8 @@ describe('order steps on the order page', () => {
     expect(orderStepOf('default-purchase', 'purchased', 'shipping')).toBe(0);
     expect(orderStepOf('default-purchase', 'delivered', 'shipping')).toBe(1);
     expect(orderStepOf('default-purchase', 'received', 'shipping')).toBe(2);
+    // Launch basics, Build 5: tracking shows it delivered
+    expect(orderStepOf('default-purchase', 'carrier-delivered', 'shipping')).toBe(2);
     expect(orderStepOf('default-purchase', 'reviewed', 'shipping')).toBe(3);
     expect(orderStepOf('default-purchase', 'disputed', 'shipping')).toBeNull();
     expect(orderStepOf('default-purchase', 'canceled', 'shipping')).toBeNull();
@@ -68,6 +70,10 @@ describe('order steps on the order page', () => {
     const { unmount } = render(withId('purchased'));
     expect(screen.getByText('HeroDrop.order.number')).toBeInTheDocument();
     unmount();
+    // Launch basics, Build 5: still paid once tracking shows it delivered
+    const carrierDelivered = render(withId('carrier-delivered'));
+    expect(screen.getByText('HeroDrop.order.number')).toBeInTheDocument();
+    carrierDelivered.unmount();
     render(withId('pending-payment'));
     expect(screen.queryByText('HeroDrop.order.number')).toBeNull();
   });

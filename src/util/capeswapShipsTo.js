@@ -17,6 +17,7 @@ import { useSelector } from 'react-redux';
 import getCountryCodes from '../translations/countryCodes';
 import { setBuyerCountry } from '../ducks/capeswapFeatures22.duck';
 import { useFeature22 } from './capeswapFeatures22';
+import { useLaunchBasic } from './capeswapLaunchBasics';
 import {
   guessCountry,
   isCountryCode,
@@ -157,6 +158,35 @@ export const useShipsToHides = () => {
   const ownUserId = useSelector(state => state?.user?.currentUser?.id?.uuid || null);
   const country = buyerCountry?.country || null;
   return listing => isHiddenForCountry(listing, country, ownUserId);
+};
+
+/**
+ * CapeSwap launch basics, Build 1: the words "Ships to: United States only" (or the seller's
+ * choice) for a listing that offers shipping. Null for a pickup-only listing.
+ *
+ * @param {Object?} publicData the listing's public data
+ * @param {Object} intl
+ * @returns {string|null}
+ */
+export const shipsToLineOf = (publicData, intl) => {
+  if (!publicData?.shippingEnabled) {
+    return null;
+  }
+  const choice = intl.formatMessage({ id: `HeroDrop.shipsTo.option.${shipsToOf(publicData)}` });
+  return intl.formatMessage({ id: 'HeroDrop.shipsTo.line' }, { choice });
+};
+
+/**
+ * React hook: is the "Ships to: ..." line shown? Only while Build 1 (configLaunchBasics.js,
+ * usOnly) and Ships to my country (configFeatures22.js, shipsTo) are both on: without the
+ * second, sellers have no choice to show.
+ *
+ * @returns {boolean}
+ */
+export const useShipsToLineOn = () => {
+  const launchOn = useLaunchBasic('usOnly');
+  const shipsToOn = useFeature22('shipsTo');
+  return launchOn && shipsToOn;
 };
 
 /**

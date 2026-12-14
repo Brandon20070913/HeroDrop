@@ -29,6 +29,8 @@ const ORDER_STEPS = ['paid', 'shipped', 'arrived', 'done'];
 const STEP_OF_STATE = {
   purchased: 0,
   delivered: 1,
+  // CapeSwap launch basics, Build 5: the carrier's tracking shows it delivered
+  'carrier-delivered': 2,
   received: 2,
   completed: 3,
   reviewed: 3,
@@ -57,6 +59,7 @@ export const orderStepOf = (processName, processState, deliveryMethod) =>
 const PAID_STATES = [
   'purchased',
   'delivered',
+  'carrier-delivered',
   'received',
   'disputed',
   'canceled',

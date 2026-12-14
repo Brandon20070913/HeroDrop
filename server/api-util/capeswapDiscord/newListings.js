@@ -134,11 +134,14 @@ const postable = listing => {
   if (attributes.state !== 'published') {
     return { ok: false, why: 'not-live' };
   }
-  const editionPending = metadata.editionReview?.status === 'pending';
+  // Waiting for the team: an edition duplicate, or (launch basics, Build 2) a duplicate
+  // certificate
+  const heldPending =
+    metadata.editionReview?.status === 'pending' || metadata.certReview?.status === 'pending';
   if (
     flags.isOpenReview(metadata) ||
     flags.mustStayClosed(metadata) ||
-    editionPending ||
+    heldPending ||
     !!metadata[SELLER_LIMIT_KEY] ||
     !!metadata.inHandBlock
   ) {

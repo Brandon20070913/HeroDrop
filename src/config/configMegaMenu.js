@@ -65,6 +65,7 @@
 // THE ORDER of the menus here does not matter: the bar's order is set in Console.
 
 import trust from './configCapeSwapTrust';
+import launchBasics from './configLaunchBasics';
 
 // The search page's price filter goes up to this many dollars (Console > Listings > Listing search)
 const PRICE_TOP = 10000;
@@ -75,9 +76,15 @@ const categoryLink = id => `/s?pub_categoryLevel1=${id}`;
 // with a grading company (Console field "Grading company"), not the old condition "Graded".
 // "Raw singles" (not graded, out of the pack) can't be told apart by a search any more, so
 // that link is left out while the five grades are on.
+// Launch basics Build 2: Beckett and SGC are Console options too (added 2026-12-14), so the
+// link finds them whether Build 2 is on or off.
 const fiveGradesOn = trust.switches.fiveGrades === true;
+const gradedCompanies = [
+  ...trust.gradingCompanies,
+  ...launchBasics.certCheck.addedCompanies.filter(id => !trust.gradingCompanies.includes(id)),
+];
 const GRADED = fiveGradesOn
-  ? `pub_gradingCompany=${trust.gradingCompanies.join(',')}`
+  ? `pub_gradingCompany=${gradedCompanies.join(',')}`
   : 'pub_condition=graded';
 const rawCardsMaybe = fiveGradesOn
   ? []

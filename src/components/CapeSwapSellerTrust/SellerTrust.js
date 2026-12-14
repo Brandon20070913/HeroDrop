@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { isBadgeGuideOn, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
+import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import NamedLink from '../NamedLink/NamedLink';
 
 import css from './SellerTrust.module.css';
@@ -35,6 +36,30 @@ const nameSet = () => configCapeSwapTrust.badgeNameSet || 'original';
 
 export const badgeNameId = id => `HeroDrop.sellerBadges.names.${nameSet()}.${id}`;
 export const badgeMeaningId = id => `HeroDrop.sellerBadges.meaning.${id}`;
+
+// CapeSwap launch basics, Build 3: the ID badge is called "ID checked", and its one sentence
+// ("This seller confirmed their identity with our payment partner.") lives only in en.json under
+// ID_CHECKED_SENTENCE_ID. Every place that explains the badge uses that key.
+export const ID_BADGE = 'id-verified';
+export const ID_CHECKED_NAME_ID = 'HeroDrop.launch.idChecked.name';
+export const ID_CHECKED_SENTENCE_ID = 'HeroDrop.launch.idChecked.sentence';
+
+/**
+ * The words for each seller badge: its name, its plain meaning (null: none, the name says it)
+ * and its rule. While Build 3 is on, the ID badge has its own name and its one sentence.
+ *
+ * @returns {{ idChecked: boolean, nameId: Function, meaningId: Function, ruleId: Function }}
+ */
+export const useBadgeWords = () => {
+  const idChecked = useLaunchBasic('idChecked');
+  const isIdChecked = id => idChecked && id === ID_BADGE;
+  return {
+    idChecked,
+    nameId: id => (isIdChecked(id) ? ID_CHECKED_NAME_ID : badgeNameId(id)),
+    meaningId: id => (isIdChecked(id) ? null : badgeMeaningId(id)),
+    ruleId: id => (isIdChecked(id) ? ID_CHECKED_SENTENCE_ID : `HeroDrop.sellerBadges.rule.${id}`),
+  };
+};
 
 /**
  * The numbers each badge's rule names, read from the config so the words follow the rules
@@ -107,11 +132,15 @@ export const GuaranteeNote = props => (
  */
 export const SellerBadgeRow = props => {
   const { user, withGuarantee = true, className } = props;
+  const words = useBadgeWords();
+  const [idOpen, setIdOpen] = useState(false);
+  const sentenceId = useId();
   const trust = savedSellerTrustOf(user);
   if (!trust) {
     return null;
   }
   const earned = trust.badges.filter(b => b.earned);
+  const idCheckedEarned = words.idChecked && earned.some(b => b.id === ID_BADGE);
   return (
     <div className={classNames(css.badgeArea, className)}>
       {earned.length > 0 || trust.newSeller ? (
@@ -129,20 +158,45 @@ export const SellerBadgeRow = props => {
               </span>
             </li>
           ) : null}
-          {earned.map(badge => (
-            <li key={badge.id} className={css.badge}>
-              <BadgeSign id={badge.id} />
-              <span className={css.badgeText}>
-                <span className={css.badgeName}>
-                  <FormattedMessage id={badgeNameId(badge.id)} />
+          {earned.map(badge =>
+            words.idChecked && badge.id === ID_BADGE ? (
+              // Build 3: "ID checked". Tapping it shows its one sentence under the badges.
+              <li key={badge.id} className={css.badgeItem}>
+                <button
+                  type="button"
+                  className={classNames(css.badge, css.badgeButton)}
+                  aria-expanded={idOpen}
+                  aria-controls={sentenceId}
+                  onClick={() => setIdOpen(open => !open)}
+                >
+                  <BadgeSign id={badge.id} />
+                  <span className={css.badgeText}>
+                    <span className={css.badgeName}>
+                      <FormattedMessage id={ID_CHECKED_NAME_ID} />
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ) : (
+              <li key={badge.id} className={css.badge}>
+                <BadgeSign id={badge.id} />
+                <span className={css.badgeText}>
+                  <span className={css.badgeName}>
+                    <FormattedMessage id={badgeNameId(badge.id)} />
+                  </span>
+                  <span className={css.badgeMeaning}>
+                    <FormattedMessage id={badgeMeaningId(badge.id)} />
+                  </span>
                 </span>
-                <span className={css.badgeMeaning}>
-                  <FormattedMessage id={badgeMeaningId(badge.id)} />
-                </span>
-              </span>
-            </li>
-          ))}
+              </li>
+            )
+          )}
         </ul>
+      ) : null}
+      {idCheckedEarned ? (
+        <p id={sentenceId} className={css.idCheckedSentence} hidden={!idOpen}>
+          <FormattedMessage id={ID_CHECKED_SENTENCE_ID} />
+        </p>
       ) : null}
       {withGuarantee && earned.length === 0 ? <GuaranteeNote /> : null}
     </div>
@@ -213,6 +267,7 @@ const progressText = (intl, badge) => {
 export const SellerBadgeRules = props => {
   const { user, className, headingId = 'seller-badge-rules' } = props;
   const intl = useIntl();
+  const words = useBadgeWords();
   const trust = savedSellerTrustOf(user);
   if (!trust) {
     return null;
@@ -237,7 +292,10 @@ export const SellerBadgeRules = props => {
       </p>
       <ul className={css.ruleList}>
         {trust.badges.map(badge => {
-          const progress = badge.earned ? null : progressText(intl, badge);
+          // Build 3: nothing is said about a seller's payout setup that isn't finished
+          const quiet = words.idChecked && badge.id === ID_BADGE;
+          const progress = badge.earned || quiet ? null : progressText(intl, badge);
+          const meaningId = words.meaningId(badge.id);
           return (
             <li
               key={badge.id}
@@ -247,17 +305,16 @@ export const SellerBadgeRules = props => {
               <div className={css.ruleText}>
                 <p className={css.ruleNameRow}>
                   <span className={css.badgeName}>
-                    <FormattedMessage id={badgeNameId(badge.id)} />
+                    <FormattedMessage id={words.nameId(badge.id)} />
                   </span>
-                  <span className={css.badgeMeaning}>
-                    <FormattedMessage id={badgeMeaningId(badge.id)} />
-                  </span>
+                  {meaningId ? (
+                    <span className={css.badgeMeaning}>
+                      <FormattedMessage id={meaningId} />
+                    </span>
+                  ) : null}
                 </p>
                 <p className={css.ruleRule}>
-                  <FormattedMessage
-                    id={`HeroDrop.sellerBadges.rule.${badge.id}`}
-                    values={values[badge.id]}
-                  />
+                  <FormattedMessage id={words.ruleId(badge.id)} values={values[badge.id]} />
                 </p>
               </div>
               {badge.earned ? (

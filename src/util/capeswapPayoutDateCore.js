@@ -20,6 +20,9 @@ const RECEIVED = [
   'transition/mark-received',
   'transition/auto-mark-received',
   'transition/mark-received-from-disputed',
+  // Launch basics Build 5 (orders on the prepared process only)
+  'transition/mark-received-after-carrier-delivered',
+  'transition/auto-mark-received-after-carrier-delivered',
 ];
 const AFTER_RECEIVED = [
   ...RECEIVED,
@@ -32,7 +35,13 @@ const AFTER_RECEIVED = [
   'transition/expire-provider-review-period',
   'transition/expire-customer-review-period',
 ];
-const CLAIM = ['transition/dispute', 'transition/operator-dispute'];
+const CLAIM = [
+  'transition/dispute',
+  'transition/operator-dispute',
+  // Launch basics Build 5 (orders on the prepared process only)
+  'transition/dispute-after-carrier-delivered',
+  'transition/operator-dispute-after-carrier-delivered',
+];
 
 const lastOf = (transitions, names) =>
   [...(transitions || [])].reverse().find(t => names.includes(t?.transition)) || null;
@@ -88,4 +97,4 @@ const payoutDateOf = params => {
   return { status: 'none' };
 };
 
-module.exports = { payoutDateOf };
+module.exports = { payoutDateOf, SHIPPED, RECEIVED, CLAIM };

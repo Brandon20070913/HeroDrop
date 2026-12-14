@@ -47,3 +47,25 @@ export const editionHoldOf = metadata => {
   }
   return null;
 };
+
+/**
+ * CapeSwap launch basics, Build 2: is this listing held because another listing has the same
+ * grading company and certificate number? (server/api-util/capeswapLaunchBasics/certGuard.js
+ * writes metadata.certReview.)
+ *
+ * @param {Object} metadata the listing's metadata
+ * @returns {{ status: 'pending'|'rejected', reason: string }|null} null when it isn't held
+ */
+export const certHoldOf = metadata => {
+  const review = metadata?.certReview;
+  if (!review || typeof review !== 'object') {
+    return null;
+  }
+  if (review.status === 'pending') {
+    return { status: 'pending', reason: '' };
+  }
+  if (review.status === 'rejected') {
+    return { status: 'rejected', reason: typeof review.reason === 'string' ? review.reason : '' };
+  }
+  return null;
+};

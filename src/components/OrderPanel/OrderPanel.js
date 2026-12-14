@@ -45,6 +45,7 @@ import SubmitFinePrint from './SubmitFinePrint/SubmitFinePrint';
 import { useProtectorOffer } from '../CapeSwapFirsts/ProtectorChoice';
 
 import { useFeature22 } from '../../util/capeswapFeatures22';
+import { shipsToLineOf, useShipsToLineOn } from '../../util/capeswapShipsTo';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import { types as sdkTypes } from '../../util/sdkLoader';
 
@@ -356,6 +357,8 @@ const OrderPanel = props => {
 
   // CapeSwap Add a Protector (13): the protector the listing offers, while the feature is on
   const protectorOffer = useProtectorOffer(listing);
+  // CapeSwap launch basics, Build 1: "Ships to: United States only" right above the Buy button
+  const shipsToLineOn = useShipsToLineOn();
 
   const publicData = listing?.attributes?.publicData || {};
   const { listingType, unitType, transactionProcessAlias = '', priceVariants, startTimeInterval } =
@@ -424,6 +427,8 @@ const OrderPanel = props => {
   const allowOrdersOfMultipleItems = [STOCK_MULTIPLE_ITEMS, STOCK_INFINITE_MULTIPLE_ITEMS].includes(
     listingTypeConfig?.stockType
   );
+  const shipsToLine =
+    shipsToLineOn && shippingEnabled && displayShipping ? shipsToLineOf(publicData, intl) : null;
 
   const searchParams = parse(location.search);
   const isOrderOpen = !!searchParams.orderOpen;
@@ -598,6 +603,7 @@ const OrderPanel = props => {
             shippingEnabled={shippingEnabled && displayShipping}
             displayDeliveryMethod={displayPickup || displayShipping}
             onContactUser={onContactUser}
+            shipsToLine={shipsToLine}
             {...sharedProps}
           />
         ) : showDownloadForm ? (

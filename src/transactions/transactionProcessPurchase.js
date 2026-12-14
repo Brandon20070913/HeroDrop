@@ -82,6 +82,16 @@ export const transitions = {
   EXPIRE_CUSTOMER_REVIEW_PERIOD: 'transition/expire-customer-review-period',
   EXPIRE_PROVIDER_REVIEW_PERIOD: 'transition/expire-provider-review-period',
   EXPIRE_REVIEW_PERIOD: 'transition/expire-review-period',
+
+  // CapeSwap launch basics, Build 5: only in the prepared process version
+  // (ext/launch-basics/default-purchase/, not live yet). CapeSwap's server makes the first one
+  // when the carrier's tracking shows the order delivered.
+  OPERATOR_MARK_CARRIER_DELIVERED: 'transition/operator-mark-carrier-delivered',
+  MARK_RECEIVED_AFTER_CARRIER_DELIVERED: 'transition/mark-received-after-carrier-delivered',
+  AUTO_MARK_RECEIVED_AFTER_CARRIER_DELIVERED:
+    'transition/auto-mark-received-after-carrier-delivered',
+  DISPUTE_AFTER_CARRIER_DELIVERED: 'transition/dispute-after-carrier-delivered',
+  OPERATOR_DISPUTE_AFTER_CARRIER_DELIVERED: 'transition/operator-dispute-after-carrier-delivered',
 };
 
 /**
@@ -101,6 +111,8 @@ export const states = {
   PAYMENT_EXPIRED: 'payment-expired',
   PURCHASED: 'purchased',
   DELIVERED: 'delivered',
+  // CapeSwap launch basics, Build 5: the carrier's tracking shows it delivered
+  CARRIER_DELIVERED: 'carrier-delivered',
   RECEIVED: 'received',
   DISPUTED: 'disputed',
   CANCELED: 'canceled',
@@ -168,6 +180,16 @@ export const graph = {
         [transitions.AUTO_MARK_RECEIVED]: states.RECEIVED,
         [transitions.DISPUTE]: states.DISPUTED,
         [transitions.OPERATOR_DISPUTE]: states.DISPUTED,
+        [transitions.OPERATOR_MARK_CARRIER_DELIVERED]: states.CARRIER_DELIVERED,
+      },
+    },
+
+    [states.CARRIER_DELIVERED]: {
+      on: {
+        [transitions.MARK_RECEIVED_AFTER_CARRIER_DELIVERED]: states.RECEIVED,
+        [transitions.AUTO_MARK_RECEIVED_AFTER_CARRIER_DELIVERED]: states.RECEIVED,
+        [transitions.DISPUTE_AFTER_CARRIER_DELIVERED]: states.DISPUTED,
+        [transitions.OPERATOR_DISPUTE_AFTER_CARRIER_DELIVERED]: states.DISPUTED,
       },
     },
 
@@ -221,6 +243,9 @@ export const isRelevantPastTransition = transition => {
     transitions.OPERATOR_MARK_DELIVERED,
     transitions.DISPUTE,
     transitions.OPERATOR_DISPUTE,
+    transitions.OPERATOR_MARK_CARRIER_DELIVERED,
+    transitions.DISPUTE_AFTER_CARRIER_DELIVERED,
+    transitions.OPERATOR_DISPUTE_AFTER_CARRIER_DELIVERED,
     transitions.AUTO_COMPLETE,
     transitions.AUTO_CANCEL_FROM_DISPUTED,
     transitions.CANCEL_FROM_DISPUTED,

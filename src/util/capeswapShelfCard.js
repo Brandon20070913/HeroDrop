@@ -18,12 +18,17 @@ export const DELIVERED_TRANSITIONS = [
   'transition/mark-received',
   'transition/auto-mark-received',
   'transition/mark-received-from-disputed',
+  // Launch basics Build 5: the carrier's tracking showed it delivered, and what can follow
+  'transition/operator-mark-carrier-delivered',
+  'transition/mark-received-after-carrier-delivered',
+  'transition/auto-mark-received-after-carrier-delivered',
   ...COMPLETED_TRANSITIONS,
 ];
 
 // The order page's states from delivery on (src/transactions/transactionProcessPurchase.js)
 export const DELIVERED_STATES = [
   'delivered',
+  'carrier-delivered',
   'received',
   'completed',
   'reviewed',

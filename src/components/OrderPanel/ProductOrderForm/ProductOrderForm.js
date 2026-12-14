@@ -172,6 +172,7 @@ const renderForm = formRenderProps => {
     values,
     sectionHeadingAs = 'h3',
     protectorOffer,
+    shipsToLine,
   } = formRenderProps;
 
   // Note: don't add custom logic before useEffect
@@ -329,6 +330,9 @@ const renderForm = formRenderProps => {
 
       <FetchLineItemsError error={fetchLineItemsError} />
 
+      {/* CapeSwap launch basics, Build 1: where the item ships, right above the Buy button */}
+      {shipsToLine && hasStock ? <p className={css.shipsToLine}>{shipsToLine}</p> : null}
+
       <div className={css.submitButton}>
         <PrimaryButton type="submit" inProgress={submitInProgress} disabled={submitDisabled}>
           {hasStock ? (
@@ -377,6 +381,8 @@ const renderForm = formRenderProps => {
  * @param {propTypes.error} props.fetchLineItemsError - The error for fetching the line items
  * @param {Function} props.onContactUser - The function to contact the user
  * @param {'h2'|'h3'} [props.sectionHeadingAs='h3'] - Semantic heading level for form section titles
+ * @param {string?} [props.shipsToLine] - CapeSwap launch basics, Build 1: "Ships to: ...", shown
+ *   right above the Buy button (null while the build is off or the item isn't shipped)
  * @param {Object?} [props.protectorOffer] - CapeSwap Add a Protector (13): { type, price } the
  *   listing offers, from useProtectorOffer (null while off or when it offers none)
  * @returns {JSX.Element}

@@ -82,6 +82,37 @@
   color: var(--hd-text-2);
 }
 
+/* CapeSwap launch basics, Build 3: "ID checked" is a button that looks like the other badges */
+.badgeItem {
+  display: inline-flex;
+}
+
+.badgeButton {
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hd-text-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Its one sentence, under the badges once tapped */
+.idCheckedSentence {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
 .guarantee {
   margin: 0;
   padding: 0;

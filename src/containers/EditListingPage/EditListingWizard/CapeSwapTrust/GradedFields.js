@@ -2,9 +2,11 @@ import React from 'react';
 import { useField } from 'react-final-form';
 
 import configCapeSwapTrust from '../../../../config/configCapeSwapTrust';
+import configLaunchBasics from '../../../../config/configLaunchBasics';
 import { useIntl, FormattedMessage } from '../../../../util/reactIntl';
 import { cleanGradeScore } from '../../../../util/capeswapGradesCore';
 import { gradingCompanyName } from '../../../../util/capeswapGrades';
+import { useLaunchBasic } from '../../../../util/capeswapLaunchBasics';
 
 import { FieldRadioButton, FieldSelect, FieldTextInput } from '../../../../components';
 
@@ -21,7 +23,9 @@ const {
  * CapeSwap trust rebuild (4-1): "4. Professionally graded?" at the top of the price step.
  *
  * No or Yes. Yes asks for the grading company and the score (both needed) and the certificate
- * number. The form values are capeswapGraded ('yes' | 'no'), capeswapGradingCompany,
+ * number. CapeSwap launch basics, Build 2: Beckett and SGC join the companies
+ * (configLaunchBasics.js certCheck.companies) and the certificate number is needed too.
+ * The form values are capeswapGraded ('yes' | 'no'), capeswapGradingCompany,
  * capeswapGradeScore and capeswapCertNumber; gradedUpdateFromValues (util/capeswapGrades.js)
  * turns them into public data.
  *
@@ -35,6 +39,8 @@ const GradedFields = props => {
   const intl = useIntl();
   const graded = useField('capeswapGraded', { subscription: { value: true } }).input.value;
   const isGraded = graded === 'yes';
+  const certCheckOn = useLaunchBasic('certCheck');
+  const companies = certCheckOn ? configLaunchBasics.certCheck.companies : gradingCompanies;
 
   const companyName = company =>
     company === otherGradingCompany
@@ -90,7 +96,7 @@ const GradedFields = props => {
             validate={requiredWhenGraded('HeroDrop.sellForm.graded.companyRequired')}
           >
             <option value="">{intl.formatMessage({ id: 'HeroDrop.sellForm.choose' })}</option>
-            {gradingCompanies.map(company => (
+            {companies.map(company => (
               <option key={company} value={company}>
                 {companyName(company)}
               </option>
@@ -116,6 +122,9 @@ const GradedFields = props => {
             placeholder={intl.formatMessage({ id: 'HeroDrop.sellForm.graded.certPlaceholder' })}
             maxLength={certNumberMaxLength}
             autoComplete="off"
+            validate={
+              certCheckOn ? requiredWhenGraded('HeroDrop.sellForm.graded.certRequired') : undefined
+            }
           />
         </div>
       ) : null}

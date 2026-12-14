@@ -3,7 +3,15 @@ import React, { useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { firstsFetch } from '../../../util/capeswapFirsts';
 import { ARRIVED_KEY, reportWindowOf, timeLeftOf } from '../../../util/capeswapReportWindowCore';
+import {
+  isNewFlowOrder,
+  reportByOf,
+  trackingOf,
+} from '../../../util/capeswapPayoutAfterDeliveryCore';
+import { usePayoutFromVersion } from '../../../util/capeswapLaunchBasics';
 import configCapeSwapGuarantee from '../../../config/configCapeSwapGuarantee';
+import configPayoutAfterDelivery from '../../../config/configPayoutAfterDelivery';
+import TrackingLine from './TrackingLine';
 
 import PhotosByEmail from '../DisputeModal/PhotosByEmail';
 import css from './TransactionPanel.module.css';
@@ -37,14 +45,28 @@ const TimeLeft = ({ msLeft }) => {
  * @param {string?} props.transactionId
  * @param {string} props.transactionRole 'customer' or 'provider'
  * @param {string?} props.lastTransition the order's last step
+ * @param {Array<Object>?} props.transitions the order's steps (Build 5)
  * @param {string?} props.deliveryMethod 'shipping', 'pickup' or 'none'
  * @param {Object?} props.metadata the order's metadata
+ * @param {string?} props.processName the order's process (Build 5)
+ * @param {number?} props.processVersion the order's process version (Build 5)
  * @returns {JSX.Element|null}
  */
 const ReportWindow = props => {
-  const { transactionId, transactionRole, lastTransition, deliveryMethod, metadata } = props;
+  const {
+    transactionId,
+    transactionRole,
+    lastTransition,
+    transitions,
+    deliveryMethod,
+    metadata,
+    processName,
+    processVersion,
+  } = props;
   const intl = useIntl();
   const [now, setNow] = useState(null);
+  // Launch basics, Build 5: null unless it is on
+  const fromVersion = usePayoutFromVersion();
   const [arrivedAt, setArrivedAt] = useState(metadata?.[ARRIVED_KEY] || null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -57,6 +79,24 @@ const ReportWindow = props => {
 
   if (transactionRole !== 'customer' || !transactionId || now === null) {
     return null;
+  }
+  // Launch basics, Build 5: on the new rules, the 3 days start when tracking shows it
+  // delivered. Without tracking CapeSwap can follow, today's "It arrived" card stays.
+  if (isNewFlowOrder({ processName, processVersion }, fromVersion)) {
+    const reportBy = reportByOf({ lastTransition, transitions, metadata, deliveryMethod, now });
+    if (reportBy.status === 'none') {
+      return null;
+    }
+    if (reportBy.status !== 'noTracking') {
+      return (
+        <ReportByCard
+          intl={intl}
+          transactionId={transactionId}
+          state={reportBy}
+          tracking={trackingOf(metadata)}
+        />
+      );
+    }
   }
   const reportDays = configCapeSwapGuarantee.reportDays;
   const state = reportWindowOf({
@@ -132,6 +172,58 @@ const ReportWindow = props => {
           <FormattedMessage id="HeroDrop.reportWindow.failed" />
         </p>
       ) : null}
+    </section>
+  );
+};
+
+/**
+ * Launch basics, Build 5: "Report a problem by Dec 22, 3:05 PM." for an order on the new rules.
+ */
+const ReportByCard = ({ intl, transactionId, state, tracking }) => {
+  const days = configPayoutAfterDelivery.afterDeliveryDays;
+  const titleId = `report-window-${transactionId}`;
+  const dayOf = time => intl.formatDate(time, { month: 'short', day: 'numeric' });
+  const dayAndTime = time =>
+    intl.formatDate(time, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return (
+    <section className={css.orderCard} aria-labelledby={titleId}>
+      <h2 className={css.orderCardTitle} id={titleId}>
+        <FormattedMessage id="HeroDrop.reportWindow.title" values={{ days }} />
+      </h2>
+      {state.status === 'onItsWay' ? (
+        <p className={css.orderCardText}>
+          <FormattedMessage id="HeroDrop.launch.reportBy.onItsWay" values={{ days }} />
+        </p>
+      ) : state.status === 'open' ? (
+        <>
+          <p className={css.orderCardBig}>
+            <FormattedMessage
+              id="HeroDrop.launch.reportBy.open"
+              values={{ date: dayAndTime(state.endsAt) }}
+            />
+          </p>
+          <p className={css.orderCardText}>
+            <FormattedMessage
+              id="HeroDrop.launch.reportBy.delivered"
+              values={{
+                deliveredOn: dayOf(state.deliveredAt),
+                time: <TimeLeft msLeft={state.msLeft} />,
+              }}
+            />
+          </p>
+          <p className={css.orderCardText}>
+            <PhotosByEmail messageId="HeroDrop.reportWindow.howWithEmail" orderId={transactionId} />
+          </p>
+        </>
+      ) : (
+        <p className={css.orderCardText}>
+          <FormattedMessage
+            id="HeroDrop.reportWindow.ended"
+            values={{ days, date: dayOf(state.endsAt) }}
+          />
+        </p>
+      )}
+      <TrackingLine tracking={tracking} />
     </section>
   );
 };

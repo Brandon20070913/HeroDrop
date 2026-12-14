@@ -8,8 +8,16 @@
  * fetch: no new package. The key is only put in the request header to Stripe, never logged.
  *
  * Without the key the badge stays "not checked yet" for everyone.
+ *
+ * CapeSwap launch basics, Build 3 ("ID checked"): while it is on, the badge goes to sellers who
+ * finished their payout setup (capeswapSellerBadgesCore.js isPayoutSetupFinished) instead.
+ * Only the yes or no is kept; nothing else from Stripe is saved or shown.
  */
-const { isStripeIdentityVerified } = require('../../../src/util/capeswapSellerBadgesCore');
+const {
+  isStripeIdentityVerified,
+  isPayoutSetupFinished,
+} = require('../../../src/util/capeswapSellerBadgesCore');
+const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 
 const STRIPE_ACCOUNTS_URL = 'https://api.stripe.com/v1/accounts/';
 const ACCOUNT_ID_PATTERN = /^acct_[A-Za-z0-9]{4,64}$/;
@@ -43,7 +51,10 @@ const createStripeIdentity = options => {
       error.status = res.status;
       throw error;
     }
-    return isStripeIdentityVerified(await res.json());
+    const account = await res.json();
+    return isLaunchBasicOn('idChecked')
+      ? isPayoutSetupFinished(account)
+      : isStripeIdentityVerified(account);
   };
 
   return { isVerified };

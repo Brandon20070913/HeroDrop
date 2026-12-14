@@ -18,6 +18,14 @@ const gold = require('../../../src/config/configHeroDropGold');
 const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
+const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
+const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
+const {
+  hasPlaceholder,
+  sellerProtectionPageData,
+  withLostOrBroken,
+} = require('../../../src/util/capeswapSellerProtectionCore');
 const {
   SALES_FOR_TRUSTED_BADGE,
   QUALIFYING_SALE_MIN_CENTS,
@@ -77,7 +85,14 @@ const sellerBadgesSource = () => {
     'fan-favorite': { percent: b.fanFavoriteMinPositivePercent, reviews: b.fanFavoriteMinReviews },
     'team-up': { buyers: b.teamUpRepeatBuyers },
   };
+  // Launch basics, Build 3: the ID badge is "ID checked", explained by its one sentence
+  const idChecked = isLaunchBasicOn('idChecked');
   const lines = (b.order || []).map(id => {
+    if (idChecked && id === 'id-verified') {
+      const name = messages['HeroDrop.launch.idChecked.name'];
+      const sentence = messages['HeroDrop.launch.idChecked.sentence'];
+      return name && sentence ? `${name}: ${sentence}` : null;
+    }
     const name = messages[`HeroDrop.sellerBadges.names.${set}.${id}`];
     const meaning = messages[`HeroDrop.sellerBadges.meaning.${id}`];
     const rule = fillPlural(messages[`HeroDrop.sellerBadges.rule.${id}`], values[id] || {});
@@ -102,7 +117,11 @@ const sellerBadgesSource = () => {
  * The Customer Service page: one source per question.
  */
 const customerServiceSources = () =>
-  (help.topics || []).reduce(
+  // Launch basics, Build 5: while it is on, the payout is counted from delivery
+  (isLaunchBasicOn('payoutAfterDelivery')
+    ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
+    : help.topics || []
+  ).reduce(
     (all, topic) =>
       all.concat(
         (topic.questions || []).map(q => ({
@@ -132,6 +151,16 @@ const textsOf = (prefix, keys, values) =>
  */
 const siteSources = () => {
   const sources = [];
+  // Launch basics, Build 4: Seller Protection, once it is on and its words are final
+  if (isLaunchBasicOn('sellerProtection') && !hasPlaceholder(sellerProtectionWording.page)) {
+    sources.push({
+      id: 'seller-protection',
+      page: sellerProtectionWording.page.title,
+      title: sellerProtectionWording.page.title,
+      path: '/seller-protection',
+      text: pageText(sellerProtectionPageData(sellerProtectionWording)),
+    });
+  }
   if (premium.premiumOn) {
     const values = {
       monthly: usd(premium.monthlyPriceUsd),
@@ -227,7 +256,13 @@ const loadPage = async (sdk, pageId) => {
       path: `content/pages/${pageId}.json`,
       alias: 'latest',
     });
-    return pageText(response?.data?.data);
+    const data = response?.data?.data;
+    // Launch basics, Build 4: "Lost or broken in shipping", once it is on and its words are final
+    const lostOrBrokenOn =
+      pageId === policy.pages?.shipping &&
+      isLaunchBasicOn('sellerProtection') &&
+      !hasPlaceholder(sellerProtectionWording.lostOrBroken);
+    return pageText(lostOrBrokenOn ? withLostOrBroken(data, sellerProtectionWording) : data);
   } catch (e) {
     return '';
   }

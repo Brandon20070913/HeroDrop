@@ -36,14 +36,21 @@ const BUYER_BADGES_KEY = 'buyerBadges';
 
 const FAILED_DEAL_TRANSITIONS = ['transition/expire-payment'];
 const BUYER_CLAIM_TRANSITION = 'transition/dispute';
+// Launch basics Build 5: a buyer's claim after the carrier's tracking showed it delivered
+const BUYER_CLAIM_TRANSITIONS = [
+  BUYER_CLAIM_TRANSITION,
+  'transition/dispute-after-carrier-delivered',
+];
 const CLAIM_DENIED_TRANSITIONS = ['transition/mark-received-from-disputed'];
 const BUYER_RECEIVED_TRANSITIONS = [
   'transition/mark-received',
   'transition/mark-received-from-purchased',
+  'transition/mark-received-after-carrier-delivered',
 ];
 const RECEIVED_TRANSITIONS = [
   ...BUYER_RECEIVED_TRANSITIONS,
   'transition/auto-mark-received',
+  'transition/auto-mark-received-after-carrier-delivered',
   'transition/mark-received-from-disputed',
 ];
 const BUYER_REVIEW_TRANSITIONS = [
@@ -131,7 +138,7 @@ const buyerNumbersOf = (txs, options) => {
   ).length;
   const deniedClaims = all.filter(
     tx =>
-      hasStep(tx, [BUYER_CLAIM_TRANSITION]) &&
+      hasStep(tx, BUYER_CLAIM_TRANSITIONS) &&
       within(timeOf(firstStep(tx, CLAIM_DENIED_TRANSITIONS)), b.cleanRecordDays)
   ).length;
 

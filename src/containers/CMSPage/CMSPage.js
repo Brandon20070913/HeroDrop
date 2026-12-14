@@ -9,6 +9,10 @@ import { withRouter } from 'react-router-dom';
 import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
 import { getListingsById } from '../../ducks/marketplaceData.duck';
 import { getFeaturedListingsProps } from '../../util/data';
+import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import configHeroDropPolicy from '../../config/configHeroDropPolicy';
+import configSellerProtectionWording from '../../config/configSellerProtectionWording';
+import { hasPlaceholder, withLostOrBroken } from '../../util/capeswapSellerProtectionCore';
 
 import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 const PageBuilder = loadable(() =>
@@ -18,17 +22,32 @@ const PageBuilder = loadable(() =>
 export const CMSPageComponent = props => {
   const { params, pageAssetsData, inProgress, error } = props;
   const pageId = params.pageId || props.pageId;
+  // CapeSwap launch basics, Build 4: "Lost or broken in shipping" on the Shipping rules page.
+  // While its words are still a placeholder, the page tells search engines not to list it.
+  const lostOrBrokenOn = useLaunchBasic('sellerProtection');
 
   if (!inProgress && error?.status === 404) {
     return <NotFoundPage staticContext={props.staticContext} />;
   }
 
+  const pageData = pageAssetsData?.[pageId]?.data;
+  const isShippingRules = !!pageId && pageId === configHeroDropPolicy.pages?.shipping;
+  const shownData =
+    lostOrBrokenOn && isShippingRules && pageData
+      ? withLostOrBroken(pageData, configSellerProtectionWording)
+      : pageData;
+  const noIndexMaybe =
+    shownData !== pageData && hasPlaceholder(configSellerProtectionWording.lostOrBroken)
+      ? { noIndex: true }
+      : {};
+
   return (
     <PageBuilder
-      pageAssetsData={pageAssetsData?.[pageId]?.data}
+      pageAssetsData={shownData}
       inProgress={inProgress}
       schemaType="Article"
       featuredListings={getFeaturedListingsProps(pageId, props)}
+      {...noIndexMaybe}
     />
   );
 };

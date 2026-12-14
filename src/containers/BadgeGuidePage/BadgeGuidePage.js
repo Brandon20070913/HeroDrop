@@ -18,6 +18,7 @@ import {
   badgeMeaningId,
   badgeNameId,
   ruleValues,
+  useBadgeWords,
 } from '../../components/CapeSwapSellerTrust/SellerTrust';
 import {
   BuyerBadgeSign,
@@ -85,9 +86,11 @@ const BadgeRow = ({ sign, nameId, meaningId, rule, label }) => (
         <span className={css.badgeName}>
           <FormattedMessage id={nameId} />
         </span>
-        <span className={css.badgeMeaning}>
-          <FormattedMessage id={meaningId} />
-        </span>
+        {meaningId ? (
+          <span className={css.badgeMeaning}>
+            <FormattedMessage id={meaningId} />
+          </span>
+        ) : null}
       </p>
       <p className={css.badgeRule}>{rule}</p>
     </div>
@@ -96,6 +99,8 @@ const BadgeRow = ({ sign, nameId, meaningId, rule, label }) => (
 
 const SellerBadges = () => {
   const values = ruleValues();
+  // Launch basics, Build 3: "ID checked" and its one sentence
+  const words = useBadgeWords();
   const order = configCapeSwapTrust.sellerBadges?.order || [];
   return (
     <section className={css.section} aria-labelledby="guide-seller-title">
@@ -110,9 +115,9 @@ const SellerBadges = () => {
           <BadgeRow
             key={id}
             sign={<BadgeSign id={id} />}
-            nameId={badgeNameId(id)}
-            meaningId={badgeMeaningId(id)}
-            rule={<FormattedMessage id={`HeroDrop.sellerBadges.rule.${id}`} values={values[id]} />}
+            nameId={words.nameId(id)}
+            meaningId={words.meaningId(id)}
+            rule={<FormattedMessage id={words.ruleId(id)} values={values[id]} />}
           />
         ))}
         <BadgeRow
