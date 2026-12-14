@@ -52,13 +52,15 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
       return { processName, processState, showDetailCardHeadings: true };
     })
     .cond([states.PURCHASED, CUSTOMER], () => {
+      // User friction X2: no "I've received my order" before the seller marks it shipped (or
+      // handed over, for a pickup). That step pays the seller at once and ends the CapeSwap
+      // Guarantee, so it waits for the "delivered" step below. The extra info says the buyer
+      // hears when it ships. (The order steps on Sharetribe still allow it; see the report.)
       return {
         processName,
         processState,
         showDetailCardHeadings: true,
-        showActionButtons: true,
         showExtraInfo: true,
-        primaryButtonProps: actionButtonProps(transitions.MARK_RECEIVED_FROM_PURCHASED, CUSTOMER),
       };
     })
     .cond([states.PURCHASED, PROVIDER], () => {
