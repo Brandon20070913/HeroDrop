@@ -2631,6 +2631,7 @@
   "HeroDrop.news.play": "Play the slides",
   "HeroDrop.news.previous": "Previous slide",
   "HeroDrop.news.slideLabel": "{number} of {total}",
+  "HeroDrop.noResults.clearSearch": "Clear search",
   "HeroDrop.noResults.suggestion.actionFigures": "Action figures",
   "HeroDrop.noResults.suggestion.comics": "Comics",
   "HeroDrop.noResults.suggestion.keywordsOnly": "“{keywords}” without filters",
