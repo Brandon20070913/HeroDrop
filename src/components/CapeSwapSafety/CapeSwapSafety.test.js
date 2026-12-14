@@ -193,7 +193,7 @@ describe('Verified collector links (22 features, 2) on a profile', () => {
     attributes: { profile: { displayName: 'Sam', metadata: { capeswapLinks } } },
   });
 
-  it('shows approved links only, as "Verified Instagram @handle"', () => {
+  it('shows approved links only, as "Linked Instagram @handle"', () => {
     render(
       <VerifiedLinks
         user={seller({
@@ -207,8 +207,8 @@ describe('Verified collector links (22 features, 2) on a profile', () => {
     );
     const items = screen.getAllByRole('listitem');
     expect(items.map(i => i.textContent)).toEqual([
-      'Verified Instagram @samcollects',
-      'Verified Discord @sam.c',
+      'Linked Instagram @samcollects',
+      'Linked Discord @sam.c',
     ]);
     const link = screen.getByRole('link', { name: '@samcollects' });
     expect(link).toHaveAttribute('href', 'https://www.instagram.com/samcollects/');
@@ -307,9 +307,9 @@ describe('Verified collector links (22 features, 2) in profile settings', () => 
           }
     );
     render(<VerifiedLinksSettings />, { messages });
-    expect(await screen.findByText('Verified')).toBeInTheDocument();
+    expect(await screen.findByText('Linked')).toBeInTheDocument();
     expect(screen.getByText(/This shows on your profile/)).toBeInTheDocument();
-    expect(screen.getByText('Not verified')).toBeInTheDocument();
+    expect(screen.getByText('Code not found')).toBeInTheDocument();
     expect(screen.getByText(/couldn't find the code CAPE-BBB333/)).toBeInTheDocument();
     // A verified link has no box; a rejected one can be tried again
     expect(screen.queryByLabelText('Your Instagram link or name')).not.toBeInTheDocument();
