@@ -63,7 +63,9 @@ const LineItemTotalPrice = props => {
       <hr className={css.totalDivider} />
       <div className={css.lineItemTotal}>
         <div className={css.totalLabel}>{totalLabel}</div>
-        <div className={css.totalPrice}>{formattedTotalPrice}</div>
+        <div className={css.totalPrice} translate="no">
+          {formattedTotalPrice}
+        </div>
       </div>
     </>
   );

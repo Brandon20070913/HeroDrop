@@ -47,6 +47,7 @@ exports[`ListingCard matches snapshot 1`] = `
       >
         <span
           class="authorName"
+          translate="no"
         >
           ListingCard.author
         </span>
@@ -121,6 +122,7 @@ exports[`ListingCard matches snapshot without price 1`] = `
       >
         <span
           class="authorName"
+          translate="no"
         >
           ListingCard.author
         </span>

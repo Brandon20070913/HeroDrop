@@ -68,13 +68,17 @@ const LineItemHeroDropOwedMaybe = props => {
         <span className={css.itemLabel}>
           <FormattedMessage id="HeroDrop.promo.breakdown.paidWithOrder" />
         </span>
-        <span className={css.itemValue}>{formatMoney(intl, payoutTotal)}</span>
+        <span className={css.itemValue} translate="no">
+          {formatMoney(intl, payoutTotal)}
+        </span>
       </div>
       <div className={css.heroDropOwedLine}>
         <span className={css.itemLabel}>
           <FormattedMessage id="HeroDrop.promo.breakdown.sentByHeroDrop" />
         </span>
-        <span className={css.itemValue}>{formattedOwed}</span>
+        <span className={css.itemValue} translate="no">
+          {formattedOwed}
+        </span>
       </div>
       <p className={css.heroDropOwedNote}>
         <FormattedMessage

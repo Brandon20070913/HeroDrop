@@ -1,6 +1,7 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
 import { formatMoneyShort } from '../../util/currency';
 import { PRICE_MARK } from '../../util/displayCurrency';
+import { FormattedMessage } from '../../util/reactIntl';
 import {
   formatSellerName,
   getGradeAndBoxLabels,
@@ -171,10 +172,14 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
   // User friction #18: marked, so it waits for the picked currency instead of showing dollars
   const priceValue = isEstimate ? (
     <span className={css.priceValue} {...PRICE_MARK}>
-      {intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: formattedPrice })}
+      {/* User friction #16: the browser's translator leaves amounts as they are */}
+      <FormattedMessage
+        id="HeroDrop.currency.about"
+        values={{ price: <span translate="no">{formattedPrice}</span> }}
+      />
     </span>
   ) : (
-    <span className={css.priceValue} {...PRICE_MARK}>
+    <span className={css.priceValue} translate="no" {...PRICE_MARK}>
       {formattedPrice}
     </span>
   );

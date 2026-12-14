@@ -297,7 +297,7 @@ export const ListingCard = props => {
               {wasPrice ? (
                 <>
                   {' '}
-                  <s className={css.wasPrice} {...PRICE_MARK}>
+                  <s className={css.wasPrice} translate="no" {...PRICE_MARK}>
                     {wasPrice}
                   </s>{' '}
                   <span className={css.saleTag}>{saleTagText}</span>
@@ -317,7 +317,9 @@ export const ListingCard = props => {
           ) : null}
           {hasAuthorLine ? (
             <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              <span className={css.authorName}>{authorName}</span>{' '}
+              <span className={css.authorName} translate="no">
+                {authorName}
+              </span>{' '}
               {/* HeroDrop: the Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
               <UserBadges user={listing?.author} size="card" />
             </div>

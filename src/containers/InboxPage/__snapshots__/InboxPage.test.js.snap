@@ -24,6 +24,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -94,6 +95,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -164,6 +166,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -234,6 +237,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -308,6 +312,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -378,6 +383,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -448,6 +454,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -518,6 +525,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -588,6 +596,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -658,6 +667,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -728,6 +738,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -788,6 +799,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -858,6 +870,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -928,6 +941,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -998,6 +1012,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -1068,6 +1083,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -1138,6 +1154,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -1208,6 +1225,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -1278,6 +1296,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -1348,6 +1367,7 @@ exports[`InboxPage InboxItem: default-booking process with "day" check booking: 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -1418,6 +1438,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1488,6 +1509,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1558,6 +1580,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1628,6 +1651,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1698,6 +1722,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1768,6 +1793,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1838,6 +1864,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1908,6 +1935,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -1978,6 +2006,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2048,6 +2077,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2118,6 +2148,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2178,6 +2209,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2248,6 +2280,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2318,6 +2351,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2388,6 +2422,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2458,6 +2493,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2528,6 +2564,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2598,6 +2635,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2668,6 +2706,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2738,6 +2777,7 @@ exports[`InboxPage InboxItem: default-booking process with "hour" check booking:
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2808,6 +2848,7 @@ exports[`InboxPage InboxItem: default-inquiry process with "inquiry" item check 
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -2868,6 +2909,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2928,6 +2970,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -2988,6 +3031,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3048,6 +3092,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3108,6 +3153,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3168,6 +3214,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3228,6 +3275,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3288,6 +3336,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3348,6 +3397,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3408,6 +3458,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3468,6 +3519,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3528,6 +3580,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3588,6 +3641,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3648,6 +3702,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3708,6 +3763,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3768,6 +3824,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3828,6 +3885,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3888,6 +3946,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -3948,6 +4007,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4008,6 +4068,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4068,6 +4129,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4128,6 +4190,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4188,6 +4251,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4248,6 +4312,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4308,6 +4373,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4368,6 +4434,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4428,6 +4495,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4488,6 +4556,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4548,6 +4617,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4608,6 +4678,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4668,6 +4739,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4728,6 +4800,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4788,6 +4861,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4848,6 +4922,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4908,6 +4983,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -4968,6 +5044,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5028,6 +5105,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5088,6 +5166,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5148,6 +5227,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5208,6 +5288,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5268,6 +5349,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5328,6 +5410,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5388,6 +5471,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5448,6 +5532,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5508,6 +5593,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5568,6 +5654,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5628,6 +5715,7 @@ exports[`InboxPage InboxItem: default-negotiation process with "request" check n
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           provider display name
         </span>
@@ -5688,6 +5776,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" InboxItem wit
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -5752,6 +5841,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -5816,6 +5906,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -5880,6 +5971,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -5944,6 +6036,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6008,6 +6101,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6072,6 +6166,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6136,6 +6231,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6204,6 +6300,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6268,6 +6365,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6332,6 +6430,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6396,6 +6495,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6460,6 +6560,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6524,6 +6625,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6584,6 +6686,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6648,6 +6751,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6712,6 +6816,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6776,6 +6881,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6840,6 +6946,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6904,6 +7011,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -6968,6 +7076,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -7032,6 +7141,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -7096,6 +7206,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -7160,6 +7271,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -7224,6 +7336,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>
@@ -7288,6 +7401,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
       >
         <span
           class="itemUsernameText"
+          translate="no"
         >
           customer display name
         </span>

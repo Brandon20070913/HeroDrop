@@ -35,7 +35,9 @@ const LineItemGoldSavingsMaybe = props => {
           values={{ percent: getMoneyPercents().gold }}
         />
       </span>
-      <span className={css.itemValue}>{formatMoney(intl, savingsLineItem.lineTotal)}</span>
+      <span className={css.itemValue} translate="no">
+        {formatMoney(intl, savingsLineItem.lineTotal)}
+      </span>
     </div>
   ) : null;
 };

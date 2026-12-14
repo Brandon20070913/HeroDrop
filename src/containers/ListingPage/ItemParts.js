@@ -460,18 +460,26 @@ export const ItemPrice = props => {
       {estimate ? (
         <>
           <span className={classNames(css.price, css.priceEstimate)}>
-            <FormattedMessage id="HeroDrop.currency.about" values={{ price: estimate }} />
+            <FormattedMessage
+              id="HeroDrop.currency.about"
+              values={{ price: <span translate="no">{estimate}</span> }}
+            />
           </span>
           {/* The real price, always in the marketplace's own currency */}
           <span className={css.realPrice}>
             <FormattedMessage
               id="HeroDrop.currency.realPrice"
-              values={{ price: formatMoneyShort(intl, shownPrice), currency: price.currency }}
+              values={{
+                price: <span translate="no">{formatMoneyShort(intl, shownPrice)}</span>,
+                currency: price.currency,
+              }}
             />
           </span>
         </>
       ) : (
-        <span className={css.price}>{formatMoneyShort(intl, shownPrice)}</span>
+        <span className={css.price} translate="no">
+          {formatMoneyShort(intl, shownPrice)}
+        </span>
       )}
       {sale ? (
         <span className={css.saleLine}>
@@ -724,7 +732,7 @@ export const ItemSellerCard = props => {
       <div className={css.sellerInfo}>
         <div className={css.sellerNameRow}>
           {profileLinkProps && sellerName ? (
-            <NamedLink className={css.sellerName} {...profileLinkProps}>
+            <NamedLink className={css.sellerName} translate="no" {...profileLinkProps}>
               {sellerName}
             </NamedLink>
           ) : (

@@ -54,7 +54,9 @@ const LineItemUnknownItemsMaybe = props => {
         return (
           <div key={`${i}-item.code`} className={css.lineItem}>
             <span className={css.itemLabel}>{label}</span>
-            <span className={css.itemValue}>{formattedTotal}</span>
+            <span className={css.itemValue} translate="no">
+              {formattedTotal}
+            </span>
           </div>
         );
       })}

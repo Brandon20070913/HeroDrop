@@ -117,8 +117,11 @@ describe('display currency around the site', () => {
         messages: { 'HeroDrop.currency.about': 'About {price}' },
       });
 
-      // "About" goes before the estimate (fix #13)
-      expect(await screen.findByText('About CA$210.00')).toBeInTheDocument();
+      // "About" goes before the estimate (fix #13); the amount is left alone by the browser's
+      // translator (user friction #16)
+      const amount = await screen.findByText('CA$210.00');
+      expect(amount).toHaveAttribute('translate', 'no');
+      expect(amount.parentElement).toHaveTextContent('About CA$210.00');
       expect(screen.getByText('HeroDrop.currency.realPrice')).toBeInTheDocument();
       expect(screen.queryByText('$150')).not.toBeInTheDocument();
     });
@@ -135,7 +138,9 @@ describe('display currency around the site', () => {
       render(withCurrency(<ListingCard listing={listing} />), { messages });
 
       // $55 at 1.4
-      const estimate = await screen.findByText(/CA\$77\.00/);
+      const amount = await screen.findByText(/CA\$77\.00/);
+      expect(amount).toHaveAttribute('translate', 'no');
+      const estimate = amount.parentElement;
       expect(estimate).toHaveTextContent('About CA$77.00');
       expect(estimate.closest('[title]')).toHaveAttribute('title', 'Real price: $55 USD');
       expect(screen.getByRole('link')).toHaveAccessibleName(
@@ -249,7 +254,9 @@ describe('prices waiting for the picked currency', () => {
     expect(pending()).toBe(true);
 
     answer(RATES);
-    expect(await screen.findByText('About CA$210.00')).toBeInTheDocument();
+    expect((await screen.findByText('CA$210.00')).parentElement).toHaveTextContent(
+      'About CA$210.00'
+    );
     await waitFor(() => expect(pending()).toBe(false));
   });
 

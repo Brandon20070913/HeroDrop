@@ -84,7 +84,9 @@ const Review = props => {
       {withAnswer ? <ReviewAnswer rating={rating} /> : <Stars rating={rating} />}
       {comment ? <p className={css.comment}>{comment}</p> : null}
       <p className={css.meta}>
-        <span className={css.reviewer}>{reviewer}</span>
+        <span className={css.reviewer} translate="no">
+          {reviewer}
+        </span>
         <span aria-hidden="true"> · </span>
         <time dateTime={new Date(createdAt).toISOString()}>{date}</time>
       </p>
