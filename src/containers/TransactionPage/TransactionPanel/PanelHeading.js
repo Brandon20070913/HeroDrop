@@ -8,6 +8,7 @@ import { H1, H2, NamedLink } from '../../../components';
 
 import css from './TransactionPanel.module.css';
 import { formatMoney } from '../../../util/currency';
+import { orderNumberOf } from '../../../util/capeswapInsurance';
 
 const createListingLink = (listingId, label, listingDeleted, searchParams = {}, className = '') => {
   if (!listingDeleted) {
@@ -50,6 +51,20 @@ export const orderStepOf = (processName, processState, deliveryMethod) =>
   STEP_OF_STATE[processState] != null
     ? STEP_OF_STATE[processState]
     : null;
+
+// User friction #33: a paid order shows its number (the same short number as on the
+// collection report), so buyer, seller and support can name it
+const PAID_STATES = [
+  'purchased',
+  'delivered',
+  'received',
+  'disputed',
+  'canceled',
+  'completed',
+  'reviewed',
+  'reviewed-by-customer',
+  'reviewed-by-provider',
+];
 
 const OrderSteps = props => {
   const { step, intl } = props;
@@ -97,7 +112,12 @@ const PanelHeading = props => {
     listingTitle,
     listingDeleted,
     isCustomerBanned,
+    orderId,
   } = props;
+  const orderNumber =
+    processName === 'default-purchase' && PAID_STATES.includes(processState)
+      ? orderNumberOf(orderId)
+      : null;
 
   const isProvider = transactionRole === 'provider';
   const isCustomer = !isProvider;
@@ -122,6 +142,14 @@ const PanelHeading = props => {
         </span>
       </H1>
       {orderStep != null ? <OrderSteps step={orderStep} intl={intl} /> : null}
+      {orderNumber ? (
+        <p className={css.orderNumber}>
+          <FormattedMessage
+            id="HeroDrop.order.number"
+            values={{ number: <span translate="no">{orderNumber}</span> }}
+          />
+        </p>
+      ) : null}
       <H2 className={css.listingTitleMobile}>
         <FormattedMessage id="TransactionPage.listingTitleMobile" values={{ listingLink }} />
 

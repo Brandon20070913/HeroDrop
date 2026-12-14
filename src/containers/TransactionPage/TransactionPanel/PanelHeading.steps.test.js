@@ -50,4 +50,25 @@ describe('order steps on the order page', () => {
     render(heading('delivered', 'provider'));
     expect(screen.getByText('HeroDrop.order.provider.shipped.title')).toBeInTheDocument();
   });
+
+  // User friction #33
+  it('shows the order number of a paid order, not of an unpaid one', () => {
+    const withId = processState => (
+      <PanelHeading
+        processName="default-purchase"
+        processState={processState}
+        transactionRole="customer"
+        deliveryMethod="shipping"
+        intl={fakeIntl}
+        listingId="l1"
+        listingTitle="An item"
+        orderId="6b12808a-7db2-4b0f-baf0-66022c0e2fe7"
+      />
+    );
+    const { unmount } = render(withId('purchased'));
+    expect(screen.getByText('HeroDrop.order.number')).toBeInTheDocument();
+    unmount();
+    render(withId('pending-payment'));
+    expect(screen.queryByText('HeroDrop.order.number')).toBeNull();
+  });
 });
