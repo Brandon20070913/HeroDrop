@@ -203,6 +203,15 @@ export const isTransactionInitiateAmountTooLowError = error => {
 };
 
 /**
+ * Check if a message from Stripe says that the seller's Stripe account can't take payments
+ * (charge creation is disabled on it).
+ */
+export const isStripeChargeDisabledMessage = msg =>
+  typeof msg === 'string' &&
+  (msg.startsWith('Your account cannot currently make charges.') ||
+    !!msg.match(/verification.disabled_reason/));
+
+/**
  * Check if the given API error (from `sdk.transaction.initiate()`) is
  * due to the transaction charge creation disabled by Stripe.
  */
@@ -213,10 +222,7 @@ export const isTransactionChargeDisabledError = error => {
 
     let isChargeCreationDisabled = false;
     try {
-      const msg = apiError.meta.stripeMessage;
-      isChargeCreationDisabled =
-        msg.startsWith('Your account cannot currently make charges.') ||
-        msg.match(/verification.disabled_reason/);
+      isChargeCreationDisabled = isStripeChargeDisabledMessage(apiError.meta.stripeMessage);
     } catch (e) {
       // Ignore
     }

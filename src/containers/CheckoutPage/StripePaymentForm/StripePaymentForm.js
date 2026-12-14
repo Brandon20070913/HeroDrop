@@ -15,6 +15,7 @@ import classNames from 'classnames';
 import { FormattedMessage, injectIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
 import { ensurePaymentMethodCard } from '../../../util/data';
+import { isStripeChargeDisabledMessage } from '../../../util/errors';
 import { getPropsForCustomTransactionFieldInputs } from '../../../util/fieldHelpers';
 import { STRIPE_JS_LOADED_EVENT } from '../../../util/includeScripts';
 import { createCardFields, noCardErrors, CARD_FIELD_KEYS } from '../../../util/stripeCardFields';
@@ -696,9 +697,14 @@ class StripePaymentForm extends Component {
     // do next. A card error means the payment didn't go through, so nothing was charged.
     const isCardError = confirmCardPaymentError?.type === 'card_error';
     const cardMessage = confirmCardPaymentError?.message || '';
+    // #31 follow-up: Stripe's own note when the seller's account can't take payments is written
+    // for developers ("look for requirements which restrict the card_payments feature").
+    const isSellerChargeDisabled = isStripeChargeDisabledMessage(cardMessage);
     const paymentErrorMessage =
       confirmCardPaymentError && confirmCardPaymentError.code === piAuthenticationFailure
         ? intl.formatMessage({ id: 'HeroDrop.checkout.bankCheckFailed' })
+        : isSellerChargeDisabled
+        ? intl.formatMessage({ id: 'HeroDrop.checkout.sellerCantTakePayments' })
         : isCardError
         ? `${cardMessage} ${intl.formatMessage({ id: 'HeroDrop.checkout.cardDeclinedNext' })}`
         : confirmCardPaymentError
