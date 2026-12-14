@@ -1025,6 +1025,7 @@
   "HeroDrop.cert.verifiedHint": "CapeSwap looked up this certificate number on the grading company's site by hand. Compare the photos with the record there.",
   "HeroDrop.chat.keepOnSite": "Keep the deal on CapeSwap. Don't share phone numbers or pay outside the site.",
   "HeroDrop.checkout.cardNeeded": "Add your card details above to pay.",
+  "HeroDrop.checkout.processing": "Processing your payment. This can take a few seconds, so please keep this page open.",
   "HeroDrop.checkoutDetails.emailTaken.forgotPassword": "Forgot password",
   "HeroDrop.checkoutDetails.emailTaken.forgotPasswordLabel": "Forgot password (opens in a new tab)",
   "HeroDrop.checkoutDetails.emailTaken.logIn": "Log in",

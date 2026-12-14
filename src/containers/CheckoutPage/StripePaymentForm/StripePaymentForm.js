@@ -916,6 +916,12 @@ class StripePaymentForm extends Component {
               />
             )}
           </PrimaryButton>
+          {/* User friction #30: words, not only a spinner, while the payment is sent */}
+          {submitInProgress ? (
+            <p className={css.processing} role="status">
+              <FormattedMessage id="HeroDrop.checkout.processing" />
+            </p>
+          ) : null}
           {/* User friction #32: a greyed-out Pay button says why */}
           <MissingFieldsNote show={!submitInProgress} />
           {!submitInProgress && !invalid && onetimePaymentNeedsAttention ? (

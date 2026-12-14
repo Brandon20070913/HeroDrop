@@ -123,6 +123,17 @@
   }
 }
 
+/* User friction #30: under the Pay button while the payment is sent */
+.processing {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorGrey700);
+}
+
 /* User friction #32: under a greyed-out Pay button when only the card is missing */
 .cardNeeded {
   margin: 8px 0 0 0;
