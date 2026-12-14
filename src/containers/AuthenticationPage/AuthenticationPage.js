@@ -19,6 +19,7 @@ import { login, authenticationInProgress, signup, signupWithIdp } from '../../du
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { InviteSignupNote } from '../../components/CapeSwapDeals/InviteKeeper';
 import { clearJustSignedUp, isJustSignedUp, markJustSignedUp } from '../../util/capeswapHeroes';
+import { rememberAfterEmailConfirm } from '../../util/capeswapAuthReturn';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { sendVerificationEmail } from '../../ducks/user.duck';
 import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
@@ -573,12 +574,15 @@ const AuthenticationPage = props => {
   // CapeSwap Pick your heroes (22 features, 24): a new member is offered the picker once,
   // right after signing up. The note is made before the sign-up is sent (the page draws again
   // as soon as it succeeds) and taken back when the sign-up fails.
+  // User friction #28: the page they were going to, for after they confirm their email address
+  const signupFrom = props.location?.state?.from || null;
   const submitSignup = useCallback(
     params => {
       markJustSignedUp();
+      rememberAfterEmailConfirm(signupFrom);
       return dispatch(signup(params)).catch(() => clearJustSignedUp());
     },
-    [dispatch]
+    [dispatch, signupFrom]
   );
   const submitSingupWithIdp = useCallback(
     params => {

@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
-import { withRouter } from 'react-router-dom';
+import { Redirect, withRouter } from 'react-router-dom';
 
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { propTypes } from '../../util/types';
 import { parse } from '../../util/urlHelpers';
 import { ensureCurrentUser } from '../../util/data';
+import { forgetAfterEmailConfirm, peekAfterEmailConfirm } from '../../util/capeswapAuthReturn';
 import { verify } from '../../ducks/emailVerification.duck';
 import { sendVerificationEmail } from '../../ducks/user.duck';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
@@ -89,11 +90,22 @@ export const EmailVerificationPageComponent = props => {
   };
   const user = ensureCurrentUser(currentUser);
 
+  // User friction #28: once confirmed, back to the page they were going to when they signed up
+  // (remembered in this browser), not always the home page
+  const [afterConfirm] = useState(() => peekAfterEmailConfirm());
+  const confirmed =
+    isVerified && user.attributes.emailVerified && user.attributes.pendingEmail == null;
+  useEffect(() => {
+    if (confirmed) {
+      forgetAfterEmailConfirm();
+    }
+  }, [confirmed]);
+
   // The first attempt to verify email is done when the page is loaded
   // If the verify API call is successfull and the user has verified email
   // We can redirect user forward from email verification page.
-  if (isVerified && user.attributes.emailVerified && user.attributes.pendingEmail == null) {
-    return <NamedRedirect name="LandingPage" />;
+  if (confirmed) {
+    return afterConfirm ? <Redirect to={afterConfirm} /> : <NamedRedirect name="LandingPage" />;
   }
 
   return (
