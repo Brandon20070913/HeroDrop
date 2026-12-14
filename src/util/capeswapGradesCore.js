@@ -13,6 +13,9 @@
  */
 
 var settings = require('../config/configCapeSwapTrust');
+// CapeSwap launch basics, Build 2: the grading companies it adds (Beckett, SGC). A plain
+// settings file too.
+var launchBasics = require('../config/configLaunchBasics');
 
 var FIELDS = settings.fields;
 var GRADES = settings.grades.slice();
@@ -65,8 +68,13 @@ function availableGrades(conditionField) {
 /**
  * True for a grading company option the rebuild knows (cgc, cbcs, psa, afa, other).
  */
+var ADDED_COMPANIES = (launchBasics.certCheck && launchBasics.certCheck.addedCompanies) || [];
+
 function isGradingCompany(value) {
-  return typeof value === 'string' && settings.gradingCompanies.indexOf(value) >= 0;
+  return (
+    typeof value === 'string' &&
+    (settings.gradingCompanies.indexOf(value) >= 0 || ADDED_COMPANIES.indexOf(value) >= 0)
+  );
 }
 
 /**
@@ -297,6 +305,37 @@ function gradedUpdateOf(answer) {
   return update;
 }
 
+/**
+ * CapeSwap launch basics, Build 2: a certificate number with its spaces and dashes left out
+ * ("4363925-001" is "4363925001"), as the grading companies' lookup addresses take it. Null
+ * when nothing is left.
+ */
+function compactCertNumber(certNumber) {
+  if (!isText(certNumber)) {
+    return null;
+  }
+  var compact = certNumber.replace(/[\s-]+/g, '');
+  return compact || null;
+}
+
+/**
+ * CapeSwap launch basics, Build 2: the grading company and the certificate number as one key
+ * ("cgc:4363925001"), for finding two listings of the same certificate. Spaces and dashes are
+ * left out and letters made capitals, so "4363925-001" and "4363925001" match. Null without a
+ * company or a number, and for "other" (two other companies may use the same number).
+ *
+ * @param {Object?} publicData the listing's public data
+ * @returns {string|null}
+ */
+function certKeyOf(publicData) {
+  var facts = gradedFactsOf(publicData);
+  if (!facts || !facts.company || facts.company === settings.otherGradingCompany) {
+    return null;
+  }
+  var compact = compactCertNumber(facts.certNumber);
+  return compact ? facts.company + ':' + compact.toUpperCase() : null;
+}
+
 module.exports = {
   GRADES: GRADES,
   OLD_GRADE_BANDS: OLD_GRADE_BANDS,
@@ -316,4 +355,6 @@ module.exports = {
   isSellFormOrderOn: isSellFormOrderOn,
   withoutSellFormStepFields: withoutSellFormStepFields,
   gradedUpdateOf: gradedUpdateOf,
+  compactCertNumber: compactCertNumber,
+  certKeyOf: certKeyOf,
 };

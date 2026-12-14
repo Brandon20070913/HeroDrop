@@ -18,6 +18,10 @@ const { runListingChecks } = require('./listingChecks');
 const { anyGuardOn, GUARDED_FEATURES } = require('../capeswapFirsts/listingGuards');
 const { isFirstOn } = require('../capeswapFirsts/switches');
 const { anySafetyRuleOn } = require('../capeswapSafety/listingRules');
+const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+
+// CapeSwap launch basics whose checks run on listings (Build 2: certCheck)
+const LAUNCH_LISTING_CHECKS = ['certCheck'];
 
 // The AI checks that run on a changed listing. Each is also switched on and off on its own.
 const WATCHED_FEATURES = ['knockoffCheck', 'photoReuse'];
@@ -80,7 +84,8 @@ const createListingHandler = ({ client, check }) => {
 const listingChecksWanted = (env = process.env) =>
   WATCHED_FEATURES.some(f => settings.isFeatureOn(f, env)) ||
   anyGuardOn(env) ||
-  anySafetyRuleOn(env);
+  anySafetyRuleOn(env) ||
+  LAUNCH_LISTING_CHECKS.some(id => isLaunchBasicOn(id, env));
 
 /**
  * The names of the checks that are on, for the start-up log line.
@@ -88,10 +93,12 @@ const listingChecksWanted = (env = process.env) =>
 const listingChecksOn = (env = process.env) => [
   ...WATCHED_FEATURES.filter(f => settings.isFeatureOn(f, env)),
   ...GUARDED_FEATURES.filter(f => isFirstOn(f, env)),
+  ...LAUNCH_LISTING_CHECKS.filter(id => isLaunchBasicOn(id, env)),
 ];
 
 module.exports = {
   WATCHED_FEATURES,
+  LAUNCH_LISTING_CHECKS,
   changedListingIds,
   createListingHandler,
   listingChecksOn,

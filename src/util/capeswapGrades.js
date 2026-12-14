@@ -4,6 +4,7 @@
  * in src/config/configCapeSwapTrust.js; every word is in en.json under "HeroDrop.grades.".
  */
 import trust from '../config/configCapeSwapTrust';
+import launchBasics from '../config/configLaunchBasics';
 import gradingGuide from '../config/configCapeSwapGradingGuide';
 import { FLAWS } from './capeswapCondition';
 import {
@@ -13,6 +14,7 @@ import {
   availableGrades,
   gradedFactsOf,
   cleanCertNumber,
+  compactCertNumber,
   needsFlawsNote,
   isSellFormOrderOn,
   withoutSellFormStepFields,
@@ -38,21 +40,28 @@ export const isTrustSwitchOn = name => trust.switches?.[name] === true;
  * certificate, from configCapeSwapTrust.js (certLookup). Null without a company, a number or an
  * address (CBCS, "other").
  *
+ * CapeSwap launch basics, Build 2 (certCheckOn): the addresses in configLaunchBasics.js
+ * (certCheck.lookup) instead, with the number's spaces and dashes left out.
+ *
  * @param {Object?} publicData the listing's public data
+ * @param {boolean?} certCheckOn Build 2's switch
  * @returns {{url: string, company: string, needsAccount: boolean}|null}
  */
-export const certLookupOf = publicData => {
+export const certLookupOf = (publicData, certCheckOn = false) => {
   const facts = gradedFactsOf(publicData);
-  const lookup = facts?.company ? (trust.certLookup || {})[facts.company] : null;
+  const table = certCheckOn ? launchBasics.certCheck?.lookup : trust.certLookup;
+  const lookup = facts?.company ? (table || {})[facts.company] : null;
   if (!lookup || !facts.certNumber) {
+    return null;
+  }
+  const number = certCheckOn ? compactCertNumber(facts.certNumber) : facts.certNumber;
+  if (!number) {
     return null;
   }
   const category = publicData?.categoryLevel1;
   const pattern = lookup.byCategory?.[category] || lookup.url;
-  const fits = !lookup.digitsOnly || /^\d+$/.test(facts.certNumber);
-  const url = fits
-    ? pattern.replace('{cert}', encodeURIComponent(facts.certNumber))
-    : lookup.page || null;
+  const fits = !lookup.digitsOnly || /^\d+$/.test(number);
+  const url = fits ? pattern.replace('{cert}', encodeURIComponent(number)) : lookup.page || null;
   return url && /^https:\/\//.test(url)
     ? { url, company: facts.company, needsAccount: lookup.needsAccount === true }
     : null;

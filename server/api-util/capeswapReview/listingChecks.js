@@ -9,6 +9,8 @@
  *     seller's listing is flagged for the team; the listing stays open
  *   - CapeSwap 20 Firsts (capeswapFirsts/listingGuards.js): In-Hand Promise (8) closes a live
  *     listing that says "preorder" and opens it again once the words are gone
+ *   - CapeSwap launch basics, Build 2 (capeswapLaunchBasics/certGuard.js): two listings with
+ *     the same grading company and certificate number are both closed for the team
  *   - CapeSwap 22 features (capeswapSafety/listingRules.js): New seller limits (3), the
  *     Too-good-to-be-true check (4) and the listing review gate
  *
@@ -28,6 +30,7 @@ const reviewStore = require('./reviewStore');
 const knockoffCheck = require('./knockoffCheck');
 const { checkPhotoReuse } = require('./photoReuse');
 const { runFirstsListingGuards } = require('../capeswapFirsts/listingGuards');
+const { certGuard } = require('../capeswapLaunchBasics/certGuard');
 const { anySafetyRuleOn, runSafetyListingRules } = require('../capeswapSafety/listingRules');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
@@ -101,6 +104,17 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
   // CapeSwap 20 Firsts: In-Hand Promise (8). Each check has its own switch.
   const firsts = await runFirstsListingGuards({ client, listingId, listing });
   Object.assign(result, firsts);
+
+  // CapeSwap launch basics, Build 2: another listing with the same grading company and
+  // certificate number holds both. Its own switch; a failure never stops the other checks.
+  try {
+    const cert = await certGuard({ client, listingId, listing });
+    if (cert) {
+      result.cert = cert;
+    }
+  } catch (e) {
+    log({ action: 'cert-check-failed', listingId, from });
+  }
 
   if (settings.isFeatureOn('knockoffCheck') && LIVE_STATES.includes(state) && !result.reclosed) {
     const hash = hashOf(title, description, categoryIdsOf(publicData));

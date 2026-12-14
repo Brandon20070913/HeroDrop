@@ -9,14 +9,23 @@
  */
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { runListingChecks } = require('../../api-util/capeswapReview/listingChecks');
-const { WATCHED_FEATURES } = require('../../api-util/capeswapReview/listingWatcher');
+const {
+  WATCHED_FEATURES,
+  LAUNCH_LISTING_CHECKS,
+} = require('../../api-util/capeswapReview/listingWatcher');
+const { isLaunchBasicOn } = require('../../api-util/capeswapLaunchBasics/switches');
 const { anySafetyRuleOn } = require('../../api-util/capeswapSafety/listingRules');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, UUID_PATTERN } = require('./common');
 
 const checkListing = async (req, res) => {
   const client = getIntegrationClient();
-  // On while a listing check is on: an AI check, or a 22 features safety rule
-  if (!client || !(WATCHED_FEATURES.some(f => settings.isFeatureOn(f)) || anySafetyRuleOn())) {
+  // On while a listing check is on: an AI check, a 22 features safety rule, or a launch basics
+  // check (Build 2)
+  const checksOn =
+    WATCHED_FEATURES.some(f => settings.isFeatureOn(f)) ||
+    anySafetyRuleOn() ||
+    LAUNCH_LISTING_CHECKS.some(id => isLaunchBasicOn(id));
+  if (!client || !checksOn) {
     return sendError(res, 'off');
   }
   const listingId = req.body?.listingId;

@@ -29,7 +29,8 @@ import {
 } from '../../../components';
 
 import Overlay from './Overlay';
-import { editionHoldOf, isClosedForReview } from '../../../util/capeswapReview';
+import { certHoldOf, editionHoldOf, isClosedForReview } from '../../../util/capeswapReview';
+import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
 import { useFirst } from '../../../util/capeswapFirsts';
 import css from './CardThumbnail.module.css';
 
@@ -163,6 +164,7 @@ const ClosedOverlay = props => {
     onOpenListing,
     closedForReview,
     editionHold,
+    certHold,
   } = props;
   // CapeSwap Edition Number Guard (6): held because another listing has the same edition
   // number, while the team looks (or after they kept it closed, with their reason)
@@ -176,6 +178,21 @@ const ClosedOverlay = props => {
     return (
       <Overlay
         message={intl.formatMessage({ id }, { listingTitle: title, reason: editionHold.reason })}
+      />
+    );
+  }
+  // CapeSwap launch basics, Build 2: held because another listing has the same grading company
+  // and certificate number, while the team looks (or after they kept it closed)
+  if (certHold) {
+    const id =
+      certHold.status === 'pending'
+        ? 'HeroDrop.launch.cert.sellerCardPending'
+        : certHold.reason
+        ? 'HeroDrop.launch.cert.sellerCardRejected'
+        : 'HeroDrop.launch.cert.sellerCardRejectedNoReason';
+    return (
+      <Overlay
+        message={intl.formatMessage({ id }, { listingTitle: title, reason: certHold.reason })}
       />
     );
   }
@@ -339,6 +356,7 @@ const CardThumbnail = props => {
   } = props;
 
   const editionGuardOn = useFirst('editionGuard');
+  const certCheckOn = useLaunchBasic('certCheck');
   const listingId = listing.id;
   const title = listing.attributes?.title ?? '';
   const slug = createSlug(title);
@@ -409,6 +427,7 @@ const CardThumbnail = props => {
     hasStockManagementInUse,
     closedForReview: isClosedForReview(listing.attributes?.metadata),
     editionHold: editionGuardOn ? editionHoldOf(listing.attributes?.metadata) : null,
+    certHold: certCheckOn ? certHoldOf(listing.attributes?.metadata) : null,
   };
 
   return (

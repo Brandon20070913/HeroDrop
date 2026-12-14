@@ -10,6 +10,9 @@
  *             reason. Shown next to the earlier listing (its privateData.historyFrom).
  *   receipts  Receipts (7): a seller added a receipt.
  *             Approve = "First owner · receipt on file" shows. Reject = nothing shows.
+ *   certs     Certificate duplicates (launch basics, Build 2): another open or held listing has
+ *             the same grading company and certificate number. Both were closed. One row per
+ *             listing. Approve = open it again. Reject = keep it closed, with a reason.
  *   returns   Returns (16), two kinds of rows:
  *             - a claim (an order in "disputed") waiting for the team's return decision.
  *               Approve = approve the return: the buyer photographs the seller's named spots
@@ -22,6 +25,8 @@
  * (all in metadata, which only this server writes):
  *   listing  matureFlag: 'pending' | 'confirmed' | 'cleared', matureReview { at, reason }
  *            editionReview { status: 'pending'|'approved'|'rejected', otherListingId, at, reason }
+ *            certReview { status: 'pending'|'approved'|'rejected', otherListingId, key, at,
+ *            closedByReview, reason } (capeswapLaunchBasics/certGuard.js)
  *            receipt { status: 'pending'|'approved'|'rejected', at, decidedAt, and once approved
  *            store, month } (the seller's privateData.receipt holds the photo, store and month)
  *   order    returnFingerprint { status, spots: [names], buyerPhotos: [{ photoKey }],
@@ -35,6 +40,8 @@ const storage = require('./privateStorage');
 const configFirsts = require('../../../src/config/configFirsts');
 const proofCore = require('../../../src/util/capeswapProofCore');
 const { isFirstOn } = require('./switches');
+const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const { gradedFactsOf } = require('../../../src/util/capeswapGradesCore');
 
 const PHOTO_VARIANT = 'scaled-small';
 const LIST_CACHE_MS = 30 * 1000;
@@ -42,7 +49,7 @@ const RETURN_SCAN_PAGES = 10;
 // A claim: the buyer (or the team) opened a dispute on a delivered order
 const CLAIM_TRANSITIONS = ['transition/dispute', 'transition/operator-dispute'];
 
-const QUEUES = ['mature', 'edition', 'receipts', 'returns'];
+const QUEUES = ['mature', 'edition', 'certs', 'receipts', 'returns'];
 // The feature (or features) a queue follows; it shows while any of them is on
 const QUEUE_FEATURE = {
   mature: 'familyMode',
@@ -50,6 +57,18 @@ const QUEUE_FEATURE = {
   receipts: 'receiptOnFile',
   returns: 'returnFingerprint',
 };
+// Queues that follow a launch basics build instead (configLaunchBasics.js)
+const QUEUE_LAUNCH_BASIC = {
+  certs: 'certCheck',
+};
+
+/**
+ * Is this queue on? (Any of its features, or its launch basics build.)
+ */
+const queueOn = queue =>
+  QUEUE_LAUNCH_BASIC[queue]
+    ? isLaunchBasicOn(QUEUE_LAUNCH_BASIC[queue])
+    : [].concat(QUEUE_FEATURE[queue] || []).some(id => isFirstOn(id));
 const REASON_MAX = 200;
 
 let cache = null; // { at, value }
@@ -75,6 +94,9 @@ const summaryOf = (listing, lookup) => {
     editionNumber: Number.isFinite(pub.editionNumber) ? pub.editionNumber : null,
     editionSize: Number.isFinite(pub.editionSize) ? pub.editionSize : null,
     mature: typeof pub.mature === 'boolean' ? pub.mature : null,
+    // Launch basics, Build 2: the grading company ID and the certificate number
+    gradingCompany: gradedFactsOf(pub)?.company || null,
+    certNumber: gradedFactsOf(pub)?.certNumber || null,
   };
 };
 
@@ -90,8 +112,8 @@ const listQueues = async (client, { fresh = false } = {}) => {
   if (!fresh && cache && Date.now() - cache.at < LIST_CACHE_MS) {
     return cache.value;
   }
-  const on = QUEUES.filter(q => [].concat(QUEUE_FEATURE[q]).some(id => isFirstOn(id)));
-  const value = { mature: [], edition: [], receipts: [], returns: [], on };
+  const on = QUEUES.filter(queueOn);
+  const value = { mature: [], edition: [], certs: [], receipts: [], returns: [], on };
 
   const needsListings = on.some(q => q !== 'returns');
   if (needsListings) {
@@ -125,6 +147,15 @@ const listQueues = async (client, { fresh = false } = {}) => {
           other: other ? summaryOf(other, lookup) : null,
           kind: meta.editionReview.kind || 'duplicate',
           at: meta.editionReview.at || null,
+        });
+      }
+      if (on.includes('certs') && meta.certReview?.status === 'pending') {
+        const other = byId.get(meta.certReview.otherListingId);
+        value.certs.push({
+          id: idOf(listing.id),
+          listing: summaryOf(listing, lookup),
+          other: other ? summaryOf(other, lookup) : null,
+          at: meta.certReview.at || null,
         });
       }
       if (on.includes('receipts') && meta.receipt?.status === 'pending') {
@@ -304,6 +335,24 @@ const decide = async ({ client, queue, id, action, reason, now = new Date() }) =
     if (action === 'approve' && state === 'closed' && meta.editionReview.closedByReview) {
       await client.post('listings/open', { id });
     }
+  } else if (queue === 'certs') {
+    if (meta.certReview?.status !== 'pending') {
+      return { ok: false, error: 'nothing-to-review' };
+    }
+    await client.post('listings/update', {
+      id,
+      metadata: {
+        certReview: {
+          ...meta.certReview,
+          status: action === 'approve' ? 'approved' : 'rejected',
+          decidedAt: at,
+          ...(action === 'reject' ? { reason: why } : {}),
+        },
+      },
+    });
+    if (action === 'approve' && state === 'closed' && meta.certReview.closedByReview) {
+      await client.post('listings/open', { id });
+    }
   } else if (queue === 'receipts') {
     const receipt = listing.attributes?.privateData?.receipt;
     if (meta.receipt?.status !== 'pending' || !receipt) {
@@ -339,4 +388,12 @@ const clearCacheForTests = () => {
   cache = null;
 };
 
-module.exports = { listQueues, decide, QUEUES, QUEUE_FEATURE, clearCacheForTests };
+module.exports = {
+  listQueues,
+  decide,
+  queueOn,
+  QUEUES,
+  QUEUE_FEATURE,
+  QUEUE_LAUNCH_BASIC,
+  clearCacheForTests,
+};

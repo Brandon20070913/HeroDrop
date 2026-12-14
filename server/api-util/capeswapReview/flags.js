@@ -18,6 +18,7 @@
  * The reason is a short plain sentence about the listing. Never a person's details.
  */
 const { isFirstOn } = require('../capeswapFirsts/switches');
+const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 
 const REVIEW_KEY = 'capeswapReview';
 const FLAG_KINDS = ['knockoff', 'photo-proof', 'photo-reuse', 'snap-knockoff', 'low-price'];
@@ -175,8 +176,17 @@ const mustStayClosed = metadata => {
     (isFirstOn('editionGuard') || (edition.kind === 'history' && isFirstOn('capeswapHistory'))) &&
     edition.closedByReview === true &&
     (edition.status === 'pending' || edition.status === 'rejected');
+  // CapeSwap launch basics, Build 2: the same for a listing closed because another listing has
+  // the same certificate (capeswapLaunchBasics/certGuard.js), while Build 2 is on
+  const cert = metadata?.certReview;
+  const closedForCert =
+    !!cert &&
+    isLaunchBasicOn('certCheck') &&
+    cert.closedByReview === true &&
+    (cert.status === 'pending' || cert.status === 'rejected');
   return (
     closedForEdition ||
+    closedForCert ||
     (review.closedByReview && (review.state === STATE_OPEN || review.state === STATE_KEPT_CLOSED))
   );
 };

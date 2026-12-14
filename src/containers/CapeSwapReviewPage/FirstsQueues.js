@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { firstsFetch } from '../../util/capeswapFirsts';
+import { gradingCompanyName } from '../../util/capeswapGrades';
 
 import { NamedLink } from '../../components';
 import {
@@ -21,7 +22,7 @@ import css from './CapeSwapReviewPage.module.css';
  * The server checks ADMIN_EMAILS for every request; private photos come as 5-minute links.
  */
 
-const QUEUES = ['mature', 'edition', 'receipts', 'returns'];
+const QUEUES = ['mature', 'edition', 'certs', 'receipts', 'returns'];
 
 const formatDate = (intl, iso) =>
   iso ? intl.formatDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -39,6 +40,17 @@ const Photos = ({ photos, alt }) =>
     </ul>
   ) : null;
 
+// Launch basics, Build 2: "CGC certificate 4363925001"
+const CertLine = ({ company, number }) => {
+  const intl = useIntl();
+  const name = gradingCompanyName(intl, company);
+  return name ? (
+    <FormattedMessage id="HeroDrop.launch.cert.review.certOf" values={{ company: name, number }} />
+  ) : (
+    <FormattedMessage id="HeroDrop.launch.cert.review.certOnly" values={{ number }} />
+  );
+};
+
 const ListingBlock = ({ listing, label }) =>
   listing ? (
     <div className={css.listingBlock}>
@@ -55,6 +67,12 @@ const ListingBlock = ({ listing, label }) =>
           <FormattedMessage id="HeroDrop.review.seller" values={{ name: listing.authorName }} />
         ) : null}{' '}
         <FormattedMessage id={`HeroDrop.review.state.${listing.state || 'unknown'}`} />
+        {listing.certNumber ? (
+          <>
+            {' · '}
+            <CertLine company={listing.gradingCompany} number={listing.certNumber} />
+          </>
+        ) : null}
         {listing.editionNumber && listing.editionSize ? (
           <>
             {' · '}
@@ -87,7 +105,7 @@ const Row = props => {
   const intl = useIntl();
   const [reason, setReason] = useState('');
   const reasonId = `firsts-reason-${queue}-${item.id}`;
-  const askReason = queue === 'edition';
+  const askReason = queue === 'edition' || queue === 'certs';
   // Returns (16): a claim waiting for the return decision has its own words
   const wordsOf = queue === 'returns' && item.kind === 'approve' ? 'returnsApprove' : queue;
 
@@ -131,6 +149,24 @@ const Row = props => {
             <ListingBlock
               listing={item.other}
               label={intl.formatMessage({ id: 'HeroDrop.firsts.review.olderListing' })}
+            />
+          </div>
+        </>
+      ) : null}
+
+      {queue === 'certs' ? (
+        <>
+          <p className={css.meta}>
+            <FormattedMessage id="HeroDrop.launch.cert.review.why" />
+          </p>
+          <div className={item.other ? css.sideBySide : null}>
+            <ListingBlock
+              listing={item.listing}
+              label={intl.formatMessage({ id: 'HeroDrop.launch.cert.review.thisListing' })}
+            />
+            <ListingBlock
+              listing={item.other}
+              label={intl.formatMessage({ id: 'HeroDrop.launch.cert.review.otherListing' })}
             />
           </div>
         </>
