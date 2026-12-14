@@ -586,6 +586,7 @@
   "HeroDrop.ai.import.schemaTitle": "Import your listings | {marketplaceName}",
   "HeroDrop.ai.import.seeAll": "See all your listings ›",
   "HeroDrop.ai.import.skip.no-title": "The listing has no title.",
+  "HeroDrop.ai.import.skip.already-imported": "Already on CapeSwap from an earlier import, so it wasn't added twice. It's in Your listings.",
   "HeroDrop.ai.import.skip.not-allowed": "CapeSwap takes Marvel, DC, Disney, Pixar, Harry Potter, Star Wars and LEGO only.",
   "HeroDrop.ai.import.skip.not-mapped": "The AI couldn't read this listing. You can list it yourself.",
   "HeroDrop.ai.import.skip.save-failed": "The draft couldn't be saved. You can list it yourself.",
