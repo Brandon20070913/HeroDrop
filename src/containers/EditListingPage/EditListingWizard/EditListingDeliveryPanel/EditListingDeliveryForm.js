@@ -22,6 +22,7 @@ import {
   FieldCurrencyInput,
   FieldTextInput,
   FieldCheckbox,
+  MissingFieldsNote,
 } from '../../../../components';
 
 // Import modules from this directory
@@ -118,7 +119,7 @@ export const EditListingDeliveryForm = props => (
         id: 'EditListingDeliveryForm.optionalText',
       });
 
-      const { updateListingError, showListingsError } = fetchErrors || {};
+      const { updateListingError, showListingsError, publishListingError } = fetchErrors || {};
 
       const classes = classNames(css.root, className);
       const submitReady = (updated && pristine) || ready;
@@ -333,6 +334,12 @@ export const EditListingDeliveryForm = props => (
             <PickupFields formId={formId || 'delivery'} pickupEnabled={!!pickupEnabled} />
           ) : null}
 
+          {publishListingError ? (
+            <p className={css.error} role="alert">
+              <FormattedMessage id="EditListingDeliveryForm.publishListingFailed" />
+            </p>
+          ) : null}
+
           <Button
             className={css.submitButton}
             type="submit"
@@ -342,6 +349,7 @@ export const EditListingDeliveryForm = props => (
           >
             {saveActionMsg}
           </Button>
+          <MissingFieldsNote show={!submitInProgress && !disabled} />
         </Form>
       );
     }}

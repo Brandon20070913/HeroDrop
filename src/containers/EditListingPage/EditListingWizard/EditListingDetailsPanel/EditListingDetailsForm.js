@@ -23,6 +23,7 @@ import {
   FieldTextInput,
   Heading,
   CustomExtendedDataField,
+  MissingFieldsNote,
 } from '../../../../components';
 // Import modules from this directory
 import css from './EditListingDetailsForm.module.css';
@@ -635,6 +636,7 @@ const EditListingDetailsForm = props => (
           >
             {saveActionMsg}
           </Button>
+          <MissingFieldsNote show={!submitInProgress && !disabled} />
         </Form>
       );
     }}

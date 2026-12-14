@@ -99,7 +99,7 @@ const ImageUploadError = props => {
 const PublishListingError = props => {
   return props.error ? (
     <p className={css.error}>
-      <FormattedMessage id="EditListingPhotosForm.publishListingFailed" />
+      <FormattedMessage id="EditListingDeliveryForm.publishListingFailed" />
     </p>
   ) : null;
 };

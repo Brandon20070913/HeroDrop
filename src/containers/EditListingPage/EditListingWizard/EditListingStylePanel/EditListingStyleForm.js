@@ -66,7 +66,7 @@ const FieldCardStyle = props => {
 const PublishListingError = props => {
   return props.error ? (
     <p className={css.error}>
-      <FormattedMessage id="EditListingStyleForm.publishListingFailed" />
+      <FormattedMessage id="EditListingDeliveryForm.publishListingFailed" />
     </p>
   ) : null;
 };
