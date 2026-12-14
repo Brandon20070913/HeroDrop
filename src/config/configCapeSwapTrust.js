@@ -124,19 +124,6 @@ const configCapeSwapTrust = {
     // orders this month (leaderboards below). No amounts anywhere. A buyer's name shows only
     // with their "Show my name" setting, otherwise "Collector (hidden)". Off = not shown.
     leaderboards: true,
-
-    // ================ Stage 6 ================
-    // CapeSwap has no inspection service yet, so both of these stay off. While they are off,
-    // nothing on the site says or hints that CapeSwap inspects items, and no inspection fee is
-    // shown. Both are display only: turning them on charges nothing and changes no order.
-    //
-    // 1-8 Inspection notice on the listing page: under the buy buttons, one line "CapeSwap
-    // Verified: inspected by our team before it ships to you" that opens "How it works" just
-    // below it (closed at first). Only on items priced at or above inspection.minPrice (below).
-    verifiedNotice: false,
-    // 4-5 Inspection notice on the sell form's price step: a box that shows while the price
-    // typed is at or above inspection.minPrice, and goes away when it drops below.
-    verifiedSellNotice: false,
   },
 
   // The five grades, best first. These are the option IDs of the Console listing field
@@ -535,27 +522,6 @@ const configCapeSwapTrust = {
     cacheMinutes: 60,
     // To fill the collectors' board, at most this many buyers are checked for a clean record
     maxBuyerChecks: 15,
-  },
-
-  // ================ Stage 6: CapeSwap Verified inspection notices (1-8 and 4-5) ================
-
-  // Placeholder numbers, used only by the two notices (switches verifiedNotice and
-  // verifiedSellNotice above). The words are in en.json, "HeroDrop.inspection.*".
-  //
-  // The fee is only shown, in the "How it works" explanation. It is not added to the total
-  // under the price and checkout never charges it: the price code checkout uses is unchanged.
-  // When a real inspection service is built, the fee goes into that price code
-  // (server/api-util/lineItems.js), and from then on joins the total.
-  inspection: {
-    // Items priced at or above this show the notices (in the currency below)
-    minPrice: 300,
-    // The inspection fee the buyer pays (in the currency below)
-    fee: 15,
-    // The currency of the two amounts above. A listing in another currency shows no notice.
-    currency: 'USD',
-    // How long an inspection takes, in days: "CapeSwap inspects (1 to 2 days)"
-    minDays: 1,
-    maxDays: 2,
   },
 };
 
