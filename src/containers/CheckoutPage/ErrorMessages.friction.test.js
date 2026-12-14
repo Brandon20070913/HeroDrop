@@ -60,3 +60,38 @@ describe('checkout error messages', () => {
     expect(screen.getByRole('link', { name: 'the listing page' })).toBeInTheDocument();
   });
 });
+
+// User friction #27: an item that sold to someone else gives a way on
+describe('checkout sold-out message', () => {
+  const soldOutError = {
+    type: 'error',
+    status: 409,
+    apiErrors: [{ code: ERROR_CODE_TRANSACTION_LISTING_INSUFFICIENT_STOCK }],
+  };
+
+  it('offers the way back to the cart, for both a failed payment and a checkout that opens sold', () => {
+    const { initiateOrderErrorMessage, speculateErrorMessage } = getErrorMessages(
+      false,
+      soldOutError,
+      false,
+      null,
+      soldOutError,
+      <a href="/l/item/1">the listing page</a>,
+      <a href="/cart">Back to your cart</a>
+    );
+    render(
+      <IntlProvider locale="en" messages={messages}>
+        {initiateOrderErrorMessage}
+        {speculateErrorMessage}
+      </IntlProvider>
+    );
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts).toHaveLength(2);
+    alerts.forEach(alert => {
+      expect(alert).toHaveTextContent(
+        "Sorry, this item just sold, so this order can't go through."
+      );
+      expect(alert.querySelector('a[href="/cart"]')).toHaveTextContent('Back to your cart');
+    });
+  });
+});

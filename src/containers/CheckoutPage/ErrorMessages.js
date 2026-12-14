@@ -48,8 +48,16 @@ export const getErrorMessages = (
   isPaymentExpired,
   retrievePaymentIntentError,
   speculateTransactionError,
-  listingLink
+  listingLink,
+  soldOutNext = null
 ) => {
+  // User friction #27: after "this item just sold", a way on (back to the cart, or shopping)
+  const soldOut = (
+    <>
+      <FormattedMessage id="HeroDrop.checkout.soldOut" />
+      {soldOutNext ? <> {soldOutNext}</> : null}
+    </>
+  );
   let listingNotFoundErrorMessage = null;
   let initiateOrderErrorMessage = null;
   let speculateErrorMessage = null;
@@ -82,7 +90,7 @@ export const getErrorMessages = (
   } else if (isTransactionInitiateListingInsufficientStockError(initiateOrderError)) {
     // If stock management is used, there could be error related to that
     // User friction #31: say what happened and that nothing was charged
-    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.soldOut" />;
+    initiateOrderErrorMessage = soldOut;
   } else if (isPayinTotalChangedError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.totalChanged" />;
   } else if (isChargeDisabledError) {
@@ -133,7 +141,7 @@ export const getErrorMessages = (
   } else if (isTransactionInitiateBookingTimeNotAvailableError(speculateTransactionError)) {
     speculateErrorMessage = <FormattedMessage id="CheckoutPage.bookingTimeNotAvailableMessage" />;
   } else if (isTransactionInitiateListingInsufficientStockError(speculateTransactionError)) {
-    speculateErrorMessage = <FormattedMessage id="HeroDrop.checkout.soldOut" />;
+    speculateErrorMessage = soldOut;
   } else if (isTransactionZeroPaymentError(speculateTransactionError)) {
     speculateErrorMessage = <FormattedMessage id="CheckoutPage.initiateOrderAmountTooLow" />;
   } else if (isTransitionQuantityInfoMissingError(speculateTransactionError)) {
