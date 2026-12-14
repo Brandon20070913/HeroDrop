@@ -79,6 +79,17 @@
   font-size: 11px;
   line-height: 14px;
   font-weight: var(--fontWeightSemiBold);
+
+  /* User friction #17: a long (translated) word stays inside its tab, on up to two lines,
+     instead of running into the next tab. English labels fit on one line as before. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  padding: 0 2px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .current .text {

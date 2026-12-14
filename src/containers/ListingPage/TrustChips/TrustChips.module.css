@@ -14,8 +14,11 @@
   display: inline-flex;
   align-items: center;
   min-height: 28px;
+  /* User friction #17: a chip wider than the column (a long translation) wraps inside itself
+     instead of running off the page. Chips that fit move to the next row whole, as before. */
+  max-width: 100%;
   margin: 0;
-  padding: 0 10px;
+  padding: 4px 10px;
   border: 1px solid var(--hd-ink);
   border-radius: 999px;
   background-color: var(--hd-white);
@@ -23,7 +26,7 @@
   line-height: 18px;
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* "Trust details": every trust part in one panel */
