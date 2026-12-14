@@ -1161,6 +1161,7 @@ export const TransactionPageComponent = props => {
               setDisputeSubmitted
             )}
             disputeSubmitted={disputeSubmitted}
+            orderId={transaction?.id?.uuid}
             disputeInProgress={transitionInProgress === process.transitions.DISPUTE}
             disputeError={transitionError}
           />

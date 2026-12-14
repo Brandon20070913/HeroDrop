@@ -18,6 +18,7 @@ import {
 } from '../../../components';
 import { RepairLink } from '../../../components/CapeSwapFirsts/RepairLink';
 
+import PhotosByEmail from './PhotosByEmail';
 import css from './DisputeModal.module.css';
 
 // Trust rebuild 3-3: the claim form asks what went wrong. Only "Not as described" counts
@@ -125,6 +126,9 @@ const DisputeInfo = props => {
       <p className={css.modalMessage}>
         <FormattedMessage id="DisputeModal.description" values={{ marketplaceName }} />
       </p>
+      <p className={css.modalMessage}>
+        <PhotosByEmail messageId="HeroDrop.dispute.photosByEmail" orderId={props.orderId} />
+      </p>
       {/* CapeSwap Repair Desk (20): an extra option, it doesn't change the claim or refund */}
       <RepairLink withRefundNote />
       <DisputeForm
@@ -184,6 +188,7 @@ const DisputeModal = props => {
     disputeSubmitted = false,
     disputeInProgress = false,
     disputeError,
+    orderId,
   } = props;
   const classes = classNames(rootClassName || css.root, className);
 
@@ -204,6 +209,7 @@ const DisputeModal = props => {
         <DisputeSentInfo />
       ) : (
         <DisputeInfo
+          orderId={orderId}
           onDisputeOrder={onDisputeOrder}
           disputeSubmitted={disputeSubmitted}
           disputeInProgress={disputeInProgress}

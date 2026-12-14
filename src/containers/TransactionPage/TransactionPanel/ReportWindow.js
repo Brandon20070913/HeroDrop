@@ -5,6 +5,7 @@ import { firstsFetch } from '../../../util/capeswapFirsts';
 import { ARRIVED_KEY, reportWindowOf, timeLeftOf } from '../../../util/capeswapReportWindowCore';
 import configCapeSwapGuarantee from '../../../config/configCapeSwapGuarantee';
 
+import PhotosByEmail from '../DisputeModal/PhotosByEmail';
 import css from './TransactionPanel.module.css';
 
 const MINUTE_MS = 60 * 1000;
@@ -112,7 +113,7 @@ const ReportWindow = props => {
             />
           </p>
           <p className={css.orderCardText}>
-            <FormattedMessage id="HeroDrop.reportWindow.how" />
+            <PhotosByEmail messageId="HeroDrop.reportWindow.howWithEmail" orderId={transactionId} />
           </p>
         </>
       ) : (
