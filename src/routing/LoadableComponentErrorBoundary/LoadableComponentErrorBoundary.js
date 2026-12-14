@@ -39,23 +39,35 @@ const tryClearChunkLoadReloadFlag = () => {
   }
 };
 
+// User friction #9: with no connection, a reload would replace the whole site with the
+// browser's own "no internet" page. Say so on the site instead.
+const isOffline = () =>
+  typeof window !== 'undefined' && !!window.navigator && window.navigator.onLine === false;
+
 // Use ErrorBoyndary to catch ChunkLoadError
 // https://reactjs.org/docs/error-boundaries.html
 class LoadableComponentErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { error: null };
+    this.state = { error: null, offline: false };
+    this.reloadWhenOnline = this.reloadWhenOnline.bind(this);
   }
 
   static getDerivedStateFromError(error) {
     // Update state so the next render will show the fallback UI.
-    return { error };
+    return { error, offline: error?.name === 'ChunkLoadError' && isOffline() };
   }
 
   componentDidCatch(error) {
     // After a deploy, long-lived tabs can request removed chunk files.
     // Reload once so the browser picks up the new HTML/chunk map.
     if (error?.name !== 'ChunkLoadError' || typeof window === 'undefined') {
+      return;
+    }
+
+    // Offline: wait for the connection, then open the page the person tapped
+    if (isOffline()) {
+      window.addEventListener('online', this.reloadWhenOnline);
       return;
     }
 
@@ -74,6 +86,17 @@ class LoadableComponentErrorBoundary extends Component {
     this.clearReloadFlagWhenHealthy();
   }
 
+  componentWillUnmount() {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.reloadWhenOnline);
+    }
+  }
+
+  reloadWhenOnline() {
+    window.removeEventListener('online', this.reloadWhenOnline);
+    window.location.reload();
+  }
+
   componentDidUpdate() {
     this.clearReloadFlagWhenHealthy();
   }
@@ -87,7 +110,7 @@ class LoadableComponentErrorBoundary extends Component {
 
   render() {
     if (this.state.error && this.state.error.name === 'ChunkLoadError') {
-      return <LoadableComponentErrorBoundaryPage />;
+      return <LoadableComponentErrorBoundaryPage offline={this.state.offline} />;
     }
 
     return this.props.children;
