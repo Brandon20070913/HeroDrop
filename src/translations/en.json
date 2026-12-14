@@ -1036,6 +1036,7 @@
   "HeroDrop.checkout.processing": "Processing your payment. This can take a few seconds, so please keep this page open.",
   "HeroDrop.checkout.soldOutBackToCart": "Back to your cart",
   "HeroDrop.checkout.soldOutKeepShopping": "Keep shopping",
+  "HeroDrop.checkout.sellerCantTakePayments": "This seller can't take payments right now, so this order can't go through. You haven't been charged. Please try again later.",
   "HeroDrop.checkout.soldOut": "Sorry, this item just sold, so this order can't go through. You haven't been charged.",
   "HeroDrop.checkout.totalChanged": "The total changed while you were checking out, for example because a discount ended. You haven't been charged. Refresh the page to see the new total.",
   "HeroDrop.checkout.tryAgainNext": "Please try again. If it keeps happening, refresh the page.",

@@ -3,7 +3,10 @@ import '@testing-library/jest-dom';
 
 import { IntlProvider } from '../../util/reactIntl';
 import { testingLibrary } from '../../util/testHelpers';
-import { ERROR_CODE_TRANSACTION_LISTING_INSUFFICIENT_STOCK } from '../../util/types';
+import {
+  ERROR_CODE_PAYMENT_FAILED,
+  ERROR_CODE_TRANSACTION_LISTING_INSUFFICIENT_STOCK,
+} from '../../util/types';
 import messages from '../../translations/en.json';
 
 import { getErrorMessages } from './ErrorMessages';
@@ -49,6 +52,28 @@ describe('checkout error messages', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       "Sorry, this item just sold, so this order can't go through. You haven't been charged."
     );
+  });
+
+  it("says plainly when the seller's Stripe account can't take payments", () => {
+    showInitiateError({
+      type: 'error',
+      status: 402,
+      apiErrors: [
+        {
+          status: 402,
+          code: ERROR_CODE_PAYMENT_FAILED,
+          meta: {
+            stripeMessage:
+              'Your account cannot currently make charges. To find out why charge creation is currently disabled, look for requirements which restrict the card_payments feature.',
+          },
+        },
+      ],
+    });
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(
+      "This seller can't take payments right now, so this order can't go through. You haven't been charged. Please try again later."
+    );
+    expect(alert).not.toHaveTextContent('card_payments');
   });
 
   it('says nothing was charged and what to do for any other failure', () => {

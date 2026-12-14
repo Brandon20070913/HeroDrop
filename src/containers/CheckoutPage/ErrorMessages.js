@@ -94,7 +94,9 @@ export const getErrorMessages = (
   } else if (isPayinTotalChangedError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.totalChanged" />;
   } else if (isChargeDisabledError) {
-    initiateOrderErrorMessage = <FormattedMessage id="CheckoutPage.chargeDisabledMessage" />;
+    // User friction #31 follow-up: the seller's Stripe account can't take payments. Plain words,
+    // the same as when Stripe says so at Pay (StripePaymentForm).
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.sellerCantTakePayments" />;
   } else if (stripeErrors && stripeErrors.length > 0) {
     const noAccountMsg =
       'Your destination account needs to have at least one of the following capabilities enabled';
