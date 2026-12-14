@@ -47,6 +47,9 @@ class Portal extends React.Component {
   }
 }
 
+// User friction #13: tablet width (customMediaQueries.css --viewportMedium)
+const OUTSIDE_TAP_MIN_WIDTH = 768;
+
 /**
  * Modal
  *
@@ -73,6 +76,9 @@ export class ModalComponent extends Component {
     this.handleBodyKeyUp = this.handleBodyKeyUp.bind(this);
     this.handleClose = this.handleClose.bind(this);
     this.handleResize = this.handleResize.bind(this);
+    this.handleOutsidePress = this.handleOutsidePress.bind(this);
+    this.handleOutsideClick = this.handleOutsideClick.bind(this);
+    this.pressStartedOutside = false;
 
     this.refDiv = React.createRef();
     this.vh = null;
@@ -148,6 +154,31 @@ export class ModalComponent extends Component {
     onClose(event);
   }
 
+  // User friction #13: from tablet width up, a tap or click on the dimmed page around the popup
+  // closes it, as Escape does. (On a phone the popup fills the screen: its white edges are not
+  // "outside".) Only when the press both starts and ends outside the popup, so selecting text
+  // inside it and letting go outside doesn't close it. A popup with fields to fill in stays open,
+  // so nothing typed is lost: its close button and Escape still close it.
+  handleOutsidePress(event) {
+    const isWide = typeof window !== 'undefined' && window.innerWidth >= OUTSIDE_TAP_MIN_WIDTH;
+    this.pressStartedOutside =
+      isWide && !!this.props.isOpen && event.target === event.currentTarget;
+  }
+
+  handleOutsideClick(event) {
+    const startedOutside = this.pressStartedOutside;
+    this.pressStartedOutside = false;
+    if (!startedOutside || !this.props.isOpen || event.target !== event.currentTarget) {
+      return;
+    }
+    const hasFields = !!event.currentTarget.querySelector?.(
+      'input:not([type="hidden"]), textarea, select'
+    );
+    if (!hasFields) {
+      this.handleClose(event);
+    }
+  }
+
   handleResize() {
     this.vh = window.innerHeight * 0.01;
     window.document.documentElement.style.setProperty('--vh', `${this.vh}px`);
@@ -204,9 +235,14 @@ export class ModalComponent extends Component {
     // because it's relying that the content is rendered inside
     // the DOM hierarchy of the parent component unlike Modal inside Portal.
 
+    const outsideTap = {
+      onMouseDown: this.handleOutsidePress,
+      onClick: this.handleOutsideClick,
+    };
+
     return !usePortal ? (
       <div className={classes}>
-        <div className={scrollLayerClasses}>
+        <div className={scrollLayerClasses} {...outsideTap}>
           <div className={containerClasses}>
             {closeBtn}
             <div className={classNames(contentClassName || css.content)}>{children}</div>
@@ -216,7 +252,7 @@ export class ModalComponent extends Component {
     ) : portalRoot ? (
       <Portal portalRoot={portalRoot}>
         <div className={classes}>
-          <div className={scrollLayerClasses}>
+          <div className={scrollLayerClasses} {...outsideTap}>
             <div
               className={classNames(containerClasses, css.focusedDiv)}
               ref={this.refDiv}
