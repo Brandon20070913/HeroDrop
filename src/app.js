@@ -25,6 +25,7 @@ import { IncludeScripts } from './util/includeScripts';
 
 import { MaintenanceMode } from './components';
 import GuestCartKeeper from './components/GuestCartKeeper/GuestCartKeeper';
+import PendingHeartKeeper from './components/FavoriteButton/PendingHeartKeeper';
 import InviteKeeper from './components/CapeSwapDeals/InviteKeeper';
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
@@ -236,6 +237,8 @@ export const ClientApp = props => {
               </BrowserRouter>
               {/* HeroDrop: keeps a signed-out visitor's cart and moves it to their account */}
               <GuestCartKeeper />
+              {/* User friction #21: saves a heart tapped before signing in */}
+              <PendingHeartKeeper />
               {/* CapeSwap Seller invite reward (22 features, 29): remembers an invite link */}
               <InviteKeeper />
             </DisplayCurrencyProvider>
