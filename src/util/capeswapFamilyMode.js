@@ -68,6 +68,40 @@ export const storeFamilyMode = on => {
   }
 };
 
+// User friction #15: a choice made in this browser that the account does not have yet (made
+// while signed out, or its save failed). It wins over the account until it is saved there.
+const UNSAVED_KEY = 'capeswapFamilyMode.unsaved';
+
+/**
+ * Was the choice in this browser made after the account last heard of it?
+ *
+ * @returns {boolean}
+ */
+export const isFamilyModeUnsaved = () => {
+  try {
+    return window.localStorage.getItem(UNSAVED_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+};
+
+/**
+ * Note that the account doesn't have this browser's choice yet, or that it has it now.
+ *
+ * @param {boolean} unsaved
+ */
+export const markFamilyModeUnsaved = unsaved => {
+  try {
+    if (unsaved) {
+      window.localStorage.setItem(UNSAVED_KEY, '1');
+    } else {
+      window.localStorage.removeItem(UNSAVED_KEY);
+    }
+  } catch (e) {
+    // ignore
+  }
+};
+
 /**
  * Put the class on <html>, or take it off.
  *

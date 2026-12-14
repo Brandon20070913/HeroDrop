@@ -8,10 +8,13 @@
 import {
   accountFamilyMode,
   applyFamilyModeClass,
+  isFamilyModeUnsaved,
+  markFamilyModeUnsaved,
   readStoredFamilyMode,
   storeFamilyMode,
 } from '../util/capeswapFamilyMode';
 import { isFirstOnInState } from '../util/capeswapFirsts';
+import { setCurrentUser } from './user.duck';
 
 export const SET_SWITCHES = 'app/capeswapFirsts/SET_SWITCHES';
 export const SET_FAMILY_MODE = 'app/capeswapFirsts/SET_FAMILY_MODE';
@@ -44,9 +47,42 @@ export default function reducer(state = initialState(), action = {}) {
 export const setFirstsSwitches = switches => ({ type: SET_SWITCHES, payload: switches });
 export const setFamilyModeState = on => ({ type: SET_FAMILY_MODE, payload: on });
 
+// User friction #15: put the choice in the account, and in the signed-in member the store
+// holds, so the next page doesn't read the old choice. The browser's note that the account
+// doesn't have it yet goes once the account has it.
+const saveToAccount = value => (dispatch, getState, sdk) => {
+  const storeUser = getState()?.user?.currentUser;
+  if (!storeUser?.id || !sdk?.currentUser?.updateProfile) {
+    return Promise.resolve();
+  }
+  dispatch(
+    setCurrentUser({
+      ...storeUser,
+      attributes: {
+        ...storeUser.attributes,
+        profile: {
+          ...storeUser.attributes?.profile,
+          privateData: { ...storeUser.attributes?.profile?.privateData, familyMode: value },
+        },
+      },
+    })
+  );
+  return sdk.currentUser
+    .updateProfile({ privateData: { familyMode: value } })
+    .then(() => {
+      // Only if nothing newer was chosen while it was saving
+      if (readStoredFamilyMode() === value) {
+        markFamilyModeUnsaved(false);
+      }
+    })
+    .catch(() => undefined);
+};
+
 /**
  * Family Mode (10): read this visitor's choice once the page runs in the browser. A signed-in
  * member's account wins over this browser, so the choice follows them between devices.
+ * A choice made in this browser that the account doesn't have yet (made while signed out, or
+ * not saved) wins instead, and is put in the account (user friction #15).
  *
  * @param {Object?} currentUser the signed-in member, or null
  */
@@ -56,10 +92,16 @@ export const loadFamilyMode = currentUser => (dispatch, getState) => {
     return;
   }
   const fromAccount = accountFamilyMode(currentUser);
-  const on = fromAccount !== null ? fromAccount : readStoredFamilyMode();
+  const unsaved = isFamilyModeUnsaved();
+  const on = fromAccount !== null && !unsaved ? fromAccount : readStoredFamilyMode();
   storeFamilyMode(on);
   applyFamilyModeClass(on);
   dispatch(setFamilyModeState(on));
+  if (unsaved && currentUser?.id && fromAccount !== on) {
+    dispatch(saveToAccount(on));
+  } else if (unsaved && currentUser?.id) {
+    markFamilyModeUnsaved(false);
+  }
 };
 
 /**
@@ -69,17 +111,12 @@ export const loadFamilyMode = currentUser => (dispatch, getState) => {
  * @param {boolean} on
  * @returns {Promise<void>}
  */
-export const changeFamilyMode = on => (dispatch, getState, sdk) => {
+export const changeFamilyMode = on => dispatch => {
   const value = !!on;
   storeFamilyMode(value);
   applyFamilyModeClass(value);
   dispatch(setFamilyModeState(value));
-  const signedIn = !!getState()?.user?.currentUser?.id;
-  if (!signedIn || !sdk?.currentUser?.updateProfile) {
-    return Promise.resolve();
-  }
-  return sdk.currentUser
-    .updateProfile({ privateData: { familyMode: value } })
-    .then(() => undefined)
-    .catch(() => undefined);
+  // Until the account has it, this browser's choice wins (user friction #15)
+  markFamilyModeUnsaved(true);
+  return dispatch(saveToAccount(value));
 };
