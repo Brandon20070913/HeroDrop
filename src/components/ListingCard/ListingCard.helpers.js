@@ -1,5 +1,6 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
 import { formatMoneyShort } from '../../util/currency';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import {
   formatSellerName,
   getGradeAndBoxLabels,
@@ -135,12 +136,15 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
 
   // Visible price block uses JSX spans for styling; aria-label needs a plain string.
   // An estimate reads "About €184" (fix #13 of the "50 fixes" job)
+  // User friction #18: marked, so it waits for the picked currency instead of showing dollars
   const priceValue = isEstimate ? (
-    <span className={css.priceValue}>
+    <span className={css.priceValue} {...PRICE_MARK}>
       {intl.formatMessage({ id: 'HeroDrop.currency.about' }, { price: formattedPrice })}
     </span>
   ) : (
-    <span className={css.priceValue}>{formattedPrice}</span>
+    <span className={css.priceValue} {...PRICE_MARK}>
+      {formattedPrice}
+    </span>
   );
   const pricePerUnit = isBookable ? <span className={css.perUnit}>{perUnitString}</span> : '';
   const priceMessage =

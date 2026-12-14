@@ -23,6 +23,7 @@ import {
 } from '../../components';
 
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { getListingCardTranslations } from './ListingCard.helpers';
 
 import { isCollectionItem } from '../../util/capeswapCollection';
@@ -291,7 +292,9 @@ export const ListingCard = props => {
               {wasPrice ? (
                 <>
                   {' '}
-                  <s className={css.wasPrice}>{wasPrice}</s>{' '}
+                  <s className={css.wasPrice} {...PRICE_MARK}>
+                    {wasPrice}
+                  </s>{' '}
                   <span className={css.saleTag}>{saleTagText}</span>
                 </>
               ) : null}

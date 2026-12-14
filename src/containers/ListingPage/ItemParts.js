@@ -7,6 +7,7 @@ import { displayPrice } from '../../util/configHelpers';
 import { formatMoney, formatMoneyShort } from '../../util/currency';
 import { getPromo, promoPriceInCents } from '../../util/heroDropPromo';
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { ensureUser } from '../../util/data';
 import { formatSellerName } from '../../util/heroDropListing';
@@ -256,7 +257,7 @@ export const ItemPriceFacts = props => {
   );
 
   return (
-    <span className={css.priceFacts}>
+    <span className={css.priceFacts} {...PRICE_MARK}>
       <span className={css.priceFact}>
         <FormattedMessage id="HeroDrop.money.item.allFeesIncluded" />
       </span>
@@ -325,7 +326,7 @@ export const ItemTotalLine = props => {
   const listId = 'capeswapPriceBreakdown';
   return (
     <>
-      <span className={css.priceFacts}>
+      <span className={css.priceFacts} {...PRICE_MARK}>
         <span className={css.priceFact}>
           <FormattedMessage
             id={sum.hasShipping ? 'HeroDrop.priceTotal.withShipping' : 'HeroDrop.priceTotal.total'}
@@ -449,7 +450,7 @@ export const ItemPrice = props => {
   const goldSaving = goldSavingOnPrice > saleSaving ? goldSavingOnPrice : 0;
 
   return (
-    <div className={css.priceBlock}>
+    <div className={css.priceBlock} {...PRICE_MARK}>
       <span className={css.priceLabel}>
         <FormattedMessage id="HeroDrop.item.buyNowLabel" />
       </span>

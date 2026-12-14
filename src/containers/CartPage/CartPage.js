@@ -6,6 +6,7 @@ import classNames from 'classnames';
 import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { useEstimateFormatter } from '../../context/displayCurrencyContext';
+import { PRICE_MARK } from '../../util/displayCurrency';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
 import { types as sdkTypes } from '../../util/sdkLoader';
@@ -221,7 +222,9 @@ const CartRow = props => {
           {wasPrice ? (
             <>
               {' '}
-              <s className={css.wasPrice}>{wasPrice}</s>{' '}
+              <s className={css.wasPrice} {...PRICE_MARK}>
+                {wasPrice}
+              </s>{' '}
               <span className={css.saleTag}>{saleTagText}</span>
             </>
           ) : null}

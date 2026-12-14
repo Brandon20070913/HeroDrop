@@ -17,6 +17,7 @@ import {
   isDisplayCurrencyOn,
   readSavedCurrency,
   saveCurrency,
+  showPendingPrices,
 } from '../util/displayCurrency';
 
 // HeroDrop display currency: one place that knows which currency this visitor picked and
@@ -66,6 +67,8 @@ export const DisplayCurrencyProvider = props => {
   const [rates, setRates] = useState(null);
   const [ratesDate, setRatesDate] = useState(null);
   const [ratesStatus, setRatesStatus] = useState('idle');
+  // User friction #18: the remembered choice has been read in this browser
+  const [savedRead, setSavedRead] = useState(false);
   const request = useRef(null);
   const isMounted = useRef(true);
 
@@ -119,6 +122,7 @@ export const DisplayCurrencyProvider = props => {
     const applySaved = () => {
       const saved = readSavedCurrency() || base;
       setSelected(saved);
+      setSavedRead(true);
       if (saved !== base) {
         loadRates();
       }
@@ -137,6 +141,17 @@ export const DisplayCurrencyProvider = props => {
       window.removeEventListener('storage', onStorage);
     };
   }, [isOn, base, loadRates]);
+
+  // User friction #18: prices drawn in dollars before the page ran were kept invisible (see
+  // server/renderer.js). They can be seen once they show in the picked currency, or once it is
+  // clear they can't (no rates).
+  const pricesSettled =
+    !isOn || (savedRead && (selected === base || ['ready', 'failed'].includes(ratesStatus)));
+  useEffect(() => {
+    if (pricesSettled) {
+      showPendingPrices();
+    }
+  }, [pricesSettled]);
 
   const value = useMemo(() => {
     if (!isOn) {
