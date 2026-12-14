@@ -3616,6 +3616,7 @@
   "HeroDrop.shipsTo.glance.us-canada": "Ships to the United States and Canada. Customs fees may apply.",
   "HeroDrop.shipsTo.glance.us-only": "Ships within the United States only.",
   "HeroDrop.shipsTo.glance.worldwide": "Ships worldwide. Customs fees may apply.",
+  "HeroDrop.shipsTo.line": "Ships to: {choice}",
   "HeroDrop.shipsTo.note.doesNot": "This item doesn't ship to {country}.",
   "HeroDrop.shipsTo.note.ships": "Ships to {country}. Customs fees may apply.",
   "HeroDrop.shipsTo.note.shipsHome": "Ships to {country}.",

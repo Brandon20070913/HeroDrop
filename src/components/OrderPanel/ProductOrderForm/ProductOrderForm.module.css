@@ -100,6 +100,27 @@
   }
 }
 
+/* CapeSwap launch basics, Build 1: "Ships to: United States only", right above "Buy now",
+   in the delivery line's small gray type */
+.shipsToLine {
+  margin: 24px 0 0 0;
+  padding: 0 24px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 18px 0 0 0;
+    padding: 0;
+  }
+}
+
+/* With the line above it, the button sits closer: the line belongs to it */
+.shipsToLine + .submitButton {
+  margin-top: 8px;
+}
+
 /* "Buy now": the large red pill of the item page (54px tall, 17px text) */
 .submitButton button {
   min-height: 54px;

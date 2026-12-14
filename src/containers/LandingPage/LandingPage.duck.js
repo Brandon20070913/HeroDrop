@@ -110,6 +110,8 @@ export const fetchFreshDrops = config => (dispatch, getState, sdk) => {
           // CapeSwap Ships to my country (12): where the listing ships
           'publicData.shipsTo',
           'publicData.shipsInternationally',
+          // CapeSwap launch basics, Build 1: the card's "Ships to" line is for shipped items only
+          'publicData.shippingEnabled',
           'publicData.unitType',
           'publicData.priceVariationsEnabled',
           'publicData.priceVariants',
