@@ -83,9 +83,14 @@ class SearchFiltersMobileComponent extends Component {
       noResultsInfo,
       intl,
       isMapVariant = true,
+      pickedFilters = [],
     } = this.props;
 
-    const classes = classNames(rootClassName || css.root, className);
+    // User friction #5 and #12: while the filters are open, the bar they belong to is lifted
+    // above the phone's bottom bar and the cards, so nothing covers "Show N items"
+    const classes = classNames(rootClassName || css.root, className, {
+      [css.filtersOpen]: this.state.isFiltersOpenOnMobile,
+    });
 
     const resultsFound = (
       <FormattedMessage id="SearchFiltersMobile.foundResults" values={{ count: resultsCount }} />
@@ -125,6 +130,21 @@ class SearchFiltersMobileComponent extends Component {
             </div>
           ) : null}
         </div>
+
+        {/* User friction #5: what is picked, and a way to clear it all without opening the filters */}
+        {pickedFilters.length > 0 ? (
+          <p className={css.picked}>
+            <span className={css.pickedNames}>
+              <FormattedMessage
+                id="HeroDrop.search.pickedFilters"
+                values={{ names: pickedFilters.join(', ') }}
+              />
+            </span>{' '}
+            <button type="button" className={css.clearAll} onClick={e => this.resetAll(e)}>
+              <FormattedMessage id="HeroDrop.search.clearAll" />
+            </button>
+          </p>
+        ) : null}
 
         {noResultsInfo ? noResultsInfo : null}
 
@@ -178,6 +198,7 @@ class SearchFiltersMobileComponent extends Component {
  * @param {Function} props.resetAll - The function to reset all
  * @param {number} props.selectedFiltersCount - The number of selected filters
  * @param {boolean} props.isMapVariant - Whether the map variant is enabled
+ * @param {Array<string>} [props.pickedFilters] - User friction #5: the names of the picked filters
  * @returns {JSX.Element}
  */
 const SearchFiltersMobile = props => {

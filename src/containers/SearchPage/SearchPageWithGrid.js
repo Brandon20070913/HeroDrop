@@ -24,6 +24,7 @@ import {
 import FilterComponent from './FilterComponent';
 import BrowseHeader, { getCategoryPath } from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
+import { getPickedFilters } from './SearchFiltersMobile/pickedFilters';
 import SortBy from './SortBy/SortBy';
 import SearchResultsPanel from './SearchResultsPanel/SearchResultsPanel';
 import NoSearchResultsMaybe from './NoSearchResultsMaybe/NoSearchResultsMaybe';
@@ -330,6 +331,13 @@ export class SearchPageComponent extends Component {
                 onCloseModal={this.onCloseMobileModal}
                 resetAll={this.resetAll}
                 selectedFiltersCount={selectedFiltersCountForMobile}
+                pickedFilters={getPickedFilters({
+                  urlQueryParams: validQueryParams,
+                  filterConfigs: availableFilters,
+                  listingCategories,
+                  marketplaceCurrency,
+                  intl,
+                })}
                 isMapVariant={false}
                 noResultsInfo={noResultsInfo}
                 location={location}
