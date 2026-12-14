@@ -547,7 +547,9 @@ describe('ManageListingCard', () => {
     expect(tree.getByText('ManageListingCard.manageStock')).toBeInTheDocument();
 
     // Out of stock
-    expect(tree.getByText('ManageListingCard.outOfStockOverlayText')).toBeInTheDocument();
+    // User friction #44: "sold out", and a Sold tag
+    expect(tree.getByText('HeroDrop.manageListings.soldOutOverlay')).toBeInTheDocument();
+    expect(tree.getByText('HeroDrop.manageListings.status.sold')).toBeInTheDocument();
     expect(tree.getByText('ManageListingCard.setPriceAndStock')).toBeInTheDocument();
     expect(tree.getByText('ManageListingCard.closeListingTextOr')).toBeInTheDocument();
   });

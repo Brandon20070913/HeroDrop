@@ -189,6 +189,13 @@ exports[`ManageListingCard matches snapshot (purchase) 1`] = `
     <div
       class="mainInfo"
     >
+      <span
+        class="status status_live"
+      >
+        <span>
+          HeroDrop.manageListings.status.live
+        </span>
+      </span>
       <div
         class="titleWrapper"
       >

@@ -89,6 +89,33 @@
   flex-grow: 1;
 }
 
+/* User friction #44: what state the listing is in, a small tag above its title */
+.status {
+  align-self: flex-start;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+
+  background-color: var(--hd-tile);
+  border-radius: 999px;
+}
+
+.status_live {
+  background-color: var(--hd-tint-blue);
+}
+
+.status_sold {
+  background-color: var(--hd-tint-red);
+}
+
+.status_pendingApproval {
+  background-color: var(--hd-tint-yellow);
+}
+
 .titleWrapper {
   line-height: 24px;
 }
