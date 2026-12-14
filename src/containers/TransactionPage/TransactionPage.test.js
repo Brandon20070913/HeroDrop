@@ -42,6 +42,30 @@ const noop = () => null;
 const bookingTransitions = getProcess('default-booking')?.transitions;
 const purchaseTransitions = getProcess('default-purchase')?.transitions;
 
+// User friction X3: chat only after purchase. On an order that was never paid, the chat box is
+// replaced by a short note; on every other order it shows as before.
+const UNPAID_TRANSITIONS = [
+  'transition/request-payment',
+  'transition/request-payment-after-inquiry',
+  'transition/expire-payment',
+];
+const chatIsOpenAfter = tr => {
+  if (!UNPAID_TRANSITIONS.includes(tr)) {
+    return true;
+  }
+  expect(
+    screen.queryByPlaceholderText('TransactionPanel.sendMessagePlaceholder')
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' })).toBeNull();
+  expect(screen.queryByText('HeroDrop.chat.keepOnSite')).toBeNull();
+  const closedNote =
+    tr === 'transition/expire-payment'
+      ? 'HeroDrop.chat.closedNotPaid'
+      : 'HeroDrop.chat.closedUntilPaid';
+  expect(screen.getByText(closedNote)).toBeInTheDocument();
+  return false;
+};
+
 describe('TransactionPage', () => {
   const lineItemUnitTypeItem = {
     code: LINE_ITEM_ITEM,
@@ -264,13 +288,15 @@ describe('TransactionPage', () => {
       const expectedLengthPrimary = stateData.primaryButtonProps?.buttonText ? 2 : 0;
       expect(screen.queryAllByText(primaryButtonText)).toHaveLength(expectedLengthPrimary);
 
-      // Messaging
-      const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
-      expect(sendMsg).toBeInTheDocument();
-      const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
-      expect(sendMsgButton).toBeInTheDocument();
-      // HeroDrop: the reminder under the composer
-      expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
+      // Messaging (user friction X3: no chat box on an unpaid or lapsed order)
+      if (chatIsOpenAfter(tr)) {
+        const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
+        expect(sendMsg).toBeInTheDocument();
+        const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
+        expect(sendMsgButton).toBeInTheDocument();
+        // HeroDrop: the reminder under the composer
+        expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
+      }
     });
   });
 
@@ -414,13 +440,15 @@ describe('TransactionPage', () => {
       const expectedLengthPrimary = stateData.primaryButtonProps?.buttonText ? 2 : 0;
       expect(screen.queryAllByText(primaryButtonText)).toHaveLength(expectedLengthPrimary);
 
-      // Messaging
-      const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
-      expect(sendMsg).toBeInTheDocument();
-      const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
-      expect(sendMsgButton).toBeInTheDocument();
-      // HeroDrop: the reminder under the composer
-      expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
+      // Messaging (user friction X3: no chat box on an unpaid or lapsed order)
+      if (chatIsOpenAfter(tr)) {
+        const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
+        expect(sendMsg).toBeInTheDocument();
+        const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
+        expect(sendMsgButton).toBeInTheDocument();
+        // HeroDrop: the reminder under the composer
+        expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
+      }
     });
 
     // HeroDrop: the soft note for a buyer who has not confirmed their email yet
@@ -623,11 +651,13 @@ describe('TransactionPage', () => {
       const expectedLengthPrimary = stateData.primaryButtonProps?.buttonText ? 2 : 0;
       expect(screen.queryAllByText(primaryButtonText)).toHaveLength(expectedLengthPrimary);
 
-      // Messaging
-      const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
-      expect(sendMsg).toBeInTheDocument();
-      const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
-      expect(sendMsgButton).toBeInTheDocument();
+      // Messaging (user friction X3: no chat box on an unpaid or lapsed order)
+      if (chatIsOpenAfter(tr)) {
+        const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
+        expect(sendMsg).toBeInTheDocument();
+        const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
+        expect(sendMsgButton).toBeInTheDocument();
+      }
     });
   });
 
@@ -794,11 +824,13 @@ describe('TransactionPage', () => {
       const expectedLengthPrimary = stateData.primaryButtonProps?.buttonText ? 2 : 0;
       expect(screen.queryAllByText(primaryButtonText)).toHaveLength(expectedLengthPrimary);
 
-      // Messaging
-      const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
-      expect(sendMsg).toBeInTheDocument();
-      const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
-      expect(sendMsgButton).toBeInTheDocument();
+      // Messaging (user friction X3: no chat box on an unpaid or lapsed order)
+      if (chatIsOpenAfter(tr)) {
+        const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
+        expect(sendMsg).toBeInTheDocument();
+        const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
+        expect(sendMsgButton).toBeInTheDocument();
+      }
     });
   });
 
@@ -974,11 +1006,13 @@ describe('TransactionPage', () => {
       const expectedLengthPrimary = stateData.primaryButtonProps?.buttonText ? 2 : 0;
       expect(screen.queryAllByText(primaryButtonText)).toHaveLength(expectedLengthPrimary);
 
-      // Messaging
-      const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
-      expect(sendMsg).toBeInTheDocument();
-      const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
-      expect(sendMsgButton).toBeInTheDocument();
+      // Messaging (user friction X3: no chat box on an unpaid or lapsed order)
+      if (chatIsOpenAfter(tr)) {
+        const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
+        expect(sendMsg).toBeInTheDocument();
+        const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
+        expect(sendMsgButton).toBeInTheDocument();
+      }
     });
   });
 
@@ -1148,11 +1182,13 @@ describe('TransactionPage', () => {
       const expectedLengthPrimary = stateData.primaryButtonProps?.buttonText ? 2 : 0;
       expect(screen.queryAllByText(primaryButtonText)).toHaveLength(expectedLengthPrimary);
 
-      // Messaging
-      const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
-      expect(sendMsg).toBeInTheDocument();
-      const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
-      expect(sendMsgButton).toBeInTheDocument();
+      // Messaging (user friction X3: no chat box on an unpaid or lapsed order)
+      if (chatIsOpenAfter(tr)) {
+        const sendMsg = screen.getByPlaceholderText('TransactionPanel.sendMessagePlaceholder');
+        expect(sendMsg).toBeInTheDocument();
+        const sendMsgButton = screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' });
+        expect(sendMsgButton).toBeInTheDocument();
+      }
     });
   });
 
