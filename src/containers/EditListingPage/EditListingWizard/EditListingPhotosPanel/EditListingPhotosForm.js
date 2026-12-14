@@ -750,7 +750,8 @@ export const EditListingPhotosForm = props => {
 
             {hasSlots ? null : (
               <p className={css.tip}>
-                <FormattedMessage id="EditListingPhotosForm.addImagesTip" />
+                {/* User friction #50: "Upload 2-3 good-quality photos" was the template's tip */}
+                <FormattedMessage id="HeroDrop.photos.tip" />
               </p>
             )}
 

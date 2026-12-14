@@ -2813,6 +2813,7 @@
   "HeroDrop.photos.heicFailed": "This browser can't open this iPhone photo (HEIC). Add it from your iPhone or in Safari, or save it as a JPG first.",
   "HeroDrop.photos.imageTypes": "JPG, PNG and more. Big photos are made smaller.",
   "HeroDrop.photos.preparing": "Getting your photo ready…",
+  "HeroDrop.photos.tip": "Add clear photos of the front, the back and any flaws. More photos help buyers decide.",
   "HeroDrop.photos.uploading": "Uploading your photo…",
   "HeroDrop.pickup.checkout.area": "Pickup area: {area}",
   "HeroDrop.pickup.checkout.text": "After you pay, your order page shows the pickup address and your 6-digit handoff code. Tell the seller the code only when the item is in your hands.",

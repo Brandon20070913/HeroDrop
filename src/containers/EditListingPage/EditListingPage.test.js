@@ -938,7 +938,7 @@ describe('EditListingPage', () => {
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
       expect(getByText('HeroDrop.photos.imageTypes')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+      expect(getByText('HeroDrop.photos.tip')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
   });
@@ -2489,7 +2489,7 @@ describe('EditListingPage', () => {
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
       expect(getByText('HeroDrop.photos.imageTypes')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+      expect(getByText('HeroDrop.photos.tip')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
   });
@@ -3050,7 +3050,7 @@ describe('EditListingPage', () => {
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
       expect(getByText('HeroDrop.photos.imageTypes')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+      expect(getByText('HeroDrop.photos.tip')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
   });

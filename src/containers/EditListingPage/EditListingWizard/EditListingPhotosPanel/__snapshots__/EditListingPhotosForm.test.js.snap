@@ -65,7 +65,7 @@ exports[`EditListingPhotosForm matches snapshot 1`] = `
       class="tip"
     >
       <span>
-        EditListingPhotosForm.addImagesTip
+        HeroDrop.photos.tip
       </span>
     </p>
     <div
