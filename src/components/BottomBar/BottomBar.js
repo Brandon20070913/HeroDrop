@@ -1,10 +1,12 @@
 import React from 'react';
 import classNames from 'classnames';
-import { Link } from 'react-router-dom';
+import { Link, useHistory, useLocation } from 'react-router-dom';
 
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
+import { parse, stringify } from '../../util/urlHelpers';
+import { openPopupStep } from '../../util/capeswapModalHistory';
 
 import css from './BottomBar.module.css';
 
@@ -38,9 +40,14 @@ const TABS = [
   { id: 'search', to: 'SearchPage', current: ['SearchPage', 'SearchPageWithListingType'] },
   { id: 'sell', to: 'NewListingPage', current: [] },
   { id: 'hearts', to: 'FavoriteListingsPage', current: ['FavoriteListingsPage'] },
-  // Signed out, the account page sends the visitor to sign in first
-  { id: 'account', to: 'AccountSettingsPage', current: [] },
+  // User friction X4: Account opens the phone menu (the top bar's ☰), with Messages, the
+  // settings and Sign out, or Sign up and Log in for a visitor. It used to open Contact
+  // details, with no orders and no way to sign out.
+  { id: 'account', opensMenu: true, current: [] },
 ];
+
+// The phone menu's address part, the same one the top bar's ☰ button adds
+const MENU_PARAM = 'mobilemenu';
 
 // Line icons, drawn here so no icon package is needed
 const ICONS = {
@@ -84,9 +91,23 @@ const BottomBar = props => {
   const { className, routeName } = props;
   const intl = useIntl();
   const routeConfiguration = useRouteConfiguration();
+  const history = useHistory();
+  const location = useLocation();
+
+  // Opens the phone menu on top of this page, keeping the page's own address parts (a search's
+  // filters, say), the same way the top bar's ☰ button does
+  const openMenu = () => {
+    const { pathname, search } = location;
+    const url = `${pathname}?${stringify({ [MENU_PARAM]: 'open', ...parse(search) })}`;
+    openPopupStep(history, location, url, MENU_PARAM);
+  };
+
   // A tab whose page is not in the route list (a cut-down list in a test, say) is left out
   // instead of breaking the whole page.
   const tabs = TABS.map(tab => {
+    if (tab.opensMenu) {
+      return tab;
+    }
     try {
       return { ...tab, path: pathByRouteName(tab.to, routeConfiguration) };
     } catch (e) {
@@ -104,27 +125,43 @@ const BottomBar = props => {
       <ul className={css.tabs}>
         {tabs.map(tab => {
           const isCurrent = tab.current.includes(routeName);
+          const content = (
+            <>
+              <svg
+                className={css.icon}
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                {ICONS[tab.id]}
+              </svg>
+              <span className={css.text}>
+                <FormattedMessage id={`HeroDrop.bottomBar.${tab.id}`} />
+              </span>
+            </>
+          );
           return (
             <li key={tab.id} className={css.tab}>
-              <Link
-                to={tab.path}
-                className={classNames(css.link, { [css.current]: isCurrent })}
-                aria-current={isCurrent ? 'page' : undefined}
-              >
-                <svg
-                  className={css.icon}
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
+              {tab.opensMenu ? (
+                <button
+                  type="button"
+                  className={classNames(css.link, css.menuButton)}
+                  aria-haspopup="dialog"
+                  onClick={openMenu}
                 >
-                  {ICONS[tab.id]}
-                </svg>
-                <span className={css.text}>
-                  <FormattedMessage id={`HeroDrop.bottomBar.${tab.id}`} />
-                </span>
-              </Link>
+                  {content}
+                </button>
+              ) : (
+                <Link
+                  to={tab.path}
+                  className={classNames(css.link, { [css.current]: isCurrent })}
+                  aria-current={isCurrent ? 'page' : undefined}
+                >
+                  {content}
+                </Link>
+              )}
             </li>
           );
         })}
