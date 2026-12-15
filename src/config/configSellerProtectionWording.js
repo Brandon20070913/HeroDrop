@@ -13,6 +13,9 @@
 // The texts use the same markdown as the pages in Console: "## " starts a heading, "- " a list
 // item, "**words**" is bold and "[words](/p/fees)" is a link.
 //
+// {orderCompletes} is replaced by the sentence that says when an order is complete, the same
+// sentence as the help pages (configOrderCompletes.js). It follows launch basics Build 5.
+//
 // (The file ends with "module.exports" on purpose: the server reads it too. Keep it a plain
 // list of words.)
 const configSellerProtectionWording = {
@@ -32,7 +35,7 @@ const configSellerProtectionWording = {
     text: `## Payment comes first
 
 - The buyer pays when they order. You ship only after the order is paid.
-- CapeSwap holds the payment until the order is complete, then sends it to your bank account. [Fees](/p/fees) explains when.
+- CapeSwap holds the payment until the order is complete, then sends it to your bank account. {orderCompletes}
 - Deals made outside CapeSwap are not covered. Keep every payment here.
 
 ## Claims need proof

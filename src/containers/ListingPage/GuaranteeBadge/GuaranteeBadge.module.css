@@ -76,6 +76,15 @@
   color: var(--hd-ink);
 }
 
+/* When the order is complete: the same text size and color as the steps */
+.completes {
+  margin: 6px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
 .rulesLink {
   display: inline-block;
   margin-top: 8px;

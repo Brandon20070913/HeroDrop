@@ -30,10 +30,10 @@ describe('Build 5: how sellers get paid, on the help pages', () => {
   it('the new lines say 3 days after delivery and keep the 14-day fallback', () => {
     [sellerNew, helpNew].forEach(line => {
       expect(line).toContain('3 days after tracking shows it delivered');
-      expect(line).toContain('14 days after you mark it shipped');
+      expect(line).toContain("it's complete 14 days after the seller marks it shipped");
     });
     [sellerOld, helpOld].forEach(line =>
-      expect(line).toContain('or 14 days after you mark it shipped, whichever comes first')
+      expect(line).toContain('or 14 days after the seller marks it shipped, whichever comes first')
     );
   });
 

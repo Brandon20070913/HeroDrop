@@ -402,10 +402,10 @@ describe('the hourly look at the carriers', () => {
 describe('Ask CapeSwap is told the rule that is on', () => {
   it('says when an order completes, before and after Build 5', () => {
     expect(refundRules({})).toContain(
-      'An order completes 14 days after the seller marks it shipped.'
+      'An order is complete when the buyer marks it received, or 14 days after the seller marks it shipped, whichever comes first.'
     );
     expect(refundRules(ON)).toContain(
-      'An order completes 3 days after tracking shows it delivered, or 14 days after the seller marks it shipped if tracking never shows it delivered.'
+      "An order is complete when the buyer marks it received, or 3 days after tracking shows it delivered, whichever comes first. If tracking never shows it delivered, it's complete 14 days after the seller marks it shipped."
     );
   });
 });

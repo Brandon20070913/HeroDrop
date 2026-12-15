@@ -8,6 +8,14 @@
  */
 
 const PLACEHOLDER_MARK = '[PLACEHOLDER';
+// In the words, "{orderCompletes}" stands for the sentence that says when an order is complete
+// (config/configOrderCompletes.js). The page and the assistant pass the sentence in.
+const ORDER_COMPLETES_MARK = '{orderCompletes}';
+
+const fillIn = (text, orderCompletes) =>
+  typeof text === 'string'
+    ? text.split(ORDER_COMPLETES_MARK).join(typeof orderCompletes === 'string' ? orderCompletes : '')
+    : text;
 
 /**
  * Is any text in this wording still a placeholder?
@@ -33,9 +41,11 @@ const textBlock = (blockId, title, text) => ({
  *
  * @param {Object} wording configSellerProtectionWording
  * @param {string?} marketplaceName for the browser tab
+ * @param {string?} orderCompletes the sentence that says when an order is complete, in place of
+ *   "{orderCompletes}" (config/configOrderCompletes.js)
  * @returns {{ meta: Object, sections: Array }}
  */
-const sellerProtectionPageData = (wording, marketplaceName) => {
+const sellerProtectionPageData = (wording, marketplaceName, orderCompletes) => {
   const page = wording?.page || {};
   const title = page.title || '';
   return {
@@ -56,8 +66,8 @@ const sellerProtectionPageData = (wording, marketplaceName) => {
         callToAction: { fieldType: 'none' },
         appearance: { fieldType: 'defaultAppearance' },
         blocks: [
-          textBlock('short-version', page.shortVersionTitle, page.shortVersion),
-          textBlock('text', '', page.text),
+          textBlock('short-version', page.shortVersionTitle, fillIn(page.shortVersion, orderCompletes)),
+          textBlock('text', '', fillIn(page.text, orderCompletes)),
         ],
       },
     ],
@@ -115,6 +125,7 @@ const withLostOrBroken = (data, wording) => {
 };
 
 module.exports = {
+  ORDER_COMPLETES_MARK,
   PLACEHOLDER_MARK,
   hasPlaceholder,
   sellerProtectionPageData,

@@ -30,8 +30,8 @@
 const money = require('./configMoney');
 // The claim numbers ("within 3 days of delivery") come from configCapeSwapGuarantee.js
 const guarantee = require('./configCapeSwapGuarantee');
-const payouts = require('./configCapeSwapPayouts');
-const afterDelivery = require('./configPayoutAfterDelivery');
+// When an order is complete: the same sentence everywhere (configOrderCompletes.js)
+const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('./configOrderCompletes');
 
 const sellerFee = money.sellerFeePercent;
 // An amount in dollars as the answers write it: $105, $10.50
@@ -46,16 +46,12 @@ const EXAMPLE_SHIPPING = 800;
 
 // "How do I get paid?": when the payout is sent. While launch basics Build 5 is on, the line in
 // afterDeliveryLines (below) shows in its place.
-const GET_PAID_LINE = `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or ${payouts.autoReceivedDays} days after you mark it shipped, whichever comes first. The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
+const GET_PAID_LINE = `CapeSwap holds the buyer's payment until the order is complete. ${ORDER_COMPLETES} The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
 // The shipping button asks for the carrier and tracking number while Build 5 is on
 const SHIP_STEP_LINE = 'Click "I\'ve shipped this order" on the sale page.';
 const SHIP_STEP_LINE_AFTER_DELIVERY =
   'Click "I\'ve shipped this order" on the sale page and add the carrier and tracking number.';
-const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete: ${days(
-  afterDelivery.afterDeliveryDays
-)} after tracking shows it delivered, or sooner if the buyer marks it received. If tracking never shows it delivered, the order completes ${
-  payouts.autoReceivedDays
-} days after you mark it shipped. The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
+const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete. ${ORDER_COMPLETES_AFTER_DELIVERY} The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
 
 const configHeroDropHelp = {
   // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place

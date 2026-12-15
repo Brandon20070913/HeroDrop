@@ -21,6 +21,7 @@ const trust = require('../../../src/config/configCapeSwapTrust');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
 const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
+const { orderCompletesSentence } = require('../../../src/config/configOrderCompletes');
 const {
   hasPlaceholder,
   sellerProtectionPageData,
@@ -158,7 +159,13 @@ const siteSources = () => {
       page: sellerProtectionWording.page.title,
       title: sellerProtectionWording.page.title,
       path: '/seller-protection',
-      text: pageText(sellerProtectionPageData(sellerProtectionWording)),
+      text: pageText(
+        sellerProtectionPageData(
+          sellerProtectionWording,
+          undefined,
+          orderCompletesSentence(isLaunchBasicOn('payoutAfterDelivery'))
+        )
+      ),
     });
   }
   if (premium.premiumOn) {

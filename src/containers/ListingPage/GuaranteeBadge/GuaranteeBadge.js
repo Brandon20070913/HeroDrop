@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import classNames from 'classnames';
 
 import guarantee from '../../../config/configCapeSwapGuarantee';
+import { orderCompletesSentence } from '../../../config/configOrderCompletes';
 import { FormattedMessage } from '../../../util/reactIntl';
+import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
 import { POLICY_RETURNS, getPolicyLinkProps } from '../../../util/heroDropPolicy';
 import { NamedLink } from '../../../components';
 
@@ -28,7 +30,8 @@ const ShieldIcon = () => (
 
 /**
  * CapeSwap (fix #23 of the "50 fixes" job): the "CapeSwap Guarantee" badge by the Buy button.
- * It opens a small panel with the 3 steps of a claim. The numbers come from
+ * It opens a small panel with the 3 steps of a claim, then when the order is complete
+ * (config/configOrderCompletes.js, the same sentence as the help pages). The numbers come from
  * config/configCapeSwapGuarantee.js, like the Help page and the Ask CapeSwap assistant, so
  * they stay matched with the Returns and refunds page.
  *
@@ -40,6 +43,9 @@ const ShieldIcon = () => (
 const GuaranteeBadge = props => {
   const { className } = props;
   const [open, setOpen] = useState(false);
+  // When the order is complete, in the same sentence as the help pages (launch basics Build 5
+  // counts it from delivery while it is on)
+  const afterDelivery = useLaunchBasic('payoutAfterDelivery');
   const rulesLink = getPolicyLinkProps(POLICY_RETURNS);
   const values = {
     reportDays: guarantee.reportDays,
@@ -81,6 +87,7 @@ const GuaranteeBadge = props => {
             <FormattedMessage id="HeroDrop.guaranteeBadge.step3" values={values} />
           </li>
         </ol>
+        <p className={css.completes}>{orderCompletesSentence(afterDelivery)}</p>
         {rulesLink ? (
           <NamedLink {...rulesLink} className={css.rulesLink}>
             <FormattedMessage id="HeroDrop.guaranteeBadge.rules" />

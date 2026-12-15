@@ -59,6 +59,23 @@ describe('Launch basics, Build 4: Seller Protection words', () => {
     expect(section.blocks[0].title.content).toBe('the short version');
   });
 
+  it('says when an order is complete in the same sentence as the help pages', () => {
+    const {
+      ORDER_COMPLETES,
+      ORDER_COMPLETES_AFTER_DELIVERY,
+    } = require('../config/configOrderCompletes');
+    const real = require('../config/configSellerProtectionWording');
+    expect(real.page.text).toContain(
+      'CapeSwap holds the payment until the order is complete, then sends it to your bank account. {orderCompletes}'
+    );
+    [ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY].forEach(sentence => {
+      const text = sellerProtectionPageData(real, 'CapeSwap', sentence).sections[0].blocks[1].text
+        .content;
+      expect(text).toContain(`your bank account. ${sentence}\n`);
+      expect(text).not.toContain('{orderCompletes}');
+    });
+  });
+
   it('adds "Lost or broken in shipping" above the page\'s last line rule', () => {
     const page = shippingPage('## For buyers\n\n- Customs.\n\n---\n\nQuestions? Ask us.\n');
     const before = JSON.stringify(page);
