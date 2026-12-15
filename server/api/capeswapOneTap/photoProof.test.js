@@ -396,6 +396,77 @@ describe('Photo proof', () => {
     expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
   });
 
+  it('logs every attempt: time, listing, result, reason, how long; no photo or person', async () => {
+    const { started, checked } = await startAndCheck({
+      codeRead: 'WXYWX',
+      itemVisible: true,
+      matchesListing: 'yes',
+      reason: 'The paper says WXYWX.',
+    });
+    expect(checked.body.why).toBe('mismatch');
+    const lines = logSpy.mock.calls
+      .map(c => `${c[0]}`)
+      .filter(l => l.startsWith('[capeswap-photo-proof] '))
+      .map(l => JSON.parse(l.slice('[capeswap-photo-proof] '.length)));
+    expect(lines).toEqual([
+      {
+        at: expect.any(String),
+        step: 'start',
+        listingId: LISTING,
+        result: 'code',
+        reason: null,
+        ms: expect.any(Number),
+      },
+      {
+        at: expect.any(String),
+        step: 'check',
+        listingId: LISTING,
+        result: 'failed',
+        reason: 'mismatch',
+        ms: expect.any(Number),
+      },
+    ]);
+    expect(Date.parse(lines[1].at)).not.toBeNaN();
+    const all = logSpy.mock.calls
+      .map(c => `${c[0]}`)
+      .filter(l => l.startsWith('[capeswap-photo-proof]'))
+      .join('\n');
+    // Not the code, the photo, the seller or what the AI wrote
+    expect(all).not.toContain(started.body.code);
+    expect(all).not.toContain(PHOTO.data.slice(0, 40));
+    expect(all).not.toContain(seller);
+    expect(all).not.toContain('The paper says');
+  });
+
+  it('logs a refused attempt and a confirm, with the listing from the signed result', async () => {
+    const waiting = await startAndCheck(code => ({
+      codeRead: code,
+      itemVisible: true,
+      matchesListing: 'unsure',
+      reason: '',
+    }));
+    await call(endpoint.confirm, { result: waiting.checked.body.result, imageId: IMAGE });
+    await call(endpoint.check, {
+      listingId: 'not-an-id',
+      photo: { mediaType: 'image/heic', data: 'AAAA' },
+    });
+    const lines = logSpy.mock.calls
+      .map(c => `${c[0]}`)
+      .filter(l => l.startsWith('[capeswap-photo-proof] '))
+      .map(l => JSON.parse(l.slice('[capeswap-photo-proof] '.length)));
+    expect(lines.slice(-2)).toEqual([
+      expect.objectContaining({ step: 'confirm', listingId: LISTING, result: 'review' }),
+      // Text that is not an ID is never logged
+      {
+        at: expect.any(String),
+        step: 'check',
+        result: 'refused',
+        reason: 'photo-type',
+        ms: expect.any(Number),
+      },
+    ]);
+  });
+
   it('gives no new code while the switch is off', async () => {
     process.env.AI_PHOTO_PROOF_ENABLED = 'false';
     expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');

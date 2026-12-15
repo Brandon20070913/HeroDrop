@@ -21,6 +21,7 @@ const core = require('../../src/util/capeswapShipPhotoCore');
 const shipBy = require('../../src/util/capeswapShipByCore');
 const storage = require('../api-util/capeswapFirsts/privateStorage');
 const { orderCode } = require('../api-util/capeswapAi/proofCodes');
+const { withProofLog } = require('../api-util/capeswapAi/proofLog');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const { isReliabilityOn } = require('../api-util/capeswapSellerReliability/switches');
@@ -173,4 +174,9 @@ const upload = async (req, res, { now = Date.now(), env = process.env } = {}) =>
   }
 };
 
-module.exports = { status, upload, codeFor };
+// Every photo sent is logged once ([capeswap-photo-proof], proofLog.js)
+module.exports = {
+  status,
+  upload: withProofLog('ship-photo', upload, req => ({ transactionId: req.query?.transactionId })),
+  codeFor,
+};

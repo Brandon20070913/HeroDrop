@@ -27,6 +27,7 @@ const {
 const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { idOf } = require('../../api-util/capeswapReview/listingScan');
+const { withProofLog } = require('../../api-util/capeswapAi/proofLog');
 const { getSdk, sendError, sendOk, userIdOrNull, errorFor, REFUND_ERRORS } = require('./common');
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -200,6 +201,10 @@ const confirm = async (req, res) => {
   }
   const signed = photoProof.readResult(req.body?.result);
   const imageId = req.body?.imageId;
+  if (signed) {
+    // For the log line: the listing comes from the signed result here
+    req.capeswapProofIds = { listingId: signed.listingId };
+  }
   if (!signed || signed.userId !== ctx.userId) {
     return sendError(res, 'expired');
   }
@@ -255,4 +260,14 @@ const confirm = async (req, res) => {
   }
 };
 
-module.exports = { start, check, confirm, limiter, PENDING_KEY, REJECTED_KEY };
+// Every request is logged once ([capeswap-photo-proof], proofLog.js)
+const listingOf = req => ({ listingId: req.body?.listingId });
+
+module.exports = {
+  start: withProofLog('start', start, listingOf),
+  check: withProofLog('check', check, listingOf),
+  confirm: withProofLog('confirm', confirm),
+  limiter,
+  PENDING_KEY,
+  REJECTED_KEY,
+};

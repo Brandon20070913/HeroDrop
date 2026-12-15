@@ -213,6 +213,36 @@ describe('POST /api/capeswap/ship-photo', () => {
     expect(shipped.statusCode).toBe(409);
   });
 
+  it('logs every photo sent: time, order, result, reason, how long', async () => {
+    const lines = () =>
+      console.log.mock.calls
+        .map(c => `${c[0]}`)
+        .filter(l => l.startsWith('[capeswap-photo-proof] '))
+        .map(l => JSON.parse(l.slice('[capeswap-photo-proof] '.length)));
+    world(order(), SELLER);
+    await upload({ query: { transactionId: TX }, body: photo }, fakeRes(), { now: NOW, env: ENV });
+    world(order(), BUYER);
+    await upload({ query: { transactionId: TX }, body: photo }, fakeRes(), { now: NOW, env: ENV });
+    expect(lines().slice(-2)).toEqual([
+      {
+        at: expect.any(String),
+        step: 'ship-photo',
+        transactionId: TX,
+        result: 'stored',
+        reason: null,
+        ms: expect.any(Number),
+      },
+      {
+        at: expect.any(String),
+        step: 'ship-photo',
+        transactionId: TX,
+        result: 'refused',
+        reason: 'not-allowed',
+        ms: expect.any(Number),
+      },
+    ]);
+  });
+
   it('says so when a photo of another kind (HEIC) arrives unconverted', async () => {
     world(order(), SELLER);
     const res = fakeRes();
