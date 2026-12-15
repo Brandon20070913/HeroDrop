@@ -36,6 +36,7 @@ const {
 const { rankFromOrders, RANK_KEY } = require('../../../src/util/capeswapRanksCore');
 const trust = require('../../../src/config/configCapeSwapTrust');
 const { applyLateShipping } = require('../capeswapSellerReliability/lateShipping');
+const { applySaleRecords } = require('../capeswapSellerReliability/saleRecords');
 
 const badgesOn = () => trust.switches?.sellerBadges === true;
 const buyerBadgesOn = () => trust.switches?.buyerBadges === true;
@@ -245,6 +246,17 @@ const recountSeller = async (client, sellerId, options = {}) => {
       // eslint-disable-next-line no-console
       console.log(
         `[capeswap-late-shipping] ${JSON.stringify({ event: 'failed', status: e?.status || null })}`
+      );
+    }
+  }
+  if (isSeller) {
+    // Seller reliability, Build 5: a record of what sold, on each order that just completed
+    try {
+      await applySaleRecords({ client, txs, now: now().getTime() });
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[capeswap-sale-records] ${JSON.stringify({ event: 'failed', status: e?.status || null })}`
       );
     }
   }

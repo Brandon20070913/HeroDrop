@@ -33,6 +33,10 @@ const configSellerReliability = {
     // Settings, or their payout bank account or card changes at Stripe. The Stripe part also
     // needs STRIPE_ACCOUNT_WEBHOOK_SECRET (the "whsec_..." of the Stripe webhook endpoint).
     { number: 4, id: 'accountEmails', name: 'Emails when an account changes', enabled: false },
+    // Build 5: a record of what sold, saved on the order when it completes, and price help on
+    // the price step matching on category, cleaned-up title and item number. Runs with the
+    // seller numbers job (CAPESWAP_SELLER_STATS_ENABLED).
+    { number: 5, id: 'saleRecords', name: 'Better sale records', enabled: false },
   ],
 
   // ---------------------------------------------------------------------------------------

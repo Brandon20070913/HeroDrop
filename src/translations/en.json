@@ -2972,6 +2972,7 @@
   "HeroDrop.priceHelp.lookingForSales": "Looking for CapeSwap sales of this item first.",
   "HeroDrop.priceHelp.sales": "{count} sold on CapeSwap: {low} to {high}, middle price {middle}.",
   "HeroDrop.priceHelp.salesNote": "Completed CapeSwap orders of the same item, matched on what you entered under \"What is this item?\". Item price only, without shipping.",
+  "HeroDrop.priceHelp.salesNoteSameItem": "Completed CapeSwap orders of the same item: same category, title and item number. Item price only, without shipping.",
   "HeroDrop.priceHelp.title": "Price help",
   "HeroDrop.priceTotal.hide": "Hide price breakdown",
   "HeroDrop.priceTotal.see": "See price breakdown",

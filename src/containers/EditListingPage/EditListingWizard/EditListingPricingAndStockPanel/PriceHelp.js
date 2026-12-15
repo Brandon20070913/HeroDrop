@@ -11,6 +11,7 @@ import { useAiFeatures } from '../../../../util/capeswapAi';
 import { postJson, oneTapErrorId } from '../../../../util/capeswapOneTap';
 import { isRecentSalesOn } from '../../../../util/capeswapRecentSalesCore';
 import { useRecentSales } from '../../../../util/capeswapRecentSales';
+import { useReliability } from '../../../../util/capeswapSellerReliability';
 
 import css from './EditListingPricingAndStockForm.module.css';
 
@@ -119,6 +120,8 @@ const PriceHelp = props => {
   const ai = useAiFeatures();
   const isRetailCheckOn = useFirst('retailCheck');
   const recentOn = isRecentSalesOn();
+  // Seller reliability, Build 5: sales must match the category and title too
+  const sameItemOn = useReliability('saleRecords');
   const itemSales = useItemSales(recentOn ? null : listingId);
   const recentSales = useRecentSales(recentOn ? listingId : null);
   const [estimate, setEstimate] = useState({ status: 'idle' });
@@ -159,7 +162,11 @@ const PriceHelp = props => {
           />
         </p>
         <p className={css.priceHelpNote}>
-          <FormattedMessage id="HeroDrop.priceHelp.salesNote" />
+          <FormattedMessage
+            id={
+              sameItemOn ? 'HeroDrop.priceHelp.salesNoteSameItem' : 'HeroDrop.priceHelp.salesNote'
+            }
+          />
         </p>
       </div>
     );

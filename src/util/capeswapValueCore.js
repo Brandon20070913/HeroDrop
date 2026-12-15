@@ -973,6 +973,8 @@ module.exports = {
   chartLine,
   identityOf,
   identityKey,
+  normaliseLine,
+  normaliseNumber,
   conditionKey,
   itemMatchKey,
   saleConditionKeyOf,
