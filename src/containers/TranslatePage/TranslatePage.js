@@ -10,6 +10,9 @@ import { Page, LayoutSingleColumn, NamedLink } from '../../components';
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import IconGlobe from '../../containers/TopbarContainer/Topbar/IconGlobe';
+import { useNew12 } from '../../util/capeswapNew12';
+
+import LanguagePicker from './LanguagePicker';
 
 import css from './TranslatePage.module.css';
 
@@ -41,10 +44,17 @@ const TranslatePage = () => {
   const intl = useIntl();
   const config = useConfiguration();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
+  // New 12 (1): with the language list on, the page no longer says the site is English only
+  const languagesOn = useNew12('languages');
+  const introId = languagesOn ? 'HeroDrop.new12.languages.intro' : 'HeroDrop.translate.intro';
+  const tileKeyOf = (tile, part) =>
+    languagesOn && tile === 'good1'
+      ? `HeroDrop.new12.languages.good1${part}`
+      : `HeroDrop.translate.${tile}${part}`;
 
   const marketplaceName = config.marketplaceName;
   const title = intl.formatMessage({ id: 'HeroDrop.translate.pageTitle' }, { marketplaceName });
-  const description = intl.formatMessage({ id: 'HeroDrop.translate.intro' });
+  const description = intl.formatMessage({ id: introId });
 
   return (
     <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>
@@ -59,9 +69,11 @@ const TranslatePage = () => {
               <FormattedMessage id="HeroDrop.translate.title" />
             </h1>
             <p className={css.intro}>
-              <FormattedMessage id="HeroDrop.translate.intro" />
+              <FormattedMessage id={introId} />
             </p>
           </div>
+
+          <LanguagePicker />
 
           <section className={css.section}>
             <h2 className={css.sectionTitle}>
@@ -123,10 +135,10 @@ const TranslatePage = () => {
               {GOOD_TO_KNOW.map(tile => (
                 <div key={tile} className={css.goodTile}>
                   <h3 className={css.cardTitle}>
-                    <FormattedMessage id={`HeroDrop.translate.${tile}Title`} />
+                    <FormattedMessage id={tileKeyOf(tile, 'Title')} />
                   </h3>
                   <p className={css.goodText}>
-                    <FormattedMessage id={`HeroDrop.translate.${tile}Text`} />
+                    <FormattedMessage id={tileKeyOf(tile, 'Text')} />
                   </p>
                 </div>
               ))}

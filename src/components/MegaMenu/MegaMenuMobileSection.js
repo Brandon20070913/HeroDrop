@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { buildMenu } from '../../util/capeswapMegaMenu';
+import { useShopBarName } from '../../util/capeswapShopBarNames';
 
 import css from './MegaMenuMobileSection.module.css';
 
@@ -23,6 +24,8 @@ import css from './MegaMenuMobileSection.module.css';
 const MegaMenuMobileSection = props => {
   const { linkConfig, menu, className } = props;
   const intl = useIntl();
+  // New 12 (1): the item's name in the picked language
+  const barName = useShopBarName();
   const config = useConfiguration();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -46,7 +49,7 @@ const MegaMenuMobileSection = props => {
         aria-controls={isOpen ? drawerId : undefined}
         onClick={() => setIsOpen(open => !open)}
       >
-        <span className={css.toggleText}>{linkConfig.text}</span>
+        <span className={css.toggleText}>{barName(linkConfig)}</span>
         <span className={classNames(css.chevron, { [css.chevronOpen]: isOpen })} aria-hidden="true">
           <svg width="12" height="8" viewBox="0 0 12 8" focusable="false">
             <path

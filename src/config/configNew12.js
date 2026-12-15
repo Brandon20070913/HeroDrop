@@ -16,6 +16,12 @@
 // list of settings.)
 const configNew12 = {
   features: [
+    // 1. Choosing a language (user friction 15, 11): "Pick a language." on the Translate page
+    //    (the globe in the top bar). CapeSwap's own words were translated once into 19 languages
+    //    (src/translations/new12/); Sharetribe's own files cover the template's menus. Rule,
+    //    offer and Guarantee wording, emails and admin screens stay in English. The choice is a
+    //    cookie (capeswap_language), so the server draws the page in that language.
+    { number: 1, id: 'languages', name: 'Choosing a language', enabled: false },
     // 3. Currency following you to another device (user friction 15): a signed-in member's
     //    picked currency is kept in their account, so their other devices show it too.
     { number: 3, id: 'currencyEveryDevice', name: 'Currency on every device', enabled: false },

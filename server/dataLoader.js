@@ -9,6 +9,7 @@ const {
 } = require('./api-util/capeswapLaunchBasics/switches');
 const { reliabilitySwitches } = require('./api-util/capeswapSellerReliability/switches');
 const { new12Switches } = require('./api-util/capeswapNew12/switches');
+const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
@@ -20,7 +21,14 @@ const extractHostedConfig = configAssets => {
   }, {});
 };
 
-exports.loadData = function(requestUrl, sdk, appInfo) {
+/**
+ * @param {string} requestUrl
+ * @param {Object} sdk
+ * @param {Object} appInfo
+ * @param {Object?} visitor what the request says about the visitor
+ * @param {string?} visitor.languageCookie the capeswap_language cookie (new 12, feature 1)
+ */
+exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
   const {
     matchPathname,
     configureStore,
@@ -50,7 +58,13 @@ exports.loadData = function(requestUrl, sdk, appInfo) {
     payload: reliabilitySwitches(),
   });
   // CapeSwap "the new 12 features": the same (src/ducks/capeswapNew12.duck.js)
-  store.dispatch({ type: 'app/capeswapNew12/SET_SWITCHES', payload: new12Switches() });
+  const switchesNew12 = new12Switches();
+  store.dispatch({ type: 'app/capeswapNew12/SET_SWITCHES', payload: switchesNew12 });
+  // New 12 (1): the page is drawn in the picked language, when it is on offer
+  store.dispatch({
+    type: 'app/capeswapNew12/SET_LANGUAGE',
+    payload: pickedLanguage(visitor?.languageCookie, switchesNew12),
+  });
 
   if (PREVENT_DATA_LOADING_IN_SSR) {
     // This might help certain temporary scenarios, where DDOS attack adds load to server.

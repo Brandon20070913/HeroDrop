@@ -5,6 +5,7 @@ describe('the new 12 features: switches', () => {
   it('names each setting after the feature id', () => {
     expect(envNameOf('shipsFrom')).toBe('NEW12_SHIPS_FROM_ENABLED');
     expect(envNameOf('currencyEveryDevice')).toBe('NEW12_CURRENCY_EVERY_DEVICE_ENABLED');
+    expect(envNameOf('languages')).toBe('NEW12_LANGUAGES_ENABLED');
   });
 
   it('starts every feature off', () => {

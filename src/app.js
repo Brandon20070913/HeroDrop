@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { BrowserRouter, StaticRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
@@ -30,6 +30,8 @@ import InviteKeeper from './components/CapeSwapDeals/InviteKeeper';
 import CurrencyAccountKeeper from './components/CapeSwapNew12/CurrencyAccountKeeper';
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
+import { languageMessages } from './util/capeswapLanguagesCore';
+import { intlLocaleOf, languageInState, loadLanguageFiles } from './util/capeswapLanguages';
 
 // routing
 import routeConfiguration from './routing/routeConfiguration';
@@ -95,6 +97,20 @@ const isTestEnv = process.env.NODE_ENV === 'test';
 const localeMessages = isTestEnv
   ? Object.fromEntries(Object.entries(defaultMessages).map(([key]) => [key, key]))
   : addMissingTranslations(defaultMessages, messagesInLocale);
+
+// CapeSwap new 12 (1): the locale and words for react-intl. With a picked language whose words
+// loaded, the page is in that language (src/util/capeswapLanguagesCore.js says which words win);
+// otherwise exactly as before: English with the Console texts on top.
+const intlSetup = (appConfig, hostedTranslations, language, languageFiles) =>
+  language && languageFiles
+    ? {
+        locale: intlLocaleOf(language, appConfig.localization.locale),
+        messages: languageMessages(localeMessages, hostedTranslations, languageFiles),
+      }
+    : {
+        locale: appConfig.localization.locale,
+        messages: { ...localeMessages, ...hostedTranslations },
+      };
 
 const Configurations = props => {
   const { appConfig, children } = props;
@@ -164,7 +180,12 @@ const EnvironmentVariableWarning = props => {
  * @returns {JSX.Element}
  */
 export const ClientApp = props => {
-  const { store, hostedTranslations = {}, appConfig } = props;
+  const { store, hostedTranslations = {}, appConfig, languageFiles = null } = props;
+  const language = languageInState(store.getState());
+  const intlProps = useMemo(
+    () => intlSetup(appConfig, hostedTranslations, language, languageFiles),
+    [appConfig, hostedTranslations, language, languageFiles]
+  );
 
   useEffect(() => {
     // Clear referral data from session storage the expiration time has passed
@@ -223,11 +244,7 @@ export const ClientApp = props => {
 
   return (
     <Configurations appConfig={appConfig}>
-      <IntlProvider
-        locale={appConfig.localization.locale}
-        messages={{ ...localeMessages, ...hostedTranslations }}
-        textComponent="span"
-      >
+      <IntlProvider locale={intlProps.locale} messages={intlProps.messages} textComponent="span">
         <Provider store={store}>
           <HelmetProvider>
             <IncludeScripts config={appConfig} initialPathname={window.location.pathname} />
@@ -264,8 +281,22 @@ export const ClientApp = props => {
  * @returns {JSX.Element}
  */
 export const ServerApp = props => {
-  const { url, context, helmetContext, store, hostedTranslations = {}, appConfig } = props;
+  const {
+    url,
+    context,
+    helmetContext,
+    store,
+    hostedTranslations = {},
+    appConfig,
+    languageFiles = null,
+  } = props;
   HelmetProvider.canUseDOM = false;
+  const intlProps = intlSetup(
+    appConfig,
+    hostedTranslations,
+    languageInState(store.getState()),
+    languageFiles
+  );
 
   // Show MaintenanceMode if the mandatory configurations are not available
   if (!appConfig.hasMandatoryConfigurations) {
@@ -281,11 +312,7 @@ export const ServerApp = props => {
 
   return (
     <Configurations appConfig={appConfig}>
-      <IntlProvider
-        locale={appConfig.localization.locale}
-        messages={{ ...localeMessages, ...hostedTranslations }}
-        textComponent="span"
-      >
+      <IntlProvider locale={intlProps.locale} messages={intlProps.messages} textComponent="span">
         <Provider store={store}>
           <HelmetProvider context={helmetContext}>
             <IncludeScripts config={appConfig} initialPathname={initialPathname} />
@@ -329,37 +356,41 @@ export const renderApp = (
 
   // Load defaults + mergeConfig (same async chunk as CSR), then collectChunks so
   // the appConfig chunk is included in the SSR HTML script tags.
-  return loadAppConfig().then(({ defaultConfig, mergeConfig }) => {
-    // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
-    const appConfig = withLocalPickup(
-      mergeConfig(hostedConfig, defaultConfig),
-      isFeature22OnInState(store.getState(), 'localPickup')
-    );
-    // When rendering the app on server, we wrap the app with webExtractor.collectChunks
-    // This is needed to figure out correct chunks/scripts to be included to server-rendered page.
-    // https://loadable-components.com/docs/server-side-rendering/#3-setup-chunkextractor-server-side
-    const WithChunks = collectChunks(
-      <ServerApp
-        url={url}
-        context={serverContext}
-        helmetContext={helmetContext}
-        store={store}
-        hostedTranslations={hostedTranslations}
-        appConfig={appConfig}
-      />
-    );
+  // New 12 (1): the picked language's words load with the config (nothing for English)
+  return Promise.all([loadAppConfig(), loadLanguageFiles(languageInState(store.getState()))]).then(
+    ([{ defaultConfig, mergeConfig }, languageFiles]) => {
+      // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
+      const appConfig = withLocalPickup(
+        mergeConfig(hostedConfig, defaultConfig),
+        isFeature22OnInState(store.getState(), 'localPickup')
+      );
+      // When rendering the app on server, we wrap the app with webExtractor.collectChunks
+      // This is needed to figure out correct chunks/scripts to be included to server-rendered page.
+      // https://loadable-components.com/docs/server-side-rendering/#3-setup-chunkextractor-server-side
+      const WithChunks = collectChunks(
+        <ServerApp
+          url={url}
+          context={serverContext}
+          helmetContext={helmetContext}
+          store={store}
+          hostedTranslations={hostedTranslations}
+          appConfig={appConfig}
+          languageFiles={languageFiles}
+        />
+      );
 
-    // Let's keep react-dom/server out of the main code-chunk.
-    return import('react-dom/server').then(mod => {
-      const { default: ReactDOMServer } = mod;
-      const body = ReactDOMServer.renderToString(WithChunks);
-      const { helmet: head } = helmetContext;
-      // CapeSwap: the brand colours for the <html> tag of the page the server sends. The browser
-      // puts them there too (ClientApp above), but only once its script runs. Until then the
-      // names that follow the brand colour on :root (--hd-red and others) held the template's
-      // purple, so the header's Sell button and "Deals" were purple for the first moment.
-      const htmlStyle = getCustomCSSPropertiesAsInlineStyle(appConfig.branding);
-      return { head, body, htmlStyle };
-    });
-  });
+      // Let's keep react-dom/server out of the main code-chunk.
+      return import('react-dom/server').then(mod => {
+        const { default: ReactDOMServer } = mod;
+        const body = ReactDOMServer.renderToString(WithChunks);
+        const { helmet: head } = helmetContext;
+        // CapeSwap: the brand colours for the <html> tag of the page the server sends. The browser
+        // puts them there too (ClientApp above), but only once its script runs. Until then the
+        // names that follow the brand colour on :root (--hd-red and others) held the template's
+        // purple, so the header's Sell button and "Deals" were purple for the first moment.
+        const htmlStyle = getCustomCSSPropertiesAsInlineStyle(appConfig.branding);
+        return { head, body, htmlStyle };
+      });
+    }
+  );
 };

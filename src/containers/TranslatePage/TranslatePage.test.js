@@ -117,6 +117,29 @@ describe('TranslatePage', () => {
     expect(idsInFile.sort()).toEqual([...idsOnPage].sort());
   });
 
+  it('with the language switch on, starts with "Pick a language." and stops saying the site is English only', async () => {
+    await act(async () => {
+      render(<TranslatePage />, {
+        initialState: { capeswapNew12: { switches: { languages: true }, language: null } },
+      });
+    });
+
+    expect(screen.getByText('HeroDrop.new12.languages.intro')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.translate.intro')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: /HeroDrop.new12.languages.title/ })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deutsch' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'HeroDrop.new12.languages.good1Title' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.translate.good1Text')).not.toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.translate.good2Text')).toBeInTheDocument();
+    ['intro', 'title', 'note', 'listLabel', 'switching', 'good1Title', 'good1Text'].forEach(k =>
+      expect(typeof enMessages[`HeroDrop.new12.languages.${k}`]).toEqual('string')
+    );
+  });
+
   it('is the page the header "Translate" link goes to', () => {
     const config = getHostedConfiguration();
     const routeConfiguration = getRouteConfiguration(config.layout);
