@@ -74,6 +74,127 @@ const isRightToLeft = code => !!languageInfo(code)?.rightToLeft;
 const directionOfLocale = locale =>
   LANGUAGES.some(l => l.rightToLeft && l.intl === locale) ? 'rtl' : 'ltr';
 
+// Unicode "first strong isolate" and "pop directional isolate": invisible marks around a line so
+// it is laid out in the direction of its own first letter.
+const FIRST_STRONG_ISOLATE = '\u2068';
+const POP_DIRECTIONAL_ISOLATE = '\u2069';
+
+/**
+ * Whether a message has words a reader sees in a left-to-right script (English and other Latin
+ * letters), leaving out ICU argument names, plural and select keywords, and rich-text tags.
+ * "{title}, {price}" has none; "{count, plural, one {# photo} other {# photos}}" has.
+ *
+ * @param {string} message
+ * @returns {boolean}
+ */
+const hasLeftToRightWords = message =>
+  /[A-Za-z\u00C0-\u024F]{2,}/.test(
+    String(message)
+      .replace(/\{\s*[\w.-]+\s*,\s*(plural|select|selectordinal)\s*,/g, '{')
+      .replace(/(^|[\s{}])(=\d+|zero|one|two|few|many|other|offset:\d+)\s*\{/g, '$1{')
+      .replace(/\{\s*[\w.-]+\s*(,\s*(number|date|time)\s*(,[^{}]*)?)?\}/g, ' ')
+      .replace(/<\/?[\w-]+>/g, ' ')
+  );
+
+/**
+ * Where a message's filled-in values are: "{name}", "{amount, number}", "{when, date}" and the
+ * like, also inside plural and select choices, but never a choice's own wording ("one {hour}").
+ * Follows the ICU message format react-intl reads, quoting with ' included.
+ *
+ * @param {string} message
+ * @returns {Array<Array<number>>} [start, end] of each value, in order
+ */
+const filledInValues = message => {
+  const spans = [];
+  const n = message.length;
+  let i = 0;
+  const skipSpace = () => {
+    while (i < n && /\s/.test(message[i])) {
+      i++;
+    }
+  };
+  // A quote: '' is an apostrophe; ' before a special character starts quoted text up to the next '
+  const skipQuote = () => {
+    const next = message[i + 1];
+    if (next === "'") {
+      i += 2;
+    } else if ('{}#<|'.includes(next || ' ')) {
+      const close = message.indexOf("'", i + 1);
+      i = close < 0 ? n : close + 1;
+    } else {
+      i++;
+    }
+  };
+  // Reads text up to the "}" that ends it (a choice's wording) or the end
+  const readText = () => {
+    while (i < n && message[i] !== '}') {
+      if (message[i] === "'") {
+        skipQuote();
+      } else if (message[i] === '{') {
+        readValue();
+      } else {
+        i++;
+      }
+    }
+  };
+  const readValue = () => {
+    const start = i;
+    const head = /^\{\s*[\w.-]+\s*(?:,\s*(\w+)\s*,?)?/.exec(message.slice(i));
+    const kind = head && head[1];
+    if (!head) {
+      i++;
+    } else if (kind === 'plural' || kind === 'select' || kind === 'selectordinal') {
+      i += head[0].length;
+      for (skipSpace(); i < n && message[i] !== '}'; skipSpace()) {
+        const word = /^[^\s{}]+/.exec(message.slice(i));
+        i += word ? word[0].length : 0;
+        if (!(word && word[0].startsWith('offset:'))) {
+          skipSpace();
+          if (message[i] !== '{') {
+            return;
+          }
+          i++;
+          readText();
+          i++;
+        }
+      }
+      i++;
+    } else {
+      const close = message.indexOf('}', i);
+      i = close < 0 ? n : close + 1;
+      if (close >= 0) {
+        spans.push([start, i]);
+      }
+    }
+  };
+  while (i < n) {
+    readText();
+    i++;
+  }
+  return spans;
+};
+
+/**
+ * A line that stays in English, made to read left to right on a right-to-left page: the whole line
+ * in isolate marks, and each filled-in value too ("Ends {date}." gets an Arabic date that should
+ * read as Arabic, not be split by the English around it).
+ *
+ * @param {string} message
+ * @returns {string}
+ */
+const isolatedLine = message => {
+  let line = '';
+  let from = 0;
+  filledInValues(message).forEach(([start, end]) => {
+    line += `${message.slice(from, start)}${FIRST_STRONG_ISOLATE}${message.slice(
+      start,
+      end
+    )}${POP_DIRECTIONAL_ISOLATE}`;
+    from = end;
+  });
+  return `${FIRST_STRONG_ISOLATE}${line}${message.slice(from)}${POP_DIRECTIONAL_ISOLATE}`;
+};
+
 /**
  * The words for a picked language.
  *
@@ -84,26 +205,46 @@ const directionOfLocale = locale =>
  * too, that translation is used only while Console still says exactly the English it was made
  * from, so a later Console change always shows (in English) instead of an old translation.
  *
+ * New 12 (7): on a right-to-left page (Arabic), a line that stays in English (rule, offer and
+ * Guarantee wording, a Console text changed after the translation) is wrapped in invisible
+ * isolate marks (isolatedLine), so it reads left to right with its period at the end instead of
+ * the start. Translated lines and lines with no words (prices, "{title}") are left as they are.
+ *
  * @param {Object} english en.json
  * @param {Object} hosted Console texts
  * @param {Object?} files { stock, own } as loaded by src/util/capeswapLanguages.js
+ * @param {Object?} options
+ * @param {boolean?} options.rightToLeft the picked language is written right to left
  * @returns {Object} the messages for react-intl
  */
-const languageMessages = (english, hosted, files) => {
+const languageMessages = (english, hosted, files, options = {}) => {
   const stock = files?.stock || {};
   const own = files?.own?.messages || {};
   const consoleWords = files?.own?.console || {};
   const merged = { ...english, ...stock, ...own };
+  const translatedKeys = new Set([...Object.keys(stock), ...Object.keys(own)]);
   Object.entries(hosted || {}).forEach(([key, value]) => {
     if (english[key] === value && key in merged) {
       return;
     }
     const translated = consoleWords[key];
-    merged[key] =
-      Array.isArray(translated) && translated[0] === value && typeof translated[1] === 'string'
-        ? translated[1]
-        : value;
+    const useTranslation =
+      Array.isArray(translated) && translated[0] === value && typeof translated[1] === 'string';
+    merged[key] = useTranslation ? translated[1] : value;
+    if (useTranslation) {
+      translatedKeys.add(key);
+    } else {
+      translatedKeys.delete(key);
+    }
   });
+  if (options.rightToLeft) {
+    Object.keys(merged).forEach(key => {
+      const value = merged[key];
+      if (!translatedKeys.has(key) && typeof value === 'string' && hasLeftToRightWords(value)) {
+        merged[key] = isolatedLine(value);
+      }
+    });
+  }
   return merged;
 };
 
@@ -127,6 +268,10 @@ const englishFingerprint = text => {
 
 module.exports = {
   ENGLISH,
+  FIRST_STRONG_ISOLATE,
+  POP_DIRECTIONAL_ISOLATE,
+  hasLeftToRightWords,
+  isolatedLine,
   englishFingerprint,
   directionOfLocale,
   LANGUAGES,

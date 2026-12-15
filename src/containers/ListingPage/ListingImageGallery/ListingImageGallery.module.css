@@ -183,6 +183,14 @@
   }
 }
 
+/* New 12 (7): the photo gallery stays left to right on a right-to-left page (Arabic), the same as
+   in English: the left arrow shows the previous photo, the right arrow the next one, and the
+   photos and thumbnails run left to right. These rules get no right-to-left copies. */
+/*rtl:begin:ignore*/
+.root :global(.image-gallery-content) {
+  direction: ltr;
+}
+
 .navLeft {
   left: 0;
 
@@ -198,6 +206,7 @@
     padding-left: 2px;
   }
 }
+/*rtl:end:ignore*/
 
 .navArrowWrapper {
   display: none;
