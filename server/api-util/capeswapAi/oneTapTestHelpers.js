@@ -114,7 +114,10 @@ const fakeIntegration = (listings = [], { users = [], included = [], realShape =
       if (path === 'listings/update' && l) {
         ['metadata', 'publicData', 'privateData'].forEach(key => {
           if (body[key]) {
-            l.attributes[key] = { ...(l.attributes[key] || {}), ...body[key] };
+            // As on Sharetribe: top-level keys are replaced, and a key set to null is removed
+            const merged = { ...(l.attributes[key] || {}), ...body[key] };
+            Object.keys(merged).forEach(k => merged[k] === null && delete merged[k]);
+            l.attributes[key] = merged;
           }
         });
       } else if (path === 'listings/close' && l) {

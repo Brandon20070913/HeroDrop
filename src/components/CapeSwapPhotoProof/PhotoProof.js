@@ -90,8 +90,9 @@ const WORKING_IDS = {
 /**
  * CapeSwap feature 7, Photo proof: the seller gets a code (kept with the listing on the server
  * for at least 24 hours), takes a photo of the item with the code, and the AI checks it.
- * Passed: the listing shows "Photo proof · Dec 7" with the photo. Not sure: the photo goes to
- * the CapeSwap team.
+ * Passed: the listing shows "Photo proof · Dec 7" with the photo. When the AI is not sure, or
+ * can't check right now: "Waiting for review", and the label shows once the CapeSwap team
+ * approves the photo.
  *
  * @param {Object} props
  * @param {Object} props.listing the seller's own listing (id and images)
@@ -106,6 +107,8 @@ const PhotoProof = ({ listing, onDone }) => {
   // A new key empties the file picker, so the same photo can be picked again
   const [pickerKey, setPickerKey] = useState(0);
   const listingId = listing?.id?.uuid;
+  // A photo saved earlier that still waits for the CapeSwap team
+  const waitingBefore = !!listing?.attributes?.metadata?.photoProofPending;
 
   const update = changes => setState(prev => ({ ...prev, ...changes }));
   const emptyPicker = () => {
@@ -242,6 +245,11 @@ const PhotoProof = ({ listing, onDone }) => {
     >
       {stage === 'idle' || stage === 'starting' ? (
         <>
+          {waitingBefore && !problem ? (
+            <StatusLine>
+              <FormattedMessage id="HeroDrop.photoProof.waiting" />
+            </StatusLine>
+          ) : null}
           {problemLine}
           <Actions>
             <PillButton
@@ -314,7 +322,7 @@ const PhotoProof = ({ listing, onDone }) => {
 
       {stage === 'review' ? (
         <StatusLine>
-          <FormattedMessage id="HeroDrop.photoProof.review" />
+          <FormattedMessage id="HeroDrop.photoProof.waiting" />
         </StatusLine>
       ) : null}
     </OneTapCard>

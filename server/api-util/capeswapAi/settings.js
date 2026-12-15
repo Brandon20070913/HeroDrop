@@ -58,9 +58,11 @@ const SWITCH_NAMES = {
 // Features that still work without the AI: no AI at all (Sell another one, Reused photo catcher,
 // Closest matches), or the AI only adds to what the code does (Exactly this item reads numbers
 // with patterns; the Knockoff word check is a free word list; At a glance and How to pack this
-// are written from the rules). These are on with their switch alone. Their AI part runs only
-// when the key is set and today's AI budget is not used up.
+// are written from the rules; Photo proof sends the photo to the CapeSwap team when the AI
+// can't check it). These are on with their switch alone. Their AI part runs only when the key
+// is set and today's AI budget is not used up.
 const WORKS_WITHOUT_AI = [
+  'photoProof',
   'exactItem',
   'photoReuse',
   'knockoffCheck',

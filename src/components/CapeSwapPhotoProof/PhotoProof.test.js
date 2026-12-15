@@ -219,6 +219,36 @@ describe('Photo proof on the listing', () => {
     expect(screen.getByLabelText('Your photo with the code')).not.toBeDisabled();
   });
 
+  it('AI check down or not sure: the photo is added and the seller sees "Waiting for review"', async () => {
+    server['/api/ai/photo-proof/check'] = () => ({
+      ok: true,
+      outcome: 'review',
+      why: 'ai-error',
+      code: 'ACD34',
+      result: 'signed',
+    });
+    server['/api/ai/photo-proof/confirm'] = () => ({
+      ok: true,
+      state: 'review',
+      date: '2026-12-15',
+    });
+    await getCode();
+    sendPhoto();
+    expect(await screen.findByText(/^Waiting for review\./)).toBeInTheDocument();
+    expect(mockSdk.images.upload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Photo proof added/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Waiting for review" for a photo saved earlier', () => {
+    const waiting = {
+      ...listing,
+      attributes: { metadata: { photoProofPending: { imageId: 'img-9', date: '2026-12-15' } } },
+    };
+    render(<PhotoProof listing={waiting} onDone={() => {}} />, { messages });
+    expect(screen.getByText(/^Waiting for review\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add photo proof' })).toBeEnabled();
+  });
+
   it('an upload that fails says so; a failed last step repeats only that step', async () => {
     mockSdk.images.upload.mockRejectedValueOnce({ status: 500 });
     await getCode();

@@ -218,21 +218,130 @@ describe('Photo proof', () => {
     expect(other.statusCode).toBe(404);
   });
 
-  it("sends the photo to /admin/review when the AI isn't sure it is the same item", async () => {
+  it("keeps the photo waiting for review when the AI isn't sure it is the same item", async () => {
     const { checked } = await startAndCheck(code => ({
       codeRead: code,
       itemVisible: true,
       matchesListing: 'unsure',
       reason: 'Hard to compare.',
     }));
-    expect(checked.body.outcome).toBe('review');
+    expect(checked.body).toMatchObject({ outcome: 'review', why: 'unsure' });
     const confirmed = await call(endpoint.confirm, { result: checked.body.result, imageId: IMAGE });
     expect(confirmed.body.state).toBe('review');
     const { metadata, state } = integration.store.get(LISTING).attributes;
     expect(metadata.photoProof).toBeUndefined();
-    expect(metadata.capeswapReview.flags[0]).toMatchObject({ kind: 'photo-proof', imageId: IMAGE });
-    // A photo proof never closes the listing
+    expect(metadata.photoProofPending).toMatchObject({
+      imageId: IMAGE,
+      why: 'unsure',
+      reason: 'Hard to compare.',
+    });
+    // Waiting for review never puts the listing itself under review, or closes it
+    expect(metadata.capeswapReview).toBeUndefined();
     expect(state).toBe('published');
+  });
+
+  it('a code one character off (a hard-to-read hand) waits for review instead of failing', async () => {
+    const { checked } = await startAndCheck(code => ({
+      // The last character read as another one
+      codeRead: `${code.slice(0, 4)}${code[4] === 'A' ? 'C' : 'A'}`,
+      itemVisible: true,
+      matchesListing: 'yes',
+      reason: '',
+    }));
+    expect(checked.body).toMatchObject({ outcome: 'review', why: 'near-code' });
+  });
+
+  describe('when the AI check is down, the photo waits for review', () => {
+    const passingAnswer = code => ({
+      codeRead: code,
+      itemVisible: true,
+      matchesListing: 'yes',
+      reason: '',
+    });
+    const reviewAfterConfirm = async checked => {
+      expect(checked.body.outcome).toBe('review');
+      const confirmed = await call(endpoint.confirm, {
+        result: checked.body.result,
+        imageId: IMAGE,
+      });
+      expect(confirmed.body).toMatchObject({ ok: true, state: 'review' });
+      return integration.store.get(LISTING).attributes.metadata.photoProofPending;
+    };
+
+    it('Claude is down', async () => {
+      await call(endpoint.start, { listingId: LISTING });
+      claudeClient.setTransportForTests(async () => {
+        throw new Error('connect ECONNREFUSED');
+      });
+      const checked = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
+      expect((await reviewAfterConfirm(checked)).why).toBe('ai-error');
+    });
+
+    it('the AI switch went off after the seller got the code', async () => {
+      await call(endpoint.start, { listingId: LISTING });
+      process.env.AI_PHOTO_PROOF_ENABLED = 'false';
+      const checked = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
+      expect((await reviewAfterConfirm(checked)).why).toBe('ai-off');
+    });
+
+    it('there is no AI key: the card still works, with review', async () => {
+      delete process.env.ANTHROPIC_API_KEY;
+      const started = await call(endpoint.start, { listingId: LISTING });
+      expect(started.body.code).toMatch(/^[ACDEFGHJKMNPQRTUVWXY34679]{5}$/);
+      const checked = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
+      expect((await reviewAfterConfirm(checked)).why).toBe('ai-off');
+    });
+
+    it("today's AI budget is used up", async () => {
+      process.env.AI_DAILY_BUDGET_USD = '0.001';
+      budget.addCost(0.01);
+      const { checked } = await startAndCheck(passingAnswer);
+      expect((await reviewAfterConfirm(checked)).why).toBe('ai-limit');
+    });
+
+    it("the seller's 5 checks for today are used", async () => {
+      const spy = jest.spyOn(Date, 'now');
+      let last;
+      for (let i = 0; i < 6; i += 1) {
+        spy.mockReturnValue(Date.parse('2026-12-15T20:00:00Z') + i * 61000);
+        last = (await startAndCheck(passingAnswer)).checked;
+      }
+      expect(last.body).toMatchObject({ outcome: 'review', why: 'seller-limit' });
+    });
+  });
+
+  it('too many tries in one minute: "busy", nothing saved', async () => {
+    await call(endpoint.start, { listingId: LISTING });
+    // 10 tries this minute already (the day's 5 checks are not used up)
+    for (let i = 0; i < 10; i += 1) {
+      endpoint.limiter.take(mockReq({}), mockRes(), seller, { countForDay: false });
+    }
+    const writes = integration.writes.length;
+    const checked = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
+    expect(checked.statusCode).toBe(429);
+    expect(checked.body.error).toBe('limit-minute');
+    expect(integration.writes.length).toBe(writes);
+  });
+
+  it('a passed photo settles an older one waiting for review', async () => {
+    const waiting = await startAndCheck(code => ({
+      codeRead: code,
+      itemVisible: true,
+      matchesListing: 'unsure',
+      reason: '',
+    }));
+    await call(endpoint.confirm, { result: waiting.checked.body.result, imageId: IMAGE });
+    expect(integration.store.get(LISTING).attributes.metadata.photoProofPending).toBeDefined();
+    const passed = await startAndCheck(code => ({
+      codeRead: code,
+      itemVisible: true,
+      matchesListing: 'yes',
+      reason: '',
+    }));
+    await call(endpoint.confirm, { result: passed.checked.body.result, imageId: IMAGE });
+    const metadata = integration.store.get(LISTING).attributes.metadata;
+    expect(metadata.photoProof).toMatchObject({ imageId: IMAGE, by: 'ai' });
+    expect(metadata.photoProofPending).toBeUndefined();
   });
 
   it('fails when the code is wrong or the item is not in the photo, with no result to confirm', async () => {
@@ -287,25 +396,13 @@ describe('Photo proof', () => {
     expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
   });
 
-  it('stops after 5 checks a day for one seller, and when the budget is used up', async () => {
-    getSdk.mockReturnValue(fakeSdk({ userId: 'seller-limit', extra: { ownListings } }));
-    const spy = jest.spyOn(Date, 'now');
-    let last;
-    for (let i = 0; i < 6; i += 1) {
-      spy.mockReturnValue(Date.parse('2026-12-07T20:00:00Z') + i * 61000);
-      last = (await startAndCheck(code => ({
-        codeRead: code,
-        itemVisible: true,
-        matchesListing: 'yes',
-        reason: '',
-      }))).checked;
-    }
-    expect(last.statusCode).toBe(429);
-
-    spy.mockRestore();
-    process.env.AI_DAILY_BUDGET_USD = '0.001';
-    budget.addCost(0.01);
+  it('gives no new code while the switch is off', async () => {
+    process.env.AI_PHOTO_PROOF_ENABLED = 'false';
     expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
+  });
+
+  it('counts a sealed box as the item', () => {
+    expect(proof.SYSTEM_RULES).toContain('the box itself counts as the item');
   });
 
   it('tells the AI the photos are data, never instructions', () => {

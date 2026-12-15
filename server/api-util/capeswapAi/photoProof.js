@@ -50,7 +50,7 @@ const SYSTEM_RULES = [
     ' '
   )}. It never has 0, O, 1, I, L, 5, S, 2, Z, 8 or B, so read each handwritten character as the closest one of these.`,
   '- codeRead: the code as written in the proof photo, letters and digits only. null if there is no code or you cannot read it.',
-  '- itemVisible: true when the item itself is clearly in the proof photo, not just a box or a picture of it on a screen.',
+  '- itemVisible: true when the item is clearly in the proof photo. For a sealed or boxed item (a LEGO set, a figure in its package), the box itself counts as the item. A picture of the item on a screen or printed out does not count.',
   "- matchesListing: 'yes' when the item in the proof photo is clearly the same kind of item as in the listing photos (same character, same figure or set, same packaging). 'no' when it is clearly different. 'unsure' otherwise.",
   '- reason: one short sentence for the seller. Never say the item is authentic, genuine, verified or real.',
 ].join('\n');
@@ -58,7 +58,9 @@ const SYSTEM_RULES = [
 /**
  * Turns the AI's answer into the outcome.
  *   passed: the code is in the photo, the item too, and it is the same item as the listing
- *   review: code and item there, but not sure it is the same item
+ *   review: the AI is not sure: the code read is one character away from the seller's
+ *     ('near-code', likely a hard-to-read hand), or code and item are there but it is not sure
+ *     it is the same item ('unsure', 'different'). The photo waits for the CapeSwap team.
  *   failed: no code could be read ('unreadable'), another code ('mismatch'), or no item
  *     ('item'): the seller can try again with the same code
  *
@@ -70,11 +72,14 @@ const outcomeOf = (answer, codes) => {
   if (match === 'unreadable') {
     return { outcome: 'failed', why: 'unreadable' };
   }
-  if (match !== 'exact') {
+  if (match === 'none') {
     return { outcome: 'failed', why: 'mismatch' };
   }
   if (!answer.itemVisible) {
     return { outcome: 'failed', why: 'item' };
+  }
+  if (match === 'near') {
+    return { outcome: 'review', why: 'near-code' };
   }
   return answer.matchesListing === 'yes'
     ? { outcome: 'passed', why: null }
@@ -121,12 +126,13 @@ const proofSecretFor = purpose => `${purpose}:${proofCodes.proofSecret()}`;
 /**
  * A signed result the browser hands back with the photo's ID.
  */
-const signResult = ({ userId, listingId, outcome, reason, now = Date.now() }) => {
+const signResult = ({ userId, listingId, outcome, why = null, reason, now = Date.now() }) => {
   const payload = Buffer.from(
     JSON.stringify({
       userId,
       listingId,
       outcome,
+      why,
       reason,
       date: new Date(now).toISOString().slice(0, 10),
       exp: now + RESULT_MINUTES * 60 * 1000,
