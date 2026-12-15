@@ -571,6 +571,8 @@ export const ListingPageComponent = props => {
                   />
                 ) : null}
                 <ItemPrice
+                  // User friction Q6: the seller, for their own fee (invite reward)
+                  author={ensuredAuthor}
                   price={price}
                   publicData={publicData}
                   validListingTypes={config.listing.listingTypes}

@@ -90,6 +90,21 @@ export const feeBreakOf = (user, now) => {
 };
 
 /**
+ * User friction Q5 and Q6: the seller fee a seller pays right now, like the server works it out:
+ * their invite reward's percent while it runs and the invite reward is switched on, the usual
+ * percent otherwise.
+ *
+ * @param {Object?} user a seller (a listing's author or the signed-in user)
+ * @param {boolean} invitesOn is the invite reward switched on (useFeature22('sellerInvites'))
+ * @param {Date?} now
+ * @returns {number} percent
+ */
+export const sellerFeePercentOf = (user, invitesOn, now) => {
+  const feeBreak = invitesOn ? feeBreakOf(user, now) : null;
+  return core.feePercentToUse(configMoney.sellerFeePercent, feeBreak?.percent);
+};
+
+/**
  * User friction Q5: the seller fee the signed-in seller pays right now, worked out like the
  * server does (server/api-util/capeswapDeals/resolve.js): their invite reward's percent while it
  * runs and the invite reward is switched on, the usual percent otherwise.
@@ -101,10 +116,12 @@ export const feeBreakOf = (user, now) => {
 export const useOwnSellerFee = now => {
   const currentUser = useSelector(state => state.user?.currentUser);
   const invitesOn = useFeature22('sellerInvites');
-  const usual = configMoney.sellerFeePercent;
+  const percent = sellerFeePercentOf(currentUser, invitesOn, now);
   const feeBreak = invitesOn ? feeBreakOf(currentUser, now) : null;
-  const percent = core.feePercentToUse(usual, feeBreak?.percent);
-  return { percent, until: feeBreak && percent < usual ? feeBreak.until : null };
+  return {
+    percent,
+    until: feeBreak && percent < configMoney.sellerFeePercent ? feeBreak.until : null,
+  };
 };
 
 // On a creator's own metadata (server/api-util/capeswapDeals/creatorStore.js)

@@ -311,7 +311,8 @@ describe('The membership page and HeroDrop Gold', () => {
       const { container } = await renderPage(gold());
       const card = goldCard(container);
       expect(within(card).queryByText('HeroDrop.gold.page.note.rewards')).toBeNull();
-      expect(within(card).getByText('HeroDrop.gold.page.note.oneDiscount')).toBeInTheDocument();
+      // User friction Q6: the note names every kind of discount
+      expect(within(card).getByText('HeroDrop.gold.page.note.oneDiscountAny')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.sellerFee')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.start')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.cancel')).toBeInTheDocument();

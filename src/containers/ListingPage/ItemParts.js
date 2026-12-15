@@ -42,7 +42,8 @@ import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import { useFeature22 } from '../../util/capeswapFeatures22';
-import { runningSaleOf } from '../../util/capeswapDeals';
+import { runningSaleOf, sellerFeePercentOf } from '../../util/capeswapDeals';
+import moneySettings from '../../config/configMoney';
 // CapeSwap trust rebuild (1-3): the total from the server's price lines, and their list
 import trust from '../../config/configCapeSwapTrust';
 import { PURCHASE_PROCESS_NAME } from '../../transactions/transaction';
@@ -407,7 +408,9 @@ export const ItemPrice = props => {
     setMounted(true);
   }, []);
   const shopSalesOn = useFeature22('shopSales');
+  const invitesOn = useFeature22('sellerInvites');
   const {
+    author,
     price,
     publicData,
     validListingTypes = [],
@@ -440,7 +443,14 @@ export const ItemPrice = props => {
   const saleSaving = sale ? price.amount - sale.priceCents : 0;
 
   const estimate = formatEstimate(shownPrice);
-  const promoPrice = showPromoNote ? promoPriceInCents(price.amount) : price.amount;
+  // User friction Q6: the code never takes off more than CapeSwap's fee on the order, and an
+  // invited seller's fee can be lower (5%), so work it out with this seller's fee, as checkout does
+  const promoPrice = showPromoNote
+    ? promoPriceInCents(price.amount, undefined, {
+        ...moneySettings,
+        sellerFeePercent: sellerFeePercentOf(author, invitesOn),
+      })
+    : price.amount;
   // No note when the code would take nothing off
   // User friction #22: a sold item can't be bought, so no line about buying it for less
   const hasPromoPrice =

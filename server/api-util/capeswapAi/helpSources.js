@@ -214,7 +214,8 @@ const siteSources = () => {
           'discount.text',
           'yearlyLine',
           'terms',
-          'note.oneDiscount',
+          // User friction Q6: names every kind of discount
+          'note.oneDiscountAny',
           'note.sellerFee',
           'note.start',
           'note.separate',

@@ -8,7 +8,9 @@
 // The rules these numbers follow:
 // - Buyers pay no CapeSwap fee. The price on a listing is the full price. Only shipping is added.
 // - Sellers pay CapeSwap a part of the item price when it sells. Never on shipping or tax.
-// - An order gets one discount at most: Gold or the grand opening, whichever saves more.
+// - An order gets one discount at most: the one that saves the buyer the most, out of a seller's
+//   sale, code or bundle, the grand opening, a creator code and Gold (user friction Q6; the
+//   rule is in src/util/capeswapDealsCore.js, chooseDeal).
 // - The discounts on an order are never more than CapeSwap's fee on that order.
 // - The server works out every sum itself, in whole cents, rounded to the nearest cent.
 //

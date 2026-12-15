@@ -172,6 +172,41 @@ describe('ItemPrice', () => {
       expect(container.querySelector('s, del, strike')).toBeNull();
     });
 
+    // User friction Q6: the code never takes off more than CapeSwap's fee, and an invited
+    // seller's fee is 5% while their reward runs, so the line shows what checkout takes off
+    describe('on an item from a seller with an invite reward (5% fee)', () => {
+      const seller = {
+        id: { uuid: 'seller-1' },
+        type: 'user',
+        attributes: {
+          profile: {
+            metadata: {
+              capeswapFeeBreak: { until: new Date(Date.now() + 30 * 86400000).toISOString() },
+            },
+          },
+        },
+      };
+
+      it('takes off at most the 5% fee: $150 → $142.50', () => {
+        const { container } = render(
+          <ItemPrice {...props} author={seller} price={new Money(15000, 'USD')} showPromoNote />,
+          { messages: withCode }
+        );
+        expect(note(container)).toHaveTextContent('$142.50 with code GRANDOPENING');
+      });
+
+      it('takes the full 10% while the invite reward is switched off', () => {
+        const { container } = render(
+          <ItemPrice {...props} author={seller} price={new Money(15000, 'USD')} showPromoNote />,
+          {
+            messages: withCode,
+            initialState: { capeswapFeatures22: { switches: { sellerInvites: false } } },
+          }
+        );
+        expect(note(container)).toHaveTextContent('$135.00 with code GRANDOPENING');
+      });
+    });
+
     it('shows no line when the code would take nothing off', () => {
       // 10% of one cent rounds to nothing
       const { container } = render(

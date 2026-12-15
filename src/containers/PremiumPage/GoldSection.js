@@ -185,8 +185,9 @@ const GoldSection = props => {
   const actionElement = action();
 
   // The small print under the card, in order
+  // User friction Q6: "oneDiscountAny" names every kind of discount, as the server's rule is
   const notes = [
-    'oneDiscount',
+    'oneDiscountAny',
     'sellerFee',
     'start',
     'separate',
@@ -319,7 +320,7 @@ const GoldSection = props => {
         {notes.map(name => (
           <li key={name} className={css.note}>
             <FormattedMessage id={`HeroDrop.gold.page.note.${name}`} values={values} />
-            {name === 'oneDiscount' && isGrandOpeningPromoOn() ? (
+            {name === 'oneDiscountAny' && isGrandOpeningPromoOn() ? (
               <>
                 {' '}
                 <GrandOpeningTermsLink />

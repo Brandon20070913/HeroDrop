@@ -12,7 +12,6 @@ import {
   getPromoState,
   rememberPromoCode,
 } from '../../util/heroDropPromo';
-import { isGoldOn } from '../../util/heroDropGold';
 
 import { Page, LayoutSingleColumn, NamedLink } from '../../components';
 
@@ -63,7 +62,9 @@ const GrandOpeningTermsPage = () => {
     'firstPurchase',
     'onePerBuyer',
     'amount',
-    ...(isGoldOn() ? ['noGold'] : []),
+    // User friction Q6: one discount per order, naming every kind (the server's rule), whether
+    // or not Gold is on
+    'oneDiscount',
     ...(endDate ? ['endDate'] : []),
     'code',
   ];

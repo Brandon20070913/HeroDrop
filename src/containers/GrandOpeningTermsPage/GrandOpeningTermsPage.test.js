@@ -43,8 +43,11 @@ describe('GrandOpeningTermsPage', () => {
         '10% off the item price, up to $40. Shipping is not discounted.',
         'Ends July 31, 2999, at the end of the day, US Pacific time.',
         'Use code GRANDOPENING at checkout.',
+        // User friction Q6: every kind of discount, as the server's one-discount rule
+        "Can't be combined with other discounts (Gold, a creator code, or a seller's sale, code or bundle). An order gets one discount: whichever saves you more.",
       ])
     );
+    expect(terms).toHaveLength(6);
     // No placeholder is left in the page
     expect(document.body.textContent).not.toMatch(/\[END DATE\]|TBD|\{/);
   });
