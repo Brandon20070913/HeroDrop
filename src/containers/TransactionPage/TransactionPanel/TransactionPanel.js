@@ -104,6 +104,7 @@ const allowShowingExtraInfo = (showExtraInfo, transactionPartyInfo) => {
  * @param {propTypes.error} props.fetchMessagesError - The fetch messages error
  * @param {Function} props.onOpenDisputeModal - The on open dispute modal function
  * @param {React.ReactNode} props.sendMessageForm - Pre-rendered SendMessageForm (or null when messaging is not allowed)
+ * @param {'unpaid'|'expired'|null} props.chatClosedReason - User friction X3: why there is no chat box on an order that was never paid
  * @param {Function?} props.onSendTracking - CapeSwap (fix #31): sends a tracking number message (null when messaging is not allowed)
  * @param {boolean?} props.sendTrackingInProgress - CapeSwap (fix #31)
  * @param {stateDataShape} props.stateData - The state data
@@ -151,6 +152,7 @@ export class TransactionPanelComponent extends Component {
       hasViewingRights,
       transactionFieldsComponent,
       sendMessageForm,
+      chatClosedReason = null,
       onSendTracking = null,
       sendTrackingInProgress = false,
       // CapeSwap Return Fingerprint (16)
@@ -437,7 +439,16 @@ export class TransactionPanelComponent extends Component {
             <BlockedChatGate otherUserId={otherUserId} className={css.chatSafety}>
               {sendMessageForm || (
                 <div className={css.sendingMessageNotAllowed}>
-                  <FormattedMessage id="TransactionPanel.sendingMessageNotAllowed" />
+                  {/* User friction X3: chat only after purchase */}
+                  <FormattedMessage
+                    id={
+                      chatClosedReason === 'unpaid'
+                        ? 'HeroDrop.chat.closedUntilPaid'
+                        : chatClosedReason === 'expired'
+                        ? 'HeroDrop.chat.closedNotPaid'
+                        : 'TransactionPanel.sendingMessageNotAllowed'
+                    }
+                  />
                 </div>
               )}
               {/* HeroDrop: a reminder under the composer to keep the deal on the site */}

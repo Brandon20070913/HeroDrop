@@ -24,6 +24,7 @@ import { useFeature22 } from '../../util/capeswapFeatures22';
 import { usePayoutFromVersion } from '../../util/capeswapLaunchBasics';
 import { isNewFlowOrder } from '../../util/capeswapPayoutAfterDeliveryCore';
 import { findOffsite } from '../../util/capeswapDealBlockerCore';
+import { chatClosedBeforePayment } from '../../util/capeswapChatAfterPayment';
 import configFeatures22 from '../../config/configFeatures22';
 import { isMobileSafari } from '../../util/userAgent';
 
@@ -682,8 +683,17 @@ export const TransactionPageComponent = props => {
    * SendMessageForm related attributes
    */
 
+  // User friction X3: chat only after purchase, so an unpaid or lapsed order has no chat box
+  const chatClosedReason =
+    transaction?.id && process?.getState
+      ? chatClosedBeforePayment(process.getState(transaction))
+      : null;
   const showSendMessageForm =
-    !isCustomerBanned && !isCustomerDeleted && !isProviderBanned && !isProviderDeleted;
+    !chatClosedReason &&
+    !isCustomerBanned &&
+    !isCustomerDeleted &&
+    !isProviderBanned &&
+    !isProviderDeleted;
   const showAttachFiles = showSendMessageForm && listingTypeHasFileAttachments && allowFiles;
 
   const currentUserIsCustomer =
@@ -946,6 +956,7 @@ export const TransactionPageComponent = props => {
       // Build 5: on orders with the "Mark as shipped" window, the window sends it instead.
       onSendTracking={shipWithTrackingOn ? null : sendTrackingMessage}
       sendTrackingInProgress={sendMessageInProgress}
+      chatClosedReason={chatClosedReason}
       sendMessageForm={
         showSendMessageForm ? (
           <SendMessageForm
