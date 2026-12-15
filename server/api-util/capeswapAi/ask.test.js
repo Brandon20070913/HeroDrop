@@ -107,12 +107,34 @@ describe('Ask about this item', () => {
     // An answer that already says so in its own words gets no second "doesn't say"
     expect(
       ask.checkAnswer({
-        answer: "I can't answer as the seller. The listing doesn't mention returns. The photos show a bagged comic.",
+        answer:
+          "I can't answer as the seller. The listing doesn't mention returns. The photos show a bagged comic.",
         listingSays: false,
       }).answer
     ).toBe(
       "I can't answer as the seller. The listing doesn't mention returns. The photos show a bagged comic."
     );
+  });
+
+  // User friction 23 (Q3): the item page points to its public "Questions and answers" then
+  it('marks an answer the listing does not give, so the page can point to the public questions', () => {
+    expect(ask.checkAnswer({ answer: 'No word on the box.', listingSays: false }).notStated).toBe(
+      true
+    );
+    expect(ask.checkAnswer({ answer: '', listingSays: false }).notStated).toBe(true);
+    expect(ask.checkAnswer({ answer: 'It ships for $25.', listingSays: true }).notStated).toBe(
+      undefined
+    );
+    expect(
+      ask.checkAnswer({ answer: 'Yes, this is 100% authentic.', listingSays: false }).notStated
+    ).toBe(undefined);
+  });
+
+  it('tells the AI that public questions exist, without telling it to send shoppers there', () => {
+    expect(ask.SYSTEM_RULES).not.toMatch(/can't message a seller before buying/);
+    expect(ask.SYSTEM_RULES).toMatch(/no private messages before buying/);
+    expect(ask.SYSTEM_RULES).toMatch(/"Questions and answers"/);
+    expect(ask.SYSTEM_RULES).toMatch(/so don't mention it/);
   });
 
   it('never tells the shopper to ask or message the seller', () => {

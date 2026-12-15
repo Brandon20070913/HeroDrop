@@ -4,7 +4,9 @@
  *
  * - No claim that an item is authentic, genuine or verified.
  * - No email addresses, phone numbers, links or deals outside CapeSwap.
- * - No invitation to ask or message the seller: CapeSwap has no messages before a purchase.
+ * - No invitation to ask or message the seller: CapeSwap has no private messages before a
+ *   purchase. (Public questions go through the item page's "Questions and answers", which the
+ *   page points to itself.)
  */
 
 // Words that claim (or deny) authenticity. CapeSwap never says either.
@@ -17,7 +19,8 @@ const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|co|io|shop
 const DIGIT_RUN = /\+?\d[\d\s().-]{6,}\d/g;
 const OFF_PLATFORM = /\b(pay ?pal|venmo|zelle|cash ?app|whats ?app|telegram|wechat|discord|snapchat|instagram|facebook|text me|call me|email me|e-mail me|dm me|message me (on|at|via)|contact me (on|at|via)|outside (of )?capeswap|off (of )?capeswap|off the site|off-site)\b/i;
 // A sentence asking buyers to get in touch ("Ask if you'd like more views", "Message me with any
-// questions"). CapeSwap has no messages before a purchase, so a listing never invites them.
+// questions"). CapeSwap has no private messages before a purchase (public questions and photo
+// requests have their own place on the item page), so a listing never invites them.
 const INVITES_CONTACT = /\b(?:(?:ask|message|contact|reach out|get in touch|write to|dm|inbox|e-?mail)\b[^.!?\n]*\b(?:me|us|the seller|if you|questions?|more (?:photos|pictures|pics|views|images))\b|let me know|feel free to|any questions|questions (?:are )?welcome|(?:happy|glad) to (?:send|take|share|answer|provide)|(?:more|extra|additional) (?:photos|pictures|pics|views|images) (?:are )?(?:available|on request|upon request))/i;
 
 const isPhoneNumber = text => (text.match(/\d/g) || []).length >= 10;
