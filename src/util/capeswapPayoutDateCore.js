@@ -1,17 +1,18 @@
 /**
- * CapeSwap payout date (fix #29 of the "50 fixes" job): when a seller can expect the money from
- * a sale, worked out from the current rules (config/configCapeSwapPayouts.js):
+ * CapeSwap payout date (fix #29 of the "50 fixes" job): when the payout of a sale is sent,
+ * worked out from the current rules (config/configCapeSwapPayouts.js):
  *
  * - The payout is sent when the order is received: the buyer marks it received, or the order
  *   process does it 14 days after the seller marked it shipped.
- * - Then it takes about 2 business days to reach the bank (weekends and US holidays skipped).
+ * - The site doesn't promise the day it reaches the bank (user friction Q7): it says "usually a
+ *   few business days, and up to 10".
  *
  * Only a guide for the seller: nothing here moves money.
  *
  * (This file ends with "module.exports" on purpose: the server can read it too.)
  */
 const payouts = require('../config/configCapeSwapPayouts');
-const { addBusinessDays, addCalendarDays, wallClock } = require('./capeswapFirstsCore');
+const { addCalendarDays, wallClock } = require('./capeswapFirstsCore');
 
 const NOT_SHIPPED = ['transition/confirm-payment'];
 const SHIPPED = ['transition/mark-delivered', 'transition/operator-mark-delivered'];
@@ -57,39 +58,31 @@ const lastOf = (transitions, names) =>
  * @param {Object?} params.settings configCapeSwapPayouts.js
  * @returns {Object} { status } with:
  *   'none': nothing to show (not paid yet, canceled, or a step this doesn't know),
- *   'notShipped': { paidAbout } if shipped today,
- *   'shipped': { paidAbout } at the latest, sooner if the buyer marks it received,
- *   'sent': { sentOn, paidAbout, today },
+ *   'notShipped': { sentAbout } if shipped today,
+ *   'shipped': { sentAbout } at the latest, sooner if the buyer marks it received,
+ *   'sent': { sentOn },
  *   'claim': the buyer reported a problem; paid only if the claim goes the seller's way
  */
 const payoutDateOf = params => {
   const { lastTransition, transitions, now, timeZone, settings = payouts } = params || {};
-  const { autoReceivedDays, bankBusinessDays } = settings;
+  const { autoReceivedDays } = settings;
   const dayOf = time => wallClock(new Date(time), timeZone).day;
   const today = dayOf(now);
 
   if (NOT_SHIPPED.includes(lastTransition)) {
-    const sentOn = addCalendarDays(today, autoReceivedDays);
-    return { status: 'notShipped', paidAbout: addBusinessDays(sentOn, bankBusinessDays) };
+    return { status: 'notShipped', sentAbout: addCalendarDays(today, autoReceivedDays) };
   }
   if (SHIPPED.includes(lastTransition)) {
     const shipped = lastOf(transitions, SHIPPED);
     const shippedOn = shipped?.createdAt ? dayOf(shipped.createdAt) : today;
-    const sentOn = addCalendarDays(shippedOn, autoReceivedDays);
-    return { status: 'shipped', paidAbout: addBusinessDays(sentOn, bankBusinessDays) };
+    return { status: 'shipped', sentAbout: addCalendarDays(shippedOn, autoReceivedDays) };
   }
   if (AFTER_RECEIVED.includes(lastTransition)) {
     const received = lastOf(transitions, RECEIVED);
     if (!received?.createdAt) {
       return { status: 'none' };
     }
-    const sentOn = dayOf(received.createdAt);
-    return {
-      status: 'sent',
-      sentOn,
-      paidAbout: addBusinessDays(sentOn, bankBusinessDays),
-      today,
-    };
+    return { status: 'sent', sentOn: dayOf(received.createdAt) };
   }
   if (CLAIM.includes(lastTransition)) {
     return { status: 'claim' };

@@ -111,40 +111,41 @@ describe('payoutAfterDeliveryOf', () => {
       timeZone: TZ,
     });
 
-  it('not shipped: if shipped today, 5 business days in the mail, 3 days, 2 bank days', () => {
+  // User friction Q7: the day the payout is sent; the bank day isn't promised
+  it('not shipped: if shipped today, 5 business days in the mail, then 3 days', () => {
     expect(of('transition/confirm-payment', [PAID], {}, '2027-03-01T16:00:00Z')).toEqual({
       status: 'notShipped',
-      paidAbout: '2027-03-15',
+      sentAbout: '2027-03-11',
     });
   });
 
   it('on its way with tracking: counted from the usual delivery day, with the 14-day date', () => {
     expect(of('transition/mark-delivered', [PAID, SHIPPED], USPS, '2027-03-02T16:00:00Z')).toEqual({
       status: 'onItsWay',
-      paidAbout: '2027-03-15',
-      fallbackPaidAbout: '2027-03-17',
+      sentAbout: '2027-03-11',
+      fallbackSentAbout: '2027-03-15',
     });
   });
 
   it('on its way and late: counted from today', () => {
     expect(of('transition/mark-delivered', [PAID, SHIPPED], USPS, '2027-03-12T16:00:00Z')).toEqual({
       status: 'onItsWay',
-      paidAbout: '2027-03-17',
-      fallbackPaidAbout: '2027-03-17',
+      sentAbout: '2027-03-15',
+      fallbackSentAbout: '2027-03-15',
     });
   });
 
   it('on its way without tracking CapeSwap can follow: the 14-day timer', () => {
     expect(of('transition/mark-delivered', [PAID, SHIPPED], OTHER, '2027-03-02T16:00:00Z')).toEqual(
-      { status: 'noTracking', paidAbout: '2027-03-17' }
+      { status: 'noTracking', sentAbout: '2027-03-15' }
     );
     expect(of('transition/mark-delivered', [PAID, SHIPPED], {}, '2027-03-02T16:00:00Z')).toEqual({
       status: 'noTracking',
-      paidAbout: '2027-03-17',
+      sentAbout: '2027-03-15',
     });
   });
 
-  it('delivered: sent exactly 3 days later, then 2 business days for the bank', () => {
+  it('delivered: sent exactly 3 days later', () => {
     expect(
       of(
         'transition/operator-mark-carrier-delivered',
@@ -156,7 +157,6 @@ describe('payoutAfterDeliveryOf', () => {
       status: 'delivered',
       deliveredOn: '2027-03-04',
       sentOn: '2027-03-07',
-      paidAbout: '2027-03-09',
     });
   });
 

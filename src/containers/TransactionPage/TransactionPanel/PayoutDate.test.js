@@ -21,7 +21,8 @@ const transitions = [
 ];
 
 describe('Payout date (fix #29) on the sale page', () => {
-  it('tells the seller when they will be paid and how it works', () => {
+  // User friction Q7: the day the payout is sent, and "up to 10 business days" for the bank
+  it('tells the seller when the payout is sent and how it works', () => {
     render(
       <PayoutDate
         transactionRole="provider"
@@ -33,11 +34,32 @@ describe('Payout date (fix #29) on the sale page', () => {
     expect(screen.getByRole('heading', { name: 'Your payout' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        /^You'll be paid about Dec 1[78], or sooner if the buyer marks it received\.$/
+        /^Your payout is sent about Dec 1[56], or sooner if the buyer marks it received\.$/
       )
     ).toBeInTheDocument();
     expect(screen.getByText(/or 14 days after you mark it shipped/)).toBeInTheDocument();
-    expect(screen.getByText(/about 2 business days to reach your bank/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /It usually reaches your bank within a few business days, and can take up to 10 business days\.$/
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/You'll be paid/)).toBeNull();
+  });
+
+  it('says the day a payout was sent, and promises no bank day', () => {
+    render(
+      <PayoutDate
+        transactionRole="provider"
+        lastTransition="transition/mark-received"
+        transitions={[
+          ...transitions,
+          { transition: 'transition/mark-received', createdAt: new Date('2026-12-04T15:00:00Z') },
+        ]}
+      />,
+      { messages }
+    );
+    expect(screen.getByText(/^Your payout was sent on Dec [34]\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/can take up to 10 business days/)).toBeInTheDocument();
   });
 
   it('shows nothing to the buyer', () => {
