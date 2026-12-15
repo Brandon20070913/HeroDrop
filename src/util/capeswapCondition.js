@@ -11,10 +11,30 @@
  *   boxContents: { itemKey, items: [{ name, count, have }], confirmedAt }
  */
 
+import configFirsts from '../config/configFirsts';
+
 export const BOX = ['sealed', 'opened', 'no-box'];
 export const CONTENTS = ['complete', 'missing', 'not-sure'];
 export const FLAWS = ['none', 'minor', 'noticeable'];
 export const CONDITION_KEYS = ['box', 'contents', 'flaws', 'conditionNote'];
+
+/**
+ * Do items in this listing's category come in a box? Not in the categories listed in
+ * configFirsts.js, noBoxCategories (comics). Then Box and the Box Condition Map are neither
+ * asked nor shown; a saved answer is kept.
+ *
+ * @param {Object?} publicData the listing's public data (its top category, categoryLevel1)
+ * @param {Array<string>?} noBoxCategories defaults to configFirsts.noBoxCategories
+ * @returns {boolean}
+ */
+export const categoryHasBox = (publicData, noBoxCategories = configFirsts.noBoxCategories) => {
+  const category = publicData?.categoryLevel1;
+  return !(
+    typeof category === 'string' &&
+    Array.isArray(noBoxCategories) &&
+    noBoxCategories.includes(category)
+  );
+};
 
 /**
  * The condition option that matches the answers. A graded item stays graded (older listings
@@ -58,8 +78,11 @@ export const conditionFromAnswers = (answers, current, options = []) => {
  */
 export const plainConditionLine = (answers, note, intl) => {
   const { box, contents, flaws } = answers || {};
+  // An item without a box (comics) has no box answer: the line starts with the contents
   const parts = [
-    intl.formatMessage({ id: `HeroDrop.condition.plain.box.${box}` }),
+    ...(BOX.includes(box)
+      ? [intl.formatMessage({ id: `HeroDrop.condition.plain.box.${box}` })]
+      : []),
     intl.formatMessage({ id: `HeroDrop.condition.plain.contents.${contents}` }),
     intl.formatMessage({ id: `HeroDrop.condition.plain.flaws.${flaws}` }),
   ];

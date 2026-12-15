@@ -1,4 +1,10 @@
-import { conditionFromAnswers, plainConditionLine, missingText } from './capeswapCondition';
+import {
+  categoryHasBox,
+  conditionFromAnswers,
+  plainConditionLine,
+  missingText,
+} from './capeswapCondition';
+import configFirsts from '../config/configFirsts';
 
 const options = ['new-sealed', 'like-new', 'good', 'graded'].map(option => ({ option }));
 
@@ -39,5 +45,26 @@ describe('Condition in 3 taps', () => {
       ])
     ).toBe('2 hands, 1 stand');
     expect(missingText([{ name: 'figure', have: true }])).toBeNull();
+  });
+});
+
+describe('items without a box (Extra 1)', () => {
+  it('comics have no box; every other category, or none yet, does', () => {
+    expect(configFirsts.noBoxCategories).toEqual(['comics']);
+    expect(categoryHasBox({ categoryLevel1: 'comics' })).toBe(false);
+    expect(categoryHasBox({ categoryLevel1: 'comics', box: 'opened' })).toBe(false);
+    ['action-figures', 'statues', 'trading-cards', 'lego-sets', 'apparel'].forEach(c =>
+      expect(categoryHasBox({ categoryLevel1: c })).toBe(true)
+    );
+    expect(categoryHasBox({})).toBe(true);
+    expect(categoryHasBox(undefined)).toBe(true);
+    expect(categoryHasBox({ categoryLevel1: 'statues' }, ['statues'])).toBe(false);
+  });
+
+  it('writes the plain line without a box answer, starting with the contents', () => {
+    const intl = { formatMessage: ({ id }) => id };
+    expect(plainConditionLine({ contents: 'complete', flaws: 'none' }, '', intl)).toBe(
+      'HeroDrop.condition.plain.contents.complete HeroDrop.condition.plain.flaws.none'
+    );
   });
 });

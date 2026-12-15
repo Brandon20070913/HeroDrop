@@ -69,4 +69,22 @@ describe('BoxConditionMap', () => {
     expect(off.container).toBeEmptyDOMElement();
     expect(container).not.toBeEmptyDOMElement();
   });
+
+  it('shows no box map or box line on a comic, and keeps what was saved (Extra 1)', () => {
+    const publicData = { categoryLevel1: 'comics', boxFlaws: flaws };
+    const listing = listingWith(publicData);
+    const map = render(
+      <BoxConditionMap listing={listing} onManageDisableScrolling={() => null} />,
+      { messages }
+    );
+    expect(map.container).toBeEmptyDOMElement();
+    const summary = render(<BoxFlawsSummary listing={listing} />, { messages });
+    expect(summary.container).toBeEmptyDOMElement();
+    const noFlaws = render(
+      <BoxFlawsSummary listing={listingWith({ categoryLevel1: 'comics', boxNoFlaws: true })} />,
+      { messages }
+    );
+    expect(noFlaws.container).toBeEmptyDOMElement();
+    expect(listing.attributes.publicData.boxFlaws).toBe(flaws);
+  });
 });

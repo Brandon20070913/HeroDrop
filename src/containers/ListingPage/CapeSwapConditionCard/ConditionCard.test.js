@@ -55,6 +55,25 @@ describe('ConditionCard (trust rebuild 1-2)', () => {
     expect(screen.getByText('HeroDrop.conditionCard.notGraded')).toBeInTheDocument();
   });
 
+  it('leaves the box answer out on a comic, even one saved earlier (Extra 1)', () => {
+    const publicData = {
+      categoryLevel1: 'comics',
+      condition: 'very-good',
+      box: 'opened',
+      contents: 'complete',
+      flaws: 'minor',
+    };
+    const { unmount } = render(<ConditionCard publicData={publicData} listingFields={[]} />);
+    expect(screen.queryByText('HeroDrop.conditionCard.box')).toBeNull();
+    expect(screen.queryByText('HeroDrop.condition.box.opened')).toBeNull();
+    expect(screen.getByText('HeroDrop.condition.contents.complete')).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.condition.flaws.minor')).toBeInTheDocument();
+    unmount();
+    render(<ItemFacts publicData={publicData} />);
+    expect(screen.queryByText('HeroDrop.condition.box.opened')).toBeNull();
+    expect(screen.getByText('HeroDrop.condition.contents.complete')).toBeInTheDocument();
+  });
+
   it('shows a graded item with its certificate number', () => {
     render(
       <ConditionCard
@@ -88,7 +107,9 @@ describe('ConditionCard (trust rebuild 1-2)', () => {
         }}
       />
     );
-    expect(screen.getByRole('heading', { name: 'HeroDrop.itemFacts.inTheBox' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'HeroDrop.itemFacts.inTheBox' })
+    ).toBeInTheDocument();
     expect(screen.queryByText('HeroDrop.itemFacts.title')).toBeNull();
     expect(screen.queryByText('HeroDrop.condition.box.opened')).toBeNull();
     expect(screen.queryByText('A line')).toBeNull();

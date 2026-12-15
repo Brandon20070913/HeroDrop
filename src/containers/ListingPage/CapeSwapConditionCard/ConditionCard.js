@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
-import { BOX, CONTENTS, FLAWS } from '../../../util/capeswapCondition';
+import { BOX, CONTENTS, FLAWS, categoryHasBox } from '../../../util/capeswapCondition';
 import {
   GRADES,
   gradeIndexOf,
@@ -130,7 +130,8 @@ const ConditionCard = props => {
   const { publicData = {}, listingFields, metadata } = props;
   const intl = useIntl();
   const grade = gradeIndexOf(publicData.condition) >= 0 ? publicData.condition : null;
-  const box = clean(publicData.box, BOX);
+  // An item without a box (comics) shows no box answer, even one saved earlier
+  const box = categoryHasBox(publicData) ? clean(publicData.box, BOX) : null;
   const contents = clean(publicData.contents, CONTENTS);
   const flaws = clean(publicData.flaws, FLAWS);
   const note = typeof publicData.conditionNote === 'string' ? publicData.conditionNote.trim() : '';

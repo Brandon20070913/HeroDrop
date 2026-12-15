@@ -225,6 +225,21 @@ describe('Condition in 3 taps (POST /api/ai/condition)', () => {
       answers: { box: 'perfect', contents: 'complete', flaws: 'none' },
     });
     expect(res.statusCode).toBe(400);
+    const noFlaws = await call(editor.conditionTaps, { answers: { contents: 'complete' } });
+    expect(noFlaws.statusCode).toBe(400);
+  });
+
+  it('writes a comic line without a box answer, since comics have no box', async () => {
+    const fake = fakeClaude({ line: 'Complete, with light spine stress.' });
+    claudeClient.setTransportForTests(fake.transport);
+    const res = await call(editor.conditionTaps, {
+      answers: { contents: 'complete', flaws: 'minor' },
+      note: 'light spine stress',
+      title: 'Saga #1',
+    });
+    expect(res.body).toMatchObject({ ok: true, line: 'Complete, with light spine stress.' });
+    const sent = fake.calls[0].body.messages[0].content[0].text;
+    expect(sent).not.toContain('"box"');
   });
 
   it('is off with the switch off, and stops after 50 a day', async () => {

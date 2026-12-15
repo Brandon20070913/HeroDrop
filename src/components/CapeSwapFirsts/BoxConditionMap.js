@@ -4,6 +4,7 @@ import configFirsts from '../../config/configFirsts';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { useFirst } from '../../util/capeswapFirsts';
 import { cleanBoxFlaws } from '../../util/capeswapFirstsCore';
+import { categoryHasBox } from '../../util/capeswapCondition';
 
 import Modal from '../Modal/Modal';
 import ResponsiveImage from '../ResponsiveImage/ResponsiveImage';
@@ -46,6 +47,10 @@ export const BoxFlawsSummary = ({ listing }) => {
     return null;
   }
   const publicData = listing.attributes?.publicData || {};
+  // An item without a box (comics): no box map, even one saved earlier
+  if (!categoryHasBox(publicData)) {
+    return null;
+  }
   const flaws = flawsOf(publicData, (listing.images || []).length);
   if (flaws.length > 0) {
     return (
@@ -82,6 +87,10 @@ const BoxConditionMap = props => {
     return null;
   }
   const images = listing.images || [];
+  // An item without a box (comics): no box map, even one saved earlier
+  if (!categoryHasBox(listing.attributes?.publicData)) {
+    return null;
+  }
   const flaws = flawsOf(listing.attributes?.publicData, images.length);
   if (flaws.length === 0) {
     return null;

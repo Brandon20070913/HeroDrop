@@ -51,6 +51,17 @@ describe('Quick list and Boost trust (fix #28)', () => {
     expect(ids).toEqual(['care', 'retail', 'receipt', 'protector', 'fingerprint']);
   });
 
+  it('gives a comic no box map, even with a box answer saved earlier (Extra 1)', () => {
+    const comic = listingOf({ categoryLevel1: 'comics', box: 'opened' });
+    const ids = trustPartsOf(comic, { firsts: ALL_ON }).map(p => p.id);
+    expect(ids).not.toContain('boxMap');
+    expect(firstsTabsAfterPhotos(ALL_ON, comic, [], { quickList: true })).not.toContain(
+      BOX_CONDITION
+    );
+    const figure = listingOf({ categoryLevel1: 'action-figures', box: 'opened' });
+    expect(trustPartsOf(figure, { firsts: ALL_ON }).map(p => p.id)).toContain('boxMap');
+  });
+
   it('counts what is done: "Trust level 3 of 6"', () => {
     const statue = listingOf(
       {

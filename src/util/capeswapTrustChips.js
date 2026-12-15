@@ -1,6 +1,7 @@
 import configFirsts from '../config/configFirsts';
 import { isTrustedSeller } from './heroDropBadges';
 import { cleanBoxFlaws, retailCompare } from './capeswapFirstsCore';
+import { categoryHasBox } from './capeswapCondition';
 import { STICKER_SHOWN, brandNamesOf, firstsDataOf, labelledImageOf } from './capeswapFirstsFields';
 import { editionKeyOf, editionOf, receiptShownOf, stickerBrandOf } from './capeswapProofCore';
 import { editionHoldOf } from './capeswapReview';
@@ -59,7 +60,8 @@ export const trustChipsOf = ({
   const inStock = typeof stock !== 'number' || stock > 0;
   found.inHand = isOn('inHand') && publicData.inHand === true && state === 'published' && inStock;
 
-  if (isOn('boxMap')) {
+  // Not for an item without a box (comics), even with a box map saved earlier
+  if (isOn('boxMap') && categoryHasBox(publicData)) {
     const flaws = cleanBoxFlaws(publicData.boxFlaws, {
       maxDots: configFirsts.boxMapMaxDots,
       noteMax: configFirsts.boxMapNoteMaxLength,

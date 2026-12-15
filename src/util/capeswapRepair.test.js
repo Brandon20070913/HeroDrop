@@ -58,6 +58,14 @@ describe('Repair Desk (20): which listings link to it', () => {
     ).toBe(true);
   });
 
+  it('not for box flaws saved on a comic, which has no box (Extra 1)', () => {
+    const boxFlaws = [{ face: 'front', type: 'dent', x: 0.4, y: 0.5, imageIndex: 0, note: '' }];
+    expect(
+      showsRepairLink(listing({ condition: 'like-new', categoryLevel1: 'comics', boxFlaws }))
+    ).toBe(false);
+    expect(showsRepairLink(listing({ condition: 'good', categoryLevel1: 'comics' }))).toBe(true);
+  });
+
   it('not for Like new or better without flaws, graded items, or no condition', () => {
     ['new-sealed', 'like-new', 'graded'].forEach(condition =>
       expect(showsRepairLink(listing({ condition }))).toBe(false)

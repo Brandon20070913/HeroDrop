@@ -45,6 +45,7 @@ const COMIC = {
   itemIdentity: { brand: 'Image', line: 'Saga' },
   itemNumber: '1',
 };
+const FIGURE = { categoryLevel1: 'action-figures', itemNumber: 'F1234' };
 
 describe('recent sale prices on the listing page (1-7)', () => {
   withTrustSwitches({ recentSales: true });
@@ -79,11 +80,10 @@ describe('recent sale prices on the listing page (1-7)', () => {
   });
 
   it('shows the table: date sold, condition, box and price, newest first', () => {
-    render(<RecentSalesTable recentSales={ANSWER} publicData={COMIC} />, { messages });
+    render(<RecentSalesTable recentSales={ANSWER} publicData={FIGURE} />, { messages });
     const section = screen.getByRole('region', { name: 'Recent sales on CapeSwap' });
     expect(section).toHaveAttribute('id', 'recent-sales');
     expect(section).toHaveTextContent('4 sales of the same item in the last 90 days.');
-    expect(section).toHaveTextContent('Matched on what the seller entered: Image · Saga · #1');
     const rows = within(section).getAllByRole('row');
     expect(rows[0]).toHaveTextContent('Date soldConditionBoxPrice');
     expect(rows[1]).toHaveTextContent('Dec 1, 2026Very GoodSealed$55');
@@ -95,6 +95,17 @@ describe('recent sale prices on the listing page (1-7)', () => {
     );
     // Nobody who sold or bought
     expect(section).not.toHaveTextContent(/seller:|buyer/i);
+  });
+
+  it('leaves the Box column out for a comic, which has no box', () => {
+    render(<RecentSalesTable recentSales={ANSWER} publicData={COMIC} />, { messages });
+    const section = screen.getByRole('region', { name: 'Recent sales on CapeSwap' });
+    expect(section).toHaveTextContent('Matched on what the seller entered: Image · Saga · #1');
+    const rows = within(section).getAllByRole('row');
+    expect(rows[0]).toHaveTextContent(/^Date soldConditionPrice$/);
+    expect(within(section).getAllByRole('columnheader')).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent(/^Dec 1, 2026Very Good\$55$/);
+    expect(section).not.toHaveTextContent('Sealed');
   });
 
   it('hides the whole table with fewer than 3 sales', () => {

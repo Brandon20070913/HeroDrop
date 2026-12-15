@@ -4,6 +4,7 @@
  */
 import configFirsts from '../config/configFirsts';
 import { cleanBoxFlaws } from './capeswapFirstsCore';
+import { categoryHasBox } from './capeswapCondition';
 import { isProfessionallyGraded } from './capeswapGradesCore';
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,59}$/;
@@ -60,11 +61,14 @@ const LIKE_NEW_OR_BETTER = ['new-sealed', 'new', 'like-new', 'graded'];
  */
 export const showsRepairLink = listing => {
   const publicData = listing?.attributes?.publicData || {};
-  const flaws = cleanBoxFlaws(publicData.boxFlaws, {
-    maxDots: configFirsts.boxMapMaxDots,
-    noteMax: configFirsts.boxMapNoteMaxLength,
-    imageCount: (listing?.images || []).length || Infinity,
-  });
+  // Box flaws count only for an item that comes in a box (not comics)
+  const flaws = categoryHasBox(publicData)
+    ? cleanBoxFlaws(publicData.boxFlaws, {
+        maxDots: configFirsts.boxMapMaxDots,
+        noteMax: configFirsts.boxMapNoteMaxLength,
+        imageCount: (listing?.images || []).length || Infinity,
+      })
+    : [];
   const condition = publicData.condition;
   // A professionally graded item stays sealed in its case: no repair link for its grade
   const belowLikeNew =

@@ -103,6 +103,11 @@ const configFirsts = {
   // mean there is no box to map: a loose item or a graded slab.
   boxMapSkipBoxOptions: ['no-box'],
   boxMapSkipConditionOptions: ['graded'],
+  // Categories whose items have no box (Console category IDs). For these the sell form doesn't
+  // ask "Box" (Condition step) or the Box Condition Map, and the listing page doesn't show the
+  // box answer, the box map, its trust chip or the Box column of recent sales. A box answer or
+  // box map saved earlier is kept, just not shown.
+  noBoxCategories: ['comics'],
 
   // Sticker & Seal Check (5): brands that put an authenticity sticker or a factory seal on
   // their boxes. "tip" is optional, for example

@@ -6,7 +6,13 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { LISTING_STATE_DRAFT } from '../../../../util/types';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import { postJson, oneTapErrorId } from '../../../../util/capeswapOneTap';
-import { BOX, CONTENTS, FLAWS, plainConditionLine } from '../../../../util/capeswapCondition';
+import {
+  BOX,
+  CONTENTS,
+  FLAWS,
+  categoryHasBox,
+  plainConditionLine,
+} from '../../../../util/capeswapCondition';
 import { needsFlawsNote } from '../../../../util/capeswapGradesCore';
 import {
   availableGrades,
@@ -181,9 +187,16 @@ const EditListingConditionPanel = props => {
   const guess = grades.includes(aiMeta.conditionGuess) ? aiMeta.conditionGuess : null;
   const showGuess = !!guess && !answers.condition && !publicData[FIELDS.condition];
 
-  const canWriteLine = !!(answers.box && answers.contents && answers.flaws);
+  // An item without a box (comics): no Box question. A box answer saved earlier is kept as it
+  // is, but it isn't shown and the condition line doesn't use it.
+  const asksBox = categoryHasBox(publicData);
+  const canWriteLine = !!((answers.box || !asksBox) && answers.contents && answers.flaws);
   const writeLine = () => {
-    const threeAnswers = { box: answers.box, contents: answers.contents, flaws: answers.flaws };
+    const threeAnswers = {
+      ...(asksBox ? { box: answers.box } : {}),
+      contents: answers.contents,
+      flaws: answers.flaws,
+    };
     setAi({ status: 'working' });
     postJson('/api/ai/condition', {
       answers: threeAnswers,
@@ -316,18 +329,26 @@ const EditListingConditionPanel = props => {
 
         <fieldset className={css.section}>
           <legend className={css.sectionTitle}>
-            <FormattedMessage id="HeroDrop.sellForm.condition.boxTitle" />
+            <FormattedMessage
+              id={
+                asksBox
+                  ? 'HeroDrop.sellForm.condition.boxTitle'
+                  : 'HeroDrop.sellForm.condition.noBoxTitle'
+              }
+            />
           </legend>
           <div className={css.threeSelects}>
-            <AnswerSelect
-              id={IDS.box}
-              label={intl.formatMessage({ id: 'HeroDrop.sellForm.condition.boxLabel' })}
-              value={answers.box}
-              values={BOX}
-              wordsOf={v => `HeroDrop.condition.box.${v}`}
-              onChange={set('box')}
-              intl={intl}
-            />
+            {asksBox ? (
+              <AnswerSelect
+                id={IDS.box}
+                label={intl.formatMessage({ id: 'HeroDrop.sellForm.condition.boxLabel' })}
+                value={answers.box}
+                values={BOX}
+                wordsOf={v => `HeroDrop.condition.box.${v}`}
+                onChange={set('box')}
+                intl={intl}
+              />
+            ) : null}
             <AnswerSelect
               id={IDS.contents}
               label={intl.formatMessage({ id: 'HeroDrop.sellForm.condition.contentsLabel' })}
@@ -414,7 +435,13 @@ const EditListingConditionPanel = props => {
                 </PillButton>
                 {!canWriteLine ? (
                   <span className={css.aiNote}>
-                    <FormattedMessage id="HeroDrop.sellForm.condition.aiNeedsAnswers" />
+                    <FormattedMessage
+                      id={
+                        asksBox
+                          ? 'HeroDrop.sellForm.condition.aiNeedsAnswers'
+                          : 'HeroDrop.sellForm.condition.aiNeedsAnswersNoBox'
+                      }
+                    />
                   </span>
                 ) : null}
               </div>

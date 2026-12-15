@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { FormattedMessage } from '../../../util/reactIntl';
-import { BOX, CONTENTS, FLAWS, missingText } from '../../../util/capeswapCondition';
+import { BOX, CONTENTS, FLAWS, categoryHasBox, missingText } from '../../../util/capeswapCondition';
 import GradingGuideLink from '../../../components/CapeSwapTrust/GradingGuideLink';
 
 import css from './ItemFacts.module.css';
@@ -21,7 +21,8 @@ const clean = (value, allowed) => (allowed.includes(value) ? value : null);
  * @param {boolean?} props.hideCondition leave the condition answers and line out
  */
 const ItemFacts = ({ publicData = {}, hideCondition = false }) => {
-  const box = hideCondition ? null : clean(publicData.box, BOX);
+  // An item without a box (comics) shows no box answer, even one saved earlier
+  const box = hideCondition || !categoryHasBox(publicData) ? null : clean(publicData.box, BOX);
   const contents = hideCondition ? null : clean(publicData.contents, CONTENTS);
   const flaws = hideCondition ? null : clean(publicData.flaws, FLAWS);
   const line =
