@@ -28,6 +28,16 @@ export const isPremiumRewardsOn = (config = configHeroDropPremium) =>
   isPremiumOn(config) && config?.rewardsOn === true;
 
 /**
+ * May the site name the "First look at new listings" email? Only once it is sent (user
+ * friction Q8).
+ *
+ * @param {Object?} config the Premium settings
+ * @returns {boolean} true when the first-look perk may be shown
+ */
+export const isPremiumFirstLookOn = (config = configHeroDropPremium) =>
+  isPremiumOn(config) && config?.firstLookEmailOn === true;
+
+/**
  * May the site show its "Join Premium" buttons? One switch hides them all (for the phone app).
  *
  * @param {Object?} config the Premium settings
@@ -67,14 +77,15 @@ export const isPremiumMember = (user, config = configHeroDropPremium) => {
 /**
  * The perks the site may name today, in the order they are shown. Each name is part of the
  * text keys "HeroDrop.premium.perk.<name>.title" and "HeroDrop.premium.perk.<name>.text".
- * The rewards perk is on the list only while Rewards is switched on.
+ * The rewards perk is on the list only while Rewards is switched on, and the first-look email
+ * only once it is sent.
  *
  * @param {Object?} config the Premium settings
  * @returns {Array<string>} the names of the perks
  */
 export const getPremiumPerks = (config = configHeroDropPremium) => [
   ...(isPremiumRewardsOn(config) ? ['rewards'] : []),
-  'firstLook',
+  ...(isPremiumFirstLookOn(config) ? ['firstLook'] : []),
   'badge',
   'featured',
 ];

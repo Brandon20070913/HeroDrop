@@ -24,27 +24,28 @@ const dayLabelOf = (intl, day) => {
   });
 };
 
+// User friction Q7: the lines give the day the payout is sent, and the "how" line says the
+// money "usually reaches your bank within a few business days, and can take up to 10". New text
+// keys, so Console's texts don't hide the new wording.
 const MESSAGE_IDS = {
-  notShipped: 'HeroDrop.payoutDate.notShipped',
-  shipped: 'HeroDrop.payoutDate.shipped',
+  notShipped: 'HeroDrop.payout.notShipped',
+  shipped: 'HeroDrop.payout.shipped',
+  sent: 'HeroDrop.payout.sent',
   claim: 'HeroDrop.payoutDate.claim',
 };
 
 // Launch basics, Build 5: the lines for an order on the new rules, before the payout is sent
 const AFTER_DELIVERY_IDS = {
-  notShipped: { line: 'HeroDrop.payoutDate.notShipped', how: 'HeroDrop.launch.payout.how' },
-  onItsWay: { line: 'HeroDrop.launch.payout.paidAbout', how: 'HeroDrop.launch.payout.how' },
-  noTracking: { line: 'HeroDrop.payoutDate.shipped', how: 'HeroDrop.launch.payout.noTrackingHow' },
-  delivered: {
-    line: 'HeroDrop.launch.payout.paidAbout',
-    how: 'HeroDrop.launch.payout.deliveredHow',
-  },
+  notShipped: { line: 'HeroDrop.payout.notShipped', how: 'HeroDrop.payout.afterDeliveryHow' },
+  onItsWay: { line: 'HeroDrop.payout.sentAbout', how: 'HeroDrop.payout.afterDeliveryHow' },
+  noTracking: { line: 'HeroDrop.payout.shipped', how: 'HeroDrop.payout.noTrackingHow' },
+  delivered: { line: 'HeroDrop.payout.sentOn', how: 'HeroDrop.payout.deliveredHow' },
 };
 
 /**
- * CapeSwap payout date (fix #29): "You'll be paid about Dec 18." on the seller's page of every
- * paid sale, worked out from the current rules (util/capeswapPayoutDateCore.js), with how the
- * payout works. Drawn only once the page runs in the browser (it needs today's date).
+ * CapeSwap payout date (fix #29): "Your payout is sent about Dec 18." on the seller's page of
+ * every paid sale, worked out from the current rules (util/capeswapPayoutDateCore.js), with how
+ * the payout works. Drawn only once the page runs in the browser (it needs today's date).
  *
  * @component
  * @param {Object} props
@@ -93,17 +94,12 @@ const PayoutDate = props => {
   if (state.status === 'none') {
     return null;
   }
-  const { autoReceivedDays, bankBusinessDays } = configCapeSwapPayouts;
+  const { autoReceivedDays, bankBusinessDaysUpTo } = configCapeSwapPayouts;
   const values = {
-    date: state.paidAbout ? dayLabelOf(intl, state.paidAbout) : null,
+    date: state.sentAbout ? dayLabelOf(intl, state.sentAbout) : null,
     sentOn: state.sentOn ? dayLabelOf(intl, state.sentOn) : null,
   };
-  const lineId =
-    state.status === 'sent'
-      ? state.paidAbout >= state.today
-        ? 'HeroDrop.payoutDate.sent'
-        : 'HeroDrop.payoutDate.sentEarlier'
-      : MESSAGE_IDS[state.status];
+  const lineId = MESSAGE_IDS[state.status];
 
   return (
     <section className={css.orderCard} aria-labelledby="payout-date-title">
@@ -116,8 +112,8 @@ const PayoutDate = props => {
       {state.status !== 'claim' ? (
         <p className={css.orderCardText}>
           <FormattedMessage
-            id="HeroDrop.payoutDate.how"
-            values={{ days: autoReceivedDays, bankDays: bankBusinessDays }}
+            id="HeroDrop.payout.how"
+            values={{ days: autoReceivedDays, bankDays: bankBusinessDaysUpTo }}
           />
         </p>
       ) : null}
@@ -129,16 +125,16 @@ const PayoutDate = props => {
  * Launch basics, Build 5: the card for an order on the new rules, before the payout is sent.
  */
 const PayoutAfterDelivery = ({ intl, state, metadata }) => {
-  const { autoReceivedDays, bankBusinessDays } = configCapeSwapPayouts;
+  const { autoReceivedDays, bankBusinessDaysUpTo } = configCapeSwapPayouts;
   const ids = AFTER_DELIVERY_IDS[state.status];
   const day = value => (value ? dayLabelOf(intl, value) : null);
   const values = {
-    date: day(state.paidAbout),
+    date: day(state.sentAbout || state.sentOn),
     deliveredOn: day(state.deliveredOn),
     sentOn: day(state.sentOn),
     days: configPayoutAfterDelivery.afterDeliveryDays,
     fallbackDays: autoReceivedDays,
-    bankDays: bankBusinessDays,
+    bankDays: bankBusinessDaysUpTo,
   };
   const isEstimate = state.status === 'notShipped' || state.status === 'onItsWay';
   return (

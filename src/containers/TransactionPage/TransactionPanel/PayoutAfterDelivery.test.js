@@ -75,7 +75,7 @@ const report = (props, initialState = ON) =>
 describe("Build 5 on: the seller's payout card", () => {
   it("after delivery: the payout date, counted from the carrier's delivery", () => {
     payout({ lastTransition: 'transition/operator-mark-carrier-delivered' });
-    expect(screen.getByText("You'll be paid about Mar 9.")).toBeInTheDocument();
+    expect(screen.getByText('Your payout is sent on Mar 7.')).toBeInTheDocument();
     expect(
       screen.getByText(
         /Tracking showed it delivered on Mar 4\. Unless the buyer reports a problem, your payout is sent on Mar 7/
@@ -89,7 +89,9 @@ describe("Build 5 on: the seller's payout card", () => {
 
   it('on its way: an estimate, the rule, and the 14-day fallback', () => {
     payout({ lastTransition: 'transition/mark-delivered', transitions: steps.slice(0, 2) });
-    expect(screen.getByText(/You'll be paid about Mar \d+\./)).toBeInTheDocument();
+    expect(screen.getByText(/^Your payout is sent about Mar \d+\.$/)).toBeInTheDocument();
+    // User friction Q7
+    expect(screen.getByText(/can take up to 10 business days\.$/)).toBeInTheDocument();
     expect(
       screen.getByText(
         /3 days after tracking shows the order delivered.*14 days after you mark it shipped/

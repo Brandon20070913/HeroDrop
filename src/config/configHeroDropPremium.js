@@ -1,4 +1,5 @@
-// HeroDrop Premium: the one paid membership.
+// HeroDrop Premium: the paid membership for fans who buy and sell. Gold is the other one
+// (configHeroDropGold.js).
 // After changing a value, save the file. On your own computer the page updates by itself.
 // The online site needs a new deploy.
 //
@@ -43,6 +44,12 @@ const configHeroDropPremium = {
     free: money.freeAccountRewardsPercent,
   },
   rewardsMonthlyCapUsd: 25,
+
+  // "First look at new listings": an email to members with the newest listings. The email isn't
+  // sent yet, so this switch is off, and while it is off the site doesn't name the perk
+  // (Brandon's answer to user friction Q8, December 15). Turn it on once members get the email.
+  // The New listings menu's promo then goes back to "a first look" (configMegaMenu.js).
+  firstLookEmailOn: false,
 
   // When a signed-in user clicks a join button, the site adds their HeroDrop user ID and their
   // email address to the Stripe link, so you can match the payment to the account.

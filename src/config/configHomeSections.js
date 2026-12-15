@@ -228,8 +228,8 @@ const configHomeSections = {
         id: 'premium',
         title: 'Meet CapeSwap Premium',
         date: '2026-12-07',
-        preview:
-          "A members' email with new listings, a Premium badge next to your name, and a chance at the Premium picks shelf.",
+        // User friction Q8: no members' email yet (configHeroDropPremium.js firstLookEmailOn)
+        preview: 'A Premium badge next to your name, and a chance at the Premium picks shelf.',
         image: '/static/home/news-premium.jpg',
         link: '/premium',
         needs: 'premium',

@@ -172,42 +172,43 @@ const carrierDeliveredAtOf = transitions =>
  * @param {Date} params.now
  * @param {string?} params.timeZone the seller's time zone, for the days
  * @returns {Object|null} null for the other steps, or { status } with:
- *   'notShipped': { paidAbout } if shipped today and it arrives in the usual time;
- *   'onItsWay': { paidAbout, fallbackPaidAbout } (tracking the server can follow);
- *   'noTracking': { paidAbout } on the 14-day timer (no tracking it can follow);
- *   'delivered': { deliveredOn, sentOn, paidAbout }
- *   Days are "YYYY-MM-DD".
+ *   'notShipped': { sentAbout } if shipped today and it arrives in the usual time;
+ *   'onItsWay': { sentAbout, fallbackSentAbout } (tracking the server can follow);
+ *   'noTracking': { sentAbout } on the 14-day timer (no tracking it can follow);
+ *   'delivered': { deliveredOn, sentOn }
+ *   Days are "YYYY-MM-DD": the day the payout is sent. The site doesn't promise the day it
+ *   reaches the bank (user friction Q7).
  */
 const payoutAfterDeliveryOf = params => {
   const { lastTransition, transitions, metadata, now, timeZone } = params || {};
   const { afterDeliveryDays } = configAfterDelivery;
-  const { autoReceivedDays, bankBusinessDays } = configPayouts;
+  const { autoReceivedDays } = configPayouts;
   const transitDays = configShipping.domesticTransitDays.max;
   const dayOf = time => wallClock(new Date(time), timeZone).day;
   const today = dayOf(now);
-  const paidAfterDelivery = deliveredOn =>
-    addBusinessDays(addCalendarDays(deliveredOn, afterDeliveryDays), bankBusinessDays);
+  const sentAfterDelivery = deliveredOn => addCalendarDays(deliveredOn, afterDeliveryDays);
 
   if (PAID.includes(lastTransition)) {
     return {
       status: 'notShipped',
-      paidAbout: paidAfterDelivery(addBusinessDays(today, transitDays)),
+      sentAbout: sentAfterDelivery(addBusinessDays(today, transitDays)),
     };
   }
   if (SHIPPED.includes(lastTransition)) {
     const shippedAt = timeOf(lastOf(transitions, SHIPPED)?.createdAt);
     const shippedOn = shippedAt === null ? today : dayOf(shippedAt);
-    const fallbackPaidAbout = addBusinessDays(
-      addCalendarDays(shippedOn, autoReceivedDays),
-      bankBusinessDays
-    );
+    const fallbackSentAbout = addCalendarDays(shippedOn, autoReceivedDays);
     if (!isFollowable(trackingOf(metadata))) {
-      return { status: 'noTracking', paidAbout: fallbackPaidAbout };
+      return { status: 'noTracking', sentAbout: fallbackSentAbout };
     }
     // Delivered in the usual time, or today at the earliest
     const expected = addBusinessDays(shippedOn, transitDays);
     const deliveredOn = expected > today ? expected : today;
-    return { status: 'onItsWay', paidAbout: paidAfterDelivery(deliveredOn), fallbackPaidAbout };
+    return {
+      status: 'onItsWay',
+      sentAbout: sentAfterDelivery(deliveredOn),
+      fallbackSentAbout,
+    };
   }
   if (lastTransition === TRANSITIONS.MARK_CARRIER_DELIVERED) {
     const deliveredAt = carrierDeliveredAtOf(transitions) ?? now.getTime();
@@ -217,7 +218,6 @@ const payoutAfterDeliveryOf = params => {
       status: 'delivered',
       deliveredOn: dayOf(deliveredAt),
       sentOn,
-      paidAbout: addBusinessDays(sentOn, bankBusinessDays),
     };
   }
   return null;

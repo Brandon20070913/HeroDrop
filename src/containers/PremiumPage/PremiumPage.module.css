@@ -373,6 +373,12 @@
   list-style: none;
 }
 
+.perks[data-count='2'] {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .perks[data-count='3'] {
   @media (--viewportMedium) {
     grid-template-columns: repeat(3, minmax(0, 1fr));

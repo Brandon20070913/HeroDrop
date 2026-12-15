@@ -17,7 +17,8 @@ import SectionPremium from './SectionPremium';
 
 const { screen, within, userEvent } = testingLibrary;
 
-// Settings for these tests: Premium on, Rewards off, like the day Premium opens.
+// Settings for these tests: Premium on, Rewards and the members' email off, like the day Premium
+// opens.
 // The tests never depend on how the switches stand in the real settings file.
 const settings = overrides => ({
   premiumOn: true,
@@ -28,6 +29,7 @@ const settings = overrides => ({
   yearlyPriceUsd: 100,
   showJoinButtons: true,
   rewardsOn: false,
+  firstLookEmailOn: false,
   rewardsRatePercent: { premium: 5, free: 0 },
   rewardsMonthlyCapUsd: 25,
   pagePath: '/premium',
@@ -113,19 +115,26 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       expect(sticker.closest('[aria-hidden="true"]')).not.toBeNull();
     });
 
-    it('while Rewards is off, shows three perk cards and says nothing about rewards', () => {
+    // User friction Q8: no "first look" email until it is sent
+    it("while Rewards and the members' email are off, shows two perk cards and names neither", () => {
       renderPanel();
+      expect(perkTitles()).toEqual(['Premium badge', 'Featured listings']);
+      expect(panel()).not.toHaveTextContent(/reward/i);
+      expect(panel()).not.toHaveTextContent('%');
+      expect(panel()).not.toHaveTextContent(/first look|email/i);
+    });
+
+    it("shows the first-look card once the members' email is switched on", () => {
+      renderPanel({ premiumConfig: settings({ firstLookEmailOn: true }) });
       expect(perkTitles()).toEqual([
         'First look at new listings',
         'Premium badge',
         'Featured listings',
       ]);
-      expect(panel()).not.toHaveTextContent(/reward/i);
-      expect(panel()).not.toHaveTextContent('%');
     });
 
     it('once Rewards is on, shows the rewards card first, with the rate and cap from the settings', () => {
-      renderPanel({ premiumConfig: settings({ rewardsOn: true }) });
+      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
       expect(perkTitles()).toEqual([
         '5% back on every purchase',
         'First look at new listings',
@@ -137,15 +146,22 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       ).toBeInTheDocument();
     });
 
-    it('tells the style how many cards there are, so three or four sit side by side', () => {
-      const { unmount } = renderPanel();
+    it('tells the style how many cards there are, so two to four sit side by side', () => {
+      const first = renderPanel();
+      expect(screen.getByRole('list', { name: 'What Premium members get' })).toHaveAttribute(
+        'data-count',
+        '2'
+      );
+      first.unmount();
+
+      const second = renderPanel({ premiumConfig: settings({ firstLookEmailOn: true }) });
       expect(screen.getByRole('list', { name: 'What Premium members get' })).toHaveAttribute(
         'data-count',
         '3'
       );
-      unmount();
+      second.unmount();
 
-      renderPanel({ premiumConfig: settings({ rewardsOn: true }) });
+      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
       expect(screen.getByRole('list', { name: 'What Premium members get' })).toHaveAttribute(
         'data-count',
         '4'
@@ -153,7 +169,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     });
 
     it('gives every card a line of plain words under its title', () => {
-      renderPanel({ premiumConfig: settings({ rewardsOn: true }) });
+      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
       const cards = within(
         screen.getByRole('list', { name: 'What Premium members get' })
       ).getAllByRole('listitem');
@@ -272,7 +288,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
 
     it('still sees the perk cards', () => {
       renderPanel({ state: signedInAs(member) });
-      expect(perkTitles()).toHaveLength(3);
+      expect(perkTitles()).toHaveLength(2);
     });
   });
 
@@ -287,7 +303,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
         const { unmount } = renderPanel({ state, premiumConfig: hidden });
         expect(within(panel()).queryAllByRole('link')).toHaveLength(0);
         expect(within(panel()).getByText('$10 a month or $100 a year')).toBeInTheDocument();
-        expect(perkTitles()).toHaveLength(3);
+        expect(perkTitles()).toHaveLength(2);
         unmount();
       });
     });

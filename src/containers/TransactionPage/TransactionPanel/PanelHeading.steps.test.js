@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
 import { fakeIntl } from '../../../util/testData';
 
-import PanelHeading, { orderStepOf } from './PanelHeading';
+import PanelHeading, { orderStepOf, shipWithinDaysOf } from './PanelHeading';
 
 const { screen, within } = testingLibrary;
 
@@ -76,5 +76,72 @@ describe('order steps on the order page', () => {
     carrierDelivered.unmount();
     render(withId('pending-payment'));
     expect(screen.queryByText('HeroDrop.order.number')).toBeNull();
+  });
+});
+
+// User friction Q4: "ships within 3 business days of payment" while the order waits to be shipped
+describe('ship-within line on the order page', () => {
+  const waiting = {
+    processName: 'default-purchase',
+    processState: 'purchased',
+    deliveryMethod: 'shipping',
+  };
+
+  it('gives 3 business days while a shipped order waits to be shipped', () => {
+    expect(shipWithinDaysOf(waiting)).toBe(3);
+    expect(shipWithinDaysOf({ ...waiting, protectedData: {}, metadata: {} })).toBe(3);
+  });
+
+  it('says nothing once shipped, for pickups, other processes or unpaid orders', () => {
+    expect(shipWithinDaysOf({ ...waiting, processState: 'delivered' })).toBeNull();
+    expect(shipWithinDaysOf({ ...waiting, processState: 'pending-payment' })).toBeNull();
+    expect(shipWithinDaysOf({ ...waiting, deliveryMethod: 'pickup' })).toBeNull();
+    expect(shipWithinDaysOf({ ...waiting, processName: 'default-booking' })).toBeNull();
+    expect(shipWithinDaysOf(null)).toBeNull();
+  });
+
+  it('leaves it to the note with the date when the buyer asked to ship later or a day was added', () => {
+    expect(shipWithinDaysOf({ ...waiting, protectedData: { shipAfter: '2026-12-21' } })).toBeNull();
+    expect(
+      shipWithinDaysOf({ ...waiting, metadata: { capeswapShipBy: { extraDays: 1 } } })
+    ).toBeNull();
+  });
+
+  const heading = (transactionRole, shipWithinDays) => (
+    <PanelHeading
+      processName="default-purchase"
+      processState="purchased"
+      transactionRole={transactionRole}
+      deliveryMethod="shipping"
+      intl={fakeIntl}
+      customerName="buyer"
+      providerName="seller"
+      listingId="l1"
+      listingTitle="An item"
+      showExtraInfo
+      shipWithinDays={shipWithinDays}
+    />
+  );
+
+  it('tells the buyer the seller ships within the days, in place of the plain line', () => {
+    render(heading('customer', 3));
+    expect(screen.getByText('HeroDrop.order.customer.shipWithin')).toBeInTheDocument();
+    expect(
+      screen.queryByText('TransactionPage.default-purchase.customer.purchased.extraInfo')
+    ).toBeNull();
+  });
+
+  it('tells the seller to ship within the days', () => {
+    render(heading('provider', 3));
+    expect(screen.getByText('HeroDrop.order.provider.shipWithin')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.order.customer.shipWithin')).toBeNull();
+  });
+
+  it('keeps the plain line when there are no days to show', () => {
+    render(heading('customer', null));
+    expect(
+      screen.getByText('TransactionPage.default-purchase.customer.purchased.extraInfo')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.order.customer.shipWithin')).toBeNull();
   });
 });
