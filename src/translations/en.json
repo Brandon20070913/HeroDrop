@@ -2205,7 +2205,7 @@
   "HeroDrop.homeSections.buildYourCollection.button.stillSealed": "Still sealed",
   "HeroDrop.homeSections.buildYourCollection.button.under25": "Under {price}",
   "HeroDrop.homeSections.buildYourCollection.subtitle": "Fresh drops, fair prices, real collectors.",
-  "HeroDrop.homeSections.buildYourCollection.title": "Build your collection in {year}",
+  "HeroDrop.homeSections.buildYourCollection.title": "Build your collection",
   "HeroDrop.homeSections.carousel.back": "Earlier items in {section}",
   "HeroDrop.homeSections.carousel.forward": "More items in {section}",
   "HeroDrop.homeSections.collectForLess.seeAllLabel": "See all listings, lowest price first",

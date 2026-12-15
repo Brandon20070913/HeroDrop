@@ -7,6 +7,24 @@ import { getPlatformIcon, getPlatformName } from '../../Primitives/Link/SocialMe
 
 import { redditIcon } from './redditIcon';
 
+// ================ Copyright ================ //
+
+// "© 2026", "(c) 2026" or "Copyright 2026": the sign or word, then a year
+const COPYRIGHT_YEAR = /(©|\(c\)|copyright)(\s*)(19|20)\d{2}\b/gi;
+
+/**
+ * The copyright line from Console, with its year changed to this year, so "© 2026 CapeSwap"
+ * never goes out of date. A line without a year after © is left as it is.
+ *
+ * @param {string?} text the copyright line as typed in Console
+ * @param {number} year this year
+ * @returns {string?} the line with this year
+ */
+export const withCurrentYear = (text, year) =>
+  typeof text === 'string' && Number.isInteger(year)
+    ? text.replace(COPYRIGHT_YEAR, (_, sign, space) => `${sign}${space}${year}`)
+    : text;
+
 // ================ Addresses ================ //
 
 /**
