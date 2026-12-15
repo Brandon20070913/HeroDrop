@@ -36,6 +36,7 @@ const passport = require('passport');
 
 const auth = require('./auth');
 const apiRouter = require('./apiRouter');
+const stripeAccountWebhook = require('./api/capeswapStripeAccountWebhook');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -123,11 +124,15 @@ if (cspEnabled) {
   // CapeSwap AI: requests to /api/ai/ are skipped here. They carry photos, which are bigger than
   // this parser's 100 KB limit, and they have their own parser with its own limit
   // (server/api/capeswap-ai.js). Every other request is parsed exactly as before.
+  // CapeSwap seller reliability, Build 4: Stripe's notice is skipped too, its signature is
+  // checked on the body exactly as sent (server/api/capeswapStripeAccountWebhook.js).
   const cspReportBodyParser = bodyParser.json({
     type: ['json', 'application/csp-report'],
   });
   app.use((req, res, next) =>
-    req.path.startsWith('/api/ai/') ? next() : cspReportBodyParser(req, res, next)
+    req.path.startsWith('/api/ai/') || req.path === stripeAccountWebhook.PATH
+      ? next()
+      : cspReportBodyParser(req, res, next)
   );
 
   // CSP can be turned on in report or block mode. In report mode, the
@@ -226,6 +231,15 @@ app.use('/api/ai/search', (req, res, next) => {
   });
   next();
 });
+
+// CapeSwap seller reliability, Build 4: Stripe's notice that a seller's payout details changed.
+// Before staging's password check below (Stripe can't type the password), and read as sent
+// (Stripe's signature is checked on the exact bytes). It answers 404 while Build 4 is off.
+app.post(
+  stripeAccountWebhook.PATH,
+  express.raw({ type: 'application/json', limit: '256kb' }),
+  (req, res) => stripeAccountWebhook.webhook(req, res)
+);
 
 // Use basic authentication when not in dev mode. This is
 // intentionally after the static middleware and /.well-known

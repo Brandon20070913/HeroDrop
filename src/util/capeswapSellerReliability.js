@@ -6,6 +6,7 @@
  */
 import { useSelector } from 'react-redux';
 import configSellerReliability from '../config/configSellerReliability';
+import { firstsFetch } from './capeswapFirsts';
 
 const configDefault = id => {
   const build = configSellerReliability.builds.find(b => b.id === id);
@@ -24,4 +25,22 @@ export const isReliabilityOnIn = (switches, id) =>
 export const useReliability = id => {
   const switches = useSelector(state => state?.capeswapSellerReliability?.switches);
   return isReliabilityOnIn(switches, id);
+};
+
+/**
+ * Build 4: after a change in Settings succeeded, asks the server to email the member about it
+ * ('password' or 'email'). Never waits and never fails the change.
+ *
+ * @param {Function} getState the store's
+ * @param {'password'|'email'} kind
+ */
+export const tellAccountChanged = (getState, kind) => {
+  try {
+    const switches = getState?.()?.capeswapSellerReliability?.switches;
+    if (isReliabilityOnIn(switches, 'accountEmails')) {
+      firstsFetch('/api/capeswap/account-notice', { kind }).catch(() => null);
+    }
+  } catch (e) {
+    // The change itself is done; the email is only a notice
+  }
 };

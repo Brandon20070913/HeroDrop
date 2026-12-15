@@ -29,6 +29,10 @@ const configSellerReliability = {
     // code before "I've shipped this order" works. Kept in the private photo storage (the same
     // as receipts and return photos), so it also needs the PRIVATE_STORAGE_* settings.
     { number: 3, id: 'shipPhotoProof', name: 'Photo proof before shipping', enabled: false },
+    // Build 4: an email to the member when their password or email address is changed in
+    // Settings, or their payout bank account or card changes at Stripe. The Stripe part also
+    // needs STRIPE_ACCOUNT_WEBHOOK_SECRET (the "whsec_..." of the Stripe webhook endpoint).
+    { number: 4, id: 'accountEmails', name: 'Emails when an account changes', enabled: false },
   ],
 
   // ---------------------------------------------------------------------------------------

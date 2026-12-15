@@ -55,6 +55,7 @@ const capeswapEmail = require('./api/capeswapEmail');
 const capeswapSellerReliability = require('./api/capeswapSellerReliability');
 const capeswapOneMoreDay = require('./api/capeswapOneMoreDay');
 const capeswapShipPhoto = require('./api/capeswapShipPhoto');
+const capeswapAccountNotice = require('./api/capeswapAccountNotice');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -350,6 +351,8 @@ router.post(
   express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
   capeswapShipPhoto.upload
 );
+// CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
+router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin
 router.get('/capeswap/admin/late-shipping', capeswapSellerReliability.lookup);
 router.post(
