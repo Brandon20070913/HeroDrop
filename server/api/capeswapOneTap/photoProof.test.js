@@ -24,6 +24,8 @@ const LISTING = '6d2a1f0e-1111-4c4c-9a9a-123456789abc';
 const IMAGE = 'aaaaaaaa-1111-4c4c-9a9a-123456789abc';
 const PHOTO = { mediaType: 'image/jpeg', data: 'A'.repeat(400) };
 
+// The seller's own listing through the Marketplace API. Its metadata comes from the fake
+// Integration API, so a code saved there is seen here, as on Sharetribe.
 const ownListings = {
   show: ({ id }) =>
     id.uuid === LISTING
@@ -32,7 +34,10 @@ const ownListings = {
             data: {
               id: { uuid: LISTING },
               type: 'ownListing',
-              attributes: { title: 'Hot Toys Iron Man Mark III' },
+              attributes: {
+                title: 'Hot Toys Iron Man Mark III',
+                metadata: integration.store.get(LISTING).attributes.metadata,
+              },
               relationships: { images: { data: [{ id: { uuid: 'img-1' }, type: 'image' }] } },
             },
             included: [
@@ -52,7 +57,12 @@ const ownListings = {
 const env = process.env;
 let logSpy;
 let integration;
+// A new seller for each test, so the 5-a-day limit of one test doesn't reach the next
+let sellerNumber = 0;
+let seller;
 beforeEach(() => {
+  sellerNumber += 1;
+  seller = `seller-${sellerNumber}`;
   process.env = {
     ...env,
     ANTHROPIC_API_KEY: 'fake-key',
@@ -62,16 +72,15 @@ beforeEach(() => {
   };
   logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
   getSdk.mockReturnValue(
-    fakeSdk({ userId: 'seller-1', profile: { displayName: 'TonyS' }, extra: { ownListings } })
+    fakeSdk({ userId: seller, profile: { displayName: 'TonyS' }, extra: { ownListings } })
   );
   // Answers shaped like Sharetribe's real ones: plain-text IDs, only what `include` asks for
   integration = fakeIntegration(
-    [integrationListing({ id: LISTING, authorId: 'seller-1', imageIds: ['img-1', IMAGE] })],
+    [integrationListing({ id: LISTING, authorId: seller, imageIds: ['img-1', IMAGE] })],
     { realShape: true }
   );
   setIntegrationClientForTests(integration.client);
   reviewStore.clearCacheForTests();
-  proof.clearForTests();
   claudeClient.resetSiteCounterForTests();
   budget.resetForTests();
 });
@@ -94,31 +103,93 @@ const startAndCheck = async answer => {
   const started = await call(endpoint.start, { listingId: LISTING });
   const fake = fakeClaude(typeof answer === 'function' ? answer(started.body.code) : answer);
   claudeClient.setTransportForTests(fake.transport);
-  const checked = await call(endpoint.check, { token: started.body.token, photo: PHOTO });
+  const checked = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
   return { started, checked, fake };
 };
 
+const HOUR = 60 * 60 * 1000;
+const readsCode = code => ({
+  codeRead: code,
+  itemVisible: true,
+  matchesListing: 'yes',
+  reason: 'Same figure.',
+});
+
 describe('Photo proof', () => {
-  it('gives a 6-character code with the @name, that works once', async () => {
-    const { started, checked } = await startAndCheck(code => ({
-      codeRead: code,
-      itemVisible: true,
-      matchesListing: 'yes',
-      reason: 'Same figure.',
-    }));
-    expect(started.body.code).toMatch(new RegExp(`^[${proof.CODE_LETTERS}]{6}$`));
-    expect(started.body.handle).toBe('@TonyS');
+  it('gives a 5-character code with no look-alikes, kept with the listing', async () => {
+    const { started, checked } = await startAndCheck(readsCode);
+    expect(started.body.code).toMatch(/^[ACDEFGHJKMNPQRTUVWXY34679]{5}$/);
+    expect(started.body.handle).toBeUndefined();
     expect(checked.body.outcome).toBe('passed');
-    const again = await call(endpoint.check, { token: started.body.token, photo: PHOTO });
-    expect(again.body.error).toBe('expired');
+    // Only a random seed is saved, never the code itself
+    const saved = integration.store.get(LISTING).attributes.metadata.photoProofCodes;
+    expect(saved).toHaveLength(1);
+    expect(JSON.stringify(saved)).not.toContain(started.body.code);
+    // The same code again, as many times as needed, with no new write
+    const writes = integration.writes.length;
+    const again = await call(endpoint.start, { listingId: LISTING });
+    expect(again.body.code).toBe(started.body.code);
+    expect(integration.writes.length).toBe(writes);
+    const second = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
+    expect(second.body.outcome).toBe('passed');
   });
 
-  it('runs out after 15 minutes', async () => {
-    const spy = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-07T20:00:00Z'));
+  it('keeps the code through a server restart', async () => {
     const started = await call(endpoint.start, { listingId: LISTING });
-    spy.mockReturnValue(Date.parse('2026-12-07T20:16:00Z'));
-    const late = await call(endpoint.check, { token: started.body.token, photo: PHOTO });
+    // A fresh copy of every server file, as after a restart: nothing kept in memory
+    let restarted;
+    jest.isolateModules(() => {
+      require('../../api-util/sdk').getSdk.mockReturnValue(
+        fakeSdk({ userId: seller, extra: { ownListings } })
+      );
+      require('../../api-util/capeswapAi/claudeClient').setTransportForTests(
+        fakeClaude(readsCode(started.body.code)).transport
+      );
+      require('../../api-util/capeswapIntegration').setIntegrationClientForTests(
+        integration.client
+      );
+      restarted = require('./photoProof');
+    });
+    // The restarted server knows the code from the listing alone
+    const res = mockRes();
+    await restarted.check(mockReq({ listingId: LISTING, photo: PHOTO }), res);
+    expect(res.body.outcome).toBe('passed');
+  });
+
+  it('shows a code only with 24 hours or more left, and takes it for 48 hours', async () => {
+    const t0 = Date.parse('2026-12-15T02:00:00Z');
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(t0);
+    const first = (await call(endpoint.start, { listingId: LISTING })).body;
+    expect(first.expiresAt - t0).toBe(48 * HOUR);
+    spy.mockReturnValue(t0 + 23 * HOUR);
+    expect((await call(endpoint.start, { listingId: LISTING })).body.code).toBe(first.code);
+    // With less than 24 hours left the seller sees a new code...
+    spy.mockReturnValue(t0 + 25 * HOUR);
+    const second = (await call(endpoint.start, { listingId: LISTING })).body;
+    expect(second.code).not.toBe(first.code);
+    // ...and a photo with the first code still passes until it runs out
+    claudeClient.setTransportForTests(fakeClaude(readsCode(first.code)).transport);
+    expect((await call(endpoint.check, { listingId: LISTING, photo: PHOTO })).body.outcome).toBe(
+      'passed'
+    );
+    spy.mockReturnValue(t0 + 49 * HOUR);
+    claudeClient.setTransportForTests(fakeClaude(readsCode(first.code)).transport);
+    expect((await call(endpoint.check, { listingId: LISTING, photo: PHOTO })).body).toMatchObject({
+      outcome: 'failed',
+      why: 'mismatch',
+      code: second.code,
+    });
+    // When every code has run out, the seller is told to get a new one
+    spy.mockReturnValue(t0 + 80 * HOUR);
+    const late = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
     expect(late.body.error).toBe('expired');
+  });
+
+  it('reads the code without caring about capitals, spaces or dashes', async () => {
+    const { checked } = await startAndCheck(code =>
+      readsCode(` ${code.slice(0, 2).toLowerCase()} -${code.slice(2)} `)
+    );
+    expect(checked.body.outcome).toBe('passed');
   });
 
   it('adds the badge only through the server, with the photo on the listing', async () => {
@@ -166,13 +237,24 @@ describe('Photo proof', () => {
 
   it('fails when the code is wrong or the item is not in the photo, with no result to confirm', async () => {
     const wrong = await startAndCheck({
-      codeRead: 'ZZZZZZ',
+      codeRead: 'WXYWX',
       itemVisible: true,
       matchesListing: 'yes',
       reason: '',
     });
-    expect(wrong.checked.body).toMatchObject({ outcome: 'failed', why: 'code' });
+    expect(wrong.checked.body).toMatchObject({
+      outcome: 'failed',
+      why: 'mismatch',
+      code: wrong.started.body.code,
+    });
     expect(wrong.checked.body.result).toBeUndefined();
+    const none = await startAndCheck({
+      codeRead: null,
+      itemVisible: true,
+      matchesListing: 'yes',
+      reason: 'No code in the photo.',
+    });
+    expect(none.checked.body).toMatchObject({ outcome: 'failed', why: 'unreadable' });
     const noItem = await startAndCheck(code => ({
       codeRead: code,
       itemVisible: false,

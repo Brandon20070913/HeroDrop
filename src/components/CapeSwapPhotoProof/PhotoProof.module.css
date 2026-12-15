@@ -21,14 +21,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.handle {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: var(--fontWeightBold);
-  color: var(--hd-ink);
-  overflow-wrap: anywhere;
-}
-
 .steps {
   margin: 0 0 12px 0;
   padding: 0 0 0 20px;

@@ -9,15 +9,14 @@
  * - The seller sees a short code on the order page, takes one photo of the item next to it, and
  *   only then can mark the order shipped. The photo is kept in the private photo storage; the
  *   order's metadata (which only the server writes) says where:
- *     capeswapShipPhoto: { photoKey: 'ship-proof/<random>.jpg', code: 'K7QX2M', takenAt }
+ *     capeswapShipPhoto: { photoKey: 'ship-proof/<random>.jpg', code: 'K7QXM', takenAt }
  * - The buyer sees it as "Photo taken before shipping". There is no AI check.
  */
 const configSellerReliability = require('../config/configSellerReliability');
+const { isShownCode, CODE_PATTERN } = require('./capeswapProofCodeCore');
 
 const SHIP_PHOTO_KEY = 'capeswapShipPhoto';
 const PHOTO_KEY_PATTERN = /^ship-proof\/[0-9a-f]{32}\.(jpg|png)$/;
-// The same letters as the listing Photo proof: no 0/O, 1/I/L look-alikes
-const CODE_PATTERN = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
 const ITEM_LINE_CODES = ['line-item/item', 'line-item/offer'];
 const BUNDLE_ITEM_LINE_PREFIX = 'line-item/bundle-item-';
@@ -71,7 +70,8 @@ const shipPhotoOf = metadata => {
   }
   return {
     photoKey: saved.photoKey,
-    code: CODE_PATTERN.test(saved.code || '') ? saved.code : null,
+    // 5 characters (since Dec 15, 2026) or the older 6
+    code: isShownCode(saved.code) ? saved.code : null,
     takenAt: typeof saved.takenAt === 'string' ? saved.takenAt : null,
   };
 };

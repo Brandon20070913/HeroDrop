@@ -29,8 +29,8 @@ const addPhotoToListing = (listing, file) => (dispatch, getState, sdk) =>
   });
 
 /**
- * CapeSwap feature 7, Photo proof: the seller gets a one-time code with their @name, takes a
- * photo of the item with the code, and the AI checks it. Passed: the listing shows "Photo
+ * CapeSwap feature 7, Photo proof: the seller gets a code (kept with the listing on the server
+ * for at least 24 hours), takes a photo of the item with the code, and the AI checks it. Passed: the listing shows "Photo
  * proof · Dec 7" with the photo. Not sure: the photo goes to the CapeSwap team.
  *
  * @param {Object} props
@@ -58,10 +58,10 @@ const PhotoProof = ({ listing, onDone }) => {
     if (!file) {
       return;
     }
-    const { token, code, handle } = state;
-    setState({ status: 'checking', code, handle });
+    const { code, expiresAt } = state;
+    setState({ status: 'checking', code, expiresAt });
     shrinkPhoto(file, 1600)
-      .then(photo => postJson('/api/ai/photo-proof/check', { token, photo }))
+      .then(photo => postJson('/api/ai/photo-proof/check', { listingId, photo }))
       .then(data => {
         if (!data || !data.ok) {
           return fail(data?.error);
@@ -123,7 +123,6 @@ const PhotoProof = ({ listing, onDone }) => {
             <span className={css.code} aria-label={state.code.split('').join(' ')}>
               {state.code}
             </span>
-            {state.handle ? <span className={css.handle}>{state.handle}</span> : null}
           </div>
           <ol className={css.steps}>
             <li>

@@ -1,15 +1,18 @@
 /**
  * CapeSwap one-tap feature 7, Photo proof.
  *
- * POST /api/ai/photo-proof/start    { listingId }        => { code, handle, expiresAt, token }
- * POST /api/ai/photo-proof/check    { token, photo }     => { outcome, why, reason, result? }
- * POST /api/ai/photo-proof/confirm  { result, imageId }  => { state: 'added'|'review', date }
+ * POST /api/ai/photo-proof/start    { listingId }          => { code, expiresAt }
+ * POST /api/ai/photo-proof/check    { listingId, photo }   => { outcome, why, reason, code, result? }
+ * POST /api/ai/photo-proof/confirm  { result, imageId }    => { state: 'added'|'review', date }
  *
- * Between check and confirm the browser uploads the photo to the listing. Confirm writes the
- * badge (or sends the photo to /admin/review) through the Integration API.
+ * The code is kept with the listing on the server (proofCodes.js), so it survives a restart
+ * and works for at least 24 hours. Between check and confirm the browser uploads the photo to
+ * the listing. Confirm writes the badge (or sends the photo to /admin/review) through the
+ * Integration API.
  */
 const settingsFile = require('../../api-util/capeswapAi/settings');
 const photoProof = require('../../api-util/capeswapAi/photoProof');
+const proofCodes = require('../../api-util/capeswapAi/proofCodes');
 const {
   ownListingPhotos,
   readPhoto,
@@ -40,6 +43,24 @@ const seller = async (req, res) => {
   return { sdk, userId };
 };
 
+/**
+ * The code to show: the listing's current one when it has at least 24 hours left, otherwise a
+ * new one, saved with the listing.
+ */
+const codeForListing = async ({ listingId, metadata }) => {
+  const shown = proofCodes.codeToShow({ listingId, metadata });
+  if (shown) {
+    return { code: shown.code, expiresAt: shown.expiresAt };
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    return null;
+  }
+  const made = proofCodes.newListingCode({ listingId, metadata });
+  await client.post('listings/update', { id: listingId, metadata: made.metadata });
+  return made.shown;
+};
+
 const start = async (req, res) => {
   const ctx = await seller(req, res);
   if (!ctx) {
@@ -53,15 +74,15 @@ const start = async (req, res) => {
   if (photos.photoUrls.length === 0) {
     return sendError(res, 'bad-request');
   }
-  let displayName = '';
   try {
-    const me = await ctx.sdk.currentUser.show();
-    displayName = me?.data?.data?.attributes?.profile?.displayName || '';
+    const shown = await codeForListing({
+      listingId,
+      metadata: photos.listing?.attributes?.metadata,
+    });
+    return shown ? sendOk(res, shown) : sendError(res, 'off');
   } catch (e) {
-    // The code works without the name
+    return sendError(res, 'failed');
   }
-  const proof = photoProof.startProof({ userId: ctx.userId, listingId, displayName });
-  return sendOk(res, proof);
 };
 
 const check = async (req, res) => {
@@ -69,17 +90,20 @@ const check = async (req, res) => {
   if (!ctx) {
     return;
   }
+  const listingId = req.body?.listingId;
   const photo = readPhoto(req.body?.photo);
-  if (!photo) {
+  if (!photo || typeof listingId !== 'string') {
     return sendError(res, 'bad-request');
   }
-  const entry = photoProof.takeCode({ token: req.body?.token, userId: ctx.userId });
-  if (!entry) {
-    return sendError(res, 'expired');
-  }
-  const listing = await ownListingPhotos(ctx.sdk, entry.listingId, 4);
-  if (!listing.found) {
+  const listing = await ownListingPhotos(ctx.sdk, listingId, 4);
+  if (!listing.found || !listing.listing) {
     return sendError(res, 'not-found');
+  }
+  const codes = proofCodes
+    .goodCodes({ listingId, metadata: listing.listing.attributes?.metadata })
+    .map(c => c.code);
+  if (codes.length === 0) {
+    return sendError(res, 'expired');
   }
   const result = await runLimited({
     req,
@@ -89,7 +113,7 @@ const check = async (req, res) => {
     feature: 'photoProof',
     compute: () =>
       photoProof.checkPhoto({
-        code: entry.code,
+        codes,
         photo,
         listingPhotoUrls: listing.photoUrls,
         title: listing.listing?.attributes?.title,
@@ -102,8 +126,16 @@ const check = async (req, res) => {
   const signed =
     outcome === 'failed'
       ? null
-      : photoProof.signResult({ userId: ctx.userId, listingId: entry.listingId, outcome, reason });
-  return sendOk(res, { outcome, why, reason, result: signed || undefined, left: result.left });
+      : photoProof.signResult({ userId: ctx.userId, listingId, outcome, reason });
+  return sendOk(res, {
+    outcome,
+    why,
+    reason,
+    // The seller's code, for "That code doesn't match. Your code is ACD34."
+    code: codes[0],
+    result: signed || undefined,
+    left: result.left,
+  });
 };
 
 const confirm = async (req, res) => {

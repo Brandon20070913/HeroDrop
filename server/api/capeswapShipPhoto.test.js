@@ -140,7 +140,8 @@ describe('GET /api/capeswap/ship-photo', () => {
     const res = fakeRes();
     await status({ query: { transactionId: TX } }, res, { env: ENV });
     expect(res.body).toEqual({ ok: true, needed: true, code: codeFor(TX, ENV), photo: null });
-    expect(codeFor(TX, ENV)).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+    // 5 characters, no look-alikes (no 0 O 1 I L 5 S 2 Z 8 B)
+    expect(codeFor(TX, ENV)).toMatch(/^[ACDEFGHJKMNPQRTUVWXY34679]{5}$/);
   });
 
   it('gives the buyer the photo, not the code, and nothing to anyone else', async () => {
