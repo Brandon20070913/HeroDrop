@@ -6,7 +6,7 @@
 // - The WORDS (headings, link names, the promo card's headline, line and button) are in
 //   src/translations/en.json, in the lines whose name starts with "HeroDrop.megaMenu.".
 //   Each menu's words start with "HeroDrop.megaMenu.<the menu's id>.", for example
-//   "HeroDrop.megaMenu.comics.hot.absoluteBatman": "Absolute Batman".
+//   "HeroDrop.megaMenu.comics.hot.firstAppearances": "First appearances".
 // - Everything else is in this file: which bar item opens which menu, the links, the universe
 //   chips and the promo card's button and picture.
 //
@@ -233,14 +233,39 @@ const configMegaMenu = {
         {
           id: 'hot',
           links: [
-            { id: 'absoluteBatman', keywords: 'Absolute Batman' },
-            { id: 'supermanSpiderMan', keywords: 'Superman Spider-Man' },
-            { id: 'midnightSpiderMan', keywords: 'Midnight Spider-Man' },
-            { id: 'midnightXMen', keywords: 'Midnight X-Men' },
-            { id: 'absoluteCatwoman', keywords: 'Absolute Catwoman' },
-            { id: 'absoluteSuperman', keywords: 'Absolute Superman' },
-            { id: 'absoluteWonderWoman', keywords: 'Absolute Wonder Woman' },
-            { id: 'daredevil2026', keywords: 'Daredevil 2026' },
+            // No hero names in these links (Brandon, 2026-12-14): filters only
+            {
+              id: 'firstAppearances',
+              link: '/s?pub_categoryLevel1=comics&pub_comicFeatures=has_any:first-appearance',
+            },
+            {
+              id: 'signedComics',
+              link: '/s?pub_categoryLevel1=comics&pub_comicFeatures=has_any:signed',
+            },
+            {
+              id: 'gradedKeyIssues',
+              link: `/s?pub_categoryLevel1=comics&${GRADED}&pub_comicFeatures=has_any:key-issue`,
+            },
+            { id: 'copperAge', link: '/s?pub_categoryLevel1=comics&pub_comicEra=copper' },
+            {
+              id: 'graphicNovels',
+              link: '/s?pub_categoryLevel1=comics&pub_comicFormat=graphic-novel',
+            },
+            {
+              id: 'marvelKeyIssues',
+              link:
+                '/s?pub_categoryLevel1=comics&pub_universe=marvel&pub_comicFeatures=has_any:key-issue',
+            },
+            {
+              id: 'dcKeyIssues',
+              link:
+                '/s?pub_categoryLevel1=comics&pub_universe=dc&pub_comicFeatures=has_any:key-issue',
+            },
+            {
+              id: 'starWarsKeyIssues',
+              link:
+                '/s?pub_categoryLevel1=comics&pub_universe=star-wars&pub_comicFeatures=has_any:key-issue',
+            },
           ],
         },
       ],
@@ -483,7 +508,7 @@ const configMegaMenu = {
           links: [
             { id: 'starWars', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=star-wars' },
             { id: 'marvel', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=marvel' },
-            { id: 'batman', keywords: 'Batman' },
+            { id: 'pixar', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=pixar' },
             { id: 'dc', link: '/s?pub_categoryLevel1=lego-sets&pub_universe=dc' },
             {
               id: 'harryPotter',
@@ -590,11 +615,25 @@ const configMegaMenu = {
         {
           id: 'hot',
           links: [
-            { id: 'capShield', keywords: 'Captain America shield' },
-            { id: 'mandoHelmet', keywords: 'Mandalorian helmet' },
+            {
+              id: 'marvelShields',
+              link: '/s?pub_categoryLevel1=cosplay-props&pub_universe=marvel&pub_propType=shield',
+            },
+            {
+              id: 'starWarsHelmets',
+              link:
+                '/s?pub_categoryLevel1=cosplay-props&pub_universe=star-wars&pub_propType=helmet-mask',
+            },
             { id: 'gauntlet', keywords: 'Infinity Gauntlet' },
-            { id: 'ironManHelmet', keywords: 'Iron Man helmet' },
-            { id: 'batmanCowl', keywords: 'Batman cowl' },
+            {
+              id: 'marvelHelmets',
+              link:
+                '/s?pub_categoryLevel1=cosplay-props&pub_universe=marvel&pub_propType=helmet-mask',
+            },
+            {
+              id: 'dcMasks',
+              link: '/s?pub_categoryLevel1=cosplay-props&pub_universe=dc&pub_propType=helmet-mask',
+            },
             { id: 'stormtrooper', keywords: 'Stormtrooper armor' },
             {
               id: 'hpWands',
@@ -662,15 +701,15 @@ const configMegaMenu = {
           links: [
             { id: 'avengers', link: '/s?pub_universe=marvel', keywords: 'Avengers' },
             { id: 'xMen', link: '/s?pub_universe=marvel', keywords: 'X-Men' },
-            { id: 'spiderVerse', link: '/s?pub_universe=marvel', keywords: 'Spider-Man' },
+            { id: 'fantasticFour', link: '/s?pub_universe=marvel', keywords: 'Fantastic Four' },
             {
               id: 'guardians',
               link: '/s?pub_universe=marvel',
               keywords: 'Guardians of the Galaxy',
             },
             { id: 'justiceLeague', link: '/s?pub_universe=dc', keywords: 'Justice League' },
-            { id: 'gotham', link: '/s?pub_universe=dc', keywords: 'Gotham Batman' },
-            { id: 'mandalorian', link: '/s?pub_universe=star-wars', keywords: 'Mandalorian' },
+            { id: 'gotham', link: '/s?pub_universe=dc', keywords: 'Gotham' },
+            { id: 'cloneWars', link: '/s?pub_universe=star-wars', keywords: 'Clone Wars' },
             { id: 'hogwarts', link: '/s?pub_universe=harry-potter', keywords: 'Hogwarts' },
             { id: 'toyStory', link: '/s?pub_universe=pixar', keywords: 'Toy Story' },
           ],

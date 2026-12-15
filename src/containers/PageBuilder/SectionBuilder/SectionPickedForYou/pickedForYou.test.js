@@ -140,11 +140,11 @@ describe('loadPicks()', () => {
     expect(sdk.calls.map(c => c.pub_universe).filter(Boolean)).toEqual(['marvel', 'dc']);
   });
 
-  it('searches a picked character by name', async () => {
+  it('leaves out characters picked before the list went universes-only', async () => {
     const { sdk } = await run(statues(5), {
-      heroes: { universes: [], characters: ['Venom'] },
+      heroes: { universes: [], characters: ['A character picked before'] },
     });
-    expect(sdk.calls.some(c => c.keywords === 'Venom')).toBe(true);
+    expect(sdk.calls.some(c => c.keywords)).toBe(false);
   });
 
   it('hearts still come first, and too few hero listings hand over to the newest', async () => {

@@ -21,7 +21,8 @@ const Chip = ({ picked, disabled, onClick, children }) => (
 
 /**
  * CapeSwap Pick your heroes (22 features, 24): tap favorite universes and characters. The
- * list is config/configHeroes.js, in plain text: no logos, no pictures.
+ * list is config/configHeroes.js, in plain text: no logos, no pictures. While every universe's
+ * character list is empty (no hero names on the site), the Characters part is left out.
  *
  * @component
  * @param {Object} props
@@ -38,6 +39,7 @@ const HeroPicker = props => {
   const isFull = count >= MAX_HERO_PICKS;
   const universeName = id => intl.formatMessage({ id: `HeroDrop.heroes.universe.${id}` });
   const tap = (kind, item) => () => onChange(toggleHero(value, kind, item));
+  const withCharacters = configHeroes.universes.filter(u => u.characters?.length > 0);
 
   return (
     <div className={css.picker}>
@@ -62,10 +64,12 @@ const HeroPicker = props => {
         </div>
       </section>
 
-      <h2 className={css.groupTitle}>
-        <FormattedMessage id="HeroDrop.heroes.characters" />
-      </h2>
-      {configHeroes.universes.map(u => (
+      {withCharacters.length > 0 ? (
+        <h2 className={css.groupTitle}>
+          <FormattedMessage id="HeroDrop.heroes.characters" />
+        </h2>
+      ) : null}
+      {withCharacters.map(u => (
         <section key={u.id} className={css.group} aria-labelledby={`${idPrefix}-${u.id}`}>
           <h3 id={`${idPrefix}-${u.id}`} className={css.universeName}>
             {universeName(u.id)}
