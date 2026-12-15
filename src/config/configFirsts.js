@@ -52,6 +52,11 @@ const configFirsts = {
   // Retail Check (3): within this many percent of the retail price either way, the listing
   // says "About the retail price".
   retailAboutPercent: 2,
+  // Retail Check (3): only "Released at $1.50 in 1991." shows, without the percent, when the
+  // release year is more than this many years ago...
+  retailPercentMaxYearsAgo: 5,
+  // ...or when the price is more than this many percent above the retail price.
+  retailPercentMax: 300,
 
   // In-Hand Promise (8): business days to ship, and when to show the countdown (hours before
   // the ship-by date moves to the next business day).
@@ -98,6 +103,11 @@ const configFirsts = {
   // mean there is no box to map: a loose item or a graded slab.
   boxMapSkipBoxOptions: ['no-box'],
   boxMapSkipConditionOptions: ['graded'],
+  // Categories whose items have no box (Console category IDs). For these the sell form doesn't
+  // ask "Box" (Condition step) or the Box Condition Map, and the listing page doesn't show the
+  // box answer, the box map, its trust chip or the Box column of recent sales. A box answer or
+  // box map saved earlier is kept, just not shown.
+  noBoxCategories: ['comics'],
 
   // Sticker & Seal Check (5): brands that put an authenticity sticker or a factory seal on
   // their boxes. "tip" is optional, for example

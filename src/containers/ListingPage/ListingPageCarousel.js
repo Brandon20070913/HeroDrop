@@ -128,6 +128,7 @@ import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/Cond
 import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
+import { categoryHasBox } from '../../util/capeswapCondition';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
 
@@ -338,9 +339,10 @@ export const ListingPageComponent = props => {
     category ? { key: 'category', label: category.name } : null,
     conditionOrGrade && !conditionCardOn ? { key: 'condition', label: conditionOrGrade } : null,
   ].filter(chip => !!chip);
-  const detailFields = conditionCardOn
+  const detailFields = (conditionCardOn
     ? listingFields.filter(f => !CONDITION_CARD_KEYS.includes(f?.key))
-    : listingFields;
+    : listingFields
+  ).filter(f => categoryHasBox(publicData) || f?.key !== 'box');
 
   const categoryDetailMaybe = category
     ? [

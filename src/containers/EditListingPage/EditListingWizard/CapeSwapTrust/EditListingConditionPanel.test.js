@@ -65,13 +65,47 @@ const renderPanel = (listing, onSubmit = jest.fn()) => {
 
 describe('EditListingConditionPanel (trust rebuild 4-1)', () => {
   it('shows "1. Condition" and "2. Box, contents and flaws" with the guide link', () => {
-    renderPanel(listingOf());
+    renderPanel(listingOf({ categoryLevel1: 'action-figures' }));
     expect(screen.getByText('HeroDrop.sellForm.condition.gradeTitle')).toBeInTheDocument();
     expect(screen.getByText('HeroDrop.sellForm.condition.boxTitle')).toBeInTheDocument();
+    expect(screen.getByLabelText('HeroDrop.sellForm.condition.boxLabel')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /HeroDrop.gradingGuide.link/ })).toHaveAttribute(
+      'href',
+      '/grading-guide?category=action-figures'
+    );
+  });
+
+  it('asks a comic no Box question: "2. Contents and flaws"', () => {
+    renderPanel(listingOf());
+    expect(screen.getByText('HeroDrop.sellForm.condition.noBoxTitle')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.sellForm.condition.boxTitle')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('HeroDrop.sellForm.condition.boxLabel')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('HeroDrop.sellForm.condition.contentsLabel')).toBeInTheDocument();
+    expect(screen.getByLabelText('HeroDrop.sellForm.condition.flawsLabel')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /HeroDrop.gradingGuide.link/ })).toHaveAttribute(
       'href',
       '/grading-guide?category=comics'
     );
+  });
+
+  it('keeps the box answer a comic saved earlier, without asking it', async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderPanel(listingOf({ box: 'opened' }));
+    await user.click(gradeCard('like-new'));
+    await user.selectOptions(
+      screen.getByLabelText('HeroDrop.sellForm.condition.flawsLabel'),
+      'none'
+    );
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      publicData: {
+        condition: 'like-new',
+        box: 'opened',
+        contents: null,
+        flaws: 'none',
+        conditionNote: null,
+      },
+    });
   });
 
   it("doesn't go on without a grade and a Flaws answer", async () => {
@@ -85,7 +119,7 @@ describe('EditListingConditionPanel (trust rebuild 4-1)', () => {
 
   it('saves the grade, the three answers and the description', async () => {
     const user = userEvent.setup();
-    const onSubmit = renderPanel(listingOf());
+    const onSubmit = renderPanel(listingOf({ categoryLevel1: 'action-figures' }));
     await user.click(gradeCard('very-good'));
     await user.selectOptions(
       screen.getByLabelText('HeroDrop.sellForm.condition.boxLabel'),
@@ -121,6 +155,18 @@ describe('EditListingConditionPanel (trust rebuild 4-1)', () => {
     renderPanel(listingOf({ condition: 'graded', flaws: 'none' }));
     expect(screen.getByText('HeroDrop.sellForm.condition.oldGraded')).toBeInTheDocument();
     expect(checkedGrades()).toHaveLength(0);
+  });
+
+  it('lets the AI write a comic line from contents and flaws alone', async () => {
+    const user = userEvent.setup();
+    renderPanel(listingOf({ contents: 'complete', flaws: 'minor' }));
+    expect(screen.getByRole('button', { name: 'HeroDrop.condition.button' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'HeroDrop.condition.button' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('HeroDrop.sellForm.condition.noteLabelRequired')).toHaveValue(
+        'Light spine stress.'
+      );
+    });
   });
 
   it('lets the AI write the line from the answers, marked as the AI', async () => {
@@ -161,7 +207,10 @@ describe('grade cards (trust rebuild 4-2)', () => {
     expect(screen.getByLabelText('HeroDrop.sellForm.condition.noteLabelRequired')).toHaveFocus();
 
     // "No flaws" needs no description
-    await user.selectOptions(screen.getByLabelText('HeroDrop.sellForm.condition.flawsLabel'), 'none');
+    await user.selectOptions(
+      screen.getByLabelText('HeroDrop.sellForm.condition.flawsLabel'),
+      'none'
+    );
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });

@@ -37,6 +37,37 @@ const retailCompare = (priceCents, retailCents, aboutPercent = 2) => {
   };
 };
 
+/**
+ * Retail Check (3): does the second line ("This one is 15% above retail.") show? Not for an
+ * item released more than maxYearsAgo years ago, and not when the price is more than maxPercent
+ * above retail: a percent against a decades-old price says nothing useful. Then only the first
+ * line shows: "Released at $1.50 in 1991."
+ *
+ * @param {Object?} compare what retailCompare() answered
+ * @param {number|string?} releaseYear the release year the seller gave, if any
+ * @param {Object} rules { maxYearsAgo: 5, maxPercent: 300, thisYear: 2026 }
+ * @returns {boolean}
+ */
+const showsRetailPercent = (compare, releaseYear, rules = {}) => {
+  if (!compare) {
+    return false;
+  }
+  const { maxYearsAgo, maxPercent, thisYear } = rules;
+  const hasYear = /^\d{4}$/.test(`${releaseYear == null ? '' : releaseYear}`.trim());
+  if (
+    hasYear &&
+    Number.isInteger(maxYearsAgo) &&
+    Number.isInteger(thisYear) &&
+    thisYear - Number(releaseYear) > maxYearsAgo
+  ) {
+    return false;
+  }
+  if (compare.kind === 'above' && Number.isFinite(maxPercent) && compare.percent > maxPercent) {
+    return false;
+  }
+  return true;
+};
+
 // ================ In-Hand Promise (8) ================ //
 
 const escapeForPattern = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -439,6 +470,7 @@ const sortBoxFlaws = flaws =>
 
 module.exports = {
   retailCompare,
+  showsRetailPercent,
   findPreorderWords,
   usFederalHolidays,
   addBusinessDays,

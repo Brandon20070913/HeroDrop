@@ -28,6 +28,8 @@ export const BOX_MAP_RULES = {
   skipCondition: configFirsts.boxMapSkipConditionOptions,
   // CapeSwap trust rebuild (2-1): a professionally graded item (it has a grading company)
   skipGraded: true,
+  // Categories whose items have no box (comics)
+  skipCategories: configFirsts.noBoxCategories,
 };
 
 const PROTECTOR_RULES = {

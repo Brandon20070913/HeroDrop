@@ -1,14 +1,20 @@
 /**
- * CapeSwap price help (fix #37): CapeSwap sales of an item, found by its item number.
+ * CapeSwap price help (fix #37): CapeSwap sales of the same item.
+ *
+ * The same item is matched like recent sale prices (1-7): the same top category and the same
+ * maker, line or series, item number and edition, from the seller's "What is this item?"
+ * answers (itemKeyOf in src/util/capeswapRecentSalesCore.js). The item number alone is not
+ * enough: two different items can share a number.
  *
  * With the Integration API (the client the site already has, no new package):
- *   1. listings/query with pub_itemNumber: every listing of that item, any seller, any state
- *      but drafts (the newest MAX_LISTINGS of them),
+ *   1. listings/query with pub_itemNumber: the listings with that number, any seller, any state
+ *      but drafts; of those, only the same item (the newest MAX_LISTINGS of them),
  *   2. transactions/query with listingId for each: the completed sales and their prices.
  * Sharetribe allows about one read a second, so a first look can take some seconds. The answer
- * for an item number is kept for CACHE_HOURS and shared by every seller.
+ * for an item is kept for CACHE_HOURS and shared by every seller.
  */
 const { getIntegrationClient } = require('../capeswapIntegration');
+const { itemKeyOf } = require('../../../src/util/capeswapRecentSalesCore');
 const { salePriceCentsOf, summarizeSales } = require('./core');
 
 const MAX_LISTINGS = 10;
@@ -27,13 +33,14 @@ const createPriceHelp = (options = {}) => {
   const saved = new Map();
   const running = new Map();
 
-  const look = async (client, itemNumber) => {
+  const look = async (client, itemNumber, itemKey) => {
     const listingsRes = await client.get('listings/query', {
       pub_itemNumber: itemNumber,
       perPage: 50,
     });
     const listings = (listingsRes?.data || [])
       .filter(l => l?.attributes?.state !== 'draft' && !l?.attributes?.deleted)
+      .filter(l => itemKeyOf(l) === itemKey)
       .slice(0, MAX_LISTINGS);
     const prices = [];
     for (const listing of listings) {
@@ -52,16 +59,19 @@ const createPriceHelp = (options = {}) => {
   };
 
   /**
-   * CapeSwap sales of the item with this number, or null when they can't be read (no
-   * Integration API keys, or Sharetribe failed).
+   * CapeSwap sales of the same item, or null when there is nothing to match on (no item number,
+   * or no "What is this item?" answers) or they can't be read (no Integration API keys, or
+   * Sharetribe failed).
    *
-   * @param {string} itemNumber
+   * @param {string} itemNumber the listing's item number, to narrow the search
+   * @param {string?} itemKey the listing's item (itemKeyOf): only listings of the same item count
    * @returns {Promise<{count, lowCents?, highCents?, middleCents?}|null>}
    */
-  const salesFor = async itemNumber => {
-    const key = `${itemNumber || ''}`.trim();
+  const salesFor = async (itemNumber, itemKey) => {
+    const number = `${itemNumber || ''}`.trim();
+    const key = typeof itemKey === 'string' ? itemKey.trim() : '';
     const client = getClient();
-    if (!key || !client) {
+    if (!number || !key || !client) {
       return null;
     }
     const hit = saved.get(key);
@@ -71,7 +81,7 @@ const createPriceHelp = (options = {}) => {
     if (!running.has(key)) {
       running.set(
         key,
-        look(client, key)
+        look(client, number, key)
           .then(value => {
             if (saved.size >= MAX_CACHED) {
               saved.delete(saved.keys().next().value);

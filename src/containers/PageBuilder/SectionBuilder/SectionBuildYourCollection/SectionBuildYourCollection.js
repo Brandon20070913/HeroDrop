@@ -11,7 +11,7 @@ import { PRICE_MARK, labelBaseAmount } from '../../../../util/displayCurrency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { getPremiumPagePath, isPremiumOn } from '../../../../util/heroDropPremium';
 import { TAB_COLLECTION, TAB_QUERY_PARAM } from '../../../../util/capeswapProfileView';
-import { currentHomeYear, linkOfItem } from '../../../../util/capeswapHomeSections';
+import { linkOfItem } from '../../../../util/capeswapHomeSections';
 import configHomeSections from '../../../../config/configHomeSections';
 
 import { HomeHeading, homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
@@ -103,10 +103,7 @@ const SectionBuildYourCollection = props => {
           <HomeHeading
             titleId={titleId}
             title={
-              <FormattedMessage
-                id="HeroDrop.homeSections.buildYourCollection.title"
-                values={{ year: currentHomeYear() }}
-              />
+              <FormattedMessage id="HeroDrop.homeSections.buildYourCollection.title" />
             }
             subtitle={<FormattedMessage id="HeroDrop.homeSections.buildYourCollection.subtitle" />}
           />

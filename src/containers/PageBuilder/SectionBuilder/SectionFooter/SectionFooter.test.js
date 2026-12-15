@@ -13,6 +13,7 @@ import {
   getFilterGroups,
   getOutsideUrl,
   getSocialLinks,
+  withCurrentYear,
 } from './SectionFooter.helpers';
 
 // Premium is switched off for these tests, whichever way the real switch stands.
@@ -457,6 +458,15 @@ describe('SectionFooter', () => {
       expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
     });
 
+    it("puts this year in Console's copyright line, so it never goes out of date", () => {
+      const year = new Date().getFullYear();
+      renderFooter({
+        copyright: { fieldType: 'text', content: '© 2026 CapeSwap. All rights reserved.' },
+      });
+
+      expect(screen.getByText(`© ${year} CapeSwap. All rights reserved.`)).toBeInTheDocument();
+    });
+
     it("writes the copyright line itself, with this year, when Console's is empty", () => {
       renderFooter({ copyright: { fieldType: 'text', content: '  ' } });
 
@@ -471,6 +481,22 @@ describe('SectionFooter', () => {
 });
 
 describe('SectionFooter helpers', () => {
+  describe('withCurrentYear', () => {
+    it('changes the year after ©, (c) or Copyright to this year', () => {
+      expect(withCurrentYear('© 2026 CapeSwap. All rights reserved.', 2031)).toBe(
+        '© 2031 CapeSwap. All rights reserved.'
+      );
+      expect(withCurrentYear('©2025 CapeSwap', 2027)).toBe('©2027 CapeSwap');
+      expect(withCurrentYear('(c) 2026 CapeSwap', 2027)).toBe('(c) 2027 CapeSwap');
+      expect(withCurrentYear('Copyright 2026 CapeSwap', 2027)).toBe('Copyright 2027 CapeSwap');
+    });
+    it('leaves a line without a year, and other numbers, as they are', () => {
+      expect(withCurrentYear('© CapeSwap', 2027)).toBe('© CapeSwap');
+      expect(withCurrentYear('CapeSwap, since 2026', 2027)).toBe('CapeSwap, since 2026');
+      expect(withCurrentYear(null, 2027)).toBe(null);
+    });
+  });
+
   describe('getOutsideUrl', () => {
     it('takes a full web address only', () => {
       expect(getOutsideUrl('https://example.com/news')).toBe('https://example.com/news');

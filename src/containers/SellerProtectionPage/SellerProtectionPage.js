@@ -4,6 +4,7 @@ import loadable from '@loadable/component';
 import { useConfiguration } from '../../context/configurationContext';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
+import { orderCompletesSentence } from '../../config/configOrderCompletes';
 import {
   hasPlaceholder,
   sellerProtectionPageData,
@@ -32,13 +33,19 @@ const SellerProtectionPage = props => {
   const { staticContext } = props;
   const config = useConfiguration();
   const isOn = useLaunchBasic('sellerProtection');
+  // When an order is complete: the same sentence as the help pages (Build 5 counts from delivery)
+  const afterDelivery = useLaunchBasic('payoutAfterDelivery');
   if (!isOn) {
     return <NotFoundPage staticContext={staticContext} />;
   }
   const wording = configSellerProtectionWording;
   return (
     <PageBuilder
-      pageAssetsData={sellerProtectionPageData(wording, config?.marketplaceName)}
+      pageAssetsData={sellerProtectionPageData(
+        wording,
+        config?.marketplaceName,
+        orderCompletesSentence(afterDelivery)
+      )}
       schemaType="Article"
       currentPage="SellerProtectionPage"
       noIndex={hasPlaceholder(wording.page)}

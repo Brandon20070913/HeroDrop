@@ -66,6 +66,10 @@ const configHeroDrop = {
   // style shows: on the left the option's ID in Console (Build > Users > User fields >
   // Badge style), on the right one of the six drawings. A style that is not in the table, and
   // a seller with no style, get the cape drawing.
+  //
+  // The Console options are Cape, Jet, Ace, Bot, Spark and Ninja, with these IDs. A member who
+  // saved one of the old options (named after real heroes) shows Cape until they pick again;
+  // what they saved is kept, it just isn't in this table.
   badgeDrawings: {
     cape: 'cape',
     jet: 'jet',
@@ -73,16 +77,6 @@ const configHeroDrop = {
     bot: 'bot',
     spark: 'spark',
     ninja: 'ninja',
-
-    // The option IDs that are in Console today
-    superman: 'cape',
-    'spider-man': 'jet',
-    'captain-america': 'ace',
-    'iron-man': 'bot',
-    thor: 'spark',
-    hulk: 'spark',
-    batman: 'ninja',
-    'black-panther': 'ninja',
   },
 };
 export default configHeroDrop;

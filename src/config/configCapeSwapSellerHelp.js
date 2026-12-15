@@ -25,8 +25,8 @@ const away = require('./configCapeSwapAway');
 const help = require('./configHeroDropHelp');
 const sellerStats = require('../util/capeswapSellerStatsCore');
 const trust = require('./configCapeSwapTrust');
-const payouts = require('./configCapeSwapPayouts');
-const afterDelivery = require('./configPayoutAfterDelivery');
+// When an order is complete: the same sentence everywhere (configOrderCompletes.js)
+const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('./configOrderCompletes');
 
 const sellerFee = money.sellerFeePercent;
 const shipDays = shipping.defaultShipDays;
@@ -93,16 +93,12 @@ const sellerBadgeQuestion =
 
 // "How and when do I get paid?": when the payout is sent. While launch basics Build 5 is on, the
 // line in afterDeliveryLines (below) shows in its place (SellerHelpPage.js).
-const GET_PAID_LINE = `CapeSwap holds the buyer's payment until the order is complete: when the buyer marks it received, or ${payouts.autoReceivedDays} days after you mark it shipped, whichever comes first. Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
+const GET_PAID_LINE = `CapeSwap holds the buyer's payment until the order is complete. ${ORDER_COMPLETES} Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
 // The shipping button asks for the carrier and tracking number while Build 5 is on
 const SHIP_STEP_LINE = 'Click "I\'ve shipped this order" on the sale page.';
 const SHIP_STEP_LINE_AFTER_DELIVERY =
   'Click "I\'ve shipped this order" on the sale page and add the carrier and tracking number.';
-const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete: ${days(
-  afterDelivery.afterDeliveryDays
-)} after tracking shows it delivered, or sooner if the buyer marks it received. If tracking never shows it delivered, the order completes ${
-  payouts.autoReceivedDays
-} days after you mark it shipped. Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
+const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete. ${ORDER_COMPLETES_AFTER_DELIVERY} Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
 
 const configCapeSwapSellerHelp = {
   idBadgeLine: ID_BADGE_LINE,
@@ -153,12 +149,12 @@ const configCapeSwapSellerHelp = {
         'On the price step you see what buyers pay and what you get after the fee. Under "Price help":',
         [
           'if you enter the original retail price, how your price compares with it,',
-          'once an item has 3 or more CapeSwap sales (same item number), what they sold for.',
+          'once the same item has 3 or more completed CapeSwap sales, what they sold for. The same item means the same category and the same answers under "What is this item?" (for a comic: publisher, series, issue number and variant).',
         ],
         'When the AI price estimate is on, you can also ask for a price range. It is an estimate based on the item and condition, not CapeSwap sales data.',
       ],
       check:
-        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items with an item number.',
+        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items whose seller answered "What is this item?".',
     },
     {
       id: 'ship-time',

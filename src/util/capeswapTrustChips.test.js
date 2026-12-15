@@ -74,6 +74,14 @@ describe('trustChipsOf (fix #18)', () => {
     expect(trustChipsOf({ listing, max: 8 }).find(c => c.id === 'boxFlaws').count).toBe(0);
   });
 
+  it('shows no box chip on a comic, even with box flaws saved earlier (Extra 1)', () => {
+    const listing = everything();
+    listing.attributes.publicData.categoryLevel1 = 'comics';
+    expect(ids(trustChipsOf({ listing, max: 8 }))).not.toContain('boxFlaws');
+    listing.attributes.publicData.categoryLevel1 = 'statues';
+    expect(ids(trustChipsOf({ listing, max: 8 }))).toContain('boxFlaws');
+  });
+
   it('follows the same rules as the full parts', () => {
     const listing = everything();
     listing.currentStock.attributes.quantity = 0; // sold out: no In hand

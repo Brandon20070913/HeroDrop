@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { BOX } from '../../../util/capeswapCondition';
+import { BOX, categoryHasBox } from '../../../util/capeswapCondition';
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { types as sdkTypes } from '../../../util/sdkLoader';
 import { matchedOnOf } from '../../../util/capeswapRecentSalesCore';
@@ -43,6 +43,8 @@ const RecentSalesTable = props => {
   const { count, days } = recentSales;
   const matchedOn = matchedOnOf(publicData);
   const notGiven = intl.formatMessage({ id: 'HeroDrop.recentSales.notGiven' });
+  // An item without a box (comics): no Box column
+  const showBox = categoryHasBox(publicData);
 
   return (
     <section
@@ -75,9 +77,11 @@ const RecentSalesTable = props => {
               <th scope="col">
                 <FormattedMessage id="HeroDrop.recentSales.column.condition" />
               </th>
-              <th scope="col">
-                <FormattedMessage id="HeroDrop.recentSales.column.box" />
-              </th>
+              {showBox ? (
+                <th scope="col">
+                  <FormattedMessage id="HeroDrop.recentSales.column.box" />
+                </th>
+              ) : null}
               <th scope="col" className={css.priceCell}>
                 <FormattedMessage id="HeroDrop.recentSales.column.price" />
               </th>
@@ -94,7 +98,7 @@ const RecentSalesTable = props => {
                 <tr key={`${sale.soldOn}-${i}`}>
                   <td>{dayText(intl, sale.soldOn)}</td>
                   <td>{condition}</td>
-                  <td>{box}</td>
+                  {showBox ? <td>{box}</td> : null}
                   <td className={css.priceCell}>{priceText(new Money(sale.amount, 'USD'))}</td>
                 </tr>
               );

@@ -93,6 +93,16 @@ describe('CapeSwap Firsts fields', () => {
     expect(firstsTabsAfterPhotos(switches, { attributes: { publicData: {} } })).toEqual(['care']);
   });
 
+  it('never maps a comic box, even with a box answer saved earlier (Extra 1)', () => {
+    const rules = { skipBox: ['no-box'], skipCategories: ['comics'] };
+    expect(hasBoxToMap({ box: 'opened', categoryLevel1: 'comics' }, rules)).toBe(false);
+    expect(hasBoxToMap({ box: 'opened', categoryLevel1: 'statues' }, rules)).toBe(true);
+    const switches = { careBadges: true, boxMap: true };
+    const comic = { attributes: { publicData: { box: 'sealed', categoryLevel1: 'comics' } } };
+    expect(firstsTabsAfterPhotos(switches, comic)).toEqual(['care']);
+    expect(firstsTabsAfterPhotos(switches, comic, [], { quickList: true })).toEqual([]);
+  });
+
   it('counts the box step done with "No box flaws" or good dots', () => {
     const listingWith = publicData => ({ attributes: { publicData } });
     expect(isBoxMapDone(listingWith({}))).toBe(false);

@@ -21,6 +21,7 @@ import {
   getFilterGroups,
   getOutsideUrl,
   getSocialLinks,
+  withCurrentYear,
 } from './SectionFooter.helpers';
 
 import css from './SectionFooter.module.css';
@@ -125,8 +126,8 @@ const LinkGroup = props => {
  * - Right: the HERODROP sticker, the Console slogan, one icon per social link from Console (and
  *   Reddit, when configHeroDrop.redditUrl is set), and the newsletter button. The newsletter
  *   part shows only when configHeroDrop.newsletterUrl is set.
- * - Bottom: a thin line, then the Console copyright line, Privacy Policy, Terms of Service and
- *   the non-affiliation sentence.
+ * - Bottom: a thin line, then the Console copyright line (its year is always this year),
+ *   Privacy Policy, Terms of Service and the non-affiliation sentence.
  *
  * On a phone the right side comes first and each link group is a row that opens and closes.
  *
@@ -341,7 +342,13 @@ const SectionFooter = props => {
           <ul className={css.legalRow}>
             <li className={css.legalItem}>
               {hasCopyright ? (
-                <Field data={copyright} className={css.copyright} />
+                <Field
+                  data={{
+                    ...copyright,
+                    content: withCurrentYear(copyright.content, new Date().getFullYear()),
+                  }}
+                  className={css.copyright}
+                />
               ) : (
                 <span className={css.copyright}>
                   <FormattedMessage

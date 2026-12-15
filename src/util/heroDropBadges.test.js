@@ -73,4 +73,28 @@ describe('getBadgeDrawing(): which of the six drawings a badge shows', () => {
     // Each drawing can be picked by its own name
     BADGE_DRAWINGS.forEach(name => expect(getBadgeDrawing(withStyle(name))).toBe(name));
   });
+
+  it('the six styles are Cape, Jet, Ace, Bot, Spark and Ninja, in that order, Cape first', () => {
+    expect(BADGE_DRAWINGS).toEqual(['cape', 'jet', 'ace', 'bot', 'spark', 'ninja']);
+    expect(DEFAULT_BADGE_DRAWING).toBe('cape');
+    expect(Object.keys(realSettings.badgeDrawings).sort()).toEqual([...BADGE_DRAWINGS].sort());
+  });
+
+  it('a member who saved an old style shows Cape until they pick one, and keeps what they saved', () => {
+    const oldStyles = [
+      'iron-man',
+      'spider-man',
+      'superman',
+      'batman',
+      'hulk',
+      'captain-america',
+      'thor',
+      'black-panther',
+    ];
+    oldStyles.forEach(style => {
+      const user = withStyle(style);
+      expect(getBadgeDrawing(user)).toBe('cape');
+      expect(user.attributes.profile.publicData.badgeStyle).toBe(style);
+    });
+  });
 });

@@ -29,6 +29,38 @@ describe('GuaranteeBadge (fix #23)', () => {
     );
   });
 
+  it('says when the order is complete, in the same sentence as the help pages', () => {
+    const stateWith = on => ({
+      capeswapLaunchBasics: {
+        switches: { payoutAfterDelivery: on },
+        settings: { payoutFromVersion: on ? 3 : null },
+      },
+    });
+    const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('../../../config/configOrderCompletes');
+
+    const off = render(<GuaranteeBadge />, { messages, initialState: stateWith(false) });
+    fireEvent.click(screen.getByRole('button', { name: 'CapeSwap Guarantee' }));
+    expect(
+      screen.getByText(
+        'An order is complete when the buyer marks it received, or 14 days after the seller marks it shipped, whichever comes first.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(ORDER_COMPLETES)).toBeInTheDocument();
+    off.unmount();
+
+    render(<GuaranteeBadge />, { messages, initialState: stateWith(true) });
+    fireEvent.click(screen.getByRole('button', { name: 'CapeSwap Guarantee' }));
+    expect(
+      screen.getByText(
+        "An order is complete when the buyer marks it received, or 3 days after tracking shows it delivered, whichever comes first. If tracking never shows it delivered, it's complete 14 days after the seller marks it shipped."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(ORDER_COMPLETES_AFTER_DELIVERY)).toBeInTheDocument();
+    expect(JSON.stringify(require('../../../config/configHeroDropHelp'))).toContain(
+      JSON.stringify(ORDER_COMPLETES_AFTER_DELIVERY).slice(1, -1)
+    );
+  });
+
   it('keeps the steps matched with the Help page and the assistant', () => {
     const help = JSON.stringify(require('../../../config/configHeroDropHelp'));
     expect(help).toContain(`within ${guarantee.reportDays} days of delivery`);

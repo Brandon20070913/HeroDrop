@@ -35,7 +35,7 @@ describe('buttonLink()', () => {
 });
 
 describe('SectionBuildYourCollection', () => {
-  it('signed out: the title with the year and nine buttons', () => {
+  it('signed out: the title and nine buttons', () => {
     render(<SectionBuildYourCollection sectionId="build-your-collection" />);
 
     expect(

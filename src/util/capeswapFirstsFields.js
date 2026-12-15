@@ -142,10 +142,12 @@ export const withImageLabel = (publicData, label, imageId) => {
 
 /**
  * Box Condition Map (1): does this listing have a box to map? Yes when the Console field "box"
- * says it has one (sealed or opened) and the condition isn't a graded slab.
+ * says it has one (sealed or opened), the condition isn't a graded slab, and the category's
+ * items come in a box (not comics: rules.skipCategories).
  *
  * @param {Object} publicData
- * @param {Object} rules { skipBox: ['no-box'], skipCondition: ['graded'], skipGraded: true }
+ * @param {Object} rules { skipBox: ['no-box'], skipCondition: ['graded'], skipGraded: true,
+ *   skipCategories: ['comics'] }
  * @returns {boolean}
  */
 export const hasBoxToMap = (publicData, rules) => {
@@ -154,6 +156,7 @@ export const hasBoxToMap = (publicData, rules) => {
   return (
     typeof box === 'string' &&
     box !== '' &&
+    !(rules?.skipCategories || []).includes(publicData?.categoryLevel1) &&
     !(rules?.skipBox || []).includes(box) &&
     !(rules?.skipCondition || []).includes(condition) &&
     !(rules?.skipGraded && isProfessionallyGraded(publicData))
