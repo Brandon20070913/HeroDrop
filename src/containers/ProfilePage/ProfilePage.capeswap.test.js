@@ -493,7 +493,9 @@ describe('CapeSwap profile: stats line and badge', () => {
   });
 
   it('the owner with 42 sales picks a mini hero from six', async () => {
-    await renderProfile(stateFor({ viewer: 'owner', profile: { sales: 42, badgeStyle: 'jet' } }));
+    await renderProfile(
+      stateFor({ viewer: 'owner', profile: { sales: 42, badgeStyle: 'kitbash' } })
+    );
 
     expect(screen.getByText('You earned it. Pick your mini hero.')).toBeInTheDocument();
     expect(
@@ -501,18 +503,27 @@ describe('CapeSwap profile: stats line and badge', () => {
         'Sellers get this badge after 10 qualifying sales. You have 42. It shows right after your @name on your shop and on every listing.'
       )
     ).toBeInTheDocument();
-    expect(screen.getByText('Trusted Seller badge · Jet')).toBeInTheDocument();
+    expect(screen.getByText('Trusted Seller badge · Kitbash')).toBeInTheDocument();
     const picker = screen.getByRole('group', { name: 'Pick your mini hero' });
     const choices = within(picker).getAllByRole('button');
     expect(choices.map(c => c.textContent)).toEqual([
-      'Cape',
-      'Jet',
-      'Ace',
-      'Bot',
-      'Spark',
-      'Ninja',
+      'Keeper',
+      'Kitbash',
+      'Longbox',
+      'Airmail',
+      'Sketch',
+      'Cameo',
     ]);
-    expect(within(picker).getByRole('button', { name: 'Jet' })).toHaveAttribute(
+    // Each style shows its drawing
+    expect(choices.map(c => c.querySelector('img').getAttribute('src'))).toEqual([
+      'badge-cape.svg',
+      'badge-jet.svg',
+      'badge-ace.svg',
+      'badge-bot.svg',
+      'badge-spark.svg',
+      'badge-ninja.svg',
+    ]);
+    expect(within(picker).getByRole('button', { name: 'Kitbash' })).toHaveAttribute(
       'aria-pressed',
       'true'
     );

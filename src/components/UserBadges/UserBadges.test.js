@@ -53,7 +53,7 @@ describe('UserBadges', () => {
 
   it("shows the drawing that goes with the seller's badge style", () => {
     render(
-      <UserBadges user={seller({ metadata: trusted, publicData: { badgeStyle: 'ninja' } })} />
+      <UserBadges user={seller({ metadata: trusted, publicData: { badgeStyle: 'cameo' } })} />
     );
     expect(screen.getByRole('img', { name: BADGE_ALT })).toHaveAttribute('src', 'badge-ninja.svg');
   });

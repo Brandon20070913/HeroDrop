@@ -259,7 +259,7 @@ describe('ItemSellerCard', () => {
       const author = createUser('seller-4');
       author.attributes.profile.displayName = 'vaultkid';
       author.attributes.profile.metadata = { sellerStatus: 'trusted-seller' };
-      author.attributes.profile.publicData = { badgeStyle: 'jet' };
+      author.attributes.profile.publicData = { badgeStyle: 'kitbash' };
       render(<ItemSellerCard author={author} />);
 
       const badge = screen.getByRole('img', { name: 'HeroDrop.badge.trustedSellerAlt' });

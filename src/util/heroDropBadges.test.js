@@ -3,7 +3,10 @@ import { createUser } from './testData';
 import {
   BADGE_DRAWINGS,
   DEFAULT_BADGE_DRAWING,
+  badgeDrawingOfStyle,
+  badgeStylesOf,
   getBadgeDrawing,
+  getBadgeStyle,
   isTrustedSeller,
 } from './heroDropBadges';
 import { OLD_TRUST_LOOK, withTrustSwitches } from './testHelpers';
@@ -66,21 +69,25 @@ describe('getBadgeDrawing(): which of the six drawings a badge shows', () => {
     expect(getBadgeDrawing(withStyle('style-a'), null)).toBe('cape');
   });
 
-  it('the real table in configHeroDrop.js only names drawings that exist', () => {
-    const entries = Object.entries(realSettings.badgeDrawings);
-    expect(entries.length).toBeGreaterThan(0);
-    entries.forEach(([, drawing]) => expect(BADGE_DRAWINGS).toContain(drawing));
-    // Each drawing can be picked by its own name
-    BADGE_DRAWINGS.forEach(name => expect(getBadgeDrawing(withStyle(name))).toBe(name));
+  it('the real table in configHeroDrop.js only names drawings that exist, each once', () => {
+    const drawings = Object.values(realSettings.badgeDrawings);
+    expect(drawings.length).toBeGreaterThan(0);
+    drawings.forEach(drawing => expect(BADGE_DRAWINGS).toContain(drawing));
+    expect([...drawings].sort()).toEqual([...BADGE_DRAWINGS].sort());
   });
 
-  it('the six styles are Cape, Jet, Ace, Bot, Spark and Ninja, in that order, Cape first', () => {
-    expect(BADGE_DRAWINGS).toEqual(['cape', 'jet', 'ace', 'bot', 'spark', 'ninja']);
-    expect(DEFAULT_BADGE_DRAWING).toBe('cape');
-    expect(Object.keys(realSettings.badgeDrawings).sort()).toEqual([...BADGE_DRAWINGS].sort());
+  it('the six styles are Keeper, Kitbash, Longbox, Airmail, Sketch and Cameo, in that order', () => {
+    expect(badgeStylesOf()).toEqual(['keeper', 'kitbash', 'longbox', 'airmail', 'sketch', 'cameo']);
+    // Paired with the six drawings in order
+    expect(badgeStylesOf().map(style => badgeDrawingOfStyle(style))).toEqual(BADGE_DRAWINGS);
+    badgeStylesOf().forEach((style, i) =>
+      expect(getBadgeDrawing(withStyle(style))).toBe(BADGE_DRAWINGS[i])
+    );
+    // Keeper is first, and its drawing is the default one
+    expect(badgeDrawingOfStyle('keeper')).toBe(DEFAULT_BADGE_DRAWING);
   });
 
-  it('a member who saved an old style shows Cape until they pick one, and keeps what they saved', () => {
+  it('a member who saved an old style shows Keeper until they pick one, and keeps what they saved', () => {
     const oldStyles = [
       'iron-man',
       'spider-man',
@@ -90,11 +97,22 @@ describe('getBadgeDrawing(): which of the six drawings a badge shows', () => {
       'captain-america',
       'thor',
       'black-panther',
+      // The drawing names, saved by the profile's picker before the styles had names
+      'cape',
+      'jet',
+      'ace',
+      'bot',
+      'spark',
+      'ninja',
     ];
     oldStyles.forEach(style => {
       const user = withStyle(style);
+      expect(getBadgeStyle(user)).toBe('keeper');
       expect(getBadgeDrawing(user)).toBe('cape');
       expect(user.attributes.profile.publicData.badgeStyle).toBe(style);
     });
+    expect(getBadgeStyle(userWithProfile({}))).toBe('keeper');
+    expect(getBadgeStyle(withStyle('cameo'))).toBe('cameo');
+    expect(getBadgeStyle(withStyle('cameo'), {})).toBeNull();
   });
 });
