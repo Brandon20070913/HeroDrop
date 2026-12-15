@@ -7,6 +7,7 @@
  * until then they count as off.
  */
 const configNew12 = require('../../../src/config/configNew12');
+const { hasPrivateStorage } = require('../capeswapFirsts/switches');
 
 // shipsFrom -> NEW12_SHIPS_FROM_ENABLED
 const envNameOf = id => `NEW12_${id.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()}_ENABLED`;
@@ -14,7 +15,10 @@ const envNameOf = id => `NEW12_${id.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpp
 const featureOf = id => configNew12.features.find(f => f.id === id) || null;
 
 // Settings a feature can't run without: { featureId: env => boolean }
-const READY_CHECKS = {};
+const READY_CHECKS = {
+  // The photos are kept in the private photo storage
+  disputePhotos: hasPrivateStorage,
+};
 
 /**
  * @param {string} id e.g. 'shipsFrom'

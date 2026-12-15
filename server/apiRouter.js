@@ -57,6 +57,7 @@ const capeswapOneMoreDay = require('./api/capeswapOneMoreDay');
 const capeswapShipPhoto = require('./api/capeswapShipPhoto');
 const capeswapAccountNotice = require('./api/capeswapAccountNotice');
 const capeswapSpelling = require('./api/capeswapSpelling');
+const capeswapDisputePhotos = require('./api/capeswapDisputePhotos');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -354,6 +355,13 @@ router.post(
   '/capeswap/ship-photo',
   express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
   capeswapShipPhoto.upload
+);
+// CapeSwap new 12, feature 9: the photos the buyer adds to "Report a problem"
+router.get('/capeswap/dispute-photos', capeswapDisputePhotos.status);
+router.post(
+  '/capeswap/dispute-photos',
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
+  capeswapDisputePhotos.upload
 );
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);

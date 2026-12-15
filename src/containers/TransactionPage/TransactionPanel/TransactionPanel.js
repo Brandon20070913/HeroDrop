@@ -28,6 +28,7 @@ import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerpr
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 import OneMoreDay from '../../../components/CapeSwapSellerReliability/OneMoreDay';
 import ShipPhotoProof from '../../../components/CapeSwapSellerReliability/ShipPhotoProof';
+import DisputePhotos from '../../../components/CapeSwapNew12/DisputePhotos';
 // CapeSwap Send as a gift (22 features, 10)
 import GiftNote from '../../../components/CapeSwapGift/GiftNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
@@ -427,6 +428,15 @@ export class TransactionPanelComponent extends Component {
               processName={processName}
               processVersion={processVersion}
             />
+            {isCustomer && stateData.processState === 'disputed' ? (
+              // CapeSwap new 12 (9): the photos sent with "Report a problem", and room for more
+              <DisputePhotos
+                className={css.orderCard}
+                transactionId={transactionId?.uuid}
+                idPrefix="orderPage"
+                titleId="HeroDrop.new12.disputePhotos.orderPageTitle"
+              />
+            ) : null}
             {/* CapeSwap Packing Score (15): "How was the packing?" for the buyer, once it arrived */}
             <PackingScore
               transactionId={transactionId?.uuid}

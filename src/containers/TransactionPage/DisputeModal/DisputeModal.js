@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import classNames from 'classnames';
 import { Form as FinalForm } from 'react-final-form';
 
@@ -6,6 +6,7 @@ import { useConfiguration } from '../../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
 import { required } from '../../../util/validators';
+import { useNew12 } from '../../../util/capeswapNew12';
 
 import configCapeSwapTrust from '../../../config/configCapeSwapTrust';
 import {
@@ -17,6 +18,7 @@ import {
   Button,
 } from '../../../components';
 import { RepairLink } from '../../../components/CapeSwapFirsts/RepairLink';
+import DisputePhotos from '../../../components/CapeSwapNew12/DisputePhotos';
 
 import PhotosByEmail from './PhotosByEmail';
 import css from './DisputeModal.module.css';
@@ -117,6 +119,8 @@ const DisputeForm = props => (
 const DisputeInfo = props => {
   const config = useConfiguration();
   const marketplaceName = config.marketplaceName;
+  // CapeSwap new 12 (9): the form takes photos, so the email is only the other way to send them
+  const photosOn = useNew12('disputePhotos');
 
   return (
     <>
@@ -127,10 +131,23 @@ const DisputeInfo = props => {
         <FormattedMessage id="DisputeModal.description" values={{ marketplaceName }} />
       </p>
       <p className={css.modalMessage}>
-        <PhotosByEmail messageId="HeroDrop.dispute.photosByEmail" orderId={props.orderId} />
+        <PhotosByEmail
+          messageId={
+            photosOn ? 'HeroDrop.new12.disputePhotos.orEmail' : 'HeroDrop.dispute.photosByEmail'
+          }
+          orderId={props.orderId}
+        />
       </p>
       {/* CapeSwap Repair Desk (20): an extra option, it doesn't change the claim or refund */}
       <RepairLink withRefundNote />
+      {/* Loaded only while the form is open: the page keeps it mounted while closed */}
+      {photosOn && props.isOpen ? (
+        <DisputePhotos
+          transactionId={props.orderId}
+          idPrefix="disputeModal"
+          onCountChange={props.onPhotoCount}
+        />
+      ) : null}
       <DisputeForm
         onSubmit={props.onDisputeOrder}
         disputeSubmitted={props.disputeSubmitted}
@@ -151,6 +168,15 @@ const DisputeSentInfo = props => (
     <p className={css.modalMessage}>
       <FormattedMessage id="DisputeModal.sentMessage" />
     </p>
+    {props.photoCount > 0 ? (
+      // CapeSwap new 12 (9): says the photos went with it
+      <p className={css.modalMessage}>
+        <FormattedMessage
+          id="HeroDrop.new12.disputePhotos.sentWith"
+          values={{ count: props.photoCount }}
+        />
+      </p>
+    ) : null}
     <p className={css.modalMessage}>
       <FormattedMessage id="DisputeModal.sentNextStep" />
     </p>
@@ -191,6 +217,8 @@ const DisputeModal = props => {
     orderId,
   } = props;
   const classes = classNames(rootClassName || css.root, className);
+  // How many photos the buyer added in the form (CapeSwap new 12, 9)
+  const [photoCount, setPhotoCount] = useState(0);
 
   return (
     <Modal
@@ -206,10 +234,12 @@ const DisputeModal = props => {
     >
       <IconDisputeOrder className={css.modalIcon} />
       {disputeSubmitted ? (
-        <DisputeSentInfo />
+        <DisputeSentInfo photoCount={photoCount} />
       ) : (
         <DisputeInfo
           orderId={orderId}
+          isOpen={isOpen}
+          onPhotoCount={setPhotoCount}
           onDisputeOrder={onDisputeOrder}
           disputeSubmitted={disputeSubmitted}
           disputeInProgress={disputeInProgress}

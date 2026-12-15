@@ -27,6 +27,18 @@ const configNew12 = {
     //    mean ...?" with the misspelled words fixed, from the words in the site's listing
     //    titles. Only shown when the fixed search finds something.
     { number: 5, id: 'spellingHelp', name: 'Spelling help on empty searches', enabled: false },
+    // 9. Photos inside the dispute form (user friction 47): "Report a problem" takes photos.
+    //    The buyer adds them in the form (and later, while the order is disputed); only they
+    //    and the site's admins (on /admin/review) can see them. Needs the private photo
+    //    storage settings (PRIVATE_STORAGE_*), the same as receipts and ship photos.
+    //    maxPhotos: how many photos one order can have.
+    {
+      number: 9,
+      id: 'disputePhotos',
+      name: 'Photos in the dispute form',
+      enabled: false,
+      maxPhotos: 6,
+    },
     // 11. Family Mode in search suggestions (user friction 19): the site had no search
     //     suggestions, so this adds them: up to 5 matching listings under the search box while
     //     someone types. With Family Mode on, mature listings are never suggested.
