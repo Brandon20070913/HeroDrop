@@ -264,6 +264,16 @@ describe('Photo proof', () => {
     expect(noItem.checked.body).toMatchObject({ outcome: 'failed', why: 'item' });
   });
 
+  it('says a photo type the browser could not convert (HEIC) is not accepted', async () => {
+    await call(endpoint.start, { listingId: LISTING });
+    const res = await call(endpoint.check, {
+      listingId: LISTING,
+      photo: { mediaType: 'image/heic', data: 'A'.repeat(400) },
+    });
+    expect(res.statusCode).toBe(415);
+    expect(res.body.error).toBe('photo-type');
+  });
+
   it("refuses someone else's listing", async () => {
     const res = await call(endpoint.start, { listingId: '99999999-1111-4c4c-9a9a-123456789abc' });
     expect(res.statusCode).toBe(404);

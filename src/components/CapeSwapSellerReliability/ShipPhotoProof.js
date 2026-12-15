@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { apiBaseUrl } from '../../util/api';
 import { firstsFetch } from '../../util/capeswapFirsts';
-import { cleanPhotoForUpload } from '../../util/capeswapPhotos';
+import { prepareProofPhoto, PROOF_ACCEPT } from '../../util/capeswapPhotos';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import shipPhotoCore from '../../util/capeswapShipPhotoCore';
 import configSellerReliability from '../../config/configSellerReliability';
@@ -121,8 +121,9 @@ const ShipPhotoProof = props => {
     setBusy(true);
     setError(null);
     try {
-      const clean = await cleanPhotoForUpload(file, 1);
-      const got = await sendPhoto(clean, txId);
+      // Any kind of phone photo, made smaller and with no location or camera details
+      const prepared = await prepareProofPhoto(file);
+      const got = await sendPhoto(prepared.file, txId);
       if (!got.ok) {
         throw new Error(got.error || 'failed');
       }
@@ -179,8 +180,7 @@ const ShipPhotoProof = props => {
               id={inputId}
               className={css.returnFileInput}
               type="file"
-              accept="image/jpeg,image/png"
-              capture="environment"
+              accept={PROOF_ACCEPT}
               disabled={busy}
               onChange={onPick}
             />

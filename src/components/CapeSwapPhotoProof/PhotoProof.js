@@ -3,7 +3,7 @@ import { useDispatch } from 'react-redux';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { postJson, oneTapErrorId } from '../../util/capeswapOneTap';
-import { shrinkPhoto } from '../../util/capeswapAi';
+import { prepareProofPhoto, PROOF_ACCEPT } from '../../util/capeswapPhotos';
 import {
   OneTapCard,
   PillButton,
@@ -20,12 +20,17 @@ import css from './PhotoProof.module.css';
 export const proofDateText = (date, intl) =>
   intl.formatDate(`${date}T12:00:00Z`, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
-// Uploads the photo with the browser's Sharetribe SDK and adds it to the listing
-const addPhotoToListing = (listing, file) => (dispatch, getState, sdk) =>
+// Uploads the cleaned photo with the browser's Sharetribe SDK and adds it to the listing. The
+// listing's photos are read again first: the page's copy can be older (a photo added since
+// would otherwise be dropped).
+const addPhotoToListing = (listingId, file) => (dispatch, getState, sdk) =>
   sdk.images.upload({ image: file }).then(uploaded => {
     const imageId = uploaded?.data?.data?.id;
-    const images = [...(listing.images || []).map(i => i.id), imageId];
-    return sdk.ownListings.update({ id: listing.id, images }).then(() => imageId);
+    return sdk.ownListings.show({ id: listingId, include: ['images'] }).then(shown => {
+      const current = (shown?.data?.data?.relationships?.images?.data || []).map(i => i.id);
+      const images = [...current.filter(id => id?.uuid !== imageId?.uuid), imageId];
+      return sdk.ownListings.update({ id: listingId, images }).then(() => imageId);
+    });
   });
 
 /**
@@ -60,8 +65,12 @@ const PhotoProof = ({ listing, onDone }) => {
     }
     const { code, expiresAt } = state;
     setState({ status: 'checking', code, expiresAt });
-    shrinkPhoto(file, 1600)
-      .then(photo => postJson('/api/ai/photo-proof/check', { listingId, photo }))
+    let prepared = null;
+    prepareProofPhoto(file)
+      .then(ready => {
+        prepared = ready;
+        return postJson('/api/ai/photo-proof/check', { listingId, photo: ready.check });
+      })
       .then(data => {
         if (!data || !data.ok) {
           return fail(data?.error);
@@ -70,7 +79,7 @@ const PhotoProof = ({ listing, onDone }) => {
           return setState({ status: 'failed', why: data.why, reason: data.reason });
         }
         setState({ status: 'adding' });
-        return dispatch(addPhotoToListing(listing, file))
+        return dispatch(addPhotoToListing(listing.id, prepared.file))
           .then(imageId =>
             postJson('/api/ai/photo-proof/confirm', { result: data.result, imageId: imageId.uuid })
           )
@@ -141,8 +150,7 @@ const PhotoProof = ({ listing, onDone }) => {
           <input
             id={`capeswapProof-${listingId}`}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
+            accept={PROOF_ACCEPT}
             onChange={e => setFile(e.target.files?.[0] || null)}
           />
           <Actions>

@@ -212,4 +212,15 @@ describe('POST /api/capeswap/ship-photo', () => {
     await upload({ query: { transactionId: TX }, body: photo }, shipped, { now: NOW, env: ENV });
     expect(shipped.statusCode).toBe(409);
   });
+
+  it('says so when a photo of another kind (HEIC) arrives unconverted', async () => {
+    world(order(), SELLER);
+    const res = fakeRes();
+    // express.raw only reads JPEG and PNG: a HEIC body arrives as {}
+    const req = { query: { transactionId: TX }, body: {}, get: () => 'image/heic' };
+    await upload(req, res, { now: NOW, env: ENV });
+    expect(res.statusCode).toBe(415);
+    expect(res.body.error).toBe('photo-type');
+    expect(storage.putPrivatePhoto).not.toHaveBeenCalled();
+  });
 });

@@ -24,6 +24,8 @@ const reviewStore = require('../../api-util/capeswapReview/reviewStore');
 const { idOf } = require('../../api-util/capeswapReview/listingScan');
 const { getSdk, sendError, sendOk, userIdOrNull, runLimited } = require('./common');
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 const limiter = createVisitorLimiter({
   perDay: settingsFile.LIMITS.photoProofPerSellerPerDay,
   perMinute: settingsFile.LIMITS.perMinute,
@@ -93,7 +95,13 @@ const check = async (req, res) => {
   const listingId = req.body?.listingId;
   const photo = readPhoto(req.body?.photo);
   if (!photo || typeof listingId !== 'string') {
-    return sendError(res, 'bad-request');
+    // The browser sends every photo as JPEG; another kind means a browser that couldn't
+    // convert it
+    const kind = req.body?.photo?.mediaType;
+    return sendError(
+      res,
+      typeof kind === 'string' && !PHOTO_TYPES.includes(kind) ? 'photo-type' : 'bad-request'
+    );
   }
   const listing = await ownListingPhotos(ctx.sdk, listingId, 4);
   if (!listing.found || !listing.listing) {

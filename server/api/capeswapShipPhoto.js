@@ -125,7 +125,12 @@ const upload = async (req, res, { now = Date.now(), env = process.env } = {}) =>
     }
     const body = req.body;
     if (!Buffer.isBuffer(body) || body.length === 0) {
-      return sendError(res, 'bad-request');
+      // express.raw reads JPEG and PNG only: anything else arrives as no photo at all
+      const type = `${req.get?.('Content-Type') || ''}`.split(';')[0].trim();
+      return sendError(
+        res,
+        type && !/^image\/(jpeg|png)$/.test(type) ? 'photo-type' : 'bad-request'
+      );
     }
     const cleaned = storage.cleanPrivatePhoto(body);
     if (!cleaned.ok) {
