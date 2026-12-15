@@ -5,11 +5,9 @@ import { formatMoney } from '../../../../util/currency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { apiBaseUrl } from '../../../../util/api';
 import trust from '../../../../config/configCapeSwapTrust';
-import {
-  getListPriceForTakeHome,
-  getMoneyPercents,
-  getSellerBreakdown,
-} from '../../../../util/capeswapMoney';
+import moneySettings from '../../../../config/configMoney';
+import { useOwnSellerFee } from '../../../../util/capeswapDeals';
+import { getListPriceForTakeHome, getSellerBreakdown } from '../../../../util/capeswapMoney';
 
 import css from './EditListingPricingAndStockForm.module.css';
 
@@ -53,13 +51,18 @@ export const parseDollarsToCents = text => {
 export const SellPriceBreakdown = props => {
   const intl = useIntl();
   const { price } = props;
+  // User friction Q5: the seller's own fee, so an invite reward's 5% shows as 5%
+  const ownFee = useOwnSellerFee();
   if (!(price instanceof Money) || !(price.amount > 0)) {
     return null;
   }
   const { currency } = price;
   const money = cents => formatMoney(intl, new Money(cents, currency));
-  const { buyerPaysInCents, feeInCents, sellerGetsInCents } = getSellerBreakdown(price.amount);
-  const percent = getMoneyPercents().sellerFee;
+  const percent = ownFee.percent;
+  const { buyerPaysInCents, feeInCents, sellerGetsInCents } = getSellerBreakdown(price.amount, {
+    ...moneySettings,
+    sellerFeePercent: percent,
+  });
 
   return (
     <dl className={css.moneyRows} data-testid="capeswap-sell-breakdown">
