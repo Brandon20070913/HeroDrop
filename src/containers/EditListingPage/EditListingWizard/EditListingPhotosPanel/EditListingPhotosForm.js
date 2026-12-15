@@ -6,6 +6,7 @@ import { FieldArray } from 'react-final-form-arrays';
 import isEqual from 'lodash/isEqual';
 import classNames from 'classnames';
 import loadable from '@loadable/component';
+import { useDispatch } from 'react-redux';
 
 // Import configs and util modules
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
@@ -22,8 +23,17 @@ import ListingImage from './ListingImage';
 import css from './EditListingPhotosForm.module.css';
 // CapeSwap trust rebuild (4-3): required photo slots
 import PhotoSlots from './PhotoSlots';
-import { cleanPhotoForUpload } from '../../../../util/capeswapPhotos';
-import { imageIdsOf, missingPhotoSlots, slotImages } from '../../../../util/capeswapPhotoSlots';
+import { cleanPhotoForUpload, turnPhotoRight } from '../../../../util/capeswapPhotos';
+import {
+  imageIdsOf,
+  missingPhotoSlots,
+  savedImageIdOf,
+  slotImages,
+} from '../../../../util/capeswapPhotoSlots';
+// CapeSwap new 12 (6): several photos at once, "Make cover" and "Rotate"
+import { useNew12 } from '../../../../util/capeswapNew12';
+import { fetchLargePhoto, hasAnyId } from '../../../../util/capeswapPhotoTools';
+import PhotoTools from './PhotoTools';
 
 const ACCEPT_IMAGES = 'image/*';
 
@@ -131,6 +141,9 @@ export const FieldAddImage = props => {
     aspectHeight = 1,
     className,
     isChoosing,
+    // CapeSwap new 12 (6): several photos at once, given to onFilesPicked
+    multiple = false,
+    onFilesPicked,
     ...rest
   } = props;
   return (
@@ -139,12 +152,30 @@ export const FieldAddImage = props => {
         const { accept, input, label, disabled: fieldDisabled } = fieldprops;
         const { name, type } = input;
         const onChange = e => {
+          if (multiple && onFilesPicked) {
+            const files = Array.from(e.target.files || []);
+            // The same photos can be picked again after a failed upload
+            e.target.value = '';
+            if (files.length > 0) {
+              formApi.change(`addImage`, files[0]);
+              formApi.blur(`addImage`);
+              onFilesPicked(files);
+            }
+            return;
+          }
           const file = e.target.files[0];
           formApi.change(`addImage`, file);
           formApi.blur(`addImage`);
           onImageUploadHandler(file);
         };
-        const inputProps = { accept, id: name, name, onChange, type };
+        const inputProps = {
+          accept,
+          id: name,
+          name,
+          onChange,
+          type,
+          ...(multiple ? { multiple: true } : {}),
+        };
         return (
           <div className={classNames(css.addImageWrapper, className)}>
             <AspectRatioWrapper width={aspectWidth} height={aspectHeight}>
@@ -307,6 +338,20 @@ export const EditListingPhotosForm = props => {
   slotStateRef.current = { slotMap, skippedSlots };
   const [submittedImages, setSubmittedImages] = useState([]);
 
+  // CapeSwap new 12 (6): photo tools, while their switch is on
+  const toolsOn = useNew12('photoTools');
+  const dispatch = useDispatch();
+  // With photo slots, the slot photos are saved first; the chosen cover goes before them
+  const [coverIds, setCoverIds] = useState(() => props.initialCoverIds || null);
+  const coverIdsRef = useRef(coverIds);
+  coverIdsRef.current = coverIds;
+  // A photo being turned: { stage: 'turning'|'uploading'|'placing', oldIds, uploadId }
+  const [turn, setTurn] = useState(null);
+  // Several photos at once: which one is on its way, and how many didn't fit
+  const [batch, setBatch] = useState(null);
+  const [leftOut, setLeftOut] = useState(0);
+  const [toolError, setToolError] = useState(null);
+
   // Determins which image (by new index) and direction should get focus after an arrow move.
   const [focusRequest, setFocusRequest] = useState(null);
   const clearFocusRequest = useCallback(() => setFocusRequest(null), []);
@@ -359,7 +404,7 @@ export const EditListingPhotosForm = props => {
     const currentImages = formApiRef.current?.getState()?.values?.images || [];
     const hasImageLimit = typeof maxImages === 'number';
     if (hasImageLimit && currentImages.length >= maxImages) {
-      return;
+      return Promise.resolve();
     }
 
     if (file) {
@@ -385,12 +430,108 @@ export const EditListingPhotosForm = props => {
       // first: a big photo is made smaller, a sideways one is turned the right way up, an iPhone
       // photo (HEIC) becomes a JPEG where the browser can open it, and location and camera
       // details are taken out. If that can't be done, the photo goes up as it is, as before.
-      cleanPhotoForUpload(file, currentImages.length + 1)
+      return cleanPhotoForUpload(file, currentImages.length + 1)
         .catch(() => file)
         .then(upload);
     }
+    return Promise.resolve();
   };
   const intl = useIntl();
+
+  // CapeSwap new 12 (6): several photos at once, one after another, as many as still fit
+  const onFilesPicked = async files => {
+    const { maxImages } = props;
+    const currentImages = formApiRef.current?.getState()?.values?.images || [];
+    const room =
+      typeof maxImages === 'number' ? Math.max(0, maxImages - currentImages.length) : files.length;
+    const taken = files.slice(0, room);
+    setLeftOut(files.length - taken.length);
+    setToolError(null);
+    for (let i = 0; i < taken.length; i += 1) {
+      setBatch({ number: i + 1, total: taken.length });
+      // One at a time: the next one is checked against the limit with this one in
+      await onImageUploadHandler(taken[i]); // eslint-disable-line no-await-in-loop
+    }
+    setBatch(null);
+  };
+
+  // CapeSwap new 12 (6): turns a photo a quarter to the right. The turned photo is uploaded as
+  // a new photo, then takes the old one's place (its slot, its spot, the cover), and the old one
+  // is removed. If anything fails, the old photo stays as it was.
+  const onTurnPhoto = async image => {
+    if (turn || state.imageUploadRequested) {
+      return;
+    }
+    const { listingImageConfig, onImageUpload, listingId } = props;
+    const oldIds = imageIdsOf(image);
+    const currentImages = formApiRef.current?.getState()?.values?.images || [];
+    const number = Math.max(1, currentImages.indexOf(image) + 1);
+    const uploadId = `turned_${Date.now()}`;
+    setToolError(null);
+    setTurn({ stage: 'turning', oldIds });
+    try {
+      // A photo added on this visit is still on the device; a saved one is fetched large
+      const source = image.file
+        ? image.file
+        : await dispatch(fetchLargePhoto(listingId, savedImageIdOf(image)));
+      const turned = await turnPhotoRight(source, number);
+      if (hasSlots) {
+        const slotId = oldIds.map(id => slotStateRef.current.slotMap[id]).find(Boolean);
+        if (slotId) {
+          setSlotMap(current => ({ ...current, [uploadId]: slotId }));
+        }
+      }
+      setTurn({ stage: 'uploading', oldIds, uploadId });
+      await onImageUpload({ id: uploadId, file: turned }, listingImageConfig);
+      setTurn({ stage: 'placing', oldIds, uploadId });
+    } catch (e) {
+      // Take out the turned photo if it got into the list before failing
+      const form = formApiRef.current;
+      const images = form?.getState()?.values?.images || [];
+      const index = images.findIndex(img => imageIdsOf(img).includes(uploadId));
+      if (form && index >= 0) {
+        form.mutators.remove('images', index);
+      }
+      setSlotMap(current => {
+        const { [uploadId]: dropped, ...rest } = current;
+        return rest;
+      });
+      setTurn(null);
+      setToolError('rotateFailed');
+    }
+  };
+
+  // CapeSwap new 12 (6): once the turned photo is uploaded and in the list, it takes the old
+  // one's place
+  useEffect(() => {
+    if (!turn || turn.stage !== 'placing') {
+      return;
+    }
+    const form = formApiRef.current;
+    const images = form?.getState()?.values?.images || [];
+    const newIndex = images.findIndex(img => imageIdsOf(img).includes(turn.uploadId));
+    if (!form || newIndex < 0) {
+      // Not in the list yet: the next drawing tries again
+      return;
+    }
+    const oldIndex = images.findIndex(img => hasAnyId(img, turn.oldIds));
+    if (oldIndex >= 0 && oldIndex !== newIndex) {
+      const oldImage = images[oldIndex];
+      form.mutators.move('images', newIndex, oldIndex);
+      form.mutators.remove('images', newIndex > oldIndex ? oldIndex + 1 : oldIndex);
+      props.onRemoveImage(oldImage?.id);
+    }
+    setSlotMap(current =>
+      Object.keys(current).reduce(
+        (map, id) => (turn.oldIds.includes(id) ? map : { ...map, [id]: current[id] }),
+        {}
+      )
+    );
+    if (coverIdsRef.current && coverIdsRef.current.some(id => turn.oldIds.includes(id))) {
+      setCoverIds([turn.uploadId]);
+    }
+    setTurn(null);
+  });
 
   // CapeSwap trust rebuild (4-3): once a photo has uploaded it is known by its real ID too, so
   // it stays in its slot after saving
@@ -422,6 +563,8 @@ export const EditListingPhotosForm = props => {
                   slotMap: slotStateRef.current.slotMap,
                   skipped: slotStateRef.current.skippedSlots,
                 },
+                // CapeSwap new 12 (6): the cover the seller picked, put first when saving
+                ...(toolsOn ? { capeswapCover: coverIdsRef.current } : {}),
               }
             : values,
           ...rest
@@ -477,13 +620,17 @@ export const EditListingPhotosForm = props => {
 
         const submitReady = (updated && pristineSinceLastSubmit) || ready;
         const submitInProgress = updateInProgress;
+        // CapeSwap new 12 (6): busy while photos go up one after another, or one is turned
+        const toolsBusy = !!turn || !!batch || state.imageUploadRequested;
         const submitDisabled =
           invalid ||
           disabled ||
           submitInProgress ||
           state.imageUploadRequested ||
           ready ||
-          isOverImageLimit;
+          isOverImageLimit ||
+          !!turn ||
+          !!batch;
         const imagesError = touched.images && errors?.images && errors.images[ARRAY_ERROR];
 
         // CapeSwap trust rebuild (4-3): the slots, and the photos that fill none (extra photos)
@@ -509,6 +656,14 @@ export const EditListingPhotosForm = props => {
           }
         };
         const submitDisabledWithSlots = submitDisabled || slotsBlockSave;
+
+        // CapeSwap new 12 (6): with slots, the cover the seller picked (if it is still here);
+        // otherwise the first slot photo, as before
+        const coverImage =
+          toolsOn && hasSlots ? images.find(image => hasAnyId(image, coverIds)) || null : null;
+        const firstSlotImage = photoSlots.map(slot => filled[slot.id]).find(Boolean) || null;
+        // A photo that is uploaded (or saved) can be turned or made the cover
+        const isReadyImage = image => !!image && !!(image.attributes || image.imageId);
 
         const classes = classNames(css.root, className);
 
@@ -552,6 +707,21 @@ export const EditListingPhotosForm = props => {
                   slots={photoSlots}
                   filled={filled}
                   skipped={skippedSlots}
+                  coverImage={coverImage}
+                  renderTools={
+                    toolsOn
+                      ? (slotId, image, slotName) =>
+                          isReadyImage(image) ? (
+                            <PhotoTools
+                              isCover={coverImage ? image === coverImage : image === firstSlotImage}
+                              onMakeCover={() => setCoverIds(imageIdsOf(image))}
+                              onTurn={() => onTurnPhoto(image)}
+                              disabled={toolsBusy}
+                              which={slotName}
+                            />
+                          ) : null
+                      : null
+                  }
                   onAdd={(slotId, file) => {
                     form.change('addImage', file);
                     onImageUploadHandler(file, slotId);
@@ -620,6 +790,12 @@ export const EditListingPhotosForm = props => {
                           return null;
                         }
                         const count = hasSlots ? extraCount : fields.length;
+                        const image = images[index];
+                        const isCover = coverImage
+                          ? image === coverImage
+                          : hasSlots
+                          ? slottedImages.length === 0 && place === 0
+                          : index === 0;
                         const tile = (
                           <FieldListingImage
                             key={name}
@@ -634,9 +810,7 @@ export const EditListingPhotosForm = props => {
                             disableMoveUp={place === 0}
                             disableMoveDown={place === count - 1}
                             hideMoveControls={count === 1}
-                            isCoverImage={
-                              hasSlots ? slottedImages.length === 0 && place === 0 : index === 0
-                            }
+                            isCoverImage={isCover}
                             isChoosing={isChoosing}
                             onRemoveImage={imageId => {
                               fields.remove(index);
@@ -661,25 +835,49 @@ export const EditListingPhotosForm = props => {
                             variantPrefix={variantPrefix}
                           />
                         );
-                        return hasSlots && emptySlots.length > 0 && images[index] ? (
+                        const showUseAs = hasSlots && emptySlots.length > 0 && !!image;
+                        // CapeSwap new 12 (6): "Make cover" and "Rotate" under the photo
+                        const tools =
+                          toolsOn && isReadyImage(image) ? (
+                            <PhotoTools
+                              isCover={isCover}
+                              onMakeCover={() => {
+                                if (hasSlots) {
+                                  setCoverIds(imageIdsOf(image));
+                                } else {
+                                  moveImage(index, 0);
+                                }
+                              }}
+                              onTurn={() => onTurnPhoto(image)}
+                              disabled={toolsBusy}
+                              which={intl.formatMessage(
+                                { id: 'ListingImage.screenreader.currentPosition' },
+                                { index: place + 1, count }
+                              )}
+                            />
+                          ) : null;
+                        return showUseAs || tools ? (
                           <div key={name} className={css.extraPhoto}>
                             {tile}
-                            <UseAsSlot
-                              id={`capeswapUseAs-${index}`}
-                              emptySlots={emptySlots}
-                              position={place + 1}
-                              intl={intl}
-                              onPick={slotId => {
-                                const ids = imageIdsOf(images[index]);
-                                setSlotMap(current =>
-                                  ids.reduce(
-                                    (map, id) => ({ ...map, [id]: slotId }),
-                                    withoutSlot(current, slotId)
-                                  )
-                                );
-                                setSkippedSlots(current => current.filter(id => id !== slotId));
-                              }}
-                            />
+                            {tools}
+                            {showUseAs ? (
+                              <UseAsSlot
+                                id={`capeswapUseAs-${index}`}
+                                emptySlots={emptySlots}
+                                position={place + 1}
+                                intl={intl}
+                                onPick={slotId => {
+                                  const ids = imageIdsOf(images[index]);
+                                  setSlotMap(current =>
+                                    ids.reduce(
+                                      (map, id) => ({ ...map, [id]: slotId }),
+                                      withoutSlot(current, slotId)
+                                    )
+                                  );
+                                  setSkippedSlots(current => current.filter(id => id !== slotId));
+                                }}
+                              />
+                            ) : null}
                           </div>
                         ) : (
                           tile
@@ -722,9 +920,11 @@ export const EditListingPhotosForm = props => {
                     </span>
                   }
                   type="file"
-                  disabled={state.imageUploadRequested}
+                  disabled={state.imageUploadRequested || toolsBusy}
                   formApi={form}
                   onImageUploadHandler={onImageUploadHandler}
+                  multiple={toolsOn}
+                  onFilesPicked={onFilesPicked}
                   aspectWidth={aspectWidth}
                   aspectHeight={aspectHeight}
                 />
@@ -734,11 +934,36 @@ export const EditListingPhotosForm = props => {
             {imagesError ? <div className={css.arrayError}>{imagesError}</div> : null}
 
             {/* User friction #39: words, not only a spinner, while a photo is on its way */}
-            {state.imageUploadRequested ? (
+            {turn ? (
+              // CapeSwap new 12 (6)
+              <p className={css.uploadStatus} role="status">
+                <FormattedMessage id="HeroDrop.new12.photoTools.rotating" />
+              </p>
+            ) : batch && batch.total > 1 ? (
+              <p className={css.uploadStatus} role="status">
+                <FormattedMessage
+                  id="HeroDrop.new12.photoTools.adding"
+                  values={{ number: batch.number, total: batch.total }}
+                />
+              </p>
+            ) : state.imageUploadRequested ? (
               <p className={css.uploadStatus} role="status">
                 <FormattedMessage
                   id={state.preparing ? 'HeroDrop.photos.preparing' : 'HeroDrop.photos.uploading'}
                 />
+              </p>
+            ) : null}
+            {leftOut > 0 && !batch ? (
+              <p className={css.uploadStatus} role="status">
+                <FormattedMessage
+                  id="HeroDrop.new12.photoTools.leftOut"
+                  values={{ count: leftOut, max: maxImages }}
+                />
+              </p>
+            ) : null}
+            {toolError ? (
+              <p className={css.error} role="alert">
+                <FormattedMessage id={`HeroDrop.new12.photoTools.${toolError}`} />
               </p>
             ) : null}
 

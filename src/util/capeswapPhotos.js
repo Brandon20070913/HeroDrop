@@ -305,6 +305,41 @@ export const cleanPhotoForUpload = async (file, number = 1) => {
   });
 };
 
+/**
+ * CapeSwap new 12, feature 6: the photo turned a quarter to the right, ready to upload (cleaned
+ * like every other listing photo). For a photo that shows sideways.
+ *
+ * @param {Blob} file the photo
+ * @param {number} number for the new file name: "photo-3.jpg"
+ * @returns {Promise<File>}
+ * @throws {Error} when the photo can't be opened or drawn
+ */
+export const turnPhotoRight = async (file, number = 1) => {
+  const { img, done } = await loadImage(file);
+  try {
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    const scale = Math.min(1, REDRAW_LONGEST_SIDE / Math.max(width, height));
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement('canvas');
+    // Turned: the width and the height swap
+    canvas.width = h;
+    canvas.height = w;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.translate(h, 0);
+    context.rotate(Math.PI / 2);
+    context.drawImage(img, 0, 0, w, h);
+    const blob = await canvasToJpeg(canvas, 0.92);
+    const turned = new window.File([blob], `photo-${number}.jpg`, { type: 'image/jpeg' });
+    return cleanPhotoForUpload(turned, number);
+  } finally {
+    done();
+  }
+};
+
 // ================ Photo proof ================ //
 
 // The photo for Photo proof (the listing's, and the one taken before shipping an order) is

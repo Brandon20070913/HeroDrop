@@ -27,6 +27,11 @@ const configNew12 = {
     //    mean ...?" with the misspelled words fixed, from the words in the site's listing
     //    titles. Only shown when the fixed search finds something.
     { number: 5, id: 'spellingHelp', name: 'Spelling help on empty searches', enabled: false },
+    // 6. Photo tools in the sell form (user friction 39): pick several photos at once (as many
+    //    as still fit), "Make cover" under any photo, and "Rotate" for a sideways one (the
+    //    turned photo is uploaded in its place). With photo slots, the picked cover is saved
+    //    first, before the slot photos, and remembered on the listing (publicData.coverPhoto).
+    { number: 6, id: 'photoTools', name: 'Photo tools', enabled: false },
     // 8. Renewal date and past charges for memberships (user friction 36): the Premium page
     //    shows a member when their Premium or Gold membership renews (or ends) and what they
     //    were charged, with Stripe's receipt for each. Read from Stripe with a read-only key

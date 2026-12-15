@@ -90,6 +90,9 @@ const AddToSlot = props => {
  * @param {number} props.aspectWidth
  * @param {number} props.aspectHeight
  * @param {string} props.variantPrefix
+ * @param {Object?} props.coverImage CapeSwap new 12 (6): the cover the seller picked
+ * @param {Function?} props.renderTools CapeSwap new 12 (6): (slotId, image, slotName) => the
+ *   "Make cover" and "Rotate" buttons under a filled slot
  * @returns {JSX.Element}
  */
 const PhotoSlots = props => {
@@ -106,6 +109,8 @@ const PhotoSlots = props => {
     aspectWidth,
     aspectHeight,
     variantPrefix,
+    coverImage = null,
+    renderTools = null,
   } = props;
   const firstFilled = slots.find(slot => filled[slot.id]);
 
@@ -131,7 +136,7 @@ const PhotoSlots = props => {
                 savedImageAltText={name}
                 onRemoveImage={() => onRemove(slot.id)}
                 hideMoveControls
-                isCoverImage={firstFilled === slot}
+                isCoverImage={coverImage ? image === coverImage : firstFilled === slot}
                 currentPositionMessage={intl.formatMessage(
                   { id: 'HeroDrop.photoSlots.position' },
                   { slot: name }
@@ -180,6 +185,8 @@ const PhotoSlots = props => {
                 <span className={css.visuallyHidden}> ({name})</span>
               </button>
             ) : null}
+
+            {image && renderTools ? renderTools(slot.id, image, name) : null}
 
             {!image && slot.canSkip ? (
               <div className={css.slotSkip}>
