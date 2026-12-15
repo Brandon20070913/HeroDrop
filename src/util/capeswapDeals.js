@@ -1,7 +1,10 @@
 // CapeSwap deals (22 features, Batch 3): what the pages need from the shared rules
 // (util/capeswapDealsCore.js) with the site's own settings filled in.
+import { useSelector } from 'react-redux';
 import configFeatures22 from '../config/configFeatures22';
+import configMoney from '../config/configMoney';
 import * as core from './capeswapDealsCore';
+import { useFeature22 } from './capeswapFeatures22';
 import {
   LINE_ITEM_BUNDLE_DISCOUNT,
   LINE_ITEM_CREATOR_CODE,
@@ -84,6 +87,41 @@ export const feeBreakOf = (user, now) => {
   const metadata = user?.attributes?.profile?.metadata;
   const percent = core.feeBreakPercent(metadata, configFeatures22, now);
   return percent === null ? null : { percent, until: metadata[FEE_BREAK_KEY].until };
+};
+
+/**
+ * User friction Q5 and Q6: the seller fee a seller pays right now, like the server works it out:
+ * their invite reward's percent while it runs and the invite reward is switched on, the usual
+ * percent otherwise.
+ *
+ * @param {Object?} user a seller (a listing's author or the signed-in user)
+ * @param {boolean} invitesOn is the invite reward switched on (useFeature22('sellerInvites'))
+ * @param {Date?} now
+ * @returns {number} percent
+ */
+export const sellerFeePercentOf = (user, invitesOn, now) => {
+  const feeBreak = invitesOn ? feeBreakOf(user, now) : null;
+  return core.feePercentToUse(configMoney.sellerFeePercent, feeBreak?.percent);
+};
+
+/**
+ * User friction Q5: the seller fee the signed-in seller pays right now, worked out like the
+ * server does (server/api-util/capeswapDeals/resolve.js): their invite reward's percent while it
+ * runs and the invite reward is switched on, the usual percent otherwise.
+ *
+ * @param {Date?} now
+ * @returns {{ percent: number, until: string|null }} until: the reward's last moment, or null
+ *   when the usual fee applies
+ */
+export const useOwnSellerFee = now => {
+  const currentUser = useSelector(state => state.user?.currentUser);
+  const invitesOn = useFeature22('sellerInvites');
+  const percent = sellerFeePercentOf(currentUser, invitesOn, now);
+  const feeBreak = invitesOn ? feeBreakOf(currentUser, now) : null;
+  return {
+    percent,
+    until: feeBreak && percent < configMoney.sellerFeePercent ? feeBreak.until : null,
+  };
 };
 
 // On a creator's own metadata (server/api-util/capeswapDeals/creatorStore.js)

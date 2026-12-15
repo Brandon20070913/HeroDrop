@@ -16,6 +16,7 @@ import { types as sdkTypes } from '../../../../util/sdkLoader';
 
 import { getPolicyLinkProps, POLICY_FEES } from '../../../../util/heroDropPolicy';
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
+import { useOwnSellerFee } from '../../../../util/capeswapDeals';
 import { useLaunchBasic } from '../../../../util/capeswapLaunchBasics';
 
 // Import shared components
@@ -63,12 +64,27 @@ const MILLION = 1000000;
 const SellFeeNote = () => {
   const intl = useIntl();
   const hasFeesPage = !!getPolicyLinkProps(POLICY_FEES);
+  // User friction Q5: while an invite reward runs, "Your CapeSwap fee is 5% until Mar 2."
+  const ownFee = useOwnSellerFee();
+  const until = ownFee.until ? new Date(ownFee.until) : null;
   return (
     <p className={css.heroDropFeeNote}>
       <FormattedMessage
         id="HeroDrop.sell.money.simplePrice"
         values={{ percent: getMoneyPercents().sellerFee }}
       />
+      {until && !isNaN(until.getTime()) ? (
+        <>
+          {' '}
+          <FormattedMessage
+            id="HeroDrop.invite.feeNow"
+            values={{
+              percent: ownFee.percent,
+              date: intl.formatDate(until, { year: 'numeric', month: 'short', day: 'numeric' }),
+            }}
+          />
+        </>
+      ) : null}
       {hasFeesPage ? (
         <>
           {' '}

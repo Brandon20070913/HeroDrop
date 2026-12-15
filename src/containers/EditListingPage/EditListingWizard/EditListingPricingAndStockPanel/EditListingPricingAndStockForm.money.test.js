@@ -38,9 +38,10 @@ const messages = {
   'HeroDrop.sell.money.takeHome.result': 'List it at {price} to take home {amount} + shipping.',
   'HeroDrop.sell.money.takeHome.use': 'Use this price',
   'HeroDrop.sell.money.takeHome.invalid': 'Type an amount in dollars, like 94.50.',
+  'HeroDrop.invite.feeNow': 'Your CapeSwap fee is {percent}% until {date}.',
 };
 
-const renderForm = (onSubmit = jest.fn()) => {
+const renderForm = (onSubmit = jest.fn(), initialState) => {
   render(
     <EditListingPricingAndStockForm
       intl={fakeIntl}
@@ -56,10 +57,24 @@ const renderForm = (onSubmit = jest.fn()) => {
       disabled={false}
       ready={false}
     />,
-    { messages }
+    { messages, initialState }
   );
   return onSubmit;
 };
+
+// A signed-in seller whose invite reward (5%) runs until the given time, with the invite
+// reward switched on or off
+const signedInWithReward = (until, invitesOn = true) => ({
+  user: {
+    currentUser: {
+      id: { uuid: 'seller-1' },
+      type: 'currentUser',
+      attributes: { profile: { metadata: { capeswapFeeBreak: { until } } } },
+    },
+  },
+  capeswapFeatures22: { switches: { sellerInvites: invitesOn } },
+});
+const IN_A_MONTH = new Date(Date.now() + 30 * 86400000).toISOString();
 
 // The take-home result sentence
 const result = () => document.querySelector('[aria-live="polite"]');
@@ -146,6 +161,41 @@ describe('The sell form price step, CapeSwap money', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Type an amount in dollars, like 94.50.');
     expect(screen.queryByRole('button', { name: 'Use this price' })).toBeNull();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+// User friction Q5: a seller in the invite reward sees the 5% they really pay
+describe('The sell form price step, for a seller with an invite reward', () => {
+  it('works the breakdown out at 5% and says until when, next to the usual 10%', async () => {
+    const user = userEvent.setup();
+    renderForm(jest.fn(), signedInWithReward(IN_A_MONTH));
+    // The fee note under the price: the usual 10%, then the seller's own 5% and its last day
+    const note = screen
+      .getByText(/CapeSwap's 10% fee comes out only when your item sells\./)
+      .closest('p');
+    expect(note).toHaveTextContent(/Your CapeSwap fee is 5% until [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+
+    await user.type(screen.getByRole('textbox', { name: PRICE }), '105');
+    expect(rows()).toEqual([
+      ['Buyers pay', '$105.00 + shipping'],
+      ['CapeSwap fee (5%)', '−$5.25'],
+      ['You get', '$99.75 + shipping'],
+    ]);
+  });
+
+  it('uses the usual 10% once the reward is over, or while the invite reward is switched off', async () => {
+    const user = userEvent.setup();
+    const ended = renderForm(jest.fn(), signedInWithReward('2020-01-01T00:00:00.000Z'));
+    await user.type(screen.getByRole('textbox', { name: PRICE }), '105');
+    expect(rows()[1]).toEqual(['CapeSwap fee (10%)', '−$10.50']);
+    expect(screen.queryByText(/Your CapeSwap fee is/)).toBeNull();
+    document.body.innerHTML = '';
+    expect(ended).toBeDefined();
+
+    renderForm(jest.fn(), signedInWithReward(IN_A_MONTH, false));
+    await user.type(screen.getByRole('textbox', { name: PRICE }), '105');
+    expect(rows()[1]).toEqual(['CapeSwap fee (10%)', '−$10.50']);
+    expect(screen.queryByText(/Your CapeSwap fee is/)).toBeNull();
   });
 });
 
