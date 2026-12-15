@@ -37,11 +37,21 @@ const configSellerReliability = {
     // the price step matching on category, cleaned-up title and item number. Runs with the
     // seller numbers job (CAPESWAP_SELLER_STATS_ENABLED).
     { number: 5, id: 'saleRecords', name: 'Better sale records', enabled: false },
+    // Build 6: once a day, an email to the owner (CAPESWAP_OWNER_EMAIL) listing the paid orders
+    // still not marked shipped after unshippedAlert.afterDays. It only reads orders.
+    { number: 6, id: 'unshippedAlert', name: 'Daily unshipped alert', enabled: false },
   ],
 
   // ---------------------------------------------------------------------------------------
   // Build 3: photo proof before shipping. Brandon's number, December 14, 2026.
   // ---------------------------------------------------------------------------------------
+  unshippedAlert: {
+    // UNSHIPPED ALERT: calendar days after payment (Brandon, December 14, 2026)
+    afterDays: 7,
+    // The days are counted in this time zone
+    timeZone: 'America/New_York',
+  },
+
   shipPhotoProof: {
     // PHOTO PROOF: the item price (shipping not counted) must be over this, in cents
     overCents: 30000,
