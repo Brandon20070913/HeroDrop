@@ -5,6 +5,8 @@ import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { useConfiguration } from '../../../context/configurationContext';
 import { countOfLink, useSearchCounts } from '../../../util/capeswapSearchCounts';
 import configCapeSwapSearch from '../../../config/configCapeSwapSearch';
+import { useNew12 } from '../../../util/capeswapNew12';
+import { searchWithWords, useSpellingSuggestion } from '../../../util/capeswapSpelling';
 import { NamedLink } from '../../../components';
 
 import css from './NoSearchResultsMaybe.module.css';
@@ -88,13 +90,21 @@ const NoSearchResultsMaybe = props => {
   );
   const isWordsOnly = hasKeywords && !hasFilters;
 
+  // CapeSwap new 12 (5): "Did you mean ...?" with the misspelled words fixed. Shown only when
+  // the fixed search finds something (its count is asked with the suggestions below).
+  const spellingOn = useNew12('spellingHelp');
+  const searchedWords = params.find(p => p.name === 'keywords')?.value || '';
+  const fixedWords = useSpellingSuggestion(spellingOn && hasNoResult ? searchedWords : '');
+  const didYouMeanHref = fixedWords ? searchWithWords(params, fixedWords) : null;
+
   const candidates = hasNoResult ? suggestionCandidates(location.search) : [];
   const { ready } = useSearchCounts(
-    candidates.map(c => c.href),
+    [...(didYouMeanHref ? [didYouMeanHref] : []), ...candidates.map(c => c.href)],
     { listingTypes: config?.listing?.listingTypes, currency: config?.currency },
     { enabled: hasNoResult }
   );
   const hasMessage = textId => typeof intl.messages?.[textId] === 'string';
+  const showDidYouMean = ready && !!didYouMeanHref && countOfLink(didYouMeanHref) > 0;
   const suggestions = ready
     ? candidates
         .filter(c => countOfLink(c.href) > 0 && hasMessage(c.textId))
@@ -112,6 +122,20 @@ const NoSearchResultsMaybe = props => {
       <p className={css.message}>
         <FormattedMessage id="SearchPage.noResults" />
       </p>
+      {showDidYouMean ? (
+        <p className={css.didYouMean} role="status">
+          <FormattedMessage
+            id="HeroDrop.new12.spelling.didYouMean"
+            values={{
+              link: (
+                <Link className={css.didYouMeanLink} to={didYouMeanHref}>
+                  {fixedWords}
+                </Link>
+              ),
+            }}
+          />
+        </p>
+      ) : null}
       {hasSearchParams || createListingLinkMaybe ? (
         <div className={css.actions}>
           {isWordsOnly ? (

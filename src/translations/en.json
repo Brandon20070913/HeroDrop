@@ -2683,6 +2683,7 @@
   "HeroDrop.money.item.freeShipping": "Free shipping",
   "HeroDrop.money.item.goldPrice": "Your Gold price: {price}",
   "HeroDrop.money.item.shipping": "+ {price} shipping",
+  "HeroDrop.new12.spelling.didYouMean": "Did you mean {link}?",
   "HeroDrop.new12.suggestions.label": "Suggestions",
   "HeroDrop.new12.suggestions.searchAll": "Search for “{words}”",
   "HeroDrop.newLink.failed": "We couldn't send a new link just now. Please try again in a minute.",

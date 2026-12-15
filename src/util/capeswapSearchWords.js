@@ -1,4 +1,5 @@
 import configCapeSwapSearch from '../config/configCapeSwapSearch';
+import { typoDistance as sharedTypoDistance } from './capeswapSpellingCore';
 
 /**
  * CapeSwap search words (fix #17 of the "50 fixes" job): nicknames and small typos.
@@ -20,39 +21,8 @@ const normalize = word =>
     .replace(/[^\p{L}\p{N}-]/gu, '')
     .replace(/^-+|-+$/g, '');
 
-/**
- * How many letters must change to turn one word into the other: a letter put in, taken out,
- * changed, or two side by side swapped. Stops counting above `limit`.
- *
- * @param {string} a
- * @param {string} b
- * @param {number} limit
- * @returns {number} the distance, or limit + 1 when it is larger than limit
- */
-export const typoDistance = (a, b, limit = 2) => {
-  if (Math.abs(a.length - b.length) > limit) {
-    return limit + 1;
-  }
-  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
-  for (let i = 1; i <= a.length; i += 1) {
-    const row = [i];
-    let best = i;
-    for (let j = 1; j <= b.length; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let value = Math.min(rows[i - 1][j] + 1, row[j - 1] + 1, rows[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        value = Math.min(value, rows[i - 2][j - 2] + 1);
-      }
-      row.push(value);
-      best = Math.min(best, value);
-    }
-    if (best > limit) {
-      return limit + 1;
-    }
-    rows.push(row);
-  }
-  return rows[a.length][b.length];
-};
+// How many letters apart two words are (shared with the spelling help, capeswapSpellingCore.js)
+export const typoDistance = sharedTypoDistance;
 
 // Short words have too many real neighbours ("logo" and "lego"), so they are left alone
 const allowedTypos = word => (word.length >= 7 ? 2 : word.length >= 5 ? 1 : 0);
