@@ -26,6 +26,7 @@ import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide'
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
+import OneMoreDay from '../../../components/CapeSwapSellerReliability/OneMoreDay';
 // CapeSwap Send as a gift (22 features, 10)
 import GiftNote from '../../../components/CapeSwapGift/GiftNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
@@ -335,7 +336,21 @@ export class TransactionPanelComponent extends Component {
             ) : null}
             {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
               // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."
-              <ShipAfterNote protectedData={protectedData} transactionRole={transactionRole} />
+              <ShipAfterNote
+                protectedData={protectedData}
+                transactionRole={transactionRole}
+                metadata={transactionMetadata}
+              />
+            ) : null}
+            {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
+              // CapeSwap seller reliability, Build 2: the ship-by date and "Need one more day?"
+              <OneMoreDay
+                transactionId={transactionId}
+                transactionRole={transactionRole}
+                transitions={transitions}
+                protectedData={protectedData}
+                metadata={transactionMetadata}
+              />
             ) : null}
             {deliveryMethod === 'shipping' ? (
               // CapeSwap Send as a gift (10): "GIFT: no prices in the box" and the message

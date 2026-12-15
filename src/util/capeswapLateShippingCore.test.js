@@ -90,6 +90,18 @@ describe('late orders', () => {
     expect(core.lateOrderOf(shipped, options(DEADLINE + 5 * DAY))).toBeNull();
   });
 
+  it('is not late when shipped inside the day the seller added ("Need one more day?")', () => {
+    const extended = order({
+      shippedAt: '2026-12-23T20:00:00.000Z',
+      metadata: { capeswapShipBy: { extraDays: 1, shipBy: '2026-12-23' } },
+    });
+    expect(shipBy.shipByDayOf(extended)).toBe('2026-12-23');
+    expect(core.lateOrderOf(extended, options(DEADLINE + 5 * DAY))).toBeNull();
+    // Only one day can be added, whatever the metadata says
+    const odd = order({ metadata: { capeswapShipBy: { extraDays: 5 } } });
+    expect(shipBy.shipByDayOf(odd)).toBe('2026-12-23');
+  });
+
   it('is late when marked shipped after the ship-by day', () => {
     const shipped = order({ shippedAt: '2026-12-23T05:00:00.000Z' });
     expect(core.lateOrderOf(shipped, options(DEADLINE + DAY)).reason).toBe('shipped-late');

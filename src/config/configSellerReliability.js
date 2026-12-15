@@ -22,6 +22,9 @@ const configSellerReliability = {
     // order, and the listings paused at 3 late orders (30 days) or 5 (until the seller contacts
     // CapeSwap). Also needs RELIABILITY_LATE_COUNT_FROM (see lateShipping below).
     { number: 1, id: 'lateShipping', name: 'Late-shipping count and seller pause', enabled: false },
+    // Build 2: "Need one more day?" on the seller's order page. Once per order, before the
+    // ship-by date passes: 1 more business day. The buyer gets an email and a chat line.
+    { number: 2, id: 'oneMoreDay', name: '"Need one more day?" button', enabled: false },
   ],
 
   // ---------------------------------------------------------------------------------------

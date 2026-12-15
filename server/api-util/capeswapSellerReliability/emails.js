@@ -260,6 +260,34 @@ const sellerPausedEmail = ({ sellerId, sellerName, action, until, counted, close
   });
 };
 
+// ================ Build 2: one more day ================ //
+
+/**
+ * To the buyer, when the seller adds one business day to ship.
+ *
+ * @param {Object} params
+ * @param {string?} params.firstName the buyer's
+ * @param {string} params.orderId
+ * @param {string?} params.title the listing's title
+ * @param {string} params.newShipBy "YYYY-MM-DD"
+ * @returns {{ subject, text, html }}
+ */
+const oneMoreDayEmail = ({ firstName, orderId, title, newShipBy }) => {
+  const number = orderNumberOf(orderId);
+  const name = `${firstName || ''}`.trim().slice(0, 60);
+  const item = `${title || ''}`.trim().slice(0, 120) || number;
+  const date = dayLabel(newShipBy);
+  return plainEmail({
+    subject: text('oneMoreDay.subject', { number }),
+    parts: [
+      name ? text('helloName', { name }) : text('hello'),
+      text('oneMoreDay.body', { item, number, date }),
+      text('oneMoreDay.cancelRight', { date, email: supportEmail() }),
+      { button: { label: text('oneMoreDay.button'), url: `${rootUrl()}/order/${orderId}` } },
+    ],
+  });
+};
+
 module.exports = {
   OWNER_EMAIL_VAR,
   ownerEmail,
@@ -270,6 +298,7 @@ module.exports = {
   sendEmail,
   lateOrderEmail,
   sellerPausedEmail,
+  oneMoreDayEmail,
   text,
   rootUrl,
   supportEmail,

@@ -90,7 +90,10 @@ describe('seller reliability switches', () => {
   it('starts off, and needs the start day as well as the setting', () => {
     expect(envNameOf('lateShipping')).toBe('RELIABILITY_LATE_SHIPPING_ENABLED');
     expect(isReliabilityOn('lateShipping', {})).toBe(false);
-    expect(reliabilitySwitches({})).toEqual({ lateShipping: false });
+    // Every build's switch starts off
+    const all = reliabilitySwitches({});
+    expect(Object.keys(all)).toContain('lateShipping');
+    expect(Object.values(all).every(on => on === false)).toBe(true);
     expect(isReliabilityOn('lateShipping', { RELIABILITY_LATE_SHIPPING_ENABLED: 'true' })).toBe(
       false
     );

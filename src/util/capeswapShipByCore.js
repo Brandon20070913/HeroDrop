@@ -8,6 +8,7 @@
  * - When the buyer asked the seller to ship after a day (Pick Your Arrival), the 3 business
  *   days start from that day instead, as the order page already says.
  * - The ship-by day ends at midnight in New York.
+ * - Seller reliability, Build 2: the seller can add 1 business day once ("Need one more day?").
  *
  * Shared by the server and the website, so it is a plain CommonJS file.
  */
@@ -120,14 +121,33 @@ const baseShipByDayOf = (tx, options = {}) => {
   return addBusinessDays(start, businessDays);
 };
 
+// Seller reliability, Build 2 ("Need one more day?"): what the order's metadata says
+const EXTRA_KEY = 'capeswapShipBy';
+const MAX_EXTRA_DAYS = 1;
+
 /**
- * The ship-by day of an order.
+ * The business days the seller added with "Need one more day?" (0 or 1).
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {number}
+ */
+const extraDaysOf = metadata => {
+  const n = Number(metadata?.[EXTRA_KEY]?.extraDays);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, MAX_EXTRA_DAYS) : 0;
+};
+
+/**
+ * The ship-by day of an order, with the business day the seller added, if any.
  *
  * @param {Object} tx
  * @param {Object?} options as baseShipByDayOf
  * @returns {string|null} "YYYY-MM-DD"
  */
-const shipByDayOf = (tx, options = {}) => baseShipByDayOf(tx, options);
+const shipByDayOf = (tx, options = {}) => {
+  const base = baseShipByDayOf(tx, options);
+  const extra = extraDaysOf(attributesOf(tx).metadata);
+  return base && extra > 0 ? addBusinessDays(base, extra) : base;
+};
 
 /**
  * The moment the ship-by day is over: midnight at its end, in the time zone.
@@ -147,6 +167,9 @@ module.exports = {
   shippedAtOf,
   dayIn,
   dayStartMs,
+  EXTRA_KEY,
+  MAX_EXTRA_DAYS,
+  extraDaysOf,
   baseShipByDayOf,
   shipByDayOf,
   deadlineMsOf,
