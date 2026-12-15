@@ -1,6 +1,6 @@
 /**
  * CapeSwap price help (fix #37 of the "50 fixes" job): what CapeSwap sales of the same item
- * (same item number) went for. The rules, with no Sharetribe calls, so they can be tested.
+ * (same category, maker, line, item number and edition) went for. The rules, with no Sharetribe calls, so they can be tested.
  */
 const { isSuccessfulSale } = require('../../../src/util/capeswapSellerStatsCore');
 

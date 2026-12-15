@@ -1,14 +1,17 @@
 /**
  * CapeSwap price help (fix #37): GET /api/capeswap/price-help?listingId=...
  *
- * For the seller's own listing (signed in), the CapeSwap sales of the same item number:
+ * For the seller's own listing (signed in), the CapeSwap sales of the same item: the same top
+ * category, maker, line or series, item number and edition, as recent sale prices (1-7) match:
  * { ok, itemNumber: true|false, sales: { count, lowCents, highCents, middleCents } | { count } |
- * null }. Prices come only with 3 or more sales. No AI.
+ * null }. No "What is this item?" answers: no sales (the number alone could be another item).
+ * Prices come only with 3 or more sales. No AI.
  */
 const { getSdk, handleError } = require('../api-util/sdk');
 const { types } = require('sharetribe-flex-sdk');
 const { priceHelp } = require('../api-util/capeswapPriceHelp');
 const { ITEM_NUMBER_FIELD } = require('../../src/util/capeswapExactItemCore');
+const { itemKeyOf } = require('../../src/util/capeswapRecentSalesCore');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,7 +47,7 @@ const sales = async (req, res) => {
       .set('Cache-Control', 'no-store')
       .json({ ok: true, itemNumber: false, sales: null });
   }
-  const found = await priceHelp().salesFor(number);
+  const found = await priceHelp().salesFor(number, itemKeyOf(listing));
   return res
     .status(200)
     .set('Cache-Control', 'no-store')

@@ -149,12 +149,12 @@ const configCapeSwapSellerHelp = {
         'On the price step you see what buyers pay and what you get after the fee. Under "Price help":',
         [
           'if you enter the original retail price, how your price compares with it,',
-          'once an item has 3 or more CapeSwap sales (same item number), what they sold for.',
+          'once the same item has 3 or more completed CapeSwap sales, what they sold for. The same item means the same category and the same answers under "What is this item?" (for a comic: publisher, series, issue number and variant).',
         ],
         'When the AI price estimate is on, you can also ask for a price range. It is an estimate based on the item and condition, not CapeSwap sales data.',
       ],
       check:
-        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items with an item number.',
+        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items whose seller answered "What is this item?".',
     },
     {
       id: 'ship-time',

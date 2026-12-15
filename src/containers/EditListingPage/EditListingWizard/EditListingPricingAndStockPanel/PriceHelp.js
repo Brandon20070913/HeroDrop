@@ -19,8 +19,8 @@ const { Money } = sdkTypes;
 const usd = (intl, cents) => formatMoney(intl, new Money(cents, 'USD'));
 
 /**
- * CapeSwap sales of this listing's item (same item number), from the server. Prices come only
- * with 3 or more sales.
+ * CapeSwap sales of this listing's item (same category, maker, line, item number and edition,
+ * from "What is this item?"), from the server. Prices come only with 3 or more sales.
  */
 const useItemSales = listingId => {
   const [state, setState] = useState({ status: listingId ? 'loading' : 'done', sales: null });
@@ -97,7 +97,7 @@ const retailLineOf = (intl, values) => {
 /**
  * CapeSwap price help (fix #37 of the "50 fixes" job), on the price step:
  * - Retail Check: how the price compares with the retail price the seller entered,
- * - CapeSwap sales of the same item (item number) once there are 3 or more: how many, the
+ * - CapeSwap sales of the same item (as recent sale prices match it) once there are 3 or more: how many, the
  *   lowest, the highest and the middle price,
  * - otherwise, while the AI price estimate is on: a price range on request, always labeled
  *   "Estimate based on the item and condition. Not CapeSwap sales data yet."
