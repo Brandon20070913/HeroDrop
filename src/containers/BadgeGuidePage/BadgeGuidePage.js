@@ -78,6 +78,13 @@ const rankRuleValues = () => {
 /**
  * One badge: its sign, fun name, plain meaning and rule
  */
+// User friction Q2: in the Terms (13.4) a "failed deal" is an order CapeSwap cancels because the
+// buyer was at fault, and that is what the buyer pause counts. The Good Citizen badge counts unpaid
+// orders, so its words say "unpaid orders". The rule itself is unchanged. New keys, because texts
+// set in Console win over en.json.
+const BUYER_RULE_IDS = { 'good-citizen': 'HeroDrop.buyerBadges.rule.goodCitizenUnpaid' };
+const buyerRuleIdOf = id => BUYER_RULE_IDS[id] || `HeroDrop.buyerBadges.rule.${id}`;
+
 const BadgeRow = ({ sign, nameId, meaningId, rule, label }) => (
   <li className={classNames(css.badge, { [css.badgeLabel]: label })}>
     {sign}
@@ -157,7 +164,7 @@ const BuyerBadges = () => {
             sign={<BuyerBadgeSign id={id} />}
             nameId={buyerBadgeNameId(id)}
             meaningId={buyerBadgeMeaningId(id)}
-            rule={<FormattedMessage id={`HeroDrop.buyerBadges.rule.${id}`} values={values[id]} />}
+            rule={<FormattedMessage id={buyerRuleIdOf(id)} values={values[id]} />}
           />
         ))}
       </ul>
@@ -228,7 +235,7 @@ const Ranks = () => {
         ))}
       </ul>
       <p className={css.smallPrint}>
-        <FormattedMessage id="HeroDrop.badgeGuide.ranksSmallPrint" values={{ months }} />
+        <FormattedMessage id="HeroDrop.badgeGuide.ranksSmallPrintUnpaid" values={{ months }} />
       </p>
       {/* 6-4 This month's leaderboards, on the Hall of Fame page */}
       {isLeaderboardsOn() ? (
