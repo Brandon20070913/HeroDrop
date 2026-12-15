@@ -47,10 +47,19 @@ describe('Seller reliability, Build 3: photo proof before shipping', () => {
 
   it('gives the seller the code and the photo button', async () => {
     window.fetch = jest.fn(async () =>
-      answer({ ok: true, needed: true, code: 'K7QX2M', photo: null })
+      answer({ ok: true, needed: true, code: 'K7QXM', photo: null })
     );
     render(<ShipPhotoProof {...props('provider')} />, on);
-    expect(await screen.findByText('K7QX2M')).toBeInTheDocument();
+    expect(await screen.findByText('K7QXM', { selector: 'strong' })).toBeInTheDocument();
+    // The three steps, with the example picture showing the seller's own code
+    expect(screen.getByText('Write this code on paper.')).toBeInTheDocument();
+    expect(screen.getByText('Put the paper next to the item.')).toBeInTheDocument();
+    expect(screen.getByText('Take the photo.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Example: the item with the code written on paper next to it',
+      })
+    ).toHaveTextContent('K7QXM');
     expect(
       screen.getByText(
         'This order is over $300. Before you mark it shipped, take one photo of the item next to this code.'

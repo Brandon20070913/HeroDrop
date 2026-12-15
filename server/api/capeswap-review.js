@@ -6,6 +6,8 @@
  *   GET  /api/capeswap/review              { ok, items, falseAlarms, aiToday, setupNeeded }
  *   POST /api/capeswap/review/approve      { listingId }          clear the flags, open again
  *   POST /api/capeswap/review/keep-closed  { listingId, reason }  stays closed, reason saved
+ *   POST /api/capeswap/review/proof-approve { listingId }          Photo proof label shown
+ *   POST /api/capeswap/review/proof-reject  { listingId }          photo taken off the listing
  */
 const { getSdk } = require('../api-util/sdk');
 const { adminRule, isAdminUser } = require('../api-util/capeswapReview/admins');
@@ -60,17 +62,19 @@ const list = async (req, res) => {
       setupNeeded: true,
       items: [],
       falseAlarms: [],
+      proofs: [],
       aiToday: budget.today(),
     });
   }
   try {
-    const { items, falseAlarms } = await store.listForReview(client, {
+    const { items, falseAlarms, proofs } = await store.listForReview(client, {
       fresh: req.query?.fresh === '1',
     });
     return send(res, 200, {
       ok: true,
       items,
       falseAlarms,
+      proofs,
       aiToday: budget.today(),
       // For the "who can open this page" note: the admin's own ID, and which setting decided
       adminUserId: admin.id?.uuid || null,
@@ -98,6 +102,10 @@ const decide = action => async (req, res) => {
     const result =
       action === 'approve'
         ? await store.approve({ client, listingId })
+        : action === 'proof-approve'
+        ? await store.approveProof({ client, listingId })
+        : action === 'proof-reject'
+        ? await store.rejectProof({ client, listingId })
         : await store.keepClosed({ client, listingId, reason });
     return send(res, result.ok ? 200 : 409, result);
   } catch (e) {
@@ -109,5 +117,7 @@ module.exports = {
   list,
   approve: decide('approve'),
   keepClosed: decide('keep-closed'),
+  approveProof: decide('proof-approve'),
+  rejectProof: decide('proof-reject'),
   requireAdmin,
 };

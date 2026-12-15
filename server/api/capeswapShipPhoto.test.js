@@ -140,7 +140,8 @@ describe('GET /api/capeswap/ship-photo', () => {
     const res = fakeRes();
     await status({ query: { transactionId: TX } }, res, { env: ENV });
     expect(res.body).toEqual({ ok: true, needed: true, code: codeFor(TX, ENV), photo: null });
-    expect(codeFor(TX, ENV)).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+    // 5 characters, no look-alikes (no 0 O 1 I L 5 S 2 Z 8 B)
+    expect(codeFor(TX, ENV)).toMatch(/^[ACDEFGHJKMNPQRTUVWXY34679]{5}$/);
   });
 
   it('gives the buyer the photo, not the code, and nothing to anyone else', async () => {
@@ -210,5 +211,46 @@ describe('POST /api/capeswap/ship-photo', () => {
     const shipped = fakeRes();
     await upload({ query: { transactionId: TX }, body: photo }, shipped, { now: NOW, env: ENV });
     expect(shipped.statusCode).toBe(409);
+  });
+
+  it('logs every photo sent: time, order, result, reason, how long', async () => {
+    const lines = () =>
+      console.log.mock.calls
+        .map(c => `${c[0]}`)
+        .filter(l => l.startsWith('[capeswap-photo-proof] '))
+        .map(l => JSON.parse(l.slice('[capeswap-photo-proof] '.length)));
+    world(order(), SELLER);
+    await upload({ query: { transactionId: TX }, body: photo }, fakeRes(), { now: NOW, env: ENV });
+    world(order(), BUYER);
+    await upload({ query: { transactionId: TX }, body: photo }, fakeRes(), { now: NOW, env: ENV });
+    expect(lines().slice(-2)).toEqual([
+      {
+        at: expect.any(String),
+        step: 'ship-photo',
+        transactionId: TX,
+        result: 'stored',
+        reason: null,
+        ms: expect.any(Number),
+      },
+      {
+        at: expect.any(String),
+        step: 'ship-photo',
+        transactionId: TX,
+        result: 'refused',
+        reason: 'not-allowed',
+        ms: expect.any(Number),
+      },
+    ]);
+  });
+
+  it('says so when a photo of another kind (HEIC) arrives unconverted', async () => {
+    world(order(), SELLER);
+    const res = fakeRes();
+    // express.raw only reads JPEG and PNG: a HEIC body arrives as {}
+    const req = { query: { transactionId: TX }, body: {}, get: () => 'image/heic' };
+    await upload(req, res, { now: NOW, env: ENV });
+    expect(res.statusCode).toBe(415);
+    expect(res.body.error).toBe('photo-type');
+    expect(storage.putPrivatePhoto).not.toHaveBeenCalled();
   });
 });

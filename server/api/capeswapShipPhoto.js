@@ -17,11 +17,11 @@
  * order process itself doesn't check (that would be a process change: see the developer review
  * list). Nothing about the order's steps or money changes here. 404 while Build 3 is off.
  */
-const crypto = require('crypto');
 const core = require('../../src/util/capeswapShipPhotoCore');
 const shipBy = require('../../src/util/capeswapShipByCore');
 const storage = require('../api-util/capeswapFirsts/privateStorage');
-const { CODE_LETTERS } = require('../api-util/capeswapAi/photoProof');
+const { orderCode } = require('../api-util/capeswapAi/proofCodes');
+const { withProofLog } = require('../api-util/capeswapAi/proofLog');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const { isReliabilityOn } = require('../api-util/capeswapSellerReliability/switches');
@@ -37,29 +37,17 @@ const {
 const readLimit = createUserLimit({ perMinute: 30, perDay: 500 });
 const uploadLimit = createUserLimit({ perMinute: 5, perDay: 40 });
 const CANCEL_TRANSITIONS = ['transition/cancel', 'transition/auto-cancel'];
-const CODE_LENGTH = 6;
-
-const fallbackSecret = crypto.randomBytes(32).toString('hex');
-const secret = (env = process.env) => env.SHARETRIBE_INTEGRATION_CLIENT_SECRET || fallbackSecret;
-
 const log = entry => {
   // What happened only. Never a person, an order or a photo name.
   console.log(`[capeswap-ship-photo] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
 };
 
 /**
- * The order's code, e.g. "K7QX2M": the same every time for the same order, made from a server
- * secret, so it is never saved before the photo is.
+ * The order's code, e.g. "K7QXM": the same every time for the same order, made from a server
+ * secret every server of the site shares, so a restart never changes it. It is not saved until
+ * the photo is.
  */
-const codeFor = (transactionId, env = process.env) => {
-  const bytes = crypto
-    .createHmac('sha256', secret(env))
-    .update(`ship-photo:${`${transactionId}`.toLowerCase()}`)
-    .digest();
-  return Array.from(bytes.subarray(0, CODE_LENGTH))
-    .map(b => CODE_LETTERS[b % CODE_LETTERS.length])
-    .join('');
-};
+const codeFor = (transactionId, env = process.env) => orderCode(transactionId, env);
 
 const waitsToShip = tx =>
   shipBy.paidAtOf(tx) != null &&
@@ -138,7 +126,12 @@ const upload = async (req, res, { now = Date.now(), env = process.env } = {}) =>
     }
     const body = req.body;
     if (!Buffer.isBuffer(body) || body.length === 0) {
-      return sendError(res, 'bad-request');
+      // express.raw reads JPEG and PNG only: anything else arrives as no photo at all
+      const type = `${req.get?.('Content-Type') || ''}`.split(';')[0].trim();
+      return sendError(
+        res,
+        type && !/^image\/(jpeg|png)$/.test(type) ? 'photo-type' : 'bad-request'
+      );
     }
     const cleaned = storage.cleanPrivatePhoto(body);
     if (!cleaned.ok) {
@@ -181,4 +174,9 @@ const upload = async (req, res, { now = Date.now(), env = process.env } = {}) =>
   }
 };
 
-module.exports = { status, upload, codeFor };
+// Every photo sent is logged once ([capeswap-photo-proof], proofLog.js)
+module.exports = {
+  status,
+  upload: withProofLog('ship-photo', upload, req => ({ transactionId: req.query?.transactionId })),
+  codeFor,
+};

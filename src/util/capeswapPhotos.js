@@ -305,6 +305,110 @@ export const cleanPhotoForUpload = async (file, number = 1) => {
   });
 };
 
+// ================ Photo proof ================ //
+
+// The photo for Photo proof (the listing's, and the one taken before shipping an order) is
+// always redrawn by the browser as a JPEG, at most this many pixels on its longest side: enough
+// for buyers and for reading a handwritten code, and a few hundred KB instead of a phone's
+// several MB.
+export const PROOF_LONGEST_SIDE = 2048;
+// The copy the AI reads: it looks at photos at about this size anyway
+export const PROOF_CHECK_LONGEST_SIDE = 1600;
+export const PROOF_MAX_BYTES = 4 * 1024 * 1024;
+
+const proofError = code => Object.assign(new Error(code), { code });
+
+const bytesToBase64 = bytes => {
+  let text = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    text += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  }
+  return window.btoa(text);
+};
+
+// One clean JPEG of the photo: drawn at most `longestSide` pixels, then checked for details
+const cleanJpeg = async (img, longestSide) => {
+  let side = longestSide;
+  let quality = 0.85;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { canvas } = drawScaled(img, side);
+    const drawn = await readBytes(await canvasToJpeg(canvas, quality));
+    const stripped = core.stripPhotoDetails(drawn);
+    const bytes = stripped ? stripped.bytes : drawn;
+    if (core.detailsLeft(bytes).length > 0) {
+      throw proofError('not-clean');
+    }
+    if (bytes.length <= PROOF_MAX_BYTES) {
+      return { bytes, width: canvas.width, height: canvas.height };
+    }
+    side = Math.round(side * 0.75);
+    quality = 0.75;
+  }
+  throw proofError('too-large');
+};
+
+/**
+ * A Photo proof photo, ready to send: any kind of photo the browser can open (JPEG, PNG, HEIC
+ * from an iPhone, WebP ...), turned the right way up, made smaller, and with no camera or
+ * location details left in it. The seller's own file is not changed.
+ *
+ * @param {File} file the photo the seller took or picked
+ * @returns {Promise<{ file: File, check: { mediaType: 'image/jpeg', data: string },
+ *   width: number, height: number }>} file: to upload (at most 2048 pixels); check: a smaller
+ *   copy in base64 for the AI
+ * @throws {Error} with code 'photo-type' (this browser can't open that kind of photo, like HEIC
+ *   in Chrome), 'unreadable' (a broken photo), 'not-clean' or 'too-large'
+ */
+export const prepareProofPhoto = async file => {
+  if (!file) {
+    throw proofError('unreadable');
+  }
+  const kind = core.photoKind(await readBytes(file.slice(0, 64)));
+  let loaded;
+  try {
+    loaded = await loadImage(file);
+  } catch (e) {
+    throw proofError(kind === 'jpeg' || kind === 'png' ? 'unreadable' : 'photo-type');
+  }
+  try {
+    const full = await cleanJpeg(loaded.img, PROOF_LONGEST_SIDE);
+    const small = await cleanJpeg(loaded.img, PROOF_CHECK_LONGEST_SIDE);
+    return {
+      file: new window.File([full.bytes], 'photo-proof.jpg', { type: 'image/jpeg' }),
+      check: { mediaType: 'image/jpeg', data: bytesToBase64(small.bytes) },
+      width: full.width,
+      height: full.height,
+    };
+  } catch (e) {
+    throw e && e.code ? e : proofError('unreadable');
+  } finally {
+    loaded.done();
+  }
+};
+
+/**
+ * The promise's answer, or a rejection with code 'timeout' after `ms`: a Photo proof screen
+ * never waits forever on a slow connection.
+ */
+export const withTimeout = (promise, ms) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(proofError('timeout')), ms);
+    Promise.resolve(promise).then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+
+// The kinds of photo the Photo proof file pickers offer: every image (iPhones save HEIC)
+export const PROOF_ACCEPT = 'image/*,.heic,.heif';
+
 // Runs jobs with at most `limit` at a time
 export const runLimited = async (items, limit, job) => {
   let next = 0;

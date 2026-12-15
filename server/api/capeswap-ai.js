@@ -51,6 +51,7 @@ const STATUSES = {
   'not-found': 404,
   'bad-file': 400,
   'empty-file': 400,
+  'photo-type': 415,
   expired: 410,
   'limit-day': 429,
   'limit-minute': 429,

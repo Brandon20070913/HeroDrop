@@ -20,6 +20,7 @@ const STATUSES = {
   'not-found': 404,
   conflict: 409,
   'too-large': 413,
+  'photo-type': 415,
   'limit-minute': 429,
   'limit-day': 429,
   'setup-needed': 503,

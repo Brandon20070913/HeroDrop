@@ -389,6 +389,17 @@ router.post(
   bodyParser.json({ limit: '5kb' }),
   capeswapReview.keepClosed
 );
+// Photo proof photos waiting for review: Approve / Reject photo
+router.post(
+  '/capeswap/review/proof-approve',
+  bodyParser.json({ limit: '5kb' }),
+  capeswapReview.approveProof
+);
+router.post(
+  '/capeswap/review/proof-reject',
+  bodyParser.json({ limit: '5kb' }),
+  capeswapReview.rejectProof
+);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed
