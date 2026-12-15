@@ -120,6 +120,11 @@ const fakeIntegration = (listings = [], { users = [], included = [], realShape =
             l.attributes[key] = merged;
           }
         });
+        if (Array.isArray(body.images)) {
+          l.relationships.images = {
+            data: body.images.map(i => ({ id: { uuid: idOf(i) }, type: 'image' })),
+          };
+        }
       } else if (path === 'listings/close' && l) {
         l.attributes.state = 'closed';
       } else if (path === 'listings/open' && l) {

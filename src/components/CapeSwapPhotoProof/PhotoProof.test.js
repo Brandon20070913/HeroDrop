@@ -249,6 +249,19 @@ describe('Photo proof on the listing', () => {
     expect(screen.getByRole('button', { name: 'Add photo proof' })).toBeEnabled();
   });
 
+  it('says when the last photo was not approved, so the seller tries again', () => {
+    const rejected = {
+      ...listing,
+      attributes: { metadata: { photoProofRejected: { at: '2026-12-15T05:00:00Z' } } },
+    };
+    render(<PhotoProof listing={rejected} onDone={() => {}} />, { messages });
+    expect(
+      screen.getByText(
+        "Your last Photo proof photo wasn't approved. Try again with a new photo of the item and your code."
+      )
+    ).toBeInTheDocument();
+  });
+
   it('an upload that fails says so; a failed last step repeats only that step', async () => {
     mockSdk.images.upload.mockRejectedValueOnce({ status: 500 });
     await getCode();

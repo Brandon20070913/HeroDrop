@@ -7,12 +7,21 @@
  * - listForReview: everything waiting for the owner, newest first, plus the false alarms he
  *   approved (to tune the knockoff word list later).
  * - approve / keepClosed: his two buttons on /admin/review.
+ * - approveProof / rejectProof: his two buttons for a Photo proof photo waiting for review
+ *   (photoProofPending in the listing's metadata, written when the AI could not check it or
+ *   was not sure). Approve shows the Photo proof label; Reject photo takes the photo off the
+ *   listing, and the seller can try again.
  */
 const flags = require('./flags');
 const { scanListings, includedLookup, imagesOf, idOf } = require('./listingScan');
 const { isFeature22On } = require('../capeswapFeatures22/switches');
+const proofCodes = require('../capeswapAi/proofCodes');
 
 const PHOTO_VARIANT = 'scaled-small';
+// The waiting Photo proof photo is shown larger, to read the handwritten code
+const PROOF_VARIANT = 'scaled-medium';
+const PENDING_KEY = 'photoProofPending';
+const REJECTED_KEY = 'photoProofRejected';
 const REVIEW_LIST_CACHE_MS = 30 * 1000;
 
 let listCache = null; // { at, value }
@@ -22,8 +31,8 @@ const logReview = entry => {
   console.log(`[capeswap-ai-review] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
 };
 
-const readListing = async (client, listingId) => {
-  const res = await client.get('listings/show', { id: listingId });
+const readListing = async (client, listingId, query = {}) => {
+  const res = await client.get('listings/show', { id: listingId, ...query });
   return res?.data || null;
 };
 
@@ -89,14 +98,40 @@ const listForReview = async (client, { fresh = false } = {}) => {
   const { data, included } = await scanListings(client, {
     states: 'published,closed,pendingApproval',
     include: 'images,author',
-    'fields.image': `variants.${PHOTO_VARIANT}`,
+    'fields.image': `variants.${PHOTO_VARIANT},variants.${PROOF_VARIANT}`,
   });
   const lookup = includedLookup(included);
   const byId = new Map(data.map(l => [idOf(l.id), l]));
 
   const items = [];
   const falseAlarms = [];
+  const proofs = [];
   data.forEach(listing => {
+    const pending = listing.attributes?.metadata?.[PENDING_KEY];
+    if (pending && pending.imageId) {
+      const photo = imagesOf(listing, lookup, PROOF_VARIANT).find(p => p.id === pending.imageId);
+      const listingSummary = summary(listing, lookup);
+      proofs.push({
+        listing: {
+          ...listingSummary,
+          // The listing's other photos, to compare with
+          photos: listingSummary.photos.filter(p => p.id !== pending.imageId),
+        },
+        pending: {
+          imageId: pending.imageId,
+          date: pending.date || null,
+          at: pending.at || null,
+          why: pending.why || 'unsure',
+          reason: pending.reason || '',
+        },
+        // The listing's codes (newest first), to compare with the paper in the photo. Shown on
+        // this admin page only: the listing keeps just the seeds they are made from.
+        codes: (listing.attributes?.metadata?.[proofCodes.CODES_KEY] || [])
+          .filter(c => c && typeof c.n === 'string')
+          .map(c => proofCodes.listingCode(idOf(listing.id), c.n)),
+        photo: photo || null,
+      });
+    }
     const review = flags.reviewOf(listing.attributes?.metadata);
     if (review.state === flags.STATE_OPEN) {
       const newest = review.flags.reduce((t, f) => (f.at > t ? f.at : t), review.openedAt || '');
@@ -123,7 +158,9 @@ const listForReview = async (client, { fresh = false } = {}) => {
   });
   items.sort((a, b) => (a.newestAt < b.newestAt ? 1 : -1));
   falseAlarms.sort((a, b) => ((a.decidedAt || '') < (b.decidedAt || '') ? 1 : -1));
-  const value = { items, falseAlarms };
+  // Oldest first: the seller who has waited longest
+  proofs.sort((a, b) => ((a.pending.at || '') > (b.pending.at || '') ? 1 : -1));
+  const value = { items, falseAlarms, proofs };
   listCache = { at: Date.now(), value };
   return value;
 };
@@ -208,4 +245,80 @@ const clearCacheForTests = () => {
   listCache = null;
 };
 
-module.exports = { flagListing, listForReview, approve, keepClosed, clearCacheForTests };
+/**
+ * Photo proof waiting for review, Approve: the listing shows "Photo proof · <date>" with the
+ * photo. When the seller removed the photo meanwhile, nothing is shown and the wait is cleared.
+ */
+const approveProof = async ({ client, listingId, now = new Date() }) => {
+  const listing = await readListing(client, listingId, { include: 'images' });
+  const pending = listing?.attributes?.metadata?.[PENDING_KEY];
+  if (!listing) {
+    return { ok: false, error: 'not-found' };
+  }
+  if (!pending || !pending.imageId) {
+    return { ok: false, error: 'nothing-to-review' };
+  }
+  const imageIds = (listing.relationships?.images?.data || []).map(i => idOf(i.id));
+  if (!imageIds.includes(pending.imageId)) {
+    await client.post('listings/update', { id: listingId, metadata: { [PENDING_KEY]: null } });
+    listCache = null;
+    logReview({ action: 'proof-photo-gone', listingId });
+    return { ok: false, error: 'photo-gone' };
+  }
+  await client.post('listings/update', {
+    id: listingId,
+    metadata: {
+      photoProof: {
+        imageId: pending.imageId,
+        date: pending.date || now.toISOString().slice(0, 10),
+        at: now.toISOString(),
+        by: 'review',
+      },
+      [PENDING_KEY]: null,
+      [REJECTED_KEY]: null,
+    },
+  });
+  listCache = null;
+  logReview({ action: 'proof-approved', listingId, why: pending.why || null });
+  return { ok: true };
+};
+
+/**
+ * Photo proof waiting for review, Reject photo: the photo comes off the listing (unless it is
+ * the listing's only photo), no label is shown, and the seller's card says the photo wasn't
+ * approved, so they can try again. The listing itself stays as it is.
+ */
+const rejectProof = async ({ client, listingId, now = new Date() }) => {
+  const listing = await readListing(client, listingId, { include: 'images' });
+  const pending = listing?.attributes?.metadata?.[PENDING_KEY];
+  if (!listing) {
+    return { ok: false, error: 'not-found' };
+  }
+  if (!pending || !pending.imageId) {
+    return { ok: false, error: 'nothing-to-review' };
+  }
+  const imageIds = (listing.relationships?.images?.data || []).map(i => idOf(i.id));
+  const remaining = imageIds.filter(id => id !== pending.imageId);
+  const removePhoto = remaining.length > 0 && remaining.length < imageIds.length;
+  await client.post('listings/update', {
+    id: listingId,
+    ...(removePhoto ? { images: remaining } : {}),
+    metadata: {
+      [PENDING_KEY]: null,
+      [REJECTED_KEY]: { at: now.toISOString(), date: pending.date || null },
+    },
+  });
+  listCache = null;
+  logReview({ action: 'proof-rejected', listingId, photoRemoved: removePhoto });
+  return { ok: true, photoRemoved: removePhoto };
+};
+
+module.exports = {
+  flagListing,
+  listForReview,
+  approve,
+  keepClosed,
+  approveProof,
+  rejectProof,
+  clearCacheForTests,
+};

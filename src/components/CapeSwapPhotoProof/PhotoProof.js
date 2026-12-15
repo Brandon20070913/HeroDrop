@@ -107,8 +107,10 @@ const PhotoProof = ({ listing, onDone }) => {
   // A new key empties the file picker, so the same photo can be picked again
   const [pickerKey, setPickerKey] = useState(0);
   const listingId = listing?.id?.uuid;
-  // A photo saved earlier that still waits for the CapeSwap team
-  const waitingBefore = !!listing?.attributes?.metadata?.photoProofPending;
+  // A photo saved earlier that still waits for the CapeSwap team, or that it didn't approve
+  const savedMetadata = listing?.attributes?.metadata || {};
+  const waitingBefore = !!savedMetadata.photoProofPending;
+  const rejectedBefore = !waitingBefore && !!savedMetadata.photoProofRejected;
 
   const update = changes => setState(prev => ({ ...prev, ...changes }));
   const emptyPicker = () => {
@@ -245,9 +247,11 @@ const PhotoProof = ({ listing, onDone }) => {
     >
       {stage === 'idle' || stage === 'starting' ? (
         <>
-          {waitingBefore && !problem ? (
+          {(waitingBefore || rejectedBefore) && !problem ? (
             <StatusLine>
-              <FormattedMessage id="HeroDrop.photoProof.waiting" />
+              <FormattedMessage
+                id={waitingBefore ? 'HeroDrop.photoProof.waiting' : 'HeroDrop.photoProof.rejected'}
+              />
             </StatusLine>
           ) : null}
           {problemLine}

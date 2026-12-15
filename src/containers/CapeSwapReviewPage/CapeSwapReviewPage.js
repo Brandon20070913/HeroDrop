@@ -22,6 +22,7 @@ import GrowthQueues from './GrowthQueues';
 import CartReminderCard from './CartReminderCard';
 import LateShippingCard from './LateShippingCard';
 import ListingReportsQueue from './ListingReportsQueue';
+import PhotoProofQueue from './PhotoProofQueue';
 import SafetyQueues from './SafetyQueues';
 import css from './CapeSwapReviewPage.module.css';
 
@@ -33,7 +34,8 @@ import css from './CapeSwapReviewPage.module.css';
  * First, every listing waiting for review, with the reason: flagged by Photo proof (when the
  * AI wasn't sure), the reused photo catcher, the knockoff word check or the Too-good-to-be-true
  * check ("Price far below retail."), newest first, with two buttons each: Approve (clear the
- * flag and open the listing again) and Keep closed (with a reason). Then the other sections:
+ * flag and open the listing again) and Keep closed (with a reason). Then Photo proof photos
+ * waiting for review (PhotoProofQueue.js), with Approve and Reject photo. Then the other sections:
  * flagged messages, reports, verified link requests and founding sellers (SafetyQueues.js),
  * reported listings (ListingReportsQueue.js) and the 20 Firsts queues (FirstsQueues.js).
  */
@@ -208,7 +210,13 @@ const CapeSwapReviewPage = () => {
   };
 
   const title = intl.formatMessage({ id: 'HeroDrop.review.pageTitle' });
-  const items = (data.items || []).filter(i => !done.some(d => d.listingId === i.listing.id));
+  const isProofAction = action => action.startsWith('proof-');
+  const items = (data.items || []).filter(
+    i => !done.some(d => d.listingId === i.listing.id && !isProofAction(d.action))
+  );
+  const proofs = (data.proofs || []).filter(
+    p => !done.some(d => d.listingId === p.listing.id && isProofAction(d.action))
+  );
 
   let body;
   if (data.loading) {
@@ -276,6 +284,7 @@ const CapeSwapReviewPage = () => {
             <FormattedMessage id="HeroDrop.review.empty" />
           </OneTapCard>
         )}
+        <PhotoProofQueue proofs={proofs} onDecide={onDecide} busyId={busy} />
         <OneTapCard
           title={intl.formatMessage({ id: 'HeroDrop.review.falseAlarmsTitle' })}
           intro={intl.formatMessage({ id: 'HeroDrop.review.falseAlarmsIntro' })}

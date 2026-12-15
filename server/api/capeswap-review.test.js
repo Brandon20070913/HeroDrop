@@ -93,6 +93,112 @@ describe('/api/capeswap/review', () => {
     expect(fake.store.get(L1).attributes.state).toBe('published');
   });
 
+  describe('Photo proof waiting for review', () => {
+    const L2 = '22222222-2222-4222-8222-222222222222';
+    const PROOF = 'aaaaaaaa-2222-4222-8222-222222222222';
+    const waitingListing = () =>
+      integrationListing({
+        id: L2,
+        title: 'LEGO Icons Toothless',
+        imageIds: ['img-1', PROOF],
+        metadata: {
+          photoProofCodes: [{ n: 'ab12cd34ef56ab12', at: '2026-12-15T01:00:00.000Z' }],
+          photoProofPending: {
+            imageId: PROOF,
+            date: '2026-12-15',
+            at: '2026-12-15T02:00:00.000Z',
+            why: 'ai-error',
+            reason: '',
+          },
+        },
+      });
+    const owner = () =>
+      getSdk.mockReturnValue(fakeSdk({ userId: 'u1', email: 'owner@capeswap.com' }));
+
+    beforeEach(() => {
+      fake = fakeIntegration([waitingListing()], {
+        included: [
+          {
+            id: { uuid: PROOF },
+            type: 'image',
+            attributes: {
+              variants: {
+                'scaled-small': { url: 'https://x.test/proof-small.jpg' },
+                'scaled-medium': { url: 'https://x.test/proof-medium.jpg' },
+              },
+            },
+          },
+          {
+            id: { uuid: 'img-1' },
+            type: 'image',
+            attributes: { variants: { 'scaled-small': { url: 'https://x.test/1.jpg' } } },
+          },
+        ],
+      });
+      setIntegrationClientForTests(fake.client);
+    });
+
+    it('lists the photo, larger, beside the listing photos, with why it waits', async () => {
+      owner();
+      const res = mockRes();
+      await review.list(mockReq(), res);
+      expect(res.body.proofs).toHaveLength(1);
+      expect(res.body.proofs[0]).toMatchObject({
+        listing: { id: L2, title: 'LEGO Icons Toothless', photos: [{ id: 'img-1' }] },
+        pending: { imageId: PROOF, why: 'ai-error' },
+        photo: { id: PROOF, url: 'https://x.test/proof-medium.jpg' },
+      });
+      expect(res.body.proofs[0].codes).toEqual([
+        require('../api-util/capeswapAi/proofCodes').listingCode(L2, 'ab12cd34ef56ab12'),
+      ]);
+      expect(res.body.proofs[0].codes[0]).toMatch(/^[ACDEFGHJKMNPQRTUVWXY34679]{5}$/);
+      // Waiting for review is not a listing under review
+      expect(res.body.items).toHaveLength(0);
+    });
+
+    it('Approve shows the Photo proof label', async () => {
+      owner();
+      const res = mockRes();
+      await review.approveProof(mockReq({ listingId: L2 }), res);
+      expect(res.statusCode).toBe(200);
+      const { metadata } = fake.store.get(L2).attributes;
+      expect(metadata.photoProof).toMatchObject({
+        imageId: PROOF,
+        date: '2026-12-15',
+        by: 'review',
+      });
+      expect(metadata.photoProofPending).toBeUndefined();
+    });
+
+    it('Reject photo takes the photo off the listing, with no label', async () => {
+      owner();
+      const res = mockRes();
+      await review.rejectProof(mockReq({ listingId: L2 }), res);
+      expect(res.statusCode).toBe(200);
+      const saved = fake.store.get(L2);
+      expect(saved.attributes.metadata.photoProof).toBeUndefined();
+      expect(saved.attributes.metadata.photoProofPending).toBeUndefined();
+      expect(saved.attributes.metadata.photoProofRejected).toMatchObject({ date: '2026-12-15' });
+      expect(saved.relationships.images.data.map(i => i.id.uuid)).toEqual(['img-1']);
+      expect(saved.attributes.state).toBe('published');
+    });
+
+    it('both buttons are for admins only, and need a photo waiting', async () => {
+      getSdk.mockReturnValue(fakeSdk({ userId: 'u2', email: 'seller@example.com' }));
+      const notAdmin = mockRes();
+      await review.approveProof(mockReq({ listingId: L2 }), notAdmin);
+      expect(notAdmin.statusCode).toBe(403);
+      expect(fake.writes).toHaveLength(0);
+
+      owner();
+      await review.rejectProof(mockReq({ listingId: L2 }), mockRes());
+      const again = mockRes();
+      await review.approveProof(mockReq({ listingId: L2 }), again);
+      expect(again.statusCode).toBe(409);
+      expect(fake.store.get(L2).attributes.metadata.photoProof).toBeUndefined();
+    });
+  });
+
   it('refuses a listing ID that is not an ID', async () => {
     getSdk.mockReturnValue(fakeSdk({ userId: 'u1', email: 'owner@capeswap.com' }));
     const res = mockRes();
