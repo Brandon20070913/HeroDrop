@@ -9,6 +9,7 @@ import {
   trackingOf,
 } from '../../../util/capeswapPayoutAfterDeliveryCore';
 import { usePayoutFromVersion } from '../../../util/capeswapLaunchBasics';
+import { useNew12 } from '../../../util/capeswapNew12';
 import configCapeSwapGuarantee from '../../../config/configCapeSwapGuarantee';
 import configPayoutAfterDelivery from '../../../config/configPayoutAfterDelivery';
 import TrackingLine from './TrackingLine';
@@ -17,6 +18,9 @@ import PhotosByEmail from '../DisputeModal/PhotosByEmail';
 import css from './TransactionPanel.module.css';
 
 const MINUTE_MS = 60 * 1000;
+// CapeSwap new 12 (9): with photos in the dispute form, the email is only the other way
+const howIdOf = photosOn =>
+  photosOn ? 'HeroDrop.new12.disputePhotos.howInForm' : 'HeroDrop.reportWindow.howWithEmail';
 
 const TimeLeft = ({ msLeft }) => {
   const { days, hours } = timeLeftOf(msLeft);
@@ -67,6 +71,7 @@ const ReportWindow = props => {
   const [now, setNow] = useState(null);
   // Launch basics, Build 5: null unless it is on
   const fromVersion = usePayoutFromVersion();
+  const howId = howIdOf(useNew12('disputePhotos'));
   const [arrivedAt, setArrivedAt] = useState(metadata?.[ARRIVED_KEY] || null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -94,6 +99,7 @@ const ReportWindow = props => {
           transactionId={transactionId}
           state={reportBy}
           tracking={trackingOf(metadata)}
+          howId={howId}
         />
       );
     }
@@ -153,7 +159,7 @@ const ReportWindow = props => {
             />
           </p>
           <p className={css.orderCardText}>
-            <PhotosByEmail messageId="HeroDrop.reportWindow.howWithEmail" orderId={transactionId} />
+            <PhotosByEmail messageId={howId} orderId={transactionId} />
           </p>
         </>
       ) : (
@@ -179,7 +185,7 @@ const ReportWindow = props => {
 /**
  * Launch basics, Build 5: "Report a problem by Dec 22, 3:05 PM." for an order on the new rules.
  */
-const ReportByCard = ({ intl, transactionId, state, tracking }) => {
+const ReportByCard = ({ intl, transactionId, state, tracking, howId }) => {
   const days = configPayoutAfterDelivery.afterDeliveryDays;
   const titleId = `report-window-${transactionId}`;
   const dayOf = time => intl.formatDate(time, { month: 'short', day: 'numeric' });
@@ -212,7 +218,7 @@ const ReportByCard = ({ intl, transactionId, state, tracking }) => {
             />
           </p>
           <p className={css.orderCardText}>
-            <PhotosByEmail messageId="HeroDrop.reportWindow.howWithEmail" orderId={transactionId} />
+            <PhotosByEmail messageId={howId} orderId={transactionId} />
           </p>
         </>
       ) : (

@@ -56,6 +56,9 @@ const capeswapSellerReliability = require('./api/capeswapSellerReliability');
 const capeswapOneMoreDay = require('./api/capeswapOneMoreDay');
 const capeswapShipPhoto = require('./api/capeswapShipPhoto');
 const capeswapAccountNotice = require('./api/capeswapAccountNotice');
+const capeswapSpelling = require('./api/capeswapSpelling');
+const capeswapDisputePhotos = require('./api/capeswapDisputePhotos');
+const capeswapMembershipBilling = require('./api/capeswapMembershipBilling');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -193,6 +196,9 @@ router.post(
   bodyParser.json({ limit: '96kb' }),
   capeswapSearchCounts.counts
 );
+// CapeSwap new 12 (5): "Did you mean ...?" for a search that found nothing. 404 while its
+// switch (NEW12_SPELLING_HELP_ENABLED) is off.
+router.get('/capeswap/spelling', (req, res) => capeswapSpelling.suggest(req, res));
 router.post('/capeswap/order-arrived', bodyParser.json({ limit: '1kb' }), (req, res) =>
   capeswapReportWindow.arrived(req, res)
 );
@@ -350,6 +356,17 @@ router.post(
   '/capeswap/ship-photo',
   express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
   capeswapShipPhoto.upload
+);
+// CapeSwap new 12, feature 9: the photos the buyer adds to "Report a problem"
+router.get('/capeswap/dispute-photos', capeswapDisputePhotos.status);
+router.post(
+  '/capeswap/dispute-photos',
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
+  capeswapDisputePhotos.upload
+);
+// CapeSwap new 12, feature 8: a member's renewal date and past charges, read from Stripe
+router.get('/capeswap/membership-billing', (req, res) =>
+  capeswapMembershipBilling.billing(req, res)
 );
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);

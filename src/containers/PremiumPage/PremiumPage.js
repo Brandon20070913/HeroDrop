@@ -23,7 +23,7 @@ import {
   isPremiumOn,
   isPremiumRewardsOn,
 } from '../../util/heroDropPremium';
-import { isGoldOn } from '../../util/heroDropGold';
+import { isGoldMember, isGoldOn } from '../../util/heroDropGold';
 
 import { ExternalLink, LayoutSingleColumn, NamedLink, Page, StickerTag } from '../../components';
 
@@ -32,6 +32,7 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 
 import GoldSection from './GoldSection';
+import MembershipBilling from '../../components/CapeSwapNew12/MembershipBilling';
 
 import CancelByEmail from './CancelByEmail';
 import css from './PremiumPage.module.css';
@@ -119,6 +120,8 @@ export const PremiumPageComponent = props => {
 
   const isWaitingForUser = !mounted;
   const isMember = isAuthenticated && mounted && isPremiumMember(currentUser, premiumConfig);
+  const isGoldMemberNow =
+    isAuthenticated && mounted && isGoldOn(goldConfig) && isGoldMember(currentUser, goldConfig);
   const hasManageLink = !!getPremiumManageUrl(premiumConfig);
   // "Pick how you pay" only fits while there is a join button to press
   const canPickPlan = showJoin && canJoinSomething && !isMember;
@@ -206,6 +209,12 @@ export const PremiumPageComponent = props => {
               )}
             </div>
           ) : null}
+
+          {/* CapeSwap new 12 (8): when the membership renews and what was charged */}
+          <MembershipBilling
+            isSignedIn={isAuthenticated && mounted}
+            isMember={isMember || isGoldMemberNow}
+          />
 
           <section className={css.section} aria-labelledby="premium-plans-title">
             <h2 id="premium-plans-title" className={css.sectionTitle}>

@@ -578,6 +578,7 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.shippingEnabled',
         'publicData.shippingPriceInSubunitsOneItem',
         'publicData.pickupEnabled',
+        'publicData.shipsFrom',
         // CapeSwap Collector fact tags (21): the tags, and the older fields that held them
         'publicData.factTags',
         'publicData.comicFeatures',
@@ -597,6 +598,7 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         // These help rendering of 'purchase' listings,
         // when transitioning from search page to listing page
         'publicData.pickupEnabled',
+        'publicData.shipsFrom',
         'publicData.shippingEnabled',
         'publicData.priceVariationsEnabled',
         'publicData.priceVariants',

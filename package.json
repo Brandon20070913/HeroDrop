@@ -38,6 +38,7 @@
     "passport-google-oauth": "^2.0.0",
     "patch-package": "^8.0.1",
     "path-to-regexp": "^8.4.2",
+    "postcss-rtlcss": "^5.7.1",
     "postinstall-postinstall": "^2.1.0",
     "prop-types": "^15.8.1",
     "react": "^18.3.1",

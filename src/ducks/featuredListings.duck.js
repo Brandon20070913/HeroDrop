@@ -90,6 +90,7 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           'publicData.shippingEnabled',
           'publicData.shippingPriceInSubunitsOneItem',
           'publicData.pickupEnabled',
+          'publicData.shipsFrom',
           'publicData.unitType',
           'publicData.cardStyle',
           // HeroDrop: the listing card shows the universe, the condition or grade, and a NEW tag
@@ -100,6 +101,7 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           'publicData.gradingCompany',
           'publicData.gradeScore',
           'publicData.pickupEnabled',
+          'publicData.shipsFrom',
           'publicData.shippingEnabled',
           'publicData.priceVariationsEnabled',
           'publicData.priceVariants',

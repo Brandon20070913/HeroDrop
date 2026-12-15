@@ -44,6 +44,8 @@ const sitemapResourceRoute = require('./resources/sitemap');
 const { getExtractors } = require('./importer');
 const renderer = require('./renderer');
 const dataLoader = require('./dataLoader');
+// New 12 (1): the visitor's picked language (a cookie), so the page is drawn in it
+const { LANGUAGE_COOKIE } = require('../src/util/capeswapLanguagesCore');
 const { generateCSPNonce, csp } = require('./csp');
 const sdkUtils = require('./api-util/sdk');
 const { getSDKProxy } = require('./api-util/sdkCacheProxy');
@@ -306,7 +308,7 @@ app.get('/{*splat}', async (req, res) => {
   res.locals.beforeLoadDataTimestamp = Date.now();
 
   dataLoader
-    .loadData(req.url, sdk, appInfo)
+    .loadData(req.url, sdk, appInfo, { languageCookie: req.cookies?.[LANGUAGE_COOKIE] })
     .then(data => {
       res.locals.timestampAfterLoadData = Date.now();
       const cspNonce = cspEnabled ? res.locals.cspNonce : null;

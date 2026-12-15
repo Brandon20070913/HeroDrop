@@ -9,6 +9,7 @@ import cart from './cart.duck';
 import capeswapFeatures22 from './capeswapFeatures22.duck';
 import capeswapFirsts from './capeswapFirsts.duck';
 import capeswapLaunchBasics from './capeswapLaunchBasics.duck';
+import capeswapNew12 from './capeswapNew12.duck';
 import capeswapSellerReliability from './capeswapSellerReliability.duck';
 import emailVerification from './emailVerification.duck';
 import favorites from './favorites.duck';
@@ -29,6 +30,7 @@ export {
   capeswapFeatures22,
   capeswapFirsts,
   capeswapLaunchBasics,
+  capeswapNew12,
   capeswapSellerReliability,
   emailVerification,
   favorites,

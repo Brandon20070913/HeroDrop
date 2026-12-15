@@ -7,6 +7,8 @@ import { isMainSearchTypeKeywords } from '../../../../util/search';
 
 import { Form, LocationAutocompleteInput } from '../../../../components';
 
+import SearchSuggestions from '../../../../components/CapeSwapNew12/SearchSuggestions';
+
 import IconSearchDesktop from './IconSearchDesktop';
 import css from './TopbarSearchForm.module.css';
 
@@ -55,6 +57,14 @@ const KeywordSearchField = props => {
             />
           );
         }}
+      />
+      {/* CapeSwap new 12 (11): matching listings under the box (off unless its switch is on) */}
+      <Field
+        name="keywords"
+        subscription={{ value: true }}
+        render={({ input }) => (
+          <SearchSuggestions text={input.value} inputRef={inputRef} id={`${inputId}-suggestions`} />
+        )}
       />
       {isMobile ? null : (
         <button className={css.desktopSubmit} type="submit">

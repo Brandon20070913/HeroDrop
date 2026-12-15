@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useIntl } from '../../../../util/reactIntl';
 
 import css from './HomeSectionParts.module.css';
+import { forwardSign, scrolledFromStart } from '../../../../util/capeswapDirection';
 
 /**
  * CapeSwap home sections: the parts the new home page sections share.
@@ -46,10 +47,12 @@ export const useCarousel = itemCount => {
     if (!track) {
       return;
     }
-    const { scrollLeft, clientWidth, scrollWidth } = track;
+    const { clientWidth, scrollWidth } = track;
+    // New 12 (7): on a right-to-left page scrollLeft counts down from 0; this counts up
+    const scrolled = scrolledFromStart(track);
     const next = {
-      canGoBack: scrollLeft > 4,
-      canGoForward: scrollLeft + clientWidth < scrollWidth - 4,
+      canGoBack: scrolled > 4,
+      canGoForward: scrolled + clientWidth < scrollWidth - 4,
       isScrollable: scrollWidth > clientWidth + 4,
     };
     setState(prev =>
@@ -91,7 +94,8 @@ export const useCarousel = itemCount => {
       return;
     }
     track.scrollBy({
-      left: direction * track.clientWidth,
+      // New 12 (7): forward is to the left on a right-to-left page
+      left: direction * forwardSign(track) * track.clientWidth,
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
   };

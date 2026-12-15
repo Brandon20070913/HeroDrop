@@ -47,8 +47,10 @@ import { fetchCurrentUser } from './ducks/user.duck';
 import routeConfiguration from './routing/routeConfiguration';
 // App it self
 import { ClientApp, renderApp } from './app';
+import { languageInState, loadLanguageFiles } from './util/capeswapLanguages';
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
+import { withTranslatedListingNames } from './util/capeswapListingNames';
 
 const render = (store, shouldHydrate) => {
   // If the server already loaded the auth information, render the app
@@ -68,9 +70,11 @@ const render = (store, shouldHydrate) => {
         store.dispatch(fetchAppAssets(appCdnAssets, cdnAssetsVersion)),
         store.dispatch(fetchCurrentUser()),
         loadAppConfig(),
+        // New 12 (1): the words of the language the server drew the page in (none for English)
+        loadLanguageFiles(languageInState(store.getState())),
       ]);
     })
-    .then(([_, fetchedAppAssets, cu, { defaultConfig, mergeConfig }]) => {
+    .then(([_, fetchedAppAssets, cu, { defaultConfig, mergeConfig }, languageFiles]) => {
       const { translations: translationsRaw, ...rest } = fetchedAppAssets || {};
       // We'll handle translations as a separate data.
       // It's given to React Intl instead of pushing to config Context
@@ -82,9 +86,13 @@ const render = (store, shouldHydrate) => {
         return { ...collectedData, [name]: content.data || {} };
       }, {});
       // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
-      const appConfig = withLocalPickup(
-        mergeConfig(hostedConfig, defaultConfig),
-        isFeature22OnInState(store.getState(), 'localPickup')
+      // New 12 (1): Console's category and listing-field names in the picked language
+      const appConfig = withTranslatedListingNames(
+        withLocalPickup(
+          mergeConfig(hostedConfig, defaultConfig),
+          isFeature22OnInState(store.getState(), 'localPickup')
+        ),
+        languageFiles
       );
 
       if (shouldHydrate) {
@@ -92,14 +100,24 @@ const render = (store, shouldHydrate) => {
 
         ReactDOMClient.hydrateRoot(
           container,
-          <ClientApp store={store} hostedTranslations={translations} appConfig={appConfig} />,
+          <ClientApp
+            store={store}
+            hostedTranslations={translations}
+            appConfig={appConfig}
+            languageFiles={languageFiles}
+          />,
           { onRecoverableError: log.onRecoverableError }
         );
       } else {
         const container = document.getElementById('root');
         const root = ReactDOMClient.createRoot(container);
         root.render(
-          <ClientApp store={store} hostedTranslations={translations} appConfig={appConfig} />
+          <ClientApp
+            store={store}
+            hostedTranslations={translations}
+            appConfig={appConfig}
+            languageFiles={languageFiles}
+          />
         );
       }
     })

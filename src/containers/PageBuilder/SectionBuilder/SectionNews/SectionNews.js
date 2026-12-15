@@ -22,6 +22,7 @@ import Field, { hasDataInFields, validProps } from '../../Field';
 import { Link } from '../../Primitives/Link';
 
 import css from './SectionNews.module.css';
+import { forwardSign } from '../../../../util/capeswapDirection';
 
 const { Money } = sdkTypes;
 
@@ -374,7 +375,8 @@ const SectionNews = props => {
     const upOrDown = touch.clientY - start.y;
     // Mostly sideways, and far enough: a swipe. Anything else is a tap or a scroll.
     if (Math.abs(sideways) >= SWIPE_MIN_PX && Math.abs(sideways) > Math.abs(upOrDown) * 1.5) {
-      if (sideways < 0) {
+      // New 12 (7): on a right-to-left page a swipe to the right goes forward
+      if (sideways * forwardSign(event.currentTarget) < 0) {
         showNext();
       } else {
         showPrevious();

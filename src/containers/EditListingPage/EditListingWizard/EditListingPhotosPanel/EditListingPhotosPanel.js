@@ -38,6 +38,13 @@ import {
   savedSkippedSlots,
   slotImages,
 } from '../../../../util/capeswapPhotoSlots';
+// CapeSwap new 12 (6): the cover the seller picks goes first, even before the slot photos
+import { useNew12 } from '../../../../util/capeswapNew12';
+import {
+  coverPhotoUpdate,
+  savedCoverIds,
+  withCoverFirst,
+} from '../../../../util/capeswapPhotoTools';
 
 const getInitialValues = params => {
   const { images = [] } = params;
@@ -113,6 +120,7 @@ const EditListingPhotosPanel = props => {
   // CapeSwap trust rebuild (4-3): the slots this listing asks for (category, Box and Flaws)
   const listingPublicData = listing?.attributes?.publicData;
   const photoSlots = photoSlotsFor(listingPublicData);
+  const photoToolsOn = useNew12('photoTools');
 
   const panelHeadingProps = isPublished
     ? {
@@ -171,8 +179,10 @@ const EditListingPhotosPanel = props => {
         initialSkippedSlots={savedSkippedSlots(listingPublicData, photoSlots)}
         requireSlots={!isPublished}
         flawSlotId={trust.flawPhotoSlot}
+        listingId={listing?.id}
+        initialCoverIds={photoToolsOn ? savedCoverIds(listingPublicData) : null}
         onSubmit={values => {
-          const { addImage, capeswapPhotoSlots, ...updateValues } = values;
+          const { addImage, capeswapPhotoSlots, capeswapCover, ...updateValues } = values;
           // CapeSwap trust rebuild (4-3): the slot photos first, in slot order, and which photo
           // fills which slot
           let photoSlotsData = {};
@@ -184,6 +194,15 @@ const EditListingPhotosPanel = props => {
             );
             updateValues.images = imagesInSlotOrder(updateValues.images, photoSlots, filled);
             photoSlotsData = photoSlotsUpdate(photoSlots, filled, capeswapPhotoSlots.skipped);
+            // CapeSwap new 12 (6): the picked cover first, and kept on the listing so the next
+            // save puts it first again
+            if (photoToolsOn && capeswapCover !== undefined) {
+              updateValues.images = withCoverFirst(updateValues.images, capeswapCover);
+              const cover = coverPhotoUpdate(updateValues.images, capeswapCover);
+              if (cover.coverPhoto || listingPublicData?.coverPhoto) {
+                photoSlotsData = { ...photoSlotsData, ...cover };
+              }
+            }
           }
           // CapeSwap AI: record that the seller checked the AI's suggestions
           const aiReviewedMaybe = showAiReview

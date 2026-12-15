@@ -304,6 +304,7 @@ const getSearchParams = config => {
       'publicData.shippingEnabled',
       'publicData.shippingPriceInSubunitsOneItem',
       'publicData.pickupEnabled',
+      'publicData.shipsFrom',
       // CapeSwap Collector fact tags (22 features, 21)
       'publicData.factTags',
       'publicData.comicFeatures',
@@ -323,6 +324,7 @@ const getSearchParams = config => {
       // These help rendering of 'purchase' listings,
       // when transitioning from search page to listing page
       'publicData.pickupEnabled',
+      'publicData.shipsFrom',
       'publicData.shippingEnabled',
       'publicData.priceVariationsEnabled',
       'publicData.priceVariants',

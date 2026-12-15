@@ -7,6 +7,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getResolvedCustomLinks } from '../../util/customLinks';
 import { buildMenu, findMenuFor, warnAboutMenuProblems } from '../../util/capeswapMegaMenu';
+import { useShopBarName } from '../../util/capeswapShopBarNames';
 import { findRouteByRouteName, pathByRouteName } from '../../util/routes';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 
@@ -27,7 +28,9 @@ const DEALS_TEXT = 'Deals';
 const MenuBarLink = props => {
   const { linkConfig, className, isOpen, panelId, linkProps } = props;
   const routeConfiguration = useRouteConfiguration();
-  const { text, type, href, route } = linkConfig;
+  // New 12 (1): in the picked language
+  const text = useShopBarName()(linkConfig);
+  const { type, href, route } = linkConfig;
   const ariaProps = {
     'aria-expanded': isOpen,
     ...(isOpen ? { 'aria-controls': panelId } : {}),
@@ -72,9 +75,11 @@ const MenuBarLink = props => {
 };
 
 const ShopMenuLink = ({ linkConfig, menuProps }) => {
-  const { text, type, href, route } = linkConfig;
+  const { type, href, route } = linkConfig;
+  // New 12 (1): in the picked language
+  const text = useShopBarName()(linkConfig);
   const classes = classNames(css.link, {
-    [css.dealsLink]: text === DEALS_TEXT,
+    [css.dealsLink]: linkConfig.text === DEALS_TEXT,
     [css.linkOpen]: menuProps?.isOpen,
   });
 

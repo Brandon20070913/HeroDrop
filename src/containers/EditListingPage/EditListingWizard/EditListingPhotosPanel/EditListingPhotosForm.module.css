@@ -480,3 +480,15 @@
   line-height: 20px;
   color: var(--colorGrey700);
 }
+
+/* CapeSwap new 12 (6): "Make cover" and "Rotate" under a photo */
+.photoTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+
+  & .slotTextButton:disabled {
+    color: var(--hd-text-3);
+    cursor: default;
+  }
+}

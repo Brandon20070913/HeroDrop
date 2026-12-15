@@ -26,7 +26,8 @@ const core = require('../../../src/util/capeswapPhotoCore');
 const LINK_SECONDS = 5 * 60;
 const MAX_BYTES = 10 * 1024 * 1024;
 // 'ship-proof': seller reliability Build 3, the photo taken before shipping an order over $300
-const PURPOSES = ['receipt', 'fingerprint', 'return-photo', 'ship-proof'];
+// 'dispute-photo': the new 12 features, 9: photos the buyer adds to "Report a problem"
+const PURPOSES = ['receipt', 'fingerprint', 'return-photo', 'ship-proof', 'dispute-photo'];
 
 const sha256Hex = data =>
   crypto
@@ -217,7 +218,9 @@ const newKey = (purpose, contentType) =>
 
 const isStoredKey = key =>
   typeof key === 'string' &&
-  /^(receipt|fingerprint|return-photo|ship-proof)\/[0-9a-f]{32}\.(jpg|png)$/.test(key);
+  /^(receipt|fingerprint|return-photo|ship-proof|dispute-photo)\/[0-9a-f]{32}\.(jpg|png)$/.test(
+    key
+  );
 
 /**
  * Stores a cleaned photo. Answers its new name.

@@ -446,12 +446,34 @@
   animation: hdNewsOutToRight 450ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
+/* New 12 (7): on a right-to-left page the next slide comes in from the left, and the chevrons
+   point outward (back = right, next = left) */
+[dir='rtl'] .arrow svg {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .fromRight .entering {
+  animation-name: hdNewsInFromLeft;
+}
+[dir='rtl'] .fromRight .leaving {
+  animation-name: hdNewsOutToRight;
+}
+[dir='rtl'] .fromLeft .entering {
+  animation-name: hdNewsInFromRight;
+}
+[dir='rtl'] .fromLeft .leaving {
+  animation-name: hdNewsOutToLeft;
+}
+
 /* Reduced motion: the slide changes at once, with no sliding */
 @media (prefers-reduced-motion: reduce) {
   .fromRight .entering,
   .fromRight .leaving,
   .fromLeft .entering,
-  .fromLeft .leaving {
+  .fromLeft .leaving,
+  [dir='rtl'] .fromRight .entering,
+  [dir='rtl'] .fromRight .leaving,
+  [dir='rtl'] .fromLeft .entering,
+  [dir='rtl'] .fromLeft .leaving {
     animation: none;
   }
   .dotMark {

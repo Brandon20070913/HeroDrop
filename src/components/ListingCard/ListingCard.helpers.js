@@ -103,6 +103,8 @@ export const cardShippingText = (publicData, currency, intl, formatEstimate) => 
  * @param {string?} options.soldText - HeroDrop: the text of the "Sold" sticker when the card
  *   shows one. It takes the place of the NEW tag in the card's label.
  * @param {string?} options.exactText - CapeSwap: the text of the "Exact match" sticker, when shown
+ * @param {Object?} options.shipsFrom - CapeSwap new 12 (4): { long, short } names of where it
+ *   ships from (capeswapShipsFrom.js shipsFromNames), added to the shipping line
  * @param {Object?} options.sale - CapeSwap Shop sales (22 features, 14): the listing's running
  *   sale, { percent, priceCents }. The card then shows the sale price, with the listing's own
  *   price crossed out after it.
@@ -215,10 +217,24 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     ? intl.formatMessage({ id: 'HeroDrop.sale.cardLabel' }, { percent: sale.percent, wasPrice })
     : null;
   // User friction #24: what shipping costs, under the price (only on cards that show it)
-  const shippingText =
+  const shippingCost =
     options.withShipping && showPrice && listPrice?.currency === config.currency
       ? cardShippingText(publicData, listPrice.currency, intl, formatEstimate)
       : null;
+  // CapeSwap new 12 (4): "+ $6 shipping · from TX" (the label says "Texas, United States")
+  const shipsFrom = shippingCost && publicData?.shippingEnabled ? options.shipsFrom : null;
+  const shippingText = shipsFrom
+    ? intl.formatMessage(
+        { id: 'HeroDrop.new12.shipsFrom.card' },
+        { shipping: shippingCost, place: shipsFrom.short }
+      )
+    : shippingCost;
+  const shippingLabel = shipsFrom
+    ? intl.formatMessage(
+        { id: 'HeroDrop.new12.shipsFrom.cardLabel' },
+        { shipping: shippingCost, place: shipsFrom.long }
+      )
+    : shippingCost;
   // The seller's badges are pictures after the name, so the label names them in words
   const author = listing?.author;
   const trustedText =
@@ -237,7 +253,7 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     options.shipsToLine || null,
     priceMessagePlain,
     salePlain,
-    shippingText,
+    shippingLabel,
     authorName,
     // The PREMIUM sticker is the only badge with words, right after the name, so it comes first
     premiumText,
