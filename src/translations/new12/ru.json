@@ -3495,5 +3495,647 @@
       "Search comics, figures, statues, cards and more",
       "Ищите комиксы, фигурки, статуэтки, карточки и многое другое"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "Экшен-фигурки"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "Одежда"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "Комплекты и лоты"
+    ],
+    "category.comics": [
+      "Comics",
+      "Комиксы"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "Косплей и реквизит"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "Наборы LEGO"
+    ],
+    "category.statues": [
+      "Statues",
+      "Статуэтки"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "Коллекционные карточки"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "Виниловые фигурки"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "Тип одежды"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "Сумка или рюкзак"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "Ушки или ободок"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "Шапка"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "Худи или куртка"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "Украшения"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "Другое"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "Значок или нашивка"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "Шарф"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "Носки"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "Футболка"
+    ],
+    "field.box.label": [
+      "Box",
+      "Коробка"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "Без коробки"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "Вскрыто"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "Запечатано"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "Тип карточки"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "Автограф"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "Базовая карточка"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "Чейз или параллель"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "Запечатанная пачка или коробка"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "Карточка с наброском"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "Введите номер сертификата с этикетки и приложите чёткое фото этикетки."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "Номер сертификата"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "Эпоха"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "Бронзовый век (с 1970 по 1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "Медный век (с 1984 по 1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "Золотой век (с 1938 по 1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "Современный век (с 1992)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "Серебряный век (с 1956 по 1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "Особенности комикса"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "Первое появление"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "Ключевой выпуск"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "С автографом"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "Вариантная обложка"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "Формат"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "Графический роман"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "Твёрдая обложка"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "Омнибус"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "Отдельный выпуск"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "Сборник в мягкой обложке"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "Состояние"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "Удовлетворительное"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "Хорошее"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "С грейдингом"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "Как новое"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "Новое / Запечатано"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "Очень хорошее"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "Содержимое"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "Полный комплект"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "Чего-то не хватает"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "Не уверен"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "Издание"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "Чейз"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "Эксклюзив конвенции"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "Эксклюзив магазина"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "Нумерованное или лимитированное"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "С автографом"
+    ],
+    "field.era.label": [
+      "Made",
+      "Год выпуска"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000 год или позже"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "До 2000 года (винтаж)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "Масштаб фигурки"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 дюймов"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3.75 дюйма"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 дюймов"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 дюймов"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "Другое"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "Масштаб 1:6"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "Покрытие"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "Алмазное или с блёстками"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "Флокированное"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "Светится в темноте"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "Металлик"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "Дефекты"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "Мелкие дефекты"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "Без дефектов"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "Заметные дефекты"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "Оценка"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6.9 и ниже"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "от 7.0 до 7.9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "от 8.0 до 8.9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "от 9.0 до 9.4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "от 9.5 до 9.9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "Балл"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "Грейдинговая компания"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "Другое"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "Номер товара или набора"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "Тип LEGO"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "Кубики или детали россыпью"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "Минифигурка"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "Полибэг"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "Набор"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "Что в комплекте"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "Одежда"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "Коллекционные карточки"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "Комиксы"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "Экшен-фигурки"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO или минифигурки"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "Ассорти"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "Статуэтки"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "Виниловые фигурки"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "Тип лота"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "Полная серия"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "Смешанный лот"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "Стартовая коллекция"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "Тип реквизита"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "Доспехи"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "Костюм"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "Шлем или маска"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "Световой меч"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "Другое"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "Реплика реквизита"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "Щит"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "Волшебная палочка"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "Парик или аксессуар"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "Ещё выпускается?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "Ещё выпускается"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "Снято с производства"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "Отправка за пределы США?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "Нет"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "Да"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "Масштаб статуэтки"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 или премиум-формат"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "Мини (меньше 1:10)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "Тип статуэтки"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "Бюст"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "Диорама"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "Статуэтка"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "Вселенная"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "Инди"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "Другое"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "Тип виниловой фигурки"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 дюймов или джамбо"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "Мини-фигурки"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "Другая виниловая фигурка"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "Стандартная Pop!"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments или делюкс"
+    ]
   }
 }

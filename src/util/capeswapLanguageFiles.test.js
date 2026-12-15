@@ -6,12 +6,15 @@
  * - rule, offer and Guarantee wording, admin screens and emails stay English (Brandon, Dec 14 2026)
  * - the English of every translated line is still the English it was translated from;
  *   when it is not, run `node scripts/forget-changed-translations.js`
+ * - Console's category and listing-field names are translated from the names Console has
+ *   (src/util/capeswapMegaMenu.consoleCopy.js), the same in every language
  */
 const { parse, TYPE } = require('@formatjs/icu-messageformat-parser');
 const english = require('../translations/en.json');
 const fingerprints = require('../translations/new12/_english.json');
 const { changedKeys } = require('../../scripts/forget-changed-translations');
 const { LANGUAGES } = require('./capeswapLanguagesCore');
+const { consoleCategories, consoleListingFields } = require('./capeswapMegaMenu.consoleCopy');
 
 const filesByCode = LANGUAGES.reduce(
   (all, { code }) => ({ ...all, [code]: require(`../translations/new12/${code}.json`) }),
@@ -120,5 +123,35 @@ describe('saved translations', () => {
   it("keeps the English of the lines Sharetribe's files translate (new wording takes a new key)", () => {
     const changed = changedKeys(english, fingerprints.sharetribe).filter(key => key in english);
     expect(changed).toEqual([]);
+  });
+
+  describe("Console's category and listing-field names", () => {
+    const namesOf = code => filesByCode[code].listing || {};
+    const englishOf = names =>
+      Object.entries(names).reduce((all, [key, [source]]) => ({ ...all, [key]: source }), {});
+
+    it('are translated in every language, from the same English', () => {
+      const first = englishOf(namesOf(LANGUAGES[0].code));
+      expect(Object.keys(first).length).toBeGreaterThan(100);
+      LANGUAGES.forEach(({ code }) => {
+        const names = namesOf(code);
+        expect([code, englishOf(names)]).toEqual([code, first]);
+        const empty = Object.keys(names).filter(key => !`${names[key][1] || ''}`.trim());
+        expect([code, empty]).toEqual([code, []]);
+      });
+    });
+
+    it('were translated from the names Console has now (else: update both from Console)', () => {
+      const names = englishOf(namesOf(LANGUAGES[0].code));
+      const differ = [
+        ...consoleCategories.map(c => [`category.${c.id}`, c.name]),
+        ...consoleListingFields.flatMap(f =>
+          f.enumOptions.map(o => [`field.${f.key}.option.${o.option}`, o.label])
+        ),
+      ]
+        // names without letters ("1:6", "10") need no translation
+        .filter(([key, name]) => /\p{L}/u.test(name) && names[key] !== name);
+      expect(differ).toEqual([]);
+    });
   });
 });

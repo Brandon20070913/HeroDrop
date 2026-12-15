@@ -30,6 +30,7 @@ import InviteKeeper from './components/CapeSwapDeals/InviteKeeper';
 import CurrencyAccountKeeper from './components/CapeSwapNew12/CurrencyAccountKeeper';
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
+import { withTranslatedListingNames } from './util/capeswapListingNames';
 import { languageMessages } from './util/capeswapLanguagesCore';
 import { intlLocaleOf, languageInState, loadLanguageFiles } from './util/capeswapLanguages';
 
@@ -360,9 +361,13 @@ export const renderApp = (
   return Promise.all([loadAppConfig(), loadLanguageFiles(languageInState(store.getState()))]).then(
     ([{ defaultConfig, mergeConfig }, languageFiles]) => {
       // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
-      const appConfig = withLocalPickup(
-        mergeConfig(hostedConfig, defaultConfig),
-        isFeature22OnInState(store.getState(), 'localPickup')
+      // New 12 (1): Console's category and listing-field names in the picked language
+      const appConfig = withTranslatedListingNames(
+        withLocalPickup(
+          mergeConfig(hostedConfig, defaultConfig),
+          isFeature22OnInState(store.getState(), 'localPickup')
+        ),
+        languageFiles
       );
       // When rendering the app on server, we wrap the app with webExtractor.collectChunks
       // This is needed to figure out correct chunks/scripts to be included to server-rendered page.

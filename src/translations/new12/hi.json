@@ -4989,5 +4989,647 @@
       "Search comics, figures, statues, cards and more",
       "कॉमिक्स, फ़िगर, मूर्तियाँ, कार्ड और बहुत कुछ खोजें"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "एक्शन फ़िगर"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "कपड़े"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "बंडल और लॉट"
+    ],
+    "category.comics": [
+      "Comics",
+      "कॉमिक्स"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "कॉस्प्ले और प्रॉप्स"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "LEGO सेट"
+    ],
+    "category.statues": [
+      "Statues",
+      "मूर्तियाँ"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "ट्रेडिंग कार्ड"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "विनाइल फ़िगर"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "कपड़ों का प्रकार"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "बैग या बैकपैक"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "कान या हेयरबैंड"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "टोपी"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "हूडी या जैकेट"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "गहने"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "अन्य"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "पिन या पैच"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "स्कार्फ़"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "मोज़े"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "टी-शर्ट"
+    ],
+    "field.box.label": [
+      "Box",
+      "डिब्बा"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "बिना डिब्बे के"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "खुला हुआ"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "सील बंद"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "कार्ड का प्रकार"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "ऑटोग्राफ़"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "बेस कार्ड"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "चेज़ या पैरेलल"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "सील बंद पैक या बॉक्स"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "स्केच कार्ड"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "लेबल पर लिखा सर्टिफ़िकेट नंबर डालें और लेबल की साफ़ फ़ोटो भी लगाएँ।"
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "सर्टिफ़िकेट नंबर"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "दौर"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "ब्रॉन्ज़ एज (1970 से 1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "कॉपर एज (1984 से 1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "गोल्डन एज (1938 से 1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "मॉडर्न एज (1992 से अब तक)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "सिल्वर एज (1956 से 1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "कॉमिक की खूबियाँ"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "पहली झलक"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "अहम अंक"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "हस्ताक्षरित"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "वेरिएंट कवर"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "फ़ॉर्मैट"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "ग्राफ़िक नॉवेल"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "हार्डकवर"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "ओम्निबस"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "एकल अंक"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "ट्रेड पेपरबैक"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "स्थिति"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "ठीक-ठाक"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "अच्छा"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "ग्रेड किया हुआ"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "लगभग नया"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "नया / सील बंद"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "बहुत अच्छा"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "सामग्री"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "पूरा"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "कुछ कम है"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "पक्का नहीं"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "एडिशन"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "चेज़"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "कन्वेंशन एक्सक्लूसिव"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "स्टोर एक्सक्लूसिव"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "क्रमांकित या सीमित"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "हस्ताक्षरित"
+    ],
+    "field.era.label": [
+      "Made",
+      "कब बना"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000 या उसके बाद"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "2000 से पहले (विंटेज)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "फ़िगर का स्केल"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 इंच"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3.75 इंच"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 इंच"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 इंच"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "अन्य"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "सिक्स्थ स्केल (1:6)"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "फ़िनिश"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "डायमंड या ग्लिटर"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "फ़्लॉक्ड"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "अँधेरे में चमकने वाला"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "मेटैलिक"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "कमियाँ"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "मामूली कमियाँ"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "कोई कमी नहीं"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "साफ़ दिखने वाली कमियाँ"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "ग्रेड"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6.9 और उससे कम"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "7.0 से 7.9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "8.0 से 8.9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "9.0 से 9.4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "9.5 से 9.9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "स्कोर"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "ग्रेडिंग कंपनी"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "अन्य"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "आइटम या सेट नंबर"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "LEGO का प्रकार"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "खुली ईंटें या पुर्ज़े"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "मिनीफ़िगर"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "पॉलीबैग"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "सेट"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "लॉट में क्या है"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "कपड़े"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "ट्रेडिंग कार्ड"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "कॉमिक्स"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "एक्शन फ़िगर"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO या मिनीफ़िगर"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "मिला-जुला"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "मूर्तियाँ"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "विनाइल फ़िगर"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "लॉट का प्रकार"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "पूरी सीरीज़"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "मिला-जुला लॉट"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "शुरुआती कलेक्शन"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "प्रॉप का प्रकार"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "आर्मर"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "कॉस्ट्यूम"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "हेलमेट या मास्क"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "लाइटसेबर"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "अन्य"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "प्रॉप रेप्लिका"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "ढाल"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "जादुई छड़ी"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "विग या एक्सेसरी"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "क्या अब भी बनता है?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "अब भी बनता है"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "बनना बंद या वॉल्ट में"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "क्या अमेरिका के बाहर भेजते हैं?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "नहीं"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "हाँ"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "मूर्ति का स्केल"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 या प्रीमियम फ़ॉर्मैट"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "मिनी (1:10 से छोटा)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "मूर्ति का प्रकार"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "बस्ट"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "डायोरामा"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "मूर्ति"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "यूनिवर्स"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "इंडी"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "अन्य"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "विनाइल का प्रकार"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 इंच या जंबो"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "मिनी विनाइल"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "अन्य विनाइल"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "स्टैंडर्ड Pop!"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments या डीलक्स"
+    ]
   }
 }

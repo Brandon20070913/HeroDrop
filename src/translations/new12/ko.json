@@ -4989,5 +4989,647 @@
       "Search comics, figures, statues, cards and more",
       "코믹스, 피규어, 스태추, 카드 등을 검색하세요"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "액션 피규어"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "의류"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "묶음 판매"
+    ],
+    "category.comics": [
+      "Comics",
+      "코믹스"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "코스프레 & 소품"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "LEGO 세트"
+    ],
+    "category.statues": [
+      "Statues",
+      "스태추"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "트레이딩 카드"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "바이닐 피규어"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "의류 종류"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "가방 또는 백팩"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "귀 또는 헤어밴드"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "모자"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "후디 또는 재킷"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "주얼리"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "기타"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "핀 또는 패치"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "스카프"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "양말"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "티셔츠"
+    ],
+    "field.box.label": [
+      "Box",
+      "박스"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "박스 없음"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "개봉"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "미개봉"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "카드 종류"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "사인"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "베이스 카드"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "체이스 또는 패럴렐"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "미개봉 팩 또는 박스"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "스케치 카드"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "라벨에 적힌 인증서 번호를 입력하고, 라벨이 선명하게 보이는 사진을 함께 올려 주세요."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "인증서 번호"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "시대"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "브론즈 에이지 (1970~1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "카퍼 에이지 (1984~1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "골든 에이지 (1938~1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "모던 에이지 (1992~)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "실버 에이지 (1956~1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "코믹스 특징"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "첫 등장"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "키 이슈"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "사인 포함"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "베리언트 커버"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "형태"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "그래픽 노블"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "하드커버"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "옴니버스"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "단권"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "트레이드 페이퍼백"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "상태"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "보통"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "좋음"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "그레이딩 완료"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "거의 새것"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "새 상품 / 미개봉"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "매우 좋음"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "구성품"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "구성품 완비"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "빠진 구성품 있음"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "잘 모르겠어요"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "에디션"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "체이스"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "컨벤션 한정"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "매장 한정"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "넘버링 또는 한정판"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "사인 포함"
+    ],
+    "field.era.label": [
+      "Made",
+      "제조 시기"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000년 이후"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "2000년 이전 (빈티지)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "피규어 스케일"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12인치"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3.75인치"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6인치"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7인치"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "기타"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "식스스케일 (1:6)"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "마감"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "다이아몬드 또는 글리터"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "플록 처리"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "야광"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "메탈릭"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "하자"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "작은 하자"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "하자 없음"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "눈에 띄는 하자"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "등급"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6.9 이하"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "7.0~7.9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "8.0~8.9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "9.0~9.4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "9.5~9.9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "점수"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "그레이딩 업체"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "기타"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "상품 또는 세트 번호"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "LEGO 종류"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "벌크 브릭 또는 부품"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "미니피규어"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "폴리백"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "세트"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "묶음 구성"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "의류"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "트레이딩 카드"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "코믹스"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "액션 피규어"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO 또는 미니피규어"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "여러 종류"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "스태추"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "바이닐 피규어"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "묶음 종류"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "전권 세트"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "혼합 묶음"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "입문용 컬렉션"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "소품 종류"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "갑옷"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "의상"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "헬멧 또는 마스크"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "라이트세이버"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "기타"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "소품 레플리카"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "방패"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "지팡이"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "가발 또는 액세서리"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "아직 생산 중인가요?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "아직 생산 중"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "단종 또는 절판"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "미국 외 지역으로도 배송하나요?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "아니요"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "예"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "스태추 스케일"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 또는 프리미엄 포맷"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "미니 (1:10보다 작음)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "스태추 종류"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "흉상"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "디오라마"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "스태추"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "유니버스"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "인디"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "기타"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "바이닐 종류"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10인치 또는 점보"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "미니 바이닐"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "기타 바이닐"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "일반 Pop!"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments 또는 디럭스"
+    ]
   }
 }

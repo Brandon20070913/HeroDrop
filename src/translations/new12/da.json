@@ -3495,5 +3495,647 @@
       "Search comics, figures, statues, cards and more",
       "Søg i tegneserier, figurer, statuer, kort og mere"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "Actionfigurer"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "Tøj"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "Pakker og partier"
+    ],
+    "category.comics": [
+      "Comics",
+      "Tegneserier"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "Cosplay og rekvisitter"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "LEGO-sæt"
+    ],
+    "category.statues": [
+      "Statues",
+      "Statuer"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "Samlekort"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "Vinylfigurer"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "Tøjtype"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "Taske eller rygsæk"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "Ører eller hårbånd"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "Hat"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "Hættetrøje eller jakke"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "Smykker"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "Andet"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "Pin eller patch"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "Halstørklæde"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "Sokker"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "T-shirt"
+    ],
+    "field.box.label": [
+      "Box",
+      "Æske"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "Uden æske"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "Åbnet"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "Forseglet"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "Korttype"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "Autograf"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "Basiskort"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "Chase eller parallel"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "Forseglet pakke eller æske"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "Skitsekort"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "Skriv certifikatnummeret fra etiketten, og vedhæft et tydeligt foto af etiketten."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "Certifikatnummer"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "Epoke"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "Bronzealderen (1970 til 1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "Kobberalderen (1984 til 1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "Guldalderen (1938 til 1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "Moderne tid (fra 1992)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "Sølvalderen (1956 til 1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "Særtræk"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "Første optræden"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "Nøgleudgave"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "Signeret"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "Variantcover"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "Format"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "Grafisk roman"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "Indbundet"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "Omnibus"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "Enkeltnummer"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "Trade paperback"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "Stand"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "Rimelig"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "God"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "Graderet"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "Som ny"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "Ny / Forseglet"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "Meget god"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "Indhold"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "Komplet"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "Noget mangler"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "Ikke sikker"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "Udgave"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "Chase"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "Convention-eksklusiv"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "Butikseksklusiv"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "Nummereret eller begrænset"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "Signeret"
+    ],
+    "field.era.label": [
+      "Made",
+      "Fremstillet"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000 eller senere"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "Før 2000 (vintage)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "Figurskala"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 tommer"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3,75 tommer"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 tommer"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 tommer"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "Andet"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "Skala 1:6"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "Overflade"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "Diamant eller glitter"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "Flokket"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "Lyser i mørke"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "Metallisk"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "Skavanker"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "Små skavanker"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "Ingen skavanker"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "Tydelige skavanker"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "Grad"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6,9 og derunder"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "7,0 til 7,9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "8,0 til 8,9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "9,0 til 9,4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "9,5 til 9,9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "Karakter"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "Graderingsfirma"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "Andet"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "Vare- eller sætnummer"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "LEGO-type"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "Løse klodser eller dele"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "Minifigur"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "Polybag"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "Sæt"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "Hvad er der i partiet"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "Tøj"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "Samlekort"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "Tegneserier"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "Actionfigurer"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO eller minifigurer"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "En blanding"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "Statuer"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "Vinylfigurer"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "Partitype"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "Komplet serie"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "Blandet parti"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "Startsamling"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "Rekvisittype"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "Rustning"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "Kostume"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "Hjelm eller maske"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "Lyssværd"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "Andet"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "Rekvisitreplika"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "Skjold"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "Tryllestav"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "Paryk eller tilbehør"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "Stadig i produktion?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "Stadig i produktion"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "Udgået eller vaulted"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "Sender du uden for USA?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "Nej"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "Ja"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "Statueskala"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 eller premiumformat"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "Mini (mindre end 1:10)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "Statuetype"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "Buste"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "Diorama"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "Statue"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "Univers"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "Indie"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "Andet"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "Vinyltype"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 tommer eller jumbo"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "Minivinyl"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "Anden vinyl"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "Standard Pop!"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments eller deluxe"
+    ]
   }
 }

@@ -74,7 +74,7 @@ const main = () => {
     const file = path.join(FOLDER, `${code}.json`);
     const content = readJson(file);
     changed.forEach(key => delete content.messages[key]);
-    writeJson(file, { messages: sorted(content.messages), console: content.console });
+    writeJson(file, { ...content, messages: sorted(content.messages) });
   });
   changed.forEach(key => delete fingerprints.translated[key]);
   writeJson(FINGERPRINTS, { ...fingerprints, translated: sorted(fingerprints.translated) });

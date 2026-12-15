@@ -4989,5 +4989,647 @@
       "Search comics, figures, statues, cards and more",
       "ابحث عن قصص مصورة ومجسمات وتماثيل وبطاقات وغيرها"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "مجسمات أكشن"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "ملابس"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "حزم ومجموعات"
+    ],
+    "category.comics": [
+      "Comics",
+      "قصص مصورة"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "كوسبلاي وإكسسوارات"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "مجموعات LEGO"
+    ],
+    "category.statues": [
+      "Statues",
+      "تماثيل"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "بطاقات تجميع"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "مجسمات فينيل"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "نوع الملابس"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "حقيبة أو حقيبة ظهر"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "أذنان أو عصابة رأس"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "قبعة"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "هودي أو جاكيت"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "مجوهرات"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "أخرى"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "دبوس أو رقعة"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "وشاح"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "جوارب"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "تيشيرت"
+    ],
+    "field.box.label": [
+      "Box",
+      "العلبة"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "بدون علبة"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "مفتوحة"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "مغلقة"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "نوع البطاقة"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "توقيع"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "بطاقة أساسية"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "تشيس أو موازية"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "ظرف أو علبة مغلقة"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "بطاقة رسم"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "اكتب رقم الشهادة من الملصق، وأرفق صورة واضحة للملصق."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "رقم الشهادة"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "الحقبة"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "العصر البرونزي (من 1970 إلى 1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "العصر النحاسي (من 1984 إلى 1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "العصر الذهبي (من 1938 إلى 1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "العصر الحديث (من 1992 فصاعدًا)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "العصر الفضي (من 1956 إلى 1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "مزايا القصة المصورة"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "الظهور الأول"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "عدد مهم"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "موقّع"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "غلاف بديل"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "الصيغة"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "رواية مصورة"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "غلاف مقوّى"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "أومنيبوس"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "عدد منفرد"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "نسخة ورقية مجمّعة"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "الحالة"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "مقبول"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "جيد"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "مصنّف"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "شبه جديد"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "جديد / مغلق"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "جيد جدًا"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "المحتويات"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "كامل"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "ينقصه شيء"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "غير متأكد"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "الإصدار"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "تشيس"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "حصري للمعارض"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "حصري للمتجر"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "مرقّم أو محدود"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "موقّع"
+    ],
+    "field.era.label": [
+      "Made",
+      "تاريخ الصنع"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000 أو بعده"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "قبل 2000 (قديم)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "مقياس المجسم"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 بوصة"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3.75 بوصة"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 بوصات"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 بوصات"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "أخرى"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "مقياس السُّدس (1:6)"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "اللمسة النهائية"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "ألماسي أو لامع"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "بسطح مخملي"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "يتوهج في الظلام"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "معدني"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "العيوب"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "عيوب بسيطة"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "بلا عيوب"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "عيوب واضحة"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "الدرجة"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6.9 وما دون"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "من 7.0 إلى 7.9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "من 8.0 إلى 8.9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "من 9.0 إلى 9.4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "من 9.5 إلى 9.9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "الدرجة"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "شركة التصنيف"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "أخرى"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "رقم المنتج أو المجموعة"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "نوع LEGO"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "قطع مفردة بالجملة"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "مجسم صغير"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "كيس بولي"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "مجموعة"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "محتويات المجموعة"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "ملابس"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "بطاقات تجميع"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "قصص مصورة"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "مجسمات أكشن"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO أو مجسمات صغيرة"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "مزيج"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "تماثيل"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "مجسمات فينيل"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "نوع المجموعة"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "سلسلة كاملة"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "مجموعة متنوعة"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "مجموعة للمبتدئين"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "نوع الإكسسوار"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "درع واقٍ"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "زي"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "خوذة أو قناع"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "سيف ضوئي"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "أخرى"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "نسخة إكسسوار"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "ترس"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "عصا سحرية"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "باروكة أو إكسسوار"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "هل لا يزال يُنتج؟"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "لا يزال يُنتج"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "متوقف إنتاجه"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "هل يُشحن خارج الولايات المتحدة؟"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "لا"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "نعم"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "مقياس التمثال"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 أو الحجم الفاخر"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "صغير (أصغر من 1:10)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "نوع التمثال"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "تمثال نصفي"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "ديورامة"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "تمثال"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "العالم"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "مستقل"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "أخرى"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "نوع الفينيل"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 بوصات أو ضخم"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "فينيل صغير"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "فينيل آخر"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "Pop! قياسي"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides وMoments أو فاخر"
+    ]
   }
 }

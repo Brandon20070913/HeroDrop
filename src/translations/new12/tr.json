@@ -4989,5 +4989,647 @@
       "Search comics, figures, statues, cards and more",
       "Çizgi roman, figür, heykel, kart ve daha fazlasını arayın"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "Aksiyon figürleri"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "Giyim"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "Paketler ve toplu satışlar"
+    ],
+    "category.comics": [
+      "Comics",
+      "Çizgi romanlar"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "Cosplay ve aksesuarlar"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "LEGO setleri"
+    ],
+    "category.statues": [
+      "Statues",
+      "Heykeller"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "Koleksiyon kartları"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "Vinil figürler"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "Giyim türü"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "Çanta veya sırt çantası"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "Kulaklar veya saç bandı"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "Şapka"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "Kapüşonlu veya ceket"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "Takılar"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "Diğer"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "Rozet veya yama"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "Atkı"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "Çoraplar"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "Tişört"
+    ],
+    "field.box.label": [
+      "Box",
+      "Kutu"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "Kutusuz"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "Açılmış"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "Açılmamış"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "Kart türü"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "İmza"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "Temel kart"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "Chase veya paralel"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "Açılmamış paket veya kutu"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "Eskiz kartı"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "Etiketteki sertifika numarasını yazın ve etiketin net bir fotoğrafını ekleyin."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "Sertifika numarası"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "Dönem"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "Bronz Çağ (1970 ile 1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "Bakır Çağ (1984 ile 1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "Altın Çağ (1938 ile 1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "Modern Çağ (1992'den itibaren)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "Gümüş Çağ (1956 ile 1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "Çizgi roman özellikleri"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "İlk çıkış"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "Önemli sayı"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "İmzalı"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "Varyant kapak"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "Format"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "Grafik roman"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "Ciltli"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "Omnibus"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "Tek sayı"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "Ciltsiz derleme"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "Durum"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "Orta"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "İyi"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "Derecelendirilmiş"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "Yeni gibi"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "Yeni / Açılmamış"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "Çok iyi"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "İçindekiler"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "Eksiksiz"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "Eksik bir şey var"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "Emin değilim"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "Seri"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "Chase"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "Fuara özel"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "Mağazaya özel"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "Numaralı veya sınırlı"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "İmzalı"
+    ],
+    "field.era.label": [
+      "Made",
+      "Üretim dönemi"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000 ve sonrası"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "2000 öncesi (vintage)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "Figür ölçeği"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 inç"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3,75 inç"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 inç"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 inç"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "Diğer"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "Altıda bir ölçek (1:6)"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "Yüzey"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "Elmas veya simli"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "Kadifemsi kaplama"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "Karanlıkta parlar"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "Metalik"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "Kusurlar"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "Küçük kusurlar"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "Kusur yok"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "Belirgin kusurlar"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "Derece"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6,9 ve altı"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "7,0 ile 7,9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "8,0 ile 8,9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "9,0 ile 9,4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "9,5 ile 9,9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "Puan"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "Derecelendirme şirketi"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "Diğer"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "Ürün veya set numarası"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "LEGO türü"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "Dökme yapı taşı veya parça"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "Minifigür"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "Polybag"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "Set"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "Paketin içeriği"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "Giyim"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "Koleksiyon kartları"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "Çizgi romanlar"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "Aksiyon figürleri"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO veya minifigürler"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "Karışık"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "Heykeller"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "Vinil figürler"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "Paket türü"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "Tam seri"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "Karışık paket"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "Başlangıç koleksiyonu"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "Prop türü"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "Zırh"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "Kostüm"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "Kask veya maske"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "Işın kılıcı"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "Diğer"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "Prop replikası"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "Kalkan"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "Asa"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "Peruk veya aksesuar"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "Hâlâ üretiliyor mu?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "Hâlâ üretiliyor"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "Üretimden kalkmış"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "ABD dışına gönderiliyor mu?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "Hayır"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "Evet"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "Heykel ölçeği"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 veya premium boy"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "Mini (1:10'dan küçük)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "Heykel türü"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "Büst"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "Diorama"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "Heykel"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "Evren"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "Bağımsız"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "Diğer"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "Vinil türü"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 inç veya jumbo"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "Mini vinil figürler"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "Diğer vinil"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "Standart Pop!"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments veya deluxe"
+    ]
   }
 }

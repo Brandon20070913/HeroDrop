@@ -3495,5 +3495,647 @@
       "Search comics, figures, statues, cards and more",
       "Hae sarjakuvia, figuureja, patsaita, kortteja ja muuta"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "Toimintafiguurit"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "Vaatteet"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "Paketit ja erät"
+    ],
+    "category.comics": [
+      "Comics",
+      "Sarjakuvat"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "Cosplay ja rekvisiitta"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "LEGO-sarjat"
+    ],
+    "category.statues": [
+      "Statues",
+      "Patsaat"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "Keräilykortit"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "Vinyylifiguurit"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "Vaatteen tyyppi"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "Laukku tai reppu"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "Korvat tai panta"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "Hattu"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "Huppari tai takki"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "Korut"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "Muu"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "Pinssi tai kangasmerkki"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "Huivi"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "Sukat"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "T-paita"
+    ],
+    "field.box.label": [
+      "Box",
+      "Laatikko"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "Ilman laatikkoa"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "Avattu"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "Avaamaton"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "Kortin tyyppi"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "Nimikirjoitus"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "Peruskortti"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "Chase tai parallel"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "Avaamaton pakkaus tai laatikko"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "Luonnoskortti"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "Kirjoita sertifikaattinumero tarrasta ja lisää selkeä kuva tarrasta."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "Sertifikaattinumero"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "Aikakausi"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "Pronssikausi (1970–1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "Kuparikausi (1984–1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "Kultakausi (1938–1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "Moderni kausi (1992 alkaen)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "Hopeakausi (1956–1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "Sarjakuvan ominaisuudet"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "Ensiesiintyminen"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "Avainnumero"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "Nimikirjoitettu"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "Varianttikansi"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "Muoto"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "Graafinen romaani"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "Kovakantinen"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "Omnibus"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "Yksittäinen lehti"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "Pehmeäkantinen kokoelma"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "Kunto"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "Tyydyttävä"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "Hyvä"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "Gradattu"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "Kuin uusi"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "Uusi / Avaamaton"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "Erittäin hyvä"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "Sisältö"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "Kaikki osat mukana"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "Osia puuttuu"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "En ole varma"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "Painos"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "Chase"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "Conventio-eksklusiivinen"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "Kauppaeksklusiivinen"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "Numeroitu tai rajoitettu"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "Nimikirjoitettu"
+    ],
+    "field.era.label": [
+      "Made",
+      "Valmistettu"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "Vuonna 2000 tai myöhemmin"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "Ennen vuotta 2000 (vintage)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "Figuurin koko"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 tuumaa"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3,75 tuumaa"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 tuumaa"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 tuumaa"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "Muu"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "Kuudesosakoko (1:6)"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "Pinta"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "Timantti tai glitter"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "Samettipintainen"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "Hohtaa pimeässä"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "Metallinen"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "Viat"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "Pienet viat"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "Ei vikoja"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "Näkyvät viat"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "Gradaus"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6,9 ja alle"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "7,0–7,9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "8,0–8,9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "9,0–9,4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "9,5–9,9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "Arvosana"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "Gradausyhtiö"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "Muu"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "Tuote- tai sarjanumero"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "LEGO-tyyppi"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "Irtopalikat tai -osat"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "Minifiguuri"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "Polybag"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "Sarja"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "Mitä erässä on"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "Vaatteet"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "Keräilykortit"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "Sarjakuvat"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "Toimintafiguurit"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO tai minifiguurit"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "Sekoitus"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "Patsaat"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "Vinyylifiguurit"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "Erän tyyppi"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "Täydellinen sarja"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "Sekaerä"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "Aloituskokoelma"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "Rekvisiitan tyyppi"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "Panssari"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "Asu"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "Kypärä tai naamio"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "Valomiekka"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "Muu"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "Rekvisiittakopio"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "Kilpi"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "Taikasauva"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "Peruukki tai asuste"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "Yhä valmistuksessa?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "Yhä valmistuksessa"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "Tuotanto päättynyt"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "Postitetaanko Yhdysvaltojen ulkopuolelle?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "Ei"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "Kyllä"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "Patsaan koko"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 tai premium-koko"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "Mini (pienempi kuin 1:10)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "Patsaan tyyppi"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "Rintakuva"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "Diorama"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "Patsas"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "Universumi"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "Indie"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "Muu"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "Vinyylin tyyppi"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 tuumaa tai jumbo"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "Minivinyyli"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "Muu vinyyli"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "Tavallinen Pop!"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments tai deluxe"
+    ]
   }
 }

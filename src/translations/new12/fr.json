@@ -3495,5 +3495,647 @@
       "Search comics, figures, statues, cards and more",
       "Rechercher des comics, figurines, statues, cartes et plus encore"
     ]
+  },
+  "listing": {
+    "category.action-figures": [
+      "Action figures",
+      "Figurines articulées"
+    ],
+    "category.apparel": [
+      "Apparel",
+      "Vêtements"
+    ],
+    "category.bundles-lots": [
+      "Bundles and lots",
+      "Lots et ensembles"
+    ],
+    "category.comics": [
+      "Comics",
+      "Comics"
+    ],
+    "category.cosplay-props": [
+      "Cosplay and props",
+      "Cosplay et accessoires"
+    ],
+    "category.lego-sets": [
+      "LEGO sets",
+      "Sets LEGO"
+    ],
+    "category.statues": [
+      "Statues",
+      "Statues"
+    ],
+    "category.trading-cards": [
+      "Trading cards",
+      "Cartes à collectionner"
+    ],
+    "category.vinyl-figures": [
+      "Vinyl figures",
+      "Figurines en vinyle"
+    ],
+    "field.apparelType.label": [
+      "Apparel type",
+      "Type de vêtement"
+    ],
+    "field.apparelType.option.bag": [
+      "Bag or backpack",
+      "Sac ou sac à dos"
+    ],
+    "field.apparelType.option.ears": [
+      "Ears or headband",
+      "Oreilles ou serre-tête"
+    ],
+    "field.apparelType.option.hat": [
+      "Hat",
+      "Chapeau"
+    ],
+    "field.apparelType.option.hoodie-jacket": [
+      "Hoodie or jacket",
+      "Sweat à capuche ou veste"
+    ],
+    "field.apparelType.option.jewelry": [
+      "Jewelry",
+      "Bijoux"
+    ],
+    "field.apparelType.option.other": [
+      "Other",
+      "Autre"
+    ],
+    "field.apparelType.option.pin-patch": [
+      "Pin or patch",
+      "Pin’s ou écusson"
+    ],
+    "field.apparelType.option.scarf": [
+      "Scarf",
+      "Écharpe"
+    ],
+    "field.apparelType.option.socks": [
+      "Socks",
+      "Chaussettes"
+    ],
+    "field.apparelType.option.t-shirt": [
+      "T-shirt",
+      "T-shirt"
+    ],
+    "field.box.label": [
+      "Box",
+      "Boîte"
+    ],
+    "field.box.option.no-box": [
+      "No box",
+      "Sans boîte"
+    ],
+    "field.box.option.opened": [
+      "Opened",
+      "Ouvert"
+    ],
+    "field.box.option.sealed": [
+      "Sealed",
+      "Scellé"
+    ],
+    "field.cardType.label": [
+      "Card type",
+      "Type de carte"
+    ],
+    "field.cardType.option.autograph": [
+      "Autograph",
+      "Autographe"
+    ],
+    "field.cardType.option.base": [
+      "Base card",
+      "Carte de base"
+    ],
+    "field.cardType.option.chase-parallel": [
+      "Chase or parallel",
+      "Chase ou parallèle"
+    ],
+    "field.cardType.option.sealed-product": [
+      "Sealed pack or box",
+      "Paquet ou boîte scellés"
+    ],
+    "field.cardType.option.sketch": [
+      "Sketch card",
+      "Carte croquis"
+    ],
+    "field.certNumber.helpText": [
+      "Type the certificate number from the label, and include a clear photo of the label.",
+      "Saisissez le numéro de certificat figurant sur l’étiquette et joignez une photo nette de l’étiquette."
+    ],
+    "field.certNumber.label": [
+      "Cert number",
+      "Numéro de certificat"
+    ],
+    "field.comicEra.label": [
+      "Era",
+      "Époque"
+    ],
+    "field.comicEra.option.bronze": [
+      "Bronze Age (1970 to 1985)",
+      "Âge de bronze (1970 à 1985)"
+    ],
+    "field.comicEra.option.copper": [
+      "Copper Age (1984 to 1991)",
+      "Âge de cuivre (1984 à 1991)"
+    ],
+    "field.comicEra.option.golden": [
+      "Golden Age (1938 to 1955)",
+      "Âge d’or (1938 à 1955)"
+    ],
+    "field.comicEra.option.modern": [
+      "Modern Age (1992 on)",
+      "Âge moderne (depuis 1992)"
+    ],
+    "field.comicEra.option.silver": [
+      "Silver Age (1956 to 1970)",
+      "Âge d’argent (1956 à 1970)"
+    ],
+    "field.comicFeatures.label": [
+      "Comic features",
+      "Caractéristiques du comic"
+    ],
+    "field.comicFeatures.option.first-appearance": [
+      "First appearance",
+      "Première apparition"
+    ],
+    "field.comicFeatures.option.key-issue": [
+      "Key issue",
+      "Numéro clé"
+    ],
+    "field.comicFeatures.option.signed": [
+      "Signed",
+      "Dédicacé"
+    ],
+    "field.comicFeatures.option.variant-cover": [
+      "Variant cover",
+      "Couverture variante"
+    ],
+    "field.comicFormat.label": [
+      "Format",
+      "Format"
+    ],
+    "field.comicFormat.option.graphic-novel": [
+      "Graphic novel",
+      "Roman graphique"
+    ],
+    "field.comicFormat.option.hardcover": [
+      "Hardcover",
+      "Relié"
+    ],
+    "field.comicFormat.option.omnibus": [
+      "Omnibus",
+      "Omnibus"
+    ],
+    "field.comicFormat.option.single": [
+      "Single issue",
+      "Numéro seul"
+    ],
+    "field.comicFormat.option.trade-paperback": [
+      "Trade paperback",
+      "Recueil broché"
+    ],
+    "field.condition.label": [
+      "Condition",
+      "État"
+    ],
+    "field.condition.option.fair": [
+      "Fair",
+      "État correct"
+    ],
+    "field.condition.option.good": [
+      "Good",
+      "Bon état"
+    ],
+    "field.condition.option.graded": [
+      "Graded",
+      "Gradé"
+    ],
+    "field.condition.option.like-new": [
+      "Like New",
+      "Comme neuf"
+    ],
+    "field.condition.option.new-sealed": [
+      "New / Sealed",
+      "Neuf / Scellé"
+    ],
+    "field.condition.option.very-good": [
+      "Very Good",
+      "Très bon état"
+    ],
+    "field.contents.label": [
+      "Contents",
+      "Contenu"
+    ],
+    "field.contents.option.complete": [
+      "Complete",
+      "Complet"
+    ],
+    "field.contents.option.missing": [
+      "Something missing",
+      "Incomplet"
+    ],
+    "field.contents.option.not-sure": [
+      "Not sure",
+      "Pas sûr"
+    ],
+    "field.editionType.label": [
+      "Edition",
+      "Édition"
+    ],
+    "field.editionType.option.chase": [
+      "Chase",
+      "Chase"
+    ],
+    "field.editionType.option.convention": [
+      "Convention exclusive",
+      "Exclusivité convention"
+    ],
+    "field.editionType.option.exclusive": [
+      "Store exclusive",
+      "Exclusivité boutique"
+    ],
+    "field.editionType.option.numbered": [
+      "Numbered or limited",
+      "Numéroté ou limité"
+    ],
+    "field.editionType.option.signed": [
+      "Signed",
+      "Dédicacé"
+    ],
+    "field.era.label": [
+      "Made",
+      "Fabriqué"
+    ],
+    "field.era.option.modern": [
+      "2000 or later",
+      "2000 ou après"
+    ],
+    "field.era.option.vintage": [
+      "Before 2000 (vintage)",
+      "Avant 2000 (vintage)"
+    ],
+    "field.figureScale.label": [
+      "Figure scale",
+      "Échelle de la figurine"
+    ],
+    "field.figureScale.option.12-inch": [
+      "12 inch",
+      "12 pouces"
+    ],
+    "field.figureScale.option.3-75-inch": [
+      "3.75 inch",
+      "3,75 pouces"
+    ],
+    "field.figureScale.option.6-inch": [
+      "6 inch",
+      "6 pouces"
+    ],
+    "field.figureScale.option.7-inch": [
+      "7 inch",
+      "7 pouces"
+    ],
+    "field.figureScale.option.other": [
+      "Other",
+      "Autre"
+    ],
+    "field.figureScale.option.sixth-scale": [
+      "Sixth scale (1:6)",
+      "Échelle 1/6 (1:6)"
+    ],
+    "field.finish.label": [
+      "Finish",
+      "Finition"
+    ],
+    "field.finish.option.chrome": [
+      "Chrome",
+      "Chrome"
+    ],
+    "field.finish.option.diamond": [
+      "Diamond or glitter",
+      "Diamant ou paillettes"
+    ],
+    "field.finish.option.flocked": [
+      "Flocked",
+      "Floqué"
+    ],
+    "field.finish.option.glow": [
+      "Glows in the dark",
+      "Phosphorescent"
+    ],
+    "field.finish.option.metallic": [
+      "Metallic",
+      "Métallisé"
+    ],
+    "field.flaws.label": [
+      "Flaws",
+      "Défauts"
+    ],
+    "field.flaws.option.minor": [
+      "Minor flaws",
+      "Défauts mineurs"
+    ],
+    "field.flaws.option.none": [
+      "No flaws",
+      "Aucun défaut"
+    ],
+    "field.flaws.option.noticeable": [
+      "Noticeable flaws",
+      "Défauts visibles"
+    ],
+    "field.grade.label": [
+      "Grade",
+      "Grade"
+    ],
+    "field.grade.option.grade-6-9-and-below": [
+      "6.9 and below",
+      "6,9 et moins"
+    ],
+    "field.grade.option.grade-7-0-to-7-9": [
+      "7.0 to 7.9",
+      "7,0 à 7,9"
+    ],
+    "field.grade.option.grade-8-0-to-8-9": [
+      "8.0 to 8.9",
+      "8,0 à 8,9"
+    ],
+    "field.grade.option.grade-9-0-to-9-4": [
+      "9.0 to 9.4",
+      "9,0 à 9,4"
+    ],
+    "field.grade.option.grade-9-5-to-9-9": [
+      "9.5 to 9.9",
+      "9,5 à 9,9"
+    ],
+    "field.gradeScore.label": [
+      "Score",
+      "Note"
+    ],
+    "field.gradingCompany.label": [
+      "Grading company",
+      "Société de gradation"
+    ],
+    "field.gradingCompany.option.afa": [
+      "AFA",
+      "AFA"
+    ],
+    "field.gradingCompany.option.beckett": [
+      "Beckett",
+      "Beckett"
+    ],
+    "field.gradingCompany.option.cbcs": [
+      "CBCS",
+      "CBCS"
+    ],
+    "field.gradingCompany.option.cgc": [
+      "CGC",
+      "CGC"
+    ],
+    "field.gradingCompany.option.other": [
+      "Other",
+      "Autre"
+    ],
+    "field.gradingCompany.option.psa": [
+      "PSA",
+      "PSA"
+    ],
+    "field.gradingCompany.option.sgc": [
+      "SGC",
+      "SGC"
+    ],
+    "field.itemNumber.label": [
+      "Item or set number",
+      "Numéro d’article ou de set"
+    ],
+    "field.legoType.label": [
+      "LEGO type",
+      "Type de LEGO"
+    ],
+    "field.legoType.option.bulk": [
+      "Bulk bricks or parts",
+      "Briques ou pièces en vrac"
+    ],
+    "field.legoType.option.minifigure": [
+      "Minifigure",
+      "Minifigurine"
+    ],
+    "field.legoType.option.polybag": [
+      "Polybag",
+      "Polybag"
+    ],
+    "field.legoType.option.set": [
+      "Set",
+      "Set"
+    ],
+    "field.lotContents.label": [
+      "What's in the lot",
+      "Contenu du lot"
+    ],
+    "field.lotContents.option.apparel": [
+      "Apparel",
+      "Vêtements"
+    ],
+    "field.lotContents.option.cards": [
+      "Trading cards",
+      "Cartes à collectionner"
+    ],
+    "field.lotContents.option.comics": [
+      "Comics",
+      "Comics"
+    ],
+    "field.lotContents.option.figures": [
+      "Action figures",
+      "Figurines articulées"
+    ],
+    "field.lotContents.option.lego": [
+      "LEGO or minifigures",
+      "LEGO ou minifigurines"
+    ],
+    "field.lotContents.option.mixed": [
+      "A mix",
+      "Un mélange"
+    ],
+    "field.lotContents.option.statues": [
+      "Statues",
+      "Statues"
+    ],
+    "field.lotContents.option.vinyl": [
+      "Vinyl figures",
+      "Figurines en vinyle"
+    ],
+    "field.lotType.label": [
+      "Lot type",
+      "Type de lot"
+    ],
+    "field.lotType.option.complete-run": [
+      "Complete run",
+      "Série complète"
+    ],
+    "field.lotType.option.mixed": [
+      "Mixed lot",
+      "Lot mixte"
+    ],
+    "field.lotType.option.starter": [
+      "Starter collection",
+      "Collection de départ"
+    ],
+    "field.propType.label": [
+      "Prop type",
+      "Type d’accessoire"
+    ],
+    "field.propType.option.armor": [
+      "Armor",
+      "Armure"
+    ],
+    "field.propType.option.costume": [
+      "Costume",
+      "Costume"
+    ],
+    "field.propType.option.helmet-mask": [
+      "Helmet or mask",
+      "Casque ou masque"
+    ],
+    "field.propType.option.lightsaber": [
+      "Lightsaber",
+      "Sabre laser"
+    ],
+    "field.propType.option.other": [
+      "Other",
+      "Autre"
+    ],
+    "field.propType.option.replica": [
+      "Prop replica",
+      "Réplique d’accessoire"
+    ],
+    "field.propType.option.shield": [
+      "Shield",
+      "Bouclier"
+    ],
+    "field.propType.option.wand": [
+      "Wand",
+      "Baguette"
+    ],
+    "field.propType.option.wig-accessory": [
+      "Wig or accessory",
+      "Perruque ou accessoire"
+    ],
+    "field.retired.label": [
+      "Still made?",
+      "Toujours fabriqué ?"
+    ],
+    "field.retired.option.current": [
+      "Still made",
+      "Toujours fabriqué"
+    ],
+    "field.retired.option.retired": [
+      "Retired or vaulted",
+      "Fin de série ou retiré"
+    ],
+    "field.shipsInternationally.label": [
+      "Ships outside the United States?",
+      "Livraison hors des États-Unis ?"
+    ],
+    "field.shipsInternationally.option.no": [
+      "No",
+      "Non"
+    ],
+    "field.shipsInternationally.option.yes": [
+      "Yes",
+      "Oui"
+    ],
+    "field.statueScale.label": [
+      "Statue scale",
+      "Échelle de la statue"
+    ],
+    "field.statueScale.option.1-4": [
+      "1:4 or premium format",
+      "1:4 ou format premium"
+    ],
+    "field.statueScale.option.mini": [
+      "Mini (smaller than 1:10)",
+      "Mini (plus petit que 1:10)"
+    ],
+    "field.statueType.label": [
+      "Statue type",
+      "Type de statue"
+    ],
+    "field.statueType.option.bust": [
+      "Bust",
+      "Buste"
+    ],
+    "field.statueType.option.diorama": [
+      "Diorama",
+      "Diorama"
+    ],
+    "field.statueType.option.statue": [
+      "Statue",
+      "Statue"
+    ],
+    "field.universe.label": [
+      "Universe",
+      "Univers"
+    ],
+    "field.universe.option.dark-horse": [
+      "Dark Horse",
+      "Dark Horse"
+    ],
+    "field.universe.option.dc": [
+      "DC",
+      "DC"
+    ],
+    "field.universe.option.disney": [
+      "Disney",
+      "Disney"
+    ],
+    "field.universe.option.harry-potter": [
+      "Harry Potter",
+      "Harry Potter"
+    ],
+    "field.universe.option.image": [
+      "Image",
+      "Image"
+    ],
+    "field.universe.option.indie": [
+      "Indie",
+      "Indie"
+    ],
+    "field.universe.option.marvel": [
+      "Marvel",
+      "Marvel"
+    ],
+    "field.universe.option.other": [
+      "Other",
+      "Autre"
+    ],
+    "field.universe.option.pixar": [
+      "Pixar",
+      "Pixar"
+    ],
+    "field.universe.option.star-wars": [
+      "Star Wars",
+      "Star Wars"
+    ],
+    "field.vinylType.label": [
+      "Vinyl type",
+      "Type de vinyle"
+    ],
+    "field.vinylType.option.jumbo": [
+      "10 inch or jumbo",
+      "10 pouces ou jumbo"
+    ],
+    "field.vinylType.option.mini": [
+      "Mini vinyl",
+      "Mini vinyle"
+    ],
+    "field.vinylType.option.other": [
+      "Other vinyl",
+      "Autre vinyle"
+    ],
+    "field.vinylType.option.pop": [
+      "Standard Pop!",
+      "Pop! standard"
+    ],
+    "field.vinylType.option.rides-moments": [
+      "Rides, Moments or deluxe",
+      "Rides, Moments ou deluxe"
+    ]
   }
 }

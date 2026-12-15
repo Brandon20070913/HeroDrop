@@ -50,6 +50,7 @@ import { ClientApp, renderApp } from './app';
 import { languageInState, loadLanguageFiles } from './util/capeswapLanguages';
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
+import { withTranslatedListingNames } from './util/capeswapListingNames';
 
 const render = (store, shouldHydrate) => {
   // If the server already loaded the auth information, render the app
@@ -85,9 +86,13 @@ const render = (store, shouldHydrate) => {
         return { ...collectedData, [name]: content.data || {} };
       }, {});
       // CapeSwap Local pickup (22 features, 9): the switch offers pickup on item listings
-      const appConfig = withLocalPickup(
-        mergeConfig(hostedConfig, defaultConfig),
-        isFeature22OnInState(store.getState(), 'localPickup')
+      // New 12 (1): Console's category and listing-field names in the picked language
+      const appConfig = withTranslatedListingNames(
+        withLocalPickup(
+          mergeConfig(hostedConfig, defaultConfig),
+          isFeature22OnInState(store.getState(), 'localPickup')
+        ),
+        languageFiles
       );
 
       if (shouldHydrate) {
