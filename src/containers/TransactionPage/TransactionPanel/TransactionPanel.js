@@ -19,7 +19,7 @@ import PickupPanel from './PickupPanel';
 import BookingLocationMaybe from './BookingLocationMaybe';
 import FeedSection from './FeedSection';
 import DiminishedActionButtonMaybe from './DiminishedActionButtonMaybe';
-import PanelHeading from './PanelHeading';
+import PanelHeading, { shipWithinDaysOf } from './PanelHeading';
 import ReportWindow from './ReportWindow';
 import PayoutDate from './PayoutDate';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
@@ -274,6 +274,13 @@ export class TransactionPanelComponent extends Component {
               listingTitle={listingTitle}
               listingDeleted={listingDeleted}
               orderId={transactionId?.uuid}
+              shipWithinDays={shipWithinDaysOf({
+                processName: stateData.processName,
+                processState: stateData.processState,
+                deliveryMethod,
+                protectedData,
+                metadata: transactionMetadata,
+              })}
             />
 
             {/* Trust rebuild 6-2: the seller sees the buyer badges the buyer holds */}

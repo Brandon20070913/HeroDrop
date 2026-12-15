@@ -2724,6 +2724,8 @@
   "HeroDrop.oneTap.error.timeout": "That took too long. Please try again, or carry on by hand.",
   "HeroDrop.oneTap.working": "Working on it…",
   "HeroDrop.order.number": "Order number: {number}",
+  "HeroDrop.order.customer.shipWithin": "{providerName} ships within {days, plural, one {# business day} other {# business days}} of payment. You'll be notified when it ships.",
+  "HeroDrop.order.provider.shipWithin": "Ship it within {days, plural, one {# business day} other {# business days}} of payment, then mark it shipped.",
   "HeroDrop.order.provider.shipped.title": "You shipped this order to {customerName}.",
   "HeroDrop.order.steps.arrived": "Arrived",
   "HeroDrop.order.steps.done": "Done",

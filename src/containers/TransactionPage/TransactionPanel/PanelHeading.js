@@ -9,6 +9,9 @@ import { H1, H2, NamedLink } from '../../../components';
 import css from './TransactionPanel.module.css';
 import { formatMoney } from '../../../util/currency';
 import { orderNumberOf } from '../../../util/capeswapInsurance';
+import { isCalendarDay } from '../../../util/capeswapFirstsCore';
+import { extraDaysOf } from '../../../util/capeswapShipByCore';
+import configFirsts from '../../../config/configFirsts';
 
 const createListingLink = (listingId, label, listingDeleted, searchParams = {}, className = '') => {
   if (!listingDeleted) {
@@ -53,6 +56,32 @@ export const orderStepOf = (processName, processState, deliveryMethod) =>
   STEP_OF_STATE[processState] != null
     ? STEP_OF_STATE[processState]
     : null;
+
+/**
+ * User friction Q4 (45): while a paid, shipped order waits to be shipped, the order page says
+ * the rule: the seller ships within 3 business days of payment (configFirsts.js
+ * shipBusinessDays, the same days as the ship-by date). Not when the buyer asked the seller to
+ * ship later, or the seller added a day: the note about that already gives the date.
+ *
+ * @param {Object} params
+ * @param {string} params.processName
+ * @param {string} params.processState
+ * @param {string} params.deliveryMethod
+ * @param {Object?} params.protectedData the order's protectedData (shipAfter)
+ * @param {Object?} params.metadata the order's metadata (a day added)
+ * @returns {number|null} the business days, or null when the line doesn't show
+ */
+export const shipWithinDaysOf = params => {
+  const { processName, processState, deliveryMethod, protectedData, metadata } = params || {};
+  const waitsToShip =
+    processName === 'default-purchase' &&
+    processState === 'purchased' &&
+    deliveryMethod === 'shipping';
+  if (!waitsToShip || isCalendarDay(protectedData?.shipAfter) || extraDaysOf(metadata) > 0) {
+    return null;
+  }
+  return configFirsts.shipBusinessDays;
+};
 
 // User friction #33: a paid order shows its number (the same short number as on the
 // collection report), so buyer, seller and support can name it
@@ -116,6 +145,7 @@ const PanelHeading = props => {
     listingDeleted,
     isCustomerBanned,
     orderId,
+    shipWithinDays,
   } = props;
   const orderNumber =
     processName === 'default-purchase' && PAID_STATES.includes(processState)
@@ -170,9 +200,25 @@ const PanelHeading = props => {
       ) : null}
       {!listingDeleted && showExtraInfo ? (
         <p className={css.transactionInfoMessage}>
+          {isCustomer && shipWithinDays ? (
+            // User friction Q4: the buyer is told the seller ships within 3 business days
+            <FormattedMessage
+              id="HeroDrop.order.customer.shipWithin"
+              values={{ providerName, days: shipWithinDays }}
+            />
+          ) : (
+            <FormattedMessage
+              id={`TransactionPage.${processName}.${transactionRole}.${processState}.extraInfo`}
+              values={{ customerName, providerName, marketplaceName, deliveryMethod, breakline }}
+            />
+          )}
+        </p>
+      ) : null}
+      {!listingDeleted && isProvider && shipWithinDays ? (
+        <p className={css.transactionInfoMessage}>
           <FormattedMessage
-            id={`TransactionPage.${processName}.${transactionRole}.${processState}.extraInfo`}
-            values={{ customerName, providerName, marketplaceName, deliveryMethod, breakline }}
+            id="HeroDrop.order.provider.shipWithin"
+            values={{ days: shipWithinDays }}
           />
         </p>
       ) : null}
