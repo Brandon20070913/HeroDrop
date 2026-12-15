@@ -35,12 +35,46 @@ const mockReq = (body = {}, extra = {}) => ({
 });
 
 /**
+ * A listing as Sharetribe's Integration API really sends it to this site's client (plain JSON):
+ * IDs are plain text, and only the relationships asked for with `include` are there.
+ *
+ * @param {Object} listing an integrationListing
+ * @param {string|Array<string>?} include e.g. 'author,images'
+ */
+const asSharetribeJson = (listing, include) => {
+  const wanted = (Array.isArray(include) ? include : `${include || ''}`.split(','))
+    .map(s => s.trim())
+    .filter(Boolean);
+  const plain = ref => (ref && typeof ref === 'object' ? ref.uuid : ref);
+  const relationships = {};
+  Object.entries(listing.relationships || {}).forEach(([name, rel]) => {
+    if (!wanted.includes(name)) {
+      return;
+    }
+    const data = rel?.data;
+    relationships[name] = {
+      data: Array.isArray(data)
+        ? data.map(d => ({ ...d, id: plain(d.id) }))
+        : data
+        ? { ...data, id: plain(data.id) }
+        : null,
+    };
+  });
+  return {
+    ...JSON.parse(JSON.stringify(listing)),
+    id: plain(listing.id),
+    relationships,
+  };
+};
+
+/**
  * A fake Integration API with listings (and users) kept in memory. Records every write.
  *
  * @param {Array<Object>} listings Integration API style listings ({ id: { uuid }, attributes, relationships })
- * @param {Object?} options { users: [], included: [] }
+ * @param {Object?} options { users: [], included: [], realShape }
+ *   realShape: answer listings/show the way Sharetribe really does (asSharetribeJson)
  */
-const fakeIntegration = (listings = [], { users = [], included = [] } = {}) => {
+const fakeIntegration = (listings = [], { users = [], included = [], realShape = false } = {}) => {
   const store = new Map(listings.map(l => [l.id.uuid, JSON.parse(JSON.stringify(l))]));
   const writes = [];
   const idOf = v => (v && typeof v === 'object' ? v.uuid : v);
@@ -53,7 +87,7 @@ const fakeIntegration = (listings = [], { users = [], included = [] } = {}) => {
           e.status = 404;
           throw e;
         }
-        return { data: l, included };
+        return { data: realShape ? asSharetribeJson(l, query.include) : l, included };
       }
       if (path === 'listings/query') {
         const states = query.states ? `${query.states}`.split(',') : null;
@@ -140,4 +174,11 @@ const fakeSdk = ({ userId, email, profile = {}, extra = {} } = {}) => ({
   ...extra,
 });
 
-module.exports = { mockRes, mockReq, fakeIntegration, integrationListing, fakeSdk };
+module.exports = {
+  mockRes,
+  mockReq,
+  fakeIntegration,
+  integrationListing,
+  asSharetribeJson,
+  fakeSdk,
+};

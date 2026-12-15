@@ -64,9 +64,11 @@ beforeEach(() => {
   getSdk.mockReturnValue(
     fakeSdk({ userId: 'seller-1', profile: { displayName: 'TonyS' }, extra: { ownListings } })
   );
-  integration = fakeIntegration([
-    integrationListing({ id: LISTING, authorId: 'seller-1', imageIds: ['img-1', IMAGE] }),
-  ]);
+  // Answers shaped like Sharetribe's real ones: plain-text IDs, only what `include` asks for
+  integration = fakeIntegration(
+    [integrationListing({ id: LISTING, authorId: 'seller-1', imageIds: ['img-1', IMAGE] })],
+    { realShape: true }
+  );
   setIntegrationClientForTests(integration.client);
   reviewStore.clearCacheForTests();
   proof.clearForTests();

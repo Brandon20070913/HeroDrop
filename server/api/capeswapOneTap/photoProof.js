@@ -18,6 +18,7 @@ const {
 const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const reviewStore = require('../../api-util/capeswapReview/reviewStore');
+const { idOf } = require('../../api-util/capeswapReview/listingScan');
 const { getSdk, sendError, sendOk, userIdOrNull, runLimited } = require('./common');
 
 const limiter = createVisitorLimiter({
@@ -123,10 +124,14 @@ const confirm = async (req, res) => {
     return sendError(res, 'off');
   }
   try {
-    const shown = await client.get('listings/show', { id: signed.listingId, include: 'images' });
+    // Sharetribe sends IDs as plain text here, and the author only when it is asked for
+    const shown = await client.get('listings/show', {
+      id: signed.listingId,
+      include: 'author,images',
+    });
     const listing = shown?.data;
-    const authorId = listing?.relationships?.author?.data?.id?.uuid;
-    const imageIds = (listing?.relationships?.images?.data || []).map(i => i.id?.uuid);
+    const authorId = idOf(listing?.relationships?.author?.data?.id);
+    const imageIds = (listing?.relationships?.images?.data || []).map(i => idOf(i.id));
     if (!listing || authorId !== ctx.userId || !imageIds.includes(imageId)) {
       return sendError(res, 'not-found');
     }
