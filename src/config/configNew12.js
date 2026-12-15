@@ -1,0 +1,25 @@
+// CapeSwap "the new 12 features": the features the user-friction report listed as not built
+// (CapeSwap-user-friction-final-report.md, section 2, "Not built"). Every feature here has its
+// own switch, and every switch starts OFF.
+//
+// HOW A SWITCH WORKS (the same as the seller reliability builds, configSellerReliability.js)
+// - "enabled" below is the default for every server.
+// - Each server (staging, live) can turn a feature on or off for itself with a setting on its
+//   Render service's Environment page: NEW12_<NAME>_ENABLED=true or =false, where <NAME> is the
+//   feature's id in capitals with "_" between the words, for example
+//   NEW12_SHIPS_FROM_ENABLED=true. The setting wins over "enabled".
+// - Saving a setting on Render restarts that service. Nothing here needs a new deploy.
+//
+// No feature here charges, holds or refunds any money, and none changes the order process.
+//
+// (The file ends with "module.exports" on purpose: the server reads it too. Keep it a plain
+// list of settings.)
+const configNew12 = {
+  features: [
+    // 3. Currency following you to another device (user friction 15): a signed-in member's
+    //    picked currency is kept in their account, so their other devices show it too.
+    { number: 3, id: 'currencyEveryDevice', name: 'Currency on every device', enabled: false },
+  ],
+};
+
+module.exports = configNew12;

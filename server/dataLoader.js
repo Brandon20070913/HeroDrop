@@ -8,6 +8,7 @@ const {
   launchBasicSettings,
 } = require('./api-util/capeswapLaunchBasics/switches');
 const { reliabilitySwitches } = require('./api-util/capeswapSellerReliability/switches');
+const { new12Switches } = require('./api-util/capeswapNew12/switches');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
@@ -48,6 +49,8 @@ exports.loadData = function(requestUrl, sdk, appInfo) {
     type: 'app/capeswapSellerReliability/SET_SWITCHES',
     payload: reliabilitySwitches(),
   });
+  // CapeSwap "the new 12 features": the same (src/ducks/capeswapNew12.duck.js)
+  store.dispatch({ type: 'app/capeswapNew12/SET_SWITCHES', payload: new12Switches() });
 
   if (PREVENT_DATA_LOADING_IN_SSR) {
     // This might help certain temporary scenarios, where DDOS attack adds load to server.

@@ -42,6 +42,7 @@ const DEFAULT_VALUE = {
   ratesStatus: 'idle',
   setCurrency: noop,
   loadRates: noop,
+  pickCount: 0,
 };
 
 const DisplayCurrencyContext = createContext(DEFAULT_VALUE);
@@ -69,6 +70,9 @@ export const DisplayCurrencyProvider = props => {
   const [ratesStatus, setRatesStatus] = useState('idle');
   // User friction #18: the remembered choice has been read in this browser
   const [savedRead, setSavedRead] = useState(false);
+  // CapeSwap new 12 (3): how many times the visitor picked a currency on this page. The keeper
+  // that puts the choice in the member's account (CurrencyAccountKeeper) watches it.
+  const [pickCount, setPickCount] = useState(0);
   const request = useRef(null);
   const isMounted = useRef(true);
 
@@ -99,13 +103,18 @@ export const DisplayCurrencyProvider = props => {
       });
   }, [isOn, base]);
 
+  // options.fromAccount: the choice comes from the member's account (CurrencyAccountKeeper),
+  // not from the visitor picking it here
   const setCurrency = useCallback(
-    code => {
+    (code, options) => {
       if (!isOn || !findCurrency(code)) {
         return;
       }
       setSelected(code);
       saveCurrency(code);
+      if (!options?.fromAccount) {
+        setPickCount(count => count + 1);
+      }
       if (code !== base) {
         loadRates();
       }
@@ -168,8 +177,9 @@ export const DisplayCurrencyProvider = props => {
       ratesStatus,
       setCurrency,
       loadRates,
+      pickCount,
     };
-  }, [isOn, base, selected, rates, ratesDate, ratesStatus, setCurrency, loadRates]);
+  }, [isOn, base, selected, rates, ratesDate, ratesStatus, setCurrency, loadRates, pickCount]);
 
   return (
     <DisplayCurrencyContext.Provider value={value}>{children}</DisplayCurrencyContext.Provider>

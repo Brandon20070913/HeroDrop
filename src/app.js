@@ -27,6 +27,7 @@ import { MaintenanceMode } from './components';
 import GuestCartKeeper from './components/GuestCartKeeper/GuestCartKeeper';
 import PendingHeartKeeper from './components/FavoriteButton/PendingHeartKeeper';
 import InviteKeeper from './components/CapeSwapDeals/InviteKeeper';
+import CurrencyAccountKeeper from './components/CapeSwapNew12/CurrencyAccountKeeper';
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
 
@@ -241,6 +242,8 @@ export const ClientApp = props => {
               <PendingHeartKeeper />
               {/* CapeSwap Seller invite reward (22 features, 29): remembers an invite link */}
               <InviteKeeper />
+              {/* CapeSwap new 12 (3): the picked currency follows a member to other devices */}
+              <CurrencyAccountKeeper />
             </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>
