@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import { FormattedMessage } from '../../util/reactIntl';
 import { useFirst } from '../../util/capeswapFirsts';
-import { showsRepairLink } from '../../util/capeswapRepair';
+import { hasRepairPartners, showsRepairLink } from '../../util/capeswapRepair';
 import NamedLink from '../NamedLink/NamedLink';
 
 import css from './CapeSwapFirsts.module.css';
@@ -14,7 +14,8 @@ import css from './CapeSwapFirsts.module.css';
  * - RepairLink: on the claim form (with a note that it doesn't change the claim or refund).
  * - ListingRepairLink: on a listing with box flaws or a condition below Like new.
  *
- * Nothing shows while the feature is switched off.
+ * Nothing shows while the feature is switched off, or while no repair partner is listed yet
+ * (user friction 50: the page would only say "coming soon").
  *
  * @component
  * @param {Object} props
@@ -25,7 +26,7 @@ import css from './CapeSwapFirsts.module.css';
 export const RepairLink = props => {
   const { withRefundNote = false, className } = props;
   const isOn = useFirst('repairDesk');
-  if (!isOn) {
+  if (!isOn || !hasRepairPartners()) {
     return null;
   }
   return (
@@ -54,7 +55,7 @@ export const RepairLink = props => {
 export const ListingRepairLink = props => {
   const { listing } = props;
   const isOn = useFirst('repairDesk');
-  if (!isOn || !showsRepairLink(listing)) {
+  if (!isOn || !hasRepairPartners() || !showsRepairLink(listing)) {
     return null;
   }
   return <RepairLink />;
