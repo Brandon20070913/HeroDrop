@@ -54,6 +54,7 @@ const capeswapPickup = require('./api/capeswapPickup');
 const capeswapEmail = require('./api/capeswapEmail');
 const capeswapSellerReliability = require('./api/capeswapSellerReliability');
 const capeswapOneMoreDay = require('./api/capeswapOneMoreDay');
+const capeswapShipPhoto = require('./api/capeswapShipPhoto');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -342,6 +343,13 @@ router.post(
 );
 // CapeSwap seller reliability, Build 2: "Need one more day?" on the seller's order page
 router.post('/capeswap/one-more-day', smallJson, capeswapOneMoreDay.save);
+// CapeSwap seller reliability, Build 3: the photo taken before shipping an order over $300
+router.get('/capeswap/ship-photo', capeswapShipPhoto.status);
+router.post(
+  '/capeswap/ship-photo',
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
+  capeswapShipPhoto.upload
+);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin
 router.get('/capeswap/admin/late-shipping', capeswapSellerReliability.lookup);
 router.post(

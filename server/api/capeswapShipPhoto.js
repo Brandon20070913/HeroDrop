@@ -1,0 +1,184 @@
+/**
+ * CapeSwap seller reliability, Build 3: photo proof before shipping, for orders over $300.
+ *
+ *   GET  /api/capeswap/ship-photo?transactionId=...
+ *        answers { ok, needed, code?, photo: { takenAt, code, url } | null }
+ *        code: for the seller, while the order waits to be shipped
+ *        url: a link to the photo that works for 5 minutes, for the order's buyer and seller
+ *             and admins
+ *   POST /api/capeswap/ship-photo?transactionId=...   body: the photo (JPEG or PNG, 10 MB max)
+ *        the seller's photo of the item next to the code; answers like GET
+ *
+ * The photo is cleaned again here (no location or camera details) and kept in the private
+ * photo storage, the same as receipts and return photos. The order's metadata, which only this
+ * server writes, says where (capeswapShipPhoto). No AI looks at it.
+ *
+ * The order page keeps "I've shipped this order" from working until the photo is saved. The
+ * order process itself doesn't check (that would be a process change: see the developer review
+ * list). Nothing about the order's steps or money changes here. 404 while Build 3 is off.
+ */
+const crypto = require('crypto');
+const core = require('../../src/util/capeswapShipPhotoCore');
+const shipBy = require('../../src/util/capeswapShipByCore');
+const storage = require('../api-util/capeswapFirsts/privateStorage');
+const { CODE_LETTERS } = require('../api-util/capeswapAi/photoProof');
+const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const { idOf } = require('../api-util/capeswapFirsts/integration');
+const { isReliabilityOn } = require('../api-util/capeswapSellerReliability/switches');
+const {
+  createUserLimit,
+  isUuid,
+  requireUser,
+  send,
+  sendError,
+  sendOk,
+} = require('../api-util/capeswapFirsts/routeHelpers');
+
+const readLimit = createUserLimit({ perMinute: 30, perDay: 500 });
+const uploadLimit = createUserLimit({ perMinute: 5, perDay: 40 });
+const CANCEL_TRANSITIONS = ['transition/cancel', 'transition/auto-cancel'];
+const CODE_LENGTH = 6;
+
+const fallbackSecret = crypto.randomBytes(32).toString('hex');
+const secret = (env = process.env) => env.SHARETRIBE_INTEGRATION_CLIENT_SECRET || fallbackSecret;
+
+const log = entry => {
+  // What happened only. Never a person, an order or a photo name.
+  console.log(`[capeswap-ship-photo] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
+/**
+ * The order's code, e.g. "K7QX2M": the same every time for the same order, made from a server
+ * secret, so it is never saved before the photo is.
+ */
+const codeFor = (transactionId, env = process.env) => {
+  const bytes = crypto
+    .createHmac('sha256', secret(env))
+    .update(`ship-photo:${`${transactionId}`.toLowerCase()}`)
+    .digest();
+  return Array.from(bytes.subarray(0, CODE_LENGTH))
+    .map(b => CODE_LETTERS[b % CODE_LETTERS.length])
+    .join('');
+};
+
+const waitsToShip = tx =>
+  shipBy.paidAtOf(tx) != null &&
+  shipBy.shippedAtOf(tx) == null &&
+  shipBy.firstStepAt(tx, CANCEL_TRANSITIONS) == null;
+
+// The order and who the signed-in member is in it, or null after an answer was sent
+const start = async (req, res, limit, env) => {
+  if (!isReliabilityOn('shipPhotoProof', env)) {
+    sendError(res, 'not-found');
+    return null;
+  }
+  const transactionId = req.query?.transactionId;
+  if (!isUuid(transactionId)) {
+    sendError(res, 'bad-request');
+    return null;
+  }
+  const me = await requireUser(req, res);
+  if (!me) {
+    return null;
+  }
+  if (!limit(res, me.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    sendError(res, 'setup-needed');
+    return null;
+  }
+  const tx = (await client.get('transactions/show', {
+    id: transactionId,
+    include: 'provider,customer',
+  }))?.data;
+  const isSeller = idOf(tx?.relationships?.provider?.data?.id) === me.userId;
+  const isBuyer = idOf(tx?.relationships?.customer?.data?.id) === me.userId;
+  if (!tx || !(isSeller || isBuyer || me.isAdmin)) {
+    sendError(res, 'not-found');
+    return null;
+  }
+  return { client, tx, transactionId, isSeller, env };
+};
+
+const answerOf = ({ tx, transactionId, isSeller, env }) => {
+  const needed = core.needsShipPhoto(tx);
+  const saved = core.shipPhotoOf(tx.attributes?.metadata);
+  const url = saved ? storage.privatePhotoLink(saved.photoKey) : null;
+  return {
+    needed,
+    ...(isSeller && needed && waitsToShip(tx) ? { code: codeFor(transactionId, env) } : {}),
+    photo: saved ? { takenAt: saved.takenAt, code: saved.code, url } : null,
+  };
+};
+
+const status = async (req, res, { env = process.env } = {}) => {
+  try {
+    const ready = await start(req, res, readLimit, env);
+    return ready ? sendOk(res, answerOf(ready)) : null;
+  } catch (e) {
+    log({ event: 'status-failed', status: e?.status || null });
+    return sendError(res, 'failed');
+  }
+};
+
+const upload = async (req, res, { now = Date.now(), env = process.env } = {}) => {
+  try {
+    const ready = await start(req, res, uploadLimit, env);
+    if (!ready) {
+      return null;
+    }
+    const { client, tx, transactionId, isSeller } = ready;
+    if (!isSeller) {
+      return sendError(res, 'not-allowed');
+    }
+    if (!core.needsShipPhoto(tx) || !waitsToShip(tx)) {
+      return send(res, 409, { ok: false, error: 'conflict' });
+    }
+    const body = req.body;
+    if (!Buffer.isBuffer(body) || body.length === 0) {
+      return sendError(res, 'bad-request');
+    }
+    const cleaned = storage.cleanPrivatePhoto(body);
+    if (!cleaned.ok) {
+      return sendError(res, cleaned.error === 'too-large' ? 'too-large' : 'bad-request', {
+        reason: cleaned.error,
+      });
+    }
+    const photoKey = await storage.putPrivatePhoto({
+      bytes: cleaned.bytes,
+      contentType: cleaned.contentType,
+      purpose: 'ship-proof',
+      env,
+    });
+    const before = core.shipPhotoOf(tx.attributes?.metadata);
+    const saved = {
+      photoKey,
+      code: codeFor(transactionId, env),
+      takenAt: new Date(now).toISOString(),
+    };
+    await client.post('transactions/update_metadata', {
+      id: transactionId,
+      metadata: { [core.SHIP_PHOTO_KEY]: saved },
+    });
+    // A photo taken again takes the place of the first one
+    if (before && before.photoKey !== photoKey) {
+      storage.deletePrivatePhoto(before.photoKey, { env }).catch(() => null);
+    }
+    log({ event: 'stored', again: !!before });
+    const updated = {
+      ...tx,
+      attributes: {
+        ...tx.attributes,
+        metadata: { ...(tx.attributes?.metadata || {}), [core.SHIP_PHOTO_KEY]: saved },
+      },
+    };
+    return sendOk(res, answerOf({ ...ready, tx: updated }));
+  } catch (e) {
+    log({ event: 'upload-failed', status: e?.status || null });
+    return sendError(res, 'failed');
+  }
+};
+
+module.exports = { status, upload, codeFor };

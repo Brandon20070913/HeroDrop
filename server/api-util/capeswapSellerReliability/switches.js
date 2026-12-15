@@ -7,6 +7,7 @@
  * (isReady below); until then they count as off.
  */
 const configSellerReliability = require('../../../src/config/configSellerReliability');
+const { hasPrivateStorage } = require('../capeswapFirsts/switches');
 
 // lateShipping -> RELIABILITY_LATE_SHIPPING_ENABLED
 const envNameOf = id =>
@@ -33,7 +34,15 @@ const lateCountFrom = (env = process.env) => {
 };
 
 // Settings a build can't run without
-const isReady = (id, env) => id !== 'lateShipping' || lateCountFrom(env) !== null;
+const isReady = (id, env) => {
+  if (id === 'lateShipping') {
+    return lateCountFrom(env) !== null;
+  }
+  if (id === 'shipPhotoProof') {
+    return hasPrivateStorage(env);
+  }
+  return true;
+};
 
 /**
  * @param {string} id e.g. 'lateShipping'

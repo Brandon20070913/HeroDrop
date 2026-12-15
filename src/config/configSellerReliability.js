@@ -25,7 +25,19 @@ const configSellerReliability = {
     // Build 2: "Need one more day?" on the seller's order page. Once per order, before the
     // ship-by date passes: 1 more business day. The buyer gets an email and a chat line.
     { number: 2, id: 'oneMoreDay', name: '"Need one more day?" button', enabled: false },
+    // Build 3: an order whose item price is over $300 needs a photo of the item next to a short
+    // code before "I've shipped this order" works. Kept in the private photo storage (the same
+    // as receipts and return photos), so it also needs the PRIVATE_STORAGE_* settings.
+    { number: 3, id: 'shipPhotoProof', name: 'Photo proof before shipping', enabled: false },
   ],
+
+  // ---------------------------------------------------------------------------------------
+  // Build 3: photo proof before shipping. Brandon's number, December 14, 2026.
+  // ---------------------------------------------------------------------------------------
+  shipPhotoProof: {
+    // PHOTO PROOF: the item price (shipping not counted) must be over this, in cents
+    overCents: 30000,
+  },
 
   // ---------------------------------------------------------------------------------------
   // Build 1: late shipping. Brandon's numbers, December 14, 2026.
