@@ -22,6 +22,45 @@ export const BADGE_STYLE_KEY = 'badgeStyle';
 export const BADGE_DRAWINGS = ['cape', 'jet', 'ace', 'bot', 'spark', 'ninja'];
 export const DEFAULT_BADGE_DRAWING = 'cape';
 
+const hasOwn = (table, key) =>
+  typeof key === 'string' && !!table && Object.prototype.hasOwnProperty.call(table, key);
+
+/**
+ * The badge styles a member can pick, in order (the Console options' IDs, from the table in
+ * configHeroDrop.js). The first is the default.
+ *
+ * @param {Object?} table badge style => drawing
+ * @returns {Array<string>}
+ */
+export const badgeStylesOf = (table = configHeroDrop.badgeDrawings) =>
+  table ? Object.keys(table).filter(style => BADGE_DRAWINGS.includes(table[style])) : [];
+
+/**
+ * Which drawing a badge style shows. The default drawing for a style that is not in the table.
+ *
+ * @param {string?} style a badge style ID
+ * @param {Object?} table badge style => drawing
+ * @returns {string} one of BADGE_DRAWINGS
+ */
+export const badgeDrawingOfStyle = (style, table = configHeroDrop.badgeDrawings) => {
+  const drawing = hasOwn(table, style) ? table[style] : null;
+  return BADGE_DRAWINGS.includes(drawing) ? drawing : DEFAULT_BADGE_DRAWING;
+};
+
+/**
+ * This user's badge style: the one they saved when it is one of today's styles, otherwise the
+ * first style (an old option, or none yet). What they saved is never changed here.
+ *
+ * @param {Object?} user a user, as Sharetribe sends it
+ * @param {Object?} table badge style => drawing
+ * @returns {string|null} a badge style ID, or null when there are no styles
+ */
+export const getBadgeStyle = (user, table = configHeroDrop.badgeDrawings) => {
+  const styles = badgeStylesOf(table);
+  const saved = user?.attributes?.profile?.publicData?.[BADGE_STYLE_KEY];
+  return styles.includes(saved) ? saved : styles[0] || null;
+};
+
 /**
  * Did the owner mark this user as a trusted seller?
  *
@@ -43,12 +82,8 @@ export const isTrustedSeller = user => {
  *
  * @param {Object?} user a user, as Sharetribe sends it
  * @param {Object?} table badge style => drawing. Defaults to the table in configHeroDrop.js
- * @returns {string} one of BADGE_DRAWINGS. The cape for an unknown or empty badge style.
+ * @returns {string} one of BADGE_DRAWINGS: the drawing of getBadgeStyle (the first style's for an
+ *   unknown or empty badge style)
  */
-export const getBadgeDrawing = (user, table = configHeroDrop.badgeDrawings) => {
-  const style = user?.attributes?.profile?.publicData?.[BADGE_STYLE_KEY];
-  const isKnownStyle =
-    typeof style === 'string' && !!table && Object.prototype.hasOwnProperty.call(table, style);
-  const drawing = isKnownStyle ? table[style] : null;
-  return BADGE_DRAWINGS.includes(drawing) ? drawing : DEFAULT_BADGE_DRAWING;
-};
+export const getBadgeDrawing = (user, table = configHeroDrop.badgeDrawings) =>
+  badgeDrawingOfStyle(getBadgeStyle(user, table), table);

@@ -342,8 +342,8 @@ export const saveWishlist = list =>
   updateOwnProfile({ privateData: { [WISHLIST_KEY]: list } }, 'capeswap-wishlist-save-failed');
 
 /**
- * The seller picks one of the six mini heroes. Saved in their public data, so the badge shows
- * the same drawing for everyone. The page shows the picker only to sellers who earned the badge.
+ * The seller picks one of the badge styles (its Console option ID, such as "keeper"). Saved in
+ * their public data, so the badge shows the same drawing for everyone. The page shows the picker only to sellers who earned the badge.
  */
 export const saveBadgeStyle = (style, userId, config) => dispatch =>
   dispatch(

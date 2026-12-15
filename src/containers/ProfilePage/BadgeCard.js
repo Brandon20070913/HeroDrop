@@ -4,7 +4,12 @@ import classNames from 'classnames';
 import { useIntl } from '../../util/reactIntl';
 import { formatMoneyShort } from '../../util/currency';
 import { types as sdkTypes } from '../../util/sdkLoader';
-import { BADGE_DRAWINGS, getBadgeDrawing } from '../../util/heroDropBadges';
+import {
+  BADGE_DRAWINGS,
+  badgeDrawingOfStyle,
+  badgeStylesOf,
+  getBadgeStyle,
+} from '../../util/heroDropBadges';
 import { QUALIFYING_SALE_MIN_CENTS, badgeProgressOf } from '../../util/capeswapSellerStats';
 
 import capeDrawing from '../../assets/badges/badge-cape.svg';
@@ -31,20 +36,21 @@ const DRAWINGS = {
  * section). Only the owner sees it.
  *
  * - Earned (10 or more successful sales): the big badge, "You earned it. Pick your mini hero."
- *   and the six mini heroes. The chosen one has a dark ring. A click saves the choice.
+ *   and the six badge styles (configHeroDrop.js, badgeDrawings), each with its mini hero
+ *   drawing. The chosen one has a dark ring. A click saves the choice.
  * - Not earned yet: a progress card, "7 of 10 successful sales to your Trusted Seller badge."
  *
  * @component
  * @param {Object} props
  * @param {Object} props.user the owner
- * @param {Function} props.onPick (style) => Promise, saves the chosen mini hero
+ * @param {Function} props.onPick (style) => Promise, saves the chosen badge style ID
  * @returns {JSX.Element}
  */
 const BadgeCard = props => {
   const { user, onPick } = props;
   const intl = useIntl();
   const { earned, sales, needed } = badgeProgressOf(user);
-  const savedStyle = getBadgeDrawing(user);
+  const savedStyle = getBadgeStyle(user);
   const [picked, setPicked] = useState(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const current = picked || savedStyle;
@@ -123,7 +129,13 @@ const BadgeCard = props => {
   return (
     <section className={css.root} aria-labelledby="badge-title">
       <div className={css.intro}>
-        <img className={css.bigBadge} src={DRAWINGS[current]} alt="" width="108" height="108" />
+        <img
+          className={css.bigBadge}
+          src={DRAWINGS[badgeDrawingOfStyle(current)]}
+          alt=""
+          width="108"
+          height="108"
+        />
         <div className={css.introText}>
           <span className={css.label}>
             {intl.formatMessage({ id: 'HeroDrop.profile.badge.label' }, { style: styleName })}
@@ -148,7 +160,7 @@ const BadgeCard = props => {
         role="group"
         aria-label={intl.formatMessage({ id: 'HeroDrop.profile.badge.pickerLabel' })}
       >
-        {BADGE_DRAWINGS.map(style => (
+        {badgeStylesOf().map(style => (
           <button
             key={style}
             type="button"
@@ -156,7 +168,7 @@ const BadgeCard = props => {
             aria-pressed={style === current}
             onClick={() => handlePick(style)}
           >
-            <img src={DRAWINGS[style]} alt="" width="54" height="54" />
+            <img src={DRAWINGS[badgeDrawingOfStyle(style)]} alt="" width="54" height="54" />
             {intl.formatMessage({ id: `HeroDrop.badge.style.${style}` })}
           </button>
         ))}

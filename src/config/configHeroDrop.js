@@ -61,22 +61,23 @@ const configHeroDrop = {
   // The Trusted Seller badge. A seller gets it when you set their "Seller status" to
   // "Trusted Seller" in Console (Manage > Users). Only you can set that.
   //
-  // The badge is one of six HeroDrop drawings: cape, jet, ace, bot, spark, ninja.
-  // The seller picks a "Badge style" on their profile. This table says which drawing each
-  // style shows: on the left the option's ID in Console (Build > Users > User fields >
-  // Badge style), on the right one of the six drawings. A style that is not in the table, and
-  // a seller with no style, get the cape drawing.
+  // The badge is one of six drawings in src/assets/badges/ (their file names: cape, jet, ace,
+  // bot, spark, ninja). The seller picks a "Badge style" when signing up, or on their profile.
+  // This table says which drawing each style shows: on the left the option's ID in Console
+  // (Build > Users > User fields > Badge style), on the right one of the six drawings. The
+  // styles are listed in the order the profile shows them, and the first one is the default.
   //
-  // The Console options are Cape, Jet, Ace, Bot, Spark and Ninja, with these IDs. A member who
-  // saved one of the old options (named after real heroes) shows Cape until they pick again;
-  // what they saved is kept, it just isn't in this table.
+  // The Console options are Keeper, Kitbash, Longbox, Airmail, Sketch and Cameo, with these
+  // IDs. A member who saved any other style (the old options named after real heroes, or an
+  // older drawing name) shows Keeper until they pick again; what they saved is kept, it just
+  // isn't in this table.
   badgeDrawings: {
-    cape: 'cape',
-    jet: 'jet',
-    ace: 'ace',
-    bot: 'bot',
-    spark: 'spark',
-    ninja: 'ninja',
+    keeper: 'cape',
+    kitbash: 'jet',
+    longbox: 'ace',
+    airmail: 'bot',
+    sketch: 'spark',
+    cameo: 'ninja',
   },
 };
 export default configHeroDrop;

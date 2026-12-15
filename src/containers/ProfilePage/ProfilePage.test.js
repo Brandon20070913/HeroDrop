@@ -140,7 +140,7 @@ describe('ProfilePage', () => {
       const state = getInitialState();
       const profile = state.marketplaceData.entities.user.userId.attributes.profile;
       profile.metadata = { ...profile.metadata, sellerStatus: 'trusted-seller' };
-      profile.publicData = { ...profile.publicData, badgeStyle: 'spark' };
+      profile.publicData = { ...profile.publicData, badgeStyle: 'sketch' };
       await act(async () => {
         render(<ProfilePage {...props} />, { initialState: state, config });
       });
