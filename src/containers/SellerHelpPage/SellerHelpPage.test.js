@@ -44,6 +44,25 @@ describe('SellerHelpPage (fix #40)', () => {
     );
   });
 
+  it('describes the price help match that is switched on (seller reliability Build 5)', () => {
+    const pricing = () => screen.getByRole('region', { name: 'How do I pick a price?' });
+    const { unmount } = render(<SellerHelpPage />, {
+      initialState: { capeswapSellerReliability: { switches: { saleRecords: false } } },
+    });
+    expect(pricing()).toHaveTextContent('the same answers under "What is this item?"');
+    expect(pricing()).not.toHaveTextContent('the same item number');
+    unmount();
+
+    render(<SellerHelpPage />, {
+      initialState: { capeswapSellerReliability: { switches: { saleRecords: true } } },
+    });
+    expect(pricing()).toHaveTextContent(
+      'The same item means the same category, the same title and the same item number.'
+    );
+    expect(pricing()).toHaveTextContent('A listing with no item number shows no CapeSwap sales.');
+    expect(pricing()).not.toHaveTextContent('What is this item?');
+  });
+
   it('says when we reply', () => {
     render(<SellerHelpPage />);
     expect(screen.getByText('HeroDrop.sellerHelp.contactText')).toBeInTheDocument();

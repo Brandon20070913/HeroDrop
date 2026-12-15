@@ -100,6 +100,14 @@ const SHIP_STEP_LINE_AFTER_DELIVERY =
   'Click "I\'ve shipped this order" on the sale page and add the carrier and tracking number.';
 const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete. ${ORDER_COMPLETES_AFTER_DELIVERY} Then the payout is sent to your bank account: the item price minus the ${sellerFee}% fee, plus the shipping you charged.`;
 
+// "How do I pick a price?": which CapeSwap sales price help counts as the same item. While seller
+// reliability Build 5 is on, price help matches on category, cleaned-up title and item number, so
+// the second line shows in place of the first (SellerHelpPage.js).
+const PRICE_HELP_SALES_LINE =
+  'once the same item has 3 or more completed CapeSwap sales, what they sold for. The same item means the same category and the same answers under "What is this item?" (for a comic: publisher, series, issue number and variant).';
+const PRICE_HELP_SALES_LINE_SAME_ITEM =
+  'once the same item has 3 or more completed CapeSwap sales, what they sold for. The same item means the same category, the same title and the same item number. Capital letters, spaces and punctuation don\'t matter, so "#001" and "1" are the same number. A listing with no item number shows no CapeSwap sales.';
+
 const configCapeSwapSellerHelp = {
   idBadgeLine: ID_BADGE_LINE,
   // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place
@@ -107,6 +115,11 @@ const configCapeSwapSellerHelp = {
   afterDeliveryLines: {
     [GET_PAID_LINE]: GET_PAID_LINE_AFTER_DELIVERY,
     [SHIP_STEP_LINE]: SHIP_STEP_LINE_AFTER_DELIVERY,
+  },
+  // Seller reliability, Build 5 (sale records): while it is on, this line shows in place of the
+  // one it follows
+  sameItemLines: {
+    [PRICE_HELP_SALES_LINE]: PRICE_HELP_SALES_LINE_SAME_ITEM,
   },
   questions: [
     {
@@ -149,12 +162,12 @@ const configCapeSwapSellerHelp = {
         'On the price step you see what buyers pay and what you get after the fee. Under "Price help":',
         [
           'if you enter the original retail price, how your price compares with it,',
-          'once the same item has 3 or more completed CapeSwap sales, what they sold for. The same item means the same category and the same answers under "What is this item?" (for a comic: publisher, series, issue number and variant).',
+          PRICE_HELP_SALES_LINE,
         ],
         'When the AI price estimate is on, you can also ask for a price range. It is an estimate based on the item and condition, not CapeSwap sales data.',
       ],
       check:
-        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items whose seller answered "What is this item?".',
+        'The AI price range shows only once AI_PRICE_ESTIMATE_ENABLED=true is set on Render. CapeSwap sales show only for items whose seller answered "What is this item?" (while seller reliability Build 5 is on: only for listings with an item number).',
     },
     {
       id: 'ship-time',
