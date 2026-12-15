@@ -87,14 +87,22 @@ const Answer = ({ lines, links }) => {
   const idChecked = useLaunchBasic('idChecked');
   // Launch basics, Build 5: the payout is counted from delivery
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
+  // Seller reliability, Build 5: price help matches on category, cleaned-up title and item number
+  const sameItem = useReliability('saleRecords');
+  const swapped = item => {
+    const afterDeliveryItem = afterDelivery
+      ? swapLines(item, configCapeSwapSellerHelp.afterDeliveryLines)
+      : item;
+    return sameItem
+      ? swapLines(afterDeliveryItem, configCapeSwapSellerHelp.sameItemLines)
+      : afterDeliveryItem;
+  };
   const lineOf = item =>
     idChecked && item === configCapeSwapSellerHelp.idBadgeLine
       ? `${intl.formatMessage({ id: ID_CHECKED_NAME_ID })}: ${intl.formatMessage({
           id: ID_CHECKED_SENTENCE_ID,
         })}`
-      : afterDelivery
-      ? swapLines(item, configCapeSwapSellerHelp.afterDeliveryLines)
-      : item;
+      : swapped(item);
   return (lines || []).map((line, i) =>
     Array.isArray(line) ? (
       <ul key={i} className={css.bullets}>
