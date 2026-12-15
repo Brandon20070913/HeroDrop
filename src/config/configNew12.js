@@ -19,6 +19,10 @@ const configNew12 = {
     // 3. Currency following you to another device (user friction 15): a signed-in member's
     //    picked currency is kept in their account, so their other devices show it too.
     { number: 3, id: 'currencyEveryDevice', name: 'Currency on every device', enabled: false },
+    // 11. Family Mode in search suggestions (user friction 19): the site had no search
+    //     suggestions, so this adds them: up to 5 matching listings under the search box while
+    //     someone types. With Family Mode on, mature listings are never suggested.
+    { number: 11, id: 'searchSuggestions', name: 'Search suggestions', enabled: false },
   ],
 };
 
