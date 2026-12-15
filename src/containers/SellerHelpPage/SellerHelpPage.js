@@ -12,6 +12,8 @@ import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 // The same "[words](where)" reading as the Customer Service page (no styles in that file)
 import { splitLinks } from '../CustomerServicePage/CustomerServicePage.helpers';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import { useReliability } from '../../util/capeswapSellerReliability';
+import configSellerReliability from '../../config/configSellerReliability';
 import { swapLines } from '../../util/capeswapLineSwaps';
 import {
   ID_CHECKED_NAME_ID,
@@ -126,6 +128,11 @@ const SellerHelpPage = () => {
   const email = configHeroDrop.supportEmail;
   // Launch basics, Build 4: a link to Seller Protection, only while the build is on
   const sellerProtectionOn = useLaunchBasic('sellerProtection');
+  // Seller reliability, Build 1: the DRAFT late-shipping lines, only while Build 1 is on
+  const lateShippingOn = useReliability('lateShipping');
+  const lateLines = configSellerReliability.wording?.lateShipping?.sellerHelp || [];
+  const answerOf = q =>
+    lateShippingOn && q.id === 'ship-time' ? [...(q.answer || []), ...lateLines] : q.answer;
 
   const title = intl.formatMessage(
     { id: 'HeroDrop.sellerHelp.pageTitle' },
@@ -183,7 +190,7 @@ const SellerHelpPage = () => {
                 <h2 id={q.id} className={css.questionTitle}>
                   {q.question}
                 </h2>
-                <Answer lines={q.answer} links={links} />
+                <Answer lines={answerOf(q)} links={links} />
               </section>
             ))}
           </div>

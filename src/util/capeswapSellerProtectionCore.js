@@ -76,19 +76,28 @@ const sellerProtectionPageData = (wording, marketplaceName, orderCompletes) => {
 
 const RULE = '\n---\n';
 
+// The markdown with a part added just before its last line rule ("---", above "Questions?
+// Contact us"), or null when it has no such rule
+const beforeLastRule = (text, markdown) => {
+  const ruleAt = typeof text === 'string' ? text.lastIndexOf(RULE) : -1;
+  return ruleAt > -1
+    ? `${text.slice(0, ruleAt).trimEnd()}\n\n${markdown}\n${text.slice(ruleAt)}`
+    : null;
+};
+
 /**
- * The Shipping rules page with "Lost or broken in shipping" added to its article: just before
- * the page's last line rule ("---", above "Questions? Contact us"), or else at its end.
+ * A Console page with a part ("## title" and its text) added to its article: just before the
+ * page's last line rule ("---", above "Questions? Contact us"), or else at its end.
  * The page from Console is not changed; a new copy is returned.
  *
- * @param {Object?} data the Shipping rules page from Console
- * @param {Object} wording configSellerProtectionWording
+ * @param {Object?} data a page from Console (or one drawn the same way)
+ * @param {{ title: string, text: string }?} part
+ * @param {string} blockId the new block's ID, when the part goes at the end
  * @returns {Object?} the page with the part added, or the same page when it can't be added
  */
-const withLostOrBroken = (data, wording) => {
-  const part = wording?.lostOrBroken || {};
+const withArticlePart = (data, part, blockId) => {
   const sections = data?.sections;
-  if (!part.title || !part.text || !Array.isArray(sections)) {
+  if (!part?.title || !part?.text || !Array.isArray(sections)) {
     return data;
   }
   const at = sections.findIndex(s => s?.sectionType === 'article');
@@ -103,31 +112,31 @@ const withLostOrBroken = (data, wording) => {
     last?.text?.fieldType === 'markdown' && typeof last.text.content === 'string'
       ? last.text.content
       : null;
-  const ruleAt = lastText ? lastText.lastIndexOf(RULE) : -1;
-  const newBlocks =
-    ruleAt > -1
-      ? [
-          ...blocks.slice(0, -1),
-          {
-            ...last,
-            text: {
-              ...last.text,
-              content: `${lastText.slice(0, ruleAt).trimEnd()}\n\n${markdown}\n${lastText.slice(
-                ruleAt
-              )}`,
-            },
-          },
-        ]
-      : [...blocks, textBlock('lost-or-broken', '', markdown)];
+  const added = lastText ? beforeLastRule(lastText, markdown) : null;
+  const newBlocks = added
+    ? [...blocks.slice(0, -1), { ...last, text: { ...last.text, content: added } }]
+    : [...blocks, textBlock(blockId, '', markdown)];
   const newSections = sections.slice();
   newSections[at] = { ...section, blocks: newBlocks };
   return { ...data, sections: newSections };
 };
+
+/**
+ * The Shipping rules page with "Lost or broken in shipping" added to its article (see
+ * withArticlePart).
+ *
+ * @param {Object?} data the Shipping rules page from Console
+ * @param {Object} wording configSellerProtectionWording
+ * @returns {Object?} the page with the part added, or the same page when it can't be added
+ */
+const withLostOrBroken = (data, wording) =>
+  withArticlePart(data, wording?.lostOrBroken, 'lost-or-broken');
 
 module.exports = {
   ORDER_COMPLETES_MARK,
   PLACEHOLDER_MARK,
   hasPlaceholder,
   sellerProtectionPageData,
+  withArticlePart,
   withLostOrBroken,
 };

@@ -52,6 +52,7 @@ const capeswapShelfShots = require('./api/capeswapShelfShots');
 const capeswapDeals = require('./api/capeswapDeals');
 const capeswapPickup = require('./api/capeswapPickup');
 const capeswapEmail = require('./api/capeswapEmail');
+const capeswapSellerReliability = require('./api/capeswapSellerReliability');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -338,6 +339,14 @@ router.post(
   smallJson,
   capeswapEmail.adminCartTest
 );
+// CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin
+router.get('/capeswap/admin/late-shipping', capeswapSellerReliability.lookup);
+router.post(
+  '/capeswap/admin/late-shipping/order',
+  smallJson,
+  capeswapSellerReliability.changeOrder
+);
+router.post('/capeswap/admin/late-shipping/lift', smallJson, capeswapSellerReliability.lift);
 // CapeSwap admin page: referral and creator code numbers, and the creator codes themselves
 router.get('/capeswap/admin/growth', capeswapDeals.adminGrowth);
 router.post(

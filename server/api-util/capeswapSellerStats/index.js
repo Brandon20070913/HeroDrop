@@ -16,6 +16,7 @@ const { createDailyPass } = require('./dailyPass');
 const { createStripeIdentity } = require('./stripeIdentity');
 const trust = require('../../../src/config/configCapeSwapTrust');
 const { startCollectionValues } = require('../capeswapCollectionValues');
+const { isReliabilityOn } = require('../capeswapSellerReliability/switches');
 
 const logLine = entry => {
   console.log(`[capeswap-seller-stats] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
@@ -59,9 +60,10 @@ const startSellerStats = (env = process.env) => {
   firstTimer.unref?.();
   interval.unref?.();
 
-  // Trust rebuild 3-3: the daily pass over every seller
+  // Trust rebuild 3-3: the daily pass over every seller. Seller reliability Build 1 needs it
+  // too: an order becomes late with no new step, so only the daily pass sees it.
   const daily =
-    trust.switches?.sellerBadges === true
+    trust.switches?.sellerBadges === true || isReliabilityOn('lateShipping', env)
       ? createDailyPass({ client, recount, log: logLine })
       : null;
   const dailyTimers = daily

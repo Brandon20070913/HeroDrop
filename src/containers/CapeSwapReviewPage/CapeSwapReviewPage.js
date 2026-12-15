@@ -20,6 +20,7 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import FirstsQueues from './FirstsQueues';
 import GrowthQueues from './GrowthQueues';
 import CartReminderCard from './CartReminderCard';
+import LateShippingCard from './LateShippingCard';
 import ListingReportsQueue from './ListingReportsQueue';
 import SafetyQueues from './SafetyQueues';
 import css from './CapeSwapReviewPage.module.css';
@@ -321,6 +322,8 @@ const CapeSwapReviewPage = () => {
           <GrowthQueues />
           {/* CapeSwap Cart reminder email (22 features, 11) */}
           <CartReminderCard />
+          {/* CapeSwap seller reliability, Build 1: late orders and seller pauses */}
+          <LateShippingCard />
         </div>
       </LayoutSingleColumn>
     </Page>
