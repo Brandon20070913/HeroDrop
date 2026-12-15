@@ -48,6 +48,8 @@ import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
 import { removeBoughtItemFromCart } from '../../ducks/cart.duck';
+import { markChatSeen } from '../../ducks/user.duck';
+import { seenOf, seenTimeToSave } from '../../util/capeswapUnreadChat';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { isReviewAnswersOn, reviewParamsFromAnswer } from '../../util/capeswapReviewAnswers';
 
@@ -1354,6 +1356,22 @@ const TransactionPage = props => {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [dispatch, orderId, config]);
+
+  // User friction 46: the other person's newest message is on screen, so it no longer counts
+  // toward the red dot. Only saved when there is something new, so most visits save nothing.
+  const seenAt = seenOf(currentUser)[orderId];
+  useEffect(() => {
+    if (!orderId || !currentUserId || typeof document === 'undefined') {
+      return;
+    }
+    if (document.visibilityState !== 'visible') {
+      return;
+    }
+    const at = seenTimeToSave({ messages, currentUserId, seenAt, now: Date.now() });
+    if (at) {
+      dispatch(markChatSeen({ orderId, at }));
+    }
+  }, [dispatch, messages, orderId, currentUserId, seenAt]);
 
   // Dispatch callbacks
   const onTransition = useCallback(

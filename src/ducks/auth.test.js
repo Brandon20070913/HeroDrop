@@ -235,13 +235,20 @@ describe('auth duck', () => {
 
         expect(actions[1].type).toEqual('user/fetchCurrentUser/pending');
         expect(actions[2].type).toEqual('user/fetchCurrentUserNotifications/pending');
-        expect(actions[3].type).toBe('auth/authInfo/pending');
-        expect(actions[4].type).toBe('auth/authInfo/fulfilled');
-        expect(actions[5].type).toEqual('user/fetchCurrentUser/fulfilled');
-        expect(actions[5].payload).toEqual(fakeCurrentUser);
+        // User friction 46: the check for new messages, for the red dot
+        expect(actions[3].type).toEqual('user/fetchUnreadChats/pending');
+        expect(actions[4].type).toBe('auth/authInfo/pending');
+        expect(actions[5].type).toBe('auth/authInfo/fulfilled');
+        expect(actions[6].type).toEqual('user/fetchCurrentUser/fulfilled');
+        expect(actions[6].payload).toEqual(fakeCurrentUser);
 
-        expect(actions[6].type).toEqual('user/fetchCurrentUserNotifications/fulfilled');
-        expect(actions[7].type).toBe('auth/login/fulfilled');
+        // The two counts finish in either order, before login is done
+        const types = actions.map(a => a.type);
+        expect(types.slice(7, 9).sort()).toEqual([
+          'user/fetchCurrentUserNotifications/fulfilled',
+          'user/fetchUnreadChats/fulfilled',
+        ]);
+        expect(types[types.length - 1]).toBe('auth/login/fulfilled');
       });
     });
     it('should dispatch error', () => {
@@ -463,12 +470,14 @@ describe('auth duck', () => {
 
         const types = actions.map(a => a.type);
         // Pending dispatches are synchronous and ordered; fulfillments can interleave.
-        expect(types.slice(0, 6)).toEqual([
+        expect(types.slice(0, 7)).toEqual([
           'auth/signup/pending',
           'auth/login/pending',
           'user/fetchCurrentUser/pending',
           'user/fetchCurrentUserHasListings/pending',
           'user/fetchCurrentUserNotifications/pending',
+          // User friction 46: the check for new messages, for the red dot
+          'user/fetchUnreadChats/pending',
           'auth/authInfo/pending',
         ]);
         expect(types).toContain('user/fetchCurrentUserHasListings/fulfilled');

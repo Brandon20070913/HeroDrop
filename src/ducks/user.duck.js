@@ -10,6 +10,16 @@ import {
   getStatesNeedingCustomerAttention,
 } from '../transactions/transaction';
 
+import {
+  SEEN_KEY,
+  UNREAD_REUSE_MS,
+  countWithUnread,
+  seenOf,
+  stillUnread,
+  unreadChatsFor,
+  withSeen,
+} from '../util/capeswapUnreadChat';
+
 import { authInfo } from './auth.duck';
 import { updateStripeConnectAccount } from './stripeConnectAccount.duck';
 
@@ -154,7 +164,14 @@ const fetchCurrentUserNotificationsPayloadCreator = (_, { extra: sdk, rejectWith
     .then(([sales, orders]) => {
       const saleNotificationsCount = sales?.data?.data?.length ?? 0;
       const orderNotificationsCount = orders?.data?.data?.length ?? 0;
-      return { saleNotificationsCount, orderNotificationsCount };
+      // User friction 46: which orders, so an order with a new message isn't counted twice
+      const idsOf = response => (response?.data?.data || []).map(tx => tx.id.uuid);
+      return {
+        saleNotificationsCount,
+        orderNotificationsCount,
+        saleNotificationIds: idsOf(sales),
+        orderNotificationIds: idsOf(orders),
+      };
     })
     .catch(e => rejectWithValue(storableError(e)));
 };
@@ -169,6 +186,76 @@ export const fetchCurrentUserNotifications = () => (dispatch, getState, sdk) => 
   return dispatch(fetchCurrentUserNotificationsThunk())
     .unwrap()
     .catch(() => {});
+};
+
+////////////////////////////////////////////////////////////////////////////////
+// User friction 46: orders and sales with a message the member hasn't seen yet //
+////////////////////////////////////////////////////////////////////////////////
+
+const fetchUnreadChatsPayloadCreator = async (arg, { getState, extra: sdk, rejectWithValue }) => {
+  const currentUser = arg?.currentUser || getState().user.currentUser;
+  const currentUserId = currentUser?.id?.uuid;
+  if (!currentUserId || typeof window === 'undefined') {
+    return { order: [], sale: [] };
+  }
+  const seen = seenOf(currentUser);
+  const now = Date.now();
+  try {
+    const [order, sale] = await Promise.all(
+      ['order', 'sale'].map(only => unreadChatsFor({ sdk, only, currentUserId, seen, now }))
+    );
+    return { order, sale };
+  } catch (e) {
+    return rejectWithValue(storableError(e));
+  }
+};
+
+export const fetchUnreadChatsThunk = createAsyncThunk(
+  'user/fetchUnreadChats',
+  fetchUnreadChatsPayloadCreator
+);
+
+/**
+ * Checks for new messages again, unless that was done in the last few minutes (the top bar
+ * calls this as pages open). A failed check leaves the dot as it was.
+ *
+ * @param {Object?} options
+ * @param {Object?} options.currentUser the member, when the store may not have them yet
+ * @param {boolean?} options.force check now
+ */
+export const refreshUnreadChats = options => (dispatch, getState) => {
+  const { unreadChatCheckedAt } = getState().user;
+  const currentUser = options?.currentUser || getState().user.currentUser;
+  const isRecent = Date.now() - (unreadChatCheckedAt || 0) < UNREAD_REUSE_MS;
+  if (!currentUser?.id || (isRecent && !options?.force)) {
+    return Promise.resolve(null);
+  }
+  return dispatch(fetchUnreadChatsThunk({ currentUser }))
+    .unwrap()
+    .catch(() => null);
+};
+
+/**
+ * The member has seen an order's newest message: the dot goes at once, and the time is saved in
+ * their account (not while an operator is logged in as them).
+ *
+ * @param {Object} params
+ * @param {string} params.orderId
+ * @param {string} params.at the newest message's time (ISO)
+ * @returns {Promise<boolean>} whether it was saved
+ */
+export const markChatSeen = ({ orderId, at }) => (dispatch, getState, sdk) => {
+  const state = getState();
+  const { currentUser } = state.user;
+  if (!currentUser?.id || !orderId || !at || state.auth?.isLoggedInAs) {
+    return Promise.resolve(false);
+  }
+  const seen = withSeen(seenOf(currentUser), orderId, at);
+  dispatch(chatSeenLocally({ orderId, seen }));
+  return sdk.currentUser
+    .updateProfile({ privateData: { [SEEN_KEY]: seen } })
+    .then(() => true)
+    .catch(() => false);
 };
 
 const fetchCurrentUserPayloadCreator = (options, thunkAPI) => {
@@ -243,6 +330,8 @@ const fetchCurrentUserPayloadCreator = (options, thunkAPI) => {
 
         if (updateNotifications !== false) {
           dispatch(fetchCurrentUserNotifications());
+          // User friction 46: also orders with a new message ("last seen" times are in the account)
+          dispatch(refreshUnreadChats({ currentUser }));
         }
 
         if (!currentUser.attributes.emailVerified) {
@@ -323,6 +412,17 @@ export const sendVerificationEmail = () => (dispatch, getState, sdk) => {
   return dispatch(sendVerificationEmailThunk()).unwrap();
 };
 
+// User friction 46: the red dot counts orders that need the member to act and orders with a new
+// message, each order once.
+const recountNotifications = state => {
+  const { saleNotificationIds, orderNotificationIds, unreadChatIds } = state;
+  state.currentUserSaleNotificationCount = countWithUnread(saleNotificationIds, unreadChatIds.sale);
+  state.currentUserOrderNotificationCount = countWithUnread(
+    orderNotificationIds,
+    unreadChatIds.order
+  );
+};
+
 // ================ Slice ================ //
 
 const userSlice = createSlice({
@@ -336,6 +436,11 @@ const userSlice = createSlice({
     currentUserSaleNotificationCount: 0,
     currentUserOrderNotificationCount: 0,
     currentUserNotificationCountError: null,
+    // User friction 46: the counts above are these, each order once
+    saleNotificationIds: [],
+    orderNotificationIds: [],
+    unreadChatIds: { order: [], sale: [] },
+    unreadChatCheckedAt: 0,
     currentUserHasOrders: null, // This is not fetched unless unverified emails exist
     currentUserHasOrdersError: null,
     sendVerificationEmailInProgress: false,
@@ -350,6 +455,10 @@ const userSlice = createSlice({
       state.currentUserSaleNotificationCount = 0;
       state.currentUserOrderNotificationCount = 0;
       state.currentUserNotificationCountError = null;
+      state.saleNotificationIds = [];
+      state.orderNotificationIds = [];
+      state.unreadChatIds = { order: [], sale: [] };
+      state.unreadChatCheckedAt = 0;
       state.currentUserHasOrders = null;
       state.currentUserHasOrdersError = null;
     },
@@ -358,6 +467,19 @@ const userSlice = createSlice({
     },
     setCurrentUserHasOrders: state => {
       state.currentUserHasOrders = true;
+    },
+    // User friction 46: an order's new message was seen
+    chatSeenLocally: (state, action) => {
+      const { orderId, seen } = action.payload;
+      state.unreadChatIds = {
+        order: state.unreadChatIds.order.filter(id => id !== orderId),
+        sale: state.unreadChatIds.sale.filter(id => id !== orderId),
+      };
+      if (state.currentUser?.attributes?.profile) {
+        const profile = state.currentUser.attributes.profile;
+        profile.privateData = { ...profile.privateData, [SEEN_KEY]: seen };
+      }
+      recountNotifications(state);
     },
   },
   extraReducers: builder => {
@@ -392,6 +514,22 @@ const userSlice = createSlice({
       .addCase(fetchCurrentUserNotificationsThunk.fulfilled, (state, action) => {
         state.currentUserSaleNotificationCount = action.payload.saleNotificationsCount;
         state.currentUserOrderNotificationCount = action.payload.orderNotificationsCount;
+        state.saleNotificationIds = action.payload.saleNotificationIds || [];
+        state.orderNotificationIds = action.payload.orderNotificationIds || [];
+        recountNotifications(state);
+      })
+      // fetchUnreadChats (user friction 46)
+      .addCase(fetchUnreadChatsThunk.pending, state => {
+        state.unreadChatCheckedAt = Date.now();
+      })
+      .addCase(fetchUnreadChatsThunk.fulfilled, (state, action) => {
+        // An order opened while the check ran is seen already
+        const seen = seenOf(state.currentUser);
+        state.unreadChatIds = {
+          order: stillUnread(action.payload?.order, seen),
+          sale: stillUnread(action.payload?.sale, seen),
+        };
+        recountNotifications(state);
       })
       .addCase(fetchCurrentUserNotificationsThunk.rejected, (state, action) => {
         console.error(action.payload);
@@ -425,7 +563,12 @@ const userSlice = createSlice({
 
 export default userSlice.reducer;
 
-export const { clearCurrentUser, setCurrentUser, setCurrentUserHasOrders } = userSlice.actions;
+export const {
+  clearCurrentUser,
+  setCurrentUser,
+  setCurrentUserHasOrders,
+  chatSeenLocally,
+} = userSlice.actions;
 
 // ================ Selectors ================ //
 
