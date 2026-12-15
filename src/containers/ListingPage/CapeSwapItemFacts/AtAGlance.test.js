@@ -133,3 +133,34 @@ describe('Shipping and returns at a glance', () => {
     expect(postJson).not.toHaveBeenCalled();
   });
 });
+
+describe('CapeSwap new 12 (4): Ships from in "Good to know"', () => {
+  const withPlace = {
+    ...listing,
+    attributes: {
+      ...listing.attributes,
+      publicData: {
+        ...listing.attributes.publicData,
+        shipsFrom: { country: 'US', region: 'TX' },
+      },
+    },
+  };
+
+  it('says where it ships from, right after the shipping line', () => {
+    useAiFeatures.mockReturnValue({});
+    const { container } = render(<AtAGlance listing={withPlace} />, {
+      initialState: { capeswapNew12: { switches: { shipsFrom: true } } },
+      messages: { 'HeroDrop.new12.shipsFrom.glance': 'Ships from {place}.' },
+    });
+    expect(lineIds(container).slice(0, 2)).toEqual(['ship', 'shipsFrom']);
+    expect(screen.getByText('Ships from Texas, United States.')).toBeInTheDocument();
+  });
+
+  it('says nothing while the switch is off', () => {
+    useAiFeatures.mockReturnValue({});
+    const { container } = render(<AtAGlance listing={withPlace} />, {
+      initialState: { capeswapNew12: { switches: { shipsFrom: false } } },
+    });
+    expect(lineIds(container)).not.toContain('shipsFrom');
+  });
+});

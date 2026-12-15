@@ -31,6 +31,7 @@ import css from './EditListingDeliveryForm.module.css';
 // CapeSwap Delivery Heads-Up (9): the shipping box size and weight
 import { FirstsBoxFields } from '../CapeSwapFirsts/FirstsBoxFields';
 import { ShipsToField } from '../../../../components/CapeSwapShipsTo/ShipsToField';
+import ShipsFromField from '../../../../components/CapeSwapNew12/ShipsFromField';
 import ShippingPresets from './ShippingPresets';
 // CapeSwap Local pickup (22 features, 9): the pickup area and the private pickup address
 import PickupFields from '../CapeSwapPickup/PickupFields';
@@ -332,6 +333,9 @@ export const EditListingDeliveryForm = props => (
 
           {/* CapeSwap Ships to my country (22 features, 12) */}
           <ShipsToField formId={formId || 'delivery'} shippingEnabled={shippingEnabled} />
+
+          {/* CapeSwap new 12 (4): where it ships from (a state or a country) */}
+          <ShipsFromField formId={formId || 'delivery'} shippingEnabled={shippingEnabled} />
 
           <FirstsBoxFields formId={formId || 'delivery'} shippingEnabled={shippingEnabled} />
 

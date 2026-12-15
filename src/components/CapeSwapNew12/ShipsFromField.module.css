@@ -1,0 +1,59 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap new 12 (4): "Ships from" in the delivery step (looks like the "Ships to" box) */
+.group {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    margin-bottom: 32px;
+  }
+}
+
+.groupTitle {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.hint {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+
+.label {
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* 16px on phones, so iPhone doesn't zoom in (user friction #12) */
+.select {
+  min-height: 44px;
+  font-size: 16px;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    font-size: 15px;
+  }
+}

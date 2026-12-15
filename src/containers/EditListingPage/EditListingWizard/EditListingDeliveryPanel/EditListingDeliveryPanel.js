@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 // Import configs and util modules
@@ -36,6 +37,13 @@ import {
 } from '../CapeSwapFirsts/FirstsBoxFields';
 // CapeSwap Local pickup (22 features, 9)
 import { pickupInitialValues, pickupUpdate } from '../../../../util/capeswapPickup';
+import { useNew12 } from '../../../../util/capeswapNew12';
+import {
+  pickShipsFromValues,
+  saveShipsFromDefault,
+  shipsFromInitialValues,
+  shipsFromUpdate,
+} from '../../../../util/capeswapShipsFrom';
 import css from './EditListingDeliveryPanel.module.css';
 
 const { Money } = sdkTypes;
@@ -128,7 +136,18 @@ const EditListingDeliveryPanel = props => {
   // State is needed since LocationAutocompleteInput doesn't have internal state
   // and therefore re-rendering would overwrite the values during XHR call.
   const pickupCodeOn = useFeature22('localPickup');
-  const [state, setState] = useState({ initialValues: getInitialValues(props, pickupCodeOn) });
+  // CapeSwap new 12 (4): "Ships from", starting from the listing's or the seller's last one
+  const shipsFromOn = useNew12('shipsFrom');
+  const currentUser = useSelector(reduxState => reduxState?.user?.currentUser);
+  const dispatch = useDispatch();
+  const [state, setState] = useState({
+    initialValues: {
+      ...getInitialValues(props, pickupCodeOn),
+      ...(shipsFromOn
+        ? shipsFromInitialValues(props.listing?.attributes?.publicData, currentUser)
+        : {}),
+    },
+  });
   // CapeSwap Shipping price helper: the form starts again (keeping what was typed) when the
   // seller uses the suggested price, because the price box only reads its value at the start
   const aiFeatures = useAiFeatures();
@@ -247,6 +266,11 @@ const EditListingDeliveryPanel = props => {
                   }
                 : {};
 
+            const shipsFromChange = shipsFromUpdate(values, shipsFromOn, shippingEnabled);
+            if (shipsFromChange.shipsFrom) {
+              dispatch(saveShipsFromDefault(shipsFromChange.shipsFrom));
+            }
+
             // New values for listing attributes
             const updateValues = {
               geolocation: origin,
@@ -259,6 +283,8 @@ const EditListingDeliveryPanel = props => {
                 ...firstsBoxUpdate(values, headsUpOn, shippingEnabled),
                 // CapeSwap Ships to my country (12)
                 ...shipsToUpdate(values, shipsToOn, shippingEnabled),
+                // CapeSwap new 12 (4): Ships from
+                ...shipsFromChange,
               },
               ...(codePickup ? { privateData: codePickup.privateData } : {}),
             };
@@ -275,6 +301,7 @@ const EditListingDeliveryPanel = props => {
                 deliveryOptions,
                 ...pickBoxValues(values),
                 ...pickShipsToValue(values),
+                ...(shipsFromOn ? pickShipsFromValues(values) : {}),
                 ...(pickupCodeOn
                   ? { pickupArea: values.pickupArea, pickupAddress: values.pickupAddress }
                   : {}),

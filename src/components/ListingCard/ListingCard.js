@@ -32,6 +32,8 @@ import { altTextFor } from '../../util/capeswapAltTextCore';
 import { useFamilyModeMark } from '../../util/capeswapFamilyMode';
 import { useBlockLists } from '../../util/capeswapSafety';
 import { shipsToLineOf, useShipsToHides, useShipsToLineOn } from '../../util/capeswapShipsTo';
+import { useNew12 } from '../../util/capeswapNew12';
+import { shipsFromNames, shipsFromOf } from '../../util/capeswapShipsFrom';
 import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
 import css from './ListingCard.module.css';
@@ -153,6 +155,12 @@ export const ListingCard = props => {
   const shipsToLineOn = useShipsToLineOn();
   const shipsToLine =
     shipsToLineOn && !isSold ? shipsToLineOf(listing?.attributes?.publicData, intl) : null;
+  // CapeSwap new 12 (4): "from TX" after the shipping cost
+  const shipsFromOn = useNew12('shipsFrom');
+  const shipsFrom =
+    shipsFromOn && !isSold
+      ? shipsFromNames(shipsFromOf(listing?.attributes?.publicData), config?.localization?.locale)
+      : null;
   const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
   const exactText =
     !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
@@ -173,6 +181,7 @@ export const ListingCard = props => {
     shipsToLine,
     // User friction #24: the shipping line under the price
     withShipping: true,
+    shipsFrom,
   });
   const {
     titlePlain,

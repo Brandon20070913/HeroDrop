@@ -19,6 +19,10 @@ const configNew12 = {
     // 3. Currency following you to another device (user friction 15): a signed-in member's
     //    picked currency is kept in their account, so their other devices show it too.
     { number: 3, id: 'currencyEveryDevice', name: 'Currency on every device', enabled: false },
+    // 4. "Ships from" (user friction 24): the seller picks a US state or a country in the
+    //    delivery step. Cards say "+ $6 shipping · from TX", and the item page's "Good to know"
+    //    says "Ships from Texas, United States." Never an address.
+    { number: 4, id: 'shipsFrom', name: 'Ships from', enabled: false },
     // 5. Spelling suggestions (user friction 6): a search that finds nothing offers "Did you
     //    mean ...?" with the misspelled words fixed, from the words in the site's listing
     //    titles. Only shown when the fixed search finds something.

@@ -9,6 +9,9 @@ import { shippingSettings } from '../../../util/capeswapShipping';
 import { glanceFacts, glanceLineIds, wordingFacts } from '../../../util/capeswapAtAGlanceCore';
 import { useFeature22 } from '../../../util/capeswapFeatures22';
 import { SHIPS_TO_US_ONLY, shipsToOf } from '../../../util/capeswapShipsToCore';
+import { useNew12 } from '../../../util/capeswapNew12';
+import { shipsFromNames, shipsFromOf } from '../../../util/capeswapShipsFrom';
+import { useConfiguration } from '../../../context/configurationContext';
 import { ItemGuaranteeText } from '../ItemParts';
 
 import css from './AtAGlance.module.css';
@@ -100,6 +103,12 @@ const AtAGlance = ({ listing }) => {
   // CapeSwap Ships to my country (22 features, 12): the listing's "Ships to" choice gives the
   // line about other countries, in plain words that the AI never rewords
   const shipsToOn = useFeature22('shipsTo');
+  const config = useConfiguration();
+  // CapeSwap new 12 (4): "Ships from Texas, United States." after the shipping line
+  const shipsFromOn = useNew12('shipsFrom');
+  const shipsFrom = shipsFromOn
+    ? shipsFromNames(shipsFromOf(listing?.attributes?.publicData), config?.localization?.locale)
+    : null;
   const plainFacts = factsOf(listing);
   const shipsTo = shipsToOn && plainFacts.ship ? shipsToOf(listing?.attributes?.publicData) : null;
   const facts = shipsTo
@@ -146,15 +155,27 @@ const AtAGlance = ({ listing }) => {
       </h2>
       <ul className={css.lines}>
         {lineIdsOf(facts).map(id => (
-          <li key={id} className={id === 'guarantee' ? css.guaranteeLine : css.line} data-line={id}>
-            {id === 'guarantee' ? (
-              <ItemGuaranteeText />
-            ) : id === 'international' && shipsTo ? (
-              <FormattedMessage id={`HeroDrop.shipsTo.glance.${shipsTo}`} />
-            ) : (
-              aiLine(id) || <PlainLine id={id} facts={facts} shipPrice={shipPrice} limit={limit} />
-            )}
-          </li>
+          <React.Fragment key={id}>
+            <li className={id === 'guarantee' ? css.guaranteeLine : css.line} data-line={id}>
+              {id === 'guarantee' ? (
+                <ItemGuaranteeText />
+              ) : id === 'international' && shipsTo ? (
+                <FormattedMessage id={`HeroDrop.shipsTo.glance.${shipsTo}`} />
+              ) : (
+                aiLine(id) || (
+                  <PlainLine id={id} facts={facts} shipPrice={shipPrice} limit={limit} />
+                )
+              )}
+            </li>
+            {id === 'ship' && shipsFrom ? (
+              <li className={css.line} data-line="shipsFrom">
+                <FormattedMessage
+                  id="HeroDrop.new12.shipsFrom.glance"
+                  values={{ place: shipsFrom.long }}
+                />
+              </li>
+            ) : null}
+          </React.Fragment>
         ))}
       </ul>
     </section>
