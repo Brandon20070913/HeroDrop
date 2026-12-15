@@ -23,11 +23,11 @@ const fakePhoto = n => {
 
 const DRAFTS = {
   d1: { title: 'LEGO Star Wars 75192 Millennium Falcon Ultimate Collector Series', photoCount: 0 },
-  d2: { title: 'Hasbro Marvel Legends Retro Spider-Man 6 inch figure', photoCount: 0 },
-  d3: { title: 'Harry Potter Noble Collection Hermione Granger wand', photoCount: 2 },
-  d4: { title: 'Batman #423 CGC 9.6 McFarlane cover', photoCount: 0 },
-  d5: { title: 'Funko Pop Disney Stitch 159', photoCount: 0 },
-  d6: { title: 'Hot Toys Iron Man Mark III 1/6 scale figure', photoCount: 0 },
+  d2: { title: 'Hasbro Marvel Legends Retro Collection 6 inch figure', photoCount: 0 },
+  d3: { title: 'Harry Potter Noble Collection character wand', photoCount: 2 },
+  d4: { title: 'DC Comics key issue #423 CGC 9.6', photoCount: 0 },
+  d5: { title: 'Funko Pop Disney vinyl figure', photoCount: 0 },
+  d6: { title: 'Hot Toys Marvel 1/6 scale figure', photoCount: 0 },
 };
 
 const PHOTO_IDS = Array.from({ length: 17 }, (_, i) => `p${i + 1}`);

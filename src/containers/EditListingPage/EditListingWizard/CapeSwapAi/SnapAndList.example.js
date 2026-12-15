@@ -69,10 +69,9 @@ const doneSuggestion = {
   identified: {
     brand: { value: 'Hasbro', confidence: 'high' },
     line: { value: 'Marvel Legends Retro Collection', confidence: 'high' },
-    character: { value: 'Spider-Man', confidence: 'high' },
     itemNumber: { value: 'F3695', confidence: 'medium' },
     scale: { value: '6 inch', confidence: 'medium' },
-    included: { value: 'Figure, 2 extra hands, web effect', confidence: 'medium' },
+    included: { value: 'Figure, 2 extra hands, effect piece', confidence: 'medium' },
     itemCondition: { value: 'Sealed on the card', confidence: 'high' },
     boxCondition: { value: 'Light shelf wear, one soft corner', confidence: 'medium' },
   },
