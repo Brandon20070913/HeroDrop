@@ -11,7 +11,9 @@
  *
  * The records each rule reads, all from Sharetribe's orders where the member is the buyer:
  * - Orders: completed orders never cancelled or refunded (the same rule as a seller's sale).
- * - Failed deal: an order with "expire-payment" (started, never paid for).
+ * - Failed deal: an order with "expire-payment" (started, never paid for). The site calls these
+ *   "unpaid orders" (user friction Q2): in the Terms (13.4) a "failed deal" is an order CapeSwap
+ *   cancels because the buyer was at fault, which is what the buyer pause counts.
  * - Denied claim: a claim the buyer opened ("dispute") that ended with
  *   "mark-received-from-disputed" (CapeSwap paid the seller).
  * - Quick to confirm: the buyer's own "mark-received" (or "mark-received-from-purchased"),

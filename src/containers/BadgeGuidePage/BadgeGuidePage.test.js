@@ -68,9 +68,11 @@ describe('Badge guide page', () => {
       'Eyewitness',
     ]);
     expect(items[0]).toHaveTextContent('Clean record');
+    // User friction Q2: "unpaid orders", since a "failed deal" in the Terms means something else
     expect(items[0]).toHaveTextContent(
-      '10 or more orders, with no failed deals and no denied claims in the last 12 months.'
+      '10 or more orders, with no unpaid orders and no denied claims in the last 12 months.'
     );
+    expect(section).not.toHaveTextContent(/failed deal/i);
     expect(items[1]).toHaveTextContent('within 7 days of the seller shipping it');
     expect(items[3]).toHaveTextContent(
       '$2,000 or more spent in the last 90 days. The amount is never shown.'
@@ -86,6 +88,10 @@ describe('Badge guide page', () => {
       'Sellers: 100 or more sales, 98% or more positive, no confirmed fakes'
     );
     expect(section).toHaveTextContent('Buyers: 50 or more orders, clean record');
+    expect(section).toHaveTextContent(
+      'A clean record means no unpaid orders (orders started but never paid for) and no denied claims.'
+    );
+    expect(section).not.toHaveTextContent(/failed deal/i);
     expect(section).toHaveTextContent(
       'Legend frame · Priority support · Your name in the Hall of Fame'
     );
