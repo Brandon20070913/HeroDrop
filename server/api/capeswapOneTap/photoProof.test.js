@@ -185,7 +185,18 @@ describe('Photo proof', () => {
     expect(late.body.error).toBe('expired');
   });
 
-  it('reads the code without caring about capitals, spaces or dashes', async () => {
+  it('blurry photo: the AI reads only part of the code, or none: "couldn\'t read the code"', async () => {
+    const partly = await startAndCheck(code => ({
+      codeRead: code.slice(0, 2),
+      itemVisible: true,
+      matchesListing: 'yes',
+      reason: 'Too blurry to read.',
+    }));
+    expect(partly.checked.body).toMatchObject({ outcome: 'failed', why: 'unreadable' });
+    expect(partly.checked.body.result).toBeUndefined();
+  });
+
+  it('right code, handwritten: read without caring about capitals, spaces or dashes', async () => {
     const { checked } = await startAndCheck(code =>
       readsCode(` ${code.slice(0, 2).toLowerCase()} -${code.slice(2)} `)
     );
