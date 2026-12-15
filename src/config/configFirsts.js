@@ -52,6 +52,11 @@ const configFirsts = {
   // Retail Check (3): within this many percent of the retail price either way, the listing
   // says "About the retail price".
   retailAboutPercent: 2,
+  // Retail Check (3): only "Released at $1.50 in 1991." shows, without the percent, when the
+  // release year is more than this many years ago...
+  retailPercentMaxYearsAgo: 5,
+  // ...or when the price is more than this many percent above the retail price.
+  retailPercentMax: 300,
 
   // In-Hand Promise (8): business days to ship, and when to show the countdown (hours before
   // the ship-by date moves to the next business day).

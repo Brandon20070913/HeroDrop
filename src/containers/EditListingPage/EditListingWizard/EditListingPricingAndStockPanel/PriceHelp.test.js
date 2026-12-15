@@ -56,13 +56,43 @@ describe('PriceHelp (fix #37)', () => {
         values={{
           price: new Money(27000, 'USD'),
           firstsRetailPrice: new Money(23500, 'USD'),
-          firstsReleaseYear: '2019',
+          firstsReleaseYear: `${new Date().getFullYear() - 2}`,
         }}
       />
     );
     expect(screen.getByRole('heading', { name: 'HeroDrop.priceHelp.title' })).toBeInTheDocument();
     expect(screen.getByText(/HeroDrop.firsts.retail.released/)).toBeInTheDocument();
     expect(screen.getByText(/HeroDrop.firsts.retail.above/)).toBeInTheDocument();
+  });
+
+  it('Retail Check shows only the first line for an old item, or over 300% above retail', () => {
+    useAiFeatures.mockReturnValue({});
+    answerSales(null);
+    const { rerender } = render(
+      <PriceHelp
+        listingId={LISTING_ID}
+        showRetail
+        values={{
+          price: new Money(50000, 'USD'),
+          firstsRetailPrice: new Money(150, 'USD'),
+          firstsReleaseYear: '1991',
+        }}
+      />
+    );
+    expect(screen.getByText(/HeroDrop.firsts.retail.released/)).toBeInTheDocument();
+    expect(screen.queryByText(/HeroDrop.firsts.retail.above/)).toBeNull();
+    rerender(
+      <PriceHelp
+        listingId={LISTING_ID}
+        showRetail
+        values={{
+          price: new Money(50000, 'USD'),
+          firstsRetailPrice: new Money(150, 'USD'),
+        }}
+      />
+    );
+    expect(screen.getByText(/HeroDrop.firsts.retail.releasedNoYear/)).toBeInTheDocument();
+    expect(screen.queryByText(/HeroDrop.firsts.retail.above/)).toBeNull();
   });
 
   it('shows nothing without a retail price, sales or the AI', () => {

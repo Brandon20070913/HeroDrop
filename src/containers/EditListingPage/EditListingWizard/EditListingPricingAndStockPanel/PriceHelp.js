@@ -6,7 +6,7 @@ import { formatMoney } from '../../../../util/currency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { apiBaseUrl } from '../../../../util/api';
 import { useFirst } from '../../../../util/capeswapFirsts';
-import { retailCompare } from '../../../../util/capeswapFirstsCore';
+import { retailCompare, showsRetailPercent } from '../../../../util/capeswapFirstsCore';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import { postJson, oneTapErrorId } from '../../../../util/capeswapOneTap';
 import { isRecentSalesOn } from '../../../../util/capeswapRecentSalesCore';
@@ -51,8 +51,9 @@ const useItemSales = listingId => {
 };
 
 /**
- * "Released at $235 in 2019. This one is 15% above retail." while the seller types, when a
- * retail price was entered (Retail Check on). Null otherwise.
+ * "Released at $235 in 2024. This one is 15% above retail." while the seller types, when a
+ * retail price was entered (Retail Check on). Null otherwise. Released more than 5 years ago,
+ * or more than 300% above retail: only "Released at $1.50 in 1991." (like the listing page).
  */
 const retailLineOf = (intl, values) => {
   const price = values?.price;
@@ -69,16 +70,26 @@ const retailLineOf = (intl, values) => {
   }
   const year = `${values?.firstsReleaseYear || ''}`.trim();
   const hasYear = /^\d{4}$/.test(year);
+  const showPercent = showsRetailPercent(compare, hasYear ? year : null, {
+    maxYearsAgo: configFirsts.retailPercentMaxYearsAgo,
+    maxPercent: configFirsts.retailPercentMax,
+    thisYear: new Date().getFullYear(),
+  });
   return (
     <p className={css.priceHelpLine}>
       <FormattedMessage
         id={hasYear ? 'HeroDrop.firsts.retail.released' : 'HeroDrop.firsts.retail.releasedNoYear'}
         values={{ retail: usd(intl, retail.amount), year }}
-      />{' '}
-      <FormattedMessage
-        id={`HeroDrop.firsts.retail.${compare.kind}`}
-        values={{ percent: compare.percent }}
       />
+      {showPercent ? (
+        <>
+          {' '}
+          <FormattedMessage
+            id={`HeroDrop.firsts.retail.${compare.kind}`}
+            values={{ percent: intl.formatNumber(compare.percent) }}
+          />
+        </>
+      ) : null}
     </p>
   );
 };

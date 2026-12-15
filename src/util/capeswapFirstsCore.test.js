@@ -17,6 +17,27 @@ describe('Retail Check (3): the percent', () => {
   });
 });
 
+describe('Retail Check (3): when the percent shows', () => {
+  const rules = { maxYearsAgo: 5, maxPercent: 300, thisYear: 2026 };
+  const above = percent => ({ kind: 'above', percent });
+  it('shows it for an item released up to 5 years ago and up to 300% above retail', () => {
+    expect(core.showsRetailPercent(above(15), 2021, rules)).toBe(true);
+    expect(core.showsRetailPercent(above(300), '2024', rules)).toBe(true);
+    expect(core.showsRetailPercent(above(15), null, rules)).toBe(true);
+    expect(core.showsRetailPercent({ kind: 'below', percent: 90 }, 2026, rules)).toBe(true);
+  });
+  it('hides it for an item released more than 5 years ago, or more than 300% above retail', () => {
+    expect(core.showsRetailPercent(above(15), 2020, rules)).toBe(false);
+    expect(core.showsRetailPercent(above(33233), 1991, rules)).toBe(false);
+    expect(core.showsRetailPercent(above(301), null, rules)).toBe(false);
+    expect(core.showsRetailPercent(above(301), '', rules)).toBe(false);
+    expect(core.showsRetailPercent({ kind: 'below', percent: 15 }, '1991', rules)).toBe(false);
+  });
+  it('shows nothing without a comparison', () => {
+    expect(core.showsRetailPercent(null, 2024, rules)).toBe(false);
+  });
+});
+
 describe('In-Hand Promise (8): the words that block saving', () => {
   const words = configFirsts.preorderWords;
   it.each([
