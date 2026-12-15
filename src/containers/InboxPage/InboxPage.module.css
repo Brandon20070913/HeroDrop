@@ -278,6 +278,19 @@
   background-color: var(--hd-red);
 }
 
+/* User friction 46: "New message", for screen readers only (the red dot shows it on screen) */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* The words of the row: title, name, what was ordered, and the state of the order */
 .itemText {
   display: flex;

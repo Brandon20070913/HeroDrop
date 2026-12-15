@@ -164,6 +164,7 @@ export const InboxItem = props => {
     isPurchase,
     availabilityType,
     stockType = STOCK_MULTIPLE_ITEMS,
+    hasNewMessage = false,
   } = props;
   const { customer, provider, listing } = tx;
   const {
@@ -191,8 +192,11 @@ export const InboxItem = props => {
       : '';
   const otherUserDisplayName = otherUserName || <UserDisplayName user={otherUser} intl={intl} />;
 
+  // User friction 46: the same dot for an order with a message the member hasn't seen yet
   const rowNotificationDot =
-    isSaleNotification || isOrderNotification ? <div className={css.notificationDot} /> : null;
+    isSaleNotification || isOrderNotification || hasNewMessage ? (
+      <div className={css.notificationDot} />
+    ) : null;
 
   // HeroDrop: the small square picture of the listing. It is decoration: the title is next to it.
   const firstImage = listing?.images?.length > 0 ? listing.images[0] : null;
@@ -275,6 +279,11 @@ export const InboxItem = props => {
             </time>
           ) : null}
           <div className={css.rowNotificationDot}>{rowNotificationDot}</div>
+          {hasNewMessage ? (
+            <span className={css.srOnly}>
+              <FormattedMessage id="HeroDrop.inbox.newMessage" />
+            </span>
+          ) : null}
         </div>
       </NamedLink>
     </div>
@@ -294,6 +303,7 @@ export const InboxItem = props => {
  * @param {string} props.params.tab - The tab
  * @param {number} props.providerNotificationCount - The provider notification count
  * @param {number} props.customerNotificationCount - The customer notification count
+ * @param {Object} props.unreadChatIds - { order, sale }: orders with a new message (user friction 46)
  * @param {boolean} props.scrollingDisabled - Whether scrolling is disabled
  * @param {Array<propTypes.transaction>} props.transactions - The transactions array
  * @param {Object} props.intl - The intl object
@@ -313,6 +323,7 @@ export const InboxPageComponent = props => {
     params,
     providerNotificationCount = 0,
     customerNotificationCount = 0,
+    unreadChatIds = null,
     scrollingDisabled,
     transactions,
   } = props;
@@ -343,6 +354,9 @@ export const InboxPageComponent = props => {
     const foundConfig = listingTypeConfigs?.find(pickType(listingType));
     return foundConfig;
   };
+  // User friction 46: orders on this tab with a message the member hasn't seen yet
+  const newMessageIds = (isOrders ? unreadChatIds?.order : unreadChatIds?.sale) || [];
+
   const toTxItem = tx => {
     const transactionRole = isOrders ? TX_TRANSITION_ACTOR_CUSTOMER : TX_TRANSITION_ACTOR_PROVIDER;
     let stateData = null;
@@ -373,6 +387,7 @@ export const InboxPageComponent = props => {
           availabilityType={availabilityType}
           isBooking={isBooking}
           isPurchase={isPurchase}
+          hasNewMessage={newMessageIds.includes(tx.id.uuid)}
         />
       </li>
     ) : null;
@@ -504,6 +519,7 @@ const mapStateToProps = state => {
     currentUser,
     currentUserSaleNotificationCount,
     currentUserOrderNotificationCount,
+    unreadChatIds,
   } = state.user;
   return {
     currentUser,
@@ -512,6 +528,7 @@ const mapStateToProps = state => {
     pagination,
     providerNotificationCount: currentUserSaleNotificationCount,
     customerNotificationCount: currentUserOrderNotificationCount,
+    unreadChatIds,
     scrollingDisabled: isScrollingDisabled(state),
     transactions: getMarketplaceEntities(state, transactionRefs),
   };

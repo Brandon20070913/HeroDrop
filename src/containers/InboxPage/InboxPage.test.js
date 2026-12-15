@@ -740,6 +740,30 @@ describe('InboxPage', () => {
       expect(screen.getByRole('link')).toHaveAttribute('href', '/order/id-herodrop-row');
     });
 
+    // User friction 46
+    it('gives a row with a new message the red dot, and says so to screen readers', () => {
+      const tx = purchaseTx(listing);
+      const { container } = render(
+        <InboxItem
+          tx={tx}
+          transactionRole={TX_TRANSITION_ACTOR_CUSTOMER}
+          intl={fakeIntl}
+          stateData={getStateData({
+            transaction: tx,
+            transactionRole: TX_TRANSITION_ACTOR_CUSTOMER,
+          })}
+          isBooking={false}
+          isPurchase={true}
+          stockType="oneItem"
+          hasNewMessage
+        />
+      );
+      expect(container.querySelector('.notificationDot')).toBeInTheDocument();
+      const label = container.querySelector('.srOnly');
+      expect(label).toHaveTextContent('HeroDrop.inbox.newMessage');
+      expect(screen.getByRole('link')).toContainElement(label);
+    });
+
     it("uses the template's wording for a banned user", () => {
       const bannedFan = {
         ...createUser('fan-banned'),

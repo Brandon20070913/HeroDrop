@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router-dom';
 import loadable from '@loadable/component';
 
-import { sendVerificationEmail, hasCurrentUserErrors } from '../../ducks/user.duck';
+import {
+  sendVerificationEmail,
+  hasCurrentUserErrors,
+  refreshUnreadChats,
+} from '../../ducks/user.duck';
+import { UNREAD_REFRESH_MS } from '../../util/capeswapUnreadChat';
 import { logout, authenticationInProgress } from '../../ducks/auth.duck';
 import { manageDisableScrolling } from '../../ducks/ui.duck';
 
@@ -21,10 +26,33 @@ const Topbar = loadable(() => import(/* webpackChunkName: "Topbar" */ './Topbar/
  * @param {Object} props.sendVerificationEmailInProgress send verification email in progress
  * @param {Object} props.sendVerificationEmailError send verification email error
  * @param {boolean} props.hasGenericError has generic error
+ * @param {Function?} props.onRefreshUnreadChats checks for new messages (user friction 46)
  * @returns {JSX.Element}
  */
 export const TopbarContainerComponent = props => {
-  const { notificationCount = 0, hasGenericError, ...rest } = props;
+  const { notificationCount = 0, hasGenericError, onRefreshUnreadChats, ...rest } = props;
+
+  // User friction 46: while the site is on screen, the red dot is checked for new messages every
+  // few minutes, and when the member comes back to the tab. A check from the last few minutes is
+  // reused, so moving between pages adds no requests.
+  const isSignedIn = !!props.currentUser?.id;
+  useEffect(() => {
+    if (!isSignedIn || !onRefreshUnreadChats || typeof document === 'undefined') {
+      return undefined;
+    }
+    const check = () => {
+      if (document.visibilityState === 'visible') {
+        onRefreshUnreadChats();
+      }
+    };
+    check();
+    const timer = window.setInterval(check, UNREAD_REFRESH_MS);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [isSignedIn, onRefreshUnreadChats]);
 
   return (
     <Topbar notificationCount={notificationCount} showGenericError={hasGenericError} {...rest} />
@@ -65,6 +93,7 @@ const mapDispatchToProps = dispatch => ({
   onManageDisableScrolling: (componentId, disableScrolling) =>
     dispatch(manageDisableScrolling(componentId, disableScrolling)),
   onResendVerificationEmail: () => dispatch(sendVerificationEmail()),
+  onRefreshUnreadChats: () => dispatch(refreshUnreadChats()),
 });
 
 // Note: it is important that the withRouter HOC is **outside** the
