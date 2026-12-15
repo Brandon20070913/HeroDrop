@@ -1,6 +1,22 @@
+import { IntlMessageFormat } from 'intl-messageformat';
+import {
+  isArgumentElement,
+  isDateElement,
+  isNumberElement,
+  isPluralElement,
+  isSelectElement,
+  isTimeElement,
+  parse,
+} from '@formatjs/icu-messageformat-parser';
+
+import english from '../translations/en.json';
 import {
   directionOfLocale,
+  FIRST_STRONG_ISOLATE,
+  hasLeftToRightWords,
+  isolatedLine,
   languageMessages,
+  POP_DIRECTIONAL_ISOLATE,
   offeredLanguages,
   pickedLanguage,
 } from './capeswapLanguagesCore';
@@ -97,6 +113,84 @@ describe('languageMessages', () => {
   it('keeps Console-only texts', () => {
     expect(languageMessages(english, { 'New.key': 'Hello' }, files)['New.key']).toBe('Hello');
   });
+
+  it('adds no marks to a left-to-right language', () => {
+    const messages = languageMessages(english, { 'Topbar.signup': 'Create account' }, files);
+    Object.values(messages).forEach(text => {
+      expect(text).not.toContain(FIRST_STRONG_ISOLATE);
+      expect(text).not.toContain(POP_DIRECTIONAL_ISOLATE);
+    });
+  });
+});
+
+// New 12 (7): lines that stay in English on an Arabic page read left to right
+describe('languageMessages on a right-to-left page', () => {
+  const isolated = text => `${FIRST_STRONG_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}`;
+  const english = {
+    'HeroDrop.cart.empty': 'Your cart is empty.',
+    'HeroDrop.guaranteeStrip.line': 'Every order is covered by the CapeSwap Guarantee.',
+    'HeroDrop.promo.max': 'Max {amount} off.',
+    'HeroDrop.photos.count': '{count, plural, one {# photo} other {# photos}}',
+    'ListingCard.price': '{priceValue} {pricePerUnit}',
+    'HeroDrop.address.phonePlaceholder': '(555) 123-4567',
+    'Topbar.inbox': 'Inbox',
+    'Topbar.signup': 'Sign up',
+  };
+  const files = {
+    own: {
+      messages: { 'HeroDrop.cart.empty': 'سلتك فارغة.' },
+      console: { 'Topbar.inbox': ['Messages', 'الرسائل'] },
+    },
+  };
+  const arabic = hosted => languageMessages(english, hosted, files, { rightToLeft: true });
+
+  it('wraps a line that stays in English in isolate marks', () => {
+    const messages = arabic({});
+    expect(messages['HeroDrop.guaranteeStrip.line']).toBe(
+      isolated('Every order is covered by the CapeSwap Guarantee.')
+    );
+    expect(messages['HeroDrop.promo.max']).toBe(isolated(`Max ${isolated('{amount}')} off.`));
+    expect(messages['HeroDrop.photos.count']).toBe(
+      isolated('{count, plural, one {# photo} other {# photos}}')
+    );
+  });
+
+  it('leaves translated lines as they are', () => {
+    const messages = arabic({ 'Topbar.inbox': 'Messages' });
+    expect(messages['HeroDrop.cart.empty']).toBe('سلتك فارغة.');
+    expect(messages['Topbar.inbox']).toBe('الرسائل');
+  });
+
+  it('leaves lines with no words as they are', () => {
+    const messages = arabic({});
+    expect(messages['ListingCard.price']).toBe('{priceValue} {pricePerUnit}');
+    expect(messages['HeroDrop.address.phonePlaceholder']).toBe('(555) 123-4567');
+  });
+
+  it("wraps the owner's newer Console wording, which shows in English", () => {
+    const messages = arabic({ 'Topbar.inbox': 'Your messages', 'Topbar.signup': 'Join' });
+    expect(messages['Topbar.inbox']).toBe(isolated('Your messages'));
+    expect(messages['Topbar.signup']).toBe(isolated('Join'));
+  });
+});
+
+describe('hasLeftToRightWords', () => {
+  it('finds English words, also inside plural forms and around tags', () => {
+    expect(hasLeftToRightWords('Every order is covered.')).toBe(true);
+    expect(hasLeftToRightWords('{count, plural, one {# photo} other {# photos}}')).toBe(true);
+    expect(hasLeftToRightWords('<b>{amount}</b> off')).toBe(true);
+    expect(hasLeftToRightWords('Türkçe')).toBe(true);
+  });
+
+  it('finds none in argument names, numbers, prices and other scripts', () => {
+    expect(hasLeftToRightWords('{title}, {price}')).toBe(false);
+    expect(hasLeftToRightWords('{count, plural, one {#} other {#}}')).toBe(false);
+    expect(hasLeftToRightWords('{amount, number, ::currency/USD}')).toBe(false);
+    expect(hasLeftToRightWords('(555) 123-4567')).toBe(false);
+    expect(hasLeftToRightWords('$94.50')).toBe(false);
+    expect(hasLeftToRightWords('<b>{amount}</b>')).toBe(false);
+    expect(hasLeftToRightWords('سلتك فارغة.')).toBe(false);
+  });
 });
 
 describe('directionOfLocale', () => {
@@ -105,5 +199,62 @@ describe('directionOfLocale', () => {
     expect(directionOfLocale('de')).toBe('ltr');
     expect(directionOfLocale('en-US')).toBe('ltr');
     expect(directionOfLocale(undefined)).toBe('ltr');
+  });
+});
+
+describe('isolatedLine', () => {
+  const marks = /[\u2068\u2069]/g;
+
+  it('marks the whole line and each filled-in value', () => {
+    expect(isolatedLine('Ends {date}.')).toBe(
+      `${FIRST_STRONG_ISOLATE}Ends ${FIRST_STRONG_ISOLATE}{date}${POP_DIRECTIONAL_ISOLATE}.${POP_DIRECTIONAL_ISOLATE}`
+    );
+    expect(isolatedLine('{count, plural, one {# photo} other {# photos}}')).toBe(
+      `${FIRST_STRONG_ISOLATE}{count, plural, one {# photo} other {# photos}}${POP_DIRECTIONAL_ISOLATE}`
+    );
+  });
+
+  it("marks values inside a choice but not a choice's own wording", () => {
+    const shown = text =>
+      isolatedLine(text)
+        .replace(/\u2068/g, '[')
+        .replace(/\u2069/g, ']');
+    expect(shown('{percent, select, none {Sale} other {Sale ({percent}% off)}}')).toBe(
+      '[{percent, select, none {Sale} other {Sale ([{percent}]% off)}}]'
+    );
+    expect(shown('{hours} {hours, plural, one {hour} other {hours}}')).toBe(
+      '[[{hours}] {hours, plural, one {hour} other {hours}}]'
+    );
+    expect(shown("Use '{code}' as is")).toBe("[Use '{code}' as is]");
+  });
+
+  // Every English line, marked, still reads the same words (only the invisible marks are added)
+  it('changes no words of any line in en.json', () => {
+    // A stand-in value for every value a line fills in, by the kind of value it is
+    const valuesOf = elements =>
+      elements.reduce((values, element) => {
+        if (isPluralElement(element) || isNumberElement(element)) {
+          values[element.value] = 2;
+        } else if (isDateElement(element) || isTimeElement(element)) {
+          values[element.value] = new Date(Date.UTC(2027, 0, 20));
+        } else if (isSelectElement(element)) {
+          values[element.value] = 'other';
+        } else if (isArgumentElement(element)) {
+          values[element.value] = `<${element.value}>`;
+        }
+        const options = element.options ? Object.values(element.options) : [];
+        options.forEach(option => Object.assign(values, valuesOf(option.value)));
+        return values;
+      }, {});
+    const format = text => {
+      const values = valuesOf(parse(text, { ignoreTag: true }));
+      return new IntlMessageFormat(text, 'en', undefined, { ignoreTag: true }).format(values);
+    };
+    const keys = Object.keys(english);
+    keys.forEach(key => {
+      const text = english[key];
+      expect([key, format(isolatedLine(text)).replace(marks, '')]).toEqual([key, format(text)]);
+    });
+    expect(keys.length).toBeGreaterThan(5000);
   });
 });

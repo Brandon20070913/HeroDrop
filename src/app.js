@@ -31,7 +31,7 @@ import CurrencyAccountKeeper from './components/CapeSwapNew12/CurrencyAccountKee
 import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
 import { withTranslatedListingNames } from './util/capeswapListingNames';
-import { languageMessages } from './util/capeswapLanguagesCore';
+import { directionOfLocale, languageMessages } from './util/capeswapLanguagesCore';
 import { intlLocaleOf, languageInState, loadLanguageFiles } from './util/capeswapLanguages';
 
 // routing
@@ -102,16 +102,22 @@ const localeMessages = isTestEnv
 // CapeSwap new 12 (1): the locale and words for react-intl. With a picked language whose words
 // loaded, the page is in that language (src/util/capeswapLanguagesCore.js says which words win);
 // otherwise exactly as before: English with the Console texts on top.
-const intlSetup = (appConfig, hostedTranslations, language, languageFiles) =>
-  language && languageFiles
-    ? {
-        locale: intlLocaleOf(language, appConfig.localization.locale),
-        messages: languageMessages(localeMessages, hostedTranslations, languageFiles),
-      }
-    : {
-        locale: appConfig.localization.locale,
-        messages: { ...localeMessages, ...hostedTranslations },
-      };
+// New 12 (7): on a right-to-left page, lines that stay in English read left to right.
+const intlSetup = (appConfig, hostedTranslations, language, languageFiles) => {
+  if (!(language && languageFiles)) {
+    return {
+      locale: appConfig.localization.locale,
+      messages: { ...localeMessages, ...hostedTranslations },
+    };
+  }
+  const locale = intlLocaleOf(language, appConfig.localization.locale);
+  return {
+    locale,
+    messages: languageMessages(localeMessages, hostedTranslations, languageFiles, {
+      rightToLeft: directionOfLocale(locale) === 'rtl',
+    }),
+  };
+};
 
 const Configurations = props => {
   const { appConfig, children } = props;

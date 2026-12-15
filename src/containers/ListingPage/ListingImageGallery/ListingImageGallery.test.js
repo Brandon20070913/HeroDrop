@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 
 import { types as sdkTypes } from '../../../util/sdkLoader';
+import { IntlProvider } from '../../../util/reactIntl';
 import { renderWithProviders as render } from '../../../util/testHelpers';
 
 import ListingImageGallery from './ListingImageGallery';
@@ -54,5 +55,41 @@ describe('ListingImageGallery: photo size', () => {
   it('sets no limit when the sizes are not known', () => {
     const img = draw(photo('unknown', [['scaled-large', 0, 0]]));
     expect(img.getAttribute('style')).toBeNull();
+  });
+});
+
+// New 12 (7): on a right-to-left page (Arabic) the photo gallery stays left to right, as in English
+describe('ListingImageGallery: right-to-left page', () => {
+  const resizeObserverBefore = global.ResizeObserver;
+  beforeAll(() => {
+    global.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+  afterAll(() => {
+    global.ResizeObserver = resizeObserverBefore;
+  });
+
+  const sizes = [['scaled-medium', 800, 640], ['scaled-large', 800, 640]];
+  const images = [photo('first', sizes), photo('second', sizes)];
+  const previous = 'ListingImageGallery.screenreader.previousImage';
+  const next = 'ListingImageGallery.screenreader.nextImage';
+  const messages = { [previous]: previous, [next]: next };
+
+  it('keeps previous on the left and next on the right on an Arabic page', () => {
+    const { container } = render(
+      <IntlProvider locale="ar" messages={messages} textComponent="span">
+        <ListingImageGallery
+          images={images}
+          imageVariants={variants}
+          thumbnailVariants={variants}
+        />
+      </IntlProvider>
+    );
+    expect(container.querySelector('button.navLeft')).toHaveAttribute('aria-label', previous);
+    expect(container.querySelector('button.navRight')).toHaveAttribute('aria-label', next);
+    expect(container.querySelector('.image-gallery-rtl')).toBeNull();
   });
 });
