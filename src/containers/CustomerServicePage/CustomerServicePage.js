@@ -7,6 +7,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { useFirst } from '../../util/capeswapFirsts';
+import { useMountedBeforePaint } from '../../util/capeswapSafety';
 import { hasRepairPartners } from '../../util/capeswapRepair';
 import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
@@ -127,7 +128,12 @@ const CustomerServicePage = () => {
   const location = useLocation();
   const history = useHistory();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
-  const isSignedIn = useSelector(state => !!state.auth?.isAuthenticated);
+  // The server draws every page signed out, so "Suggestions for you" first shows "Log in" here
+  // too, then the visitor's own column once the page runs in the browser. Drawing "Hi Sam" right
+  // away made React throw the server's page away and draw it again (errors 418 and 425). The
+  // switch lands before the browser paints, so moving here from another page shows no flash.
+  const mounted = useMountedBeforePaint();
+  const isSignedIn = useSelector(state => !!state.auth?.isAuthenticated) && mounted;
   // User friction 50: no link to the repair page while it would only say "coming soon"
   const repairOn = useFirst('repairDesk') && hasRepairPartners();
   const firstName = useSelector(
