@@ -650,7 +650,15 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const sendAnswer = (res, result, extra = {}) =>
   res
     .status(200)
-    .json({ ok: true, answer: result.answer, kind: result.kind, ...extra })
+    .json({
+      ok: true,
+      answer: result.answer,
+      kind: result.kind,
+      // User friction 23 (Q3): the listing doesn't say, so the page points to its public
+      // "Questions and answers"
+      ...(result.notStated ? { notStated: true } : {}),
+      ...extra,
+    })
     .end();
 
 /**

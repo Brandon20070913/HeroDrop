@@ -15,6 +15,22 @@ const MAX_QUESTION = 300;
 const SUGGESTIONS = [1, 2, 3];
 
 /**
+ * "You can also ask the seller in Questions and answers.", linked to the page's public questions.
+ */
+const OtherWay = () => (
+  <FormattedMessage
+    id="HeroDrop.ai.ask.otherWay"
+    values={{
+      link: (
+        <a className={css.otherWayLink} href="#questions">
+          <FormattedMessage id="HeroDrop.ai.ask.otherWayLink" />
+        </a>
+      ),
+    }}
+  />
+);
+
+/**
  * One question and its answer.
  */
 const AnswerItem = props => {
@@ -27,7 +43,17 @@ const AnswerItem = props => {
         </span>{' '}
         {item.question}
       </p>
-      <p className={css.answer}>{item.answer}</p>
+      <p className={css.answer}>
+        {item.answer}
+        {/* User friction 23 (Q3): the listing doesn't say, so point to where the shopper can ask
+            the seller, if the page has public questions (they can be switched off) */}
+        {item.notStated && item.otherWay ? (
+          <>
+            {' '}
+            <OtherWay />
+          </>
+        ) : null}
+      </p>
       <p className={css.answerLabel}>
         <FormattedMessage
           id={item.kind === 'fixed' ? 'HeroDrop.ai.ask.fixedLabel' : 'HeroDrop.ai.ask.aiLabel'}
@@ -71,8 +97,9 @@ export const AskJumpButton = props => {
  * The box itself, without the on/off check, so the style guide can show it.
  *
  * @param {Object} props
- * @param {Function} props.onAsk (question) => Promise<{ ok, answer, kind } | { ok: false, error }>
- * @param {Array?} props.initialAnswers [{ question, answer, kind }], newest first (style guide)
+ * @param {Function} props.onAsk (question) => Promise<{ ok, answer, kind, notStated? } | { ok: false, error }>
+ * @param {Array?} props.initialAnswers [{ question, answer, kind, notStated?, otherWay? }], newest
+ *   first (style guide)
  * @param {string?} props.initialError a failure code (style guide)
  * @param {string?} props.className where the page places the box (its look stays the same)
  */
@@ -98,7 +125,14 @@ export const AskThisItemBox = props => {
     setBusy(false);
     setAsking(null);
     if (answer && answer.ok) {
-      setAnswers(prev => [{ question: value, answer: answer.answer, kind: answer.kind }, ...prev]);
+      const item = {
+        question: value,
+        answer: answer.answer,
+        kind: answer.kind,
+        notStated: !!answer.notStated,
+        otherWay: hasPublicQuestions(),
+      };
+      setAnswers(prev => [item, ...prev]);
       setQuestion('');
     } else {
       setError(answer?.error || 'failed');
@@ -179,16 +213,7 @@ export const AskThisItemBox = props => {
             {hasPublicQuestions() ? (
               <>
                 {' '}
-                <FormattedMessage
-                  id="HeroDrop.ai.ask.otherWay"
-                  values={{
-                    link: (
-                      <a className={css.otherWayLink} href="#questions">
-                        <FormattedMessage id="HeroDrop.ai.ask.otherWayLink" />
-                      </a>
-                    ),
-                  }}
-                />
+                <OtherWay />
               </>
             ) : null}
           </p>

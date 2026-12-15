@@ -72,6 +72,57 @@ describe('Ask about this item', () => {
     questions.remove();
   });
 
+  // User friction 23 (Q3): "The listing doesn't say" points to where the shopper can ask the seller
+  describe('when the listing does not say', () => {
+    const notStated = {
+      ok: true,
+      kind: 'ai',
+      answer: "The listing doesn't say. Check the photos for a closer look.",
+      notStated: true,
+    };
+    const askOnce = async onAsk => {
+      render(<AskThisItemBox onAsk={onAsk} />, { messages: aiMessages });
+      const user = userEvent.setup();
+      await user.type(screen.getByLabelText('Your question about this item'), 'Is the box dented?');
+      await user.click(screen.getByRole('button', { name: 'Ask' }));
+    };
+
+    it('points to the public questions under the answer', async () => {
+      const questions = document.createElement('section');
+      questions.id = 'questions';
+      document.body.appendChild(questions);
+      await askOnce(jest.fn(() => Promise.resolve(notStated)));
+      const answer = await screen.findByText(/The listing doesn't say\./);
+      expect(answer).toHaveTextContent(
+        "The listing doesn't say. Check the photos for a closer look. You can also ask the seller in Questions and answers."
+      );
+      expect(screen.getByRole('link', { name: 'Questions and answers' })).toHaveAttribute(
+        'href',
+        '#questions'
+      );
+      questions.remove();
+    });
+
+    it('adds nothing when the page has no public questions', async () => {
+      await askOnce(jest.fn(() => Promise.resolve(notStated)));
+      const answer = await screen.findByText(/The listing doesn't say\./);
+      expect(answer).not.toHaveTextContent('ask the seller');
+      expect(screen.queryByRole('link', { name: 'Questions and answers' })).toBeNull();
+    });
+
+    it('adds nothing to an answer the listing gives', async () => {
+      const questions = document.createElement('section');
+      questions.id = 'questions';
+      document.body.appendChild(questions);
+      await askOnce(
+        jest.fn(() => Promise.resolve({ ok: true, kind: 'ai', answer: 'The photos show a box.' }))
+      );
+      expect(await screen.findByText('The photos show a box.')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Questions and answers' })).toBeNull();
+      questions.remove();
+    });
+  });
+
   it('says nothing more when the page has no public questions', async () => {
     const onAsk = jest.fn(() => Promise.resolve({ ok: false, error: 'timeout' }));
     render(<AskThisItemBox onAsk={onAsk} />, { messages: aiMessages });
