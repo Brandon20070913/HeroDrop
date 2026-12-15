@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import configureStore from '../../store';
 import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
+import configRepairPartners from '../../config/configRepairPartners';
 import { createCurrentUser } from '../../util/testData';
 import { getPolicyLinkProps } from '../../util/heroDropPolicy';
 import {
@@ -177,19 +178,42 @@ describe('CustomerServicePage', () => {
   });
 
   it('sends claims and missing items to the orders page, and links the returns rules', async () => {
-    await renderPage();
+    const listed = configRepairPartners.partners;
+    configRepairPartners.partners = [
+      { name: 'Comic Care', fixes: 'Comic restoration', contact: 'mailto:care@example.com' },
+    ];
+    try {
+      await renderPage();
 
-    const card = section('HeroDrop.customerService.options.title');
-    // The last one: CapeSwap Repair Desk (20), "Something broke later? Fix it instead"
-    // Then Seller help (fix #40) and What you can't sell (fix #39)
-    expect(hrefsIn(card)).toEqual([
-      ORDERS,
-      ORDERS,
-      '/p/returns-and-refunds',
-      '/help/sellers',
-      '/prohibited-items',
-      '/repair',
-    ]);
+      const card = section('HeroDrop.customerService.options.title');
+      // Then Seller help (fix #40) and What you can't sell (fix #39). The last one: CapeSwap
+      // Repair Desk (20), "Something broke later? Fix it instead", once a partner is listed
+      expect(hrefsIn(card)).toEqual([
+        ORDERS,
+        ORDERS,
+        '/p/returns-and-refunds',
+        '/help/sellers',
+        '/prohibited-items',
+        '/repair',
+      ]);
+    } finally {
+      configRepairPartners.partners = listed;
+    }
+  });
+
+  // User friction 50: the repair page would only say "Repair partners are coming soon"
+  it('has no repair link while no repair partner is listed', async () => {
+    const listed = configRepairPartners.partners;
+    configRepairPartners.partners = [];
+    try {
+      await renderPage();
+
+      const card = section('HeroDrop.customerService.options.title');
+      expect(hrefsIn(card)).not.toContain('/repair');
+      expect(hrefsIn(card)).toContain('/prohibited-items');
+    } finally {
+      configRepairPartners.partners = listed;
+    }
   });
 
   it('shows the matching questions as the visitor types', async () => {

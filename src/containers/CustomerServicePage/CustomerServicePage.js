@@ -7,6 +7,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { useFirst } from '../../util/capeswapFirsts';
+import { hasRepairPartners } from '../../util/capeswapRepair';
 import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
@@ -127,7 +128,8 @@ const CustomerServicePage = () => {
   const history = useHistory();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const isSignedIn = useSelector(state => !!state.auth?.isAuthenticated);
-  const repairOn = useFirst('repairDesk');
+  // User friction 50: no link to the repair page while it would only say "coming soon"
+  const repairOn = useFirst('repairDesk') && hasRepairPartners();
   const firstName = useSelector(
     state => state.user?.currentUser?.attributes?.profile?.firstName || null
   );

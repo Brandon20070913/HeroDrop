@@ -1,4 +1,5 @@
-import { cleanPartners, showsRepairLink } from './capeswapRepair';
+import { cleanPartners, hasRepairPartners, showsRepairLink } from './capeswapRepair';
+import configRepairPartners from '../config/configRepairPartners';
 
 describe('Repair Desk (20): partners from the config file', () => {
   it('keeps partners with a name, what they fix and a contact link', () => {
@@ -40,6 +41,22 @@ describe('Repair Desk (20): partners from the config file', () => {
       },
     ]);
     expect(cleanPartners(undefined)).toEqual([]);
+  });
+});
+
+describe('Repair Desk (20): links only once a partner is listed (user friction 50)', () => {
+  it('false for an empty list or partners the page would leave off', () => {
+    expect(hasRepairPartners([])).toBe(false);
+    expect(hasRepairPartners(undefined)).toBe(configRepairPartners.partners.length > 0);
+    expect(hasRepairPartners([{ name: 'No contact', fixes: 'Figures' }])).toBe(false);
+  });
+
+  it('true once one partner has a name, what they fix and a contact link', () => {
+    expect(
+      hasRepairPartners([
+        { name: 'Comic Care', fixes: 'Comic restoration', contact: 'mailto:care@example.com' },
+      ])
+    ).toBe(true);
   });
 });
 

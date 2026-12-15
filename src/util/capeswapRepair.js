@@ -3,6 +3,7 @@
  * which listings get "Something broke later? Fix it instead".
  */
 import configFirsts from '../config/configFirsts';
+import configRepairPartners from '../config/configRepairPartners';
 import { cleanBoxFlaws } from './capeswapFirstsCore';
 import { categoryHasBox } from './capeswapCondition';
 import { isProfessionallyGraded } from './capeswapGradesCore';
@@ -49,6 +50,18 @@ export const cleanPartners = partners => {
     })
     .filter(Boolean);
 };
+
+/**
+ * User friction 50: is at least one partner listed? Until one is, nothing links to the
+ * "Fix it instead" page, which would only say "Repair partners are coming soon". The page itself
+ * stays at /repair, for repair businesses to find out how to join. The links come back by
+ * themselves once a partner is added to src/config/configRepairPartners.js.
+ *
+ * @param {Array<Object>?} partners configRepairPartners.partners by default
+ * @returns {boolean}
+ */
+export const hasRepairPartners = (partners = configRepairPartners.partners) =>
+  cleanPartners(partners).length > 0;
 
 // Conditions at Like new or better (graded items are on their own scale)
 const LIKE_NEW_OR_BETTER = ['new-sealed', 'new', 'like-new', 'graded'];

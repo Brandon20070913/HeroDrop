@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
 
 import messages from '../../translations/en.json';
+import configRepairPartners from '../../config/configRepairPartners';
 import { ListingRepairLink, RepairLink } from '../../components/CapeSwapFirsts/RepairLink';
 import { RepairPageComponent } from './RepairPage';
 
@@ -77,6 +78,14 @@ describe('Repair Desk (20): the page', () => {
 
 describe('Repair Desk (20): the links', () => {
   const listing = publicData => ({ attributes: { publicData }, images: [] });
+  // The links show only once a partner is listed (user friction 50)
+  const listed = configRepairPartners.partners;
+  beforeEach(() => {
+    configRepairPartners.partners = partners;
+  });
+  afterEach(() => {
+    configRepairPartners.partners = listed;
+  });
 
   it('on the claim form, with the note that the claim and refund stay the same', () => {
     render(<RepairLink withRefundNote />, { messages });
@@ -102,5 +111,21 @@ describe('Repair Desk (20): the links', () => {
       initialState: { capeswapFirsts: { switches: { repairDesk: false } } },
     });
     expect(off.container).toBeEmptyDOMElement();
+  });
+
+  // User friction 50: the page would only say "Repair partners are coming soon"
+  it('shows nowhere while no partner is listed, or none has what the page needs', () => {
+    configRepairPartners.partners = [];
+    const claim = render(<RepairLink withRefundNote />, { messages });
+    expect(claim.container).toBeEmptyDOMElement();
+    const item = render(<ListingRepairLink listing={listing({ condition: 'good' })} />, {
+      messages,
+    });
+    expect(item.container).toBeEmptyDOMElement();
+
+    // A partner without a contact link is left off the page, so it doesn't count
+    configRepairPartners.partners = [{ name: 'No contact', fixes: 'Figures' }];
+    const incomplete = render(<RepairLink />, { messages });
+    expect(incomplete.container).toBeEmptyDOMElement();
   });
 });
