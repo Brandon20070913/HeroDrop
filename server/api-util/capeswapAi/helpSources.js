@@ -173,14 +173,20 @@ const siteSources = () => {
       monthly: usd(premium.monthlyPriceUsd),
       yearly: usd(premium.yearlyPriceUsd),
     };
-    const perks = ['badge', 'featured', 'firstLook'].concat(premium.rewardsOn ? ['rewards'] : []);
+    // User friction Q8: the members' email only once it is sent; "a paid membership" with Gold on
+    const perks = ['badge', 'featured']
+      .concat(premium.firstLookEmailOn === true ? ['firstLook'] : [])
+      .concat(premium.rewardsOn ? ['rewards'] : []);
+    const withGold = gold.goldOn === true;
     sources.push({
       id: 'premium',
       page: 'CapeSwap Premium',
       title: 'CapeSwap Premium membership',
       path: premium.pagePath || '/premium',
       text: [
-        textsOf('HeroDrop.premium.page.', ['intro'], values),
+        withGold
+          ? textsOf('HeroDrop.gold.page.', ['premiumIntro'], values)
+          : textsOf('HeroDrop.premium.page.', ['intro'], values),
         textsOf('HeroDrop.premium.page.perk.', perks.map(p => `${p}.text`), values),
         textsOf(
           'HeroDrop.premium.page.terms.',

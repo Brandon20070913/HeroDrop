@@ -157,7 +157,9 @@ const configMegaMenu = {
         },
       ],
       universes: ALL_UNIVERSES,
-      promo: { id: 'promo', needs: 'premium', buttonLink: 'premium', image: '' },
+      // User friction Q8: "promoPremium" names the badge and the picks shelf. Back to "promo"
+      // ("a first look at new listings") once configHeroDropPremium.js firstLookEmailOn is on.
+      promo: { id: 'promoPremium', needs: 'premium', buttonLink: 'premium', image: '' },
       promoWhenOff: { id: 'promoFresh', buttonLink: '/s?sort=createdAt', image: '' },
     },
 

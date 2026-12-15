@@ -88,7 +88,8 @@ describe('LandingPage with Premium switched on', () => {
     expect(
       within(panel).getByRole('link', { name: 'HeroDrop.premium.panel.joinSignedOut' })
     ).toHaveAttribute('href', '/signup');
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(3);
+    // The badge and the picks shelf (user friction Q8: no members' email until it is sent)
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(2);
 
     // This page has no shelf, so the panel goes first, right under the slider and the hero
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);

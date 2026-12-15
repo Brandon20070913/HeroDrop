@@ -358,7 +358,8 @@ describe('the menus of the live shop bar (Console copy of 2026-12-11)', () => {
 describe('pickPromo()', () => {
   it('shows the Premium card only while Premium is on', () => {
     const menu = menuById('newListings');
-    expect(pickPromo(menu, { premium: true }).id).toEqual('promo');
+    // User friction Q8: the badge and picks shelf promo, until the members' email is sent
+    expect(pickPromo(menu, { premium: true }).id).toEqual('promoPremium');
     expect(pickPromo(menu, { premium: false }).id).toEqual('promoFresh');
     expect(pickPromo({ promo: { id: 'p', needs: 'premium' } }, {})).toBeNull();
   });

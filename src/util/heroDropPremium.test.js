@@ -9,6 +9,7 @@ import {
   getPremiumMonthsFree,
   getPremiumPagePath,
   getPremiumPerks,
+  isPremiumFirstLookOn,
   getPremiumPrices,
   getPremiumRewards,
   getPremiumWelcomePath,
@@ -131,12 +132,26 @@ describe('isPremiumMember(): who the site treats as a member', () => {
 });
 
 describe('getPremiumPerks(): the perks the site may name today', () => {
-  it('names three perks while Rewards is off', () => {
-    expect(getPremiumPerks(settings())).toEqual(['firstLook', 'badge', 'featured']);
+  // User friction Q8: the members' email isn't sent yet, so it isn't named
+  it("names two perks while Rewards and the members' email are off", () => {
+    expect(getPremiumPerks(settings())).toEqual(['badge', 'featured']);
+    expect(isPremiumFirstLookOn(settings())).toBe(false);
+  });
+
+  it("names the first look once the members' email is switched on, never with Premium off", () => {
+    expect(getPremiumPerks(settings({ firstLookEmailOn: true }))).toEqual([
+      'firstLook',
+      'badge',
+      'featured',
+    ]);
+    expect(isPremiumFirstLookOn(settings({ firstLookEmailOn: true }))).toBe(true);
+    expect(isPremiumFirstLookOn(settings({ firstLookEmailOn: true, premiumOn: false }))).toBe(
+      false
+    );
   });
 
   it('puts the rewards perk first once Rewards is on', () => {
-    expect(getPremiumPerks(settings({ rewardsOn: true }))).toEqual([
+    expect(getPremiumPerks(settings({ rewardsOn: true, firstLookEmailOn: true }))).toEqual([
       'rewards',
       'firstLook',
       'badge',

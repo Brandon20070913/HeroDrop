@@ -131,7 +131,8 @@ export const PremiumPageComponent = props => {
     { id: 'HeroDrop.premium.page.schemaTitle' },
     { marketplaceName }
   );
-  const description = intl.formatMessage({ id: 'HeroDrop.premium.page.schemaDescription' }, values);
+  // User friction Q8: "a paid membership", true with Gold on or off
+  const description = intl.formatMessage({ id: 'HeroDrop.premium.page.metaDescription' }, values);
   const comeBackHere = { state: { from: pagePath } };
 
   // What sits under the price of one kind of membership

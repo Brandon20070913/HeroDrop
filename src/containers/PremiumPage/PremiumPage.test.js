@@ -135,12 +135,14 @@ describe('PremiumPage', () => {
       expect(within(yearly).getByText('HeroDrop.premium.page.monthsFree')).toBeInTheDocument();
       expect(within(monthly).queryByText('HeroDrop.premium.page.monthsFree')).toBeNull();
 
-      ['firstLook', 'badge', 'featured'].forEach(perk => {
+      ['badge', 'featured'].forEach(perk => {
         expect(
           screen.getByRole('heading', { level: 3, name: `HeroDrop.premium.perk.${perk}.title` })
         ).toBeInTheDocument();
         expect(screen.getByText(`HeroDrop.premium.page.perk.${perk}.text`)).toBeInTheDocument();
       });
+      // User friction Q8: the members' email isn't sent yet, so it isn't named
+      expect(screen.queryByText('HeroDrop.premium.page.perk.firstLook.text')).toBeNull();
 
       ['price', 'renewal', 'cancel', 'payment', 'badge'].forEach(term => {
         expect(screen.getByText(`HeroDrop.premium.page.terms.${term}`)).toBeInTheDocument();
@@ -151,6 +153,12 @@ describe('PremiumPage', () => {
       const { container } = await renderPage(settings({ rewardsOn: false }));
 
       expect(container.textContent).not.toMatch(/rewards/i);
+    });
+
+    it('names the first-look email once its switch is on', async () => {
+      await renderPage(settings({ firstLookEmailOn: true }));
+
+      expect(screen.getByText('HeroDrop.premium.page.perk.firstLook.text')).toBeInTheDocument();
     });
 
     it('names the rewards perk once the Rewards switch is on', async () => {

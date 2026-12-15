@@ -220,7 +220,14 @@
   }
 }
 
-/* Three perks: side by side from tablet width. Four: two by two on a tablet, then four in a row. */
+/* Two or three perks: side by side from tablet width. Four: two by two on a tablet, then four in
+   a row. (Two while the members' email isn't sent, user friction Q8.) */
+.perks[data-count='2'] {
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .perks[data-count='3'] {
   @media (--viewportMedium) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
