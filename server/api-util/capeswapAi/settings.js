@@ -20,6 +20,8 @@ const DEFAULT_MODEL = 'claude-opus-5-5';
 // The switches. A feature is on only when its variable says "true" (and, for a feature that
 // needs the AI, an ANTHROPIC_API_KEY is set). Off, or no key: its button is not shown and the
 // site works as before. Every switch is off until it is set.
+// AI_PHOTO_PROOF_ENABLED is the one exception: Photo proof is always shown (ALWAYS_SHOWN), and
+// this switch turns only its AI check on and off.
 // photoMatch is the AI part of "Add all your photos at once" on the Import your listings page:
 // when it is off, the photo area still works (photos named for a draft still find it), and the
 // seller sorts the rest by hand.
@@ -211,13 +213,19 @@ const dailyBudgetUsd = (env = process.env) => {
 // (SHARETRIBE_INTEGRATION_CLIENT_ID and SHARETRIBE_INTEGRATION_CLIENT_SECRET).
 const NEEDS_INTEGRATION = ['photoProof', 'photoReuse', 'knockoffCheck'];
 
+// Features that are always shown (Brandon, Dec 15, 2026: "keep it on all the time"). Their
+// switch turns only their AI check on and off: Photo proof with AI_PHOTO_PROOF_ENABLED off still
+// shows its card, and every photo goes to the CapeSwap team for review.
+const ALWAYS_SHOWN = ['photoProof'];
+
 const featureSwitches = (env = process.env, { budgetReached = false } = {}) => {
   const aiAvailable = hasKey(env) && !budgetReached;
   // Read here, not at the top, to keep this file free of other server files
   const { hasIntegrationKeys } = require('../capeswapIntegration');
   const integration = hasIntegrationKeys(env);
   return Object.entries(SWITCH_NAMES).reduce((switches, [feature, variable]) => {
-    const switchOn = isTrue(env[variable]) && (integration || !NEEDS_INTEGRATION.includes(feature));
+    const shown = isTrue(env[variable]) || ALWAYS_SHOWN.includes(feature);
+    const switchOn = shown && (integration || !NEEDS_INTEGRATION.includes(feature));
     const on = switchOn && (WORKS_WITHOUT_AI.includes(feature) || aiAvailable);
     return { ...switches, [feature]: on };
   }, {});
@@ -253,6 +261,7 @@ const siteCallsPerDay = (env = process.env) => {
 
 module.exports = {
   NEEDS_INTEGRATION,
+  ALWAYS_SHOWN,
   DEFAULT_MODEL,
   SWITCH_NAMES,
   WORKS_WITHOUT_AI,
