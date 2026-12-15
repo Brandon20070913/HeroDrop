@@ -387,6 +387,25 @@ export const prepareProofPhoto = async file => {
   }
 };
 
+/**
+ * The promise's answer, or a rejection with code 'timeout' after `ms`: a Photo proof screen
+ * never waits forever on a slow connection.
+ */
+export const withTimeout = (promise, ms) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(proofError('timeout')), ms);
+    Promise.resolve(promise).then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+
 // The kinds of photo the Photo proof file pickers offer: every image (iPhones save HEIC)
 export const PROOF_ACCEPT = 'image/*,.heic,.heif';
 

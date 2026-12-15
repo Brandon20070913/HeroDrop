@@ -41,7 +41,7 @@ const PhotoProofBadge = ({ listing }) => {
       <span className={css.badgeText}>
         <span className={css.badgeLabel}>{label}</span>
         <span className={css.badgeNote}>
-          <FormattedMessage id="HeroDrop.photoProof.badgeNote" />
+          <FormattedMessage id="HeroDrop.photoProof.badgeNote2" />
         </span>
       </span>
     </div>

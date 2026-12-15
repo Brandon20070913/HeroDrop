@@ -21,8 +21,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-.steps {
+.codeUntil {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+/* The example picture beside the three steps */
+.stepsRow {
   margin: 0 0 12px 0;
+}
+
+.steps {
+  margin: 0;
   padding: 0 0 0 20px;
   font-size: 15px;
   line-height: 22px;
@@ -79,4 +90,34 @@
   font-size: 12px;
   line-height: 16px;
   color: var(--hd-text-2);
+}
+
+/* "Checking your photo…" with a small turning ring, so the seller sees it is working */
+.working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--hd-line);
+    border-top-color: var(--hd-ink);
+    border-radius: 999px;
+    animation: proofTurn 0.9s linear infinite;
+  }
+}
+
+@keyframes proofTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working::before {
+    animation: none;
+  }
 }

@@ -4,11 +4,12 @@ import { useDispatch } from 'react-redux';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { apiBaseUrl } from '../../util/api';
 import { firstsFetch } from '../../util/capeswapFirsts';
-import { prepareProofPhoto, PROOF_ACCEPT } from '../../util/capeswapPhotos';
+import { prepareProofPhoto, PROOF_ACCEPT, withTimeout } from '../../util/capeswapPhotos';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import shipPhotoCore from '../../util/capeswapShipPhotoCore';
 import configSellerReliability from '../../config/configSellerReliability';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+import ProofSteps from '../CapeSwapPhotoProof/ProofSteps';
 
 import css from '../CapeSwapFirsts/CapeSwapFirsts.module.css';
 
@@ -16,6 +17,33 @@ const overCents = configSellerReliability.shipPhotoProof?.overCents || 30000;
 
 // The element the "I've shipped this order" button sends the seller to while the photo is missing
 export const SHIP_PHOTO_ELEMENT_ID = 'capeswap-ship-photo';
+
+// How long getting the photo ready and sending it may take before the seller is asked to try
+// again, so the button never stays stuck
+const PREPARE_MS = 45 * 1000;
+const SEND_MS = 120 * 1000;
+
+// The message for each kind of failure (HeroDrop.reliability.shipPhoto.error.*)
+const ERROR_TEXTS = [
+  'busy',
+  'conflict',
+  'failed',
+  'login',
+  'photo-broken',
+  'photo-type',
+  'setup-needed',
+  'timeout',
+  'too-large',
+];
+const errorText = code => {
+  if (code === 'limit-minute' || code === 'limit-day') {
+    return 'busy';
+  }
+  if (code === 'not-found' || code === 'not-allowed') {
+    return 'conflict';
+  }
+  return ERROR_TEXTS.includes(code) ? code : 'failed';
+};
 
 // The order again from Sharetribe, so the page knows the photo is saved
 const reloadOrder = txId => (dispatch, getState, sdk) =>
@@ -118,19 +146,28 @@ const ShipPhotoProof = props => {
     if (!file) {
       return;
     }
-    setBusy(true);
+    setBusy('preparing');
     setError(null);
     try {
       // Any kind of phone photo, made smaller and with no location or camera details
-      const prepared = await prepareProofPhoto(file);
-      const got = await sendPhoto(prepared.file, txId);
+      let prepared;
+      try {
+        prepared = await withTimeout(prepareProofPhoto(file), PREPARE_MS);
+      } catch (err) {
+        const code = err?.code;
+        setError(['photo-type', 'too-large', 'timeout'].includes(code) ? code : 'photo-broken');
+        return;
+      }
+      setBusy('sending');
+      const got = await withTimeout(sendPhoto(prepared.file, txId), SEND_MS);
       if (!got.ok) {
-        throw new Error(got.error || 'failed');
+        setError(errorText(got.error));
+        return;
       }
       setAnswer(got);
       dispatch(reloadOrder(transactionId));
     } catch (err) {
-      setError(err?.message === 'too-large' ? 'too-large' : 'failed');
+      setError(errorText(err?.code));
     } finally {
       setBusy(false);
     }
@@ -172,8 +209,9 @@ const ShipPhotoProof = props => {
               values={{ code: <strong>{code}</strong> }}
             />
           </p>
+          <ProofSteps code={code} listClassName={css.checkoutHint} />
           <p className={css.checkoutHint}>
-            <FormattedMessage id="HeroDrop.reliability.shipPhoto.how" />
+            <FormattedMessage id="HeroDrop.reliability.shipPhoto.buyerSees" />
           </p>
           <div className={css.requestButtons}>
             <input
@@ -181,13 +219,19 @@ const ShipPhotoProof = props => {
               className={css.returnFileInput}
               type="file"
               accept={PROOF_ACCEPT}
-              disabled={busy}
+              disabled={!!busy}
               onChange={onPick}
             />
-            <label htmlFor={inputId} className={photo ? css.returnButtonSmall : css.requestSend}>
+            <label
+              htmlFor={inputId}
+              className={photo ? css.returnButtonSmall : css.requestSend}
+              aria-disabled={busy ? 'true' : undefined}
+            >
               <FormattedMessage
                 id={
-                  busy
+                  busy === 'preparing'
+                    ? 'HeroDrop.reliability.shipPhoto.preparing'
+                    : busy
                     ? 'HeroDrop.reliability.shipPhoto.sending'
                     : photo
                     ? 'HeroDrop.reliability.shipPhoto.again'
@@ -196,6 +240,17 @@ const ShipPhotoProof = props => {
               />
             </label>
           </div>
+          {busy ? (
+            <p className={css.checkoutHint} role="status">
+              <FormattedMessage
+                id={
+                  busy === 'preparing'
+                    ? 'HeroDrop.reliability.shipPhoto.preparing'
+                    : 'HeroDrop.reliability.shipPhoto.sending'
+                }
+              />
+            </p>
+          ) : null}
         </>
       ) : null}
       {photo ? (
