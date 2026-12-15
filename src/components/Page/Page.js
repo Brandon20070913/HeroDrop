@@ -12,6 +12,7 @@ import { metaTagProps } from '../../util/seo';
 import { canonicalRoutePath, matchPathname } from '../../util/routes';
 import { propTypes } from '../../util/types';
 import { apiBaseUrl } from '../../util/api';
+import { directionOfLocale } from '../../util/capeswapLanguagesCore';
 
 import AnnouncementBar from '../AnnouncementBar/AnnouncementBar';
 import BottomBar, { showsBottomBar } from '../BottomBar/BottomBar';
@@ -260,6 +261,8 @@ class PageComponent extends Component {
         <Helmet
           htmlAttributes={{
             lang: intl.locale,
+            // CapeSwap new 12 (7): Arabic is laid out right to left (nothing changes otherwise)
+            ...(directionOfLocale(intl.locale) === 'rtl' ? { dir: 'rtl' } : {}),
           }}
         >
           <title>{pageTitle}</title>

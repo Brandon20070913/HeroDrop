@@ -96,6 +96,16 @@ import * as UserDisplayName from './components/UserDisplayName/UserDisplayName.e
 import * as LayoutComposer from './components/LayoutComposer/LayoutComposer.example';
 
 // components under containers
+// Search filters come before the other containers: the search pages load their styles before
+// the "Ships to" styles, and this page has to load them in the same order (CSS order check).
+import * as SelectMultipleFilter from './containers/SearchPage/SelectMultipleFilter/SelectMultipleFilter.example';
+import * as BookingDateRangeFilter from './containers/SearchPage/BookingDateRangeFilter/BookingDateRangeFilter.example';
+import * as KeywordFilter from './containers/SearchPage/KeywordFilter/KeywordFilter.example';
+import * as PriceFilter from './containers/SearchPage/PriceFilter/PriceFilter.example';
+import * as SeatsFilter from './containers/SearchPage/SeatsFilter/SeatsFilter.example';
+import * as FilterForm from './containers/SearchPage/FilterForm/FilterForm.example';
+import * as FilterPlain from './containers/SearchPage/FilterPlain/FilterPlain.example';
+import * as FilterPopup from './containers/SearchPage/FilterPopup/FilterPopup.example';
 import * as SignupForm from './containers/AuthenticationPage/SignupForm/SignupForm.example';
 import * as ConfirmSignupForm from './containers/AuthenticationPage/ConfirmSignupForm/ConfirmSignupForm.example';
 import * as LoginForm from './containers/AuthenticationPage/LoginForm/LoginForm.example';
@@ -119,14 +129,6 @@ import * as ActivityFeed from './containers/TransactionPage/ActivityFeed/Activit
 import * as ReviewForm from './containers/TransactionPage/ReviewForm/ReviewForm.example';
 import * as SendMessageForm from './containers/TransactionPage/SendMessageForm/SendMessageForm.example';
 import * as PanelHeading from './containers/TransactionPage/TransactionPanel/PanelHeading.example';
-import * as SelectMultipleFilter from './containers/SearchPage/SelectMultipleFilter/SelectMultipleFilter.example';
-import * as BookingDateRangeFilter from './containers/SearchPage/BookingDateRangeFilter/BookingDateRangeFilter.example';
-import * as KeywordFilter from './containers/SearchPage/KeywordFilter/KeywordFilter.example';
-import * as PriceFilter from './containers/SearchPage/PriceFilter/PriceFilter.example';
-import * as SeatsFilter from './containers/SearchPage/SeatsFilter/SeatsFilter.example';
-import * as FilterForm from './containers/SearchPage/FilterForm/FilterForm.example';
-import * as FilterPlain from './containers/SearchPage/FilterPlain/FilterPlain.example';
-import * as FilterPopup from './containers/SearchPage/FilterPopup/FilterPopup.example';
 import * as EmailVerificationForm from './containers/EmailVerificationPage/EmailVerificationForm/EmailVerificationForm.example';
 import * as ImageCarousel from './containers/ListingPage/ImageCarousel/ImageCarousel.example';
 import * as ListingImageGallery from './containers/ListingPage/ListingImageGallery/ListingImageGallery.example';

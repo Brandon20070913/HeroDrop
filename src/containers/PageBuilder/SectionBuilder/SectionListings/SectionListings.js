@@ -18,6 +18,7 @@ import SectionContainer from '../SectionContainer';
 import SectionHeader from '../SectionHeader';
 
 import css from './SectionListings.module.css';
+import { forwardSign } from '../../../../util/capeswapDirection';
 
 const KEY_ARROW_LEFT = 'ArrowLeft';
 const KEY_ARROW_RIGHT = 'ArrowRight';
@@ -283,7 +284,8 @@ const SectionListings = props => {
   const onSlideLeft = e => {
     const slider = sliderRef.current;
     if (!slider) return;
-    slider.scrollLeft = slider.scrollLeft - getSlideWidth(slider);
+    // New 12 (7): back is to the right on a right-to-left page (the ‹ › flip by themselves)
+    slider.scrollLeft = slider.scrollLeft - forwardSign(slider) * getSlideWidth(slider);
     // Fix for Safari
     e.target.focus();
   };
@@ -291,20 +293,22 @@ const SectionListings = props => {
   const onSlideRight = e => {
     const slider = sliderRef.current;
     if (!slider) return;
-    slider.scrollLeft = slider.scrollLeft + getSlideWidth(slider);
+    slider.scrollLeft = slider.scrollLeft + forwardSign(slider) * getSlideWidth(slider);
     // Fix for Safari
     e.target.focus();
   };
 
   const onKeyDown = e => {
+    // New 12 (7): the arrow keys move the row the way they point, on right-to-left pages too
+    const isLeftToRight = forwardSign(e.target) > 0;
     if (e.key === KEY_ARROW_LEFT) {
       // Prevent changing cursor position in input
       e.preventDefault();
-      onSlideLeft(e);
+      (isLeftToRight ? onSlideLeft : onSlideRight)(e);
     } else if (e.key === KEY_ARROW_RIGHT) {
       // Prevent changing cursor position in input
       e.preventDefault();
-      onSlideRight(e);
+      (isLeftToRight ? onSlideRight : onSlideLeft)(e);
     }
   };
 

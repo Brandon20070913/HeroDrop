@@ -28,6 +28,10 @@ const postcssOptionsPlugins = [
       stage: 3,
     },
   ],
+  // CapeSwap new 12 (7): right-to-left copies of left/right styles, used only on pages drawn
+  // right to left (<html dir="rtl">, Arabic). "override" keeps every existing rule exactly as it
+  // is and adds a [dir="rtl"] rule after it, so left-to-right pages look the same as before.
+  ['postcss-rtlcss', { mode: 'override' }],
   // Sharetribe custom: we don't use postcss-normalize atm.
   // // Adds PostCSS Normalize as the reset css with default options,
   // // so that it honors browserslist config in package.json

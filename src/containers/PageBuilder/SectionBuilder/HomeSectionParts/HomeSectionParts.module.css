@@ -141,6 +141,11 @@
   stroke-linejoin: round;
 }
 
+/* New 12 (7): on a right-to-left page "back" points right and "forward" points left */
+[dir='rtl'] .arrowIcon {
+  transform: scaleX(-1);
+}
+
 /* ================ The row of cards ================ */
 
 /**

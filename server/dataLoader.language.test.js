@@ -59,5 +59,8 @@ describe('dataLoader: the page language', () => {
     expect(
       run({ NEW12_LANGUAGES_ENABLED: 'true', NEW12_RIGHT_TO_LEFT_ENABLED: 'false' }, 'ar').payload
     ).toBeNull();
+    expect(
+      run({ NEW12_LANGUAGES_ENABLED: 'true', NEW12_RIGHT_TO_LEFT_ENABLED: 'true' }, 'ar').payload
+    ).toBe('ar');
   });
 });

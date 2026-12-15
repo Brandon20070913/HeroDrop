@@ -6,6 +6,7 @@ describe('the new 12 features: switches', () => {
     expect(envNameOf('shipsFrom')).toBe('NEW12_SHIPS_FROM_ENABLED');
     expect(envNameOf('currencyEveryDevice')).toBe('NEW12_CURRENCY_EVERY_DEVICE_ENABLED');
     expect(envNameOf('languages')).toBe('NEW12_LANGUAGES_ENABLED');
+    expect(envNameOf('rightToLeft')).toBe('NEW12_RIGHT_TO_LEFT_ENABLED');
   });
 
   it('starts every feature off', () => {

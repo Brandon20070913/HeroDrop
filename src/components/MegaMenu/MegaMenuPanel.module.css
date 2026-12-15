@@ -300,7 +300,9 @@
   text-overflow: ellipsis;
 }
 
-/* While the listing is on its way */
+/* While the listing is on its way. The right-to-left build step leaves the shimmer as it is
+   (it needs no flipping), so its rules stay exactly the same on every page. */
+/*rtl:begin:ignore*/
 .shimmer {
   display: block;
   width: 100%;
@@ -326,6 +328,7 @@
     background-position: -100% 0;
   }
 }
+/*rtl:end:ignore*/
 
 /* No listing with a photo yet: the menu's emoji on a plain card */
 .emojiCard {

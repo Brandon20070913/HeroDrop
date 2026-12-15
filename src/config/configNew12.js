@@ -38,6 +38,9 @@ const configNew12 = {
     //    turned photo is uploaded in its place). With photo slots, the picked cover is saved
     //    first, before the slot photos, and remembered on the listing (publicData.coverPhoto).
     { number: 6, id: 'photoTools', name: 'Photo tools', enabled: false },
+    // 7. Right-to-left languages (user friction 17): Arabic in the language list, with the page
+    //    laid out right to left (<html dir="rtl">). Offered only while "languages" is on too.
+    { number: 7, id: 'rightToLeft', name: 'Right-to-left languages', enabled: false },
     // 8. Renewal date and past charges for memberships (user friction 36): the Premium page
     //    shows a member when their Premium or Gold membership renews (or ends) and what they
     //    were charged, with Stripe's receipt for each. Read from Stripe with a read-only key
