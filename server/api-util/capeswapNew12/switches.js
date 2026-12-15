@@ -8,6 +8,7 @@
  */
 const configNew12 = require('../../../src/config/configNew12');
 const { hasPrivateStorage } = require('../capeswapFirsts/switches');
+const { hasBillingKey } = require('./stripeBilling');
 
 // shipsFrom -> NEW12_SHIPS_FROM_ENABLED
 const envNameOf = id => `NEW12_${id.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()}_ENABLED`;
@@ -18,6 +19,8 @@ const featureOf = id => configNew12.features.find(f => f.id === id) || null;
 const READY_CHECKS = {
   // The photos are kept in the private photo storage
   disputePhotos: hasPrivateStorage,
+  // Stripe is read with a read-only key (stripeBilling.js)
+  membershipBilling: hasBillingKey,
 };
 
 /**

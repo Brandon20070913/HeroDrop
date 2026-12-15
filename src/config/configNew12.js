@@ -27,6 +27,12 @@ const configNew12 = {
     //    mean ...?" with the misspelled words fixed, from the words in the site's listing
     //    titles. Only shown when the fixed search finds something.
     { number: 5, id: 'spellingHelp', name: 'Spelling help on empty searches', enabled: false },
+    // 8. Renewal date and past charges for memberships (user friction 36): the Premium page
+    //    shows a member when their Premium or Gold membership renews (or ends) and what they
+    //    were charged, with Stripe's receipt for each. Read from Stripe with a read-only key
+    //    (CAPESWAP_STRIPE_BILLING_KEY, rk_...); stays off without it. Never charges or changes
+    //    anything.
+    { number: 8, id: 'membershipBilling', name: 'Membership billing', enabled: false },
     // 9. Photos inside the dispute form (user friction 47): "Report a problem" takes photos.
     //    The buyer adds them in the form (and later, while the order is disputed); only they
     //    and the site's admins (on /admin/review) can see them. Needs the private photo

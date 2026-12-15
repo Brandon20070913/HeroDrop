@@ -58,6 +58,7 @@ const capeswapShipPhoto = require('./api/capeswapShipPhoto');
 const capeswapAccountNotice = require('./api/capeswapAccountNotice');
 const capeswapSpelling = require('./api/capeswapSpelling');
 const capeswapDisputePhotos = require('./api/capeswapDisputePhotos');
+const capeswapMembershipBilling = require('./api/capeswapMembershipBilling');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -362,6 +363,10 @@ router.post(
   '/capeswap/dispute-photos',
   express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
   capeswapDisputePhotos.upload
+);
+// CapeSwap new 12, feature 8: a member's renewal date and past charges, read from Stripe
+router.get('/capeswap/membership-billing', (req, res) =>
+  capeswapMembershipBilling.billing(req, res)
 );
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
