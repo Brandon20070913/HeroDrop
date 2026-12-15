@@ -20,7 +20,7 @@ export const MAX_HERO_PICKS = configHeroes.maxPicks;
 export const NO_HEROES = { universes: [], characters: [] };
 
 const UNIVERSE_IDS = configHeroes.universes.map(u => u.id);
-const CHARACTER_NAMES = configHeroes.universes.flatMap(u => u.characters);
+const CHARACTER_NAMES = configHeroes.universes.flatMap(u => u.characters || []);
 
 /**
  * Only real picks, once each, in the order they were picked, at most MAX_HERO_PICKS in all.

@@ -42,34 +42,38 @@ beforeEach(() => {
 });
 
 describe('Pick your heroes (22 features, 24): the rules', () => {
-  it('keeps only names from the list, once each', () => {
+  // A character picked before the list went universes-only (2026-12-14)
+  const OLD_PICK = 'A character picked before';
+  const ALL_UNIVERSES = configHeroes.universes.map(u => u.id);
+
+  it('offers universes only: no characters, at most one pick a universe', () => {
+    expect(configHeroes.universes.every(u => u.characters.length === 0)).toBe(true);
+    expect(MAX_HERO_PICKS).toBe(ALL_UNIVERSES.length);
+  });
+
+  it('keeps only universes from the list, once each, and leaves out characters picked before', () => {
     expect(
-      cleanHeroes({
-        universes: ['marvel', 'marvel', 'narnia'],
-        characters: ['Venom', 'Somebody Else', 'Batman'],
-      })
-    ).toEqual({ universes: ['marvel'], characters: ['Venom', 'Batman'] });
+      cleanHeroes({ universes: ['marvel', 'marvel', 'narnia'], characters: [OLD_PICK] })
+    ).toEqual({ universes: ['marvel'], characters: [] });
     expect(cleanHeroes(null)).toEqual(NO_HEROES);
-    expect(heroesOf(member({ universes: ['dc'], characters: 'Batman' }))).toEqual({
+    expect(heroesOf(member({ universes: ['dc'], characters: [OLD_PICK] }))).toEqual({
       universes: ['dc'],
       characters: [],
     });
   });
 
-  it('adds and removes a pick, and stops at the most picks', () => {
-    const one = toggleHero(NO_HEROES, 'characters', 'Venom');
-    expect(one).toEqual({ universes: [], characters: ['Venom'] });
-    expect(toggleHero(one, 'characters', 'Venom')).toEqual(NO_HEROES);
+  it('adds and removes a pick', () => {
+    const one = toggleHero(NO_HEROES, 'universes', 'marvel');
+    expect(one).toEqual({ universes: ['marvel'], characters: [] });
+    expect(toggleHero(one, 'universes', 'marvel')).toEqual(NO_HEROES);
 
-    const names = configHeroes.universes.flatMap(u => u.characters).slice(0, MAX_HERO_PICKS);
-    const full = { universes: [], characters: names };
-    expect(toggleHero(full, 'universes', 'marvel')).toEqual(full);
-    expect(toggleHero(full, 'characters', names[0]).characters).toHaveLength(MAX_HERO_PICKS - 1);
+    const full = { universes: ALL_UNIVERSES, characters: [] };
+    expect(toggleHero(full, 'universes', 'dc').universes).toHaveLength(MAX_HERO_PICKS - 1);
+    expect(toggleHero(full, 'characters', OLD_PICK)).toEqual(full);
   });
 
-  it('turns picks into searches, characters and universes taking turns', () => {
-    expect(heroSearches({ universes: ['marvel', 'dc'], characters: ['Venom'] }, 4)).toEqual([
-      { keywords: 'Venom' },
+  it('turns picks into universe searches', () => {
+    expect(heroSearches({ universes: ['marvel', 'dc'], characters: [OLD_PICK] }, 4)).toEqual([
       { pub_universe: 'marvel' },
       { pub_universe: 'dc' },
     ]);
@@ -80,7 +84,7 @@ describe('Pick your heroes (22 features, 24): the rules', () => {
   it('saves the picks in the member’s own account', async () => {
     const updateProfile = jest.fn(() => Promise.resolve());
     const dispatch = jest.fn(() => Promise.resolve());
-    const ok = await saveHeroes({ universes: ['dc'], characters: ['Batman', 'Nobody'] })(
+    const ok = await saveHeroes({ universes: ['dc', 'narnia'], characters: [OLD_PICK] })(
       dispatch,
       () => ({}),
       { currentUser: { updateProfile } }
@@ -88,7 +92,7 @@ describe('Pick your heroes (22 features, 24): the rules', () => {
     expect(ok).toBe(true);
     expect(updateProfile).toHaveBeenCalledWith({
       privateData: {
-        capeswapHeroes: { universes: ['dc'], characters: ['Batman'], at: expect.any(String) },
+        capeswapHeroes: { universes: ['dc'], characters: [], at: expect.any(String) },
       },
     });
     const failing = { currentUser: { updateProfile: () => Promise.reject(new Error('offline')) } };
@@ -105,27 +109,33 @@ describe('Pick your heroes (22 features, 24): the rules', () => {
 });
 
 describe('Pick your heroes: the picker', () => {
-  it('lists universes and characters as plain text buttons, with no pictures', async () => {
+  it('lists the universes as plain text buttons, with no pictures and no Characters part', async () => {
     const user = userEvent.setup();
     const { container } = render(<Picker />, { messages });
     expect(container.querySelector('img, svg')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Characters' })).toBeNull();
     const universes = screen.getByRole('region', { name: 'Universes' });
+    expect(
+      within(universes)
+        .getAllByRole('button')
+        .map(b => b.textContent)
+    ).toEqual(['Marvel', 'DC', 'Star Wars', 'Disney', 'Pixar', 'Harry Potter']);
+    expect(screen.getAllByRole('button')).toHaveLength(6);
     const marvel = within(universes).getByRole('button', { name: 'Marvel' });
     expect(marvel).toHaveAttribute('aria-pressed', 'false');
     await user.click(marvel);
     expect(marvel).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: 'Venom' }));
-    expect(screen.getByRole('status')).toHaveTextContent('2 of 12 picked');
+    await user.click(screen.getByRole('button', { name: 'DC' }));
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 6 picked');
     await user.click(marvel);
-    expect(screen.getByRole('status')).toHaveTextContent('1 of 12 picked');
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 6 picked');
   });
 
-  it('lets nothing more be picked at the most picks, only removed', () => {
-    const names = configHeroes.universes.flatMap(u => u.characters).slice(0, MAX_HERO_PICKS);
-    render(<Picker start={{ universes: [], characters: names }} />, { messages });
-    expect(screen.getByRole('button', { name: 'Marvel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: names[0] })).toBeEnabled();
-    expect(screen.getByRole('status')).toHaveTextContent('12 of 12 picked');
+  it('with every universe picked, each can still be removed', () => {
+    const all = configHeroes.universes.map(u => u.id);
+    render(<Picker start={{ universes: all, characters: [] }} />, { messages });
+    expect(screen.getByRole('button', { name: 'Marvel' })).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent('6 of 6 picked');
   });
 });
 
@@ -134,6 +144,11 @@ describe('Pick your heroes: the screen after sign-up', () => {
     markJustSignedUp();
     render(<PickHeroesPageComponent />, { messages, initialState: signedIn(null) });
     expect(screen.getByRole('heading', { level: 1, name: 'Pick your heroes' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Tap the universes you love. We'll use them to pick listings for you. You can change them any time in account settings."
+      )
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled();
     // Seeing the screen uses the offer up
@@ -143,7 +158,7 @@ describe('Pick your heroes: the screen after sign-up', () => {
   it('enables Save once something is picked', async () => {
     const user = userEvent.setup();
     render(<PickHeroesPageComponent />, { messages, initialState: signedIn(null) });
-    await user.click(screen.getByRole('button', { name: 'Batman' }));
+    await user.click(screen.getByRole('button', { name: 'DC' }));
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeEnabled();
   });
 });
@@ -153,14 +168,16 @@ describe('Pick your heroes in account settings', () => {
     const user = userEvent.setup();
     render(<HeroesSetting />, {
       messages,
-      initialState: signedIn({ universes: ['dc'], characters: ['Batman'] }),
+      initialState: signedIn({ universes: ['dc'], characters: ['A character picked before'] }),
     });
     expect(screen.getByRole('heading', { name: 'Your heroes' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Your favorite universes. We use them to pick listings for you.')
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'DC' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Batman' })).toHaveAttribute('aria-pressed', 'true');
     const save = screen.getByRole('button', { name: 'Save picks' });
     expect(save).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Superman' }));
+    await user.click(screen.getByRole('button', { name: 'Marvel' }));
     await waitFor(() => expect(save).toBeEnabled());
   });
 
