@@ -1,0 +1,250 @@
+import React, { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
+
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import { apiBaseUrl } from '../../util/api';
+import { firstsFetch } from '../../util/capeswapFirsts';
+import { cleanPhotoForUpload } from '../../util/capeswapPhotos';
+import { useReliability } from '../../util/capeswapSellerReliability';
+import shipPhotoCore from '../../util/capeswapShipPhotoCore';
+import configSellerReliability from '../../config/configSellerReliability';
+import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+
+import css from '../CapeSwapFirsts/CapeSwapFirsts.module.css';
+
+const overCents = configSellerReliability.shipPhotoProof?.overCents || 30000;
+
+// The element the "I've shipped this order" button sends the seller to while the photo is missing
+export const SHIP_PHOTO_ELEMENT_ID = 'capeswap-ship-photo';
+
+// The order again from Sharetribe, so the page knows the photo is saved
+const reloadOrder = txId => (dispatch, getState, sdk) =>
+  sdk?.transactions
+    ? sdk.transactions
+        .show({ id: txId }, { expand: true })
+        .then(response => dispatch(addMarketplaceEntities(response)))
+        .catch(() => null)
+    : Promise.resolve(null);
+
+const sendPhoto = (file, transactionId) => {
+  if (typeof window === 'undefined' || typeof window.fetch !== 'function' || !file) {
+    return Promise.resolve({ ok: false, error: 'failed' });
+  }
+  return window
+    .fetch(
+      `${apiBaseUrl()}/api/capeswap/ship-photo?transactionId=${encodeURIComponent(transactionId)}`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': file.type || 'image/jpeg', Accept: 'application/json' },
+        body: file,
+      }
+    )
+    .then(res =>
+      res
+        .json()
+        .catch(() => ({}))
+        .then(json => ({ status: res.status, ...json, ok: res.ok && json?.ok !== false }))
+    )
+    .catch(() => ({ ok: false, error: 'failed' }));
+};
+
+/**
+ * CapeSwap seller reliability, Build 3: photo proof before shipping, on the order page of an
+ * order whose item price is over $300.
+ *
+ * - The seller, while the order waits to be shipped, sees a short code and takes one photo of
+ *   the item next to it. Until the photo is saved, "I've shipped this order" brings them here
+ *   (TransactionPage).
+ * - The buyer (and the seller) then see the photo, labeled "Photo taken before shipping".
+ *
+ * The photo is kept private: the server gives a link that works for 5 minutes, only to the
+ * order's buyer and seller (and admins).
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.transactionId the order's ID (UUID)
+ * @param {'customer'|'provider'} props.transactionRole
+ * @param {boolean} props.waitsToShip the order is paid and not shipped yet
+ * @param {Array<Object>?} props.lineItems
+ * @param {Object?} props.protectedData
+ * @param {Object?} props.metadata
+ * @returns {JSX.Element|null}
+ */
+const ShipPhotoProof = props => {
+  const { transactionId, transactionRole, waitsToShip, lineItems, protectedData, metadata } = props;
+  const intl = useIntl();
+  const dispatch = useDispatch();
+  const isOn = useReliability('shipPhotoProof');
+  const [answer, setAnswer] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const needed = shipPhotoCore.needsShipPhoto({ attributes: { lineItems, protectedData } });
+  const saved = shipPhotoCore.shipPhotoOf(metadata);
+  const isSeller = transactionRole === 'provider';
+  const txId = transactionId?.uuid;
+  // The seller needs the code while it waits to ship; anyone needs a link once it is saved
+  const wanted = isOn && needed && !!txId && ((isSeller && waitsToShip) || !!saved);
+  const savedKey = saved?.photoKey || null;
+
+  useEffect(() => {
+    if (!wanted) {
+      return undefined;
+    }
+    let live = true;
+    firstsFetch(`/api/capeswap/ship-photo?transactionId=${encodeURIComponent(txId)}`).then(got => {
+      if (live) {
+        setAnswer(got?.ok ? got : null);
+        setLoadFailed(!got?.ok);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [wanted, txId, savedKey]);
+
+  if (!wanted || (!answer && !loadFailed)) {
+    return null;
+  }
+
+  const photo = answer?.photo || null;
+  const code = answer?.code || null;
+
+  const onPick = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const clean = await cleanPhotoForUpload(file, 1);
+      const got = await sendPhoto(clean, txId);
+      if (!got.ok) {
+        throw new Error(got.error || 'failed');
+      }
+      setAnswer(got);
+      dispatch(reloadOrder(transactionId));
+    } catch (err) {
+      setError(err?.message === 'too-large' ? 'too-large' : 'failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const takenOn = photo?.takenAt
+    ? intl.formatDate(photo.takenAt, { month: 'short', day: 'numeric' })
+    : null;
+  const inputId = `${SHIP_PHOTO_ELEMENT_ID}-file`;
+
+  return (
+    <section
+      id={SHIP_PHOTO_ELEMENT_ID}
+      className={css.weatherPanel}
+      aria-label={intl.formatMessage({ id: 'HeroDrop.reliability.shipPhoto.label' })}
+      tabIndex={-1}
+    >
+      {isSeller && waitsToShip && code ? (
+        <>
+          <p className={css.headsUpLine}>
+            <FormattedMessage
+              id={
+                photo
+                  ? 'HeroDrop.reliability.shipPhoto.savedIntro'
+                  : 'HeroDrop.reliability.shipPhoto.intro'
+              }
+              values={{
+                amount: intl.formatNumber(overCents / 100, {
+                  style: 'currency',
+                  currency: 'USD',
+                  maximumFractionDigits: 0,
+                }),
+              }}
+            />
+          </p>
+          <p className={css.headsUpLine}>
+            <FormattedMessage
+              id="HeroDrop.reliability.shipPhoto.code"
+              values={{ code: <strong>{code}</strong> }}
+            />
+          </p>
+          <p className={css.checkoutHint}>
+            <FormattedMessage id="HeroDrop.reliability.shipPhoto.how" />
+          </p>
+          <div className={css.requestButtons}>
+            <input
+              id={inputId}
+              className={css.returnFileInput}
+              type="file"
+              accept="image/jpeg,image/png"
+              capture="environment"
+              disabled={busy}
+              onChange={onPick}
+            />
+            <label htmlFor={inputId} className={photo ? css.returnButtonSmall : css.requestSend}>
+              <FormattedMessage
+                id={
+                  busy
+                    ? 'HeroDrop.reliability.shipPhoto.sending'
+                    : photo
+                    ? 'HeroDrop.reliability.shipPhoto.again'
+                    : 'HeroDrop.reliability.shipPhoto.add'
+                }
+              />
+            </label>
+          </div>
+        </>
+      ) : null}
+      {photo ? (
+        <div className={css.returnPair}>
+          <figure className={css.returnFigure}>
+            {photo.url ? (
+              <img
+                className={css.returnImage}
+                src={photo.url}
+                alt={intl.formatMessage({ id: 'HeroDrop.reliability.shipPhoto.alt' })}
+              />
+            ) : (
+              <span className={css.returnImageMissing}>
+                <FormattedMessage id="HeroDrop.reliability.shipPhoto.noLink" />
+              </span>
+            )}
+            <figcaption className={css.returnCaption}>
+              <strong>
+                <FormattedMessage id="HeroDrop.reliability.shipPhoto.caption" />
+              </strong>
+              {takenOn ? (
+                <>
+                  <br />
+                  <FormattedMessage
+                    id={
+                      photo.code
+                        ? 'HeroDrop.reliability.shipPhoto.takenWithCode'
+                        : 'HeroDrop.reliability.shipPhoto.taken'
+                    }
+                    values={{ date: takenOn, code: photo.code }}
+                  />
+                </>
+              ) : null}
+            </figcaption>
+          </figure>
+        </div>
+      ) : null}
+      {loadFailed ? (
+        <p className={css.requestError} role="alert">
+          <FormattedMessage id="HeroDrop.reliability.shipPhoto.error.load" />
+        </p>
+      ) : null}
+      {error ? (
+        <p className={css.requestError} role="alert">
+          <FormattedMessage id={`HeroDrop.reliability.shipPhoto.error.${error}`} />
+        </p>
+      ) : null}
+    </section>
+  );
+};
+
+export default ShipPhotoProof;

@@ -26,6 +26,8 @@ import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide'
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
+import OneMoreDay from '../../../components/CapeSwapSellerReliability/OneMoreDay';
+import ShipPhotoProof from '../../../components/CapeSwapSellerReliability/ShipPhotoProof';
 // CapeSwap Send as a gift (22 features, 10)
 import GiftNote from '../../../components/CapeSwapGift/GiftNote';
 import WeatherAlert from '../../../components/CapeSwapFirsts/WeatherAlert';
@@ -99,6 +101,7 @@ const allowShowingExtraInfo = (showExtraInfo, transactionPartyInfo) => {
  * @param {boolean} props.hasTransitions - Whether the transitions are shown
  * @param {propTypes.uuid} props.transactionId - The transaction id
  * @param {Object} props.transactionMetadata - CapeSwap: the transaction's metadata (Return Fingerprint)
+ * @param {Array<Object>?} props.lineItems - CapeSwap seller reliability, Build 3: the order's line items
  * @param {Array<propTypes.message>)} props.messages - The messages
  * @param {boolean} props.savePaymentMethodFailed - Whether the save payment method failed
  * @param {propTypes.error} props.fetchMessagesError - The fetch messages error
@@ -160,6 +163,8 @@ export class TransactionPanelComponent extends Component {
       transactionMetadata,
       // CapeSwap launch basics, Build 5
       processVersion,
+      // CapeSwap seller reliability, Build 3
+      lineItems = null,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -335,7 +340,32 @@ export class TransactionPanelComponent extends Component {
             ) : null}
             {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
               // CapeSwap Pick Your Arrival (12): "Buyer asked you to ship after Mon, Dec 21."
-              <ShipAfterNote protectedData={protectedData} transactionRole={transactionRole} />
+              <ShipAfterNote
+                protectedData={protectedData}
+                transactionRole={transactionRole}
+                metadata={transactionMetadata}
+              />
+            ) : null}
+            {stateData.processState === 'purchased' && deliveryMethod === 'shipping' ? (
+              // CapeSwap seller reliability, Build 2: the ship-by date and "Need one more day?"
+              <OneMoreDay
+                transactionId={transactionId}
+                transactionRole={transactionRole}
+                transitions={transitions}
+                protectedData={protectedData}
+                metadata={transactionMetadata}
+              />
+            ) : null}
+            {deliveryMethod === 'shipping' ? (
+              // CapeSwap seller reliability, Build 3: the photo taken before shipping (over $300)
+              <ShipPhotoProof
+                transactionId={transactionId}
+                transactionRole={transactionRole}
+                waitsToShip={stateData.processState === 'purchased'}
+                lineItems={lineItems}
+                protectedData={protectedData}
+                metadata={transactionMetadata}
+              />
             ) : null}
             {deliveryMethod === 'shipping' ? (
               // CapeSwap Send as a gift (10): "GIFT: no prices in the box" and the message

@@ -85,6 +85,9 @@ import ActivityFeed from './ActivityFeed/ActivityFeed';
 import FileAttachments from './FileAttachments/FileAttachments';
 import DisputeModal from './DisputeModal/DisputeModal';
 import ShipModal from './ShipModal/ShipModal';
+import { SHIP_PHOTO_ELEMENT_ID } from '../../components/CapeSwapSellerReliability/ShipPhotoProof';
+import { useReliability } from '../../util/capeswapSellerReliability';
+import { needsShipPhoto, shipPhotoOf } from '../../util/capeswapShipPhotoCore';
 import ReportModal from './ReportModal/ReportModal';
 import ReviewModal from './ReviewModal/ReviewModal';
 import RequestChangesModal from './RequestChangesModal/RequestChangesModal';
@@ -303,6 +306,16 @@ const useUploadNavigationBlock = (isBlockNavigation, history, message) => {
   }, [isBlockNavigation, history, message]);
 };
 
+// CapeSwap seller reliability, Build 3: "I've shipped this order" brings the seller to the photo
+const showShipPhoto = () => {
+  const el =
+    typeof document !== 'undefined' ? document.getElementById(SHIP_PHOTO_ELEMENT_ID) : null;
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
+  }
+};
+
 /**
  * TransactionPage handles data loading for Sale and Order views to transaction pages in Inbox.
  *
@@ -357,6 +370,7 @@ const isOffsiteMessage = message =>
 export const TransactionPageComponent = props => {
   const dealBlockerOn = useFeature22('dealBlocker');
   const pickupCodeOn = useFeature22('localPickup');
+  const shipPhotoOn = useReliability('shipPhotoProof');
   // CapeSwap launch basics, Build 5: "Mark as shipped" asks for the tracking number first, on
   // orders that follow the new rules (null while Build 5 is off)
   const payoutFromVersion = usePayoutFromVersion();
@@ -425,6 +439,12 @@ export const TransactionPageComponent = props => {
   const { listing, provider, customer, booking, protectedFileAttachments } = transaction || {};
   const txTransitions = transaction?.attributes?.transitions || [];
   const isProviderRole = transactionRole === PROVIDER;
+  // CapeSwap seller reliability, Build 3: an order over $300 needs the photo before it ships
+  const shipPhotoMissing =
+    shipPhotoOn &&
+    isProviderRole &&
+    needsShipPhoto(transaction) &&
+    !shipPhotoOf(transaction?.attributes?.metadata);
   // Build 5: older orders keep today's button and today's tracking box
   const shipWithTrackingOn = isNewFlowOrder(
     {
@@ -836,6 +856,8 @@ export const TransactionPageComponent = props => {
           pickupCodeOn,
           // CapeSwap launch basics, Build 5
           onOpenShipModal: shipWithTrackingOn ? () => setShipModalOpen(true) : null,
+          // CapeSwap seller reliability, Build 3: no "I've shipped this order" before the photo
+          onShipPhotoMissing: shipPhotoMissing ? showShipPhoto : null,
         },
         process
       )
@@ -943,6 +965,8 @@ export const TransactionPageComponent = props => {
       transactionMetadata={transaction?.attributes?.metadata}
       // CapeSwap launch basics, Build 5: which rules the order follows
       processVersion={transaction?.attributes?.processVersion}
+      // CapeSwap seller reliability, Build 3: the item price decides the photo proof
+      lineItems={transaction?.attributes?.lineItems}
       marketplaceName={config.marketplaceName}
       messages={messages}
       savePaymentMethodFailed={savePaymentMethodFailed}

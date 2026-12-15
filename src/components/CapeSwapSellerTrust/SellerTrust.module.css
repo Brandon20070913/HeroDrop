@@ -136,6 +136,22 @@
   }
 }
 
+/* Seller reliability, Build 1: five numbers ("late in 90 days" added). On phones the fifth
+   takes the whole last row; from tablets up the five share one row. */
+.numbersFive {
+  & > li:last-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    & > li:last-child {
+      grid-column: auto;
+    }
+  }
+}
+
 .number {
   display: flex;
   flex-direction: column;

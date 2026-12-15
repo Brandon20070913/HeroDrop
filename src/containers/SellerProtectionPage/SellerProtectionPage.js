@@ -3,11 +3,14 @@ import loadable from '@loadable/component';
 
 import { useConfiguration } from '../../context/configurationContext';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import { useReliability } from '../../util/capeswapSellerReliability';
+import configSellerReliability from '../../config/configSellerReliability';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
 import { orderCompletesSentence } from '../../config/configOrderCompletes';
 import {
   hasPlaceholder,
   sellerProtectionPageData,
+  withArticlePart,
 } from '../../util/capeswapSellerProtectionCore';
 
 import NotFoundPage from '../NotFoundPage/NotFoundPage';
@@ -29,22 +32,36 @@ const PageBuilder = loadable(() =>
  * @param {Object?} props.staticContext from the router, for the "not found" status
  * @returns {JSX.Element}
  */
+const withLatePart = (data, lateOn) =>
+  lateOn
+    ? withArticlePart(
+        data,
+        configSellerReliability.wording?.lateShipping?.sellerProtection,
+        'late-shipping'
+      )
+    : data;
+
 const SellerProtectionPage = props => {
   const { staticContext } = props;
   const config = useConfiguration();
   const isOn = useLaunchBasic('sellerProtection');
   // When an order is complete: the same sentence as the help pages (Build 5 counts from delivery)
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
+  // Seller reliability, Build 1: the DRAFT "Late shipping" part, only while Build 1 is on
+  const lateOn = useReliability('lateShipping');
   if (!isOn) {
     return <NotFoundPage staticContext={staticContext} />;
   }
   const wording = configSellerProtectionWording;
   return (
     <PageBuilder
-      pageAssetsData={sellerProtectionPageData(
-        wording,
-        config?.marketplaceName,
-        orderCompletesSentence(afterDelivery)
+      pageAssetsData={withLatePart(
+        sellerProtectionPageData(
+          wording,
+          config?.marketplaceName,
+          orderCompletesSentence(afterDelivery)
+        ),
+        lateOn
       )}
       schemaType="Article"
       currentPage="SellerProtectionPage"

@@ -19,6 +19,7 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
     nextTransitions,
     pickupCodeOn = false,
     onOpenShipModal = null,
+    onShipPhotoMissing = null,
   } = txInfo;
   const isProviderBanned = transaction?.provider?.attributes?.banned;
   const isShippable = transaction?.attributes?.protectedData?.deliveryMethod === 'shipping';
@@ -82,7 +83,13 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
         showActionButtons: true,
         primaryButtonProps: actionButtonProps(transitions.MARK_DELIVERED, PROVIDER, {
           actionButtonTranslationId,
-          ...(shipWithTracking ? { onAction: onOpenShipModal } : {}),
+          // CapeSwap seller reliability, Build 3: an order over $300 needs its photo first;
+          // until then the button brings the seller to the photo
+          ...(isShippable && typeof onShipPhotoMissing === 'function'
+            ? { onAction: onShipPhotoMissing }
+            : shipWithTracking
+            ? { onAction: onOpenShipModal }
+            : {}),
         }),
       };
     })

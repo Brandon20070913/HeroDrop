@@ -5,6 +5,7 @@
  * category, maker, line or series, item number and edition, as recent sale prices (1-7) match:
  * { ok, itemNumber: true|false, sales: { count, lowCents, highCents, middleCents } | { count } |
  * null }. No "What is this item?" answers: no sales (the number alone could be another item).
+ * With seller reliability Build 5 on: the same category, cleaned-up title and item number.
  * Prices come only with 3 or more sales. No AI.
  */
 const { getSdk, handleError } = require('../api-util/sdk');
@@ -12,6 +13,8 @@ const { types } = require('sharetribe-flex-sdk');
 const { priceHelp } = require('../api-util/capeswapPriceHelp');
 const { ITEM_NUMBER_FIELD } = require('../../src/util/capeswapExactItemCore');
 const { itemKeyOf } = require('../../src/util/capeswapRecentSalesCore');
+const { isReliabilityOn } = require('../api-util/capeswapSellerReliability/switches');
+const { listingItemOf } = require('../../src/util/capeswapSaleRecordCore');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,7 +28,7 @@ const sales = async (req, res) => {
     const sdk = getSdk(req, res);
     const shown = await sdk.ownListings.show({
       id: new types.UUID(listingId),
-      'fields.listing': ['publicData'],
+      'fields.listing': ['title', 'publicData'],
     });
     listing = shown?.data?.data;
   } catch (e) {
@@ -47,7 +50,10 @@ const sales = async (req, res) => {
       .set('Cache-Control', 'no-store')
       .json({ ok: true, itemNumber: false, sales: null });
   }
-  const found = await priceHelp().salesFor(number, itemKeyOf(listing));
+  // Seller reliability, Build 5: the same category, cleaned-up title and item number instead
+  const found = isReliabilityOn('saleRecords')
+    ? await priceHelp().salesFor(number, null, { item: listingItemOf(listing) })
+    : await priceHelp().salesFor(number, itemKeyOf(listing));
   return res
     .status(200)
     .set('Cache-Control', 'no-store')

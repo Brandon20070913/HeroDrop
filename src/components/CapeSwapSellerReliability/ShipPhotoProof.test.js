@@ -1,0 +1,83 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+
+import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import messages from '../../translations/en.json';
+import ShipPhotoProof from './ShipPhotoProof';
+
+const { screen } = testingLibrary;
+
+const TX = '00000000-0000-4000-8000-0000000000f1';
+const KEY = `ship-proof/${'a'.repeat(32)}.jpg`;
+const lineItems = [{ code: 'line-item/item', lineTotal: { amount: 35000, currency: 'USD' } }];
+const props = (role, extra = {}) => ({
+  transactionId: { uuid: TX },
+  transactionRole: role,
+  waitsToShip: true,
+  lineItems,
+  protectedData: { deliveryMethod: 'shipping' },
+  metadata: {},
+  ...extra,
+});
+const on = {
+  initialState: { capeswapSellerReliability: { switches: { shipPhotoProof: true } } },
+  messages,
+};
+const answer = body => ({ ok: true, status: 200, json: async () => body });
+
+afterEach(() => {
+  delete window.fetch;
+});
+
+describe('Seller reliability, Build 3: photo proof before shipping', () => {
+  it('shows nothing while the build is off, or under $300', () => {
+    window.fetch = jest.fn();
+    render(<ShipPhotoProof {...props('provider')} />, { messages });
+    render(
+      <ShipPhotoProof
+        {...props('provider', {
+          lineItems: [{ code: 'line-item/item', lineTotal: { amount: 30000 } }],
+        })}
+      />,
+      on
+    );
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Code:/)).not.toBeInTheDocument();
+  });
+
+  it('gives the seller the code and the photo button', async () => {
+    window.fetch = jest.fn(async () =>
+      answer({ ok: true, needed: true, code: 'K7QX2M', photo: null })
+    );
+    render(<ShipPhotoProof {...props('provider')} />, on);
+    expect(await screen.findByText('K7QX2M')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This order is over $300. Before you mark it shipped, take one photo of the item next to this code.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Add the photo')).toHaveAttribute('type', 'file');
+  });
+
+  it('shows the buyer the photo, labeled "Photo taken before shipping"', async () => {
+    window.fetch = jest.fn(async () =>
+      answer({
+        ok: true,
+        needed: true,
+        photo: { takenAt: '2026-12-18T15:00:00Z', code: 'K7QX2M', url: 'https://x.test/p.jpg' },
+      })
+    );
+    render(
+      <ShipPhotoProof
+        {...props('customer', {
+          metadata: { capeswapShipPhoto: { photoKey: KEY, code: 'K7QX2M', takenAt: 'x' } },
+        })}
+      />,
+      on
+    );
+    expect(await screen.findByText('Photo taken before shipping')).toBeInTheDocument();
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'https://x.test/p.jpg');
+    expect(screen.getByText('Taken Dec 18, with code K7QX2M')).toBeInTheDocument();
+    expect(screen.queryByText('Add the photo')).not.toBeInTheDocument();
+  });
+});

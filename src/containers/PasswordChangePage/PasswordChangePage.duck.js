@@ -1,14 +1,22 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { storableError } from '../../util/errors';
+import { tellAccountChanged } from '../../util/capeswapSellerReliability';
 
 // ================ Async thunks ================ //
 
 export const changePasswordThunk = createAsyncThunk(
   'PasswordChangePage/changePassword',
-  ({ newPassword, currentPassword }, { extra: sdk, rejectWithValue }) => {
-    return sdk.currentUser.changePassword({ newPassword, currentPassword }).catch(e => {
-      return rejectWithValue(storableError(storableError(e)));
-    });
+  ({ newPassword, currentPassword }, { extra: sdk, rejectWithValue, getState }) => {
+    return sdk.currentUser
+      .changePassword({ newPassword, currentPassword })
+      .then(response => {
+        // CapeSwap seller reliability, Build 4: "Your password was changed" email
+        tellAccountChanged(getState, 'password');
+        return response;
+      })
+      .catch(e => {
+        return rejectWithValue(storableError(storableError(e)));
+      });
   }
 );
 // Backward compatible wrapper for the changePassword thunk

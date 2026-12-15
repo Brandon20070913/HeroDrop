@@ -17,7 +17,10 @@
  * 6. Trust rebuild 6-3 (switch "ranks"): the member's rank from the last 12 months, Rookie,
  *    Hero or Legend (src/util/capeswapRanksCore.js), saved as metadata "rank":
  *    { level, seller, buyer }, never a count, % or amount.
- * 7. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
+ * 7. Seller reliability, Build 1 (switch "lateShipping"): count the seller's late orders, email
+ *    them, and pause their listings at 3 (capeswapSellerReliability/lateShipping.js). The count
+ *    is saved with the four numbers, as sellerTrust.late90.
+ * 8. Write only the metadata keys that changed (users/update_profile). Sharetribe merges
  *    metadata key by key, so the owner's own keys (premium, gold, ...) are never touched.
  */
 const {
@@ -32,6 +35,8 @@ const {
 } = require('../../../src/util/capeswapBuyerBadgesCore');
 const { rankFromOrders, RANK_KEY } = require('../../../src/util/capeswapRanksCore');
 const trust = require('../../../src/config/configCapeSwapTrust');
+const { applyLateShipping } = require('../capeswapSellerReliability/lateShipping');
+const { applySaleRecords } = require('../capeswapSellerReliability/saleRecords');
 
 const badgesOn = () => trust.switches?.sellerBadges === true;
 const buyerBadgesOn = () => trust.switches?.buyerBadges === true;
@@ -229,6 +234,31 @@ const recountSeller = async (client, sellerId, options = {}) => {
       sellerId: idOf(user.id) || sellerId,
       now: now().getTime(),
     });
+  }
+  if (isSeller) {
+    // Seller reliability, Build 1. A failure here never stops the seller's other numbers.
+    try {
+      const late = await applyLateShipping({ client, user, txs, now: now().getTime() });
+      if (late && stats[SELLER_TRUST_KEY]) {
+        stats[SELLER_TRUST_KEY] = { ...stats[SELLER_TRUST_KEY], late90: late.late90 };
+      }
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[capeswap-late-shipping] ${JSON.stringify({ event: 'failed', status: e?.status || null })}`
+      );
+    }
+  }
+  if (isSeller) {
+    // Seller reliability, Build 5: a record of what sold, on each order that just completed
+    try {
+      await applySaleRecords({ client, txs, now: now().getTime() });
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[capeswap-sale-records] ${JSON.stringify({ event: 'failed', status: e?.status || null })}`
+      );
+    }
   }
   const update = metadataUpdate(profile?.metadata, stats, now().toISOString());
   const changed = Object.keys(update);

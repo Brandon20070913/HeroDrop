@@ -19,6 +19,8 @@
  */
 const { isFirstOn } = require('../capeswapFirsts/switches');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const { isReliabilityOn } = require('../capeswapSellerReliability/switches');
+const { closedByPause } = require('../../../src/util/capeswapLateShippingCore');
 
 const REVIEW_KEY = 'capeswapReview';
 const FLAG_KINDS = ['knockoff', 'photo-proof', 'photo-reuse', 'snap-knockoff', 'low-price'];
@@ -184,9 +186,13 @@ const mustStayClosed = metadata => {
     isLaunchBasicOn('certCheck') &&
     cert.closedByReview === true &&
     (cert.status === 'pending' || cert.status === 'rejected');
+  // CapeSwap seller reliability, Build 1: a listing closed because its seller is paused for
+  // late shipping, while Build 1 is on (capeswapSellerReliability/lateShipping.js)
+  const closedForPause = closedByPause(metadata) && isReliabilityOn('lateShipping');
   return (
     closedForEdition ||
     closedForCert ||
+    closedForPause ||
     (review.closedByReview && (review.state === STATE_OPEN || review.state === STATE_KEPT_CLOSED))
   );
 };

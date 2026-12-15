@@ -39,7 +39,7 @@ const badgeOf = saved => ({
  *
  * @param {Object?} user a user (or current user) with attributes.profile.metadata
  * @returns {Object|null} { sales, positivePercent, positiveOf, reviewCount, shipDays, claims90,
- *   newSeller, badges: [{ id, earned, have, need, note }], earnedCount } or null when nothing is
+ *   late90, newSeller, badges: [{ id, earned, have, need, note }], earnedCount } or null when nothing is
  *   saved yet (or the switch is off)
  */
 export const savedSellerTrustOf = user => {
@@ -57,6 +57,8 @@ export const savedSellerTrustOf = user => {
     reviewCount: countOf(saved.reviewCount),
     shipDays: numberOrNull(saved.shipDays),
     claims90: countOf(saved.claims90),
+    // Seller reliability, Build 1: late orders in the last 90 days (null until counted)
+    late90: Number.isFinite(saved.late90) && saved.late90 >= 0 ? Math.floor(saved.late90) : null,
     newSeller:
       typeof saved.newSeller === 'boolean'
         ? saved.newSeller

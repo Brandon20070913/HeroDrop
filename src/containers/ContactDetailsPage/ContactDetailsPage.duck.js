@@ -3,6 +3,7 @@ import merge from 'lodash/merge';
 import { denormalisedResponseEntities } from '../../util/data';
 import { storableError } from '../../util/errors';
 import { fetchCurrentUser, setCurrentUser } from '../../ducks/user.duck';
+import { tellAccountChanged } from '../../util/capeswapSellerReliability';
 
 // ================ Async thunks ================ //
 
@@ -51,7 +52,7 @@ export const savePhoneNumber = params => dispatch => {
 
 export const saveEmailThunk = createAsyncThunk(
   'ContactDetailsPage/requestSaveEmail',
-  ({ email, currentPassword }, { dispatch, extra: sdk, rejectWithValue }) => {
+  ({ email, currentPassword }, { dispatch, extra: sdk, rejectWithValue, getState }) => {
     return sdk.currentUser
       .changeEmail(
         { email, currentPassword },
@@ -67,6 +68,8 @@ export const saveEmailThunk = createAsyncThunk(
           throw new Error('Expected a resource in the sdk.currentUser.changeEmail response');
         }
         dispatch(setCurrentUser(entities[0]));
+        // CapeSwap seller reliability, Build 4: an email to the old address
+        tellAccountChanged(getState, 'email');
         return entities[0];
       })
       .catch(e => {

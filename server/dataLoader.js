@@ -7,6 +7,7 @@ const {
   launchBasicSwitches,
   launchBasicSettings,
 } = require('./api-util/capeswapLaunchBasics/switches');
+const { reliabilitySwitches } = require('./api-util/capeswapSellerReliability/switches');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
@@ -42,6 +43,11 @@ exports.loadData = function(requestUrl, sdk, appInfo) {
   // CapeSwap launch basics: the same, for their switches (src/ducks/capeswapLaunchBasics.duck.js)
   store.dispatch({ type: 'app/capeswapLaunchBasics/SET_SWITCHES', payload: launchBasicSwitches() });
   store.dispatch({ type: 'app/capeswapLaunchBasics/SET_SETTINGS', payload: launchBasicSettings() });
+  // CapeSwap seller reliability: the same (src/ducks/capeswapSellerReliability.duck.js)
+  store.dispatch({
+    type: 'app/capeswapSellerReliability/SET_SWITCHES',
+    payload: reliabilitySwitches(),
+  });
 
   if (PREVENT_DATA_LOADING_IN_SSR) {
     // This might help certain temporary scenarios, where DDOS attack adds load to server.

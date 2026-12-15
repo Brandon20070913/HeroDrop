@@ -3,8 +3,10 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
+import configSellerReliability from '../../config/configSellerReliability';
 import { isBadgeGuideOn, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
+import { useReliability } from '../../util/capeswapSellerReliability';
 import NamedLink from '../NamedLink/NamedLink';
 
 import css from './SellerTrust.module.css';
@@ -216,18 +218,27 @@ const NumberTile = props => {
 /**
  * The four numbers: sales, % positive (last 20 reviews), average days to ship, claims in the
  * last 90 days. A number with nothing behind it yet shows a dash and says why.
+ *
+ * Seller reliability, Build 1: while it is switched on, a fifth number, late orders in the last
+ * 90 days, once the seller has been counted.
  */
 export const SellerNumbers = props => {
   const { user, className } = props;
   const intl = useIntl();
+  const lateOn = useReliability('lateShipping');
   const trust = savedSellerTrustOf(user);
   if (!trust) {
     return null;
   }
   const claimDays = configCapeSwapTrust.sellerNumbers?.claimsDays || 90;
+  const lateDays = configSellerReliability.lateShipping?.windowDays || 90;
+  const showLate = lateOn && trust.late90 != null;
   const msg = (id, values) => intl.formatMessage({ id: `HeroDrop.sellerNumbers.${id}` }, values);
   return (
-    <ul className={classNames(css.numbers, className)} aria-label={msg('label')}>
+    <ul
+      className={classNames(css.numbers, { [css.numbersFive]: showLate }, className)}
+      aria-label={msg('label')}
+    >
       <NumberTile value={trust.sales} label={msg('sales', { count: trust.sales })} />
       {trust.positivePercent != null ? (
         <NumberTile
@@ -246,6 +257,12 @@ export const SellerNumbers = props => {
         value={trust.claims90}
         label={msg('claims', { count: trust.claims90, days: claimDays })}
       />
+      {showLate ? (
+        <NumberTile
+          value={trust.late90}
+          label={msg('late', { count: trust.late90, days: lateDays })}
+        />
+      ) : null}
     </ul>
   );
 };

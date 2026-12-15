@@ -32,6 +32,7 @@ const { checkPhotoReuse } = require('./photoReuse');
 const { runFirstsListingGuards } = require('../capeswapFirsts/listingGuards');
 const { certGuard } = require('../capeswapLaunchBasics/certGuard');
 const { anySafetyRuleOn, runSafetyListingRules } = require('../capeswapSafety/listingRules');
+const { holdListingForPause } = require('../capeswapSellerReliability/lateShipping');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
 const CHECKED_MS = 60 * 60 * 1000;
@@ -99,6 +100,19 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
     await client.post('listings/close', { id: listingId });
     log({ action: 'closed-again', listingId, from });
     result.reclosed = true;
+  }
+
+  // CapeSwap seller reliability, Build 1: a new listing from a seller paused for late shipping
+  // is closed too. Its own switch; a failure never stops the other checks.
+  if (!result.reclosed) {
+    try {
+      if (await holdListingForPause({ client, listingId, listing, now })) {
+        log({ action: 'closed-seller-paused', listingId, from });
+        result.reclosed = true;
+      }
+    } catch (e) {
+      log({ action: 'pause-check-failed', listingId, from });
+    }
   }
 
   // CapeSwap 20 Firsts: In-Hand Promise (8). Each check has its own switch.
