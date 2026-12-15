@@ -1,5 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import configureStore from '../../store';
 import configHeroDrop from '../../config/configHeroDrop';
@@ -11,6 +13,7 @@ import {
   getRouteConfiguration,
   renderWithProviders as render,
   testingLibrary,
+  TestProvider,
 } from '../../util/testHelpers';
 import enMessages from '../../translations/en.json';
 
@@ -458,5 +461,66 @@ describe('the questions and answers file', () => {
   it('lives at /customer-service', () => {
     const route = routes.find(r => r.name === 'CustomerServicePage');
     expect(route.path).toEqual('/customer-service');
+  });
+});
+
+// User friction: the server draws every page signed out, while the browser already knows who is
+// signed in on its first draw. Anything that differs makes React throw the server's page away
+// and draw it again (errors 418 and 425 in the console), which happened here for a signed-in
+// visitor because of "Hi Sam" in "Suggestions for you".
+describe('CustomerServicePage: when the page wakes up in the browser', () => {
+  const page = state => (
+    <TestProvider initialState={state} messages={enMessages}>
+      <CustomerServicePage />
+    </TestProvider>
+  );
+  const serverState = () => configureStore({}).getState();
+  const drawn = state => renderToString(page(state));
+
+  // React warns that layout effects do nothing on the server, because this "server" draw runs
+  // where a browser window exists. That says nothing about the page; anything else is kept.
+  let complaints;
+  let consoleError;
+  beforeEach(() => {
+    complaints = [];
+    consoleError = jest.spyOn(console, 'error').mockImplementation((...args) => {
+      if (!String(args[0]).includes('useLayoutEffect does nothing on the server')) {
+        complaints.push(args);
+      }
+    });
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  it('first draws the page for a signed-in visitor exactly as the server drew it', () => {
+    const onServer = drawn(serverState());
+    expect(drawn(signedInState())).toEqual(onServer);
+    expect(complaints).toEqual([]);
+  });
+
+  it('keeps the server’s page for a signed-in visitor, then greets them', async () => {
+    const container = document.createElement('div');
+    container.innerHTML = drawn(serverState());
+    document.body.appendChild(container);
+    const serverMain = container.querySelector('main');
+    const recoverableErrors = [];
+    let root;
+    await act(async () => {
+      root = hydrateRoot(container, page(signedInState()), {
+        onRecoverableError: e => recoverableErrors.push(e),
+      });
+    });
+
+    expect(recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    // The very page the server drew is still there: nothing was drawn again
+    expect(container.querySelector('main')).toBe(serverMain);
+    // The visitor's own column took the place of "Log in"
+    expect(within(serverMain).getByTestId('help-account-signed-in')).toHaveTextContent('Hi Sam');
+    expect(within(serverMain).queryByTestId('help-account-signed-out')).toBeNull();
+
+    act(() => root.unmount());
+    container.remove();
   });
 });
