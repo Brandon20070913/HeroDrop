@@ -192,6 +192,28 @@ const createShippo = ({
     getLabel: labelId => call('GET', `/transactions/${encodeURIComponent(labelId)}`),
 
     /**
+     * Build 6: makes a hidden label account for one seller, under CapeSwap's platform account
+     * (the label company calls it a "managed account"). Answers its object_id.
+     */
+    createManagedAccount: ({ email, firstName, lastName, companyName }) =>
+      call('POST', '/shippo-accounts', {
+        body: {
+          email,
+          first_name: firstName,
+          last_name: lastName,
+          company_name: companyName,
+        },
+        forAccount: null,
+      }),
+
+    /**
+     * Build 6: adds a carrier ('usps', 'ups') to this client's seller account, with the label
+     * company's own carrier contract.
+     */
+    registerCarrier: carrier =>
+      call('POST', '/carrier_accounts/register/new', { body: { carrier, parameters: {} } }),
+
+    /**
      * Build 5: a tracking number's latest status ('shippo' is the label company's test carrier).
      */
     getTrack: (carrier, number) =>

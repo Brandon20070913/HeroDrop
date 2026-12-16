@@ -26,6 +26,9 @@
  *   no-rates, rate-gone, label-refused, in-progress, too-valuable (Build 4: worth more than the
  *   insurance covers), no-signature-rates and extras-missing (Build 4)
  *
+ * Build 6: every label call goes through the seller's own hidden label account
+ * (sellerAccounts.js), made the first time they ask for prices.
+ *
  * Build 5, tracking (never starts an order step or a payout):
  *   POST /api/capeswap/labels/tracking { transactionId }: "Check for an update", for the buyer,
  *     the seller or an admin
@@ -42,8 +45,13 @@ const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
 const { itemPriceCentsOf } = require('../../src/util/capeswapShipPhotoCore');
 const {
   carriers: CARRIERS,
+  sellerAccounts: SELLER_ACCOUNTS,
   signatureType: SIGNATURE_TYPE,
 } = require('../../src/config/configCapeSwapLabels');
+const {
+  ensureSellerAccount,
+  sealedAccountOf,
+} = require('../api-util/capeswapLabels/sellerAccounts');
 const {
   TEST_CARRIER,
   nextTracking,
@@ -248,8 +256,32 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
     if (!shipFrom) {
       return sendError(res, 'conflict', { reason: 'no-ship-from' });
     }
-    const shippo = labelsShippo({ env, transport });
-    const carrierAccounts = await carrierAccountIds(shippo);
+    // Build 6: the seller's own hidden label account, made the first time
+    let account = null;
+    if (SELLER_ACCOUNTS) {
+      try {
+        account = await ensureSellerAccount({
+          env,
+          who,
+          shippoFor: accountId => labelsShippo({ env, transport, accountId }),
+          log,
+        });
+      } catch (e) {
+        if (e?.code !== 'refused') {
+          throw e;
+        }
+        log({
+          event: 'off',
+          reason: 'seller-account-refused',
+          status: e.status || null,
+          fix:
+            'The label company refused to make a seller account. Ask it whether managed accounts work with this key.',
+        });
+        return sendError(res, 'setup-needed', { reason: 'seller-account' });
+      }
+    }
+    const shippo = labelsShippo({ env, transport, accountId: account?.id || null });
+    const carrierAccounts = await carrierAccountIds(shippo, account?.id || 'main');
     if (!carrierAccounts.length) {
       log({
         event: 'off',
@@ -320,7 +352,14 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
     if (!order) {
       return null;
     }
-    const shippo = labelsShippo({ env, transport });
+    // Build 6: bought in the seller's own label account (where the prices were made)
+    const account = SELLER_ACCOUNTS
+      ? sealedAccountOf(env, who.userId, who.user?.attributes?.profile?.privateData)
+      : null;
+    if (SELLER_ACCOUNTS && !account) {
+      return sendError(res, 'bad-request', { reason: 'rate-gone' });
+    }
+    const shippo = labelsShippo({ env, transport, accountId: account?.id || null });
     const result = await buyLabelFor({
       shippo,
       txId: transactionId,
@@ -333,6 +372,9 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
     if (result.problem) {
       log({ event: 'buy-refused', reason: result.problem, status: result.status || null });
       return sendError(res, 'bad-request', { reason: result.problem });
+    }
+    if (account) {
+      result.label.account = account.id;
     }
     const saved = await saveLabelOnOrder(order.client, transactionId, result.label);
     if (!saved) {
@@ -404,7 +446,7 @@ const file = async (req, res, { env = process.env, transport } = {}) => {
     if (!tx || !label || !(sellerIdOf(tx) === who.userId || who.isAdmin)) {
       return sendFileProblem(res, 404);
     }
-    const shippo = labelsShippo({ env, transport });
+    const shippo = labelsShippo({ env, transport, accountId: label.account });
     const fresh = await shippo.getLabel(label.labelId);
     const { contentType, bytes } = await shippo.fetchLabelFile(fresh?.label_url);
     const type = contentType.startsWith('image/png') ? 'image/png' : 'application/pdf';
@@ -477,7 +519,7 @@ const checkTracking = async (req, res, { env = process.env, transport, now = new
       return sendOk(res, { tracking: order.saved });
     }
     const result = await refreshTracking({
-      shippo: labelsShippo({ env, transport }),
+      shippo: labelsShippo({ env, transport, accountId: order.label.account }),
       client: order.client,
       txId: transactionId,
       label: order.label,
@@ -523,7 +565,11 @@ const testTracking = async (req, res, { env = process.env, transport, now = new 
       return sendError(res, 'conflict', { reason: 'not-test-label' });
     }
     const testNumber = `SHIPPO_${status}`;
-    const track = await labelsShippo({ env, transport }).registerTrack({
+    const track = await labelsShippo({
+      env,
+      transport,
+      accountId: order.label.account,
+    }).registerTrack({
       carrier: TEST_CARRIER,
       number: testNumber,
       metadata: orderNote(transactionId),

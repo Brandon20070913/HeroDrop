@@ -270,15 +270,39 @@ const sharetribe = tx => {
   return { posts, client };
 };
 
-const signedIn = ({ userId = SELLER, isAdmin = false, shipFrom = SHIP_FROM } = {}) =>
+// Build 6: a seller's hidden label account, sealed with the server secret
+const { sealOf } = require('../api-util/capeswapLabels/sellerAccounts');
+const SELLER_ACCOUNT = 'acct_seller_0001';
+const sealedAccount = (userId, id = SELLER_ACCOUNT) => ({
+  capeswapLabelAccount: { id, seal: sealOf(ENV, userId, id), carriers: ['usps', 'ups'] },
+});
+
+const signedIn = ({
+  userId = SELLER,
+  isAdmin = false,
+  shipFrom = SHIP_FROM,
+  account = sealedAccount(userId),
+  updateProfile = jest.fn(() => Promise.resolve({})),
+} = {}) =>
   requireUser.mockResolvedValue({
     userId,
     isAdmin,
     user: {
       id: { uuid: userId },
-      attributes: { profile: { privateData: shipFrom ? { capeswapShipFrom: shipFrom } : {} } },
+      attributes: {
+        email: 'sam@example.com',
+        profile: {
+          firstName: 'Sam',
+          lastName: 'Seller',
+          displayName: 'Sam S',
+          privateData: {
+            ...(shipFrom ? { capeswapShipFrom: shipFrom } : {}),
+            ...(account || {}),
+          },
+        },
+      },
     },
-    sdk: {},
+    sdk: { currentUser: { updateProfile } },
   });
 
 // A fake label company that also sees the query (carrier=usps)
@@ -490,6 +514,7 @@ describe('Build 3: prices, buying the label, the label file', () => {
               boughtAt: '2026-12-15T20:00:00.000Z',
               test: true,
               extras: null,
+              account: SELLER_ACCOUNT,
             },
           },
         },
@@ -1191,5 +1216,166 @@ describe('Build 5: tracking status, saved on the order, never an order step', ()
         testNumber: 'SHIPPO_TRANSIT',
       });
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Build 6
+
+describe('Build 6: a hidden label account per seller', () => {
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  // Its own seller, so these tests don't share the earlier per-minute limits
+  const SELLER_6 = '00000000-0000-4000-8000-0000000000a6';
+  const NEW_ACCOUNT = 'acct_new_0001';
+  const accountCompany = (overrides = {}) =>
+    labelCompany({
+      'POST /shippo-accounts': () => ({ body: { object_id: NEW_ACCOUNT } }),
+      'POST /carrier_accounts/register/new': (url, body) => ({
+        body: { object_id: `ca_${body.carrier}`, carrier: body.carrier },
+      }),
+      ...overrides,
+    });
+  const accountHeaderOf = (calls, key) =>
+    calls.find(c => c.key === key)?.headers['SHIPPO-ACCOUNT-ID'];
+
+  it('makes the account the first time the seller asks for prices, and saves it sealed', async () => {
+    sharetribe(paidOrder({ seller: SELLER_6 }));
+    const updateProfile = jest.fn(() => Promise.resolve({}));
+    signedIn({ userId: SELLER_6, account: null, updateProfile });
+    const { transport, calls } = accountCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(200);
+
+    const made = calls.find(c => c.key === 'POST /shippo-accounts');
+    expect(made.body).toEqual({
+      email: 'sam@example.com',
+      first_name: 'Sam',
+      last_name: 'Seller',
+      company_name: 'Sam S',
+    });
+    // Made in CapeSwap's own account; no address sent
+    expect(made.headers['SHIPPO-ACCOUNT-ID']).toBeUndefined();
+    expect(JSON.stringify(made.body)).not.toMatch(/clayton|congress|94117|78701/i);
+
+    const added = calls.filter(c => c.key === 'POST /carrier_accounts/register/new');
+    expect(added.map(c => c.body)).toEqual([
+      { carrier: 'usps', parameters: {} },
+      { carrier: 'ups', parameters: {} },
+    ]);
+    expect(added.every(c => c.headers['SHIPPO-ACCOUNT-ID'] === NEW_ACCOUNT)).toBe(true);
+    expect(accountHeaderOf(calls, 'GET /carrier_accounts/')).toBe(NEW_ACCOUNT);
+    expect(accountHeaderOf(calls, 'POST /shipments/')).toBe(NEW_ACCOUNT);
+
+    const saved = updateProfile.mock.calls[0][0].privateData.capeswapLabelAccount;
+    expect(saved).toMatchObject({ id: NEW_ACCOUNT, carriers: ['usps', 'ups'] });
+    expect(saved.seal).toBe(sealOf(ENV, SELLER_6, NEW_ACCOUNT));
+  });
+
+  it('uses the saved account next time, and ignores one without a matching seal', async () => {
+    sharetribe(paidOrder({ seller: SELLER_6 }));
+    signedIn({ userId: SELLER_6, account: sealedAccount(SELLER_6, 'acct_saved_0001') });
+    const first = accountCompany();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, fakeRes(), {
+      env: ENV,
+      transport: first.transport,
+    });
+    expect(first.calls.some(c => c.key === 'POST /shippo-accounts')).toBe(false);
+    expect(accountHeaderOf(first.calls, 'POST /shipments/')).toBe('acct_saved_0001');
+
+    // A seller can write their own privateData: an id they put there without the seal is ignored
+    signedIn({
+      userId: SELLER_6,
+      account: { capeswapLabelAccount: { id: 'acct_someone_else', seal: 'made-up' } },
+    });
+    const forged = accountCompany();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, fakeRes(), {
+      env: ENV,
+      transport: forged.transport,
+    });
+    expect(forged.calls.some(c => c.key === 'POST /shippo-accounts')).toBe(true);
+    expect(forged.calls.some(c => c.headers['SHIPPO-ACCOUNT-ID'] === 'acct_someone_else')).toBe(
+      false
+    );
+  });
+
+  it('buys in the seller account, and opens the file in the label account, for an admin too', async () => {
+    const { posts } = sharetribe(paidOrder({ seller: SELLER_6 }));
+    signedIn({ userId: SELLER_6 });
+    const { transport, calls } = accountCompany();
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(accountHeaderOf(calls, 'POST /transactions/')).toBe(SELLER_ACCOUNT);
+    expect(posts[0][1].metadata.capeswapLabel.account).toBe(SELLER_ACCOUNT);
+
+    sharetribe(
+      paidOrder({
+        seller: SELLER_6,
+        last: 'transition/mark-delivered',
+        metadata: { capeswapLabel: posts[0][1].metadata.capeswapLabel },
+      })
+    );
+    signedIn({ userId: 'admin-6', isAdmin: true, account: null });
+    const fileCalls = accountCompany();
+    const fileRes = fakeRes();
+    fileRes.removeHeader = () => {};
+    fileRes.type = () => fileRes;
+    fileRes.send = body => {
+      fileRes.body = body;
+      return fileRes;
+    };
+    await labels.file({ query: { transactionId: TX } }, fileRes, {
+      env: ENV,
+      transport: fileCalls.transport,
+    });
+    expect(fileRes.statusCode).toBe(200);
+    expect(accountHeaderOf(fileCalls.calls, 'GET /transactions/lbl_1')).toBe(SELLER_ACCOUNT);
+  });
+
+  it('works with USPS alone when UPS cannot be added', async () => {
+    sharetribe(paidOrder({ seller: SELLER_6 }));
+    const updateProfile = jest.fn(() => Promise.resolve({}));
+    signedIn({ userId: SELLER_6, account: null, updateProfile });
+    const { transport } = accountCompany({
+      'POST /carrier_accounts/register/new': (url, body) =>
+        body.carrier === 'ups' ? { status: 400, body: {} } : { body: { object_id: 'ca_usps' } },
+    });
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(200);
+    expect(updateProfile.mock.calls[0][0].privateData.capeswapLabelAccount.carriers).toEqual([
+      'usps',
+    ]);
+    expect(JSON.stringify(console.log.mock.calls)).toContain('carrier-add-failed'); // eslint-disable-line no-console
+  });
+
+  it('says labels are not available when the account cannot be made', async () => {
+    sharetribe(paidOrder({ seller: SELLER_6 }));
+    signedIn({ userId: SELLER_6, account: null });
+    const { transport, calls } = accountCompany({
+      'POST /shippo-accounts': () => ({ status: 400, body: {} }),
+    });
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(503);
+    expect(res.body).toMatchObject({ reason: 'seller-account' });
+    expect(calls.some(c => c.key === 'POST /shipments/')).toBe(false);
+  });
+
+  it('makes one account when two price requests arrive together', async () => {
+    sharetribe(paidOrder({ seller: SELLER_6 }));
+    signedIn({ userId: SELLER_6, account: null });
+    const { transport, calls } = accountCompany();
+    await Promise.all([
+      labels.rates({ body: { transactionId: TX, ...BOX } }, fakeRes(), { env: ENV, transport }),
+      labels.rates({ body: { transactionId: TX, ...BOX } }, fakeRes(), { env: ENV, transport }),
+    ]);
+    expect(calls.filter(c => c.key === 'POST /shippo-accounts')).toHaveLength(1);
   });
 });

@@ -107,7 +107,11 @@ describe('the label on the order and the box (Build 3)', () => {
       boughtAt: '2026-12-15T20:00:00.000Z',
       test: true,
     };
-    expect(labelOf({ capeswapLabel: saved })).toEqual({ ...saved, extras: null });
+    expect(labelOf({ capeswapLabel: saved })).toEqual({ ...saved, extras: null, account: null });
+    expect(labelOf({ capeswapLabel: { ...saved, account: 'acct_0123456789' } }).account).toBe(
+      'acct_0123456789'
+    );
+    expect(labelOf({ capeswapLabel: { ...saved, account: 'bad id!' } }).account).toBe(null);
     const extras = {
       signature: 'STANDARD',
       insuredCents: 65000,

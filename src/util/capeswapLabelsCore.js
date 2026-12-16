@@ -10,7 +10,8 @@
  * Build 3, the label: saved on the order's metadata (only this site's server can write it),
  * metadata.capeswapLabel:
  *   { labelId, carrier: 'usps'|'ups', service, trackingNumber, costCents, currency,
- *     boughtAt, test, extras }
+ *     boughtAt, test, extras, account }
+ * account (Build 6) is the id of the seller's hidden label account it was bought in.
  * extras (Build 4, item price over $500) is null, or
  *   { signature: 'STANDARD', insuredCents, signatureCents, insuranceCents }
  * : the signature asked for, the amount insured (the full item price) and what the signature
@@ -183,6 +184,11 @@ function labelOf(metadata) {
     boughtAt: typeof saved.boughtAt === 'string' ? saved.boughtAt : null,
     test: saved.test === true,
     extras: extrasOf(saved.extras),
+    // Build 6: the seller's label account it was bought in (null: CapeSwap's own)
+    account:
+      typeof saved.account === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(saved.account)
+        ? saved.account
+        : null,
   };
 }
 

@@ -88,7 +88,7 @@ const handleUpdate = async (body, { env, transport, now }) => {
     return 'ignored-other-number';
   }
   const result = await refreshTracking({
-    shippo: labelsShippo({ env, transport }),
+    shippo: labelsShippo({ env, transport, accountId: label.account }),
     client,
     txId,
     label,
