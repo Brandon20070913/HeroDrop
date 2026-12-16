@@ -1,4 +1,5 @@
 import labelsCore from './capeswapLabelsCore';
+import configLabels from '../config/configCapeSwapLabels';
 
 const { checkShipFrom, isShipFromFieldOk, shipFromOf, hasShipFromPhone, SHIP_FROM_KEY } = labelsCore;
 
@@ -171,5 +172,89 @@ describe('signature and insurance (Build 4)', () => {
     expect(isTooValuableToInsure(1000000)).toBe(false);
     expect(isTooValuableToInsure(1000001)).toBe(true);
     expect(isTooValuableToInsure(4500)).toBe(false);
+  });
+});
+
+describe('"Our pick", what the buyer paid and the listing box (Build 3)', () => {
+  const {
+    pickRate,
+    buyerPaidShippingCents,
+    compareToBuyerPaid,
+    listingHasBox,
+    listingBoxData,
+  } = labelsCore;
+  const rate = (rateId, amountCents, days, serviceToken = 'usps_priority') => ({
+    rateId,
+    amountCents,
+    days,
+    serviceToken,
+  });
+
+  it('picks the cheapest, and the faster one when two cost the same', () => {
+    expect(pickRate([rate('a', 1210, 4), rate('b', 845, 2), rate('c', 900, 1)]).rateId).toBe('b');
+    expect(pickRate([rate('slow', 845, 5), rate('fast', 845, 2)]).rateId).toBe('fast');
+    // A price with no days counts as the slowest
+    expect(pickRate([rate('unknown', 845, null), rate('known', 845, 3)]).rateId).toBe('known');
+    expect(pickRate([])).toBe(null);
+    expect(pickRate(null)).toBe(null);
+  });
+
+  it('never picks a service on the skip list, but the others still count', () => {
+    const before = configLabels.pickSkipsServices;
+    configLabels.pickSkipsServices = ['usps_media_mail'];
+    try {
+      const picked = pickRate([
+        rate('media', 400, 5, 'usps_media_mail'),
+        rate('ground', 650, 4, 'usps_ground_advantage'),
+      ]);
+      expect(picked.rateId).toBe('ground');
+    } finally {
+      configLabels.pickSkipsServices = before;
+    }
+  });
+
+  it("reads what the buyer paid for shipping from the order's lines", () => {
+    const line = (code, amount, extra = {}) => ({
+      code,
+      lineTotal: { amount, currency: 'USD' },
+      includeFor: ['customer', 'provider'],
+      ...extra,
+    });
+    expect(
+      buyerPaidShippingCents([line('line-item/item', 4500), line('line-item/shipping-fee', 900)])
+    ).toBe(900);
+    // Several shipping lines add up; a reversal and a seller-only line don't count
+    expect(
+      buyerPaidShippingCents([
+        line('line-item/shipping-fee', 600),
+        line('line-item/shipping-fee', 300),
+        line('line-item/shipping-fee', 900, { reversal: true }),
+        line('line-item/shipping-fee', 900, { includeFor: ['provider'] }),
+      ])
+    ).toBe(900);
+    // No shipping line: the buyer paid nothing for shipping
+    expect(buyerPaidShippingCents([line('line-item/item', 4500)])).toBe(0);
+    expect(buyerPaidShippingCents(undefined)).toBe(null);
+  });
+
+  it('compares the label price with what the buyer paid', () => {
+    expect(compareToBuyerPaid(900, 845)).toEqual({ kind: 'less', cents: 55 });
+    expect(compareToBuyerPaid(500, 845)).toEqual({ kind: 'more', cents: 345 });
+    expect(compareToBuyerPaid(845, 845)).toEqual({ kind: 'same', cents: 0 });
+    expect(compareToBuyerPaid(null, 845)).toBe(null);
+  });
+
+  it('knows when a listing has its own box, and writes one with the sell form keys', () => {
+    expect(
+      listingHasBox({ boxLengthIn: 12, boxWidthIn: 9, boxHeightIn: 2, boxWeightLb: 1.5 })
+    ).toBe(true);
+    expect(listingHasBox({ boxLengthIn: 12 })).toBe(false);
+    expect(listingHasBox(undefined)).toBe(false);
+    expect(listingBoxData({ lengthIn: 12, widthIn: 9, heightIn: 2, weightLb: 1.5 })).toEqual({
+      boxLengthIn: 12,
+      boxWidthIn: 9,
+      boxHeightIn: 2,
+      boxWeightLb: 1.5,
+    });
   });
 });

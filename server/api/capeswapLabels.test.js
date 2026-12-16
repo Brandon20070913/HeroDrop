@@ -272,14 +272,23 @@ const paidOrder = ({
   },
 });
 
-const sharetribe = tx => {
+const sharetribe = (tx, { listingPublicData = {}, failListingSave = false } = {}) => {
   const posts = [];
   const client = {
     get: jest.fn(async () => ({
       data: tx,
-      included: [{ id: LISTING, type: 'listing', attributes: { title: 'Hot Toys Iron Man' } }],
+      included: [
+        {
+          id: LISTING,
+          type: 'listing',
+          attributes: { title: 'Hot Toys Iron Man', publicData: listingPublicData },
+        },
+      ],
     })),
     post: jest.fn(async (path, body) => {
+      if (failListingSave && path === 'listings/update') {
+        throw Object.assign(new Error('refused'), { status: 409 });
+      }
       posts.push([path, body]);
       return { data: {} };
     }),
@@ -501,6 +510,75 @@ describe('Build 3: prices, buying the label, the label file', () => {
     expect(shipment.metadata).toBe(`capeswap-order:${TX}`);
     // No address, name, phone or email in the log
     expect(JSON.stringify(console.log.mock.calls)).not.toMatch(/Congress|Clayton|Bea|Sam|4155550100/i); // eslint-disable-line no-console
+  });
+
+  it('picks the cheapest price that fits as "Our pick", with what the buyer paid for shipping', async () => {
+    const SELLER_PICK = '00000000-0000-4000-8000-0000000000a9';
+    sharetribe(paidOrder({ seller: SELLER_PICK }));
+    signedIn({ userId: SELLER_PICK });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    // USPS Priority Mail, $8.45, is cheaper than UPS Ground, $12.10 (FedEx isn't offered)
+    expect(res.body.pickId).toBe('rate_usps_priority');
+    // The order's shipping line: $9.00
+    expect(res.body.buyerPaidCents).toBe(900);
+  });
+
+  it('saves the box on a listing that has none, only the box and only once', async () => {
+    const SELLER_BOX = '00000000-0000-4000-8000-0000000000aa';
+    const { posts } = sharetribe(paidOrder({ seller: SELLER_BOX }));
+    signedIn({ userId: SELLER_BOX });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.boxSaved).toBe(true);
+    expect(posts).toEqual([
+      [
+        'listings/update',
+        {
+          id: LISTING,
+          publicData: { boxLengthIn: 12, boxWidthIn: 9, boxHeightIn: 2, boxWeightLb: 1.5 },
+        },
+      ],
+    ]);
+  });
+
+  it('keeps the box of a listing that has one: a changed box is for this label only', async () => {
+    const SELLER_KEEP = '00000000-0000-4000-8000-0000000000ab';
+    const { posts } = sharetribe(paidOrder({ seller: SELLER_KEEP }), {
+      listingPublicData: { boxLengthIn: 10, boxWidthIn: 8, boxHeightIn: 4, boxWeightLb: 2 },
+    });
+    signedIn({ userId: SELLER_KEEP });
+    const { transport, calls } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.boxSaved).toBe(false);
+    expect(posts).toEqual([]);
+    // The prices are for the box the seller sent
+    expect(calls.find(c => c.key === 'POST /shipments/').body.parcels[0]).toMatchObject({
+      length: '12',
+      weight: '1.5',
+    });
+  });
+
+  it('still shows the prices when the box cannot be saved on the listing', async () => {
+    const SELLER_FAIL = '00000000-0000-4000-8000-0000000000ac';
+    sharetribe(paidOrder({ seller: SELLER_FAIL }), { failListingSave: true });
+    signedIn({ userId: SELLER_FAIL });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.rates).toHaveLength(2);
+    expect(res.body.boxSaved).toBe(false);
   });
 
   it('buys a test label and saves the tracking number and cost on the order, nothing else', async () => {
@@ -841,6 +919,8 @@ describe('Build 4: over $500, signature and insurance for the full item price', 
 
     expect(res.statusCode).toBe(200);
     expect(res.body.extras).toEqual({ signature: 'STANDARD', insuredCents: 65000 });
+    // Our pick has the signature and the full insurance too
+    expect(res.body.pickId).toBe('rate_usps_full');
     expect(res.body.rates).toEqual([
       expect.objectContaining({
         rateId: 'rate_usps_full',
@@ -876,7 +956,9 @@ describe('Build 4: over $500, signature and insurance for the full item price', 
       transport,
     });
     expect(res.statusCode).toBe(200);
-    expect(posts[0][1].metadata.capeswapLabel).toMatchObject({
+    // (The prices also saved the box on the listing, which had none)
+    const saved = posts.find(([path]) => path === 'transactions/update_metadata');
+    expect(saved[1].metadata.capeswapLabel).toMatchObject({
       costCents: 2150,
       extras: {
         signature: 'STANDARD',

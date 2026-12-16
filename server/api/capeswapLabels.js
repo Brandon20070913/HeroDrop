@@ -13,7 +13,11 @@
  *
  * Build 3, the seller of a paid order that hasn't shipped yet:
  *   POST /api/capeswap/labels/rates { transactionId, lengthIn, widthIn, heightIn, weightLb }:
- *     USPS and UPS prices for the box (only when the seller clicks; never on a page load)
+ *     USPS and UPS prices for the box, only when the seller opens the label box (or asks again
+ *     after changing the box); never on a page load. With them: pickId ("Our pick", the
+ *     cheapest that fits the label rules), buyerPaidCents (what the buyer paid for shipping)
+ *     and boxSaved (a listing with no box size and weight gets this box, once; a listing that
+ *     has one keeps it)
  *   POST /api/capeswap/labels/buy { transactionId, rateId }: buys the TEST label and saves it
  *     on the order (metadata.capeswapLabel: carrier, service, tracking number, cost). It does
  *     NOT mark the order shipped, charge anyone or change a payout.
@@ -62,8 +66,12 @@ const {
   saveTracking,
 } = require('../api-util/capeswapLabels/tracking');
 const {
+  buyerPaidShippingCents,
   checkParcel,
   checkShipFrom,
+  listingBoxData,
+  listingHasBox,
+  pickRate,
   isTooValuableToInsure,
   labelOf,
   labelTrackingOf,
@@ -75,6 +83,7 @@ const {
   SHIP_FROM_KEY,
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const { idOf } = require('../api-util/capeswapFirsts/integration');
 const {
   buyerIdOf,
   fromAddressOf,
@@ -157,6 +166,28 @@ const requireReady = (res, env = process.env) => {
     return false;
   }
   return true;
+};
+
+/**
+ * Build 3: a listing with no box size and weight gets the box the seller just typed, so they
+ * are asked only once. A listing that has one keeps it (a changed box is for this label only).
+ * Only the box: nothing else on the listing changes. A failure doesn't stop the prices.
+ *
+ * @returns {Promise<boolean>} saved
+ */
+const saveBoxOnListing = async (client, listing, parcel) => {
+  const listingId = idOf(listing?.id);
+  if (!listingId || listingHasBox(listing?.attributes?.publicData)) {
+    return false;
+  }
+  try {
+    await client.post('listings/update', { id: listingId, publicData: listingBoxData(parcel) });
+    log({ event: 'box-saved' });
+    return true;
+  } catch (e) {
+    log({ event: 'box-save-failed', status: e?.status || null });
+    return false;
+  }
 };
 
 const saveShipFrom = async (req, res, { env = process.env, transport } = {}) => {
@@ -318,9 +349,14 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
       log({ event: 'rates-refused', reason: result.problem, extras: order.extras });
       return sendError(res, 'bad-request', { reason: result.problem });
     }
-    log({ event: 'rates', count: result.rates.length, extras: order.extras });
+    const pick = pickRate(result.rates);
+    const boxSaved = await saveBoxOnListing(order.client, order.listing, parcel.parcel);
+    log({ event: 'rates', count: result.rates.length, extras: order.extras, boxSaved });
     return sendOk(res, {
       rates: result.rates,
+      pickId: pick ? pick.rateId : null,
+      buyerPaidCents: buyerPaidShippingCents(order.tx.attributes?.lineItems),
+      boxSaved,
       extras: order.extras
         ? { signature: SIGNATURE_TYPE, insuredCents: order.itemPriceCents }
         : null,

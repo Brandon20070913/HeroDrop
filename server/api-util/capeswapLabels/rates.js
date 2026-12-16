@@ -1,7 +1,8 @@
 /**
  * CapeSwap labels, Build 3: prices (rates) for one order, and buying the label for one of them.
  *
- * Prices are asked for only when the seller clicks "See prices", never when a page loads. Only
+ * Prices are asked for only when the seller opens the label box (or asks again after changing
+ * the box), never when a page loads. Only
  * the carriers in configCapeSwapLabels.js (USPS and UPS) are asked, and only their prices are
  * shown.
  */

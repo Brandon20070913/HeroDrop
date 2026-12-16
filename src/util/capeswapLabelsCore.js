@@ -443,6 +443,118 @@ function startingParcel(listingPublicData, sellerPrivateData) {
   return { lengthIn: '', widthIn: '', heightIn: '', weightLb: '', from: null };
 }
 
+/**
+ * Does the listing have its own box size and weight (Delivery Heads-Up)?
+ *
+ * @param {Object?} listingPublicData
+ * @returns {boolean}
+ */
+function listingHasBox(listingPublicData) {
+  return startingParcel(listingPublicData, null).from === 'listing';
+}
+
+/**
+ * The listing's public data for a box (the same keys and numbers as the sell form's
+ * "Shipping box size and weight").
+ *
+ * @param {Object} parcel from checkParcel
+ * @returns {{ boxLengthIn: number, boxWidthIn: number, boxHeightIn: number, boxWeightLb: number }}
+ */
+function listingBoxData(parcel) {
+  return {
+    boxLengthIn: parcel.lengthIn,
+    boxWidthIn: parcel.widthIn,
+    boxHeightIn: parcel.heightIn,
+    boxWeightLb: parcel.weightLb,
+  };
+}
+
+// ---------------------------------------------------------------------------------------
+// Build 3: "Our pick" and what the buyer paid for shipping
+
+var SHIPPING_LINE_CODE = 'line-item/shipping-fee';
+
+/**
+ * What the buyer paid for shipping on this order, in cents: its shipping lines (none means $0),
+ * or null when the order's lines can't be read.
+ *
+ * @param {Array?} lineItems the order's line items
+ * @returns {number|null}
+ */
+function buyerPaidShippingCents(lineItems) {
+  if (!Array.isArray(lineItems)) {
+    return null;
+  }
+  var total = 0;
+  for (var i = 0; i < lineItems.length; i += 1) {
+    var line = lineItems[i];
+    var forBuyer =
+      !line || !Array.isArray(line.includeFor) || line.includeFor.indexOf('customer') >= 0;
+    if (line && !line.reversal && line.code === SHIPPING_LINE_CODE && forBuyer) {
+      var amount = line.lineTotal && line.lineTotal.amount;
+      var currency = line.lineTotal && line.lineTotal.currency;
+      if (!Number.isFinite(amount) || (currency && currency !== 'USD')) {
+        return null;
+      }
+      total += amount;
+    }
+  }
+  return total;
+}
+
+/**
+ * "Our pick": the cheapest of the prices shown (they all fit the label rules already); when
+ * two cost the same, the one with fewer days (a price with no days counts as the slowest), then
+ * the first. Services in configCapeSwapLabels.pickSkipsServices are never picked.
+ *
+ * @param {Array} rates [{ rateId, amountCents, days, serviceToken }]
+ * @returns {Object|null} the rate
+ */
+function pickRate(rates) {
+  var skip = configLabels.pickSkipsServices || [];
+  var best = null;
+  var list = Array.isArray(rates) ? rates : [];
+  for (var i = 0; i < list.length; i += 1) {
+    var rate = list[i];
+    var usable =
+      rate &&
+      typeof rate.rateId === 'string' &&
+      Number.isInteger(rate.amountCents) &&
+      skip.indexOf(rate.serviceToken) < 0;
+    if (usable) {
+      var days = Number.isInteger(rate.days) ? rate.days : Infinity;
+      var bestDays = best && Number.isInteger(best.days) ? best.days : Infinity;
+      if (
+        !best ||
+        rate.amountCents < best.amountCents ||
+        (rate.amountCents === best.amountCents && days < bestDays)
+      ) {
+        best = rate;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * The label price against what the buyer paid for shipping.
+ *
+ * @param {number|null} buyerPaidCents
+ * @param {number} labelCents
+ * @returns {{ kind: 'less'|'same'|'more', cents: number }|null} cents: the difference (never
+ *   below 0); null when what the buyer paid isn't known
+ */
+function compareToBuyerPaid(buyerPaidCents, labelCents) {
+  if (!Number.isInteger(buyerPaidCents) || !Number.isInteger(labelCents)) {
+    return null;
+  }
+  var difference = labelCents - buyerPaidCents;
+  return {
+    kind: difference > 0 ? 'more' : difference < 0 ? 'less' : 'same',
+    cents: Math.abs(difference),
+  };
+}
+
 module.exports = {
   SHIP_FROM_KEY: SHIP_FROM_KEY,
   US_STATE_CODES: US_STATE_CODES,
@@ -470,4 +582,9 @@ module.exports = {
   isParcelFieldOk: isParcelFieldOk,
   checkParcel: checkParcel,
   startingParcel: startingParcel,
+  listingHasBox: listingHasBox,
+  listingBoxData: listingBoxData,
+  buyerPaidShippingCents: buyerPaidShippingCents,
+  pickRate: pickRate,
+  compareToBuyerPaid: compareToBuyerPaid,
 };

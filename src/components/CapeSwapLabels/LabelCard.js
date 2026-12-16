@@ -205,15 +205,69 @@ const BoughtLabel = ({ label, txUuid, shipsWithTracking }) => {
   );
 };
 
+// "About 2 days", or the carrier's own words when it gives no number of days
+const DaysOf = ({ rate }) =>
+  rate.days != null ? (
+    <FormattedMessage id="HeroDrop.labels.rates.days" values={{ days: rate.days }} />
+  ) : (
+    rate.durationTerms || null
+  );
+
+// "Signature adds $4.15. Insurance adds $62.81." (Build 4, over $500)
+const ExtrasOf = ({ rate, className }) => {
+  const intl = useIntl();
+  return rate.signatureCents != null && rate.insuranceCents != null ? (
+    <span className={className}>
+      <FormattedMessage
+        id="HeroDrop.labels.extras.adds"
+        values={{
+          signature: money(intl, rate.signatureCents),
+          insurance: money(intl, rate.insuranceCents),
+        }}
+      />
+    </span>
+  ) : null;
+};
+
+/**
+ * What the buyer paid for shipping next to the label price, and the difference. A label that
+ * costs more than the buyer paid is said clearly, before buying.
+ */
+const BuyerPaid = ({ buyerPaidCents, rate }) => {
+  const intl = useIntl();
+  const compared = labelsCore.compareToBuyerPaid(buyerPaidCents, rate.amountCents);
+  if (!compared) {
+    return null;
+  }
+  const values = {
+    paid: money(intl, buyerPaidCents),
+    label: money(intl, rate.amountCents),
+    difference: money(intl, compared.cents),
+  };
+  return compared.kind === 'more' ? (
+    <p className={css.warning}>
+      <FormattedMessage id="HeroDrop.labels.buyerPaid.more" values={values} />
+    </p>
+  ) : (
+    <p className={css.text}>
+      <FormattedMessage id={`HeroDrop.labels.buyerPaid.${compared.kind}`} values={values} />
+    </p>
+  );
+};
+
 /**
  * CapeSwap labels, Build 3: "Buy a label" on the seller's order page, for a paid order that
  * hasn't shipped yet.
  *
- * Prices are asked for only when the seller taps "See prices". The box size and weight start
- * from the listing (or the seller's last box) and can be changed. The bought label is saved on
- * the order by the server; the seller still taps "I've shipped this order" themselves, with
- * the carrier and tracking number filled in. Buying a label elsewhere and typing its number
- * still works as before.
+ * Prices are asked for only when the seller opens the label box ("Buy a label"), never when the
+ * page loads. The box size and weight come from the listing; a listing without them asks the
+ * seller once (the server then saves them on the listing), starting from the seller's last box
+ * when there is one. The cheapest price that fits the label rules shows as "Our pick", with
+ * what the buyer paid for shipping next to it. "Change" fixes the box and picks again, "See
+ * other options" shows the other prices, and "Use my own label" closes the box. The bought label
+ * is saved on the order by the server; the seller still taps "I've shipped this order"
+ * themselves, with the carrier and tracking number filled in. Buying a label elsewhere and
+ * typing its number still works as before.
  *
  * Shown only while CapeSwap labels are on. Sellers never see the label company's name.
  *
@@ -237,6 +291,8 @@ const LabelCard = props => {
   const starting = labelsCore.startingParcel(listing?.attributes?.publicData, privateData);
 
   const [open, setOpen] = useState(false);
+  // The box form is showing (a listing with no box, "Change", or prices that failed)
+  const [editing, setEditing] = useState(false);
   const [box, setBox] = useState({
     lengthIn: starting.lengthIn,
     widthIn: starting.widthIn,
@@ -246,7 +302,12 @@ const LabelCard = props => {
   const [rates, setRates] = useState(null);
   // Build 4: { signature, insuredCents } when the item price is over $500
   const [extras, setExtras] = useState(null);
+  const [pickId, setPickId] = useState(null);
   const [picked, setPicked] = useState(null);
+  const [buyerPaidCents, setBuyerPaidCents] = useState(null);
+  const [boxSaved, setBoxSaved] = useState(false);
+  const [showOthers, setShowOthers] = useState(false);
+  const [ownLabel, setOwnLabel] = useState(false);
   const [busy, setBusy] = useState(null); // null, 'rates' or 'buy'
   const [failure, setFailure] = useState(null);
   const [justBought, setJustBought] = useState(null);
@@ -333,31 +394,75 @@ const LabelCard = props => {
   }
 
   const boxOk = labelsCore.checkParcel(box).ok;
+  const listingHasBox = starting.from === 'listing';
+
+  const clearPrices = () => {
+    setRates(null);
+    setPickId(null);
+    setPicked(null);
+    setShowOthers(false);
+  };
 
   const changeBox = (name, value) => {
     setBox({ ...box, [name]: value });
     // New box, new prices
-    setRates(null);
-    setPicked(null);
+    clearPrices();
     setFailure(null);
   };
 
-  const seePrices = () => {
+  // Asks for prices for this box. They come back with "Our pick" and what the buyer paid.
+  const askPrices = forBox => {
     setBusy('rates');
     setFailure(null);
-    setRates(null);
-    setPicked(null);
-    firstsFetch('/api/capeswap/labels/rates', { transactionId: txUuid, ...box }).then(answer => {
+    clearPrices();
+    firstsFetch('/api/capeswap/labels/rates', { transactionId: txUuid, ...forBox }).then(answer => {
       setBusy(null);
       if (!answer.ok) {
         setFailure(failureOf(answer));
+        // The box form, to fix the box or try again
+        setEditing(true);
         return;
       }
       const list = Array.isArray(answer.rates) ? answer.rates : [];
+      const pick = list.find(r => r.rateId === answer.pickId) || list[0] || null;
       setExtras(answer.extras || null);
       setRates(list);
-      setPicked(list[0]?.rateId || null);
+      setPickId(pick?.rateId || null);
+      setPicked(pick?.rateId || null);
+      setBuyerPaidCents(Number.isInteger(answer.buyerPaidCents) ? answer.buyerPaidCents : null);
+      if (answer.boxSaved) {
+        setBoxSaved(true);
+      }
+      setEditing(false);
     });
+  };
+
+  // "Buy a label": with the listing's box the prices are asked for at once; without one the
+  // seller fills in the box first
+  const openBox = () => {
+    setOpen(true);
+    setOwnLabel(false);
+    setFailure(null);
+    if (listingHasBox && boxOk) {
+      setEditing(false);
+      askPrices(box);
+    } else {
+      setEditing(true);
+    }
+  };
+
+  const startChange = () => {
+    clearPrices();
+    setFailure(null);
+    setEditing(true);
+  };
+
+  const useOwnLabel = () => {
+    clearPrices();
+    setFailure(null);
+    setEditing(false);
+    setOpen(false);
+    setOwnLabel(true);
   };
 
   const buy = () => {
@@ -386,6 +491,205 @@ const LabelCard = props => {
     </p>
   ) : null;
 
+  const ownLabelButton = (
+    <SecondaryButton className={css.button} type="button" onClick={useOwnLabel} disabled={!!busy}>
+      <FormattedMessage id="HeroDrop.labels.ownLabel" />
+    </SecondaryButton>
+  );
+
+  const boxForm = (
+    <>
+      <fieldset className={css.boxFields}>
+        <legend className={css.subTitle}>
+          <FormattedMessage id="HeroDrop.labels.box.title" />
+        </legend>
+        {starting.from ? (
+          <p className={css.hint}>
+            <FormattedMessage id={`HeroDrop.labels.box.from.${starting.from}`} />
+          </p>
+        ) : null}
+        {!listingHasBox && !boxSaved ? (
+          <p className={css.hint}>
+            <FormattedMessage id="HeroDrop.labels.box.savedToListingNext" />
+          </p>
+        ) : null}
+        <div className={css.fourInputs}>
+          {labelsCore.PARCEL_FIELDS.map(field => {
+            const id = `capeswap-label-${field.name}`;
+            const value = box[field.name];
+            const wrong = value !== '' && !labelsCore.isParcelFieldOk(field.name, value);
+            return (
+              <div key={field.name} className={css.inputWrap}>
+                <label className={css.inputLabel} htmlFor={id}>
+                  <FormattedMessage id={`HeroDrop.labels.box.${field.name}`} />
+                </label>
+                <input
+                  id={id}
+                  className={classNames(css.input, { [css.inputWrong]: wrong })}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={value}
+                  aria-invalid={wrong || undefined}
+                  onChange={e => changeBox(field.name, e.target.value)}
+                />
+              </div>
+            );
+          })}
+        </div>
+        {!boxOk ? (
+          <p className={css.hint}>
+            <FormattedMessage
+              id="HeroDrop.labels.box.rule"
+              values={{
+                maxSide: labelsCore.PARCEL_FIELDS[0].max,
+                maxWeight: labelsCore.PARCEL_FIELDS[3].max,
+              }}
+            />
+          </p>
+        ) : null}
+      </fieldset>
+      <div className={css.buttons}>
+        <SecondaryButton
+          className={css.button}
+          type="button"
+          onClick={() => askPrices(box)}
+          inProgress={busy === 'rates'}
+          disabled={!boxOk || !!busy}
+        >
+          <FormattedMessage id="HeroDrop.labels.seePrices" />
+        </SecondaryButton>
+        {ownLabelButton}
+      </div>
+    </>
+  );
+
+  // The box the prices are for, with "Change"
+  const boxLine = (
+    <div className={css.boxLine}>
+      <p className={css.text}>
+        <FormattedMessage
+          id="HeroDrop.labels.box.summary"
+          values={{
+            length: box.lengthIn,
+            width: box.widthIn,
+            height: box.heightIn,
+            weight: box.weightLb,
+          }}
+        />{' '}
+        <button type="button" className={css.inlineButton} onClick={startChange} disabled={!!busy}>
+          <FormattedMessage id="HeroDrop.labels.change" />
+        </button>
+      </p>
+      {boxSaved ? (
+        <p className={css.hint}>
+          <FormattedMessage id="HeroDrop.labels.box.savedToListing" />
+        </p>
+      ) : null}
+    </div>
+  );
+
+  const prices =
+    rates && rates.length && pickedRate ? (
+      <>
+        {extras ? (
+          <p className={css.hint}>
+            <FormattedMessage
+              id="HeroDrop.labels.extras.note"
+              values={{
+                limit: wholeDollars(intl, labelsCore.SIGNATURE_OVER_CENTS),
+                insured: money(intl, extras.insuredCents || 0),
+              }}
+            />
+          </p>
+        ) : null}
+        <div className={css.pick}>
+          <h3 className={css.subTitle}>
+            <FormattedMessage
+              id={picked === pickId ? 'HeroDrop.labels.pick.title' : 'HeroDrop.labels.pick.chosen'}
+            />
+          </h3>
+          <div className={css.pickBody}>
+            <span className={css.rateName}>
+              {CARRIER_NAMES[pickedRate.carrier]} {pickedRate.service}
+            </span>
+            <span className={css.rateDays}>
+              <DaysOf rate={pickedRate} />
+            </span>
+            <span className={css.ratePrice}>{money(intl, pickedRate.amountCents)}</span>
+            <ExtrasOf rate={pickedRate} className={css.rateExtras} />
+          </div>
+          <BuyerPaid buyerPaidCents={buyerPaidCents} rate={pickedRate} />
+        </div>
+        <div className={css.buttons}>
+          <PrimaryButton
+            className={css.button}
+            type="button"
+            onClick={buy}
+            inProgress={busy === 'buy'}
+            disabled={!!busy}
+          >
+            <FormattedMessage
+              id="HeroDrop.labels.buy"
+              values={{ amount: money(intl, pickedRate.amountCents) }}
+            />
+          </PrimaryButton>
+          {rates.length > 1 ? (
+            <SecondaryButton
+              className={css.button}
+              type="button"
+              onClick={() => setShowOthers(!showOthers)}
+              disabled={!!busy}
+              aria-expanded={showOthers}
+            >
+              <FormattedMessage
+                id={showOthers ? 'HeroDrop.labels.others.hide' : 'HeroDrop.labels.others.show'}
+              />
+            </SecondaryButton>
+          ) : null}
+          {ownLabelButton}
+        </div>
+        {showOthers ? (
+          <fieldset className={css.rates}>
+            <legend className={css.subTitle}>
+              <FormattedMessage id="HeroDrop.labels.others.title" />
+            </legend>
+            {rates.map(rate => {
+              const id = `capeswap-rate-${rate.rateId}`;
+              return (
+                <div key={rate.rateId} className={css.rate}>
+                  <input
+                    id={id}
+                    className={css.radio}
+                    type="radio"
+                    name="capeswap-label-rate"
+                    value={rate.rateId}
+                    checked={picked === rate.rateId}
+                    onChange={() => setPicked(rate.rateId)}
+                  />
+                  <label className={css.rateLabel} htmlFor={id}>
+                    <span className={css.rateName}>
+                      {CARRIER_NAMES[rate.carrier]} {rate.service}
+                      {rate.rateId === pickId ? (
+                        <span className={css.pickTag}>
+                          <FormattedMessage id="HeroDrop.labels.pick.title" />
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className={css.rateDays}>
+                      <DaysOf rate={rate} />
+                    </span>
+                    <span className={css.ratePrice}>{money(intl, rate.amountCents)}</span>
+                    <ExtrasOf rate={rate} className={css.rateExtras} />
+                  </label>
+                </div>
+              );
+            })}
+          </fieldset>
+        ) : null}
+      </>
+    ) : null;
+
   return (
     <section className={css.root} aria-labelledby="capeswap-label-title">
       {title}
@@ -393,147 +697,30 @@ const LabelCard = props => {
         <FormattedMessage id="HeroDrop.labels.intro" />
       </p>
       {!open ? (
-        <div className={css.buttons}>
-          <SecondaryButton className={css.button} type="button" onClick={() => setOpen(true)}>
-            <FormattedMessage id="HeroDrop.labels.start" />
-          </SecondaryButton>
-        </div>
-      ) : (
         <>
-          <fieldset className={css.boxFields}>
-            <legend className={css.subTitle}>
-              <FormattedMessage id="HeroDrop.labels.box.title" />
-            </legend>
-            {starting.from ? (
-              <p className={css.hint}>
-                <FormattedMessage id={`HeroDrop.labels.box.from.${starting.from}`} />
-              </p>
-            ) : null}
-            <div className={css.fourInputs}>
-              {labelsCore.PARCEL_FIELDS.map(field => {
-                const id = `capeswap-label-${field.name}`;
-                const value = box[field.name];
-                const wrong = value !== '' && !labelsCore.isParcelFieldOk(field.name, value);
-                return (
-                  <div key={field.name} className={css.inputWrap}>
-                    <label className={css.inputLabel} htmlFor={id}>
-                      <FormattedMessage id={`HeroDrop.labels.box.${field.name}`} />
-                    </label>
-                    <input
-                      id={id}
-                      className={classNames(css.input, { [css.inputWrong]: wrong })}
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={value}
-                      aria-invalid={wrong || undefined}
-                      onChange={e => changeBox(field.name, e.target.value)}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            {!boxOk ? (
-              <p className={css.hint}>
-                <FormattedMessage
-                  id="HeroDrop.labels.box.rule"
-                  values={{
-                    maxSide: labelsCore.PARCEL_FIELDS[0].max,
-                    maxWeight: labelsCore.PARCEL_FIELDS[3].max,
-                  }}
-                />
-              </p>
-            ) : null}
-          </fieldset>
+          {ownLabel ? (
+            <p className={css.hint}>
+              <FormattedMessage id="HeroDrop.labels.ownLabelNote" />
+            </p>
+          ) : null}
           <div className={css.buttons}>
-            <SecondaryButton
-              className={css.button}
-              type="button"
-              onClick={seePrices}
-              inProgress={busy === 'rates'}
-              disabled={!boxOk || !!busy}
-            >
-              <FormattedMessage id="HeroDrop.labels.seePrices" />
+            <SecondaryButton className={css.button} type="button" onClick={openBox}>
+              <FormattedMessage id="HeroDrop.labels.start" />
             </SecondaryButton>
           </div>
-          {rates && rates.length ? (
-            <fieldset className={css.rates}>
-              <legend className={css.subTitle}>
-                <FormattedMessage id="HeroDrop.labels.rates.title" />
-              </legend>
-              {extras ? (
-                <p className={css.hint}>
-                  <FormattedMessage
-                    id="HeroDrop.labels.extras.note"
-                    values={{
-                      limit: wholeDollars(intl, labelsCore.SIGNATURE_OVER_CENTS),
-                      insured: money(intl, extras.insuredCents || 0),
-                    }}
-                  />
-                </p>
-              ) : null}
-              {rates.map(rate => {
-                const id = `capeswap-rate-${rate.rateId}`;
-                return (
-                  <div key={rate.rateId} className={css.rate}>
-                    <input
-                      id={id}
-                      className={css.radio}
-                      type="radio"
-                      name="capeswap-label-rate"
-                      value={rate.rateId}
-                      checked={picked === rate.rateId}
-                      onChange={() => setPicked(rate.rateId)}
-                    />
-                    <label className={css.rateLabel} htmlFor={id}>
-                      <span className={css.rateName}>
-                        {CARRIER_NAMES[rate.carrier]} {rate.service}
-                      </span>
-                      <span className={css.rateDays}>
-                        {rate.days != null ? (
-                          <FormattedMessage
-                            id="HeroDrop.labels.rates.days"
-                            values={{ days: rate.days }}
-                          />
-                        ) : (
-                          rate.durationTerms
-                        )}
-                      </span>
-                      <span className={css.ratePrice}>{money(intl, rate.amountCents)}</span>
-                      {rate.signatureCents != null && rate.insuranceCents != null ? (
-                        <span className={css.rateExtras}>
-                          <FormattedMessage
-                            id="HeroDrop.labels.extras.adds"
-                            values={{
-                              signature: money(intl, rate.signatureCents),
-                              insurance: money(intl, rate.insuranceCents),
-                            }}
-                          />
-                        </span>
-                      ) : null}
-                    </label>
-                  </div>
-                );
-              })}
-            </fieldset>
-          ) : null}
-          {pickedRate ? (
-            <div className={css.buttons}>
-              <PrimaryButton
-                className={css.button}
-                type="button"
-                onClick={buy}
-                inProgress={busy === 'buy'}
-                disabled={!!busy}
-              >
-                <FormattedMessage
-                  id="HeroDrop.labels.buy"
-                  values={{ amount: money(intl, pickedRate.amountCents) }}
-                />
-              </PrimaryButton>
-            </div>
-          ) : null}
         </>
+      ) : editing ? (
+        boxForm
+      ) : (
+        <div className={css.priceArea}>
+          {boxLine}
+          {busy === 'rates' ? (
+            <p className={css.hint} role="status">
+              <FormattedMessage id="HeroDrop.labels.rates.loading" />
+            </p>
+          ) : null}
+          {prices}
+        </div>
       )}
       {failureText}
     </section>

@@ -87,6 +87,52 @@ afterEach(() => {
   delete window.fetch;
 });
 
+const RATES = [
+  {
+    rateId: 'rate_usps_priority',
+    carrier: 'usps',
+    service: 'Priority Mail',
+    amountCents: 845,
+    days: 2,
+  },
+  {
+    rateId: 'rate_ups_ground',
+    carrier: 'ups',
+    service: 'Ground',
+    amountCents: 1210,
+    days: 4,
+  },
+];
+
+const boughtLabel = rate => ({
+  labelId: 'lbl_1',
+  carrier: rate.carrier,
+  service: rate.service,
+  trackingNumber: rate.carrier === 'ups' ? '1Z999AA10123456784' : '9400100000000000000000',
+  costCents: rate.amountCents,
+  currency: 'USD',
+  boughtAt: '2026-12-15T20:00:00.000Z',
+  test: true,
+});
+
+// The server: prices (with "Our pick" and what the buyer paid), and the label for the rate bought
+const labelServer = (prices = {}) =>
+  jest.fn((path, options) => {
+    if (`${path}`.includes('/labels/rates')) {
+      return answer({
+        rates: RATES,
+        pickId: 'rate_usps_priority',
+        buyerPaidCents: 900,
+        boxSaved: false,
+        ...prices,
+      });
+    }
+    const { rateId } = JSON.parse(options.body);
+    return answer({ label: boughtLabel(RATES.find(r => r.rateId === rateId)) });
+  });
+
+const openBox = () => userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
+
 describe('CapeSwap labels card (Build 3)', () => {
   it('is not there while CapeSwap labels are off', () => {
     renderCard({ labelsOn: false });
@@ -118,80 +164,50 @@ describe('CapeSwap labels card (Build 3)', () => {
     expect(screen.queryByRole('button', { name: 'Buy a label' })).not.toBeInTheDocument();
   });
 
-  it('asks for no prices until the seller clicks, with the box from the listing', async () => {
-    window.fetch = jest.fn(() => answer({ rates: [] }));
+  it('asks for prices only when the seller opens the box, for the listing box', async () => {
+    window.fetch = labelServer();
     renderCard();
-    // Nothing is asked when the page loads, or when the box opens
-    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
+    // Nothing is asked when the page loads
     expect(window.fetch).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Length (in)')).toHaveValue('12');
-    expect(screen.getByLabelText('Width (in)')).toHaveValue('9');
-    expect(screen.getByLabelText('Height (in)')).toHaveValue('2');
-    expect(screen.getByLabelText('Weight (lb)')).toHaveValue('1.5');
-    expect(screen.getByText(/Filled in from your listing/)).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/shippo/i);
-  });
+    await openBox();
 
-  it('shows prices, buys the picked one and shows the tracking number', async () => {
-    window.fetch = jest.fn(path =>
-      `${path}`.includes('/labels/rates')
-        ? answer({
-            rates: [
-              {
-                rateId: 'rate_usps_priority',
-                carrier: 'usps',
-                service: 'Priority Mail',
-                amountCents: 845,
-                days: 2,
-              },
-              {
-                rateId: 'rate_ups_ground',
-                carrier: 'ups',
-                service: 'Ground',
-                amountCents: 1210,
-                days: 4,
-              },
-            ],
-          })
-        : answer({
-            label: {
-              labelId: 'lbl_1',
-              carrier: 'ups',
-              service: 'Ground',
-              trackingNumber: '1Z999AA10123456784',
-              costCents: 1210,
-              currency: 'USD',
-              boughtAt: '2026-12-15T20:00:00.000Z',
-              test: true,
-            },
-          })
-    );
-    renderCard();
-    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
-    await userEvent.clear(screen.getByLabelText('Weight (lb)'));
-    await userEvent.type(screen.getByLabelText('Weight (lb)'), '2');
-    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
-
-    expect(await screen.findByLabelText(/USPS Priority Mail/)).toBeChecked();
+    expect(await screen.findByText('Our pick')).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/rates')).toHaveLength(1);
     expect(bodyOf(callsTo('/api/capeswap/labels/rates')[0])).toEqual({
       transactionId: TX_ID.uuid,
       lengthIn: '12',
       widthIn: '9',
       heightIn: '2',
-      weightLb: '2',
+      weightLb: '1.5',
     });
+    expect(screen.getByText(/Box: 12 × 9 × 2 in, 1\.5 lb\./)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/shippo/i);
+  });
+
+  it('shows "Our pick" with what the buyer paid, and buys it with one tap', async () => {
+    window.fetch = labelServer();
+    renderCard();
+    await openBox();
+
+    expect(await screen.findByText('Our pick')).toBeInTheDocument();
+    expect(screen.getByText('USPS Priority Mail')).toBeInTheDocument();
     expect(screen.getByText('About 2 days')).toBeInTheDocument();
+    expect(screen.getByText('$8.45')).toBeInTheDocument();
+    expect(
+      screen.getByText('The buyer paid $9.00 for shipping. This label is $0.55 less.')
+    ).toBeInTheDocument();
+    // The other prices wait under "See other options"
+    expect(screen.queryByText('UPS Ground')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByLabelText(/UPS Ground/));
-    await userEvent.click(screen.getByRole('button', { name: 'Buy label for $12.10' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Buy label for $8.45' }));
 
-    expect(await screen.findByText('1Z999AA10123456784')).toBeInTheDocument();
+    expect(await screen.findByText('9400100000000000000000')).toBeInTheDocument();
     expect(bodyOf(callsTo('/api/capeswap/labels/buy')[0])).toEqual({
       transactionId: TX_ID.uuid,
-      rateId: 'rate_ups_ground',
+      rateId: 'rate_usps_priority',
     });
-    expect(screen.getByText('UPS Ground label bought.')).toBeInTheDocument();
-    expect(screen.getByText('Label cost: $12.10')).toBeInTheDocument();
+    expect(screen.getByText('USPS Priority Mail label bought.')).toBeInTheDocument();
+    expect(screen.getByText('Label cost: $8.45')).toBeInTheDocument();
     expect(screen.getByText(/This is a test label/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Print label' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open label again' })).toHaveAttribute(
@@ -202,17 +218,118 @@ describe('CapeSwap labels card (Build 3)', () => {
     expect(document.body.textContent).not.toMatch(/shippo/i);
   });
 
+  it('says clearly, before buying, when the label costs more than the buyer paid', async () => {
+    window.fetch = labelServer({ buyerPaidCents: 500 });
+    renderCard();
+    await openBox();
+    expect(
+      await screen.findByText(
+        'This label costs $3.45 more than the buyer paid for shipping ($5.00).'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buy label for $8.45' })).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/buy')).toHaveLength(0);
+  });
+
+  it('"See other options" lets the seller buy another price', async () => {
+    window.fetch = labelServer();
+    renderCard();
+    await openBox();
+    await userEvent.click(await screen.findByRole('button', { name: 'See other options' }));
+
+    expect(screen.getByText('Other options')).toBeInTheDocument();
+    expect(screen.getByLabelText(/USPS Priority Mail/)).toBeChecked();
+    await userEvent.click(screen.getByLabelText(/UPS Ground/));
+
+    expect(screen.getByText('Your choice')).toBeInTheDocument();
+    expect(
+      screen.getByText('This label costs $3.10 more than the buyer paid for shipping ($9.00).')
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Buy label for $12.10' }));
+
+    expect(await screen.findByText('1Z999AA10123456784')).toBeInTheDocument();
+    expect(bodyOf(callsTo('/api/capeswap/labels/buy')[0])).toEqual({
+      transactionId: TX_ID.uuid,
+      rateId: 'rate_ups_ground',
+    });
+  });
+
+  it('"Change" fixes the box and picks again', async () => {
+    window.fetch = labelServer();
+    renderCard();
+    await openBox();
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+
+    expect(screen.getByLabelText('Length (in)')).toHaveValue('12');
+    expect(screen.getByText(/Filled in from your listing/)).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText('Weight (lb)'));
+    await userEvent.type(screen.getByLabelText('Weight (lb)'), '3');
+    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+
+    expect(await screen.findByText(/Box: 12 × 9 × 2 in, 3 lb\./)).toBeInTheDocument();
+    expect(await screen.findByText('Our pick')).toBeInTheDocument();
+    const asked = callsTo('/api/capeswap/labels/rates');
+    expect(asked).toHaveLength(2);
+    expect(bodyOf(asked[1])).toMatchObject({ weightLb: '3' });
+  });
+
+  it('asks once for the box of a listing that has none, and says it is saved there', async () => {
+    window.fetch = labelServer({ boxSaved: true });
+    renderCard({ listing: createListing('listing-2', { publicData: {} }) });
+    await openBox();
+
+    // No prices until the box is filled in
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Length (in)')).toHaveValue('');
+    expect(
+      screen.getByText(
+        "We'll save this size and weight to your listing, so you won't be asked again."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See prices' })).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('Length (in)'), '10');
+    await userEvent.type(screen.getByLabelText('Width (in)'), '8');
+    await userEvent.type(screen.getByLabelText('Height (in)'), '4');
+    await userEvent.type(screen.getByLabelText('Weight (lb)'), '2');
+    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+
+    expect(await screen.findByText('Saved to your listing for next time.')).toBeInTheDocument();
+    expect(bodyOf(callsTo('/api/capeswap/labels/rates')[0])).toEqual({
+      transactionId: TX_ID.uuid,
+      lengthIn: '10',
+      widthIn: '8',
+      heightIn: '4',
+      weightLb: '2',
+    });
+  });
+
+  it('"Use my own label" closes the box and keeps today\'s way', async () => {
+    window.fetch = labelServer();
+    renderCard();
+    await openBox();
+    await userEvent.click(await screen.findByRole('button', { name: 'Use my own label' }));
+
+    expect(screen.queryByRole('button', { name: /Buy label for/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Buying the label somewhere else is fine/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/tap "I've shipped this order" and type the carrier/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buy a label' })).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/buy')).toHaveLength(0);
+  });
+
   it('says clearly when the buyer address is wrong or labels are not answering', async () => {
     window.fetch = jest
       .fn()
       .mockImplementationOnce(() => answer({ error: 'bad-request', reason: 'buyer-address' }, 400))
       .mockImplementationOnce(() => answer({ error: 'failed', reason: 'no-answer' }, 502));
     renderCard();
-    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
-    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+    await openBox();
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "The carrier couldn't find the buyer's address."
     );
+    // The box form, to fix the box or try again
     await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent("Labels aren't answering right now.")
@@ -244,6 +361,8 @@ describe('CapeSwap labels card, over $500 (Build 4)', () => {
   it('says every price includes signature and full insurance, and what each adds', async () => {
     window.fetch = jest.fn(() =>
       answer({
+        pickId: 'rate_usps_full',
+        buyerPaidCents: 2500,
         extras: { signature: 'STANDARD', insuredCents: 65000 },
         rates: [
           {
@@ -261,8 +380,7 @@ describe('CapeSwap labels card, over $500 (Build 4)', () => {
       })
     );
     renderCard();
-    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
-    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+    await openBox();
     expect(
       await screen.findByText(
         'This item is over $500, so every price below includes signature confirmation and insurance for the full item price ($650.00).'
@@ -270,6 +388,7 @@ describe('CapeSwap labels card, over $500 (Build 4)', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Signature adds $3.95. Insurance adds $9.10.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buy label for $21.50' })).toBeInTheDocument();
+    expect(screen.getByText('Our pick')).toBeInTheDocument();
   });
 
   it('shows the signature and insurance on a bought label', () => {
@@ -302,8 +421,7 @@ describe('CapeSwap labels card, over $500 (Build 4)', () => {
   it('says why there is no label for an item over $10,000', async () => {
     window.fetch = jest.fn(() => answer({ error: 'conflict', reason: 'too-valuable' }, 409));
     renderCard();
-    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
-    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+    await openBox();
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'CapeSwap labels can insure items up to $10,000'
     );
