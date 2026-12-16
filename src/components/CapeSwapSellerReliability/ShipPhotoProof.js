@@ -35,7 +35,13 @@ const ERROR_TEXTS = [
   'timeout',
   'too-large',
 ];
+// The AI check's answers that ask for a new photo: Photo proof's own messages
+// (HeroDrop.photoProof.problem.*), e.g. "That code doesn't match. Your code is ACD34."
+const CHECK_PROBLEMS = ['unreadable', 'mismatch', 'item'];
 const errorText = code => {
+  if (CHECK_PROBLEMS.includes(code)) {
+    return code;
+  }
   if (code === 'limit-minute' || code === 'limit-day') {
     return 'busy';
   }
@@ -83,7 +89,8 @@ const sendPhoto = (file, transactionId) => {
  *
  * - The seller, while the order waits to be shipped, sees a short code and takes one photo of
  *   the item next to it. Until the photo is saved, "I've shipped this order" brings them here
- *   (TransactionPage).
+ *   (TransactionPage). The server checks it with Photo proof's AI check first: with no code it
+ *   can read, another code or no item, it is not saved and the seller sees why.
  * - The buyer (and the seller) then see the photo, labeled "Photo taken before shipping".
  *
  * The photo is kept private: the server gives a link that works for 5 minutes, only to the
@@ -295,7 +302,11 @@ const ShipPhotoProof = props => {
       ) : null}
       {error ? (
         <p className={css.requestError} role="alert">
-          <FormattedMessage id={`HeroDrop.reliability.shipPhoto.error.${error}`} />
+          {CHECK_PROBLEMS.includes(error) ? (
+            <FormattedMessage id={`HeroDrop.photoProof.problem.${error}`} values={{ code }} />
+          ) : (
+            <FormattedMessage id={`HeroDrop.reliability.shipPhoto.error.${error}`} />
+          )}
         </p>
       ) : null}
     </section>

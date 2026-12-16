@@ -3,9 +3,16 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
 import messages from '../../translations/en.json';
+import { prepareProofPhoto } from '../../util/capeswapPhotos';
 import ShipPhotoProof from './ShipPhotoProof';
 
-const { screen } = testingLibrary;
+// Getting the photo ready needs a real browser's canvas: here it hands the file back
+jest.mock('../../util/capeswapPhotos', () => ({
+  ...jest.requireActual('../../util/capeswapPhotos'),
+  prepareProofPhoto: jest.fn(),
+}));
+
+const { screen, fireEvent } = testingLibrary;
 
 const TX = '00000000-0000-4000-8000-0000000000f1';
 const KEY = `ship-proof/${'a'.repeat(32)}.jpg`;
@@ -66,6 +73,43 @@ describe('Seller reliability, Build 3: photo proof before shipping', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Add the photo')).toHaveAttribute('type', 'file');
+  });
+
+  it("tells the seller why the AI check didn't take the photo, in Photo proof's words", async () => {
+    // The test settings clear mocks before every test
+    prepareProofPhoto.mockImplementation(async file => ({ file }));
+    const sent = [];
+    window.fetch = jest.fn(async (url, options) => {
+      if (options?.method === 'POST') {
+        sent.push(url);
+        return {
+          ok: false,
+          status: 422,
+          json: async () => ({
+            ok: false,
+            error: sent.length === 1 ? 'mismatch' : 'unreadable',
+            code: 'K7QXM',
+          }),
+        };
+      }
+      return answer({ ok: true, needed: true, code: 'K7QXM', photo: null });
+    });
+    render(<ShipPhotoProof {...props('provider')} />, on);
+    const input = await screen.findByLabelText('Add the photo');
+    const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
+
+    fireEvent.change(input, { target: { files: [photo] } });
+    expect(
+      await screen.findByText("That code doesn't match. Your code is K7QXM.")
+    ).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { files: [photo] } });
+    expect(
+      await screen.findByText("We couldn't read the code. Try a closer photo with more light.")
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(2);
+    // Not saved: still the button to add it
+    expect(screen.getByLabelText('Add the photo')).toBeInTheDocument();
   });
 
   it('shows the buyer the photo, labeled "Photo taken before shipping"', async () => {

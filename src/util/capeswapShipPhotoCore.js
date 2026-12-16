@@ -9,8 +9,12 @@
  * - The seller sees a short code on the order page, takes one photo of the item next to it, and
  *   only then can mark the order shipped. The photo is kept in the private photo storage; the
  *   order's metadata (which only the server writes) says where:
- *     capeswapShipPhoto: { photoKey: 'ship-proof/<random>.jpg', code: 'K7QXM', takenAt }
- * - The buyer sees it as "Photo taken before shipping". There is no AI check.
+ *     capeswapShipPhoto: { photoKey: 'ship-proof/<random>.jpg', code: 'K7QXM', takenAt,
+ *       check: { outcome: 'passed'|'review', why } }
+ * - Before it is saved, the photo gets Photo proof's AI check (server/api/capeswapShipPhoto.js).
+ *   A photo with no readable code, another code or no item is not saved: the seller takes it
+ *   again. 'review' photos are saved, so the order can ship.
+ * - The buyer sees it as "Photo taken before shipping".
  */
 const configSellerReliability = require('../config/configSellerReliability');
 const { isShownCode, CODE_PATTERN } = require('./capeswapProofCodeCore');
