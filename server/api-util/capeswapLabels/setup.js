@@ -14,6 +14,7 @@
  *
  * The log never carries the key, an address, a name or a tracking number.
  */
+const configLabels = require('../../../src/config/configCapeSwapLabels');
 const { createShippo } = require('./shippo');
 const { isSwitchOn, keyStatus, offReason } = require('./settings');
 
@@ -118,6 +119,10 @@ const labelsStatus = (env = process.env) => {
       'not-test': 'not a test key',
     }[keyStatus(env)],
     lastCheck: state.lastCheck,
+    // Build 5: CapeSwap's token for the tracking address is set (never the token itself)
+    trackingAddress:
+      `${env[configLabels.webhookTokenSetting] || ''}`.trim().length >=
+      configLabels.webhookTokenMinLength,
   };
 };
 

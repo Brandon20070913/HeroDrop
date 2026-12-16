@@ -46,6 +46,13 @@ const configCapeSwapLabels = {
 
   // How long the server waits for the label company (seconds)
   timeoutSeconds: 20,
+
+  // Build 5: the server setting with CapeSwap's own secret for the tracking address the label
+  // company sends updates to (https://<site>/api/capeswap/labels/tracking-update?token=<it>).
+  // Brandon makes it (at least 24 letters and numbers) and pastes it in Render and in the label
+  // company's webhook page. While it isn't set, that address answers "not found".
+  webhookTokenSetting: 'CAPESWAP_LABELS_WEBHOOK_TOKEN',
+  webhookTokenMinLength: 24,
 };
 
 module.exports = configCapeSwapLabels;

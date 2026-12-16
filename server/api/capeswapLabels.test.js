@@ -868,3 +868,328 @@ describe('Build 4: over $500, signature and insurance for the full item price', 
     expect(transport).not.toHaveBeenCalled();
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Build 5
+
+const labelsWebhook = require('./capeswapLabelsWebhook');
+
+describe('Build 5: tracking status, saved on the order, never an order step', () => {
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  // Their own people, so these tests don't share the earlier per-minute limits
+  const SELLER_5 = '00000000-0000-4000-8000-0000000000a5';
+  const LABEL = {
+    labelId: 'lbl_1',
+    carrier: 'usps',
+    service: 'Priority Mail',
+    trackingNumber: '9400100000000000000000',
+    costCents: 845,
+    currency: 'USD',
+    test: true,
+  };
+  const shipped = (metadata = {}) =>
+    paidOrder({
+      seller: SELLER_5,
+      last: 'transition/mark-delivered',
+      metadata: { capeswapLabel: LABEL, ...metadata },
+    });
+  const NOW = new Date('2026-12-18T20:00:00Z');
+  const WEBHOOK_ENV = { ...ENV, CAPESWAP_LABELS_WEBHOOK_TOKEN: 'a'.repeat(32) };
+
+  const carrierSays = (status, statusDate) =>
+    labelCompany({
+      'GET /tracks/usps/9400100000000000000000': () => ({
+        body: {
+          carrier: 'usps',
+          tracking_number: '9400100000000000000000',
+          tracking_status: {
+            status,
+            status_date: statusDate,
+            status_details: 'Arrived at the post office in Austin, TX 78701',
+            location: { city: 'Austin', state: 'TX', zip: '78701', country: 'US' },
+          },
+        },
+      }),
+      'POST /tracks/': (url, body) => ({
+        body: {
+          carrier: body.carrier,
+          tracking_number: body.tracking_number,
+          tracking_status: {
+            status: body.tracking_number.replace('SHIPPO_', ''),
+            status_date: '2026-12-18T19:00:00Z',
+          },
+        },
+      }),
+    });
+
+  it('lets the buyer check for an update and saves only the status and its date', async () => {
+    const { posts } = sharetribe(shipped());
+    signedIn({ userId: BUYER });
+    const { transport } = carrierSays('TRANSIT', '2026-12-17T09:30:00Z');
+    const res = fakeRes();
+    await labels.checkTracking({ body: { transactionId: TX } }, res, {
+      env: ENV,
+      transport,
+      now: NOW,
+    });
+    expect(res.statusCode).toBe(200);
+    const saved = {
+      status: 'TRANSIT',
+      statusDate: '2026-12-17T09:30:00.000Z',
+      deliveredAt: null,
+      updatedAt: '2026-12-18T20:00:00.000Z',
+    };
+    expect(res.body.tracking).toEqual(saved);
+    expect(posts).toEqual([
+      ['transactions/update_metadata', { id: TX, metadata: { capeswapLabelTracking: saved } }],
+    ]);
+    // No places, no addresses kept or logged
+    expect(JSON.stringify(posts)).not.toMatch(/Austin|78701/);
+    expect(JSON.stringify(console.log.mock.calls)).not.toMatch(/Austin|78701|9400/); // eslint-disable-line no-console
+  });
+
+  it('saves the delivered date, and never starts an order step or a payout', async () => {
+    const { posts, client } = sharetribe(shipped());
+    signedIn({ userId: SELLER_5 });
+    const { transport } = carrierSays('DELIVERED', '2026-12-18T15:12:00Z');
+    const res = fakeRes();
+    await labels.checkTracking({ body: { transactionId: TX } }, res, {
+      env: ENV,
+      transport,
+      now: NOW,
+    });
+    expect(res.body.tracking).toMatchObject({
+      status: 'DELIVERED',
+      deliveredAt: '2026-12-18T15:12:00.000Z',
+    });
+    // Only the tracking was written: no transition, nothing about money
+    expect(posts.map(([path]) => path)).toEqual(['transactions/update_metadata']);
+    expect(Object.keys(posts[0][1].metadata)).toEqual(['capeswapLabelTracking']);
+    expect(client.post.mock.calls.some(([path]) => /transition|payout|refund/.test(path))).toBe(
+      false
+    );
+  });
+
+  it('keeps the first delivered date and ignores an older status', async () => {
+    const saved = {
+      status: 'DELIVERED',
+      statusDate: '2026-12-18T15:12:00.000Z',
+      deliveredAt: '2026-12-18T15:12:00.000Z',
+      updatedAt: '2026-12-18T15:30:00.000Z',
+    };
+    const { posts } = sharetribe(shipped({ capeswapLabelTracking: saved }));
+    signedIn({ userId: SELLER_5 });
+    const { transport } = carrierSays('TRANSIT', '2026-12-17T09:30:00Z');
+    const res = fakeRes();
+    await labels.checkTracking({ body: { transactionId: TX } }, res, {
+      env: ENV,
+      transport,
+      now: NOW,
+    });
+    expect(res.body.tracking).toEqual({ ...saved, testNumber: null });
+    expect(posts).toEqual([]);
+  });
+
+  it('asks the label company at most every 2 minutes per order', async () => {
+    const saved = {
+      status: 'TRANSIT',
+      statusDate: '2026-12-17T09:30:00.000Z',
+      updatedAt: '2026-12-18T19:59:00.000Z',
+    };
+    sharetribe(shipped({ capeswapLabelTracking: saved }));
+    signedIn({ userId: BUYER });
+    const { transport } = carrierSays('DELIVERED', '2026-12-18T15:12:00Z');
+    const res = fakeRes();
+    await labels.checkTracking({ body: { transactionId: TX } }, res, {
+      env: ENV,
+      transport,
+      now: NOW,
+    });
+    expect(res.body.tracking.status).toBe('TRANSIT');
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it('is only for the buyer, the seller or an admin', async () => {
+    sharetribe(shipped());
+    signedIn({ userId: '00000000-0000-4000-8000-0000000000c9' });
+    const { transport } = carrierSays('TRANSIT', '2026-12-17T09:30:00Z');
+    const res = fakeRes();
+    await labels.checkTracking({ body: { transactionId: TX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(404);
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it('proves tracking with the label company test numbers (admins, test labels only)', async () => {
+    const { posts } = sharetribe(shipped());
+    signedIn({ userId: 'admin-5', isAdmin: true });
+    const { transport, calls } = carrierSays('TRANSIT', '2026-12-17T09:30:00Z');
+    const res = fakeRes();
+    await labels.testTracking({ body: { transactionId: TX, status: 'DELIVERED' } }, res, {
+      env: ENV,
+      transport,
+      now: NOW,
+    });
+    expect(requireUser.mock.calls[requireUser.mock.calls.length - 1][2]).toEqual({ admin: true });
+    expect(calls.find(c => c.key === 'POST /tracks/').body).toEqual({
+      carrier: 'shippo',
+      tracking_number: 'SHIPPO_DELIVERED',
+      metadata: `capeswap-order:${TX}`,
+    });
+    expect(res.body.tracking).toEqual({
+      status: 'DELIVERED',
+      statusDate: '2026-12-18T19:00:00.000Z',
+      deliveredAt: '2026-12-18T19:00:00.000Z',
+      updatedAt: '2026-12-18T20:00:00.000Z',
+      testNumber: 'SHIPPO_DELIVERED',
+    });
+    expect(posts.map(([path]) => path)).toEqual(['transactions/update_metadata']);
+
+    // Not for a real (non-test) label
+    sharetribe(shipped({ capeswapLabel: { ...LABEL, test: false } }));
+    const realRes = fakeRes();
+    await labels.testTracking({ body: { transactionId: TX, status: 'DELIVERED' } }, realRes, {
+      env: ENV,
+      transport,
+    });
+    expect(realRes.body).toMatchObject({ reason: 'not-test-label' });
+  });
+
+  it('asks for tracking updates with the order note when a label is bought', async () => {
+    sharetribe(paidOrder({ seller: SELLER_5 }));
+    signedIn({ userId: SELLER_5 });
+    const { transport, calls } = labelCompany({
+      'POST /tracks/': () => ({ body: { tracking_status: { status: 'PRE_TRANSIT' } } }),
+    });
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(calls.find(c => c.key === 'POST /tracks/').body).toEqual({
+      carrier: 'usps',
+      tracking_number: '9400100000000000000000',
+      metadata: `capeswap-order:${TX}`,
+    });
+  });
+
+  describe('the tracking address (webhook)', () => {
+    const update = (number = '9400100000000000000000', carrier = 'usps', status = 'DELIVERED') => ({
+      event: 'track_updated',
+      test: true,
+      data: {
+        carrier,
+        tracking_number: number,
+        metadata: `capeswap-order:${TX}`,
+        tracking_status: { status, status_date: '2026-12-18T15:12:00Z' },
+      },
+    });
+
+    it('is not there while off or without a token', async () => {
+      const res = fakeRes();
+      await labelsWebhook.webhook({ query: { token: 'x' }, body: update() }, res, { env: ENV });
+      expect(res.statusCode).toBe(404);
+      const offRes = fakeRes();
+      await labelsWebhook.webhook({ query: { token: 'a'.repeat(32) }, body: update() }, offRes, {
+        env: { ...WEBHOOK_ENV, CAPESWAP_LABELS_ENABLED: 'false' },
+      });
+      expect(offRes.statusCode).toBe(404);
+    });
+
+    it('turns away a wrong token, and never logs the token', async () => {
+      sharetribe(shipped());
+      const { transport } = carrierSays('DELIVERED', '2026-12-18T15:12:00Z');
+      const res = fakeRes();
+      await labelsWebhook.webhook({ query: { token: 'b'.repeat(32) }, body: update() }, res, {
+        env: WEBHOOK_ENV,
+        transport,
+      });
+      expect(res.statusCode).toBe(401);
+      expect(transport).not.toHaveBeenCalled();
+      expect(JSON.stringify(console.log.mock.calls)).not.toContain('b'.repeat(32)); // eslint-disable-line no-console
+    });
+
+    it('answers at once, asks the label company itself, and saves only the status', async () => {
+      const { posts } = sharetribe(shipped());
+      // The update says DELIVERED; the label company, asked directly, says TRANSIT
+      const { transport, calls } = carrierSays('TRANSIT', '2026-12-17T09:30:00Z');
+      const res = fakeRes();
+      const result = await labelsWebhook.webhook(
+        { query: { token: 'a'.repeat(32) }, body: update() },
+        res,
+        { env: WEBHOOK_ENV, transport, now: NOW }
+      );
+      expect(res.statusCode).toBe(200);
+      expect(result).toBe('saved-TRANSIT');
+      expect(calls.map(c => c.key)).toEqual(['GET /tracks/usps/9400100000000000000000']);
+      expect(posts).toEqual([
+        [
+          'transactions/update_metadata',
+          {
+            id: TX,
+            metadata: {
+              capeswapLabelTracking: {
+                status: 'TRANSIT',
+                statusDate: '2026-12-17T09:30:00.000Z',
+                deliveredAt: null,
+                updatedAt: '2026-12-18T20:00:00.000Z',
+              },
+            },
+          },
+        ],
+      ]);
+    });
+
+    it("ignores a number that isn't the order's label, and updates without an order note", async () => {
+      const { posts } = sharetribe(shipped());
+      const { transport } = carrierSays('DELIVERED', '2026-12-18T15:12:00Z');
+      const other = await labelsWebhook.webhook(
+        { query: { token: 'a'.repeat(32) }, body: update('9400111111111111111111') },
+        fakeRes(),
+        { env: WEBHOOK_ENV, transport }
+      );
+      expect(other).toBe('ignored-other-number');
+      const noNote = update();
+      delete noNote.data.metadata;
+      const unknown = await labelsWebhook.webhook(
+        { query: { token: 'a'.repeat(32) }, body: noNote },
+        fakeRes(),
+        { env: WEBHOOK_ENV, transport }
+      );
+      expect(unknown).toBe('ignored-no-order');
+      expect(transport).not.toHaveBeenCalled();
+      expect(posts).toEqual([]);
+    });
+
+    it('follows the admin test number once a test was started', async () => {
+      const { posts } = sharetribe(
+        shipped({
+          capeswapLabelTracking: {
+            status: 'TRANSIT',
+            statusDate: '2026-12-17T09:30:00.000Z',
+            updatedAt: '2026-12-17T09:31:00.000Z',
+            testNumber: 'SHIPPO_TRANSIT',
+          },
+        })
+      );
+      const { transport } = labelCompany({
+        'GET /tracks/shippo/SHIPPO_TRANSIT': () => ({
+          body: { tracking_status: { status: 'DELIVERED', status_date: '2026-12-18T15:12:00Z' } },
+        }),
+      });
+      const result = await labelsWebhook.webhook(
+        { query: { token: 'a'.repeat(32) }, body: update('SHIPPO_TRANSIT', 'shippo') },
+        fakeRes(),
+        { env: WEBHOOK_ENV, transport, now: NOW }
+      );
+      expect(result).toBe('saved-DELIVERED');
+      expect(posts[0][1].metadata.capeswapLabelTracking).toMatchObject({
+        status: 'DELIVERED',
+        deliveredAt: '2026-12-18T15:12:00.000Z',
+        testNumber: 'SHIPPO_TRANSIT',
+      });
+    });
+  });
+});

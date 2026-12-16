@@ -187,6 +187,46 @@ function labelOf(metadata) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Build 5: tracking
+
+// The order's metadata key with the label's latest tracking (only this site's server writes it):
+//   { status, statusDate, deliveredAt, updatedAt, testNumber }
+// status is one of TRACKING_STATUSES. deliveredAt is the first time it showed as delivered.
+// testNumber is set only by the admin's test tracking (the label company's test numbers).
+// Saving it never starts an order step or a payout.
+var TRACKING_KEY = 'capeswapLabelTracking';
+var TRACKING_STATUSES = ['PRE_TRANSIT', 'TRANSIT', 'DELIVERED', 'RETURNED', 'FAILURE', 'UNKNOWN'];
+var TEST_NUMBER_PATTERN = /^SHIPPO_(PRE_TRANSIT|TRANSIT|DELIVERED|RETURNED|FAILURE|UNKNOWN)$/;
+
+var isoOrNull = function(value) {
+  return typeof value === 'string' && !isNaN(Date.parse(value)) ? value : null;
+};
+
+/**
+ * The label's saved tracking, or null.
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {{ status: string, statusDate: string|null, deliveredAt: string|null,
+ *   updatedAt: string|null, testNumber: string|null }|null}
+ */
+function labelTrackingOf(metadata) {
+  var saved = metadata && metadata[TRACKING_KEY];
+  if (!saved || typeof saved !== 'object' || TRACKING_STATUSES.indexOf(saved.status) < 0) {
+    return null;
+  }
+  return {
+    status: saved.status,
+    statusDate: isoOrNull(saved.statusDate),
+    deliveredAt: isoOrNull(saved.deliveredAt),
+    updatedAt: isoOrNull(saved.updatedAt),
+    testNumber:
+      typeof saved.testNumber === 'string' && TEST_NUMBER_PATTERN.test(saved.testNumber)
+        ? saved.testNumber
+        : null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------
 // Build 4: signature and insurance (item price over $500)
 
 var centsOrNull = function(value) {
@@ -387,6 +427,10 @@ module.exports = {
   PAID_TRANSITION: PAID_TRANSITION,
   PARCEL_FIELDS: PARCEL_FIELDS,
   labelOf: labelOf,
+  TRACKING_KEY: TRACKING_KEY,
+  TRACKING_STATUSES: TRACKING_STATUSES,
+  TEST_NUMBER_PATTERN: TEST_NUMBER_PATTERN,
+  labelTrackingOf: labelTrackingOf,
   needsSignatureAndInsurance: needsSignatureAndInsurance,
   SIGNATURE_OVER_CENTS: Math.round(configShipping.signatureAndInsuranceOverUSD * 100),
   INSURANCE_MAX_CENTS: Math.round(configLabels.insuranceMaxUSD * 100),

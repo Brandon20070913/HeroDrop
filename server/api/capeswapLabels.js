@@ -26,6 +26,12 @@
  *   no-rates, rate-gone, label-refused, in-progress, too-valuable (Build 4: worth more than the
  *   insurance covers), no-signature-rates and extras-missing (Build 4)
  *
+ * Build 5, tracking (never starts an order step or a payout):
+ *   POST /api/capeswap/labels/tracking { transactionId }: "Check for an update", for the buyer,
+ *     the seller or an admin
+ *   POST /api/capeswap/labels/test-tracking { transactionId, status }: admins, test labels only
+ *   The label company's updates come to capeswapLabelsWebhook.js.
+ *
  * Build 4: when the item price is over $500, the prices are only services with a signature
  * (STANDARD) and insurance for the full item price, each with what the signature and the
  * insurance add (signatureCents, insuranceCents). Buying checks the price really has both.
@@ -34,12 +40,23 @@ const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
 const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
 const { itemPriceCentsOf } = require('../../src/util/capeswapShipPhotoCore');
-const { signatureType: SIGNATURE_TYPE } = require('../../src/config/configCapeSwapLabels');
+const {
+  carriers: CARRIERS,
+  signatureType: SIGNATURE_TYPE,
+} = require('../../src/config/configCapeSwapLabels');
+const {
+  TEST_CARRIER,
+  nextTracking,
+  refreshTracking,
+  saveTracking,
+} = require('../api-util/capeswapLabels/tracking');
 const {
   checkParcel,
   checkShipFrom,
   isTooValuableToInsure,
   labelOf,
+  labelTrackingOf,
+  TRACKING_STATUSES,
   needsSignatureAndInsurance,
   labelOrderProblem,
   shipFromOf,
@@ -47,8 +64,10 @@ const {
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const {
+  buyerIdOf,
   fromAddressOf,
   loadOrder,
+  orderNote,
   saveLabelOnOrder,
   sellerIdOf,
   toAddressOf,
@@ -71,6 +90,11 @@ const shipFromLimit = createUserLimit({ perMinute: 5, perDay: 30 });
 const ratesLimit = createUserLimit({ perMinute: 10, perDay: 100 });
 const buyLimit = createUserLimit({ perMinute: 5, perDay: 50 });
 const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
+const trackingLimit = createUserLimit({ perMinute: 6, perDay: 60 });
+const testTrackingLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+
+// "Check for an update" asks the label company at most this often per order
+const TRACKING_FRESH_MS = 2 * 60 * 1000;
 
 // Orders whose label is being bought right now (one at a time per order, on this server)
 const buying = new Set();
@@ -318,6 +342,17 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
       return sendError(res, 'failed', { reason: 'save' });
     }
     log({ event: 'label-bought', carrier: result.label.carrier, test: result.label.test });
+    // Build 5: tracking updates for this number come to CapeSwap's tracking address with a note
+    // saying which order it is. Buying doesn't depend on it.
+    try {
+      await shippo.registerTrack({
+        carrier: CARRIERS[result.label.carrier],
+        number: result.label.trackingNumber,
+        metadata: orderNote(transactionId),
+      });
+    } catch (e) {
+      log({ event: 'track-register-failed', reason: e?.code || 'no-answer' });
+    }
     return sendOk(res, { label: result.label });
   } catch (e) {
     if (e?.code === 'refused') {
@@ -393,8 +428,124 @@ const file = async (req, res, { env = process.env, transport } = {}) => {
   }
 };
 
+/**
+ * Build 5: the order's label and saved tracking, for its buyer, its seller or an admin, or null
+ * after an answer was sent.
+ */
+const labelOrderFor = async (res, txId, who) => {
+  const client = getIntegrationClient();
+  if (!client) {
+    sendError(res, 'setup-needed');
+    return null;
+  }
+  const { tx } = await loadOrder(client, txId, 'provider,customer');
+  const isParty = !!tx && (sellerIdOf(tx) === who.userId || buyerIdOf(tx) === who.userId);
+  const label = labelOf(tx?.attributes?.metadata);
+  if (!tx || !(isParty || who.isAdmin) || !label) {
+    sendError(res, 'not-found');
+    return null;
+  }
+  return { client, tx, label, saved: labelTrackingOf(tx.attributes.metadata) };
+};
+
+/**
+ * Build 5: POST /api/capeswap/labels/tracking { transactionId }: "Check for an update" on the
+ * order page. Asks the label company (at most every 2 minutes per order) and saves the status.
+ * Never starts an order step or a payout.
+ */
+const checkTracking = async (req, res, { env = process.env, transport, now = new Date() } = {}) => {
+  if (!requireSwitch(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { transactionId } = req.body || {};
+  if (!isUuid(transactionId)) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res);
+  if (!who || !trackingLimit(res, who.userId)) {
+    return null;
+  }
+  try {
+    const order = await labelOrderFor(res, transactionId, who);
+    if (!order) {
+      return null;
+    }
+    const fresh =
+      order.saved?.updatedAt &&
+      now.getTime() - Date.parse(order.saved.updatedAt) < TRACKING_FRESH_MS;
+    if (fresh) {
+      return sendOk(res, { tracking: order.saved });
+    }
+    const result = await refreshTracking({
+      shippo: labelsShippo({ env, transport }),
+      client: order.client,
+      txId: transactionId,
+      label: order.label,
+      saved: order.saved,
+      now,
+    });
+    log({
+      event: 'tracking-checked',
+      status: result.tracking?.status || null,
+      saved: result.saved,
+    });
+    return sendOk(res, { tracking: result.tracking });
+  } catch (e) {
+    return sendLabelError(res, e, 'tracking-failed');
+  }
+};
+
+/**
+ * Build 5: POST /api/capeswap/labels/test-tracking { transactionId, status }: admins only, for a
+ * TEST label. Follows the label company's test number for that status (SHIPPO_TRANSIT,
+ * SHIPPO_DELIVERED, ...) instead of the label's, and saves what it answers, to prove the
+ * tracking works before February. Later updates for that test number arrive the same way as
+ * real ones. Never starts an order step or a payout.
+ */
+const testTracking = async (req, res, { env = process.env, transport, now = new Date() } = {}) => {
+  if (!requireSwitch(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { transactionId, status } = req.body || {};
+  if (!isUuid(transactionId) || !TRACKING_STATUSES.includes(status)) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res, { admin: true });
+  if (!who || !testTrackingLimit(res, who.userId)) {
+    return null;
+  }
+  try {
+    const order = await labelOrderFor(res, transactionId, who);
+    if (!order) {
+      return null;
+    }
+    if (!order.label.test) {
+      return sendError(res, 'conflict', { reason: 'not-test-label' });
+    }
+    const testNumber = `SHIPPO_${status}`;
+    const track = await labelsShippo({ env, transport }).registerTrack({
+      carrier: TEST_CARRIER,
+      number: testNumber,
+      metadata: orderNote(transactionId),
+    });
+    const next = nextTracking(order.saved, track, { now, testNumber }) || order.saved;
+    const saved =
+      next === order.saved ? true : await saveTracking(order.client, transactionId, next);
+    if (!saved) {
+      log({ event: 'test-tracking-save-failed', order: transactionId });
+      return sendError(res, 'failed', { reason: 'save' });
+    }
+    log({ event: 'test-tracking', status: next?.status || null });
+    return sendOk(res, { tracking: next });
+  } catch (e) {
+    return sendLabelError(res, e, 'test-tracking-failed');
+  }
+};
+
 module.exports = {
   status,
+  checkTracking,
+  testTracking,
   saveShipFrom,
   rates,
   buy,

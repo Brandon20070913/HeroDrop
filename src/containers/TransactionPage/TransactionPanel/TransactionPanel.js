@@ -25,6 +25,7 @@ import PayoutDate from './PayoutDate';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
 import LabelCard from '../../../components/CapeSwapLabels/LabelCard';
+import LabelTracking from '../../../components/CapeSwapLabels/LabelTracking';
 import labelsCore from '../../../util/capeswapLabelsCore';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
@@ -405,6 +406,15 @@ export class TransactionPanelComponent extends Component {
                 protectedData={protectedData}
                 listing={listing}
                 shipsWithTracking={shipsWithTracking}
+              />
+            ) : null}
+            {deliveryMethod === 'shipping' ? (
+              // CapeSwap labels, Build 5: a CapeSwap label's tracking status (buyer and seller)
+              <LabelTracking
+                transactionId={transactionId}
+                metadata={transactionMetadata}
+                isProvider={isProvider}
+                waitsToShip={stateData.processState === 'purchased'}
               />
             ) : null}
             {isProvider &&

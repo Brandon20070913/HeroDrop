@@ -37,6 +37,7 @@ const passport = require('passport');
 const auth = require('./auth');
 const apiRouter = require('./apiRouter');
 const stripeAccountWebhook = require('./api/capeswapStripeAccountWebhook');
+const capeswapLabelsWebhook = require('./api/capeswapLabelsWebhook');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -244,6 +245,14 @@ app.post(
   stripeAccountWebhook.PATH,
   express.raw({ type: 'application/json', limit: '256kb' }),
   (req, res) => stripeAccountWebhook.webhook(req, res)
+);
+
+// CapeSwap labels, Build 5: the label company's tracking updates. Before staging's password
+// check below (the label company can't type the password); CapeSwap's own token in the address
+// keeps others out. It answers 404 while CapeSwap labels are off. It only saves the tracking
+// status on the order: it never starts an order step or a payout.
+app.post(capeswapLabelsWebhook.PATH, express.json({ limit: '64kb' }), (req, res) =>
+  capeswapLabelsWebhook.webhook(req, res)
 );
 
 // Use basic authentication when not in dev mode. This is

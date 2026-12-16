@@ -18,10 +18,11 @@ const textOf = value => (typeof value === 'string' ? value.replace(/\s+/g, ' ').
  *
  * @param {Object} client the Integration API client
  * @param {string} txId
+ * @param {string?} include the order's people and listing to read along
  * @returns {Promise<{ tx: Object|null, listing: Object|null }>}
  */
-const loadOrder = async (client, txId) => {
-  const shown = await client.get('transactions/show', { id: txId, include: 'provider,listing' });
+const loadOrder = async (client, txId, include = 'provider,listing') => {
+  const shown = await client.get('transactions/show', { id: txId, include });
   const tx = shown?.data || null;
   const listingId = idOf(tx?.relationships?.listing?.data?.id);
   const listing =
@@ -30,6 +31,7 @@ const loadOrder = async (client, txId) => {
 };
 
 const sellerIdOf = tx => idOf(tx?.relationships?.provider?.data?.id);
+const buyerIdOf = tx => idOf(tx?.relationships?.customer?.data?.id);
 
 /**
  * The buyer's address, for the label company (address_to).
@@ -90,6 +92,7 @@ module.exports = {
   orderNote,
   loadOrder,
   sellerIdOf,
+  buyerIdOf,
   toAddressOf,
   fromAddressOf,
   saveLabelOnOrder,

@@ -192,6 +192,21 @@ const createShippo = ({
     getLabel: labelId => call('GET', `/transactions/${encodeURIComponent(labelId)}`),
 
     /**
+     * Build 5: a tracking number's latest status ('shippo' is the label company's test carrier).
+     */
+    getTrack: (carrier, number) =>
+      call('GET', `/tracks/${encodeURIComponent(carrier)}/${encodeURIComponent(number)}`),
+
+    /**
+     * Build 5: asks the label company to send tracking updates for a number to CapeSwap's
+     * tracking address, with a note saying which order it is. Answers the latest status.
+     */
+    registerTrack: ({ carrier, number, metadata }) =>
+      call('POST', '/tracks/', {
+        body: { carrier, tracking_number: number, ...(metadata ? { metadata } : {}) },
+      }),
+
+    /**
      * Build 3: the label file itself, from getLabel's short-lived link. The key is NOT sent
      * with it (the link isn't the label company's API).
      *
