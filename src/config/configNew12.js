@@ -11,6 +11,8 @@
 // - Saving a setting on Render restarts that service. Nothing here needs a new deploy.
 //
 // No feature here charges, holds or refunds any money, and none changes the order process.
+// (Guest checkout, 2, makes the account a buyer needs on their behalf; the order process, prices
+// and payment stay exactly the same. It waits for the developer review before it is turned on.)
 //
 // (The file ends with "module.exports" on purpose: the server reads it too. Keep it a plain
 // list of settings.)
@@ -22,6 +24,18 @@ const configNew12 = {
     //    offer and Guarantee wording, emails and admin screens stay in English. The choice is a
     //    cookie (capeswap_language), so the server draws the page in that language.
     { number: 1, id: 'languages', name: 'Choosing a language', enabled: false },
+    // 2. Guest checkout, "quiet account" (user friction report, Brandon's choice Dec 15): on
+    //    checkout's "Your details" step (where every signed-out Buy now, from an item page or the
+    //    cart, lands) a visitor can pick "Continue as a guest". They give only their email, name
+    //    and what the sign-up form requires (the terms box, and any field Console marks as
+    //    required at sign-up); no password. The site makes a normal Sharetribe account with a
+    //    long random password nobody sees, signs them in, asks Sharetribe to email them its own
+    //    "reset password" link (so they can set one later), and goes straight on to payment.
+    //    The order sits in that account. An email that already has an account gets "Log in" and
+    //    "Forgot password" instead; nothing is made. No order without an account, and nothing
+    //    about payment, prices or the order steps changes. Render setting:
+    //    NEW12_GUEST_CHECKOUT_ENABLED.
+    { number: 2, id: 'guestCheckout', name: 'Guest checkout', enabled: false },
     // 3. Currency following you to another device (user friction 15): a signed-in member's
     //    picked currency is kept in their account, so their other devices show it too.
     { number: 3, id: 'currencyEveryDevice', name: 'Currency on every device', enabled: false },

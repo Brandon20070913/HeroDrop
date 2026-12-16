@@ -5,7 +5,17 @@ import arrayMutators from 'final-form-arrays';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import * as validators from '../../util/validators';
 
-import { FieldCheckboxGroup, FieldTextInput, Form, PrimaryButton } from '../../components';
+import {
+  CustomExtendedDataField,
+  FieldCheckboxGroup,
+  FieldTextInput,
+  Form,
+  PrimaryButton,
+} from '../../components';
+
+// The create account form's own fields, for the guest form (New 12, 2)
+import UserFieldDisplayName from '../AuthenticationPage/UserFieldDisplayName';
+import UserFieldPhoneNumber from '../AuthenticationPage/UserFieldPhoneNumber';
 
 import css from './CheckoutDetailsPage.module.css';
 
@@ -21,6 +31,49 @@ const NewTabLink = ({ href, children, label }) => (
     {children}
   </a>
 );
+
+// The terms tick box: the same text, links and rule as on the create account page (the links
+// open in a new tab, so the checkout stays open here). Never ticked for the visitor.
+const TermsBox = props => {
+  const { id, termsHref, privacyHref, intl } = props;
+  const newTab = intl.formatMessage({ id: 'HeroDrop.checkoutDetails.opensInNewTab' });
+  const termsText = intl.formatMessage({
+    id: 'AuthenticationPage.termsAndConditionsTermsLinkText',
+  });
+  const privacyText = intl.formatMessage({
+    id: 'AuthenticationPage.termsAndConditionsPrivacyLinkText',
+  });
+  const termsLink = (
+    <NewTabLink key="terms" href={termsHref} label={`${termsText} ${newTab}`}>
+      {termsText}
+    </NewTabLink>
+  );
+  const privacyLink = (
+    <NewTabLink key="privacy" href={privacyHref} label={`${privacyText} ${newTab}`}>
+      {privacyText}
+    </NewTabLink>
+  );
+  return (
+    <FieldCheckboxGroup
+      className={css.terms}
+      name="terms"
+      id={id}
+      optionLabelClassName={css.termsText}
+      options={[
+        {
+          key: 'tos-and-privacy',
+          label: intl.formatMessage(
+            { id: 'AuthenticationPage.termsAndConditionsAcceptText' },
+            { termsLink, privacyLink }
+          ),
+        },
+      ]}
+      validate={validators.requiredFieldArrayCheckbox(
+        intl.formatMessage({ id: 'AuthenticationPage.termsAndConditionsAcceptRequired' })
+      )}
+    />
+  );
+};
 
 const useEmailValidators = intl =>
   validators.composeValidators(
@@ -74,24 +127,6 @@ export const YourDetailsForm = props => {
       ),
       validators.PASSWORD_MAX_LENGTH
     )
-  );
-
-  const newTab = intl.formatMessage({ id: 'HeroDrop.checkoutDetails.opensInNewTab' });
-  const termsText = intl.formatMessage({
-    id: 'AuthenticationPage.termsAndConditionsTermsLinkText',
-  });
-  const privacyText = intl.formatMessage({
-    id: 'AuthenticationPage.termsAndConditionsPrivacyLinkText',
-  });
-  const termsLink = (
-    <NewTabLink key="terms" href={termsHref} label={`${termsText} ${newTab}`}>
-      {termsText}
-    </NewTabLink>
-  );
-  const privacyLink = (
-    <NewTabLink key="privacy" href={privacyHref} label={`${privacyText} ${newTab}`}>
-      {privacyText}
-    </NewTabLink>
   );
 
   return (
@@ -152,23 +187,11 @@ export const YourDetailsForm = props => {
               />
             </p>
 
-            <FieldCheckboxGroup
-              className={css.terms}
-              name="terms"
+            <TermsBox
               id="CheckoutDetails.terms"
-              optionLabelClassName={css.termsText}
-              options={[
-                {
-                  key: 'tos-and-privacy',
-                  label: intl.formatMessage(
-                    { id: 'AuthenticationPage.termsAndConditionsAcceptText' },
-                    { termsLink, privacyLink }
-                  ),
-                },
-              ]}
-              validate={validators.requiredFieldArrayCheckbox(
-                intl.formatMessage({ id: 'AuthenticationPage.termsAndConditionsAcceptRequired' })
-              )}
+              termsHref={termsHref}
+              privacyHref={privacyHref}
+              intl={intl}
             />
 
             {passwordRepeated ? (
@@ -189,6 +212,135 @@ export const YourDetailsForm = props => {
           </Form>
         );
       }}
+    />
+  );
+};
+
+const GUEST_FORM_ID = 'CheckoutDetails.guest';
+
+/**
+ * CapeSwap New 12 (2), guest checkout: the "Continue as a guest" form of the "Your details"
+ * step. No password: email, first name, last name, the fields Console marks as required at
+ * sign-up (see guestExtraFieldsOf) and the terms tick box (never ticked for the visitor).
+ *
+ * @component
+ * @param {Object} props
+ * @param {Function} props.onSubmit called with the form's values ({ email, fname, lname, terms,
+ * and the extra fields })
+ * @param {boolean} props.inProgress true while the account is being made
+ * @param {Object?} props.initialValues values to start with, e.g. { email }
+ * @param {string} props.termsHref the address of the terms of service page
+ * @param {string} props.privacyHref the address of the privacy policy page
+ * @param {Object} props.extraFields from guestExtraFieldsOf: { displayName, phoneNumber,
+ * userFieldProps, userTypeConfig }
+ * @param {ReactNode?} props.notice a note to show above the button (an error, or the
+ * "you already have an account" box)
+ * @returns {JSX.Element}
+ */
+export const GuestDetailsForm = props => {
+  const {
+    onSubmit,
+    inProgress,
+    initialValues,
+    termsHref,
+    privacyHref,
+    extraFields = {},
+    notice,
+  } = props;
+  const intl = useIntl();
+  // Taken once: what the visitor typed stays in the form after an answer comes back
+  const [startValues] = useState(initialValues);
+  const emailValidators = useEmailValidators(intl);
+  const { displayName, phoneNumber, userFieldProps = [], userTypeConfig } = extraFields;
+
+  return (
+    <FinalForm
+      onSubmit={onSubmit}
+      initialValues={startValues}
+      mutators={{ ...arrayMutators }}
+      render={({ handleSubmit, invalid }) => (
+        <Form className={css.form} onSubmit={handleSubmit} data-testid="guest-details-form">
+          <FieldTextInput
+            className={css.field}
+            type="email"
+            id={`${GUEST_FORM_ID}.email`}
+            name="email"
+            autoComplete="email"
+            label={intl.formatMessage({ id: 'SignupForm.emailLabel' })}
+            validate={emailValidators}
+          />
+          <p className={css.hint}>
+            <FormattedMessage id="HeroDrop.guestCheckout.setPasswordLater" />
+          </p>
+          <div className={css.nameRow}>
+            <FieldTextInput
+              className={css.field}
+              type="text"
+              id={`${GUEST_FORM_ID}.fname`}
+              name="fname"
+              autoComplete="given-name"
+              label={intl.formatMessage({ id: 'SignupForm.firstNameLabel' })}
+              validate={validators.required(
+                intl.formatMessage({ id: 'SignupForm.firstNameRequired' })
+              )}
+            />
+            <FieldTextInput
+              className={css.field}
+              type="text"
+              id={`${GUEST_FORM_ID}.lname`}
+              name="lname"
+              autoComplete="family-name"
+              label={intl.formatMessage({ id: 'SignupForm.lastNameLabel' })}
+              validate={validators.required(
+                intl.formatMessage({ id: 'SignupForm.lastNameRequired' })
+              )}
+            />
+          </div>
+
+          {/* Only what the create account form requires, with its own labels and rules */}
+          {displayName ? (
+            <UserFieldDisplayName
+              formId={GUEST_FORM_ID}
+              formName="SignupForm"
+              className={css.field}
+              userTypeConfig={userTypeConfig}
+              intl={intl}
+            />
+          ) : null}
+          {phoneNumber ? (
+            <UserFieldPhoneNumber
+              formId={GUEST_FORM_ID}
+              formName="SignupForm"
+              className={css.field}
+              userTypeConfig={userTypeConfig}
+              intl={intl}
+            />
+          ) : null}
+          {userFieldProps.map(({ key, ...fieldProps }) => (
+            <div className={css.field} key={key}>
+              <CustomExtendedDataField {...fieldProps} formId={GUEST_FORM_ID} />
+            </div>
+          ))}
+
+          <TermsBox
+            id={`${GUEST_FORM_ID}.terms`}
+            termsHref={termsHref}
+            privacyHref={privacyHref}
+            intl={intl}
+          />
+
+          {notice}
+
+          <PrimaryButton
+            className={css.submit}
+            type="submit"
+            inProgress={inProgress}
+            disabled={invalid || inProgress}
+          >
+            <FormattedMessage id="HeroDrop.checkoutDetails.submit" />
+          </PrimaryButton>
+        </Form>
+      )}
     />
   );
 };

@@ -91,7 +91,11 @@ const wrongPasswordError = () => {
 };
 
 // A stand-in for Sharetribe. "account" is what the new account holds once it exists.
-const makeSdk = ({ emailTaken = false, wrongPassword = false } = {}) => {
+const makeSdk = ({
+  emailTaken = false,
+  wrongPassword = false,
+  passwordReset = () => Promise.resolve({}),
+} = {}) => {
   const account = { cart: [] };
   const user = () => ({
     id: new UUID('new-buyer'),
@@ -132,17 +136,25 @@ const makeSdk = ({ emailTaken = false, wrongPassword = false } = {}) => {
     authInfo: jest.fn(() => Promise.resolve({ isAnonymous: false, scopes: ['user'] })),
     ownListings: { query: jest.fn(empty) },
     transactions: { query: jest.fn(empty) },
+    passwordReset: { request: jest.fn(passwordReset) },
   };
 };
 
-const getConfig = () => {
+const getConfig = ({ fanSettings = {}, userFields = [] } = {}) => {
   const merged = mergeConfig(getHostedConfiguration(), getDefaultConfiguration());
   return {
     ...merged,
     user: {
       ...merged.user,
-      userTypes: [{ userType: 'fan', label: 'Fan', roles: { customer: true, provider: true } }],
-      userFields: [],
+      userTypes: [
+        {
+          userType: 'fan',
+          label: 'Fan',
+          roles: { customer: true, provider: true },
+          ...fanSettings,
+        },
+      ],
+      userFields,
     },
   };
 };
@@ -165,6 +177,8 @@ const setup = ({
   search = '',
   withKeeper = false,
   from = CHECKOUT_PATH,
+  guestSwitch,
+  config = getConfig(),
 } = {}) => {
   const base = configureStore({}).getState();
   const store = configureStore({
@@ -175,12 +189,16 @@ const setup = ({
       CheckoutPage: inStore
         ? { ...base.CheckoutPage, listing: shield, orderData }
         : base.CheckoutPage,
+      // New 12 (2): the guest checkout switch, as the server sends it
+      ...(typeof guestSwitch === 'boolean'
+        ? { capeswapNew12: { ...base.capeswapNew12, switches: { guestCheckout: guestSwitch } } }
+        : {}),
     },
     sdk,
   });
   const routes = getRouteConfiguration();
-  render(
-    <ConfigurationProvider value={getConfig()}>
+  const { container } = render(
+    <ConfigurationProvider value={config}>
       <RouteConfigurationProvider value={routes}>
         <IntlProvider locale="en" messages={messages} textComponent="span">
           <Provider store={store}>
@@ -210,7 +228,7 @@ const setup = ({
       </RouteConfigurationProvider>
     </ConfigurationProvider>
   );
-  return { store, sdk };
+  return { store, sdk, container };
 };
 
 const fillDetails = async (user, { email = 'sam@example.com', tick = true } = {}) => {
@@ -470,5 +488,254 @@ describe('CheckoutDetailsPage helpers', () => {
     expect(details.path).toEqual('/checkout/your-details');
     expect(details.auth).toBeFalsy();
     expect(routes.find(r => r.name === 'CartPage').auth).toBeFalsy();
+  });
+});
+
+// CapeSwap New 12 (2): guest checkout, the "quiet account"
+describe('CheckoutDetailsPage: guest checkout (New 12, 2)', () => {
+  // As on Dev (Dec 15): the Fan user type's sign-up form requires a display name
+  const devConfig = () =>
+    getConfig({
+      fanSettings: {
+        defaultUserFields: { displayName: true, phoneNumber: true },
+        displayNameSettings: { displayInSignUp: true, required: true },
+      },
+    });
+  const GUEST_INTRO =
+    'Go on to payment without a password. Your order is saved in a CapeSwap account under this email.';
+  const SET_PASSWORD_LATER =
+    'We will email you a link to set a password later, so you can come back to your order.';
+
+  const fillGuest = async (user, { email = 'sam@example.com', displayName = 'SamF' } = {}) => {
+    await user.type(screen.getByLabelText('Email'), email);
+    await user.type(screen.getByLabelText('First name'), 'Sam');
+    await user.type(screen.getByLabelText('Last name'), 'Fan');
+    if (displayName) {
+      await user.type(screen.getByLabelText('Display name'), displayName);
+    }
+    await user.click(screen.getByRole('checkbox'));
+  };
+
+  beforeAll(() => {
+    window.matchMedia =
+      window.matchMedia ||
+      (() => ({
+        matches: false,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+  });
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    transactionLineItems.mockImplementation(() => Promise.resolve({ data: lineItems }));
+  });
+
+  // The page alone, without the test's "where am I" line
+  const pageHtml = container => {
+    const copy = container.cloneNode(true);
+    copy.querySelector('[data-testid="where"]').remove();
+    return copy.innerHTML;
+  };
+
+  it('switch off: no guest option anywhere, and ?mode=guest is the create account form as before', () => {
+    const off = setup({ guestSwitch: false, search: '?mode=guest' });
+    expect(pageHtml(off.container)).not.toMatch(/guest/i);
+    expect(screen.queryByTestId('guest-details-form')).not.toBeInTheDocument();
+    expect(screen.getByTestId('your-details-form')).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
+    const offHtml = pageHtml(off.container);
+    testingLibrary.cleanup();
+
+    // The very same page as without the switch and without ?mode=guest
+    const today = setup({ search: '' });
+    expect(pageHtml(today.container)).toEqual(offHtml);
+    testingLibrary.cleanup();
+
+    const logIn = setup({ guestSwitch: false, search: '?mode=login' });
+    expect(pageHtml(logIn.container)).not.toMatch(/guest/i);
+    expect(screen.getByTestId('log-in-form')).toBeInTheDocument();
+  });
+
+  it('switch on: "Continue as a guest" sits next to "Log in" and "Create your free account"', () => {
+    setup({ guestSwitch: true });
+    const guestLink = screen.getByRole('link', { name: 'Continue as a guest' });
+    expect(guestLink).toHaveAttribute('href', '/checkout/your-details?mode=guest');
+    expect(screen.getByText(/Rather not choose a password now\?/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    // The create account form itself is unchanged
+    expect(screen.getByTestId('your-details-form')).toBeInTheDocument();
+    testingLibrary.cleanup();
+
+    setup({ guestSwitch: true, search: '?mode=login' });
+    expect(screen.getByRole('link', { name: 'Continue as a guest' })).toHaveAttribute(
+      'href',
+      '/checkout/your-details?mode=guest'
+    );
+    expect(screen.getByRole('link', { name: 'Create your free account' })).toBeInTheDocument();
+  });
+
+  it('asks only email, name, the required display name and the terms; no password', async () => {
+    setup({ guestSwitch: true, search: '?mode=guest', config: devConfig() });
+    const user = userEvent.setup();
+    expect(screen.getByTestId('guest-details-form')).toBeInTheDocument();
+    expect(screen.getByText(GUEST_INTRO)).toBeInTheDocument();
+    expect(screen.getByText(SET_PASSWORD_LATER)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
+    expect(screen.getByLabelText('First name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Last name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Display name')).toBeInTheDocument();
+    expect(screen.getAllByRole('textbox')).toHaveLength(4);
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+    // The same terms box and links as the create account form, not ticked for the visitor
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByText(/I accept the/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Terms of Service/ })).toHaveAttribute(
+      'href',
+      '/terms-of-service'
+    );
+    expect(screen.getByRole('link', { name: /Privacy Policy/ })).toHaveAttribute(
+      'href',
+      '/privacy-policy'
+    );
+    // The other two choices
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute(
+      'href',
+      '/checkout/your-details?mode=login'
+    );
+    expect(screen.getByRole('link', { name: 'Create your free account' })).toHaveAttribute(
+      'href',
+      '/checkout/your-details'
+    );
+
+    // Every required field and the terms box are needed before going on
+    const submit = screen.getByRole('button', { name: 'Continue to payment' });
+    expect(submit).toBeDisabled();
+    await fillGuest(user, { displayName: '' });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText('Display name'), 'SamF');
+    expect(submit).toBeEnabled();
+    await user.click(screen.getByRole('checkbox'));
+    expect(submit).toBeDisabled();
+  });
+
+  it('makes the account with a random password, asks for the set-password email, then goes on to payment', async () => {
+    let finishEmail;
+    const sdk = makeSdk({
+      passwordReset: () =>
+        new Promise(resolve => {
+          finishEmail = resolve;
+        }),
+    });
+    const { store } = setup({ guestSwitch: true, search: '?mode=guest', config: devConfig(), sdk });
+    const user = userEvent.setup();
+    await fillGuest(user, { email: '  sam@example.com ' });
+    await user.click(screen.getByRole('button', { name: 'Continue to payment' }));
+
+    // The same sign-up request as the create account page, with a password nobody typed
+    await waitFor(() => expect(sdk.currentUser.create).toHaveBeenCalledTimes(1));
+    const params = sdk.currentUser.create.mock.calls[0][0];
+    expect(params).toEqual({
+      email: 'sam@example.com',
+      password: expect.stringMatching(/^[A-Za-z0-9]{40}$/),
+      firstName: 'Sam',
+      lastName: 'Fan',
+      displayName: 'SamF',
+      publicData: { userType: 'fan' },
+      privateData: {},
+      protectedData: { terms: ['tos-and-privacy'] },
+    });
+    // Signed in with it, then Sharetribe's own "reset password" email is asked for
+    await waitFor(() => expect(sdk.passwordReset.request).toHaveBeenCalledTimes(1));
+    expect(sdk.login).toHaveBeenCalledWith({
+      username: 'sam@example.com',
+      password: params.password,
+    });
+    expect(sdk.passwordReset.request).toHaveBeenCalledWith({ email: 'sam@example.com' });
+    expect(sdk.currentUser.create.mock.invocationCallOrder[0]).toBeLessThan(
+      sdk.login.mock.invocationCallOrder[0]
+    );
+    expect(sdk.login.mock.invocationCallOrder[0]).toBeLessThan(
+      sdk.passwordReset.request.mock.invocationCallOrder[0]
+    );
+    expect(store.getState().auth.isAuthenticated).toBe(true);
+    // Payment waits for that answer
+    expect(screen.queryByTestId('payment')).not.toBeInTheDocument();
+    const guestForm = screen.getByTestId('guest-details-form');
+    expect(guestForm.querySelector('button[type="submit"]')).toBeDisabled();
+
+    finishEmail({});
+    expect(await screen.findByTestId('payment')).toBeInTheDocument();
+    expect(screen.getByTestId('where')).toHaveTextContent(CHECKOUT_PATH);
+    // The password is never shown or put in the address
+    expect(document.body.innerHTML).not.toContain(params.password);
+    expect(screen.getByTestId('where')).not.toHaveTextContent('@');
+  });
+
+  it('a new password every time', async () => {
+    const passwords = [];
+    for (let i = 0; i < 2; i++) {
+      const { sdk } = setup({ guestSwitch: true, search: '?mode=guest', config: devConfig() });
+      const user = userEvent.setup();
+      await fillGuest(user);
+      await user.click(screen.getByRole('button', { name: 'Continue to payment' }));
+      expect(await screen.findByTestId('payment')).toBeInTheDocument();
+      passwords.push(sdk.currentUser.create.mock.calls[0][0].password);
+      testingLibrary.cleanup();
+    }
+    expect(passwords[0]).not.toEqual(passwords[1]);
+  });
+
+  it('still goes on to payment when the set-password email cannot be asked for', async () => {
+    const sdk = makeSdk({ passwordReset: () => Promise.reject(new Error('Network')) });
+    setup({ guestSwitch: true, search: '?mode=guest', config: devConfig(), sdk });
+    const user = userEvent.setup();
+    await fillGuest(user);
+    await user.click(screen.getByRole('button', { name: 'Continue to payment' }));
+    expect(await screen.findByTestId('payment')).toBeInTheDocument();
+    expect(sdk.passwordReset.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes nothing when the email already has an account, and offers "Log in" and "Forgot password"', async () => {
+    const sdk = makeSdk({ emailTaken: true });
+    setup({ guestSwitch: true, search: '?mode=guest', config: devConfig(), sdk });
+    const user = userEvent.setup();
+    await fillGuest(user);
+    await user.click(screen.getByRole('button', { name: 'Continue to payment' }));
+
+    const note = await screen.findByTestId('email-taken');
+    expect(note).toHaveTextContent('You already have a CapeSwap account');
+    const logIn = within(note).getByRole('link', { name: 'Log in' });
+    expect(logIn).toHaveAttribute('href', '/checkout/your-details?mode=login');
+    const forgot = within(note).getByRole('link', { name: /Forgot password/ });
+    expect(forgot).toHaveAttribute('href', '/recover-password');
+    // No sign-in, no email, no payment
+    expect(sdk.login).not.toHaveBeenCalled();
+    expect(sdk.passwordReset.request).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('payment')).not.toBeInTheDocument();
+    // What the visitor typed is still there
+    expect(screen.getByLabelText('First name')).toHaveValue('Sam');
+
+    // "Log in" opens the log-in form with the email filled in
+    await user.click(logIn);
+    expect(screen.getByTestId('log-in-form')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue('sam@example.com');
+  });
+
+  it('asks no display name when Console does not require one', () => {
+    setup({ guestSwitch: true, search: '?mode=guest' });
+    expect(screen.queryByLabelText('Display name')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('textbox')).toHaveLength(3);
+  });
+
+  it('sends a signed-in buyer straight on to payment, also from the guest form', async () => {
+    const { sdk } = setup({ guestSwitch: true, search: '?mode=guest', signedIn: true });
+    expect(await screen.findByTestId('payment')).toBeInTheDocument();
+    expect(sdk.currentUser.create).not.toHaveBeenCalled();
+    expect(sdk.passwordReset.request).not.toHaveBeenCalled();
   });
 });
