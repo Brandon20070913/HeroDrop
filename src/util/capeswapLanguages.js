@@ -11,9 +11,11 @@
  *   { messages, console }). Rule, offer and Guarantee wording was left out on purpose: it
  *   stays English (the owner's choice, December 14, 2026).
  */
+import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { languageInfo, isRightToLeft } from './capeswapLanguagesCore';
+import { IntlProvider, RawIntlProvider, useIntl } from './reactIntl';
+import { languageInfo, isRightToLeft, withOnePeriod } from './capeswapLanguagesCore';
 
 const LOADERS = {
   da: () =>
@@ -149,3 +151,31 @@ export const intlLocaleOf = (code, fallback) => languageInfo(code)?.intl || fall
 export const usePickedLanguage = () => useSelector(languageInState);
 
 export { isRightToLeft };
+
+const OnePeriodWords = ({ on, children }) => {
+  const intl = useIntl();
+  const onePeriodIntl = useMemo(() => (on ? withOnePeriod(intl) : null), [on, intl]);
+  return onePeriodIntl ? (
+    <RawIntlProvider value={onePeriodIntl}>{children}</RawIntlProvider>
+  ) : (
+    children
+  );
+};
+
+/**
+ * react-intl's IntlProvider for the whole page. With onePeriod (a page in a picked language), a
+ * date that ends a sentence shows one period, not two (capeswapLanguagesCore.js
+ * valuesForOnePeriod). Without it, exactly IntlProvider.
+ *
+ * @param {Object} props IntlProvider's props, and onePeriod
+ * @param {boolean} [props.onePeriod]
+ * @returns {JSX.Element}
+ */
+export const PageIntlProvider = props => {
+  const { onePeriod = false, children, ...intlProps } = props;
+  return (
+    <IntlProvider {...intlProps}>
+      <OnePeriodWords on={onePeriod}>{children}</OnePeriodWords>
+    </IntlProvider>
+  );
+};

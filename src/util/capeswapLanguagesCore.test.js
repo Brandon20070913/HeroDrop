@@ -19,6 +19,8 @@ import {
   POP_DIRECTIONAL_ISOLATE,
   offeredLanguages,
   pickedLanguage,
+  valuesForOnePeriod,
+  withOnePeriod,
 } from './capeswapLanguagesCore';
 
 const codes = list => list.map(l => l.code);
@@ -256,5 +258,91 @@ describe('isolatedLine', () => {
       expect([key, format(isolatedLine(text)).replace(marks, '')]).toEqual([key, format(text)]);
     });
     expect(keys.length).toBeGreaterThan(5000);
+  });
+});
+
+describe('valuesForOnePeriod', () => {
+  const russianDay = '31 июля 2027 г.';
+
+  it('gives a date that ends a sentence one period', () => {
+    const message = 'Заканчивается {date}.';
+    const values = valuesForOnePeriod(message, { date: russianDay });
+    expect(values).toEqual({ date: '31 июля 2027 г' });
+    expect(new IntlMessageFormat(message, 'ru').format(values)).toBe(
+      'Заканчивается 31 июля 2027 г.'
+    );
+    expect(valuesForOnePeriod('Sale ends {date}. Shop now', { date: '28. Jan.' })).toEqual({
+      date: '28. Jan',
+    });
+  });
+
+  it('keeps the mark of a date in the middle of a sentence', () => {
+    const values = { date: russianDay };
+    expect(valuesForOnePeriod('Действует до {date}, продлеваться не будет.', values)).toBe(values);
+    expect(valuesForOnePeriod('С {date} по {date}.', values)).toBe(values);
+    expect(valuesForOnePeriod('{start} – {end}.', { start: '28 янв.', end: '30 янв.' })).toEqual({
+      start: '28 янв.',
+      end: '30 янв',
+    });
+  });
+
+  it('leaves other values alone', () => {
+    const values = { a: 'July 31, 2027', b: 'Wait...', c: 2, d: null, e: { text: 'x.' } };
+    expect(valuesForOnePeriod('{a}. {b}. {c}. {d}. {e}.', values)).toBe(values);
+    expect(valuesForOnePeriod(undefined, { date: russianDay })).toEqual({ date: russianDay });
+    expect(valuesForOnePeriod('Ends {date}.', undefined)).toBeUndefined();
+  });
+
+  it('is used by formatMessage, and nothing else changes', () => {
+    const formatMessage = jest.fn(() => 'line');
+    const intl = { locale: 'ru', messages: { end: 'Ends {date}.' }, formatMessage, other: 1 };
+    const onePeriodIntl = withOnePeriod(intl);
+    expect(onePeriodIntl.formatMessage({ id: 'end' }, { date: russianDay })).toBe('line');
+    expect(formatMessage).toHaveBeenCalledWith({ id: 'end' }, { date: '31 июля 2027 г' });
+    expect(onePeriodIntl.$t({ id: 'x', defaultMessage: '{a}.' }, { a: 'b.' }, { ignoreTag: true }));
+    expect(formatMessage).toHaveBeenLastCalledWith(
+      { id: 'x', defaultMessage: '{a}.' },
+      { a: 'b' },
+      { ignoreTag: true }
+    );
+    expect(onePeriodIntl.other).toBe(1);
+    expect(onePeriodIntl.locale).toBe('ru');
+  });
+
+  it('shows one period after a Russian date in the lines that end with one', () => {
+    const files = {
+      stock: require('../translations/ru.json'),
+      own: require('../translations/new12/ru.json'),
+    };
+    const messages = languageMessages(english, {}, files);
+    const long = new Intl.DateTimeFormat('ru', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(2027, 6, 31, 12)));
+    const short = new Intl.DateTimeFormat('ru', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(2027, 0, 28, 12)));
+    expect([long, short]).toEqual(['31 июля 2027 г.', '28 янв.']);
+    const lines = {
+      'HeroDrop.promo.home.terms': { maxOff: '$40', endDate: long },
+      'HeroDrop.grandOpeningTerms.ended': { endDate: long },
+      'HeroDrop.promo.box.error.expired': { endDate: long, minOrder: '$10' },
+      'HeroDrop.shopCode.rowEnds': { date: long },
+      'HeroDrop.sale.ends': { date: short },
+      'HeroDrop.sale.current.on': { percent: 10, count: 2, start: short, end: long },
+      'HeroDrop.invite.feeNow': { percent: 5, date: long },
+    };
+    Object.entries(lines).forEach(([key, values]) => {
+      const format = v => new IntlMessageFormat(messages[key], 'ru').format(v);
+      expect(format(values)).toMatch(/\.\./);
+      const line = format(valuesForOnePeriod(messages[key], values));
+      expect([key, /\.\./.test(line)]).toEqual([key, false]);
+      const day = values.date || values.end || values.endDate;
+      expect(line.replace(/\s+/g, '')).toContain(day.replace(/\s+/g, ''));
+    });
   });
 });

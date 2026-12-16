@@ -1,6 +1,7 @@
 import { func, shape } from 'prop-types';
 import {
   IntlProvider,
+  RawIntlProvider,
   FormattedMessage,
   FormattedDate,
   FormattedDateTimeRange,
@@ -25,6 +26,7 @@ const intlShape = shape({
 });
 export {
   IntlProvider,
+  RawIntlProvider,
   FormattedMessage,
   FormattedDate,
   FormattedDateTimeRange,

@@ -32,7 +32,12 @@ import { isFeature22OnInState } from './util/capeswapFeatures22';
 import { withLocalPickup } from './util/capeswapPickup';
 import { withTranslatedListingNames } from './util/capeswapListingNames';
 import { directionOfLocale, languageMessages } from './util/capeswapLanguagesCore';
-import { intlLocaleOf, languageInState, loadLanguageFiles } from './util/capeswapLanguages';
+import {
+  intlLocaleOf,
+  languageInState,
+  loadLanguageFiles,
+  PageIntlProvider,
+} from './util/capeswapLanguages';
 
 // routing
 import routeConfiguration from './routing/routeConfiguration';
@@ -102,7 +107,8 @@ const localeMessages = isTestEnv
 // CapeSwap new 12 (1): the locale and words for react-intl. With a picked language whose words
 // loaded, the page is in that language (src/util/capeswapLanguagesCore.js says which words win);
 // otherwise exactly as before: English with the Console texts on top.
-// New 12 (7): on a right-to-left page, lines that stay in English read left to right.
+// New 12 (7): on a right-to-left page, lines that stay in English read left to right. On a page in
+// a picked language, a date that ends a sentence shows one period (onePeriod).
 const intlSetup = (appConfig, hostedTranslations, language, languageFiles) => {
   if (!(language && languageFiles)) {
     return {
@@ -116,6 +122,7 @@ const intlSetup = (appConfig, hostedTranslations, language, languageFiles) => {
     messages: languageMessages(localeMessages, hostedTranslations, languageFiles, {
       rightToLeft: directionOfLocale(locale) === 'rtl',
     }),
+    onePeriod: true,
   };
 };
 
@@ -251,7 +258,12 @@ export const ClientApp = props => {
 
   return (
     <Configurations appConfig={appConfig}>
-      <IntlProvider locale={intlProps.locale} messages={intlProps.messages} textComponent="span">
+      <PageIntlProvider
+        locale={intlProps.locale}
+        messages={intlProps.messages}
+        onePeriod={intlProps.onePeriod}
+        textComponent="span"
+      >
         <Provider store={store}>
           <HelmetProvider>
             <IncludeScripts config={appConfig} initialPathname={window.location.pathname} />
@@ -271,7 +283,7 @@ export const ClientApp = props => {
             </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>
-      </IntlProvider>
+      </PageIntlProvider>
     </Configurations>
   );
 };
@@ -319,7 +331,12 @@ export const ServerApp = props => {
 
   return (
     <Configurations appConfig={appConfig}>
-      <IntlProvider locale={intlProps.locale} messages={intlProps.messages} textComponent="span">
+      <PageIntlProvider
+        locale={intlProps.locale}
+        messages={intlProps.messages}
+        onePeriod={intlProps.onePeriod}
+        textComponent="span"
+      >
         <Provider store={store}>
           <HelmetProvider context={helmetContext}>
             <IncludeScripts config={appConfig} initialPathname={initialPathname} />
@@ -330,7 +347,7 @@ export const ServerApp = props => {
             </DisplayCurrencyProvider>
           </HelmetProvider>
         </Provider>
-      </IntlProvider>
+      </PageIntlProvider>
     </Configurations>
   );
 };
