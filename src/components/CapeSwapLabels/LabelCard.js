@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames';
 
@@ -134,9 +134,35 @@ const printLabel = fileUrl => {
 };
 
 /**
+ * Seller pays (December 16, 2026): what happens to this label's cost. It comes off the seller's
+ * next sale (only while the payout deduction is switched on; otherwise nothing shows).
+ */
+const OwedOnLabel = ({ owedOnLabel }) => {
+  const intl = useIntl();
+  if (!owedOnLabel || !(owedOnLabel.chargeCents > 0)) {
+    return null;
+  }
+  const { chargeCents, remainingCents } = owedOnLabel;
+  const id =
+    remainingCents >= chargeCents
+      ? 'HeroDrop.labels.owed.thisLabel'
+      : remainingCents > 0
+      ? 'HeroDrop.labels.owed.thisLabelPart'
+      : 'HeroDrop.labels.owed.thisLabelPaid';
+  return (
+    <p className={css.text}>
+      <FormattedMessage
+        id={id}
+        values={{ amount: money(intl, chargeCents), left: money(intl, remainingCents) }}
+      />
+    </p>
+  );
+};
+
+/**
  * The bought label: what it is, Print label and Open label again, and what comes next.
  */
-const BoughtLabel = ({ label, txUuid, shipsWithTracking }) => {
+const BoughtLabel = ({ label, txUuid, shipsWithTracking, owedOnLabel }) => {
   const intl = useIntl();
   const fileUrl = labelFileUrl(txUuid);
   return (
@@ -183,6 +209,7 @@ const BoughtLabel = ({ label, txUuid, shipsWithTracking }) => {
           ) : null}
         </p>
       ) : null}
+      <OwedOnLabel owedOnLabel={owedOnLabel} />
       {label.test ? (
         <p className={css.note}>
           <FormattedMessage id="HeroDrop.labels.bought.testNote" />
@@ -313,11 +340,34 @@ const LabelCard = props => {
   const [busy, setBusy] = useState(null); // null, 'rates' or 'buy'
   const [failure, setFailure] = useState(null);
   const [justBought, setJustBought] = useState(null);
+  // Seller pays: { owedCents, thisLabel } from the server, only while the payout deduction is on
+  const [owed, setOwed] = useState(null);
+
+  const txUuid = transactionId ? transactionId.uuid || transactionId : null;
+  const hasLabel = !!(labelsCore.labelOf(metadata) || justBought);
+  // Read once there is a label, or once the seller has asked for prices (never on a page load
+  // before that)
+  const wantsOwed = !!(labelsOn && txUuid && (hasLabel || (rates && rates.length > 0)));
+  useEffect(() => {
+    if (!wantsOwed) {
+      return undefined;
+    }
+    let live = true;
+    firstsFetch(`/api/capeswap/labels/owed?transactionId=${encodeURIComponent(txUuid)}`).then(
+      answer => {
+        if (live && answer.ok && Number.isInteger(answer.owedCents)) {
+          setOwed({ owedCents: answer.owedCents, thisLabel: answer.thisLabel || null });
+        }
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [wantsOwed, txUuid, hasLabel]);
 
   if (!labelsOn || !transactionId) {
     return null;
   }
-  const txUuid = transactionId.uuid || transactionId;
   const label = labelsCore.labelOf(metadata) || justBought;
   const country = `${protectedData?.shippingDetails?.address?.country || ''}`.toUpperCase();
   const shipFrom = labelsCore.shipFromOf(privateData);
@@ -332,7 +382,12 @@ const LabelCard = props => {
     return (
       <section className={css.root} aria-labelledby="capeswap-label-title">
         {title}
-        <BoughtLabel label={label} txUuid={txUuid} shipsWithTracking={shipsWithTracking} />
+        <BoughtLabel
+          label={label}
+          txUuid={txUuid}
+          shipsWithTracking={shipsWithTracking}
+          owedOnLabel={owed?.thisLabel || null}
+        />
       </section>
     );
   }
@@ -636,6 +691,18 @@ const LabelCard = props => {
           </div>
           <BuyerPaid buyerPaidCents={buyerPaidCents} rate={pickedRate} />
         </div>
+        {owed ? (
+          <p className={css.hint}>
+            <FormattedMessage
+              id={
+                owed.owedCents > 0
+                  ? 'HeroDrop.labels.owed.beforeWithOwed'
+                  : 'HeroDrop.labels.owed.before'
+              }
+              values={{ amount: money(intl, owed.owedCents) }}
+            />
+          </p>
+        ) : null}
         <div className={css.buyRow}>
           <PrimaryButton
             className={css.button}

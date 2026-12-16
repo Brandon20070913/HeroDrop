@@ -94,6 +94,17 @@ const configCapeSwapLabels = {
   // company's webhook page. While it isn't set, that address answers "not found".
   webhookTokenSetting: 'CAPESWAP_LABELS_WEBHOOK_TOKEN',
   webhookTokenMinLength: 24,
+
+  // Seller pays (Brandon's pick, December 16, 2026): a CapeSwap label's cost comes off the
+  // seller's NEXT sale, in a price line only the seller sees. It can't come off the order the
+  // label is for: Sharetribe fixes an order's payout when the buyer pays, and the label is bought
+  // after that. Its own switch, the server setting below, starts off. While it is off nothing is
+  // taken and the label card says nothing about it.
+  // What a seller owes is never saved: it is worked out from their own sales each time
+  // (src/util/capeswapLabelsOwedCore.js).
+  payoutDeduction: {
+    switchSetting: 'CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED',
+  },
 };
 
 module.exports = configCapeSwapLabels;

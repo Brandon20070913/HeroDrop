@@ -401,6 +401,8 @@ router.post('/capeswap/labels/tracking', smallJson, (req, res) =>
 router.post('/capeswap/labels/test-tracking', smallJson, (req, res) =>
   capeswapLabels.testTracking(req, res)
 );
+// Seller pays: what a seller owes for CapeSwap labels (404 while the payout deduction is off)
+router.get('/capeswap/labels/owed', (req, res) => capeswapLabels.owed(req, res));
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

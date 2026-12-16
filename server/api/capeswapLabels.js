@@ -43,6 +43,12 @@
  * Build 4: when the item price is over $500, the prices are only services with a signature
  * (STANDARD) and insurance for the full item price, each with what the signature and the
  * insurance add (signatureCents, insuranceCents). Buying checks the price really has both.
+ *
+ * Seller pays (December 16, 2026), only while CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED is on
+ * (404 while it is off):
+ *   GET /api/capeswap/labels/owed?transactionId=...: for the seller of the order, what they owe
+ *     for CapeSwap labels in all (it comes off their next sale) and what is still owed on this
+ *     order's label. It reads Sharetribe only, never the label company.
  */
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
@@ -89,6 +95,8 @@ const {
   savedEstimate,
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const { isDeductionOn, readOwed } = require('../api-util/capeswapLabels/owed');
+const owedCore = require('../../src/util/capeswapLabelsOwedCore');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const {
   buyerIdOf,
@@ -120,6 +128,7 @@ const buyLimit = createUserLimit({ perMinute: 5, perDay: 50 });
 const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
 const trackingLimit = createUserLimit({ perMinute: 6, perDay: 60 });
 const testTrackingLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+const owedLimit = createUserLimit({ perMinute: 20, perDay: 300 });
 
 // "Check for an update" asks the label company at most this often per order
 const TRACKING_FRESH_MS = 2 * 60 * 1000;
@@ -796,8 +805,62 @@ const testTracking = async (req, res, { env = process.env, transport, now = new 
   }
 };
 
+/**
+ * Seller pays: answers 404 and false while the payout deduction is switched off.
+ */
+const requireDeduction = (res, env = process.env) => {
+  if (!isDeductionOn(env)) {
+    sendError(res, 'not-found');
+    return false;
+  }
+  return true;
+};
+
+/**
+ * Seller pays: what the seller of this order owes for CapeSwap labels, and what is still owed on
+ * this order's label (null when it has none).
+ */
+const owed = async (req, res, { env = process.env } = {}) => {
+  if (!requireSwitch(res, env) || !requireDeduction(res, env)) {
+    return null;
+  }
+  const transactionId = req.query?.transactionId;
+  if (!isUuid(transactionId)) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res);
+  if (!who || !owedLimit(res, who.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    return sendError(res, 'setup-needed');
+  }
+  try {
+    const { tx } = await loadOrder(client, transactionId, 'provider');
+    if (!tx || sellerIdOf(tx) !== who.userId) {
+      return sendError(res, 'not-found');
+    }
+    const result = await readOwed(client, who.userId);
+    const mine = owedCore.labelOwedOn(result, transactionId);
+    log({ event: 'owed', labels: result.labels.length });
+    return sendOk(res, {
+      owedCents: result.owedCents,
+      thisLabel: mine
+        ? { chargeCents: mine.chargeCents, remainingCents: mine.remainingCents }
+        : null,
+    });
+  } catch (e) {
+    const reason = e?.code === 'owed-unknown' ? 'owed-unknown' : 'no-answer';
+    log({ event: 'owed-failed', reason, status: e?.status || null });
+    return sendError(res, 'failed', { reason });
+  }
+};
+
 module.exports = {
   estimate,
+  owed,
+  requireDeduction,
   status,
   checkTracking,
   testTracking,
