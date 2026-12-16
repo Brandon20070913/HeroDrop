@@ -23,7 +23,7 @@ const SHIP_FROM = {
   city: 'SAN FRANCISCO',
   state: 'CA',
   zip: '94117',
-  phone: '',
+  phone: '4155550100',
   checkedAt: '2026-12-15T10:00:00.000Z',
 };
 
@@ -96,6 +96,13 @@ describe('CapeSwap labels card (Build 3)', () => {
   it('asks for the Ship from address first', () => {
     renderCard({ privateData: {} });
     expect(screen.getByRole('link', { name: 'add your Ship from address' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buy a label' })).not.toBeInTheDocument();
+  });
+
+  it('asks for a phone first when the Ship from address was saved without one', () => {
+    renderCard({ privateData: { capeswapShipFrom: { ...SHIP_FROM, phone: '' } } });
+    expect(screen.getByRole('link', { name: 'add your phone number' })).toBeInTheDocument();
+    expect(screen.getByText(/Carriers need it to make a label/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Buy a label' })).not.toBeInTheDocument();
   });
 

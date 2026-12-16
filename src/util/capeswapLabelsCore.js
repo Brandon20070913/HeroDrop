@@ -6,6 +6,9 @@
  * seller's account, privateData.capeswapShipFrom, which only the seller and this site's server
  * can read; buyers never see it. Inside the United States only:
  *   { name, street1, street2, city, state, zip, phone, checkedAt }
+ * The phone is required since Dec 15, 2026: USPS refuses a label whose sender has no phone and
+ * email (labels send the seller's account email with it). An address saved before then can
+ * still have no phone; shipFromOf reads it with phone '', and labels ask for one first.
  *
  * Build 3, the label: saved on the order's metadata (only this site's server can write it),
  * metadata.capeswapLabel:
@@ -48,6 +51,7 @@ function cleanText(value) {
 
 /**
  * A US phone number as 10 digits, '' when none was typed, or null when it isn't one.
+ * (The "Ship from" rule below requires one: '' isn't fine there.)
  */
 function cleanPhone(value) {
   var text = cleanText(value);
@@ -82,7 +86,8 @@ var FIELD_RULES = {
     return ZIP_PATTERN.test(v);
   },
   phone: function(v) {
-    return cleanPhone(v) !== null;
+    var phone = cleanPhone(v);
+    return phone !== null && phone !== '';
   },
 };
 var SHIP_FROM_FIELDS = ['name', 'street1', 'street2', 'city', 'state', 'zip', 'phone'];
@@ -104,14 +109,21 @@ function isShipFromFieldOk(field, value) {
  * company's check, on the server.
  *
  * @param {Object} values { name, street1, street2, city, state, zip, phone }
+ * @param {Object?} options { phoneOptional: true to accept an address with no phone (only for
+ *   reading one saved before the phone was required) }
  * @returns {{ ok: true, address: Object }|{ ok: false, field: string }} field: the first field
  *   that is missing or wrong
  */
-function checkShipFrom(values) {
+function checkShipFrom(values, options) {
   var v = values || {};
+  var phoneOptional = !!(options && options.phoneOptional);
   for (var i = 0; i < SHIP_FROM_FIELDS.length; i += 1) {
-    if (!isShipFromFieldOk(SHIP_FROM_FIELDS[i], v[SHIP_FROM_FIELDS[i]])) {
-      return { ok: false, field: SHIP_FROM_FIELDS[i] };
+    var field = SHIP_FROM_FIELDS[i];
+    if (phoneOptional && field === 'phone' && cleanPhone(v.phone) === '') {
+      continue;
+    }
+    if (!isShipFromFieldOk(field, v[field])) {
+      return { ok: false, field: field };
     }
   }
   return {
@@ -129,7 +141,8 @@ function checkShipFrom(values) {
 }
 
 /**
- * The seller's saved ship-from address, or null when there is none (or it is unusable).
+ * The seller's saved ship-from address, or null when there is none (or it is unusable). One
+ * saved before the phone was required comes back with phone '' (see hasShipFromPhone).
  *
  * @param {Object?} privateData the seller's account private data
  * @returns {Object|null}
@@ -139,12 +152,22 @@ function shipFromOf(privateData) {
   if (!saved || typeof saved !== 'object') {
     return null;
   }
-  var checked = checkShipFrom(saved);
+  var checked = checkShipFrom(saved, { phoneOptional: true });
   return checked.ok
     ? Object.assign({}, checked.address, {
         checkedAt: typeof saved.checkedAt === 'string' ? saved.checkedAt : null,
       })
     : null;
+}
+
+/**
+ * Can labels use this saved address? They need its phone (USPS refuses a sender with none).
+ *
+ * @param {Object?} shipFrom from shipFromOf
+ * @returns {boolean}
+ */
+function hasShipFromPhone(shipFrom) {
+  return !!(shipFrom && typeof shipFrom.phone === 'string' && shipFrom.phone);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -428,6 +451,7 @@ module.exports = {
   isShipFromFieldOk: isShipFromFieldOk,
   cleanPhone: cleanPhone,
   shipFromOf: shipFromOf,
+  hasShipFromPhone: hasShipFromPhone,
   LABEL_KEY: LABEL_KEY,
   LABEL_CARRIERS: LABEL_CARRIERS,
   PAID_TRANSITION: PAID_TRANSITION,

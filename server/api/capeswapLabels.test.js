@@ -97,7 +97,7 @@ const ADDRESS = {
   city: 'san francisco',
   state: 'CA',
   zip: '94117',
-  phone: '',
+  phone: '(415) 555-0100',
 };
 
 const seller = () => {
@@ -178,6 +178,13 @@ describe('Build 2: saving the Ship from address', () => {
     expect(res.statusCode).toBe(400);
     expect(res.body).toMatchObject({ reason: 'field', field: 'state' });
     expect(transport).not.toHaveBeenCalled();
+
+    // The phone is required (carriers need it to make a label)
+    const noPhone = fakeRes();
+    await labels.saveShipFrom({ body: { ...ADDRESS, phone: '' } }, noPhone, { env: ENV, transport });
+    expect(noPhone.statusCode).toBe(400);
+    expect(noPhone.body).toMatchObject({ reason: 'field', field: 'phone' });
+    expect(transport).not.toHaveBeenCalled();
   });
 
   it('says so when the label company does not answer', async () => {
@@ -220,7 +227,7 @@ const SHIP_FROM = {
   city: 'SAN FRANCISCO',
   state: 'CA',
   zip: '94117',
-  phone: '',
+  phone: '4155550100',
   checkedAt: '2026-12-15T10:00:00.000Z',
 };
 
@@ -486,9 +493,14 @@ describe('Build 3: prices, buying the label, the label file', () => {
       country: 'US',
     });
     expect(shipment.address_from).toMatchObject({ street1: '215 CLAYTON ST', zip: '94117' });
+    // USPS refuses a sender with no phone and email: the Ship from phone and the account email
+    expect(shipment.address_from).toMatchObject({
+      phone: '4155550100',
+      email: 'sam@example.com',
+    });
     expect(shipment.metadata).toBe(`capeswap-order:${TX}`);
-    // No address or name in the log
-    expect(JSON.stringify(console.log.mock.calls)).not.toMatch(/Congress|Clayton|Bea|Sam/i); // eslint-disable-line no-console
+    // No address, name, phone or email in the log
+    expect(JSON.stringify(console.log.mock.calls)).not.toMatch(/Congress|Clayton|Bea|Sam|4155550100/i); // eslint-disable-line no-console
   });
 
   it('buys a test label and saves the tracking number and cost on the order, nothing else', async () => {
@@ -620,6 +632,20 @@ describe('Build 3: prices, buying the label, the label file', () => {
       transport: none.transport,
     });
     expect(noFrom.body).toMatchObject({ reason: 'no-ship-from' });
+  });
+
+  it('asks for a phone first when the Ship from address was saved without one', async () => {
+    // Its own seller, so the per-seller limit on prices isn't shared with the tests around it
+    const SELLER_NO_PHONE = '00000000-0000-4000-8000-0000000000a8';
+    sharetribe(paidOrder({ seller: SELLER_NO_PHONE }));
+    signedIn({ userId: SELLER_NO_PHONE, shipFrom: { ...SHIP_FROM, phone: '' } });
+    const { transport, calls } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ ok: false, error: 'conflict', reason: 'no-ship-from-phone' });
+    // No paid call: nothing was asked of the label company
+    expect(calls.filter(c => c.key === 'POST /shipments/')).toEqual([]);
   });
 
   it('turns a refused box or address into "no prices", and a refused label into "nothing bought"', async () => {

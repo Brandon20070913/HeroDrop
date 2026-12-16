@@ -50,13 +50,21 @@ const failureOf = answer => {
   return FAILURES.includes(answer?.reason) ? answer.reason : 'no-answer';
 };
 
+// The phone is required since Dec 15, 2026 (carriers need it), so its words have new ids
+const MESSAGE_IDS = {
+  phoneLabel: 'HeroDrop.labels.shipFrom.phoneLabelRequired',
+  phoneError: 'HeroDrop.labels.shipFrom.error.phoneRequired',
+};
+
 /**
  * The check of one field, with the same rules as the server (capeswapLabelsCore).
  */
 const fieldCheck = (intl, field) => value =>
   labelsCore.isShipFromFieldOk(field, value)
     ? undefined
-    : intl.formatMessage({ id: `HeroDrop.labels.shipFrom.error.${field}` });
+    : intl.formatMessage({
+        id: MESSAGE_IDS[`${field}Error`] || `HeroDrop.labels.shipFrom.error.${field}`,
+      });
 
 /**
  * The "Ship from" form.
@@ -82,7 +90,10 @@ const ShipFromForm = props => {
     });
   };
 
-  const label = field => intl.formatMessage({ id: `HeroDrop.labels.shipFrom.${field}Label` });
+  const label = field =>
+    intl.formatMessage({
+      id: MESSAGE_IDS[`${field}Label`] || `HeroDrop.labels.shipFrom.${field}Label`,
+    });
 
   return (
     <FinalForm
@@ -165,7 +176,7 @@ const ShipFromForm = props => {
             validate={fieldCheck(intl, 'phone')}
           />
           <p className={css.hint}>
-            <FormattedMessage id="HeroDrop.labels.shipFrom.phoneHint" />
+            <FormattedMessage id="HeroDrop.labels.shipFrom.phoneHintWithEmail" />
           </p>
           <p className={css.error} role="alert">
             {failure ? (
