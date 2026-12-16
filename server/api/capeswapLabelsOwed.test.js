@@ -426,3 +426,72 @@ describe('seller pays, Build 2: a cancelled order cancels its label', () => {
     expect(await handler.handle([event('transition/cancel')])).toEqual({ failed: 1 });
   });
 });
+
+// ---------------------------------------------------------------------------------------
+// Build 4: "Buy a label" pauses while the seller owes $25 or more
+
+describe('seller pays, Build 4: the owed limit', () => {
+  beforeEach(() => resetLabelsSetupForTests());
+
+  const openForLabel = () => ({
+    ...order(TX),
+    attributes: {
+      lastTransition: 'transition/confirm-payment',
+      protectedData: {
+        deliveryMethod: 'shipping',
+        shippingDetails: { address: { country: 'US' } },
+      },
+      metadata: {},
+      lineItems: [],
+    },
+  });
+  const salesOwing = cents => [order(LATER, { metadata: withLabel(cents) })];
+  const buyWith = async ({ env = ENV, sales, failRead = false }) => {
+    const client = sharetribe({ shown: openForLabel(), sales });
+    if (failRead) {
+      client.get.mockImplementation(async path => {
+        if (path === 'transactions/show') {
+          return { data: openForLabel() };
+        }
+        throw Object.assign(new Error('down'), { status: 503 });
+      });
+    }
+    const { transport, calls } = fakeShippo({});
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_12345678' } }, res, {
+      env,
+      transport,
+      now: NOW,
+    });
+    return { res, calls };
+  };
+
+  it('pauses buying while the seller owes $25 or more', async () => {
+    const { res, calls } = await buyWith({ sales: salesOwing(2500) });
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ reason: 'owed-limit' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('lets a seller who owes less buy (the label company is asked)', async () => {
+    const { res, calls } = await buyWith({ sales: salesOwing(2499) });
+    expect(res.body?.reason).not.toBe('owed-limit');
+    expect(calls.length).toBeGreaterThan(0);
+  });
+
+  it('pauses buying when what is owed cannot be read', async () => {
+    const { res, calls } = await buyWith({ sales: [], failRead: true });
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toMatchObject({ reason: 'owed-unknown' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('never pauses while the payout deduction is off', async () => {
+    const { res, calls } = await buyWith({
+      env: { ...ENV, CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED: '' },
+      sales: salesOwing(9000),
+    });
+    expect(res.body?.reason).not.toBe('owed-limit');
+    expect(calls.length).toBeGreaterThan(0);
+  });
+});

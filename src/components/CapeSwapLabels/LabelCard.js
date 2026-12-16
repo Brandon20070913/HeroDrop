@@ -7,6 +7,7 @@ import { apiBaseUrl } from '../../util/api';
 import { firstsFetch } from '../../util/capeswapFirsts';
 import { useCapeSwapLabels } from '../../util/capeswapLabels';
 import labelsCore from '../../util/capeswapLabelsCore';
+import configLabels from '../../config/configCapeSwapLabels';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 
 import NamedLink from '../NamedLink/NamedLink';
@@ -38,6 +39,9 @@ const FAILURES = [
   'too-valuable',
   'no-signature-rates',
   'extras-missing',
+  // Seller pays: "Buy a label" is paused while the seller owes the limit or more
+  'owed-limit',
+  'owed-unknown',
 ];
 
 const failureOf = answer => {
@@ -670,7 +674,10 @@ const LabelCard = props => {
     <p className={css.error} role="alert">
       <FormattedMessage
         id={`HeroDrop.labels.failed.${failure}`}
-        values={{ max: wholeDollars(intl, labelsCore.INSURANCE_MAX_CENTS) }}
+        values={{
+          max: wholeDollars(intl, labelsCore.INSURANCE_MAX_CENTS),
+          limit: wholeDollars(intl, configLabels.payoutDeduction.owedLimitCents),
+        }}
       />
     </p>
   ) : null;

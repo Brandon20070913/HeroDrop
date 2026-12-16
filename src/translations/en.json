@@ -2401,6 +2401,8 @@
   "HeroDrop.labels.failed.no-signature-rates": "No USPS or UPS service with signature confirmation and insurance came back for this box. Check the size and weight, or buy this label on your carrier's site with both.",
   "HeroDrop.labels.failed.not-open": "Labels are only for paid orders that haven't shipped yet.",
   "HeroDrop.labels.failed.not-us": "CapeSwap labels are for United States addresses only.",
+  "HeroDrop.labels.failed.owed-limit": "\"Buy a label\" is paused because you owe {limit} or more for CapeSwap labels. It comes back once your sales bring that under {limit}. You can still buy a label on your carrier's site and type the tracking number.",
+  "HeroDrop.labels.failed.owed-unknown": "CapeSwap labels can't be bought right now. Try again in a few minutes, or buy this label on your carrier's site.",
   "HeroDrop.labels.failed.rate-gone": "That price is no longer available. Tap \"See prices\" again.",
   "HeroDrop.labels.failed.save": "The label was bought but couldn't be added to this order. Please don't buy another one: reload the page, and if it still isn't there, contact CapeSwap.",
   "HeroDrop.labels.failed.setup": "CapeSwap labels aren't available right now. Buy this label on your carrier's site.",

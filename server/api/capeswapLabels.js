@@ -57,6 +57,8 @@
  *     (metadata.capeswapLabelRefund).
  *   An order cancelled before it was marked shipped has its label cancelled by itself
  *   (capeswapLabels/cancelWatch.js, in the event watcher).
+ *   Prices and buying answer 409 owed-limit while the seller owes $25 or more
+ *   (configCapeSwapLabels.js owedLimitCents), and 409 owed-unknown when it can't be read.
  */
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
@@ -261,7 +263,13 @@ const saveShipFrom = async (req, res, { env = process.env, transport } = {}) => 
  *
  * @returns {Promise<{ client, tx, listing }|null>}
  */
-const sellersOpenOrder = async (res, txId, who) => {
+// Seller pays, Build 4: the most a seller can owe before "Buy a label" pauses (US cents)
+const owedLimitCents = () => {
+  const limit = configLabels.payoutDeduction.owedLimitCents;
+  return Number.isInteger(limit) && limit > 0 ? limit : 0;
+};
+
+const sellersOpenOrder = async (res, txId, who, env = process.env) => {
   const client = getIntegrationClient();
   if (!client) {
     sendError(res, 'setup-needed');
@@ -287,6 +295,22 @@ const sellersOpenOrder = async (res, txId, who) => {
   if (isTooValuableToInsure(itemPriceCents)) {
     sendError(res, 'conflict', { reason: 'too-valuable' });
     return null;
+  }
+  // Seller pays, Build 4: paused while the seller owes the limit or more (or it can't be read)
+  if (isDeductionOn(env)) {
+    let owedCents;
+    try {
+      ({ owedCents } = await readOwed(client, who.userId));
+    } catch (e) {
+      log({ event: 'owed-unknown', reason: e?.code || null, status: e?.status || null });
+      sendError(res, 'conflict', { reason: 'owed-unknown' });
+      return null;
+    }
+    if (owedCents >= owedLimitCents()) {
+      log({ event: 'owed-limit' });
+      sendError(res, 'conflict', { reason: 'owed-limit' });
+      return null;
+    }
   }
   return {
     client,
@@ -314,7 +338,7 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
     return null;
   }
   try {
-    const order = await sellersOpenOrder(res, transactionId, who);
+    const order = await sellersOpenOrder(res, transactionId, who, env);
     if (!order) {
       return null;
     }
@@ -576,7 +600,7 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
   }
   buying.add(transactionId);
   try {
-    const order = await sellersOpenOrder(res, transactionId, who);
+    const order = await sellersOpenOrder(res, transactionId, who, env);
     if (!order) {
       return null;
     }

@@ -674,3 +674,26 @@ describe('CapeSwap labels card: cancelling a label (seller pays, Build 2)', () =
     expect(screen.queryByRole('button', { name: 'Cancel label' })).not.toBeInTheDocument();
   });
 });
+
+describe('CapeSwap labels card: the owed limit (seller pays, Build 4)', () => {
+  it('says "Buy a label" is paused while the seller owes $25 or more', async () => {
+    window.fetch = jest.fn(() => answer({ error: 'conflict', reason: 'owed-limit' }, 409));
+    renderCard();
+    await openBox();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '"Buy a label" is paused because you owe $25 or more for CapeSwap labels.'
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "You can still buy a label on your carrier's site and type the tracking number."
+    );
+  });
+
+  it("says to try again when what's owed can't be read", async () => {
+    window.fetch = jest.fn(() => answer({ error: 'conflict', reason: 'owed-unknown' }, 409));
+    renderCard();
+    await openBox();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "CapeSwap labels can't be bought right now."
+    );
+  });
+});

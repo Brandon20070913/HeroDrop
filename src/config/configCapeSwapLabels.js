@@ -107,6 +107,10 @@ const configCapeSwapLabels = {
     // What a sale always pays the seller, in US cents: Stripe can't pay out $0. What a seller
     // owes beyond the rest of the sale stays owed and comes out of a later sale.
     keepPayoutCents: 1,
+    // While a seller owes this much or more for CapeSwap labels, "Buy a label" is paused for
+    // them until their sales bring it under (Brandon, December 16, 2026: $25). A seller who owes
+    // nothing can always buy one label, whatever it costs. Buying a label elsewhere always works.
+    owedLimitCents: 2500,
   },
 };
 
