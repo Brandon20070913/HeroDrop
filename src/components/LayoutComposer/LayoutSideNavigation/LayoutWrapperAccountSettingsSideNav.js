@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 
 import { FormattedMessage } from '../../../util/reactIntl';
+import { useCapeSwapLabels } from '../../../util/capeswapLabels';
 
 import { TabNav } from '../../../components';
 
@@ -70,6 +71,8 @@ const LayoutWrapperAccountSettingsSideNav = props => {
   const [mounted, setMounted] = useState(false);
   const [scrollLeft, setScrollLeft] = useGlobalState('scrollLeft');
   const { accountSettingsNavProps, ariaLabel } = props;
+  // CapeSwap labels, Build 2: "Ship from" while CapeSwap labels are on
+  const labelsOn = useCapeSwapLabels();
 
   useEffect(() => {
     setMounted(true);
@@ -138,6 +141,18 @@ const LayoutWrapperAccountSettingsSideNav = props => {
     },
     ...payoutDetailsMaybe,
     ...paymentMethodsMaybe,
+    ...(labelsOn
+      ? [
+          {
+            text: <FormattedMessage id="LayoutWrapperAccountSettingsSideNav.shipFromTabTitle" />,
+            selected: currentPage === 'ShipFromPage',
+            id: 'ShipFromPageTab',
+            linkProps: {
+              name: 'ShipFromPage',
+            },
+          },
+        ]
+      : []),
     {
       text: <FormattedMessage id="LayoutWrapperAccountSettingsSideNav.manageAccountTabTitle" />,
       selected: currentPage === 'ManageAccountPage',

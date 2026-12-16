@@ -385,6 +385,9 @@ router.get('/capeswap/rewards', (req, res) => capeswapRewards.balance(req, res))
 // CapeSwap labels (server/api/capeswapLabels.js). Every address answers 404 while
 // CAPESWAP_LABELS_ENABLED is off.
 router.get('/capeswap/labels/status', (req, res) => capeswapLabels.status(req, res));
+router.post('/capeswap/labels/ship-from', smallJson, (req, res) =>
+  capeswapLabels.saveShipFrom(req, res)
+);
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

@@ -133,6 +133,16 @@ const createShippo = ({
      * A cheap read that proves the key works (the setup check). Throws key-rejected if not.
      */
     checkKey: () => call('GET', '/carrier_accounts/', { query: { results: 1 }, forAccount: null }),
+
+    /**
+     * Build 2: checks a US address. Answers the label company's address object, with
+     * validation_results: { is_valid, messages }.
+     */
+    validateAddress: address =>
+      call('POST', '/addresses/', {
+        body: { ...address, country: 'US', validate: true },
+        forAccount: null,
+      }),
   };
 };
 
