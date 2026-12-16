@@ -1,6 +1,6 @@
 import labelsCore from './capeswapLabelsCore';
 
-const { checkShipFrom, isShipFromFieldOk, shipFromOf, SHIP_FROM_KEY } = labelsCore;
+const { checkShipFrom, isShipFromFieldOk, shipFromOf, hasShipFromPhone, SHIP_FROM_KEY } = labelsCore;
 
 const GOOD = {
   name: 'Sam Seller',
@@ -26,7 +26,7 @@ describe('CapeSwap labels, Build 2: the Ship from address', () => {
         phone: '4155550100',
       },
     });
-    expect(checkShipFrom({ ...GOOD, zip: '94117-1234', phone: '' }).ok).toBe(true);
+    expect(checkShipFrom({ ...GOOD, zip: '94117-1234' }).ok).toBe(true);
     expect(checkShipFrom({ ...GOOD, phone: '+1 415 555 0100' }).address.phone).toBe('4155550100');
   });
 
@@ -38,6 +38,10 @@ describe('CapeSwap labels, Build 2: the Ship from address', () => {
     expect(checkShipFrom({ ...GOOD, state: 'ON' })).toEqual({ ok: false, field: 'state' });
     expect(checkShipFrom({ ...GOOD, zip: 'M5V 2T6' })).toEqual({ ok: false, field: 'zip' });
     expect(checkShipFrom({ ...GOOD, phone: '555-0100' })).toEqual({ ok: false, field: 'phone' });
+    // Required since Dec 15, 2026: USPS refuses a sender with no phone
+    expect(checkShipFrom({ ...GOOD, phone: '' })).toEqual({ ok: false, field: 'phone' });
+    expect(checkShipFrom({ ...GOOD, phone: undefined })).toEqual({ ok: false, field: 'phone' });
+    expect(isShipFromFieldOk('phone', '  ')).toBe(false);
     expect(checkShipFrom(null)).toEqual({ ok: false, field: 'name' });
   });
 
@@ -55,6 +59,19 @@ describe('CapeSwap labels, Build 2: the Ship from address', () => {
     expect(shipFromOf({})).toBe(null);
     expect(shipFromOf({ [SHIP_FROM_KEY]: { name: 'x' } })).toBe(null);
     expect(shipFromOf(undefined)).toBe(null);
+    expect(hasShipFromPhone(saved)).toBe(true);
+  });
+
+  it('still reads an address saved before the phone was required, with phone empty', () => {
+    const { phone, ...noPhone } = checkShipFrom(GOOD).address;
+    const saved = { ...noPhone, phone: '', checkedAt: '2026-12-14T10:00:00.000Z' };
+    const read = shipFromOf({ [SHIP_FROM_KEY]: saved });
+    expect(read).toEqual(saved);
+    expect(hasShipFromPhone(read)).toBe(false);
+    expect(shipFromOf({ [SHIP_FROM_KEY]: noPhone })).toEqual({ ...noPhone, phone: '', checkedAt: null });
+    // A wrong phone is still not read
+    expect(shipFromOf({ [SHIP_FROM_KEY]: { ...saved, phone: '555-0100' } })).toBe(null);
+    expect(hasShipFromPhone(null)).toBe(false);
   });
 });
 

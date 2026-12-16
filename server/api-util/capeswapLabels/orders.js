@@ -53,9 +53,14 @@ const toAddressOf = tx => {
 };
 
 /**
- * The seller's "Ship from" address, for the label company (address_from).
+ * The seller's "Ship from" address, for the label company (address_from). USPS refuses a
+ * sender with no phone and email, so it carries the Ship from phone and the seller's account
+ * email (only the label company and the carrier get them; nothing here is logged).
+ *
+ * @param {Object} shipFrom from shipFromOf
+ * @param {Object?} contact { email: the seller's account email }
  */
-const fromAddressOf = shipFrom => ({
+const fromAddressOf = (shipFrom, { email = null } = {}) => ({
   name: shipFrom.name,
   street1: shipFrom.street1,
   street2: shipFrom.street2 || '',
@@ -64,6 +69,7 @@ const fromAddressOf = shipFrom => ({
   zip: shipFrom.zip,
   country: 'US',
   ...(shipFrom.phone ? { phone: shipFrom.phone } : {}),
+  ...(typeof email === 'string' && email.trim() ? { email: email.trim() } : {}),
 });
 
 /**

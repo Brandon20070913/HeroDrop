@@ -26,6 +26,7 @@ const FAILURES = [
   'in-progress',
   'has-label',
   'no-ship-from',
+  'no-ship-from-phone',
   'not-open',
   'not-us',
   'busy',
@@ -298,6 +299,30 @@ const LabelCard = props => {
               link: (
                 <NamedLink name="ShipFromPage" className={css.inlineLink}>
                   <FormattedMessage id="HeroDrop.labels.needShipFromLink" />
+                </NamedLink>
+              ),
+            }}
+          />
+        </p>
+      </section>
+    );
+  }
+
+  // Saved before the phone was required: carriers need one before any label
+  if (!labelsCore.hasShipFromPhone(shipFrom)) {
+    return (
+      <section className={css.root} aria-labelledby="capeswap-label-title">
+        {title}
+        <p className={css.text}>
+          <FormattedMessage id="HeroDrop.labels.intro" />
+        </p>
+        <p className={css.text}>
+          <FormattedMessage
+            id="HeroDrop.labels.needShipFromPhone"
+            values={{
+              link: (
+                <NamedLink name="ShipFromPage" className={css.inlineLink}>
+                  <FormattedMessage id="HeroDrop.labels.needShipFromPhoneLink" />
                 </NamedLink>
               ),
             }}

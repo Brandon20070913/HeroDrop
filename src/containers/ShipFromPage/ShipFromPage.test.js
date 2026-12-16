@@ -93,6 +93,7 @@ describe('Ship from (CapeSwap labels, Build 2)', () => {
     await user.type(screen.getByLabelText('City'), 'Austin');
     await user.selectOptions(screen.getByLabelText('State'), 'TX');
     await user.type(screen.getByLabelText('ZIP code'), '78701');
+    await user.type(screen.getByLabelText('Phone'), '512-555-0100');
     await user.click(screen.getByRole('button', { name: 'Save address' }));
 
     await waitFor(() =>
@@ -104,6 +105,28 @@ describe('Ship from (CapeSwap labels, Build 2)', () => {
     expect(sent).toMatchObject({ street1: '1 Nowhere Lane', state: 'TX', zip: '78701' });
   });
 
+  it('needs a phone, and says the carrier gets it with the account email', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest.fn(() => answer({ shipFrom: {} }));
+    renderPage();
+    expect(
+      screen.getByText(/The carrier gets this phone and your account email with each label/)
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Name'), 'Sam Seller');
+    await user.type(screen.getByLabelText('Street address'), '215 Clayton St');
+    await user.type(screen.getByLabelText('City'), 'San Francisco');
+    await user.selectOptions(screen.getByLabelText('State'), 'CA');
+    await user.type(screen.getByLabelText('ZIP code'), '94117');
+    // No phone: the address can't be saved, and leaving the field empty says why
+    expect(screen.getByRole('button', { name: 'Save address' })).toBeDisabled();
+    await user.click(screen.getByLabelText('Phone'));
+    await user.tab();
+    expect(await screen.findByText('Add a 10-digit US phone number.')).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/ship-from')).toEqual([]);
+    await user.type(screen.getByLabelText('Phone'), '415 555 0100');
+    expect(screen.getByRole('button', { name: 'Save address' })).toBeEnabled();
+  });
+
   it('says "Saved" when the address is checked and saved', async () => {
     const user = userEvent.setup();
     window.fetch = jest.fn(() => answer({ shipFrom: {} }));
@@ -113,6 +136,7 @@ describe('Ship from (CapeSwap labels, Build 2)', () => {
     await user.type(screen.getByLabelText('City'), 'San Francisco');
     await user.selectOptions(screen.getByLabelText('State'), 'CA');
     await user.type(screen.getByLabelText('ZIP code'), '94117');
+    await user.type(screen.getByLabelText('Phone'), '(415) 555-0100');
     await user.click(screen.getByRole('button', { name: 'Save address' }));
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(

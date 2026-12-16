@@ -22,9 +22,9 @@
  *
  * Answers: { ok: true, ... } or { ok: false, error, reason }. reason, for the page's message:
  *   field (with field: the form field), address-not-found, not-us, busy, no-answer, save,
- *   not-shipping, not-open, has-label, no-ship-from, buyer-address, ship-from-address,
- *   no-rates, rate-gone, label-refused, in-progress, too-valuable (Build 4: worth more than the
- *   insurance covers), no-signature-rates and extras-missing (Build 4)
+ *   not-shipping, not-open, has-label, no-ship-from, no-ship-from-phone, buyer-address,
+ *   ship-from-address, no-rates, rate-gone, label-refused, in-progress, too-valuable (Build 4:
+ *   worth more than the insurance covers), no-signature-rates and extras-missing (Build 4)
  *
  * Build 6: with sellerAccounts on (src/config/configCapeSwapLabels.js), every label call goes
  * through the seller's own hidden label account (sellerAccounts.js), made the first time they
@@ -71,6 +71,7 @@ const {
   needsSignatureAndInsurance,
   labelOrderProblem,
   shipFromOf,
+  hasShipFromPhone,
   SHIP_FROM_KEY,
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
@@ -259,6 +260,10 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
     if (!shipFrom) {
       return sendError(res, 'conflict', { reason: 'no-ship-from' });
     }
+    // Saved before the phone was required: USPS refuses a sender with no phone
+    if (!hasShipFromPhone(shipFrom)) {
+      return sendError(res, 'conflict', { reason: 'no-ship-from-phone' });
+    }
     // Build 6: the seller's own hidden label account, made the first time
     let account = null;
     if (sellerAccountsOn()) {
@@ -296,7 +301,7 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
     const request = {
       shippo,
       txId: transactionId,
-      from: fromAddressOf(shipFrom),
+      from: fromAddressOf(shipFrom, { email: who.user?.attributes?.email }),
       to: toAddressOf(order.tx),
       parcel: parcel.parcel,
       carrierAccounts,
