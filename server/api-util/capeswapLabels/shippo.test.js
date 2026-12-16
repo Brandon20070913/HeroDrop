@@ -119,6 +119,33 @@ describe('CapeSwap labels connection', () => {
     expect(onKeyRejected).toHaveBeenCalledTimes(1);
   });
 
+  it('a 401/403 while making or setting up a seller account is refused, not a bad key', async () => {
+    const onKeyRejected = jest.fn();
+    const answers = [failAnswer(401), failAnswer(403), failAnswer(401)];
+    const transport = jest.fn(() => Promise.resolve(answers.shift()));
+    const shippo = createShippo({
+      env: { SHIPPO_API_TOKEN: TEST_KEY },
+      transport,
+      onKeyRejected,
+    });
+    const tries = [
+      () => shippo.createManagedAccount({ email: 'sam@example.com' }),
+      () => shippo.registerCarrier('usps'),
+      () => shippo.checkKey(),
+    ];
+    const codes = [];
+    for (const attempt of tries) {
+      try {
+        await attempt();
+      } catch (e) {
+        codes.push([e.code, e.status]);
+      }
+    }
+    expect(codes).toEqual([['refused', 401], ['refused', 403], ['key-rejected', 401]]);
+    // Only the plain call says the key is bad
+    expect(onKeyRejected).toHaveBeenCalledTimes(1);
+  });
+
   it('answers no-answer when the label company is not reachable', async () => {
     const transport = jest.fn(() => Promise.reject(new Error('socket hang up')));
     const shippo = createShippo({ env: { SHIPPO_API_TOKEN: TEST_KEY }, transport });
