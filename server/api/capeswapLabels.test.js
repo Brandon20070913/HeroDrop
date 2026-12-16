@@ -527,6 +527,41 @@ describe('Build 3: prices, buying the label, the label file', () => {
     expect(res.body.buyerPaidCents).toBe(900);
   });
 
+  it('never makes USPS Media Mail "Our pick", but still offers it', async () => {
+    const SELLER_MEDIA = '00000000-0000-4000-8000-0000000000ad';
+    sharetribe(paidOrder({ seller: SELLER_MEDIA }));
+    signedIn({ userId: SELLER_MEDIA });
+    const rateOf = (id, provider, amount, name, token, days) => ({
+      object_id: id,
+      provider,
+      amount,
+      currency: 'USD',
+      servicelevel: { name, token },
+      estimated_days: days,
+      test: true,
+    });
+    const { transport } = labelCompany({
+      'POST /shipments/': () => ({
+        body: {
+          object_id: 'shp_1',
+          test: true,
+          address_to: { validation_results: { is_valid: true } },
+          rates: [
+            rateOf('rate_media', 'USPS', '4.10', 'Media Mail', 'usps_media_mail', 6),
+            rateOf('rate_ground', 'USPS', '6.95', 'Ground Advantage', 'usps_ground_advantage', 4),
+            rateOf('rate_ups', 'UPS', '12.10', 'Ground', 'ups_ground', 4),
+          ],
+        },
+      }),
+    });
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.rates.map(r => r.rateId)).toContain('rate_media');
+    expect(res.body.pickId).toBe('rate_ground');
+  });
+
   it('saves the box on a listing that has none, only the box and only once', async () => {
     const SELLER_BOX = '00000000-0000-4000-8000-0000000000aa';
     const { posts } = sharetribe(paidOrder({ seller: SELLER_BOX }));

@@ -424,11 +424,14 @@ const LabelCard = props => {
         return;
       }
       const list = Array.isArray(answer.rates) ? answer.rates : [];
-      const pick = list.find(r => r.rateId === answer.pickId) || list[0] || null;
+      const pick = list.find(r => r.rateId === answer.pickId) || null;
       setExtras(answer.extras || null);
       setRates(list);
       setPickId(pick?.rateId || null);
-      setPicked(pick?.rateId || null);
+      // No pick (only services kept out of it, such as Media Mail): no "Our pick"; the list
+      // shows with the first price chosen, as "Your choice"
+      setPicked(pick?.rateId || list[0]?.rateId || null);
+      setShowOthers(!pick && list.length > 1);
       setBuyerPaidCents(Number.isInteger(answer.buyerPaidCents) ? answer.buyerPaidCents : null);
       if (answer.boxSaved) {
         setBoxSaved(true);

@@ -49,9 +49,10 @@ const configCapeSwapLabels = {
 
   // "Our pick" is the cheapest price that fits the label rules (tracked, US only, and over $500
   // signature and full insurance); when two cost the same, the faster one. Services listed here
-  // (the label company's service names, e.g. 'usps_media_mail') are never "Our pick", but still
-  // show under "See other options". Empty: every service can be the pick (Brandon's rule).
-  pickSkipsServices: [],
+  // (the label company's service names) are never "Our pick", but still show under "See other
+  // options". Brandon chose on 2026-12-15 to keep USPS Media Mail out: USPS takes it only for
+  // books and media, so collectibles sent that way can be charged extra postage.
+  pickSkipsServices: ['usps_media_mail'],
 
   // Build 6: true gives every seller a hidden label account of their own under CapeSwap's
   // platform account, made the first time they ask for prices, and every label is bought in it.

@@ -254,6 +254,18 @@ describe('CapeSwap labels card (Build 3)', () => {
     });
   });
 
+  it('shows no "Our pick" when the server has none, and lists the prices to choose from', async () => {
+    window.fetch = labelServer({ pickId: null });
+    renderCard();
+    await openBox();
+
+    expect(await screen.findByText('Other options')).toBeInTheDocument();
+    expect(screen.queryByText('Our pick')).not.toBeInTheDocument();
+    expect(screen.getByText('Your choice')).toBeInTheDocument();
+    expect(screen.getByLabelText(/USPS Priority Mail/)).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Buy label for $8.45' })).toBeInTheDocument();
+  });
+
   it('"Change" fixes the box and picks again', async () => {
     window.fetch = labelServer();
     renderCard();

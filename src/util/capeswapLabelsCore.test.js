@@ -199,18 +199,15 @@ describe('"Our pick", what the buyer paid and the listing box (Build 3)', () => 
     expect(pickRate(null)).toBe(null);
   });
 
-  it('never picks a service on the skip list, but the others still count', () => {
-    const before = configLabels.pickSkipsServices;
-    configLabels.pickSkipsServices = ['usps_media_mail'];
-    try {
-      const picked = pickRate([
-        rate('media', 400, 5, 'usps_media_mail'),
-        rate('ground', 650, 4, 'usps_ground_advantage'),
-      ]);
-      expect(picked.rateId).toBe('ground');
-    } finally {
-      configLabels.pickSkipsServices = before;
-    }
+  it('never picks USPS Media Mail, even when it is the cheapest', () => {
+    expect(configLabels.pickSkipsServices).toEqual(['usps_media_mail']);
+    const picked = pickRate([
+      rate('media', 400, 5, 'usps_media_mail'),
+      rate('ground', 650, 4, 'usps_ground_advantage'),
+    ]);
+    expect(picked.rateId).toBe('ground');
+    // Only Media Mail offered: no pick (the seller can still choose it under "See other options")
+    expect(pickRate([rate('media', 400, 5, 'usps_media_mail')])).toBe(null);
   });
 
   it("reads what the buyer paid for shipping from the order's lines", () => {
