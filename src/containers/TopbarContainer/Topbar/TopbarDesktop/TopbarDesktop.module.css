@@ -132,6 +132,10 @@
   line-height: 20px;
   letter-spacing: 0;
   white-space: normal;
+  /* Japanese, Chinese and Korean labels break only at a space (or at a break point written
+     into the translation), never inside a word: "ログイン" was "ログイ" and "ン" on a 1024px
+     screen. Other languages already break only at spaces, so nothing changes for them. */
+  word-break: keep-all;
   text-align: center;
   color: var(--hd-white);
   transition: var(--transitionStyleButton);

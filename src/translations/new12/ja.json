@@ -1379,7 +1379,7 @@
     "HeroDrop.firsts.family.hiddenTitle": "ファミリーモードで非表示",
     "HeroDrop.firsts.family.searchLine": "ファミリーモードがオンです。成人向けの商品は非表示になります。",
     "HeroDrop.firsts.family.showAnyway": "それでも表示する",
-    "HeroDrop.firsts.family.switch": "ファミリーモード",
+    "HeroDrop.firsts.family.switch": "ファミリー​モード",
     "HeroDrop.firsts.fingerprint.error.incomplete": "2か所とも名前と写真を入力するか、両方とも空のままにしてください。",
     "HeroDrop.firsts.fingerprint.error.required": "2枚の接写がどちらも必要です。$100以上の商品では必須です。",
     "HeroDrop.firsts.fingerprint.formHint": "この商品だけにある印の非公開の接写を2枚。台座のエディション番号、シリアル番号、小さなスレなどです。それぞれの場所に名前を付けてください。商品が返品されたときに、購入者が同じ場所を撮影するので、あなたの商品かどうか確認できます。購入者に表示されるのは場所の名前だけで、あなたの写真は表示されません。",
@@ -4959,7 +4959,7 @@
     ],
     "TopbarDesktop.signup": [
       "Create account",
-      "アカウントを作成"
+      "アカウントを​作成"
     ],
     "TopbarMobileMenu.inboxLink": [
       "Messages",
