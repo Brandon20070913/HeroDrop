@@ -58,6 +58,7 @@ const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
+const { checkLabelsSetup } = require('./api-util/capeswapLabels/setup');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -416,6 +417,9 @@ const server = app.listen(PORT, () => {
   // CapeSwap Rewards (new 12, 12): every few minutes, writes on each newly completed order what
   // it earned. Off unless NEW12_REWARDS_ENABLED and the Integration API keys are set.
   startRewardsJob();
+  // CapeSwap labels: one line in the log saying whether labels are on, or why not (a missing,
+  // refused or live key). Never the key. Quiet while CAPESWAP_LABELS_ENABLED is off.
+  checkLabelsSetup();
   // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
   // when they differ. It only reads, and never stops the server.
   checkConsoleFees();

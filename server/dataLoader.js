@@ -9,6 +9,7 @@ const {
 } = require('./api-util/capeswapLaunchBasics/switches');
 const { reliabilitySwitches } = require('./api-util/capeswapSellerReliability/switches');
 const { new12Switches } = require('./api-util/capeswapNew12/switches');
+const { isLabelsOn } = require('./api-util/capeswapLabels/setup');
 const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
@@ -60,6 +61,8 @@ exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
   // CapeSwap "the new 12 features": the same (src/ducks/capeswapNew12.duck.js)
   const switchesNew12 = new12Switches();
   store.dispatch({ type: 'app/capeswapNew12/SET_SWITCHES', payload: switchesNew12 });
+  // CapeSwap labels: on or off (src/ducks/capeswapLabels.duck.js)
+  store.dispatch({ type: 'app/capeswapLabels/SET_ON', payload: isLabelsOn() });
   // New 12 (1): the page is drawn in the picked language, when it is on offer
   store.dispatch({
     type: 'app/capeswapNew12/SET_LANGUAGE',
