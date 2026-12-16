@@ -249,6 +249,53 @@ const languageMessages = (english, hosted, files, options = {}) => {
 };
 
 /**
+ * One period at the end of a sentence. Some languages end a date with its own period (Russian
+ * "31 июля 2027 г.", German "28. Jan.", French "28 janv."), so "Ends {date}." would show two.
+ * A filled-in value that ends with one period, placed right before the line's own period, gives
+ * its period to the sentence. Only when every place the value goes is followed by a period, so a
+ * date in the middle of a sentence keeps its mark. Values that are not text, and ones ending in
+ * "..", are left alone.
+ *
+ * @param {string} message the line, as the page has it
+ * @param {Object} values the filled-in values
+ * @returns {Object} the same values, or a copy with those periods dropped
+ */
+const valuesForOnePeriod = (message, values) => {
+  if (typeof message !== 'string' || !values || typeof values !== 'object') {
+    return values;
+  }
+  let changed = null;
+  Object.keys(values).forEach(name => {
+    const value = values[name];
+    if (typeof value !== 'string' || !/[^.]\.$/.test(value)) {
+      return;
+    }
+    const places = message.split(`{${name}}`).length - 1;
+    const beforePeriod = message.split(`{${name}}.`).length - 1;
+    if (places > 0 && places === beforePeriod) {
+      changed = changed || { ...values };
+      changed[name] = value.slice(0, -1);
+    }
+  });
+  return changed || values;
+};
+
+/**
+ * The page's react-intl object with valuesForOnePeriod in its formatMessage (FormattedMessage
+ * and useIntl().formatMessage both use it). Everything else stays as it was.
+ *
+ * @param {Object} intl
+ * @returns {Object}
+ */
+const withOnePeriod = intl => {
+  const formatMessage = (descriptor, values, ...rest) => {
+    const message = intl.messages?.[descriptor?.id] ?? descriptor?.defaultMessage;
+    return intl.formatMessage(descriptor, valuesForOnePeriod(message, values), ...rest);
+  };
+  return { ...intl, formatMessage, $t: formatMessage };
+};
+
+/**
  * A short fingerprint of an English line, kept next to the translations
  * (src/translations/new12/_english.json) so a later change of the English shows up in a test.
  * FNV-1a, 32 bits, as 8 hex digits.
@@ -272,6 +319,8 @@ module.exports = {
   POP_DIRECTIONAL_ISOLATE,
   hasLeftToRightWords,
   isolatedLine,
+  valuesForOnePeriod,
+  withOnePeriod,
   englishFingerprint,
   directionOfLocale,
   LANGUAGES,
