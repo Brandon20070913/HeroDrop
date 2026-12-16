@@ -35,6 +35,7 @@ describe('what a seller owes for CapeSwap labels', () => {
   it('is nothing without labels', () => {
     expect(owedOf([sale('a'), sale('b')])).toEqual({
       owedCents: 0,
+      creditCents: 0,
       chargedCents: 0,
       takenCents: 0,
       labels: [],
@@ -92,5 +93,49 @@ describe('what a seller owes for CapeSwap labels', () => {
     expect(owed.owedCents).toBe(500);
     expect(labelOwedOn(owed, { uuid: 'b' })).toMatchObject({ remainingCents: 500 });
     expect(labelOwedOn(owed, 'a')).toBeNull();
+  });
+});
+
+describe('a cancelled label (Build 2)', () => {
+  const labelsCore = require('./capeswapLabelsCore');
+  const cancelled = (status, cost = 969) => ({
+    ...label(cost, '2026-12-16T08:00:00.000Z'),
+    capeswapLabelRefund: { refundId: 'refund_12345678', status, by: 'seller' },
+  });
+
+  it('is not owed while the carrier checks it, nor once refunded', () => {
+    expect(owedOf([sale('a', { metadata: cancelled('QUEUED') })]).owedCents).toBe(0);
+    expect(owedOf([sale('a', { metadata: cancelled('PENDING') })]).owedCents).toBe(0);
+    expect(owedOf([sale('a', { metadata: cancelled('SUCCESS') })]).owedCents).toBe(0);
+  });
+
+  it('is owed again when the refund is turned down (the label was used)', () => {
+    expect(owedOf([sale('a', { metadata: cancelled('ERROR') })]).owedCents).toBe(969);
+  });
+
+  it('turns what a sale already took for it into credit toward later labels', () => {
+    const owed = owedOf([
+      sale('a', { metadata: cancelled('SUCCESS') }),
+      sale('b', { lineItems: [line(-969)] }),
+    ]);
+    expect(owed).toMatchObject({ owedCents: 0, creditCents: 969 });
+    const withNext = owedOf([
+      sale('a', { metadata: cancelled('SUCCESS') }),
+      sale('b', { lineItems: [line(-969)] }),
+      sale('c', { metadata: label(1210, '2026-12-18T08:00:00.000Z') }),
+    ]);
+    expect(withNext).toMatchObject({ owedCents: 241, creditCents: 0 });
+  });
+
+  it('is not mailed: the ship form and tracking leave it out, unless it was used', () => {
+    expect(labelsCore.usableLabelOf(cancelled('QUEUED'))).toBeNull();
+    expect(labelsCore.usableLabelOf(cancelled('SUCCESS'))).toBeNull();
+    expect(labelsCore.usableLabelOf(cancelled('ERROR'))).toMatchObject({
+      labelId: expect.any(String),
+    });
+    expect(labelsCore.usableLabelOf(label(969, '2026-12-16T08:00:00.000Z'))).toMatchObject({
+      costCents: 969,
+    });
+    expect(labelsCore.refundOf({ capeswapLabelRefund: { status: 'MAYBE' } })).toBeNull();
   });
 });

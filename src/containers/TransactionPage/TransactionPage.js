@@ -1231,7 +1231,7 @@ export const TransactionPageComponent = props => {
             }
             onSendTracking={sendTrackingMessage}
             // CapeSwap labels: a bought label's carrier and number, filled in
-            filledIn={labelsCore.labelOf(transaction?.attributes?.metadata)}
+            filledIn={labelsCore.usableLabelOf(transaction?.attributes?.metadata)}
           />
         ) : null}
         {process?.transitions?.DISPUTE ? (

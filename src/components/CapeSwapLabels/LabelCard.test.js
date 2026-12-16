@@ -584,3 +584,93 @@ describe('CapeSwap labels card: seller pays (December 16, 2026)', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('CapeSwap labels card: cancelling a label (seller pays, Build 2)', () => {
+  const OWED = { owedCents: 969, thisLabel: { chargeCents: 969, remainingCents: 969 } };
+  const REFUND = {
+    refundId: 'refund_12345678',
+    status: 'QUEUED',
+    askedAt: '2026-12-17T10:00:00.000Z',
+    checkedAt: '2026-12-17T10:00:00.000Z',
+    by: 'seller',
+  };
+
+  const cancelServer = (cancelAnswer, status = 200) =>
+    jest.fn(path => {
+      if (`${path}`.includes('/labels/owed')) {
+        return answer(OWED);
+      }
+      if (`${path}`.includes('/labels/cancel')) {
+        return answer(cancelAnswer, status);
+      }
+      return answer({ error: 'not-found' }, 404);
+    });
+
+  it('asks first, then cancels the label and says what happens next', async () => {
+    window.fetch = cancelServer({ refund: REFUND });
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    expect(screen.getByText(/Only cancel a label you haven't used/)).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/cancel')).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel label' }));
+    expect(await screen.findByText(/^Label cancelled\. Don't use it/)).toBeInTheDocument();
+    expect(bodyOf(callsTo('/api/capeswap/labels/cancel')[0])).toEqual({
+      transactionId: TX_ID.uuid,
+    });
+    expect(screen.queryByRole('button', { name: 'Print label' })).not.toBeInTheDocument();
+    expect(screen.getByText(/To ship this order, buy a label elsewhere/)).toBeInTheDocument();
+  });
+
+  it('"Keep label" leaves it as it was', async () => {
+    window.fetch = cancelServer({ refund: REFUND });
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep label' }));
+    expect(screen.getByRole('button', { name: 'Print label' })).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/cancel')).toHaveLength(0);
+  });
+
+  it('says so when the carrier will not take it back', async () => {
+    window.fetch = cancelServer({ error: 'bad-request', reason: 'cancel-refused' }, 400);
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel label' }));
+    expect(
+      await screen.findByText("This label can't be cancelled. The carrier won't take it back.")
+    ).toBeInTheDocument();
+  });
+
+  it('shows a refunded or turned-down label as it is, with no cancel', async () => {
+    window.fetch = cancelServer({});
+    const { unmount } = renderCard({
+      metadata: {
+        capeswapLabel: boughtLabel(RATES[0]),
+        capeswapLabelRefund: { ...REFUND, status: 'SUCCESS' },
+      },
+    });
+    expect(
+      screen.getByText("Label cancelled and refunded. Its cost won't come out of your sales.")
+    ).toBeInTheDocument();
+    unmount();
+
+    renderCard({
+      metadata: {
+        capeswapLabel: boughtLabel(RATES[0]),
+        capeswapLabelRefund: { ...REFUND, status: 'ERROR' },
+      },
+    });
+    expect(screen.getByText(/the carrier found it was used/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("This label's $9.69 will come out of your next sale.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel label' })).not.toBeInTheDocument();
+  });
+
+  it('offers no cancel while the payout deduction is off', async () => {
+    window.fetch = labelServer();
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await waitFor(() => expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(1));
+    expect(screen.queryByRole('button', { name: 'Cancel label' })).not.toBeInTheDocument();
+  });
+});

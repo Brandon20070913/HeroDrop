@@ -115,7 +115,9 @@ describe('seller pays: what a seller owes', () => {
     expect(res.body).toEqual({
       ok: true,
       owedCents: 469,
+      creditCents: 0,
       thisLabel: { chargeCents: 969, remainingCents: 469 },
+      thisRefund: null,
     });
     expect(client.get).toHaveBeenCalledWith(
       'transactions/query',
@@ -169,5 +171,258 @@ describe('reading every sale', () => {
     await expect(fetchSellerSales(client, SELLER, { maxPages: 20 })).rejects.toMatchObject({
       code: 'owed-unknown',
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// Build 2: cancelling a label that wasn't used
+
+const { resetLabelsSetupForTests } = require('../api-util/capeswapLabels/setup');
+const { createLabelsCancelHandler } = require('../api-util/capeswapLabels/cancelWatch');
+
+// A fake label company: answers by "METHOD path"
+const fakeShippo = routes => {
+  const calls = [];
+  const transport = jest.fn(async (url, options = {}) => {
+    const { pathname } = new URL(url);
+    const key = `${options.method || 'GET'} ${pathname}`;
+    calls.push({ key, body: options.body ? JSON.parse(options.body) : null });
+    const route = routes[key];
+    const answer = typeof route === 'function' ? route() : route;
+    if (!answer) {
+      return { ok: false, status: 404, json: async () => ({}) };
+    }
+    const status = answer.status || 200;
+    return { ok: status < 400, status, json: async () => answer.body };
+  });
+  return { transport, calls };
+};
+
+const NOW = new Date('2026-12-17T10:00:00.000Z');
+
+const openOrder = (extra = {}) => ({
+  ...order(TX, { metadata: withLabel(969), ...extra }),
+  attributes: {
+    lastTransition: 'transition/confirm-payment',
+    metadata: withLabel(969),
+    lineItems: [],
+    ...(extra.attributes || {}),
+  },
+});
+
+const sharetribeWithPosts = ({ shown, sales = [] }) => {
+  const posts = [];
+  const client = {
+    get: jest.fn(async path => {
+      if (path === 'transactions/show') {
+        return { data: shown };
+      }
+      return { data: sales, meta: { totalPages: 1 } };
+    }),
+    post: jest.fn(async (path, body) => {
+      posts.push([path, body]);
+      return { data: {} };
+    }),
+  };
+  setIntegrationClientForTests(client);
+  return { client, posts };
+};
+
+const cancel = async ({ env = ENV, transport }) => {
+  const res = fakeRes();
+  await labels.cancelLabel({ body: { transactionId: TX } }, res, { env, transport, now: NOW });
+  return res;
+};
+
+describe('seller pays, Build 2: "Cancel label"', () => {
+  beforeEach(() => resetLabelsSetupForTests());
+
+  it('cancels the label and saves it on the order', async () => {
+    const { posts } = sharetribeWithPosts({ shown: openOrder() });
+    const { transport, calls } = fakeShippo({
+      'POST /refunds/': { body: { object_id: 'refund_12345678', status: 'QUEUED', test: true } },
+    });
+    const res = await cancel({ transport });
+    expect(res.statusCode).toBe(200);
+    expect(calls[0]).toEqual({
+      key: 'POST /refunds/',
+      body: { transaction: 'lbl_1', async: false },
+    });
+    const refund = {
+      refundId: 'refund_12345678',
+      status: 'QUEUED',
+      askedAt: NOW.toISOString(),
+      checkedAt: NOW.toISOString(),
+      by: 'seller',
+    };
+    expect(posts).toEqual([
+      ['transactions/update_metadata', { id: TX, metadata: { capeswapLabelRefund: refund } }],
+    ]);
+    expect(res.body).toEqual({ ok: true, refund });
+  });
+
+  it('does not exist while the payout deduction is off', async () => {
+    sharetribeWithPosts({ shown: openOrder() });
+    const { transport, calls } = fakeShippo({});
+    const res = await cancel({
+      env: { ...ENV, CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED: '' },
+      transport,
+    });
+    expect(res.statusCode).toBe(404);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('only before the order is marked shipped, and only once', async () => {
+    const { transport, calls } = fakeShippo({});
+    sharetribeWithPosts({
+      shown: openOrder({ attributes: { lastTransition: 'transition/mark-delivered' } }),
+    });
+    expect((await cancel({ transport })).body).toMatchObject({ reason: 'not-open' });
+    sharetribeWithPosts({
+      shown: openOrder({
+        attributes: {
+          metadata: {
+            ...withLabel(969),
+            capeswapLabelRefund: { refundId: 'refund_12345678', status: 'PENDING' },
+          },
+        },
+      }),
+    });
+    expect((await cancel({ transport })).body).toMatchObject({ reason: 'already-cancelled' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("answers not found for someone else's label", async () => {
+    sharetribeWithPosts({ shown: { ...openOrder(), ...order(TX, { seller: OTHER }) } });
+    const { transport } = fakeShippo({});
+    expect((await cancel({ transport })).statusCode).toBe(404);
+  });
+
+  it('says so when the label company will not take the label back, and saves nothing', async () => {
+    const { posts } = sharetribeWithPosts({ shown: openOrder() });
+    const { transport } = fakeShippo({ 'POST /refunds/': { status: 400, body: {} } });
+    const res = await cancel({ transport });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({ reason: 'cancel-refused' });
+    expect(posts).toHaveLength(0);
+  });
+});
+
+describe('seller pays, Build 2: a cancelled label in what is owed', () => {
+  beforeEach(() => resetLabelsSetupForTests());
+
+  const cancelled = (status, checkedAt) =>
+    order(TX, {
+      metadata: {
+        ...withLabel(969),
+        capeswapLabelRefund: {
+          refundId: 'refund_12345678',
+          status,
+          askedAt: '2026-12-16T09:00:00.000Z',
+          checkedAt,
+          by: 'seller',
+        },
+      },
+    });
+
+  it('asks again about a refund not decided for 6 hours, and counts the answer', async () => {
+    const sale = cancelled('QUEUED', '2026-12-16T09:00:00.000Z');
+    const { posts } = sharetribeWithPosts({ shown: sale, sales: [sale] });
+    const { transport, calls } = fakeShippo({
+      'GET /refunds/refund_12345678': { body: { status: 'ERROR', test: true } },
+    });
+    const res = fakeRes();
+    await labels.owed({ query: { transactionId: TX } }, res, { env: ENV, transport });
+    expect(calls.map(c => c.key)).toEqual(['GET /refunds/refund_12345678']);
+    // Turned down: the label was used, so it is owed
+    expect(res.body).toMatchObject({
+      owedCents: 969,
+      thisLabel: { chargeCents: 969, remainingCents: 969 },
+      thisRefund: { status: 'ERROR' },
+    });
+    expect(posts[0][1].metadata.capeswapLabelRefund).toMatchObject({ status: 'ERROR' });
+  });
+
+  it('does not ask again within 6 hours, and owes nothing while it is decided', async () => {
+    const sale = cancelled('PENDING', new Date().toISOString());
+    sharetribeWithPosts({ shown: sale, sales: [sale] });
+    const { transport, calls } = fakeShippo({});
+    const res = fakeRes();
+    await labels.owed({ query: { transactionId: TX } }, res, { env: ENV, transport });
+    expect(calls).toHaveLength(0);
+    expect(res.body).toMatchObject({ owedCents: 0, thisLabel: null });
+  });
+
+  it('counts what a sale took for a label refunded later toward later labels', async () => {
+    const sale = cancelled('SUCCESS', new Date().toISOString());
+    const later = order(LATER, {
+      lineItems: [{ code: LABELS_LINE_CODE, lineTotal: { amount: -969, currency: 'USD' } }],
+    });
+    sharetribeWithPosts({ shown: sale, sales: [sale, later] });
+    const { transport } = fakeShippo({});
+    const res = fakeRes();
+    await labels.owed({ query: { transactionId: TX } }, res, { env: ENV, transport });
+    expect(res.body).toMatchObject({ owedCents: 0, creditCents: 969 });
+  });
+});
+
+describe('seller pays, Build 2: a cancelled order cancels its label', () => {
+  beforeEach(() => resetLabelsSetupForTests());
+
+  const event = last => ({
+    attributes: {
+      eventType: 'transaction/transitioned',
+      resource: { id: TX, attributes: { lastTransition: last } },
+    },
+  });
+
+  const handlerWith = (shown, routes) => {
+    const { client, posts } = sharetribeWithPosts({ shown });
+    const { transport, calls } = fakeShippo(routes);
+    const log = jest.fn();
+    const handler = createLabelsCancelHandler({ client, env: ENV, transport, now: () => NOW, log });
+    return { handler, posts, calls, log };
+  };
+
+  it('cancels the label of an order that cancelled itself before shipping', async () => {
+    const { handler, posts, calls } = handlerWith(openOrder(), {
+      'POST /refunds/': { body: { object_id: 'refund_12345678', status: 'QUEUED', test: true } },
+    });
+    expect(await handler.handle([event('transition/auto-cancel')])).toEqual({ cancelled: 1 });
+    expect(calls.map(c => c.key)).toEqual(['POST /refunds/']);
+    expect(posts[0][1].metadata.capeswapLabelRefund).toMatchObject({ by: 'auto' });
+  });
+
+  it('leaves orders cancelled after a dispute, other steps, and labels already cancelled', async () => {
+    const { handler, calls } = handlerWith(openOrder(), {});
+    await handler.handle([
+      event('transition/cancel-from-disputed'),
+      event('transition/mark-received'),
+    ]);
+    expect(calls).toHaveLength(0);
+
+    const done = handlerWith(
+      openOrder({
+        attributes: {
+          metadata: { ...withLabel(969), capeswapLabelRefund: { status: 'SUCCESS' } },
+        },
+      }),
+      {}
+    );
+    await done.handler.handle([event('transition/cancel')]);
+    expect(done.calls).toHaveLength(0);
+  });
+
+  it('does not try again when the label company will not take the label back', async () => {
+    const { handler, posts } = handlerWith(openOrder(), {
+      'POST /refunds/': { status: 400, body: {} },
+    });
+    expect(await handler.handle([event('transition/cancel')])).toEqual({});
+    expect(posts).toHaveLength(0);
+  });
+
+  it('tries again later when the label company does not answer', async () => {
+    const { handler } = handlerWith(openOrder(), { 'POST /refunds/': { status: 503, body: {} } });
+    expect(await handler.handle([event('transition/cancel')])).toEqual({ failed: 1 });
   });
 });

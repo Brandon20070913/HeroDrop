@@ -201,6 +201,18 @@ const createShippo = ({
     getLabel: labelId => call('GET', `/transactions/${encodeURIComponent(labelId)}`),
 
     /**
+     * Seller pays: cancels a bought label that wasn't used (the label company calls it a
+     * refund; the label can't be used after it). Answers { object_id, status }.
+     */
+    requestRefund: labelId =>
+      call('POST', '/refunds/', { body: { transaction: labelId, async: false } }).then(mustBeTest),
+
+    /**
+     * Seller pays: where a cancelled label's refund is (QUEUED, PENDING, SUCCESS or ERROR).
+     */
+    getRefund: refundId => call('GET', `/refunds/${encodeURIComponent(refundId)}`).then(mustBeTest),
+
+    /**
      * Build 6: makes a hidden label account for one seller, under CapeSwap's platform account
      * (the label company calls it a "managed account"). Answers its object_id.
      */

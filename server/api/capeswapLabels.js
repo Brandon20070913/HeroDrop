@@ -47,8 +47,16 @@
  * Seller pays (December 16, 2026), only while CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED is on
  * (404 while it is off):
  *   GET /api/capeswap/labels/owed?transactionId=...: for the seller of the order, what they owe
- *     for CapeSwap labels in all (it comes off their next sale) and what is still owed on this
- *     order's label. It reads Sharetribe only, never the label company.
+ *     for CapeSwap labels in all (it comes off their next sale), any credit from a label refunded
+ *     after a sale paid for it, what is still owed on this order's label and, when the label
+ *     was cancelled, where its refund is. Cancelled labels still being decided are asked about
+ *     again (at most every 6 hours); nothing else is asked of the label company.
+ *   POST /api/capeswap/labels/cancel { transactionId }: the seller cancels the order's label,
+ *     only while the order isn't marked shipped. The label can't be used after that; its cost
+ *     isn't owed unless the carrier finds it was used. Saved on the order
+ *     (metadata.capeswapLabelRefund).
+ *   An order cancelled before it was marked shipped has its label cancelled by itself
+ *   (capeswapLabels/cancelWatch.js, in the event watcher).
  */
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
@@ -83,6 +91,8 @@ const {
   isTooValuableToInsure,
   labelOf,
   labelTrackingOf,
+  refundOf,
+  PAID_TRANSITION,
   TRACKING_STATUSES,
   needsSignatureAndInsurance,
   labelOrderProblem,
@@ -97,6 +107,7 @@ const {
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { isDeductionOn, readOwed } = require('../api-util/capeswapLabels/owed');
 const owedCore = require('../../src/util/capeswapLabelsOwedCore');
+const { askRefund, refreshOpenRefunds } = require('../api-util/capeswapLabels/refunds');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const {
   buyerIdOf,
@@ -129,6 +140,7 @@ const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
 const trackingLimit = createUserLimit({ perMinute: 6, perDay: 60 });
 const testTrackingLimit = createUserLimit({ perMinute: 10, perDay: 100 });
 const owedLimit = createUserLimit({ perMinute: 20, perDay: 300 });
+const cancelLimit = createUserLimit({ perMinute: 5, perDay: 30 });
 
 // "Check for an update" asks the label company at most this often per order
 const TRACKING_FRESH_MS = 2 * 60 * 1000;
@@ -820,7 +832,7 @@ const requireDeduction = (res, env = process.env) => {
  * Seller pays: what the seller of this order owes for CapeSwap labels, and what is still owed on
  * this order's label (null when it has none).
  */
-const owed = async (req, res, { env = process.env } = {}) => {
+const owed = async (req, res, { env = process.env, transport } = {}) => {
   if (!requireSwitch(res, env) || !requireDeduction(res, env)) {
     return null;
   }
@@ -841,14 +853,27 @@ const owed = async (req, res, { env = process.env } = {}) => {
     if (!tx || sellerIdOf(tx) !== who.userId) {
       return sendError(res, 'not-found');
     }
-    const result = await readOwed(client, who.userId);
+    // Cancelled labels still being decided are asked about again (only with a usable key)
+    const refresh = isLabelsOn(env)
+      ? sales =>
+          refreshOpenRefunds({
+            sales,
+            client,
+            shippoFor: accountId => labelsShippo({ env, transport, accountId }),
+            log,
+          })
+      : null;
+    const result = await readOwed(client, who.userId, { refresh });
     const mine = owedCore.labelOwedOn(result, transactionId);
+    const fresh = result.sales.find(sale => idOf(sale?.id) === transactionId) || tx;
     log({ event: 'owed', labels: result.labels.length });
     return sendOk(res, {
       owedCents: result.owedCents,
+      creditCents: result.creditCents,
       thisLabel: mine
         ? { chargeCents: mine.chargeCents, remainingCents: mine.remainingCents }
         : null,
+      thisRefund: refundOf(fresh?.attributes?.metadata),
     });
   } catch (e) {
     const reason = e?.code === 'owed-unknown' ? 'owed-unknown' : 'no-answer';
@@ -857,9 +882,73 @@ const owed = async (req, res, { env = process.env } = {}) => {
   }
 };
 
+/**
+ * Seller pays: the seller cancels the order's label (one they didn't use).
+ */
+const cancelLabel = async (req, res, { env = process.env, transport, now = new Date() } = {}) => {
+  if (!requireSwitch(res, env) || !requireDeduction(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { transactionId } = req.body || {};
+  if (!isUuid(transactionId)) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res);
+  if (!who || !cancelLimit(res, who.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    return sendError(res, 'setup-needed');
+  }
+  if (buying.has(transactionId)) {
+    return sendError(res, 'conflict', { reason: 'in-progress' });
+  }
+  buying.add(transactionId);
+  try {
+    const { tx } = await loadOrder(client, transactionId, 'provider');
+    const metadata = tx?.attributes?.metadata;
+    const label = labelOf(metadata);
+    if (!tx || sellerIdOf(tx) !== who.userId || !label) {
+      return sendError(res, 'not-found');
+    }
+    if (refundOf(metadata)) {
+      return sendError(res, 'conflict', { reason: 'already-cancelled' });
+    }
+    // Only before the order is marked shipped
+    if (tx.attributes?.lastTransition !== PAID_TRANSITION) {
+      return sendError(res, 'conflict', { reason: 'not-open' });
+    }
+    const { refund, saved } = await askRefund({
+      shippo: labelsShippo({ env, transport, accountId: label.account }),
+      client,
+      txId: transactionId,
+      label,
+      by: 'seller',
+      now,
+      log,
+    });
+    if (!saved) {
+      return sendError(res, 'failed', { reason: 'save' });
+    }
+    log({ event: 'label-cancelled', by: 'seller', status: refund.status });
+    return sendOk(res, { refund });
+  } catch (e) {
+    if (e?.code === 'refused') {
+      // The label company won't take it back (used, or too old): nothing changed
+      log({ event: 'cancel-refused', status: e.status || null });
+      return sendError(res, 'bad-request', { reason: 'cancel-refused' });
+    }
+    return sendLabelError(res, e, 'cancel-failed');
+  } finally {
+    buying.delete(transactionId);
+  }
+};
+
 module.exports = {
   estimate,
   owed,
+  cancelLabel,
   requireDeduction,
   status,
   checkTracking,

@@ -13,6 +13,10 @@
  * - A label counts from the moment it is bought (metadata.capeswapLabel.costCents), also when
  *   its order is later cancelled or refunded: the label was used to ship the seller's item
  *   (Brandon, December 16, 2026).
+ * - A cancelled label (metadata.capeswapLabelRefund) doesn't count while the carrier checks it,
+ *   nor once it was refunded. It counts again if the refund is turned down (the label was used).
+ *   When a label is refunded after a sale already paid for it, what that sale took counts
+ *   toward the seller's later labels (creditCents).
  * - A label line (code line-item/capeswap-labels, "CapeSwap labels from earlier sales") is a
  *   price line only the seller's side carries, so it lowers the payout. When its order is
  *   refunded in full (cancelled, or its payment ran out), Sharetribe adds a reversal line that
@@ -49,14 +53,20 @@ const takenOn = tx => {
 };
 
 /**
- * What one sale's CapeSwap label costs the seller, in cents (0 when it has none).
+ * What one sale's CapeSwap label costs the seller, in cents (0 when it has none, or when it was
+ * cancelled and the refund wasn't turned down).
  *
  * @param {Object} tx an order
  * @returns {number}
  */
 const chargeOn = tx => {
-  const label = labelsCore.labelOf(tx && tx.attributes && tx.attributes.metadata);
-  return label && Number.isInteger(label.costCents) && label.costCents > 0 ? label.costCents : 0;
+  const metadata = tx && tx.attributes && tx.attributes.metadata;
+  const label = labelsCore.labelOf(metadata);
+  const refund = labelsCore.refundOf(metadata);
+  if (!label || (refund && refund.status !== 'ERROR')) {
+    return 0;
+  }
+  return Number.isInteger(label.costCents) && label.costCents > 0 ? label.costCents : 0;
 };
 
 const boughtAtOf = tx => {
@@ -68,9 +78,11 @@ const boughtAtOf = tx => {
  * What a seller owes for CapeSwap labels.
  *
  * @param {Array<Object>} sales the seller's orders (every one they sold)
- * @returns {{ owedCents: number, chargedCents: number, takenCents: number,
+ * @returns {{ owedCents: number, creditCents: number, chargedCents: number, takenCents: number,
  *   labels: Array<{ txId: string, chargeCents: number, remainingCents: number }> }}
- *   labels: every sale with a label cost, oldest label first, with what is still owed on it
+ *   labels: every sale with a label cost, oldest label first, with what is still owed on it.
+ *   creditCents: what sales took beyond the labels' cost (a label refunded after a sale paid
+ *   for it), which counts toward later labels
  */
 const owedOf = sales => {
   let takenCents = 0;
@@ -96,6 +108,7 @@ const owedOf = sales => {
   const chargedCents = labels.reduce((sum, l) => sum + l.chargeCents, 0);
   return {
     owedCents: Math.max(0, chargedCents - takenCents),
+    creditCents: Math.max(0, takenCents - chargedCents),
     chargedCents,
     takenCents,
     labels,

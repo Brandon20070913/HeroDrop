@@ -160,19 +160,111 @@ const OwedOnLabel = ({ owedOnLabel }) => {
 };
 
 /**
- * The bought label: what it is, Print label and Open label again, and what comes next.
+ * Seller pays: "Cancel label", for a label the seller didn't use (only while the payout
+ * deduction is on). It asks first.
  */
-const BoughtLabel = ({ label, txUuid, shipsWithTracking, owedOnLabel }) => {
-  const intl = useIntl();
-  const fileUrl = labelFileUrl(txUuid);
+const CancelLabel = ({ txUuid, onCancelled }) => {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState(null);
+
+  const cancel = () => {
+    setBusy(true);
+    setFailure(null);
+    firstsFetch('/api/capeswap/labels/cancel', { transactionId: txUuid }).then(answer => {
+      setBusy(false);
+      if (answer.ok && answer.refund) {
+        onCancelled(answer.refund);
+        return;
+      }
+      setFailure(answer.reason === 'cancel-refused' ? 'refused' : 'failed');
+    });
+  };
+
+  if (!asking) {
+    return (
+      <p className={css.hint}>
+        <button type="button" className={css.inlineButton} onClick={() => setAsking(true)}>
+          <FormattedMessage id="HeroDrop.labels.cancel.button" />
+        </button>
+      </p>
+    );
+  }
   return (
     <>
       <p className={css.text}>
-        <FormattedMessage
-          id="HeroDrop.labels.bought.what"
-          values={{ carrier: CARRIER_NAMES[label.carrier], service: label.service }}
-        />
+        <FormattedMessage id="HeroDrop.labels.cancel.confirmText" />
       </p>
+      <div className={css.buttons}>
+        <SecondaryButton
+          className={css.button}
+          type="button"
+          onClick={cancel}
+          inProgress={busy}
+          disabled={busy}
+        >
+          <FormattedMessage id="HeroDrop.labels.cancel.confirm" />
+        </SecondaryButton>
+        <SecondaryButton
+          className={css.button}
+          type="button"
+          onClick={() => setAsking(false)}
+          disabled={busy}
+        >
+          <FormattedMessage id="HeroDrop.labels.cancel.keep" />
+        </SecondaryButton>
+      </div>
+      {failure ? (
+        <p className={css.error} role="alert">
+          <FormattedMessage id={`HeroDrop.labels.cancel.${failure}`} />
+        </p>
+      ) : null}
+    </>
+  );
+};
+
+// Seller pays: a cancelled label's state (the label company's refund status)
+const CANCELLED_MESSAGES = {
+  QUEUED: 'HeroDrop.labels.cancel.asked',
+  PENDING: 'HeroDrop.labels.cancel.asked',
+  SUCCESS: 'HeroDrop.labels.cancel.refunded',
+  ERROR: 'HeroDrop.labels.cancel.turnedDown',
+};
+
+/**
+ * The bought label: what it is, Print label and Open label again, and what comes next. A
+ * cancelled label says where its refund is instead, and can't be printed.
+ */
+const BoughtLabel = ({ label, txUuid, shipsWithTracking, owedOnLabel, refund, cancelArea }) => {
+  const intl = useIntl();
+  const fileUrl = labelFileUrl(txUuid);
+  const what = (
+    <p className={css.text}>
+      <FormattedMessage
+        id="HeroDrop.labels.bought.what"
+        values={{ carrier: CARRIER_NAMES[label.carrier], service: label.service }}
+      />
+    </p>
+  );
+  if (refund) {
+    return (
+      <>
+        {what}
+        <p className={css.text}>
+          <FormattedMessage id={CANCELLED_MESSAGES[refund.status]} />
+        </p>
+        <OwedOnLabel owedOnLabel={owedOnLabel} />
+        {refund.status !== 'ERROR' ? (
+          <p className={css.next}>
+            <FormattedMessage id="HeroDrop.labels.cancel.shipOther" />
+          </p>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <>
+      {what}
       <p className={css.text}>
         <FormattedMessage
           id="HeroDrop.labels.bought.tracking"
@@ -228,6 +320,7 @@ const BoughtLabel = ({ label, txUuid, shipsWithTracking, owedOnLabel }) => {
           id={shipsWithTracking ? 'HeroDrop.labels.bought.next' : 'HeroDrop.labels.bought.nextChat'}
         />
       </p>
+      {cancelArea}
     </>
   );
 };
@@ -340,8 +433,10 @@ const LabelCard = props => {
   const [busy, setBusy] = useState(null); // null, 'rates' or 'buy'
   const [failure, setFailure] = useState(null);
   const [justBought, setJustBought] = useState(null);
-  // Seller pays: { owedCents, thisLabel } from the server, only while the payout deduction is on
+  // Seller pays: { owedCents, creditCents, thisLabel, thisRefund } from the server, only while
+  // the payout deduction is on
   const [owed, setOwed] = useState(null);
+  const [justCancelled, setJustCancelled] = useState(null);
 
   const txUuid = transactionId ? transactionId.uuid || transactionId : null;
   const hasLabel = !!(labelsCore.labelOf(metadata) || justBought);
@@ -356,7 +451,12 @@ const LabelCard = props => {
     firstsFetch(`/api/capeswap/labels/owed?transactionId=${encodeURIComponent(txUuid)}`).then(
       answer => {
         if (live && answer.ok && Number.isInteger(answer.owedCents)) {
-          setOwed({ owedCents: answer.owedCents, thisLabel: answer.thisLabel || null });
+          setOwed({
+            owedCents: answer.owedCents,
+            creditCents: Number.isInteger(answer.creditCents) ? answer.creditCents : 0,
+            thisLabel: answer.thisLabel || null,
+            thisRefund: labelsCore.refundOf({ capeswapLabelRefund: answer.thisRefund }),
+          });
         }
       }
     );
@@ -379,6 +479,18 @@ const LabelCard = props => {
   );
 
   if (label) {
+    // Seller pays: the newest first (just cancelled here, then as the server last read it)
+    const refund = justCancelled || owed?.thisRefund || labelsCore.refundOf(metadata);
+    const cancelArea =
+      owed && !refund ? (
+        <CancelLabel
+          txUuid={txUuid}
+          onCancelled={next => {
+            setJustCancelled(labelsCore.refundOf({ capeswapLabelRefund: next }));
+            dispatch(reloadOrder(transactionId));
+          }}
+        />
+      ) : null;
     return (
       <section className={css.root} aria-labelledby="capeswap-label-title">
         {title}
@@ -387,6 +499,8 @@ const LabelCard = props => {
           txUuid={txUuid}
           shipsWithTracking={shipsWithTracking}
           owedOnLabel={owed?.thisLabel || null}
+          refund={refund}
+          cancelArea={cancelArea}
         />
       </section>
     );
@@ -697,9 +811,14 @@ const LabelCard = props => {
               id={
                 owed.owedCents > 0
                   ? 'HeroDrop.labels.owed.beforeWithOwed'
+                  : owed.creditCents > 0
+                  ? 'HeroDrop.labels.owed.beforeWithCredit'
                   : 'HeroDrop.labels.owed.before'
               }
-              values={{ amount: money(intl, owed.owedCents) }}
+              values={{
+                amount: money(intl, owed.owedCents),
+                credit: money(intl, owed.creditCents),
+              }}
             />
           </p>
         ) : null}

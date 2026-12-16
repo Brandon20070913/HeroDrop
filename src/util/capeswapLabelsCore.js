@@ -257,6 +257,54 @@ function labelTrackingOf(metadata) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Seller pays (December 16, 2026): a cancelled label
+
+// The order's metadata key for a label that was cancelled (only this site's server writes it):
+//   { refundId, status, askedAt, checkedAt, by }
+// The seller cancels a label they didn't use, or the server does it when the order is cancelled
+// before it was marked shipped (by: 'seller' or 'auto'). status is the label company's:
+// QUEUED or PENDING (asked, the carrier hasn't decided yet), SUCCESS (refunded) or ERROR (turned
+// down: the carrier found the label was used). A cancelled label can't be used to mail anything.
+var REFUND_KEY = 'capeswapLabelRefund';
+var REFUND_STATUSES = ['QUEUED', 'PENDING', 'SUCCESS', 'ERROR'];
+
+/**
+ * The order's cancelled label, or null when it wasn't cancelled.
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {{ refundId: string|null, status: string, askedAt: string|null,
+ *   checkedAt: string|null, by: 'seller'|'auto' }|null}
+ */
+function refundOf(metadata) {
+  var saved = metadata && metadata[REFUND_KEY];
+  if (!saved || typeof saved !== 'object' || REFUND_STATUSES.indexOf(saved.status) < 0) {
+    return null;
+  }
+  return {
+    refundId:
+      typeof saved.refundId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(saved.refundId)
+        ? saved.refundId
+        : null,
+    status: saved.status,
+    askedAt: isoOrNull(saved.askedAt),
+    checkedAt: isoOrNull(saved.checkedAt),
+    by: saved.by === 'auto' ? 'auto' : 'seller',
+  };
+}
+
+/**
+ * The label the order is mailed with: its CapeSwap label, unless that label was cancelled (a
+ * cancel the carrier turned down means the label was used, so it still counts).
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {Object|null} like labelOf
+ */
+function usableLabelOf(metadata) {
+  var refund = refundOf(metadata);
+  return refund && refund.status !== 'ERROR' ? null : labelOf(metadata);
+}
+
+// ---------------------------------------------------------------------------------------
 // Build 4: signature and insurance (item price over $500)
 
 var centsOrNull = function(value) {
@@ -682,6 +730,10 @@ module.exports = {
   TRACKING_STATUSES: TRACKING_STATUSES,
   TEST_NUMBER_PATTERN: TEST_NUMBER_PATTERN,
   labelTrackingOf: labelTrackingOf,
+  REFUND_KEY: REFUND_KEY,
+  REFUND_STATUSES: REFUND_STATUSES,
+  refundOf: refundOf,
+  usableLabelOf: usableLabelOf,
   needsSignatureAndInsurance: needsSignatureAndInsurance,
   SIGNATURE_OVER_CENTS: Math.round(configShipping.signatureAndInsuranceOverUSD * 100),
   INSURANCE_MAX_CENTS: Math.round(configLabels.insuranceMaxUSD * 100),

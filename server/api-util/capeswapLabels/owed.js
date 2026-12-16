@@ -63,10 +63,18 @@ const fetchSellerSales = async (client, sellerId, { maxPages = MAX_PAGES } = {})
  *
  * @param {Object} client the Integration API client
  * @param {string} sellerId
- * @returns {Promise<Object>} owedCore.owedOf's answer
+ * @param {Object?} options
+ * @param {Function?} options.refresh async sales => {}: brings cancelled labels' refunds up to
+ *   date first (refunds.js refreshOpenRefunds)
+ * @returns {Promise<Object>} owedCore.owedOf's answer, with sales: the orders it read
  * @throws owed-unknown, or Sharetribe's error
  */
-const readOwed = async (client, sellerId) =>
-  owedCore.owedOf(await fetchSellerSales(client, sellerId));
+const readOwed = async (client, sellerId, { refresh = null } = {}) => {
+  const sales = await fetchSellerSales(client, sellerId);
+  if (refresh) {
+    await refresh(sales);
+  }
+  return { ...owedCore.owedOf(sales), sales };
+};
 
 module.exports = { isDeductionOn, fetchSellerSales, readOwed, MAX_PAGES };
