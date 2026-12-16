@@ -24,11 +24,18 @@ const capeswapDeals = require('../api-util/capeswapDeals');
 const capeswapBuyerPause = require('../api-util/capeswapNew12/buyerPause');
 const { isNew12On } = require('../api-util/capeswapNew12/switches');
 const capeswapRewards = require('../api-util/capeswapNew12/rewards');
+const labelsPayout = require('../api-util/capeswapLabels/payoutLine');
 
 const { Money } = sharetribeSdk.types;
 
-// CapeSwap deals (22 features, Batch 3): with the seller, while a money feature is on
-const listingPromise = (sdk, id) => sdk.listings.show(capeswapDeals.listingQuery(id));
+// CapeSwap deals (22 features, Batch 3): with the seller, while a money feature is on. CapeSwap
+// labels, seller pays: with the seller too, on a payment request while the deduction is on.
+const listingPromise = (sdk, id, transition) => {
+  const query = capeswapDeals.listingQuery(id);
+  return sdk.listings.show(
+    labelsPayout.isWanted(transition) && !query.include ? { ...query, include: ['author'] } : query
+  );
+};
 
 const getFullOrderData = (orderData, bodyParams, currency) => {
   const { offerInSubunits } = orderData || {};
@@ -91,6 +98,10 @@ module.exports = (req, res) => {
   // listings whose stock this request took
   let deals = null;
   let takenStock = [];
+  // CapeSwap labels, seller pays: what the seller owes for labels, on a real payment request
+  // while the deduction is on (null otherwise). It holds the seller's lock until the order is
+  // made or failed.
+  let labelsOwed = null;
 
   // HeroDrop grand opening offer: an order that sends a promo code is checked here on the
   // server (the code, the last day, and that it is the buyer's first order). If the check
@@ -146,7 +157,7 @@ module.exports = (req, res) => {
     });
 
   Promise.all([
-    listingPromise(sdk, bodyParams?.params?.listingId),
+    listingPromise(sdk, bodyParams?.params?.listingId, transitionName),
     fetchCommission(sdk),
     promoPromise,
     goldPromise,
@@ -199,6 +210,17 @@ module.exports = (req, res) => {
       if (promoCode) {
         capeswapDeals.assertCodeLine(lineItems, { deals, code: dealsCode });
       }
+
+      // CapeSwap labels, seller pays: what the seller owes for CapeSwap labels comes out of what
+      // this order pays them (a seller-only line; the buyer pays the same). Only on a real
+      // payment request while CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED is on.
+      labelsOwed = await labelsPayout.checkoutLabelsOwed({
+        sellerId: labelsPayout.sellerIdOf(listing, 'author'),
+        transition: transitionName,
+        isSpeculative: !!isSpeculative,
+        client: getIntegrationClient(),
+      });
+      lineItems = labelsPayout.withLabelsLine(lineItems, labelsOwed);
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
       assertExpectedPayinTotal(lineItems, orderData?.expectedPayinTotal);
@@ -290,8 +312,12 @@ module.exports = (req, res) => {
           capeswapBuyerPause.isPausedError(e),
       });
     })
-    .then(() =>
+    .then(() => {
+      // CapeSwap labels, seller pays: the seller's next order may go on now
+      if (labelsOwed) {
+        labelsOwed.release();
+      }
       // CapeSwap Rewards: the member's next checkout may go on now
-      rewardsPromise.then(found => found && found.release()).catch(() => {})
-    );
+      return rewardsPromise.then(found => found && found.release()).catch(() => {});
+    });
 };

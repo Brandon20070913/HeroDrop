@@ -432,6 +432,10 @@ export const BUNDLE_ITEM_LINE_PREFIX = 'line-item/bundle-item-';
 // CapeSwap Rewards (new 12, 12): rewards the buyer used on the order. Only the buyer's side
 // carries it: CapeSwap pays it out of its fee (util/capeswapRewardsCore.js keeps the same name).
 export const LINE_ITEM_CAPESWAP_REWARDS = 'line-item/capeswap-rewards';
+// CapeSwap labels, seller pays: what the seller owed for CapeSwap labels on earlier orders, out
+// of what this order pays them. Only the seller's side carries it
+// (util/capeswapLabelsOwedCore.js keeps the same name).
+export const LINE_ITEM_CAPESWAP_LABELS = 'line-item/capeswap-labels';
 
 export const LINE_ITEMS = [
   LINE_ITEM_NIGHT,
@@ -455,6 +459,7 @@ export const LINE_ITEMS = [
   LINE_ITEM_BUNDLE_DISCOUNT,
   LINE_ITEM_CREATOR_CODE,
   LINE_ITEM_CAPESWAP_REWARDS,
+  LINE_ITEM_CAPESWAP_LABELS,
 ];
 export const LISTING_UNIT_TYPES = [
   LINE_ITEM_NIGHT,

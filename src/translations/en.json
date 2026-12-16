@@ -2368,6 +2368,7 @@
   "HeroDrop.labels.box.title": "Your packed box",
   "HeroDrop.labels.box.weightLb": "Weight (lb)",
   "HeroDrop.labels.box.widthIn": "Width (in)",
+  "HeroDrop.labels.breakdownLine": "CapeSwap labels from earlier orders",
   "HeroDrop.labels.buy": "Buy label for {amount}",
   "HeroDrop.labels.buyerPaid.less": "The buyer paid {paid} for shipping. This label is {difference} less.",
   "HeroDrop.labels.buyerPaid.more": "This label costs {difference} more than the buyer paid for shipping ({paid}).",

@@ -104,6 +104,9 @@ const configCapeSwapLabels = {
   // (src/util/capeswapLabelsOwedCore.js).
   payoutDeduction: {
     switchSetting: 'CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED',
+    // What a sale always pays the seller, in US cents: Stripe can't pay out $0. What a seller
+    // owes beyond the rest of the sale stays owed and comes out of a later sale.
+    keepPayoutCents: 1,
   },
 };
 
