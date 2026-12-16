@@ -25,6 +25,8 @@ const CheckoutPage = loadable(() => import(/* webpackChunkName: "CheckoutPage" *
 const CheckoutDetailsPage = loadable(() => import(/* webpackChunkName: "CheckoutDetailsPage" */ '../containers/CheckoutDetailsPage/CheckoutDetailsPage'));
 const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../containers/CMSPage/CMSPage'));
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
+// CapeSwap labels, Build 2: Account settings > Ship from
+const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" */ '../containers/ShipFromPage/ShipFromPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
 const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
@@ -88,7 +90,8 @@ export const ACCOUNT_SETTINGS_PAGES = [
   'PasswordChangePage',
   'StripePayoutPage',
   'PaymentMethodsPage',
-  'ManageAccountPage'
+  'ManageAccountPage',
+  'ShipFromPage'
 ];
 
 // https://en.wikipedia.org/wiki/Universally_unique_identifier#Nil_UUID
@@ -526,6 +529,16 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: ContactDetailsPage,
       loadData: pageDataLoadingAPI.ContactDetailsPage.loadData,
+    },
+    // CapeSwap labels, Build 2: the seller's private "Ship from" address ("not found" while
+    // CapeSwap labels are off)
+    {
+      path: '/account/ship-from',
+      name: 'ShipFromPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: ShipFromPage,
+      loadData: pageDataLoadingAPI.ShipFromPage.loadData,
     },
     {
       path: '/account/change-password',

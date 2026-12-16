@@ -1,0 +1,158 @@
+import labelsCore from './capeswapLabelsCore';
+
+const { checkShipFrom, isShipFromFieldOk, shipFromOf, SHIP_FROM_KEY } = labelsCore;
+
+const GOOD = {
+  name: 'Sam Seller',
+  street1: '215 Clayton St',
+  street2: '',
+  city: 'San Francisco',
+  state: 'ca',
+  zip: '94117',
+  phone: '(415) 555-0100',
+};
+
+describe('CapeSwap labels, Build 2: the Ship from address', () => {
+  it('takes a US address and tidies it', () => {
+    expect(checkShipFrom({ ...GOOD, city: '  San   Francisco ' })).toEqual({
+      ok: true,
+      address: {
+        name: 'Sam Seller',
+        street1: '215 Clayton St',
+        street2: '',
+        city: 'San Francisco',
+        state: 'CA',
+        zip: '94117',
+        phone: '4155550100',
+      },
+    });
+    expect(checkShipFrom({ ...GOOD, zip: '94117-1234', phone: '' }).ok).toBe(true);
+    expect(checkShipFrom({ ...GOOD, phone: '+1 415 555 0100' }).address.phone).toBe('4155550100');
+  });
+
+  it('names the first field that is missing or wrong', () => {
+    expect(checkShipFrom({ ...GOOD, name: 'S' })).toEqual({ ok: false, field: 'name' });
+    expect(checkShipFrom({ ...GOOD, street1: '' })).toEqual({ ok: false, field: 'street1' });
+    expect(checkShipFrom({ ...GOOD, city: '' })).toEqual({ ok: false, field: 'city' });
+    // Outside the United States
+    expect(checkShipFrom({ ...GOOD, state: 'ON' })).toEqual({ ok: false, field: 'state' });
+    expect(checkShipFrom({ ...GOOD, zip: 'M5V 2T6' })).toEqual({ ok: false, field: 'zip' });
+    expect(checkShipFrom({ ...GOOD, phone: '555-0100' })).toEqual({ ok: false, field: 'phone' });
+    expect(checkShipFrom(null)).toEqual({ ok: false, field: 'name' });
+  });
+
+  it('checks one field at a time for the form', () => {
+    expect(isShipFromFieldOk('zip', '94117')).toBe(true);
+    expect(isShipFromFieldOk('zip', '9411')).toBe(false);
+    expect(isShipFromFieldOk('street2', undefined)).toBe(true);
+    expect(isShipFromFieldOk('state', 'PR')).toBe(true);
+    expect(isShipFromFieldOk('somethingElse', 'x')).toBe(false);
+  });
+
+  it('reads the saved address from the account, or null', () => {
+    const saved = { ...checkShipFrom(GOOD).address, checkedAt: '2026-12-15T10:00:00.000Z' };
+    expect(shipFromOf({ [SHIP_FROM_KEY]: saved })).toEqual(saved);
+    expect(shipFromOf({})).toBe(null);
+    expect(shipFromOf({ [SHIP_FROM_KEY]: { name: 'x' } })).toBe(null);
+    expect(shipFromOf(undefined)).toBe(null);
+  });
+});
+
+describe('the label on the order and the box (Build 3)', () => {
+  const { checkParcel, labelOf, labelOrderProblem, startingParcel } = labelsCore;
+
+  it('checks the box: numbers from 0.1 up to 108 in a side and 150 lb', () => {
+    expect(
+      checkParcel({ lengthIn: '12', widthIn: '9', heightIn: '2.25', weightLb: '1,5' })
+    ).toEqual({ ok: true, parcel: { lengthIn: 12, widthIn: 9, heightIn: 2.3, weightLb: 1.5 } });
+    expect(checkParcel({ lengthIn: '', widthIn: '9', heightIn: '2', weightLb: '1' })).toEqual({
+      ok: false,
+      field: 'lengthIn',
+    });
+    expect(checkParcel({ lengthIn: '109', widthIn: '9', heightIn: '2', weightLb: '1' }).field).toBe(
+      'lengthIn'
+    );
+    expect(
+      checkParcel({ lengthIn: '12', widthIn: '9', heightIn: '2', weightLb: '151' }).field
+    ).toBe('weightLb');
+    expect(
+      checkParcel({ lengthIn: '12', widthIn: 'abc', heightIn: '2', weightLb: '1' }).field
+    ).toBe('widthIn');
+  });
+
+  it('starts from the listing box, else the last box used, else empty', () => {
+    expect(
+      startingParcel({ boxLengthIn: 12, boxWidthIn: 9, boxHeightIn: 2, boxWeightLb: 1.5 }, {})
+    ).toEqual({ lengthIn: '12', widthIn: '9', heightIn: '2', weightLb: '1.5', from: 'listing' });
+    const last = startingParcel({}, { capeswapShipping: { box: 'small', weightPounds: 2 } });
+    expect(last.from).toBe('lastBox');
+    expect(last.weightLb).toBe('2');
+    expect(startingParcel({}, {})).toEqual({
+      lengthIn: '',
+      widthIn: '',
+      heightIn: '',
+      weightLb: '',
+      from: null,
+    });
+  });
+
+  it('reads a saved label, and ignores anything else', () => {
+    const saved = {
+      labelId: 'lbl_1',
+      carrier: 'usps',
+      service: 'Priority Mail',
+      trackingNumber: '9400100000000000000000',
+      costCents: 845,
+      currency: 'USD',
+      boughtAt: '2026-12-15T20:00:00.000Z',
+      test: true,
+    };
+    expect(labelOf({ capeswapLabel: saved })).toEqual({ ...saved, extras: null, account: null });
+    expect(labelOf({ capeswapLabel: { ...saved, account: 'acct_0123456789' } }).account).toBe(
+      'acct_0123456789'
+    );
+    expect(labelOf({ capeswapLabel: { ...saved, account: 'bad id!' } }).account).toBe(null);
+    const extras = {
+      signature: 'STANDARD',
+      insuredCents: 65000,
+      signatureCents: 395,
+      insuranceCents: 910,
+    };
+    expect(labelOf({ capeswapLabel: { ...saved, extras } }).extras).toEqual(extras);
+    expect(labelOf({ capeswapLabel: { ...saved, carrier: 'fedex' } })).toBe(null);
+    expect(labelOf({ capeswapLabel: { ...saved, trackingNumber: '' } })).toBe(null);
+    expect(labelOf({})).toBe(null);
+    expect(labelOf(null)).toBe(null);
+  });
+
+  it('only paid, not yet shipped US orders can get a label', () => {
+    const order = (last, country = 'US', deliveryMethod = 'shipping') => ({
+      lastTransition: last,
+      protectedData: { deliveryMethod, shippingDetails: { address: { country } } },
+    });
+    expect(labelOrderProblem(order('transition/confirm-payment'))).toBe(null);
+    expect(labelOrderProblem(order('transition/confirm-payment', 'us'))).toBe(null);
+    expect(labelOrderProblem(order('transition/mark-delivered'))).toBe('not-open');
+    expect(labelOrderProblem(order('transition/request-payment'))).toBe('not-open');
+    expect(labelOrderProblem(order('transition/confirm-payment', 'CA'))).toBe('not-us');
+    expect(labelOrderProblem(order('transition/confirm-payment', 'US', 'pickup'))).toBe(
+      'not-shipping'
+    );
+  });
+});
+
+describe('signature and insurance (Build 4)', () => {
+  const { isTooValuableToInsure, needsSignatureAndInsurance } = labelsCore;
+
+  it('is over $500, not at $500', () => {
+    expect(needsSignatureAndInsurance(50000)).toBe(false);
+    expect(needsSignatureAndInsurance(50001)).toBe(true);
+    expect(needsSignatureAndInsurance(4500)).toBe(false);
+  });
+
+  it('offers no label when the item is worth more than $10,000', () => {
+    expect(isTooValuableToInsure(1000000)).toBe(false);
+    expect(isTooValuableToInsure(1000001)).toBe(true);
+    expect(isTooValuableToInsure(4500)).toBe(false);
+  });
+});

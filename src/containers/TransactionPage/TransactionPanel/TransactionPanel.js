@@ -24,6 +24,9 @@ import ReportWindow from './ReportWindow';
 import PayoutDate from './PayoutDate';
 import PackingGuide from '../../../components/CapeSwapPackingGuide/PackingGuide';
 import ShipHelp from '../../../components/CapeSwapShipHelp/ShipHelp';
+import LabelCard from '../../../components/CapeSwapLabels/LabelCard';
+import LabelTracking from '../../../components/CapeSwapLabels/LabelTracking';
+import labelsCore from '../../../util/capeswapLabelsCore';
 import ReturnFingerprint from '../../../components/CapeSwapFirsts/ReturnFingerprint';
 import ShipAfterNote from '../../../components/CapeSwapFirsts/ShipAfterNote';
 import OneMoreDay from '../../../components/CapeSwapSellerReliability/OneMoreDay';
@@ -166,6 +169,8 @@ export class TransactionPanelComponent extends Component {
       processVersion,
       // CapeSwap seller reliability, Build 3
       lineItems = null,
+      // CapeSwap labels: "I've shipped this order" opens the "Mark as shipped" window
+      shipsWithTracking = false,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -394,11 +399,34 @@ export class TransactionPanelComponent extends Component {
             {isProvider &&
             stateData.processState === 'purchased' &&
             deliveryMethod === 'shipping' ? (
-              // CapeSwap Shipping help (fix #31): label pages, a packing tip, the tracking box
+              // CapeSwap labels, Build 3: "Buy a label" (only while CapeSwap labels are on)
+              <LabelCard
+                transactionId={transactionId}
+                metadata={transactionMetadata}
+                protectedData={protectedData}
+                listing={listing}
+                shipsWithTracking={shipsWithTracking}
+              />
+            ) : null}
+            {deliveryMethod === 'shipping' ? (
+              // CapeSwap labels, Build 5: a CapeSwap label's tracking status (buyer and seller)
+              <LabelTracking
+                transactionId={transactionId}
+                metadata={transactionMetadata}
+                isProvider={isProvider}
+                waitsToShip={stateData.processState === 'purchased'}
+              />
+            ) : null}
+            {isProvider &&
+            stateData.processState === 'purchased' &&
+            deliveryMethod === 'shipping' ? (
+              // CapeSwap Shipping help (fix #31): label pages, a packing tip, the tracking box.
+              // CapeSwap labels: a bought label's tracking number is filled in the box.
               <ShipHelp
                 listing={listing}
                 onSendTracking={onSendTracking}
                 sendInProgress={sendTrackingInProgress}
+                filledTracking={labelsCore.labelOf(transactionMetadata)}
               />
             ) : null}
             {isProvider &&

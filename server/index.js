@@ -37,6 +37,7 @@ const passport = require('passport');
 const auth = require('./auth');
 const apiRouter = require('./apiRouter');
 const stripeAccountWebhook = require('./api/capeswapStripeAccountWebhook');
+const capeswapLabelsWebhook = require('./api/capeswapLabelsWebhook');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -58,6 +59,7 @@ const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
+const { checkLabelsSetup } = require('./api-util/capeswapLabels/setup');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -245,6 +247,14 @@ app.post(
   (req, res) => stripeAccountWebhook.webhook(req, res)
 );
 
+// CapeSwap labels, Build 5: the label company's tracking updates. Before staging's password
+// check below (the label company can't type the password); CapeSwap's own token in the address
+// keeps others out. It answers 404 while CapeSwap labels are off. It only saves the tracking
+// status on the order: it never starts an order step or a payout.
+app.post(capeswapLabelsWebhook.PATH, express.json({ limit: '64kb' }), (req, res) =>
+  capeswapLabelsWebhook.webhook(req, res)
+);
+
 // Use basic authentication when not in dev mode. This is
 // intentionally after the static middleware and /.well-known
 // endpoints as those will bypass basic auth.
@@ -416,6 +426,9 @@ const server = app.listen(PORT, () => {
   // CapeSwap Rewards (new 12, 12): every few minutes, writes on each newly completed order what
   // it earned. Off unless NEW12_REWARDS_ENABLED and the Integration API keys are set.
   startRewardsJob();
+  // CapeSwap labels: one line in the log saying whether labels are on, or why not (a missing,
+  // refused or live key). Never the key. Quiet while CAPESWAP_LABELS_ENABLED is off.
+  checkLabelsSetup();
   // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
   // when they differ. It only reads, and never stops the server.
   checkConsoleFees();

@@ -158,4 +158,15 @@ describe('Mark as shipped (Build 5)', () => {
     expect(screen.getByRole('button', { name: 'Mark as shipped' })).toBeDisabled();
     expect(window.fetch).not.toHaveBeenCalled();
   });
+
+  it('starts with a CapeSwap label carrier and number filled in, and still waits for the seller', () => {
+    window.fetch = jest.fn();
+    const { onMarkShipped } = openModal({
+      filledIn: { carrier: 'ups', trackingNumber: '1Z999AA10123456784' },
+    });
+    expect(screen.getByLabelText('Carrier')).toHaveValue('ups');
+    expect(screen.getByLabelText('Tracking number')).toHaveValue('1Z999AA10123456784');
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(onMarkShipped).not.toHaveBeenCalled();
+  });
 });

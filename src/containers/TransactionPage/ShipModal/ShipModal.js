@@ -39,6 +39,8 @@ const ERROR_IDS = {
  * @param {Function?} props.onSendTracking message => Promise, sends a chat message; null when
  *   the chat is closed
  * @param {string?} props.focusElementId
+ * @param {Object?} props.filledIn CapeSwap labels: a bought label ({ carrier, trackingNumber }),
+ *   whose carrier and number start filled in. The seller still confirms them.
  * @returns {JSX.Element}
  */
 const ShipModal = props => {
@@ -52,6 +54,7 @@ const ShipModal = props => {
     onMarkShipped,
     onSendTracking = null,
     focusElementId,
+    filledIn = null,
   } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -132,7 +135,11 @@ const ShipModal = props => {
       </p>
       <FinalForm
         onSubmit={onSubmit}
-        initialValues={{ carrier: '', number: '' }}
+        initialValues={
+          filledIn && FORM_CARRIERS.includes(filledIn.carrier)
+            ? { carrier: filledIn.carrier, number: filledIn.trackingNumber || '' }
+            : { carrier: '', number: '' }
+        }
         render={({ handleSubmit, values, invalid }) => (
           <Form className={css.formRoot} onSubmit={handleSubmit}>
             <FieldSelect

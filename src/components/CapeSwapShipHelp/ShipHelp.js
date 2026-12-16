@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -41,13 +41,28 @@ export const trackingFromInput = text => {
  * @param {Function?} props.onSendTracking text => Promise; null when the chat is closed
  * @param {boolean?} props.sendInProgress
  * @param {string?} props.className
+ * @param {Object?} props.filledTracking CapeSwap labels: a bought label ({ trackingNumber }),
+ *   whose number starts in the box. The seller still sends it.
  * @returns {JSX.Element}
  */
 const ShipHelp = props => {
-  const { listing, onSendTracking, sendInProgress = false, className } = props;
+  const {
+    listing,
+    onSendTracking,
+    sendInProgress = false,
+    className,
+    filledTracking = null,
+  } = props;
   const intl = useIntl();
   const aiFeatures = useAiFeatures();
-  const [value, setValue] = useState('');
+  const filledNumber = filledTracking?.trackingNumber || '';
+  const [value, setValue] = useState(filledNumber);
+  // CapeSwap labels: a label bought while the page is open fills the empty box
+  useEffect(() => {
+    if (filledNumber) {
+      setValue(current => current || filledNumber);
+    }
+  }, [filledNumber]);
   const [status, setStatus] = useState(null); // null, 'invalid', 'sent' or 'failed'
 
   const { title = '', publicData = {}, price } = listing?.attributes || {};
