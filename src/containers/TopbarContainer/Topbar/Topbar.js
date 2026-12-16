@@ -27,6 +27,7 @@ import { sayItSearchParams } from '../../SearchPage/SayItChips/sayItParams';
 import { useAiFeatures } from '../../../util/capeswapAi';
 import { loadFamilyMode } from '../../../ducks/capeswapFirsts.duck';
 import { loadBuyerCountry } from '../../../util/capeswapShipsTo';
+import { useMountedBeforePaint } from '../../../util/capeswapSafety';
 
 import MenuIcon from './MenuIcon';
 import SearchIcon from './SearchIcon';
@@ -155,6 +156,7 @@ const TopbarComponent = props => {
     routeConfiguration,
   } = props;
   const aiFeatures = useAiFeatures();
+  const mountedBeforePaint = useMountedBeforePaint();
 
   // CapeSwap Family Mode (10): read the visitor's choice once the page runs, and again when
   // someone signs in or out (a member's account remembers it)
@@ -261,7 +263,13 @@ const TopbarComponent = props => {
   const resolvedCurrentPage = currentPage || getResolvedCurrentPage(location, routeConfiguration);
   const translateLink = getTranslateLink(routeConfiguration);
 
-  const notificationDot = notificationCount > 0 ? <div className={css.notificationDot} /> : null;
+  // The server draws every page signed out, so its menu button has no red dot. The browser may
+  // already know about the member's orders that need attention on its first draw (the alert
+  // counts are asked for before the page wakes up, but not waited for), so the dot waits for the
+  // page to wake up too, or React throws the server's page away (errors 418 and 423). The dot
+  // still comes before the first paint, so it never blinks when moving from page to page.
+  const notificationDot =
+    mountedBeforePaint && notificationCount > 0 ? <div className={css.notificationDot} /> : null;
 
   const hasMatchMedia = typeof window !== 'undefined' && window?.matchMedia;
   const isMobileLayout = hasMatchMedia
