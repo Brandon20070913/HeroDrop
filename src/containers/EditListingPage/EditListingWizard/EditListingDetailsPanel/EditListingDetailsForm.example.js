@@ -178,9 +178,9 @@ export const WithAiSuggestions = {
     pickSelectedCategories: values => pickCategoryFields(values, 'categoryLevel', 1, aiCategories),
     listingFieldsConfig: aiListingFields,
     initialValues: {
-      title: 'Hasbro Marvel Legends Retro Spider-Man F3695',
+      title: 'Hasbro Marvel Legends Retro Collection F3695',
       description:
-        'A Marvel Legends Retro Collection Spider-Man, sealed on its card.\n\nThe card has a soft crease on the top left corner and a small scuff on the bubble.',
+        'A Marvel Legends Retro Collection figure, sealed on its card.\n\nThe card has a soft crease on the top left corner and a small scuff on the bubble.',
       listingType: 'sell-bicycles',
       transactionProcessAlias: 'default-purchase/release-1',
       unitType: 'item',
@@ -189,10 +189,10 @@ export const WithAiSuggestions = {
       pub_condition: 'new-sealed',
     },
     aiNotes: {
-      title: { value: 'Hasbro Marvel Legends Retro Spider-Man F3695', confidence: 'high' },
+      title: { value: 'Hasbro Marvel Legends Retro Collection F3695', confidence: 'high' },
       description: {
         value:
-          'A Marvel Legends Retro Collection Spider-Man, sealed on its card.\n\nThe card has a soft crease on the top left corner and a small scuff on the bubble.',
+          'A Marvel Legends Retro Collection figure, sealed on its card.\n\nThe card has a soft crease on the top left corner and a small scuff on the bubble.',
         confidence: 'medium',
       },
       categoryLevel1: { value: 'action-figures', confidence: 'high' },

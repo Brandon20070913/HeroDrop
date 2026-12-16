@@ -26,7 +26,7 @@ const drafts = [
   },
   {
     id: '00000000-0000-0000-0000-000000000002',
-    title: 'Hot Toys Iron Man Mark III 1/6 scale figure',
+    title: 'Hot Toys Marvel 1/6 scale figure',
     price: null,
     ebayPrice: { amount: 320, currency: 'GBP' },
     ebayQuantity: null,
@@ -42,7 +42,7 @@ const drafts = [
   },
   {
     id: '00000000-0000-0000-0000-000000000004',
-    title: 'Funko Pop Disney Stitch 159',
+    title: 'Funko Pop Disney vinyl figure',
     price: new Money(1800, 'USD'),
     ebayPrice: { amount: 18, currency: 'USD' },
     ebayQuantity: null,
@@ -104,7 +104,7 @@ export const EbayImportDone = view({
   result: {
     created: 9,
     skipped: [
-      { row: 4, title: 'Pokemon Charizard holo card', reason: 'not-allowed' },
+      { row: 4, title: 'Pokemon holo card', reason: 'not-allowed' },
       { row: 7, title: 'Vintage toy lot from the attic', reason: 'unclear' },
     ],
   },
