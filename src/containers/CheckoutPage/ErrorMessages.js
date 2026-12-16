@@ -1,6 +1,7 @@
 import React from 'react';
 
-import { FormattedMessage } from '../../util/reactIntl';
+import { FormattedDate, FormattedMessage } from '../../util/reactIntl';
+import configHeroDrop from '../../config/configHeroDrop';
 import {
   isTransactionInitiateAmountTooLowError,
   isTransactionInitiateMissingStripeAccountError,
@@ -15,6 +16,7 @@ import {
 } from '../../util/errors';
 
 import { isBlockedOrderError } from '../../util/capeswapSafety';
+import { pauseOfError } from '../../util/capeswapBuyerPauseCore';
 
 // CapeSwap Ships to my country (22 features, 12): the server refused the address's country
 const isShipsToOrderError = error =>
@@ -32,6 +34,25 @@ const isBundleOrderError = error =>
     !!error.data?.capeswapBundleError);
 
 import css from './CheckoutPage.module.css';
+
+// CapeSwap buyer pause (new 12, feature 10): the server refused the order because the buyer is
+// paused for failed deals (the Terms, 13.4). Only the server sends this, and only while the
+// feature is on.
+const buyerPauseMessage = pause =>
+  pause.state === 'days' ? (
+    <FormattedMessage
+      id="HeroDrop.new12.buyerPause.checkout.days"
+      values={{
+        date: <FormattedDate value={pause.until} year="numeric" month="long" day="numeric" />,
+        email: configHeroDrop.supportEmail,
+      }}
+    />
+  ) : (
+    <FormattedMessage
+      id="HeroDrop.new12.buyerPause.checkout.untilContact"
+      values={{ email: configHeroDrop.supportEmail }}
+    />
+  );
 
 // User friction #31: the server's guard found that the total changed between the page and the
 // payment (server/api-util/assertExpectedPayinTotal.js). Nothing was charged.
@@ -66,9 +87,14 @@ export const getErrorMessages = (
   const isChargeDisabledError = isTransactionChargeDisabledError(initiateOrderError);
   const stripeErrors = transactionInitiateOrderStripeErrors(initiateOrderError);
 
+  const initiatePause = pauseOfError(initiateOrderError);
+  const speculatePause = pauseOfError(speculateTransactionError);
+
   // We want to show one error at a time for the real transition
   if (listingNotFound) {
     listingNotFoundErrorMessage = <FormattedMessage id="CheckoutPage.listingNotFoundError" />;
+  } else if (initiatePause) {
+    initiateOrderErrorMessage = buyerPauseMessage(initiatePause);
   } else if (isBlockedOrderError(initiateOrderError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
@@ -131,7 +157,9 @@ export const getErrorMessages = (
   }
 
   // We want to show one error at a time for speculateTransition
-  if (isBlockedOrderError(speculateTransactionError)) {
+  if (speculatePause) {
+    speculateErrorMessage = buyerPauseMessage(speculatePause);
+  } else if (isBlockedOrderError(speculateTransactionError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer
     speculateErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
   } else if (isBundleOrderError(speculateTransactionError)) {
@@ -174,6 +202,7 @@ export const getErrorMessages = (
   ) : null;
   const speculateTransactionErrorMessageParagraph =
     speculateTransactionError &&
+    !speculatePause &&
     !isTransactionInitiateMissingStripeAccountError(speculateTransactionError) ? (
       <p className={css.speculateError}>
         <FormattedMessage id="CheckoutPage.speculateTransactionError" />

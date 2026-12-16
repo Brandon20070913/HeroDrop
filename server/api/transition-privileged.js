@@ -26,6 +26,8 @@ const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCountry');
 const { assertDeliveryMethod } = require('../api-util/capeswapPickup/pickup');
 const capeswapDeals = require('../api-util/capeswapDeals');
+const capeswapBuyerPause = require('../api-util/capeswapNew12/buyerPause');
+const { isNew12On } = require('../api-util/capeswapNew12/switches');
 
 const { Money } = sharetribeSdk.types;
 
@@ -170,11 +172,21 @@ module.exports = (req, res) => {
   // HeroDrop Gold: see the same lines in initiate-privileged.js.
   const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
 
+  // CapeSwap buyer pause (new 12, feature 10): see the same lines in initiate-privileged.js.
+  // Here it is paying after an inquiry (transition/request-payment-after-inquiry); other steps
+  // ask nothing.
+  const pausePromise = capeswapBuyerPause.assertBuyerNotPaused({
+    sdk,
+    transition: transitionName,
+    isOn: isNew12On('buyerPause'),
+  });
+
   Promise.all([
     transactionPromise(sdk, bodyParams?.id),
     fetchCommission(sdk),
     promoPromise,
     goldPromise,
+    pausePromise,
   ])
     .then(async responses => {
       const [showTransactionResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer] = responses;
@@ -306,7 +318,10 @@ module.exports = (req, res) => {
         .end();
     })
     .catch(e => {
-      // A refused promo code is an answer for the buyer, not a server problem: no error log.
-      handleError(res, e, { skipErrorLogging: heroDropPromo.isPromoError(e) });
+      // A refused promo code, or a paused buyer, is an answer for the buyer, not a server
+      // problem: no error log.
+      handleError(res, e, {
+        skipErrorLogging: heroDropPromo.isPromoError(e) || capeswapBuyerPause.isPausedError(e),
+      });
     });
 };

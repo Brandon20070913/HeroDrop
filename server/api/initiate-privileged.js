@@ -21,6 +21,8 @@ const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
 const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const capeswapDeals = require('../api-util/capeswapDeals');
+const capeswapBuyerPause = require('../api-util/capeswapNew12/buyerPause');
+const { isNew12On } = require('../api-util/capeswapNew12/switches');
 
 const { Money } = sharetribeSdk.types;
 
@@ -117,12 +119,23 @@ module.exports = (req, res) => {
     isOn: isFeature22On('blockReport'),
   });
 
+  // CapeSwap buyer pause (new 12, feature 10): a buyer paused for failed deals (the Terms, 13.4)
+  // can't start a purchase. The server reads the buyer's own orders; nothing from the request
+  // body decides it. While the feature is off this asks nothing. It changes no price, fee or
+  // line item.
+  const pausePromise = capeswapBuyerPause.assertBuyerNotPaused({
+    sdk,
+    transition: transitionName,
+    isOn: isNew12On('buyerPause'),
+  });
+
   Promise.all([
     listingPromise(sdk, bodyParams?.params?.listingId),
     fetchCommission(sdk),
     promoPromise,
     goldPromise,
     blockPromise,
+    pausePromise,
   ])
     .then(async ([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
@@ -239,13 +252,14 @@ module.exports = (req, res) => {
         .end();
     })
     .catch(e => {
-      // A refused promo code, or a buyer the seller blocked, is an answer for the buyer, not a
-      // server problem: no error log.
+      // A refused promo code, a buyer the seller blocked, or a paused buyer is an answer for the
+      // buyer, not a server problem: no error log.
       handleError(res, e, {
         skipErrorLogging:
           heroDropPromo.isPromoError(e) ||
           capeswapBlocks.isBlockedError(e) ||
-          capeswapDeals.isBundleError(e),
+          capeswapDeals.isBundleError(e) ||
+          capeswapBuyerPause.isPausedError(e),
       });
     });
 };

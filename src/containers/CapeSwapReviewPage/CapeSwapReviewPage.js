@@ -22,6 +22,7 @@ import GrowthQueues from './GrowthQueues';
 import CartReminderCard from './CartReminderCard';
 import LateShippingCard from './LateShippingCard';
 import DisputePhotosCard from './DisputePhotosCard';
+import BuyerPauseCard from './BuyerPauseCard';
 import ListingReportsQueue from './ListingReportsQueue';
 import PhotoProofQueue from './PhotoProofQueue';
 import SafetyQueues from './SafetyQueues';
@@ -336,6 +337,8 @@ const CapeSwapReviewPage = () => {
           <LateShippingCard />
           {/* CapeSwap new 12 (9): the photos a buyer added to "Report a problem" */}
           <DisputePhotosCard />
+          {/* CapeSwap new 12 (10): "buyer at fault" marks and the buyer pause (the Terms, 13.4) */}
+          <BuyerPauseCard />
         </div>
       </LayoutSingleColumn>
     </Page>

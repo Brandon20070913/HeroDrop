@@ -73,6 +73,26 @@ const configNew12 = {
       enabled: false,
       maxPhotos: 6,
     },
+    // 10. Buyer pause (user friction Q2, report N13; the Terms, 13.4): a failed deal is an
+    //     order CapeSwap cancels because the buyer was at fault, for example a false claim. An
+    //     admin marks such an order "buyer at fault" on /admin/review (and can undo a mistaken
+    //     mark). The server then refuses every new purchase by that buyer while they are
+    //     paused; checkout says until when, with the support email. No email is sent, and no
+    //     price, payout or order step changes. The marks are kept on the orders only (their
+    //     metadata, which only this site's server can write), never on the member's profile.
+    //     rules: the numbers from the Terms (13.4), in one place:
+    //       pauseAt         at this many marks, buying is off for pauseDays days from the
+    //                       newest mark, then back on by itself
+    //       pauseDays       how long that pause lasts
+    //       untilContactAt  at this many marks, buying stays off until an admin presses "Turn
+    //                       buying back on" on /admin/review (the marks stay)
+    {
+      number: 10,
+      id: 'buyerPause',
+      name: 'Buyer pause',
+      enabled: false,
+      rules: { pauseAt: 3, pauseDays: 30, untilContactAt: 5 },
+    },
     // 11. Family Mode in search suggestions (user friction 19): the site had no search
     //     suggestions, so this adds them: up to 5 matching listings under the search box while
     //     someone types. With Family Mode on, mature listings are never suggested.

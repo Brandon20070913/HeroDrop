@@ -59,6 +59,7 @@ const capeswapAccountNotice = require('./api/capeswapAccountNotice');
 const capeswapSpelling = require('./api/capeswapSpelling');
 const capeswapDisputePhotos = require('./api/capeswapDisputePhotos');
 const capeswapMembershipBilling = require('./api/capeswapMembershipBilling');
+const capeswapBuyerPause = require('./api/capeswapBuyerPause');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -367,6 +368,15 @@ router.post(
 // CapeSwap new 12, feature 8: a member's renewal date and past charges, read from Stripe
 router.get('/capeswap/membership-billing', (req, res) =>
   capeswapMembershipBilling.billing(req, res)
+);
+// CapeSwap new 12, feature 10: the buyer pause tools on /admin/review (admins only)
+router.get('/capeswap/admin/buyer-pause', (req, res) => capeswapBuyerPause.lookup(req, res));
+router.get('/capeswap/admin/buyer-pause/recent', (req, res) => capeswapBuyerPause.recent(req, res));
+router.post('/capeswap/admin/buyer-pause/order', smallJson, (req, res) =>
+  capeswapBuyerPause.changeOrder(req, res)
+);
+router.post('/capeswap/admin/buyer-pause/lift', smallJson, (req, res) =>
+  capeswapBuyerPause.lift(req, res)
 );
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
