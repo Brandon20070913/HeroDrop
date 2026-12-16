@@ -439,3 +439,76 @@ describe('CapeSwap labels card, over $500 (Build 4)', () => {
     );
   });
 });
+
+describe('CapeSwap labels card: the box from the Shipping price helper, and the box line', () => {
+  const helperListing = createListing('listing-3', {
+    publicData: {
+      capeswapHelperBox: { lengthIn: 14, widthIn: 10, heightIn: 4, weightLb: 2 },
+    },
+  });
+
+  it("uses the helper's box when the listing has none, without asking, and saves nothing", async () => {
+    window.fetch = labelServer();
+    renderCard({ listing: helperListing });
+    // The box shows next to "Buy a label" before anything is asked
+    const start = screen.getByRole('button', { name: 'Buy a label' });
+    expect(start.parentElement).toHaveTextContent('Box: 14 × 10 × 4 in, 2 lb. Change');
+    expect(window.fetch).not.toHaveBeenCalled();
+    await openBox();
+
+    expect(await screen.findByText('Our pick')).toBeInTheDocument();
+    expect(bodyOf(callsTo('/api/capeswap/labels/rates')[0])).toEqual({
+      transactionId: TX_ID.uuid,
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '2',
+    });
+    expect(screen.queryByLabelText('Length (in)')).toBe(null);
+    expect(screen.queryByText(/We'll save this size/)).toBe(null);
+  });
+
+  it('shows the box with "Change" right beside "Buy label"', async () => {
+    window.fetch = labelServer();
+    renderCard();
+    await openBox();
+    const buy = await screen.findByRole('button', { name: 'Buy label for $8.45' });
+    const row = buy.parentElement;
+    expect(row).toHaveTextContent('Box: 12 × 9 × 2 in, 1.5 lb. Change');
+    expect(Array.from(row.querySelectorAll('button')).map(b => b.textContent)).toEqual([
+      'Buy label for $8.45',
+      'Change',
+    ]);
+  });
+
+  it('"Change" next to "Buy a label" opens the box form without asking for prices', async () => {
+    window.fetch = labelServer();
+    renderCard({ listing: helperListing });
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Length (in)')).toHaveValue('14');
+    expect(screen.getByText(/Filled in from the Shipping price helper/)).toBeInTheDocument();
+    // The helper's box as it is isn't saved again; a changed box is
+    expect(screen.queryByText(/We'll save this size/)).toBe(null);
+    await userEvent.clear(screen.getByLabelText('Weight (lb)'));
+    await userEvent.type(screen.getByLabelText('Weight (lb)'), '3');
+    expect(screen.getByText(/We'll save this size/)).toBeInTheDocument();
+  });
+
+  it('still asks for the box when the listing and the helper have none', async () => {
+    window.fetch = labelServer();
+    renderCard({
+      listing: createListing('listing-4', { publicData: {} }),
+      privateData: {
+        capeswapShipFrom: SHIP_FROM,
+        capeswapShipping: { box: 'small', weightPounds: 2 },
+      },
+    });
+    // No box line until the seller answers
+    expect(screen.queryByText(/^Box:/)).toBe(null);
+    await openBox();
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Length (in)')).toHaveValue('9');
+    expect(screen.getByText(/Filled in from the last box you used/)).toBeInTheDocument();
+  });
+});

@@ -80,3 +80,15 @@ describe('Shipping price helper: Use this price fills the box when it is blank',
     expect(helperBoxValues(blank, { ...parcel, weightLb: 200 })).toBe(null);
   });
 });
+
+describe("Shipping price helper: the helper's box is saved with the listing", () => {
+  const { helperBoxUpdate } = require('./FirstsBoxFields');
+
+  it('saves the whole box while the listing ships, and nothing otherwise', () => {
+    const parcel = { lengthIn: 14, widthIn: 10, heightIn: 4, weightLb: 2.5 };
+    expect(helperBoxUpdate(parcel, true)).toEqual({ capeswapHelperBox: parcel });
+    expect(helperBoxUpdate(parcel, false)).toEqual({});
+    expect(helperBoxUpdate(null, true)).toEqual({});
+    expect(helperBoxUpdate({ ...parcel, widthIn: '' }, true)).toEqual({});
+  });
+});

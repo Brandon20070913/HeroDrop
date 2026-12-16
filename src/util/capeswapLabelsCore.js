@@ -394,15 +394,46 @@ function insidesOf(text) {
     : null;
 }
 
+// The box and weight the seller used in the Shipping price helper for this listing ("Use this
+// price"), saved in the listing's public data with the Delivery step
+var HELPER_BOX_KEY = 'capeswapHelperBox';
+
 /**
- * The box to start the form with: the listing's box size and weight (Delivery Heads-Up), or
- * else the seller's last box and weight from the shipping helper, or else empty fields. The
- * seller can change every number.
+ * The listing's box from the Shipping price helper, checked, or null.
+ *
+ * @param {Object?} listingPublicData
+ * @returns {Object|null} { lengthIn, widthIn, heightIn, weightLb } numbers
+ */
+function helperBoxOf(listingPublicData) {
+  var saved = listingPublicData && listingPublicData[HELPER_BOX_KEY];
+  var checked = saved ? checkParcel(saved) : null;
+  return checked && checked.ok ? checked.parcel : null;
+}
+
+/**
+ * Are two boxes the same size and weight?
+ */
+function sameParcel(a, b) {
+  return (
+    !!a &&
+    !!b &&
+    PARCEL_FIELDS.every(function(f) {
+      var x = numberOf(a[f.name]);
+      return x !== null && x === numberOf(b[f.name]);
+    })
+  );
+}
+
+/**
+ * The box to start with: the listing's box size and weight (Delivery Heads-Up), or else the
+ * box and weight from the Shipping price helper for this listing (both used without asking),
+ * or else the seller's last box and weight from the helper (only to fill in the form), or else
+ * empty fields. The seller can change every number.
  *
  * @param {Object?} listingPublicData
  * @param {Object?} sellerPrivateData
  * @returns {{ lengthIn: string, widthIn: string, heightIn: string, weightLb: string,
- *   from: 'listing'|'lastBox'|null }}
+ *   from: 'listing'|'helper'|'lastBox'|null }}
  */
 function startingParcel(listingPublicData, sellerPrivateData) {
   var p = listingPublicData || {};
@@ -419,6 +450,16 @@ function startingParcel(listingPublicData, sellerPrivateData) {
       heightIn: '' + numberOf(p.boxHeightIn),
       weightLb: '' + numberOf(p.boxWeightLb),
       from: 'listing',
+    };
+  }
+  var helper = helperBoxOf(p);
+  if (helper) {
+    return {
+      lengthIn: '' + helper.lengthIn,
+      widthIn: '' + helper.widthIn,
+      heightIn: '' + helper.heightIn,
+      weightLb: '' + helper.weightLb,
+      from: 'helper',
     };
   }
   var last = sellerPrivateData && sellerPrivateData.capeswapShipping;
@@ -655,6 +696,9 @@ module.exports = {
   pickRate: pickRate,
   compareToBuyerPaid: compareToBuyerPaid,
   insidesOf: insidesOf,
+  HELPER_BOX_KEY: HELPER_BOX_KEY,
+  helperBoxOf: helperBoxOf,
+  sameParcel: sameParcel,
   ESTIMATE_KEY: ESTIMATE_KEY,
   estimatePlaceFor: estimatePlaceFor,
   estimateKeyOf: estimateKeyOf,

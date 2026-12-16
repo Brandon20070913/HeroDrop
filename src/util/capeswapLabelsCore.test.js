@@ -306,3 +306,45 @@ describe('Shipping price helper: the CapeSwap label price on the Delivery step',
     ).toBe('listing');
   });
 });
+
+describe("CapeSwap labels: the Shipping price helper's box for a listing", () => {
+  const { startingParcel, helperBoxOf, sameParcel } = labelsCore;
+  const helper = { lengthIn: 14, widthIn: 10, heightIn: 4, weightLb: 2 };
+
+  it("comes after the listing's own box and before the seller's last box", () => {
+    const last = { capeswapShipping: { box: 'small', weightPounds: 1 } };
+    expect(startingParcel({ capeswapHelperBox: helper }, last)).toEqual({
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '2',
+      from: 'helper',
+    });
+    expect(
+      startingParcel(
+        {
+          boxLengthIn: 12,
+          boxWidthIn: 9,
+          boxHeightIn: 2,
+          boxWeightLb: 1.5,
+          capeswapHelperBox: helper,
+        },
+        last
+      ).from
+    ).toBe('listing');
+    expect(startingParcel({ capeswapHelperBox: { ...helper, weightLb: 0 } }, last).from).toBe(
+      'lastBox'
+    );
+  });
+
+  it('is read only when whole, and compared by its numbers', () => {
+    expect(helperBoxOf({ capeswapHelperBox: helper })).toEqual(helper);
+    expect(helperBoxOf({ capeswapHelperBox: { lengthIn: 14 } })).toBe(null);
+    expect(helperBoxOf(null)).toBe(null);
+    expect(
+      sameParcel({ lengthIn: '14', widthIn: '10.0', heightIn: '4', weightLb: '2' }, helper)
+    ).toBe(true);
+    expect(sameParcel({ ...helper, weightLb: 3 }, helper)).toBe(false);
+    expect(sameParcel(helper, null)).toBe(false);
+  });
+});

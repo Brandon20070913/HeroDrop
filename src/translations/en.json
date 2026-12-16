@@ -2356,6 +2356,7 @@
   "HeroDrop.labels.bought.testNote": "This is a test label. It says SAMPLE, it can't be used to mail anything, and no one was charged.",
   "HeroDrop.labels.bought.tracking": "Tracking number: {number}",
   "HeroDrop.labels.bought.what": "{carrier} {service} label bought.",
+  "HeroDrop.labels.box.from.helper": "Filled in from the Shipping price helper. Change any number to match the box you're sending.",
   "HeroDrop.labels.box.from.lastBox": "Filled in from the last box you used. Change any number to match the box you're sending.",
   "HeroDrop.labels.box.from.listing": "Filled in from your listing. Change any number to match the box you're sending.",
   "HeroDrop.labels.box.heightIn": "Height (in)",

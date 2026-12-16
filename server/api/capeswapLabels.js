@@ -71,6 +71,8 @@ const {
   checkShipFrom,
   listingBoxData,
   listingHasBox,
+  helperBoxOf,
+  sameParcel,
   pickRate,
   isTooValuableToInsure,
   labelOf,
@@ -182,7 +184,10 @@ const requireReady = (res, env = process.env) => {
  */
 const saveBoxOnListing = async (client, listing, parcel) => {
   const listingId = idOf(listing?.id);
-  if (!listingId || listingHasBox(listing?.attributes?.publicData)) {
+  const publicData = listing?.attributes?.publicData;
+  // Not when the listing has a box, or when this is the Shipping price helper's box for the
+  // listing as it is (the seller wasn't asked for anything)
+  if (!listingId || listingHasBox(publicData) || sameParcel(parcel, helperBoxOf(publicData))) {
     return false;
   }
   try {

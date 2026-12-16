@@ -1834,3 +1834,56 @@ describe('Shipping price helper: a CapeSwap label price for a listing', () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("Build 3: the Shipping price helper's box for a listing", () => {
+  beforeAll(() => {
+    configLabels.sellerAccounts = false;
+  });
+  afterAll(() => {
+    configLabels.sellerAccounts = true;
+  });
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  // Its own seller, so these tests don't share the earlier per-minute limits
+  const SELLER_H = '00000000-0000-4000-8000-0000000000e3';
+  const HELPER = { lengthIn: 14, widthIn: 10, heightIn: 4, weightLb: 2 };
+  const priceFor = async box => {
+    const { posts } = sharetribe(paidOrder({ seller: SELLER_H }), {
+      listingPublicData: { capeswapHelperBox: HELPER },
+    });
+    signedIn({ userId: SELLER_H, account: null });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...box } }, res, { env: ENV, transport });
+    return { res, posts };
+  };
+
+  it("doesn't save the helper's box on the listing again when it is used as it is", async () => {
+    const { res, posts } = await priceFor({
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '2',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.boxSaved).toBe(false);
+    expect(posts.some(([path]) => path === 'listings/update')).toBe(false);
+  });
+
+  it('saves the box the seller changed it to', async () => {
+    const { res, posts } = await priceFor({
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '3',
+    });
+    expect(res.body.boxSaved).toBe(true);
+    expect(posts.find(([path]) => path === 'listings/update')[1].publicData).toEqual({
+      boxLengthIn: 14,
+      boxWidthIn: 10,
+      boxHeightIn: 4,
+      boxWeightLb: 3,
+    });
+  });
+});

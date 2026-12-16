@@ -33,6 +33,7 @@ import {
 import {
   firstsBoxInitialValues,
   firstsBoxUpdate,
+  helperBoxUpdate,
   helperBoxValues,
   pickBoxValues,
 } from '../CapeSwapFirsts/FirstsBoxFields';
@@ -156,6 +157,9 @@ const EditListingDeliveryPanel = props => {
   const shipsToOn = useFeature22('shipsTo');
   const formApiRef = useRef(null);
   const [formVersion, setFormVersion] = useState(0);
+  // The helper's box and weight from "Use this price", saved with the listing (CapeSwap labels
+  // start from it when the listing has no box of its own)
+  const helperBoxRef = useRef(null);
 
   const {
     className,
@@ -218,6 +222,7 @@ const EditListingDeliveryPanel = props => {
             // The helper's box size and weight fill "Shipping box size and weight" when it's
             // still blank (the label box reads it later)
             const boxValues = headsUpOn ? helperBoxValues(current, parcel) : null;
+            helperBoxRef.current = parcel || null;
             setState({
               initialValues: {
                 ...current,
@@ -291,6 +296,8 @@ const EditListingDeliveryPanel = props => {
                 ...shipsToUpdate(values, shipsToOn, shippingEnabled),
                 // CapeSwap new 12 (4): Ships from
                 ...shipsFromChange,
+                // CapeSwap labels: the Shipping price helper's box for this listing
+                ...helperBoxUpdate(helperBoxRef.current, shippingEnabled),
               },
               ...(codePickup ? { privateData: codePickup.privateData } : {}),
             };
