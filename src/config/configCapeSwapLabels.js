@@ -47,12 +47,14 @@ const configCapeSwapLabels = {
   // How long the server waits for the label company (seconds)
   timeoutSeconds: 20,
 
-  // Build 6: every seller gets a hidden label account of their own under CapeSwap's platform
-  // account, made the first time they ask for prices, and every label is bought in it
-  // (Brandon's answer: CapeSwap is a platform account, December 15, 2026). Sellers never see it.
-  // For developers only: false buys labels in CapeSwap's own account instead (for example if
-  // the label company says seller accounts don't work with a test key).
-  sellerAccounts: true,
+  // Build 6: true gives every seller a hidden label account of their own under CapeSwap's
+  // platform account, made the first time they ask for prices, and every label is bought in it.
+  // Sellers never see it. false buys every label in CapeSwap's own account.
+  // OFF since December 15, 2026 (Brandon's choice): on staging the label company refused to make
+  // a seller account with CapeSwap's test key, although the key itself worked. Turn it back on
+  // only once the label company confirms seller ("managed") accounts work for CapeSwap.
+  // For developers only.
+  sellerAccounts: false,
 
   // Build 5: the server setting with CapeSwap's own secret for the tracking address the label
   // company sends updates to (https://<site>/api/capeswap/labels/tracking-update?token=<it>).

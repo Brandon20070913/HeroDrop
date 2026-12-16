@@ -13,6 +13,8 @@
  * Every failure is a LabelError with a short code the rest of the code turns into a message:
  *   no-key, live-key-refused, not-a-test-key: the key setting
  *   key-rejected: the label company refused the key (401/403)
+ *     (but a 401/403 while making or setting up a seller's account is "refused": it says the
+ *     account isn't allowed, not that the key is bad, so it never switches labels off)
  *   busy: too many calls (429)
  *   no-answer: no answer in time, a network failure or a 5xx
  *   refused: any other refusal (4xx)
@@ -80,7 +82,11 @@ const createShippo = ({
   const key = keyOf(env);
   const timeoutMs = (configLabels.timeoutSeconds || 20) * 1000;
 
-  const call = async (method, path, { body = null, query = null, forAccount = accountId } = {}) => {
+  const call = async (
+    method,
+    path,
+    { body = null, query = null, forAccount = accountId, accountSetup = false } = {}
+  ) => {
     const headers = {
       Authorization: `ShippoToken ${key}`,
       Accept: 'application/json',
@@ -104,7 +110,10 @@ const createShippo = ({
       throw new LabelError('no-answer');
     }
     if (!res || !res.ok) {
-      const code = errorCodeOf(res?.status || 0);
+      const plainCode = errorCodeOf(res?.status || 0);
+      // Making or setting up a seller account: a 401/403 means that isn't allowed, not that the
+      // key is bad (staging, December 15, 2026: the key worked, the account was refused)
+      const code = accountSetup && plainCode === 'key-rejected' ? 'refused' : plainCode;
       if (code === 'key-rejected' && typeof onKeyRejected === 'function') {
         onKeyRejected();
       }
@@ -204,6 +213,7 @@ const createShippo = ({
           company_name: companyName,
         },
         forAccount: null,
+        accountSetup: true,
       }),
 
     /**
@@ -211,7 +221,10 @@ const createShippo = ({
      * company's own carrier contract.
      */
     registerCarrier: carrier =>
-      call('POST', '/carrier_accounts/register/new', { body: { carrier, parameters: {} } }),
+      call('POST', '/carrier_accounts/register/new', {
+        body: { carrier, parameters: {} },
+        accountSetup: true,
+      }),
 
     /**
      * Build 5: a tracking number's latest status ('shippo' is the label company's test carrier).

@@ -26,8 +26,9 @@
  *   no-rates, rate-gone, label-refused, in-progress, too-valuable (Build 4: worth more than the
  *   insurance covers), no-signature-rates and extras-missing (Build 4)
  *
- * Build 6: every label call goes through the seller's own hidden label account
- * (sellerAccounts.js), made the first time they ask for prices.
+ * Build 6: with sellerAccounts on (src/config/configCapeSwapLabels.js), every label call goes
+ * through the seller's own hidden label account (sellerAccounts.js), made the first time they
+ * ask for prices. Off, labels are bought in CapeSwap's own account.
  *
  * Build 5, tracking (never starts an order step or a payout):
  *   POST /api/capeswap/labels/tracking { transactionId }: "Check for an update", for the buyer,
@@ -43,11 +44,13 @@ const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
 const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
 const { itemPriceCentsOf } = require('../../src/util/capeswapShipPhotoCore');
-const {
-  carriers: CARRIERS,
-  sellerAccounts: SELLER_ACCOUNTS,
-  signatureType: SIGNATURE_TYPE,
-} = require('../../src/config/configCapeSwapLabels');
+const configLabels = require('../../src/config/configCapeSwapLabels');
+
+const CARRIERS = configLabels.carriers;
+const SIGNATURE_TYPE = configLabels.signatureType;
+
+// Build 6: seller accounts on or off, read on each request (tests change it)
+const sellerAccountsOn = () => configLabels.sellerAccounts === true;
 const {
   ensureSellerAccount,
   sealedAccountOf,
@@ -258,7 +261,7 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
     }
     // Build 6: the seller's own hidden label account, made the first time
     let account = null;
-    if (SELLER_ACCOUNTS) {
+    if (sellerAccountsOn()) {
       try {
         account = await ensureSellerAccount({
           env,
@@ -353,10 +356,11 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
       return null;
     }
     // Build 6: bought in the seller's own label account (where the prices were made)
-    const account = SELLER_ACCOUNTS
+    const accountsOn = sellerAccountsOn();
+    const account = accountsOn
       ? sealedAccountOf(env, who.userId, who.user?.attributes?.profile?.privateData)
       : null;
-    if (SELLER_ACCOUNTS && !account) {
+    if (accountsOn && !account) {
       return sendError(res, 'bad-request', { reason: 'rate-gone' });
     }
     const shippo = labelsShippo({ env, transport, accountId: account?.id || null });

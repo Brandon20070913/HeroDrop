@@ -7,8 +7,19 @@ jest.mock('../api-util/capeswapFirsts/routeHelpers', () => {
 });
 
 const { requireUser } = require('../api-util/capeswapFirsts/routeHelpers');
-const { resetLabelsSetupForTests } = require('../api-util/capeswapLabels/setup');
+const { isLabelsOn, resetLabelsSetupForTests } = require('../api-util/capeswapLabels/setup');
+const configLabels = require('../../src/config/configCapeSwapLabels');
 const labels = require('./capeswapLabels');
+
+// Builds 1 to 6 were written with seller accounts on. The setting has been off since
+// December 15, 2026, and the last section tests that.
+const ACCOUNTS_SETTING = configLabels.sellerAccounts;
+beforeAll(() => {
+  configLabels.sellerAccounts = true;
+});
+afterAll(() => {
+  configLabels.sellerAccounts = ACCOUNTS_SETTING;
+});
 
 const TEST_KEY = 'shippo_test_0123456789abcdef';
 const ENV = {
@@ -1228,6 +1239,8 @@ describe('Build 6: a hidden label account per seller', () => {
 
   // Its own seller, so these tests don't share the earlier per-minute limits
   const SELLER_6 = '00000000-0000-4000-8000-0000000000a6';
+  const SELLER_6_401 = '00000000-0000-4000-8000-0000000000b6';
+  const SELLER_6_403 = '00000000-0000-4000-8000-0000000000c6';
   const NEW_ACCOUNT = 'acct_new_0001';
   const accountCompany = (overrides = {}) =>
     labelCompany({
@@ -1368,6 +1381,27 @@ describe('Build 6: a hidden label account per seller', () => {
     expect(calls.some(c => c.key === 'POST /shipments/')).toBe(false);
   });
 
+  // Staging, December 15, 2026: the key worked, but the label company answered 401/403 to
+  // making the account. That must stop only this request, never switch labels off for everyone.
+  it.each([401, 403])(
+    'a %s while making the account stops only this request; labels stay on',
+    async status => {
+      const seller = status === 401 ? SELLER_6_401 : SELLER_6_403;
+      sharetribe(paidOrder({ seller }));
+      signedIn({ userId: seller, account: null });
+      const { transport, calls } = accountCompany({
+        'POST /shippo-accounts': () => ({ status, body: {} }),
+      });
+      const res = fakeRes();
+      await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+      expect(res.statusCode).toBe(503);
+      expect(res.body).toMatchObject({ reason: 'seller-account' });
+      expect(calls.some(c => c.key === 'POST /shipments/')).toBe(false);
+      expect(isLabelsOn(ENV)).toBe(true);
+      expect(JSON.stringify(console.log.mock.calls)).toContain('seller-account-refused'); // eslint-disable-line no-console
+    }
+  );
+
   it('makes one account when two price requests arrive together', async () => {
     sharetribe(paidOrder({ seller: SELLER_6 }));
     signedIn({ userId: SELLER_6, account: null });
@@ -1377,5 +1411,75 @@ describe('Build 6: a hidden label account per seller', () => {
       labels.rates({ body: { transactionId: TX, ...BOX } }, fakeRes(), { env: ENV, transport }),
     ]);
     expect(calls.filter(c => c.key === 'POST /shippo-accounts')).toHaveLength(1);
+  });
+});
+
+describe("Seller accounts off (since December 15, 2026): labels in CapeSwap's own account", () => {
+  beforeAll(() => {
+    configLabels.sellerAccounts = false;
+  });
+  afterAll(() => {
+    configLabels.sellerAccounts = true;
+  });
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  // Its own seller, so these tests don't share the earlier per-minute limits
+  const SELLER_7 = '00000000-0000-4000-8000-0000000000a7';
+  const accountHeaders = calls => calls.map(c => c.headers['SHIPPO-ACCOUNT-ID']).filter(Boolean);
+
+  it('asks for prices without making or using a seller account', async () => {
+    sharetribe(paidOrder({ seller: SELLER_7 }));
+    const updateProfile = jest.fn(() => Promise.resolve({}));
+    signedIn({ userId: SELLER_7, account: null, updateProfile });
+    const { transport, calls } = labelCompany({
+      'POST /shippo-accounts': () => ({ status: 401, body: {} }),
+    });
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.rates.length).toBeGreaterThan(0);
+    expect(calls.some(c => c.key === 'POST /shippo-accounts')).toBe(false);
+    expect(calls.some(c => c.key === 'POST /carrier_accounts/register/new')).toBe(false);
+    expect(accountHeaders(calls)).toEqual([]);
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("buys and opens the label in CapeSwap's own account, even with an old seller account saved", async () => {
+    const { posts } = sharetribe(paidOrder({ seller: SELLER_7 }));
+    signedIn({ userId: SELLER_7 });
+    const { transport, calls } = labelCompany();
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(accountHeaders(calls)).toEqual([]);
+    // No account on the label means CapeSwap's own
+    expect(posts[0][1].metadata.capeswapLabel).not.toHaveProperty('account');
+
+    sharetribe(
+      paidOrder({
+        seller: SELLER_7,
+        last: 'transition/mark-delivered',
+        metadata: { capeswapLabel: posts[0][1].metadata.capeswapLabel },
+      })
+    );
+    signedIn({ userId: SELLER_7 });
+    const fileCalls = labelCompany();
+    const fileRes = fakeRes();
+    fileRes.removeHeader = () => {};
+    fileRes.type = () => fileRes;
+    fileRes.send = body => {
+      fileRes.body = body;
+      return fileRes;
+    };
+    await labels.file({ query: { transactionId: TX } }, fileRes, {
+      env: ENV,
+      transport: fileCalls.transport,
+    });
+    expect(fileRes.statusCode).toBe(200);
+    expect(accountHeaders(fileCalls.calls)).toEqual([]);
   });
 });
