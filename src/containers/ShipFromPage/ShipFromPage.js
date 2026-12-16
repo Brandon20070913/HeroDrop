@@ -176,7 +176,7 @@ const ShipFromForm = props => {
             validate={fieldCheck(intl, 'phone')}
           />
           <p className={css.hint}>
-            <FormattedMessage id="HeroDrop.labels.shipFrom.phoneHintWithEmail" />
+            <FormattedMessage id="HeroDrop.labels.shipFrom.phoneHintPrinted" />
           </p>
           <p className={css.error} role="alert">
             {failure ? (
@@ -264,7 +264,7 @@ const ShipFromPage = props => {
             <FormattedMessage id="HeroDrop.labels.shipFrom.heading" />
           </H3>
           <p className={css.intro}>
-            <FormattedMessage id="HeroDrop.labels.shipFrom.intro" />
+            <FormattedMessage id="HeroDrop.labels.shipFrom.introPrinted" />
           </p>
           {user.id ? (
             <ShipFromForm

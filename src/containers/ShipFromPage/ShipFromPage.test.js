@@ -58,7 +58,7 @@ describe('Ship from (CapeSwap labels, Build 2)', () => {
     expect(screen.queryByLabelText('Street address')).not.toBeInTheDocument();
   });
 
-  it('starts from the saved address and says buyers never see it', () => {
+  it('starts from the saved address and says the label prints it', () => {
     renderPage({
       currentUser: sellerWith({
         name: 'Sam Seller',
@@ -73,7 +73,9 @@ describe('Ship from (CapeSwap labels, Build 2)', () => {
     });
     expect(screen.getByRole('heading', { name: 'Ship from' })).toBeInTheDocument();
     expect(
-      screen.getByText(/Buyers never see it\. It must be in the United States\./)
+      screen.getByText(
+        /Buyers can't see it on CapeSwap, but it's printed on the label\. It must be in the United States\./
+      )
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Street address')).toHaveValue('215 CLAYTON ST');
     expect(screen.getByLabelText('State')).toHaveValue('CA');
@@ -111,6 +113,9 @@ describe('Ship from (CapeSwap labels, Build 2)', () => {
     renderPage();
     expect(
       screen.getByText(/The carrier gets this phone and your account email with each label/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/UPS labels also print the phone, so the buyer may see it on the box\./)
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText('Name'), 'Sam Seller');
     await user.type(screen.getByLabelText('Street address'), '215 Clayton St');

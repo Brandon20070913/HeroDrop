@@ -96,6 +96,7 @@ describe('CapeSwap labels card (Build 3)', () => {
   it('asks for the Ship from address first', () => {
     renderCard({ privateData: {} });
     expect(screen.getByRole('link', { name: 'add your Ship from address' })).toBeInTheDocument();
+    expect(screen.getByText(/Labels print it as the return address\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Buy a label' })).not.toBeInTheDocument();
   });
 
