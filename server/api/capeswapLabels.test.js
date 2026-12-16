@@ -191,3 +191,500 @@ describe('Build 2: saving the Ship from address', () => {
     expect(live.statusCode).toBe(503);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Build 3
+
+const { setIntegrationClientForTests } = require('../api-util/capeswapIntegration');
+const { clearCarrierCacheForTests } = require('../api-util/capeswapLabels/rates');
+
+const TX = '00000000-0000-4000-8000-0000000000f1';
+const SELLER = '00000000-0000-4000-8000-0000000000a1';
+const BUYER = '00000000-0000-4000-8000-0000000000b1';
+const LISTING = '00000000-0000-4000-8000-0000000000d1';
+const SHIP_FROM = {
+  name: 'Sam Seller',
+  street1: '215 CLAYTON ST',
+  street2: '',
+  city: 'SAN FRANCISCO',
+  state: 'CA',
+  zip: '94117',
+  phone: '',
+  checkedAt: '2026-12-15T10:00:00.000Z',
+};
+
+// A paid order, as the Integration API answers it (plain string ids)
+const paidOrder = ({
+  cents = 4500,
+  metadata = {},
+  last = 'transition/confirm-payment',
+  country = 'US',
+  seller = SELLER,
+} = {}) => ({
+  id: TX,
+  type: 'transaction',
+  attributes: {
+    processName: 'default-purchase',
+    lastTransition: last,
+    metadata,
+    protectedData: {
+      deliveryMethod: 'shipping',
+      shippingDetails: {
+        name: 'Bea Buyer',
+        phoneNumber: '512-555-0199',
+        address: {
+          line1: '1 Congress Ave',
+          line2: 'Apt 4',
+          city: 'Austin',
+          state: 'TX',
+          postalCode: '78701',
+          country,
+        },
+      },
+    },
+    lineItems: [
+      { code: 'line-item/item', lineTotal: { amount: cents, currency: 'USD' } },
+      { code: 'line-item/shipping-fee', lineTotal: { amount: 900, currency: 'USD' } },
+    ],
+  },
+  relationships: {
+    provider: { data: { id: seller, type: 'user' } },
+    customer: { data: { id: BUYER, type: 'user' } },
+    listing: { data: { id: LISTING, type: 'listing' } },
+  },
+});
+
+const sharetribe = tx => {
+  const posts = [];
+  const client = {
+    get: jest.fn(async () => ({
+      data: tx,
+      included: [{ id: LISTING, type: 'listing', attributes: { title: 'Hot Toys Iron Man' } }],
+    })),
+    post: jest.fn(async (path, body) => {
+      posts.push([path, body]);
+      return { data: {} };
+    }),
+  };
+  setIntegrationClientForTests(client);
+  return { posts, client };
+};
+
+const signedIn = ({ userId = SELLER, isAdmin = false, shipFrom = SHIP_FROM } = {}) =>
+  requireUser.mockResolvedValue({
+    userId,
+    isAdmin,
+    user: {
+      id: { uuid: userId },
+      attributes: { profile: { privateData: shipFrom ? { capeswapShipFrom: shipFrom } : {} } },
+    },
+    sdk: {},
+  });
+
+// A fake label company that also sees the query (carrier=usps)
+const labelCompany = (overrides = {}) => {
+  const calls = [];
+  const routes = {
+    'GET /carrier_accounts/': url => ({
+      body: {
+        results:
+          url.searchParams.get('carrier') === 'usps'
+            ? [{ object_id: 'ca_usps', carrier: 'usps', active: true }]
+            : [{ object_id: 'ca_ups', carrier: 'ups', active: true }],
+      },
+    }),
+    'POST /shipments/': () => ({
+      body: {
+        object_id: 'shp_1',
+        test: true,
+        address_to: { validation_results: { is_valid: true } },
+        rates: [
+          {
+            object_id: 'rate_ups_ground',
+            provider: 'UPS',
+            amount: '12.10',
+            currency: 'USD',
+            servicelevel: { name: 'Ground', token: 'ups_ground' },
+            estimated_days: 4,
+            test: true,
+          },
+          {
+            object_id: 'rate_usps_priority',
+            provider: 'USPS',
+            amount: '8.45',
+            currency: 'USD',
+            servicelevel: { name: 'Priority Mail', token: 'usps_priority' },
+            estimated_days: 2,
+            duration_terms: 'Delivery in 1 to 3 days.',
+            test: true,
+          },
+          {
+            object_id: 'rate_fedex',
+            provider: 'FedEx',
+            amount: '7.00',
+            currency: 'USD',
+            servicelevel: { name: 'Ground' },
+            test: true,
+          },
+        ],
+      },
+    }),
+    'GET /rates/rate_usps_priority': () => ({
+      body: {
+        object_id: 'rate_usps_priority',
+        shipment: 'shp_1',
+        provider: 'USPS',
+        amount: '8.45',
+        currency: 'USD',
+        servicelevel: { name: 'Priority Mail', token: 'usps_priority' },
+        test: true,
+      },
+    }),
+    'GET /shipments/shp_1': () => ({
+      body: { object_id: 'shp_1', metadata: `capeswap-order:${TX}` },
+    }),
+    'POST /transactions/': () => ({
+      body: {
+        object_id: 'lbl_1',
+        status: 'SUCCESS',
+        tracking_number: '9400100000000000000000',
+        label_url: 'https://deliver.example.com/label.pdf?Signature=abc',
+        test: true,
+      },
+    }),
+    'GET /transactions/lbl_1': () => ({
+      body: {
+        object_id: 'lbl_1',
+        label_url: 'https://deliver.example.com/label.pdf?Signature=fresh',
+      },
+    }),
+    ...overrides,
+  };
+  const transport = jest.fn(async (address, options = {}) => {
+    const url = new URL(address);
+    if (url.hostname === 'deliver.example.com') {
+      calls.push({ key: `FILE ${url.pathname}`, headers: options.headers || {} });
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/pdf' },
+        arrayBuffer: async () => Buffer.from('%PDF-1.4 test label'),
+      };
+    }
+    const key = `${options.method || 'GET'} ${url.pathname}`;
+    const body = options.body ? JSON.parse(options.body) : null;
+    calls.push({ key, body, headers: options.headers || {} });
+    const route = routes[key];
+    const answer = route ? route(url, body) : null;
+    if (!answer) {
+      return { ok: false, status: 404, json: async () => ({}) };
+    }
+    const status = answer.status || 200;
+    return { ok: status < 400, status, json: async () => answer.body };
+  });
+  return { transport, calls };
+};
+
+const BOX = { lengthIn: '12', widthIn: '9', heightIn: '2', weightLb: '1.5' };
+
+const fileRes = () => {
+  const res = fakeRes();
+  res.headers = {};
+  res.removed = [];
+  res.set = values => {
+    Object.assign(res.headers, typeof values === 'object' ? values : {});
+    return res;
+  };
+  res.type = t => {
+    res.headers['Content-Type'] = t;
+    return res;
+  };
+  res.removeHeader = name => res.removed.push(name);
+  res.send = body => {
+    res.body = body;
+    return res;
+  };
+  return res;
+};
+
+describe('Build 3: prices, buying the label, the label file', () => {
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  it('shows USPS and UPS prices only, cheapest first, for the box the seller typed', async () => {
+    sharetribe(paidOrder());
+    signedIn();
+    const { transport, calls } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.rates).toEqual([
+      expect.objectContaining({
+        rateId: 'rate_usps_priority',
+        carrier: 'usps',
+        service: 'Priority Mail',
+        amountCents: 845,
+        days: 2,
+      }),
+      expect.objectContaining({
+        rateId: 'rate_ups_ground',
+        carrier: 'ups',
+        service: 'Ground',
+        amountCents: 1210,
+        days: 4,
+      }),
+    ]);
+    const shipment = calls.find(c => c.key === 'POST /shipments/').body;
+    expect(shipment.carrier_accounts).toEqual(['ca_usps', 'ca_ups']);
+    expect(shipment.parcels[0]).toEqual({
+      length: '12',
+      width: '9',
+      height: '2',
+      distance_unit: 'in',
+      weight: '1.5',
+      mass_unit: 'lb',
+    });
+    expect(shipment.address_to).toMatchObject({
+      street1: '1 Congress Ave',
+      zip: '78701',
+      country: 'US',
+    });
+    expect(shipment.address_from).toMatchObject({ street1: '215 CLAYTON ST', zip: '94117' });
+    expect(shipment.metadata).toBe(`capeswap-order:${TX}`);
+    // No address or name in the log
+    expect(JSON.stringify(console.log.mock.calls)).not.toMatch(/Congress|Clayton|Bea|Sam/i); // eslint-disable-line no-console
+  });
+
+  it('buys a test label and saves the tracking number and cost on the order, nothing else', async () => {
+    const { posts } = sharetribe(paidOrder());
+    signedIn();
+    const { transport, calls } = labelCompany();
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, res, {
+      env: ENV,
+      transport,
+      now: new Date('2026-12-15T20:00:00Z'),
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(calls.find(c => c.key === 'POST /transactions/').body).toMatchObject({
+      rate: 'rate_usps_priority',
+      label_file_type: 'PDF',
+      async: false,
+    });
+    // Saved on the order's metadata, and that is the only thing written
+    expect(posts).toEqual([
+      [
+        'transactions/update_metadata',
+        {
+          id: TX,
+          metadata: {
+            capeswapLabel: {
+              labelId: 'lbl_1',
+              carrier: 'usps',
+              service: 'Priority Mail',
+              trackingNumber: '9400100000000000000000',
+              costCents: 845,
+              currency: 'USD',
+              boughtAt: '2026-12-15T20:00:00.000Z',
+              test: true,
+            },
+          },
+        },
+      ],
+    ]);
+    // The label file's link is never saved or sent to the browser
+    expect(JSON.stringify(posts)).not.toContain('deliver.example.com');
+    expect(JSON.stringify(res.body)).not.toContain('deliver.example.com');
+    // No order step (no transition) and nothing about money
+    expect(posts.some(([path]) => path.includes('transition'))).toBe(false);
+  });
+
+  it('refuses a price that was made for another order', async () => {
+    const { posts } = sharetribe(paidOrder());
+    signedIn();
+    const { transport, calls } = labelCompany({
+      'GET /shipments/shp_1': () => ({
+        body: { object_id: 'shp_1', metadata: 'capeswap-order:someone-else' },
+      }),
+    });
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({ reason: 'rate-gone' });
+    expect(calls.some(c => c.key === 'POST /transactions/')).toBe(false);
+    expect(posts).toEqual([]);
+  });
+
+  it('says so when the carrier refuses the label, and saves nothing', async () => {
+    const { posts } = sharetribe(paidOrder());
+    signedIn();
+    const { transport } = labelCompany({
+      'POST /transactions/': () => ({
+        body: { object_id: 'lbl_x', status: 'ERROR', messages: [{ text: 'bad' }], test: true },
+      }),
+    });
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.body).toMatchObject({ reason: 'label-refused' });
+    expect(posts).toEqual([]);
+  });
+
+  it('gives clear reasons: bad buyer address, no prices, no answer, no Ship from', async () => {
+    sharetribe(paidOrder());
+    signedIn();
+    const bad = labelCompany({
+      'POST /shipments/': () => ({
+        body: {
+          object_id: 'shp_2',
+          test: true,
+          address_to: { validation_results: { is_valid: false } },
+          rates: [],
+        },
+      }),
+    });
+    const badRes = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, badRes, {
+      env: ENV,
+      transport: bad.transport,
+    });
+    expect(badRes.body).toMatchObject({ reason: 'buyer-address' });
+
+    const none = labelCompany({
+      'POST /shipments/': () => ({ body: { object_id: 'shp_3', test: true, rates: [] } }),
+    });
+    const noneRes = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, noneRes, {
+      env: ENV,
+      transport: none.transport,
+    });
+    expect(noneRes.body).toMatchObject({ reason: 'no-rates' });
+
+    clearCarrierCacheForTests();
+    const silentRes = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, silentRes, {
+      env: ENV,
+      transport: jest.fn(() => Promise.reject(new Error('offline'))),
+    });
+    expect(silentRes.statusCode).toBe(502);
+    expect(silentRes.body).toMatchObject({ reason: 'no-answer' });
+
+    signedIn({ shipFrom: null });
+    const noFrom = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, noFrom, {
+      env: ENV,
+      transport: none.transport,
+    });
+    expect(noFrom.body).toMatchObject({ reason: 'no-ship-from' });
+  });
+
+  it('turns a refused box or address into "no prices", and a refused label into "nothing bought"', async () => {
+    const { posts } = sharetribe(paidOrder());
+    signedIn();
+    const turnedDown = labelCompany({
+      'POST /shipments/': () => ({ status: 400, body: { detail: 'bad' } }),
+      'POST /transactions/': () => ({ status: 400, body: { detail: 'bad' } }),
+    });
+    const ratesRes = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, ratesRes, {
+      env: ENV,
+      transport: turnedDown.transport,
+    });
+    expect(ratesRes.body).toMatchObject({ reason: 'no-rates' });
+
+    const buyRes = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_priority' } }, buyRes, {
+      env: ENV,
+      transport: turnedDown.transport,
+    });
+    expect(buyRes.body).toMatchObject({ reason: 'label-refused' });
+    expect(posts).toEqual([]);
+  });
+
+  it('only for the seller of a paid, not yet shipped US order without a label', async () => {
+    const { transport } = labelCompany();
+    const tries = [
+      [paidOrder({ seller: 'someone-else' }), 404, null],
+      [paidOrder({ last: 'transition/mark-delivered' }), 409, 'not-open'],
+      [paidOrder({ country: 'CA' }), 409, 'not-us'],
+      [
+        paidOrder({
+          metadata: { capeswapLabel: { labelId: 'l', carrier: 'usps', trackingNumber: '1' } },
+        }),
+        409,
+        'has-label',
+      ],
+    ];
+    for (const [tx, status, reason] of tries) {
+      sharetribe(tx);
+      signedIn();
+      const res = fakeRes();
+      await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+      expect(res.statusCode).toBe(status);
+      if (reason) {
+        expect(res.body.reason).toBe(reason);
+      }
+    }
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it('refuses a box that is too big or empty before asking for prices', async () => {
+    sharetribe(paidOrder());
+    signedIn();
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX, weightLb: '151' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.body).toMatchObject({ reason: 'field', field: 'weightLb' });
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  const LABELED = paidOrder({
+    last: 'transition/mark-delivered',
+    metadata: {
+      capeswapLabel: {
+        labelId: 'lbl_1',
+        carrier: 'usps',
+        trackingNumber: '9400100000000000000000',
+      },
+    },
+  });
+
+  it('opens the label file for the seller, fetched fresh and never with the key', async () => {
+    sharetribe(LABELED);
+    signedIn();
+    const { transport, calls } = labelCompany();
+    const res = fileRes();
+    await labels.file({ query: { transactionId: TX } }, res, { env: ENV, transport });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['Content-Type']).toBe('application/pdf');
+    expect(res.headers['Cache-Control']).toBe('private, no-store');
+    expect(`${res.body}`).toContain('%PDF');
+    const fileCall = calls.find(c => c.key.startsWith('FILE'));
+    expect(fileCall.headers.Authorization).toBeUndefined();
+  });
+
+  it('opens the label file for an admin, but never for the buyer', async () => {
+    sharetribe(LABELED);
+    const { transport } = labelCompany();
+    signedIn({ userId: 'admin-1', isAdmin: true });
+    const adminRes = fileRes();
+    await labels.file({ query: { transactionId: TX } }, adminRes, { env: ENV, transport });
+    expect(adminRes.statusCode).toBe(200);
+
+    signedIn({ userId: BUYER });
+    const buyerRes = fileRes();
+    await labels.file({ query: { transactionId: TX } }, buyerRes, { env: ENV, transport });
+    expect(buyerRes.statusCode).toBe(404);
+    expect(`${buyerRes.body}`).not.toContain('%PDF');
+  });
+});

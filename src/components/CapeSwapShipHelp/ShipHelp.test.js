@@ -75,4 +75,28 @@ describe('ShipHelp (fix #31)', () => {
     expect(sent).toEqual(["Here's the UPS tracking number for your order: 1Z999AA10123456784"]);
     expect(box).toHaveValue('');
   });
+
+  it('starts with a CapeSwap label tracking number filled in (the seller still sends it)', async () => {
+    const user = userEvent.setup();
+    const sent = [];
+    render(
+      <ShipHelp
+        listing={listingOf({ categoryLevel1: 'statues' })}
+        onSendTracking={text => {
+          sent.push(text);
+          return Promise.resolve({ payload: { uuid: 'message-1' } });
+        }}
+        filledTracking={{ carrier: 'usps', trackingNumber: '9400100000000000000000' }}
+      />,
+      { messages }
+    );
+    expect(screen.getByLabelText('Tracking number')).toHaveValue('9400100000000000000000');
+    expect(sent).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Send to buyer' }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        "Here's the USPS tracking number for your order: 9400100000000000000000",
+      ])
+    );
+  });
 });

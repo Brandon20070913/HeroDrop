@@ -11,24 +11,58 @@
  * it is a real US address first; only then is it saved in the seller's account (private data,
  * with the seller's own session), and never written to the log.
  *
+ * Build 3, the seller of a paid order that hasn't shipped yet:
+ *   POST /api/capeswap/labels/rates { transactionId, lengthIn, widthIn, heightIn, weightLb }:
+ *     USPS and UPS prices for the box (only when the seller clicks; never on a page load)
+ *   POST /api/capeswap/labels/buy { transactionId, rateId }: buys the TEST label and saves it
+ *     on the order (metadata.capeswapLabel: carrier, service, tracking number, cost). It does
+ *     NOT mark the order shipped, charge anyone or change a payout.
+ *   GET /api/capeswap/labels/file?transactionId=...: the label file, for the seller of the order
+ *     or an admin only. Fetched fresh from the label company each time; never saved.
+ *
  * Answers: { ok: true, ... } or { ok: false, error, reason }. reason, for the page's message:
- *   field (with field: the form field), address-not-found, not-us, busy, no-answer, save
+ *   field (with field: the form field), address-not-found, not-us, busy, no-answer, save,
+ *   not-shipping, not-open, has-label, no-ship-from, buyer-address, ship-from-address,
+ *   no-rates, rate-gone, label-refused, in-progress
  */
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
 const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
-const { checkShipFrom, SHIP_FROM_KEY } = require('../../src/util/capeswapLabelsCore');
+const {
+  checkParcel,
+  checkShipFrom,
+  labelOf,
+  labelOrderProblem,
+  shipFromOf,
+  SHIP_FROM_KEY,
+} = require('../../src/util/capeswapLabelsCore');
+const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const {
+  fromAddressOf,
+  loadOrder,
+  saveLabelOnOrder,
+  sellerIdOf,
+  toAddressOf,
+} = require('../api-util/capeswapLabels/orders');
+const { buyLabelFor, carrierAccountIds, getRates } = require('../api-util/capeswapLabels/rates');
 const {
   createUserLimit,
+  isUuid,
   requireUser,
   sendError,
   sendOk,
 } = require('../api-util/capeswapFirsts/routeHelpers');
 
 const shipFromLimit = createUserLimit({ perMinute: 5, perDay: 30 });
+const ratesLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+const buyLimit = createUserLimit({ perMinute: 5, perDay: 50 });
+const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
+
+// Orders whose label is being bought right now (one at a time per order, on this server)
+const buying = new Set();
 
 // The key problems: the seller is told labels aren't available right now
-const SETUP_CODES = ['no-key', 'live-key-refused', 'not-a-test-key', 'key-rejected'];
+const SETUP_CODES = ['no-key', 'live-key-refused', 'not-a-test-key', 'key-rejected', 'not-test'];
 
 /**
  * Answers a label company failure. Nothing about the person is logged.
@@ -110,9 +144,214 @@ const saveShipFrom = async (req, res, { env = process.env, transport } = {}) => 
   return sendOk(res, { shipFrom: result.address });
 };
 
+/**
+ * The seller's own paid, not yet shipped order, or null after an answer was sent.
+ *
+ * @returns {Promise<{ client, tx, listing }|null>}
+ */
+const sellersOpenOrder = async (res, txId, who) => {
+  const client = getIntegrationClient();
+  if (!client) {
+    sendError(res, 'setup-needed');
+    return null;
+  }
+  const { tx, listing } = await loadOrder(client, txId);
+  if (!tx || sellerIdOf(tx) !== who.userId) {
+    // The same answer as for an order that doesn't exist
+    sendError(res, 'not-found');
+    return null;
+  }
+  const problem = labelOrderProblem(tx.attributes);
+  if (problem) {
+    sendError(res, 'conflict', { reason: problem });
+    return null;
+  }
+  if (labelOf(tx.attributes?.metadata)) {
+    sendError(res, 'conflict', { reason: 'has-label' });
+    return null;
+  }
+  return { client, tx, listing };
+};
+
+const rates = async (req, res, { env = process.env, transport } = {}) => {
+  if (!requireSwitch(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { transactionId, ...box } = req.body || {};
+  if (!isUuid(transactionId)) {
+    return sendError(res, 'bad-request');
+  }
+  const parcel = checkParcel(box);
+  if (!parcel.ok) {
+    return sendError(res, 'bad-request', { reason: 'field', field: parcel.field });
+  }
+  const who = await requireUser(req, res);
+  if (!who || !ratesLimit(res, who.userId)) {
+    return null;
+  }
+  try {
+    const order = await sellersOpenOrder(res, transactionId, who);
+    if (!order) {
+      return null;
+    }
+    const shipFrom = shipFromOf(who.user?.attributes?.profile?.privateData);
+    if (!shipFrom) {
+      return sendError(res, 'conflict', { reason: 'no-ship-from' });
+    }
+    const shippo = labelsShippo({ env, transport });
+    const carrierAccounts = await carrierAccountIds(shippo);
+    if (!carrierAccounts.length) {
+      log({
+        event: 'off',
+        reason: 'no-carriers',
+        fix: 'Turn on USPS and UPS in the label company account (Carriers).',
+      });
+      return sendError(res, 'setup-needed', { reason: 'no-carriers' });
+    }
+    const result = await getRates({
+      shippo,
+      txId: transactionId,
+      from: fromAddressOf(shipFrom),
+      to: toAddressOf(order.tx),
+      parcel: parcel.parcel,
+      carrierAccounts,
+    });
+    if (result.problem) {
+      log({ event: 'rates-refused', reason: result.problem });
+      return sendError(res, 'bad-request', { reason: result.problem });
+    }
+    log({ event: 'rates', count: result.rates.length });
+    return sendOk(res, { rates: result.rates });
+  } catch (e) {
+    if (e?.code === 'refused') {
+      // The label company turned the box or an address down
+      log({ event: 'rates-refused', reason: 'refused', status: e.status || null });
+      return sendError(res, 'bad-request', { reason: 'no-rates' });
+    }
+    return sendLabelError(res, e, 'rates-failed');
+  }
+};
+
+const buy = async (req, res, { env = process.env, transport, now = new Date() } = {}) => {
+  if (!requireSwitch(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { transactionId, rateId } = req.body || {};
+  if (
+    !isUuid(transactionId) ||
+    typeof rateId !== 'string' ||
+    !/^[A-Za-z0-9_-]{8,64}$/.test(rateId)
+  ) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res);
+  if (!who || !buyLimit(res, who.userId)) {
+    return null;
+  }
+  if (buying.has(transactionId)) {
+    return sendError(res, 'conflict', { reason: 'in-progress' });
+  }
+  buying.add(transactionId);
+  try {
+    const order = await sellersOpenOrder(res, transactionId, who);
+    if (!order) {
+      return null;
+    }
+    const shippo = labelsShippo({ env, transport });
+    const result = await buyLabelFor({ shippo, txId: transactionId, rateId, now });
+    if (result.problem) {
+      log({ event: 'buy-refused', reason: result.problem, status: result.status || null });
+      return sendError(res, 'bad-request', { reason: result.problem });
+    }
+    const saved = await saveLabelOnOrder(order.client, transactionId, result.label);
+    if (!saved) {
+      // The label is bought but not on the order: the ids let CapeSwap put it there by hand.
+      // (Ids only: no person, no address, no tracking number.)
+      log({ event: 'label-save-failed', order: transactionId, label: result.label.labelId });
+      return sendError(res, 'failed', { reason: 'save' });
+    }
+    log({ event: 'label-bought', carrier: result.label.carrier, test: result.label.test });
+    return sendOk(res, { label: result.label });
+  } catch (e) {
+    if (e?.code === 'refused') {
+      // Turned down, so nothing was bought
+      log({ event: 'buy-refused', reason: 'refused', status: e.status || null });
+      return sendError(res, 'bad-request', { reason: 'label-refused' });
+    }
+    return sendLabelError(res, e, 'buy-failed');
+  } finally {
+    buying.delete(transactionId);
+  }
+};
+
+// A plain page for a label that can't be opened (the label opens in its own tab)
+const sendFileProblem = (res, status) =>
+  res
+    .status(status)
+    .set('Cache-Control', 'no-store')
+    .type('text/plain; charset=utf-8')
+    .send(
+      status === 404
+        ? 'This label could not be found. Go back to the order page and try again.'
+        : 'This label could not be opened right now. Go back to the order page and try again in a few minutes.'
+    );
+
+const file = async (req, res, { env = process.env, transport } = {}) => {
+  if (!requireSwitch(res, env)) {
+    return null;
+  }
+  if (!isLabelsOn(env)) {
+    return sendFileProblem(res, 503);
+  }
+  const transactionId = req.query?.transactionId;
+  if (!isUuid(transactionId)) {
+    return sendFileProblem(res, 404);
+  }
+  const who = await requireUser(req, res);
+  if (!who || !fileLimit(res, who.userId)) {
+    return null;
+  }
+  try {
+    const client = getIntegrationClient();
+    if (!client) {
+      return sendFileProblem(res, 503);
+    }
+    const { tx } = await loadOrder(client, transactionId);
+    const label = labelOf(tx?.attributes?.metadata);
+    // Only the seller of the order, or an admin
+    if (!tx || !label || !(sellerIdOf(tx) === who.userId || who.isAdmin)) {
+      return sendFileProblem(res, 404);
+    }
+    const shippo = labelsShippo({ env, transport });
+    const fresh = await shippo.getLabel(label.labelId);
+    const { contentType, bytes } = await shippo.fetchLabelFile(fresh?.label_url);
+    const type = contentType.startsWith('image/png') ? 'image/png' : 'application/pdf';
+    const name = type === 'image/png' ? 'capeswap-label.png' : 'capeswap-label.pdf';
+    // The label opens in the browser's own viewer: no page rules (CSP) for it
+    res.removeHeader('Content-Security-Policy');
+    res.removeHeader('Content-Security-Policy-Report-Only');
+    log({ event: 'file', by: who.isAdmin && sellerIdOf(tx) !== who.userId ? 'admin' : 'seller' });
+    return res
+      .status(200)
+      .set({
+        'Content-Type': type,
+        'Content-Disposition': `inline; filename="${name}"`,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      })
+      .send(bytes);
+  } catch (e) {
+    log({ event: 'file-failed', reason: e?.code || 'no-answer' });
+    return sendFileProblem(res, 502);
+  }
+};
+
 module.exports = {
   status,
   saveShipFrom,
+  rates,
+  buy,
+  file,
   requireSwitch,
   requireReady,
   sendLabelError,

@@ -87,6 +87,7 @@ import ActivityFeed from './ActivityFeed/ActivityFeed';
 import FileAttachments from './FileAttachments/FileAttachments';
 import DisputeModal from './DisputeModal/DisputeModal';
 import ShipModal from './ShipModal/ShipModal';
+import labelsCore from '../../util/capeswapLabelsCore';
 import { SHIP_PHOTO_ELEMENT_ID } from '../../components/CapeSwapSellerReliability/ShipPhotoProof';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import { needsShipPhoto, shipPhotoOf } from '../../util/capeswapShipPhotoCore';
@@ -989,6 +990,8 @@ export const TransactionPageComponent = props => {
       // Build 5: on orders with the "Mark as shipped" window, the window sends it instead.
       onSendTracking={shipWithTrackingOn ? null : sendTrackingMessage}
       sendTrackingInProgress={sendMessageInProgress}
+      // CapeSwap labels: where a bought label's tracking number is filled in
+      shipsWithTracking={shipWithTrackingOn}
       chatClosedReason={chatClosedReason}
       sendMessageForm={
         showSendMessageForm ? (
@@ -1227,6 +1230,8 @@ export const TransactionPageComponent = props => {
               onTransition(transaction.id, process.transitions.MARK_DELIVERED, {})
             }
             onSendTracking={sendTrackingMessage}
+            // CapeSwap labels: a bought label's carrier and number, filled in
+            filledIn={labelsCore.labelOf(transaction?.attributes?.metadata)}
           />
         ) : null}
         {process?.transitions?.DISPUTE ? (

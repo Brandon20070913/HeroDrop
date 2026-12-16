@@ -388,6 +388,9 @@ router.get('/capeswap/labels/status', (req, res) => capeswapLabels.status(req, r
 router.post('/capeswap/labels/ship-from', smallJson, (req, res) =>
   capeswapLabels.saveShipFrom(req, res)
 );
+router.post('/capeswap/labels/rates', smallJson, (req, res) => capeswapLabels.rates(req, res));
+router.post('/capeswap/labels/buy', smallJson, (req, res) => capeswapLabels.buy(req, res));
+router.get('/capeswap/labels/file', (req, res) => capeswapLabels.file(req, res));
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

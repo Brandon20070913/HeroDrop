@@ -6,7 +6,16 @@
  * seller's account, privateData.capeswapShipFrom, which only the seller and this site's server
  * can read; buyers never see it. Inside the United States only:
  *   { name, street1, street2, city, state, zip, phone, checkedAt }
+ *
+ * Build 3, the label: saved on the order's metadata (only this site's server can write it),
+ * metadata.capeswapLabel:
+ *   { labelId, carrier: 'usps'|'ups', service, trackingNumber, costCents, currency,
+ *     boughtAt, test }
+ * The label file itself is never saved: the server fetches it fresh for the seller (or an
+ * admin) each time. Nothing here ever starts an order step or moves money.
  */
+var configLabels = require('../config/configCapeSwapLabels');
+var configShipping = require('../config/configCapeSwapShipping');
 
 // The seller's ship-from address, in their account's private data
 var SHIP_FROM_KEY = 'capeswapShipFrom';
@@ -133,6 +142,180 @@ function shipFromOf(privateData) {
     : null;
 }
 
+// ---------------------------------------------------------------------------------------
+// Build 3: the label on the order
+
+var LABEL_KEY = 'capeswapLabel';
+// The order is paid and the seller hasn't marked it shipped yet (its last step)
+var PAID_TRANSITION = 'transition/confirm-payment';
+var LABEL_CARRIERS = Object.keys(configLabels.carriers);
+
+/**
+ * The label saved on an order, or null.
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {Object|null}
+ */
+function labelOf(metadata) {
+  var saved = metadata && metadata[LABEL_KEY];
+  if (!saved || typeof saved !== 'object') {
+    return null;
+  }
+  if (
+    typeof saved.labelId !== 'string' ||
+    LABEL_CARRIERS.indexOf(saved.carrier) < 0 ||
+    typeof saved.trackingNumber !== 'string' ||
+    !saved.trackingNumber
+  ) {
+    return null;
+  }
+  return {
+    labelId: saved.labelId,
+    carrier: saved.carrier,
+    service: typeof saved.service === 'string' ? saved.service : '',
+    trackingNumber: saved.trackingNumber,
+    costCents: Number.isInteger(saved.costCents) ? saved.costCents : null,
+    currency: typeof saved.currency === 'string' ? saved.currency : 'USD',
+    boughtAt: typeof saved.boughtAt === 'string' ? saved.boughtAt : null,
+    test: saved.test === true,
+  };
+}
+
+/**
+ * Can this order still get a label? Paid, shipped (not local pickup), not marked shipped yet,
+ * and going to a US address.
+ *
+ * @param {Object?} attributes the order's attributes
+ * @returns {null|'not-shipping'|'not-open'|'not-us'} null when it can
+ */
+function labelOrderProblem(attributes) {
+  var a = attributes || {};
+  var protectedData = a.protectedData || {};
+  if (protectedData.deliveryMethod !== 'shipping') {
+    return 'not-shipping';
+  }
+  if (a.lastTransition !== PAID_TRANSITION) {
+    return 'not-open';
+  }
+  var address = (protectedData.shippingDetails && protectedData.shippingDetails.address) || {};
+  var country = typeof address.country === 'string' ? address.country.trim().toUpperCase() : '';
+  if (country !== 'US') {
+    return 'not-us';
+  }
+  return null;
+}
+
+// The box: the field name -> the largest number it takes
+var PARCEL_FIELDS = [
+  { name: 'lengthIn', max: configLabels.maxSideInches },
+  { name: 'widthIn', max: configLabels.maxSideInches },
+  { name: 'heightIn', max: configLabels.maxSideInches },
+  { name: 'weightLb', max: configLabels.maxWeightPounds },
+];
+
+// "12.5" -> 12.5 (one decimal), anything else -> null
+function numberOf(value) {
+  if (value == null || ('' + value).trim() === '') {
+    return null;
+  }
+  var n = Number(('' + value).trim().replace(',', '.'));
+  return isFinite(n) ? Math.round(n * 10) / 10 : null;
+}
+
+/**
+ * Is one box field fine? A number from 0.1 to its largest.
+ */
+function isParcelFieldOk(field, value) {
+  var spec = null;
+  for (var i = 0; i < PARCEL_FIELDS.length; i += 1) {
+    if (PARCEL_FIELDS[i].name === field) {
+      spec = PARCEL_FIELDS[i];
+    }
+  }
+  var n = numberOf(value);
+  return !!spec && n !== null && n >= 0.1 && n <= spec.max;
+}
+
+/**
+ * Checks the box the seller typed.
+ *
+ * @param {Object} values { lengthIn, widthIn, heightIn, weightLb }
+ * @returns {{ ok: true, parcel: Object }|{ ok: false, field: string }}
+ */
+function checkParcel(values) {
+  var v = values || {};
+  var parcel = {};
+  for (var i = 0; i < PARCEL_FIELDS.length; i += 1) {
+    var name = PARCEL_FIELDS[i].name;
+    if (!isParcelFieldOk(name, v[name])) {
+      return { ok: false, field: name };
+    }
+    parcel[name] = numberOf(v[name]);
+  }
+  return { ok: true, parcel: parcel };
+}
+
+// "12 x 9 x 2" -> [12, 9, 2]
+function insidesOf(text) {
+  var parts = ('' + (text || '')).split('x').map(function(p) {
+    return numberOf(p);
+  });
+  return parts.length === 3 && parts.every(function(n) {
+    return n !== null && n > 0;
+  })
+    ? parts
+    : null;
+}
+
+/**
+ * The box to start the form with: the listing's box size and weight (Delivery Heads-Up), or
+ * else the seller's last box and weight from the shipping helper, or else empty fields. The
+ * seller can change every number.
+ *
+ * @param {Object?} listingPublicData
+ * @param {Object?} sellerPrivateData
+ * @returns {{ lengthIn: string, widthIn: string, heightIn: string, weightLb: string,
+ *   from: 'listing'|'lastBox'|null }}
+ */
+function startingParcel(listingPublicData, sellerPrivateData) {
+  var p = listingPublicData || {};
+  var fromListing = {
+    lengthIn: p.boxLengthIn,
+    widthIn: p.boxWidthIn,
+    heightIn: p.boxHeightIn,
+    weightLb: p.boxWeightLb,
+  };
+  if (checkParcel(fromListing).ok) {
+    return {
+      lengthIn: '' + numberOf(p.boxLengthIn),
+      widthIn: '' + numberOf(p.boxWidthIn),
+      heightIn: '' + numberOf(p.boxHeightIn),
+      weightLb: '' + numberOf(p.boxWeightLb),
+      from: 'listing',
+    };
+  }
+  var last = sellerPrivateData && sellerPrivateData.capeswapShipping;
+  var boxes = configShipping.boxes || [];
+  var box = null;
+  for (var i = 0; i < boxes.length; i += 1) {
+    if (last && boxes[i].id === last.box) {
+      box = boxes[i];
+    }
+  }
+  var sides = box ? insidesOf(box.inches) : null;
+  var weight = last ? numberOf(last.weightPounds) : null;
+  if (sides && weight !== null && weight > 0) {
+    return {
+      lengthIn: '' + sides[0],
+      widthIn: '' + sides[1],
+      heightIn: '' + sides[2],
+      weightLb: '' + weight,
+      from: 'lastBox',
+    };
+  }
+  return { lengthIn: '', widthIn: '', heightIn: '', weightLb: '', from: null };
+}
+
 module.exports = {
   SHIP_FROM_KEY: SHIP_FROM_KEY,
   US_STATE_CODES: US_STATE_CODES,
@@ -142,4 +325,13 @@ module.exports = {
   isShipFromFieldOk: isShipFromFieldOk,
   cleanPhone: cleanPhone,
   shipFromOf: shipFromOf,
+  LABEL_KEY: LABEL_KEY,
+  LABEL_CARRIERS: LABEL_CARRIERS,
+  PAID_TRANSITION: PAID_TRANSITION,
+  PARCEL_FIELDS: PARCEL_FIELDS,
+  labelOf: labelOf,
+  labelOrderProblem: labelOrderProblem,
+  isParcelFieldOk: isParcelFieldOk,
+  checkParcel: checkParcel,
+  startingParcel: startingParcel,
 };

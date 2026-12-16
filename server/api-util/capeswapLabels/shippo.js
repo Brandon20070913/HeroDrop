@@ -123,6 +123,15 @@ const createShippo = ({
     }
   };
 
+  // Every answer about a shipment or a label must come from test mode (belt and braces: the
+  // key is already a test key)
+  const mustBeTest = answer => {
+    if (answer && answer.test === false) {
+      throw new LabelError('not-test');
+    }
+    return answer;
+  };
+
   return {
     /**
      * Any call: method, path (e.g. '/shipments/'), { body, query }. The builds below use it.
@@ -143,6 +152,68 @@ const createShippo = ({
         body: { ...address, country: 'US', validate: true },
         forAccount: null,
       }),
+
+    /**
+     * Build 3: the account's carrier accounts for one carrier ('usps', 'ups').
+     */
+    carrierAccounts: carrier =>
+      call('GET', '/carrier_accounts/', { query: { carrier, results: 50 } }).then(answer =>
+        Array.isArray(answer?.results) ? answer.results : []
+      ),
+
+    /**
+     * Build 3: makes a shipment and answers it with its rates (async false: the rates come back
+     * in the same answer).
+     */
+    createShipment: shipment =>
+      call('POST', '/shipments/', { body: { ...shipment, async: false } }).then(mustBeTest),
+
+    getShipment: shipmentId => call('GET', `/shipments/${encodeURIComponent(shipmentId)}`),
+
+    getRate: rateId => call('GET', `/rates/${encodeURIComponent(rateId)}`).then(mustBeTest),
+
+    /**
+     * Build 3: buys the label for a rate (the label company calls a bought label a
+     * "transaction").
+     */
+    buyLabel: ({ rateId, metadata }) =>
+      call('POST', '/transactions/', {
+        body: {
+          rate: rateId,
+          label_file_type: configLabels.labelFileType,
+          async: false,
+          ...(metadata ? { metadata } : {}),
+        },
+      }).then(mustBeTest),
+
+    /**
+     * Build 3: a bought label again, with a fresh short-lived link to its file.
+     */
+    getLabel: labelId => call('GET', `/transactions/${encodeURIComponent(labelId)}`),
+
+    /**
+     * Build 3: the label file itself, from getLabel's short-lived link. The key is NOT sent
+     * with it (the link isn't the label company's API).
+     *
+     * @returns {Promise<{ contentType: string, bytes: Buffer }>}
+     */
+    fetchLabelFile: async url => {
+      if (typeof url !== 'string' || !url.startsWith('https://')) {
+        throw new LabelError('refused');
+      }
+      let res;
+      try {
+        res = await transport(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) });
+      } catch (e) {
+        throw new LabelError('no-answer');
+      }
+      if (!res || !res.ok) {
+        throw new LabelError(errorCodeOf(res?.status || 0), { status: res?.status || null });
+      }
+      const contentType = (res.headers?.get && res.headers.get('content-type')) || '';
+      const bytes = Buffer.from(await res.arrayBuffer());
+      return { contentType, bytes };
+    },
   };
 };
 

@@ -57,3 +57,75 @@ describe('CapeSwap labels, Build 2: the Ship from address', () => {
     expect(shipFromOf(undefined)).toBe(null);
   });
 });
+
+describe('the label on the order and the box (Build 3)', () => {
+  const { checkParcel, labelOf, labelOrderProblem, startingParcel } = labelsCore;
+
+  it('checks the box: numbers from 0.1 up to 108 in a side and 150 lb', () => {
+    expect(
+      checkParcel({ lengthIn: '12', widthIn: '9', heightIn: '2.25', weightLb: '1,5' })
+    ).toEqual({ ok: true, parcel: { lengthIn: 12, widthIn: 9, heightIn: 2.3, weightLb: 1.5 } });
+    expect(checkParcel({ lengthIn: '', widthIn: '9', heightIn: '2', weightLb: '1' })).toEqual({
+      ok: false,
+      field: 'lengthIn',
+    });
+    expect(checkParcel({ lengthIn: '109', widthIn: '9', heightIn: '2', weightLb: '1' }).field).toBe(
+      'lengthIn'
+    );
+    expect(
+      checkParcel({ lengthIn: '12', widthIn: '9', heightIn: '2', weightLb: '151' }).field
+    ).toBe('weightLb');
+    expect(
+      checkParcel({ lengthIn: '12', widthIn: 'abc', heightIn: '2', weightLb: '1' }).field
+    ).toBe('widthIn');
+  });
+
+  it('starts from the listing box, else the last box used, else empty', () => {
+    expect(
+      startingParcel({ boxLengthIn: 12, boxWidthIn: 9, boxHeightIn: 2, boxWeightLb: 1.5 }, {})
+    ).toEqual({ lengthIn: '12', widthIn: '9', heightIn: '2', weightLb: '1.5', from: 'listing' });
+    const last = startingParcel({}, { capeswapShipping: { box: 'small', weightPounds: 2 } });
+    expect(last.from).toBe('lastBox');
+    expect(last.weightLb).toBe('2');
+    expect(startingParcel({}, {})).toEqual({
+      lengthIn: '',
+      widthIn: '',
+      heightIn: '',
+      weightLb: '',
+      from: null,
+    });
+  });
+
+  it('reads a saved label, and ignores anything else', () => {
+    const saved = {
+      labelId: 'lbl_1',
+      carrier: 'usps',
+      service: 'Priority Mail',
+      trackingNumber: '9400100000000000000000',
+      costCents: 845,
+      currency: 'USD',
+      boughtAt: '2026-12-15T20:00:00.000Z',
+      test: true,
+    };
+    expect(labelOf({ capeswapLabel: saved })).toEqual(saved);
+    expect(labelOf({ capeswapLabel: { ...saved, carrier: 'fedex' } })).toBe(null);
+    expect(labelOf({ capeswapLabel: { ...saved, trackingNumber: '' } })).toBe(null);
+    expect(labelOf({})).toBe(null);
+    expect(labelOf(null)).toBe(null);
+  });
+
+  it('only paid, not yet shipped US orders can get a label', () => {
+    const order = (last, country = 'US', deliveryMethod = 'shipping') => ({
+      lastTransition: last,
+      protectedData: { deliveryMethod, shippingDetails: { address: { country } } },
+    });
+    expect(labelOrderProblem(order('transition/confirm-payment'))).toBe(null);
+    expect(labelOrderProblem(order('transition/confirm-payment', 'us'))).toBe(null);
+    expect(labelOrderProblem(order('transition/mark-delivered'))).toBe('not-open');
+    expect(labelOrderProblem(order('transition/request-payment'))).toBe('not-open');
+    expect(labelOrderProblem(order('transition/confirm-payment', 'CA'))).toBe('not-us');
+    expect(labelOrderProblem(order('transition/confirm-payment', 'US', 'pickup'))).toBe(
+      'not-shipping'
+    );
+  });
+});
