@@ -622,6 +622,46 @@ describe('CapeSwap labels card: cancelling a label (seller pays, Build 2)', () =
     expect(screen.getByText(/To ship this order, buy a label elsewhere/)).toBeInTheDocument();
   });
 
+  it('drops "will come out of your next sale" at once after cancelling, and reads again', async () => {
+    let cancelled = false;
+    window.fetch = jest.fn(path => {
+      if (`${path}`.includes('/labels/owed')) {
+        // The read after cancelling stays open, so the card has only what it knows itself
+        return cancelled ? new Promise(() => {}) : answer(OWED);
+      }
+      if (`${path}`.includes('/labels/cancel')) {
+        cancelled = true;
+        return answer({ refund: REFUND });
+      }
+      return answer({ error: 'not-found' }, 404);
+    });
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    expect(
+      await screen.findByText("This label's $9.69 will come out of your next sale.")
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel label' }));
+    expect(await screen.findByText(/^Label cancelled\. Don't use it/)).toBeInTheDocument();
+    expect(screen.queryByText(/will come out of your next sale/)).not.toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(2);
+  });
+
+  it('keeps the label owed when the carrier found it was used', async () => {
+    window.fetch = cancelServer({ refund: { ...REFUND, status: 'ERROR' } });
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel label' }));
+    expect(
+      await screen.findByText(
+        "Label cancelled, but the carrier found it was used, so it wasn't refunded."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("This label's $9.69 will come out of your next sale.")
+    ).toBeInTheDocument();
+  });
+
   it('"Keep label" leaves it as it was', async () => {
     window.fetch = cancelServer({ refund: REFUND });
     renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });

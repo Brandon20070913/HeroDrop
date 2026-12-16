@@ -99,4 +99,28 @@ describe('ShipHelp (fix #31)', () => {
       ])
     );
   });
+
+  it('empties the box when the CapeSwap label is cancelled, unless the seller changed it', async () => {
+    const user = userEvent.setup();
+    const shipHelp = filledTracking => (
+      <ShipHelp
+        listing={listingOf({ categoryLevel1: 'statues' })}
+        onSendTracking={() => Promise.resolve({ payload: { uuid: 'message-1' } })}
+        filledTracking={filledTracking}
+      />
+    );
+    const label = { carrier: 'ups', trackingNumber: '1Z999AA10123456784' };
+    const { rerender } = render(shipHelp(label), { messages });
+    expect(screen.getByLabelText('Tracking number')).toHaveValue('1Z999AA10123456784');
+    rerender(shipHelp(null));
+    expect(screen.getByLabelText('Tracking number')).toHaveValue('');
+
+    // A number the seller typed over the label's stays
+    rerender(shipHelp(label));
+    expect(screen.getByLabelText('Tracking number')).toHaveValue('1Z999AA10123456784');
+    await user.clear(screen.getByLabelText('Tracking number'));
+    await user.type(screen.getByLabelText('Tracking number'), '9400100000000000000000');
+    rerender(shipHelp(null));
+    expect(screen.getByLabelText('Tracking number')).toHaveValue('9400100000000000000000');
+  });
 });

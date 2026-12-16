@@ -475,7 +475,7 @@ const LabelCard = props => {
   const txUuid = transactionId ? transactionId.uuid || transactionId : null;
   const hasLabel = !!(labelsCore.labelOf(metadata) || justBought);
   // Read once there is a label, or once the seller has asked for prices (never on a page load
-  // before that)
+  // before that), and again after the seller cancels the label
   const wantsOwed = !!(labelsOn && txUuid && (hasLabel || (rates && rates.length > 0)));
   useEffect(() => {
     if (!wantsOwed) {
@@ -497,7 +497,7 @@ const LabelCard = props => {
     return () => {
       live = false;
     };
-  }, [wantsOwed, txUuid, hasLabel]);
+  }, [wantsOwed, txUuid, hasLabel, justCancelled]);
 
   if (!labelsOn || !transactionId) {
     return null;
@@ -520,7 +520,12 @@ const LabelCard = props => {
         <CancelLabel
           txUuid={txUuid}
           onCancelled={next => {
-            setJustCancelled(labelsCore.refundOf({ capeswapLabelRefund: next }));
+            const cancelled = labelsCore.refundOf({ capeswapLabelRefund: next });
+            // Until the new read: a cancelled label isn't owed (one the carrier found used is)
+            if (cancelled?.status !== 'ERROR') {
+              setOwed(current => (current ? { ...current, thisLabel: null } : current));
+            }
+            setJustCancelled(cancelled);
             dispatch(reloadOrder(transactionId));
           }}
         />

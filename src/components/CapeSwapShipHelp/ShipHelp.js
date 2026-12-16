@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -42,7 +42,8 @@ export const trackingFromInput = text => {
  * @param {boolean?} props.sendInProgress
  * @param {string?} props.className
  * @param {Object?} props.filledTracking CapeSwap labels: a bought label ({ trackingNumber }),
- *   whose number starts in the box. The seller still sends it.
+ *   whose number starts in the box. The seller still sends it. Null once the label is
+ *   cancelled, which empties the box again.
  * @returns {JSX.Element}
  */
 const ShipHelp = props => {
@@ -57,10 +58,17 @@ const ShipHelp = props => {
   const aiFeatures = useAiFeatures();
   const filledNumber = filledTracking?.trackingNumber || '';
   const [value, setValue] = useState(filledNumber);
-  // CapeSwap labels: a label bought while the page is open fills the empty box
+  // The label number the box was last filled with
+  const filledBefore = useRef(filledNumber);
+  // CapeSwap labels: a label bought while the page is open fills the empty box, and a label
+  // cancelled while it is open takes its number back out (unless the seller changed the box)
   useEffect(() => {
+    const before = filledBefore.current;
+    filledBefore.current = filledNumber;
     if (filledNumber) {
       setValue(current => current || filledNumber);
+    } else if (before) {
+      setValue(current => (current === before ? '' : current));
     }
   }, [filledNumber]);
   const [status, setStatus] = useState(null); // null, 'invalid', 'sent' or 'failed'
