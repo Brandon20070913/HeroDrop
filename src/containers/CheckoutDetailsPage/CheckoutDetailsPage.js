@@ -6,8 +6,22 @@ import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
-import { parse } from '../../util/urlHelpers';
 import { authFailureKind, isSignupEmailTakenError } from '../../util/errors';
+import * as log from '../../util/log';
+import { useNew12 } from '../../util/capeswapNew12';
+import {
+  MODE_GUEST,
+  MODE_LOG_IN,
+  NOTICE_EMAIL_TAKEN,
+  NOTICE_NOT_REACHED,
+  NOTICE_SIGNUP_FAILED,
+  NOTICE_TOO_MANY_TRIES,
+  detailsModeOf,
+  guestExtraFieldsOf,
+  guestNoticeOf,
+  makeGuestPassword,
+  requestSetPasswordEmail,
+} from '../../util/capeswapGuestCheckoutCore';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { login, signup } from '../../ducks/auth.duck';
 
@@ -23,17 +37,12 @@ import {
   getCheckoutPath,
   getItemPathFrom,
 } from './CheckoutDetailsPage.helpers';
-import { LogInForm, YourDetailsForm } from './CheckoutDetailsForms';
+import { GuestDetailsForm, LogInForm, YourDetailsForm } from './CheckoutDetailsForms';
 import CheckoutSummaryCard from './CheckoutSummaryCard';
 
 import css from './CheckoutDetailsPage.module.css';
 
-const MODE_LOG_IN = 'login';
-const NOTICE_EMAIL_TAKEN = 'email-taken';
-const NOTICE_SIGNUP_FAILED = 'signup-failed';
 const NOTICE_LOGIN_FAILED = 'login-failed';
-const NOTICE_TOO_MANY_TRIES = 'too-many-tries';
-const NOTICE_NOT_REACHED = 'not-reached';
 
 // User friction #34: a dropped connection or too many tries isn't a wrong password
 const noticeFor = (error, otherwise) => {
@@ -59,6 +68,11 @@ const noticeFor = (error, otherwise) => {
  *
  * A signed-in user never stays on this page: they are sent on to payment.
  *
+ * CapeSwap New 12 (2), guest checkout (switch guestCheckout, off by default): a third choice,
+ * "Continue as a guest" (?mode=guest). The visitor gives no password; the account is made with a
+ * random one, Sharetribe emails a link to set a password later, and checkout goes on to payment.
+ * With the switch off the page is exactly as before.
+ *
  * @component
  * @returns {JSX.Element}
  */
@@ -77,7 +91,11 @@ export const CheckoutDetailsPage = () => {
   const checkoutListing = useSelector(state => state.CheckoutPage?.listing);
   const checkoutOrderData = useSelector(state => state.CheckoutPage?.orderData);
 
-  const isLogInMode = parse(location.search).mode === MODE_LOG_IN;
+  // CapeSwap New 12 (2): guest checkout
+  const guestOn = useNew12('guestCheckout');
+  const mode = detailsModeOf(location.search, guestOn);
+  const isLogInMode = mode === MODE_LOG_IN;
+  const isGuestMode = mode === MODE_GUEST;
   const from = location.state?.from;
 
   // The item the visitor clicked "Buy now" on: from the store right after the click, or from the
@@ -96,7 +114,10 @@ export const CheckoutDetailsPage = () => {
   const [email, setEmail] = useState('');
   useEffect(() => {
     setNotice(null);
-  }, [isLogInMode]);
+  }, [mode]);
+  // A guest's account is made, and the "set a password" email is being asked for: payment waits
+  // for that answer
+  const [guestBusy, setGuestBusy] = useState(false);
 
   const isMounted = useRef(true);
   useEffect(() => {
@@ -114,7 +135,7 @@ export const CheckoutDetailsPage = () => {
   const checkoutPath = order ? getCheckoutPath({ listing: order.listing, from, routes }) : null;
 
   // Signed up or logged in (or signed in already): straight on to payment for the same item
-  if (isAuthenticated && currentUserId && order) {
+  if (isAuthenticated && currentUserId && order && !guestBusy) {
     return <Redirect to={checkoutPath || pathByRouteName('CartPage', routes)} />;
   }
 
@@ -139,6 +160,51 @@ export const CheckoutDetailsPage = () => {
       userFields: config.user?.userFields || [],
       userTypes,
     })({ userType, email: rawEmail.trim(), password, fname, lname, terms });
+  };
+
+  // CapeSwap New 12 (2): "Continue as a guest". The same sign-up request as the create account
+  // page (so everything that follows any sign-up still happens), with a random password nobody
+  // sees. Then Sharetribe's own "reset password" email, so the buyer can set a password later.
+  const userTypesConfig = config.user?.userTypes || [];
+  const guestUserType = getBuyerUserType(userTypesConfig) || undefined;
+  const guestUserTypeConfig = userTypesConfig.find(t => t.userType === guestUserType);
+  const onGuest = values => {
+    const guestEmail = values.email.trim();
+    setEmail(guestEmail);
+    setNotice(null);
+    let password;
+    try {
+      password = makeGuestPassword();
+    } catch (e) {
+      // No secure random numbers in this browser: nothing is made
+      setNotice(NOTICE_SIGNUP_FAILED);
+      return;
+    }
+    setGuestBusy(true);
+
+    const submitSignup = params =>
+      dispatch(signup(params))
+        .then(() =>
+          // Payment goes ahead even if this email can't be asked for; "Forgot password" still works
+          dispatch(requestSetPasswordEmail(guestEmail)).catch(e => {
+            log.error(e, 'guest-checkout-password-email-failed');
+          })
+        )
+        .catch(e => {
+          if (isMounted.current) {
+            setNotice(guestNoticeOf(e));
+          }
+        })
+        .then(() => {
+          if (isMounted.current) {
+            setGuestBusy(false);
+          }
+        });
+    getHandleSubmitSignup({
+      submitSignup,
+      userFields: config.user?.userFields || [],
+      userTypes: userTypesConfig,
+    })({ ...values, userType: guestUserType, email: guestEmail, password });
   };
 
   const onLogIn = values => {
@@ -220,6 +286,17 @@ export const CheckoutDetailsPage = () => {
     connectionNotice ||
     (notice === NOTICE_LOGIN_FAILED ? errorNotice('HeroDrop.checkoutDetails.loginFailed') : null);
 
+  // CapeSwap New 12 (2): "Continue as a guest", next to "Log in" and "Create your free account".
+  // Nothing at all with the switch off.
+  const guestChoiceLine = guestOn ? (
+    <p className={css.switchLine}>
+      <FormattedMessage
+        id="HeroDrop.guestCheckout.choice"
+        values={{ guestLink: modeLink(MODE_GUEST, 'HeroDrop.guestCheckout.link') }}
+      />
+    </p>
+  ) : null;
+
   // Read in the browser only: until then, the page shows that it is loading
   const isReading = order === null;
   // The item is not known (the tab was closed, or a day went by): it has to be chosen again
@@ -276,6 +353,7 @@ export const CheckoutDetailsPage = () => {
                 }}
               />
             </p>
+            {guestChoiceLine}
             <LogInForm
               key="log-in"
               onSubmit={onLogIn}
@@ -283,6 +361,45 @@ export const CheckoutDetailsPage = () => {
               initialValues={email ? { email } : undefined}
               forgotPasswordHref={forgotPasswordHref}
               notice={loginNotice}
+            />
+          </>
+        ) : isGuestMode ? (
+          <>
+            <p className={css.intro}>
+              <FormattedMessage id="HeroDrop.guestCheckout.intro" />
+            </p>
+            <p className={css.switchLine}>
+              <FormattedMessage
+                id="HeroDrop.checkoutDetails.haveAccount"
+                values={{
+                  logInLink: modeLink(MODE_LOG_IN, 'HeroDrop.checkoutDetails.logInLink'),
+                }}
+              />
+            </p>
+            <p className={css.switchLine}>
+              <FormattedMessage
+                id="HeroDrop.guestCheckout.passwordNow"
+                values={{
+                  signUpLink: modeLink(null, 'HeroDrop.checkoutDetails.signUpLink'),
+                }}
+              />
+            </p>
+            <GuestDetailsForm
+              key="guest"
+              onSubmit={onGuest}
+              inProgress={!!signupInProgress || guestBusy || isSignedIn}
+              initialValues={email ? { email } : undefined}
+              termsHref={pathByRouteName('TermsOfServicePage', routes)}
+              privacyHref={pathByRouteName('PrivacyPolicyPage', routes)}
+              extraFields={{
+                ...guestExtraFieldsOf({
+                  userTypeConfig: guestUserTypeConfig,
+                  userFields: config.user?.userFields,
+                  userType: guestUserType,
+                }),
+                userTypeConfig: guestUserTypeConfig,
+              }}
+              notice={signupNotice}
             />
           </>
         ) : (
@@ -298,6 +415,7 @@ export const CheckoutDetailsPage = () => {
                 }}
               />
             </p>
+            {guestChoiceLine}
             <YourDetailsForm
               key="your-details"
               onSubmit={onSignup}

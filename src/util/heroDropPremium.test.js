@@ -400,7 +400,8 @@ describe('getPremiumMonthsFree(): what "2 months free" is worked out from', () =
 describe('the real settings file (config/configHeroDropPremium.js)', () => {
   it('has every setting the site reads', () => {
     expect(typeof realSettings.premiumOn).toBe('boolean');
-    expect(typeof realSettings.rewardsOn).toBe('boolean');
+    // Rewards has one switch, in config/configNew12.js ("rewards"), not in this file
+    expect(realSettings.rewardsOn).toBeUndefined();
     expect(typeof realSettings.showJoinButtons).toBe('boolean');
     ['monthlyJoinUrl', 'yearlyJoinUrl', 'manageUrl'].forEach(name => {
       expect(typeof realSettings[name]).toBe('string');

@@ -19,6 +19,7 @@ const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const { isNew12On } = require('../capeswapNew12/switches');
 const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
 const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
 const { orderCompletesSentence } = require('../../../src/config/configOrderCompletes');
@@ -172,11 +173,15 @@ const siteSources = () => {
     const values = {
       monthly: usd(premium.monthlyPriceUsd),
       yearly: usd(premium.yearlyPriceUsd),
+      // The rewards perk's numbers (CapeSwap Rewards, new 12, 12)
+      percent: premium.rewardsRatePercent?.premium,
+      cap: usd(premium.rewardsMonthlyCapUsd),
     };
     // User friction Q8: the members' email only once it is sent; "a paid membership" with Gold on
     const perks = ['badge', 'featured']
       .concat(premium.firstLookEmailOn === true ? ['firstLook'] : [])
-      .concat(premium.rewardsOn ? ['rewards'] : []);
+      // CapeSwap Rewards: only while its switch is on (new 12, 12; NEW12_REWARDS_ENABLED)
+      .concat(isNew12On('rewards') ? ['rewards'] : []);
     const withGold = gold.goldOn === true;
     sources.push({
       id: 'premium',

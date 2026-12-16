@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { isSiteLink } from '../../../../util/capeswapHomeSections';
 import { perksToShow } from '../../../../util/capeswapPerks';
+import { usePremiumSettings } from '../../../../util/capeswapRewards';
 import configHomeSections from '../../../../config/configHomeSections';
 import PerkIcon from '../../../../components/PerkIcon/PerkIcon';
 
@@ -28,12 +29,14 @@ const DEFAULT_PERKS_PAGE = '/why-capeswap';
 const SectionWhyCapeSwap = props => {
   const { sectionId = 'why-capeswap', className } = props;
   const intl = useIntl();
+  // CapeSwap Rewards (new 12, 12): the rewards perk shows while the Rewards switch is on
+  const premiumSettings = usePremiumSettings();
 
   if (configHomeSections.sections?.whyCapeSwap === false) {
     return null;
   }
 
-  const perks = perksToShow();
+  const perks = perksToShow(premiumSettings);
   const link = configHomeSections.whyCapeSwap?.perksPageLink;
   const perksPageLink = isSiteLink(link) ? link : DEFAULT_PERKS_PAGE;
   const titleId = `${sectionId}-title`;

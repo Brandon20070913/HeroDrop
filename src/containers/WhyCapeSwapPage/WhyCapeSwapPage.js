@@ -16,6 +16,7 @@ import {
   perksToShow,
 } from '../../util/capeswapPerks';
 import { QUALIFYING_SALE_MIN_CENTS } from '../../util/capeswapSellerStats';
+import { usePremiumSettings } from '../../util/capeswapRewards';
 import configCapeSwapShipping from '../../config/configCapeSwapShipping';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
@@ -91,6 +92,8 @@ const PerkLinks = ({ perkId }) => {
  */
 const WhyCapeSwapPage = () => {
   const intl = useIntl();
+  // CapeSwap Rewards (new 12, 12): the rewards perk shows while the Rewards switch is on
+  const premiumSettings = usePremiumSettings();
   const config = useConfiguration();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
 
@@ -113,7 +116,7 @@ const WhyCapeSwapPage = () => {
     [PERK_TRUSTED]: { amount: usd(QUALIFYING_SALE_MIN_CENTS / 100) },
   };
 
-  const perks = perksToShow();
+  const perks = perksToShow(premiumSettings);
 
   return (
     <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>

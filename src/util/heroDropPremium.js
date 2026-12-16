@@ -21,11 +21,28 @@ export const isPremiumOn = (config = configHeroDropPremium) => config?.premiumOn
 /**
  * May the site talk about HeroDrop Rewards? Only when both Premium and Rewards are switched on.
  *
+ * Rewards has one switch: the new 12 feature "rewards" (config/configNew12.js; on Render
+ * NEW12_REWARDS_ENABLED). The settings file has no rewardsOn of its own: a page adds the
+ * switch's answer with withRewardsSwitch() (or usePremiumSettings() in util/capeswapRewards.js).
+ * Settings without it count as off.
+ *
  * @param {Object?} config the Premium settings
  * @returns {boolean} true when the rewards perk may be shown
  */
 export const isPremiumRewardsOn = (config = configHeroDropPremium) =>
   isPremiumOn(config) && config?.rewardsOn === true;
+
+/**
+ * The Premium settings with the Rewards switch's answer added (rewardsOn).
+ *
+ * @param {Object?} config the Premium settings
+ * @param {boolean} rewardsSwitchOn the new 12 "rewards" switch (useNew12('rewards'))
+ * @returns {Object} a copy of the settings
+ */
+export const withRewardsSwitch = (config, rewardsSwitchOn) => ({
+  ...(config || {}),
+  rewardsOn: rewardsSwitchOn === true,
+});
 
 /**
  * May the site name the "First look at new listings" email? Only once it is sent (user

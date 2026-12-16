@@ -21,6 +21,9 @@ const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
 const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const capeswapDeals = require('../api-util/capeswapDeals');
+const capeswapBuyerPause = require('../api-util/capeswapNew12/buyerPause');
+const { isNew12On } = require('../api-util/capeswapNew12/switches');
+const capeswapRewards = require('../api-util/capeswapNew12/rewards');
 
 const { Money } = sharetribeSdk.types;
 
@@ -117,12 +120,39 @@ module.exports = (req, res) => {
     isOn: isFeature22On('blockReport'),
   });
 
+  // CapeSwap buyer pause (new 12, feature 10): a buyer paused for failed deals (the Terms, 13.4)
+  // can't start a purchase. The server reads the buyer's own orders; nothing from the request
+  // body decides it. While the feature is off this asks nothing. It changes no price, fee or
+  // line item.
+  const pausePromise = capeswapBuyerPause.assertBuyerNotPaused({
+    sdk,
+    transition: transitionName,
+    isOn: isNew12On('buyerPause'),
+  });
+  // CapeSwap Rewards (new 12, 12): while Rewards is on, the buyer (Premium, Gold) and, when
+  // they asked to use their rewards, their balance, read by the server. While it is off this
+  // asks nothing and answers null.
+  let rewards = null;
+  const rewardsPromise = capeswapRewards
+    .checkoutRewards({
+      sdk,
+      orderData,
+      transition: transitionName,
+      isSpeculative: !!isSpeculative,
+    })
+    .then(found => {
+      rewards = found;
+      return found;
+    });
+
   Promise.all([
     listingPromise(sdk, bodyParams?.params?.listingId),
     fetchCommission(sdk),
     promoPromise,
     goldPromise,
     blockPromise,
+    pausePromise,
+    rewardsPromise,
   ])
     .then(async ([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
@@ -162,6 +192,8 @@ module.exports = (req, res) => {
           heroDropPromo: promoAllowed === true,
           goldBuyer: isGoldBuyer === true,
           ...(deals ? { deals } : {}),
+          // CapeSwap Rewards: only when the buyer asked and the server read their balance
+          ...capeswapRewards.lineItemsOption(rewards),
         }
       );
       if (promoCode) {
@@ -237,15 +269,29 @@ module.exports = (req, res) => {
           })
         )
         .end();
+      // CapeSwap Rewards: note on the new order whether the buyer is Premium or Gold right now
+      // (after the answer was sent, so the checkout never waits for it)
+      if (!isSpeculative && rewards) {
+        capeswapRewards.notePayment({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          status: rewards.status,
+        });
+      }
     })
     .catch(e => {
-      // A refused promo code, or a buyer the seller blocked, is an answer for the buyer, not a
-      // server problem: no error log.
+      // A refused promo code, a buyer the seller blocked, or a paused buyer is an answer for the
+      // buyer, not a server problem: no error log.
       handleError(res, e, {
         skipErrorLogging:
           heroDropPromo.isPromoError(e) ||
           capeswapBlocks.isBlockedError(e) ||
-          capeswapDeals.isBundleError(e),
+          capeswapDeals.isBundleError(e) ||
+          capeswapBuyerPause.isPausedError(e),
       });
-    });
+    })
+    .then(() =>
+      // CapeSwap Rewards: the member's next checkout may go on now
+      rewardsPromise.then(found => found && found.release()).catch(() => {})
+    );
 };

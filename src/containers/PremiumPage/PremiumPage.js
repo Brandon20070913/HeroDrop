@@ -33,6 +33,8 @@ import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 
 import GoldSection from './GoldSection';
 import MembershipBilling from '../../components/CapeSwapNew12/MembershipBilling';
+import RewardsBalance from '../../components/CapeSwapNew12/RewardsBalance';
+import { usePremiumSettings } from '../../util/capeswapRewards';
 
 import CancelByEmail from './CancelByEmail';
 import css from './PremiumPage.module.css';
@@ -87,10 +89,12 @@ const IconMember = () => (
  */
 export const PremiumPageComponent = props => {
   const {
-    premiumConfig = configHeroDropPremium,
+    premiumConfig: premiumSettings = configHeroDropPremium,
     goldConfig = configHeroDropGold,
     staticContext,
   } = props;
+  // CapeSwap Rewards (new 12, 12): the rewards perk shows while the Rewards switch is on
+  const premiumConfig = usePremiumSettings(premiumSettings);
   const intl = useIntl();
   const config = useConfiguration();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
@@ -215,6 +219,9 @@ export const PremiumPageComponent = props => {
             isSignedIn={isAuthenticated && mounted}
             isMember={isMember || isGoldMemberNow}
           />
+
+          {/* CapeSwap new 12 (12): the member's rewards balance, while Rewards is on */}
+          <RewardsBalance isSignedIn={isAuthenticated && mounted} isPremiumMember={isMember} />
 
           <section className={css.section} aria-labelledby="premium-plans-title">
             <h2 id="premium-plans-title" className={css.sectionTitle}>

@@ -9,6 +9,7 @@
 const configNew12 = require('../../../src/config/configNew12');
 const { hasPrivateStorage } = require('../capeswapFirsts/switches');
 const { hasBillingKey } = require('./stripeBilling');
+const { hasIntegrationKeys } = require('../capeswapIntegration');
 
 // shipsFrom -> NEW12_SHIPS_FROM_ENABLED
 const envNameOf = id => `NEW12_${id.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()}_ENABLED`;
@@ -21,6 +22,8 @@ const READY_CHECKS = {
   disputePhotos: hasPrivateStorage,
   // Stripe is read with a read-only key (stripeBilling.js)
   membershipBilling: hasBillingKey,
+  // Earnings are written on the orders, and read back, with the Integration API
+  rewards: hasIntegrationKeys,
 };
 
 /**

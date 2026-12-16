@@ -319,7 +319,9 @@ describe('The membership page and HeroDrop Gold', () => {
     });
 
     it('says Gold members earn no Rewards once Rewards is switched on', async () => {
-      const { container } = await renderPage(gold(), undefined, premium({ rewardsOn: true }));
+      const { container } = await renderPage(gold(), {
+        capeswapNew12: { switches: { rewards: true } },
+      });
       expect(
         within(goldCard(container)).getByText('HeroDrop.gold.page.note.rewards')
       ).toBeInTheDocument();

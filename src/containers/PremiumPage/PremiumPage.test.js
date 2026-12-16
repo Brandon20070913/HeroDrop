@@ -155,6 +155,15 @@ describe('PremiumPage', () => {
       expect(container.textContent).not.toMatch(/rewards/i);
     });
 
+    it('only the new 12 Rewards switch turns the rewards wording on', async () => {
+      // A settings file that still says rewardsOn: true changes nothing while the switch is off
+      const { container } = await renderPage(settings({ rewardsOn: true }), {
+        capeswapNew12: { switches: { rewards: false } },
+      });
+
+      expect(container.textContent).not.toMatch(/rewards/i);
+    });
+
     it('names the first-look email once its switch is on', async () => {
       await renderPage(settings({ firstLookEmailOn: true }));
 
@@ -162,7 +171,7 @@ describe('PremiumPage', () => {
     });
 
     it('names the rewards perk once the Rewards switch is on', async () => {
-      await renderPage(settings({ rewardsOn: true }));
+      await renderPage(settings(), { capeswapNew12: { switches: { rewards: true } } });
 
       expect(screen.getByText('HeroDrop.premium.page.perk.rewards.text')).toBeInTheDocument();
     });

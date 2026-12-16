@@ -57,6 +57,7 @@ const { startUnshippedAlert } = require('./api-util/capeswapSellerReliability/un
 const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
+const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -412,6 +413,9 @@ const server = app.listen(PORT, () => {
   // CapeSwap seller reliability, Build 6: once a day, the owner's list of paid orders not
   // shipped after 7 days. It only reads orders. Off unless Build 6 is on.
   startUnshippedAlert();
+  // CapeSwap Rewards (new 12, 12): every few minutes, writes on each newly completed order what
+  // it earned. Off unless NEW12_REWARDS_ENABLED and the Integration API keys are set.
+  startRewardsJob();
   // CapeSwap: compare the fees in Console with src/config/configMoney.js and log a warning
   // when they differ. It only reads, and never stops the server.
   checkConsoleFees();

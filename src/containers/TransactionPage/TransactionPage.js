@@ -20,6 +20,8 @@ import { requireListingImage } from '../../util/configHelpers';
 import { getCurrentUserTypeRoles, hasPermissionToViewData } from '../../util/userHelpers.js';
 import { userDisplayNameAsString } from '../../util/data';
 import { getBuyerRewards } from '../../util/capeswapMoney';
+import { usePremiumSettings } from '../../util/capeswapRewards';
+import { isUndone as isUndoneOrder } from '../../util/capeswapRewardsCore';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { usePayoutFromVersion } from '../../util/capeswapLaunchBasics';
 import { isNewFlowOrder } from '../../util/capeswapPayoutAfterDeliveryCore';
@@ -369,6 +371,8 @@ const isOffsiteMessage = message =>
 
 export const TransactionPageComponent = props => {
   const dealBlockerOn = useFeature22('dealBlocker');
+  // CapeSwap Rewards (new 12, 12): the Premium settings with the Rewards switch
+  const premiumSettings = usePremiumSettings();
   const pickupCodeOn = useFeature22('localPickup');
   const shipPhotoOn = useReliability('shipPhotoProof');
   // CapeSwap launch basics, Build 5: "Mark as shipped" asks for the tracking number first, on
@@ -901,8 +905,11 @@ export const TransactionPageComponent = props => {
             currency={config.currency}
             marketplaceName={config.marketplaceName}
             buyerRewards={
-              transactionRole === 'customer'
-                ? getBuyerRewards(currentUser, transaction?.attributes?.lineItems)
+              // CapeSwap Rewards: a cancelled or refunded order earns nothing
+              transactionRole === 'customer' && !isUndoneOrder(transaction)
+                ? getBuyerRewards(currentUser, transaction?.attributes?.lineItems, {
+                    premium: premiumSettings,
+                  })
                 : null
             }
           />

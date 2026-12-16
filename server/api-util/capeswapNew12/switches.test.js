@@ -7,6 +7,7 @@ describe('the new 12 features: switches', () => {
     expect(envNameOf('currencyEveryDevice')).toBe('NEW12_CURRENCY_EVERY_DEVICE_ENABLED');
     expect(envNameOf('languages')).toBe('NEW12_LANGUAGES_ENABLED');
     expect(envNameOf('rightToLeft')).toBe('NEW12_RIGHT_TO_LEFT_ENABLED');
+    expect(envNameOf('guestCheckout')).toBe('NEW12_GUEST_CHECKOUT_ENABLED');
   });
 
   it('starts every feature off', () => {
@@ -27,6 +28,14 @@ describe('the new 12 features: switches', () => {
     }
     expect(isNew12On(id, { [name]: 'false' })).toBe(false);
     expect(isNew12On(id, { [name]: 'yes' })).toBe(false);
+  });
+
+  it('guest checkout (2): off unless its setting says true', () => {
+    expect(isNew12On('guestCheckout', {})).toBe(false);
+    expect(new12Switches({}).guestCheckout).toBe(false);
+    expect(isNew12On('guestCheckout', { NEW12_GUEST_CHECKOUT_ENABLED: 'true' })).toBe(true);
+    expect(new12Switches({ NEW12_GUEST_CHECKOUT_ENABLED: 'true' }).guestCheckout).toBe(true);
+    expect(isNew12On('guestCheckout', { NEW12_GUEST_CHECKOUT_ENABLED: 'false' })).toBe(false);
   });
 
   it('knows nothing of unknown features', () => {

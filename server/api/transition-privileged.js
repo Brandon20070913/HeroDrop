@@ -26,6 +26,10 @@ const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCountry');
 const { assertDeliveryMethod } = require('../api-util/capeswapPickup/pickup');
 const capeswapDeals = require('../api-util/capeswapDeals');
+const capeswapBuyerPause = require('../api-util/capeswapNew12/buyerPause');
+const { isNew12On } = require('../api-util/capeswapNew12/switches');
+const capeswapRewards = require('../api-util/capeswapNew12/rewards');
+const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 
 const { Money } = sharetribeSdk.types;
 
@@ -170,11 +174,35 @@ module.exports = (req, res) => {
   // HeroDrop Gold: see the same lines in initiate-privileged.js.
   const goldPromise = heroDropGold.fetchIsGoldBuyer(sdk, { transition: transitionName });
 
+  // CapeSwap buyer pause (new 12, feature 10): see the same lines in initiate-privileged.js.
+  // Here it is paying after an inquiry (transition/request-payment-after-inquiry); other steps
+  // ask nothing.
+  const pausePromise = capeswapBuyerPause.assertBuyerNotPaused({
+    sdk,
+    transition: transitionName,
+    isOn: isNew12On('buyerPause'),
+  });
+  // CapeSwap Rewards (new 12, 12): see the same lines in initiate-privileged.js
+  let rewards = null;
+  const rewardsPromise = capeswapRewards
+    .checkoutRewards({
+      sdk,
+      orderData,
+      transition: transitionName,
+      isSpeculative: !!isSpeculative,
+    })
+    .then(found => {
+      rewards = found;
+      return found;
+    });
+
   Promise.all([
     transactionPromise(sdk, bodyParams?.id),
     fetchCommission(sdk),
     promoPromise,
     goldPromise,
+    pausePromise,
+    rewardsPromise,
   ])
     .then(async responses => {
       const [showTransactionResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer] = responses;
@@ -232,6 +260,8 @@ module.exports = (req, res) => {
           heroDropPromo: promoAllowed === true,
           goldBuyer: isGoldBuyer === true,
           ...(deals ? { deals } : {}),
+          // CapeSwap Rewards: only when the buyer asked and the server read their balance
+          ...capeswapRewards.lineItemsOption(rewards),
         }
       );
       if (promoCode) {
@@ -304,9 +334,21 @@ module.exports = (req, res) => {
           })
         )
         .end();
+      // CapeSwap Rewards: see the same lines in initiate-privileged.js
+      if (!isSpeculative && rewards) {
+        capeswapRewards.notePayment({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          status: rewards.status,
+        });
+      }
     })
     .catch(e => {
-      // A refused promo code is an answer for the buyer, not a server problem: no error log.
-      handleError(res, e, { skipErrorLogging: heroDropPromo.isPromoError(e) });
-    });
+      // A refused promo code, or a paused buyer, is an answer for the buyer, not a server
+      // problem: no error log.
+      handleError(res, e, {
+        skipErrorLogging: heroDropPromo.isPromoError(e) || capeswapBuyerPause.isPausedError(e),
+      });
+    })
+    .then(() => rewardsPromise.then(found => found && found.release()).catch(() => {}));
 };

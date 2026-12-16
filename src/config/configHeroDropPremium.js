@@ -32,13 +32,14 @@ const configHeroDropPremium = {
   // app later, where the app stores have their own rules about buttons that lead to a payment.
   showJoinButtons: true,
 
-  // HeroDrop Rewards. Rewards is not built yet, so this switch is off, and while it is off the
-  // site says nothing about rewards. The numbers below are ready for when it is built.
+  // CapeSwap Rewards. Its on/off switch is not in this file: Rewards is "the new 12 features"
+  // number 12, switched on and off in config/configNew12.js ("rewards"; on Render the setting
+  // NEW12_REWARDS_ENABLED). While it is off the site says nothing about rewards. These are its
+  // numbers:
   //
   //   rewardsRatePercent     percent back for a Premium member, and for a free account. Read
   //                          from config/configMoney.js: change them there.
   //   rewardsMonthlyCapUsd   the most one member can earn in a month, in US dollars
-  rewardsOn: false,
   rewardsRatePercent: {
     premium: money.premiumRewardsPercent,
     free: money.freeAccountRewardsPercent,

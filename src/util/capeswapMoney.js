@@ -3,13 +3,11 @@ import premiumSettings from '../config/configHeroDropPremium';
 import goldSettings from '../config/configHeroDropGold';
 import { types as sdkTypes } from './sdkLoader';
 import * as core from './capeswapMoneyCore';
+import * as rewardsCore from './capeswapRewardsCore';
 import { canEarnRewards } from './heroDropGold';
 import { isPremiumMember, isPremiumRewardsOn } from './heroDropPremium';
 
 const { Money } = sdkTypes;
-
-// The lines that hold the item price (not shipping, not discounts)
-const ITEM_LINE_CODES = ['line-item/item', 'line-item/offer'];
 
 /**
  * CapeSwap money, as the website uses it.
@@ -114,16 +112,18 @@ export const getRewardsInCents = (itemPriceInCents, isPremium, settings = moneyS
 /**
  * CapeSwap Premium: the rewards a buyer earns on an order, for "You'll earn $2.10 back."
  *
- * Only while Rewards is switched on (config/configHeroDropPremium.js), only for a Premium
- * member, and never for a Gold member (Gold members earn no rewards). The rewards are the
- * Premium percent of the item price (shipping is not part of it), never more than the monthly
- * cap.
+ * Only while Rewards is switched on (the new 12 "rewards" switch: pass options.premium from
+ * usePremiumSettings() in util/capeswapRewards.js; the plain settings file counts as off), only
+ * for a Premium member, and never for a Gold member (Gold members earn no rewards). The rewards
+ * are the Premium percent of the item price as util/capeswapRewardsCore.js counts it (shipping
+ * is not part of it), never more than the monthly cap.
  *
- * This is a sentence on the page. Rewards themselves are not built yet: nothing is paid out.
+ * This is a sentence on the page, worked out from the buyer as they are now. What an order
+ * really earns is written on it by the server once it completes (capeswapNew12/rewardsJob.js).
  *
  * @param {Object?} currentUser the signed-in buyer
  * @param {Array<Object>?} lineItems the order's line items
- * @param {Object?} options settings for tests: { money, premium, gold }
+ * @param {Object?} options { money, premium, gold } settings; premium with the Rewards switch
  * @returns {Money|null} the rewards, or null when there are none to show
  */
 export const getBuyerRewards = (currentUser, lineItems, options = {}) => {
@@ -137,20 +137,9 @@ export const getBuyerRewards = (currentUser, lineItems, options = {}) => {
   ) {
     return null;
   }
-  const itemLines = (lineItems || []).filter(
-    item =>
-      ITEM_LINE_CODES.includes(item.code) &&
-      !item.reversal &&
-      (item.includeFor || []).includes('customer')
-  );
-  if (itemLines.length === 0) {
-    return null;
-  }
-  const currency = itemLines[0].lineTotal?.currency;
-  const itemTotal = itemLines.reduce((sum, item) => sum + Number(item.lineTotal?.amount || 0), 0);
-  const capUsd = premium?.rewardsMonthlyCapUsd;
-  const capInCents = typeof capUsd === 'number' && capUsd > 0 ? Math.round(capUsd * 100) : null;
+  // Only US dollar lines count (rewards are kept in US dollars)
+  const itemTotal = rewardsCore.itemPriceInCents(lineItems);
   const rewards = core.rewardsInCents(money, itemTotal, true);
-  const amount = capInCents === null ? rewards : Math.min(rewards, capInCents);
-  return currency === 'USD' && amount > 0 ? new Money(amount, currency) : null;
+  const amount = Math.min(rewards, rewardsCore.monthlyCapInCents(premium));
+  return amount > 0 ? new Money(amount, rewardsCore.REWARDS_CURRENCY) : null;
 };

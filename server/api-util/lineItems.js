@@ -10,6 +10,7 @@ const configFirsts = require('../../src/config/configFirsts');
 const { PROTECTOR_LINE_CODE, protectorOf } = require('../../src/util/capeswapFirstsCore');
 const { isFirstOn } = require('./capeswapFirsts/switches');
 const capeswapDealLines = require('./capeswapDeals/lines');
+const { rewardsLineItems } = require('./capeswapNew12/rewardsLines');
 const { types } = require('sharetribe-flex-sdk');
 const { Money } = types;
 
@@ -193,6 +194,10 @@ const getDateRangeQuantityAndLineItems = (orderData, code) => {
  *   found out about sales, codes, bundles and the seller's fee
  *   (server/api-util/capeswapDeals/resolve.js). Only there while one of the four money
  *   features is switched on. Never read from orderData.
+ * @param {number} [options.rewardsAvailableInCents] - CapeSwap Rewards (new 12, 12): the buyer
+ *   asked to use their rewards, and this is the balance the server worked out
+ *   (server/api-util/capeswapNew12/rewards.js). Only there while Rewards is switched on. Never
+ *   read from orderData: the browser only asks.
  * @returns {Array} lineItems
  */
 exports.transactionLineItems = (
@@ -314,23 +319,33 @@ exports.transactionLineItems = (
     grandOpening: options?.heroDropPromo === true,
   };
 
+  // CapeSwap Rewards (new 12, 12): money off from the buyer's rewards, after every other
+  // discount, out of CapeSwap's fee. Without options.rewardsAvailableInCents (Rewards off, or
+  // not asked for) the lines are returned exactly as they were made.
+  const withRewards = lines =>
+    unitType === 'item' && Number.isInteger(options?.rewardsAvailableInCents)
+      ? [...lines, ...rewardsLineItems(lines, currency, options.rewardsAvailableInCents)]
+      : lines;
+
   // CapeSwap deals (22 features, Batch 3): while a money feature is on, the lines are made
   // with the seller's offers, the bundle's items and the seller's own fee. Still one discount
   // per order. With every money feature off, options.deals is not there and nothing changes.
   if (options?.deals && unitType === 'item') {
-    return capeswapDealLines.orderLineItems({
-      listing,
-      order,
-      deliveryLines: extraLineItems,
-      protectorLines: protectorLineMaybe,
-      providerCommission,
-      buyerCommission,
-      currency,
-      buyer,
-      deals: options.deals,
-      isShipping: orderData?.deliveryMethod === 'shipping',
-      moneySettings,
-    });
+    return withRewards(
+      capeswapDealLines.orderLineItems({
+        listing,
+        order,
+        deliveryLines: extraLineItems,
+        protectorLines: protectorLineMaybe,
+        providerCommission,
+        buyerCommission,
+        currency,
+        buyer,
+        deals: options.deals,
+        isShipping: orderData?.deliveryMethod === 'shipping',
+        moneySettings,
+      })
+    );
   }
 
   const lineItems = [
@@ -345,5 +360,5 @@ exports.transactionLineItems = (
   // more), never more than CapeSwap's fee on this order. It lowers what the buyer pays only.
   const discountLines = capeswapMoney.discountLineItems(lineItems, currency, buyer, moneySettings);
 
-  return [...lineItems, ...discountLines];
+  return withRewards([...lineItems, ...discountLines]);
 };
