@@ -294,7 +294,7 @@ const LabelCard = props => {
         </p>
         <p className={css.text}>
           <FormattedMessage
-            id="HeroDrop.labels.needShipFrom"
+            id="HeroDrop.labels.needShipFromPrinted"
             values={{
               link: (
                 <NamedLink name="ShipFromPage" className={css.inlineLink}>

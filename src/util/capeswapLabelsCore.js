@@ -4,7 +4,8 @@
  *
  * Build 2, "Ship from": the seller's private return address for labels. It is kept in the
  * seller's account, privateData.capeswapShipFrom, which only the seller and this site's server
- * can read; buyers never see it. Inside the United States only:
+ * can read; buyers don't see it on the site, but labels print it as the sender (return)
+ * address, and UPS labels also print the phone. Inside the United States only:
  *   { name, street1, street2, city, state, zip, phone, checkedAt }
  * The phone is required since Dec 15, 2026: USPS refuses a label whose sender has no phone and
  * email (labels send the seller's account email with it). An address saved before then can
