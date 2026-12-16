@@ -58,7 +58,12 @@
  */
 .searchLink {
   flex: 1 1 0;
-  min-width: 240px;
+  /* 240px, except in a window narrower than 1048px: there it goes down to 216px at 1024px (the
+     smallest window with this header). German ("Familienmodus" is one word that cannot wrap)
+     and Dutch made the row up to 14px wider than the page there, mostly when the browser shows
+     a scroll bar, so the whole page could be pushed sideways. English never gets this narrow,
+     so it looks the same. Checked in all 20 languages, with and without a scroll bar. */
+  min-width: clamp(216px, calc(100vw - 808px), 240px);
 }
 
 /**
