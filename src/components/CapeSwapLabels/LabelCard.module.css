@@ -242,3 +242,67 @@
   line-height: 20px;
   color: var(--hd-red-dark);
 }
+
+/* Build 3: the box the prices are for, "Our pick" and what the buyer paid */
+.priceArea {
+  margin: 12px 0 0 0;
+  padding: 12px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.boxLine {
+  margin: 0;
+}
+
+/* "Change": a text button inside the sentence, like the card's inline links */
+.inlineButton {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--hd-text-3);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-blue);
+    outline-offset: 2px;
+  }
+}
+
+.pick {
+  margin: 4px 0 0 0;
+}
+
+.pickBody {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  margin: 0 0 8px 0;
+}
+
+.pickTag {
+  margin-left: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-2);
+}
+
+/* A label that costs more than the buyer paid for shipping */
+.warning {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-red-dark);
+}
