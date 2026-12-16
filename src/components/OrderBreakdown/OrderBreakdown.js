@@ -39,6 +39,7 @@ import {
   LineItemSellerOfferMaybe,
 } from './LineItemCapeSwapDeals';
 import LineItemProtectorMaybe from './LineItemProtectorMaybe';
+import LineItemCapeSwapRewardsMaybe from './LineItemCapeSwapRewardsMaybe';
 import { formatMoney } from '../../util/currency';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 import { getBaseCurrency } from '../../util/displayCurrency';
@@ -100,7 +101,7 @@ export const OrderBreakdownComponent = props => {
   );
   const showFeesIncludedNote = isCustomer && !hasBuyerFeeLine;
   // CapeSwap Premium: "You'll earn $2.10 back." The page that shows the breakdown works out the
-  // amount (only for a Premium member, while Rewards is switched on).
+  // amount (only for a Premium member, while Rewards is switched on: new 12, 12).
   const showRewards = isCustomer && buyerRewards?.amount > 0;
 
   // CapeSwap Add a Protector (13): the protector's type, saved on the order by the server, or
@@ -182,6 +183,8 @@ export const OrderBreakdownComponent = props => {
       <LineItemGrandOpeningDiscountMaybe lineItems={lineItems} intl={intl} />
       <LineItemGoldSavingsMaybe lineItems={lineItems} intl={intl} />
       <LineItemCreatorCodeMaybe lineItems={lineItems} protectedData={dealNotes} intl={intl} />
+      {/* CapeSwap Rewards (new 12, 12): after every other discount, as the server works it out */}
+      <LineItemCapeSwapRewardsMaybe lineItems={lineItems} intl={intl} />
       <LineItemUnknownItemsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
 
       <LineItemSubTotalMaybe

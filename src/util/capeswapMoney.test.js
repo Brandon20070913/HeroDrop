@@ -125,8 +125,24 @@ describe('capeswapMoney (website)', () => {
           premium: { ...premium, rewardsOn: false },
         })
       ).toBe(null);
-      // The real settings: Rewards is not built yet, so it is off
+      // The real settings file has no Rewards switch of its own (it is the new 12 "rewards"
+      // switch, added by usePremiumSettings), so on its own it counts as off
       expect(getBuyerRewards(premiumUser, order)).toBe(null);
+    });
+
+    it("counts the item price less a seller's own offer, and only US dollar orders", () => {
+      const sale = {
+        code: 'line-item/shop-sale',
+        includeFor: ['customer', 'provider'],
+        lineTotal: new Money(-500, 'USD'),
+        reversal: false,
+      };
+      // 2% of ($105 - $5)
+      expect(getBuyerRewards(premiumUser, [...order, sale], settings)).toEqual(
+        new Money(200, 'USD')
+      );
+      const euros = [{ ...itemLine(10500), lineTotal: new Money(10500, 'EUR') }];
+      expect(getBuyerRewards(premiumUser, euros, settings)).toBe(null);
     });
 
     it('never more than the monthly cap', () => {

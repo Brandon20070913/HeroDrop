@@ -137,7 +137,7 @@ const configHomeSections = {
 
   // ===== 4. WHY COLLECTORS PICK CAPESWAP =====
   // Four perks and a button. The perks' words are in en.json.
-  // "Earn rewards" shows only while Rewards is switched on in configHeroDropPremium.js
+  // "Earn rewards" shows only while Rewards is switched on (new 12, 12 in configNew12.js)
   // (its percent is read from there). While it is off, "Free to list" takes its place.
   whyCapeSwap: {
     // Where "SEE ALL THE PERKS" goes. The site has its own page there.

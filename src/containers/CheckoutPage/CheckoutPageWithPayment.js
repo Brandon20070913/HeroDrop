@@ -90,6 +90,9 @@ import ProtectorChoice, {
 } from '../../components/CapeSwapFirsts/ProtectorChoice';
 import { LINE_ITEM_PROTECTOR } from '../../util/types';
 import PromoCodeBox from './PromoCodeBox';
+import RewardsChoice from '../../components/CapeSwapNew12/RewardsChoice';
+import { usePremiumSettings, useRewardsBalance } from '../../util/capeswapRewards';
+import { hasRewardsLine, rewardsUsedInCents } from '../../util/capeswapRewardsCore';
 
 import css from './CheckoutPage.module.css';
 import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
@@ -530,12 +533,19 @@ const handleSubmit = (
       ? { gift: true, ...(giftMessage ? { giftMessage } : {}) }
       : {};
 
+  // CapeSwap Rewards (new 12, 12): the same rule. The rewards are asked for only when the total
+  // on this page uses them. The server reads the balance and works out the amount again.
+  const useRewardsMaybe = hasRewardsLine(breakdownTx?.attributes?.lineItems)
+    ? { useRewards: true }
+    : {};
+
   const orderParams = {
     ...baseOrderParamsWithoutProtector,
     ...(hasProtectorOnPage ? { protector: true } : {}),
     protectedData: { ...baseOrderParams.protectedData, ...shipAfterMaybe, ...giftMaybe },
     ...expectedPayinTotalMaybe,
     ...promoCodeMaybe,
+    ...useRewardsMaybe,
   };
 
   // There are multiple XHR calls that needs to be made against Stripe API and Sharetribe Marketplace API on checkout with payments
@@ -722,6 +732,13 @@ export const CheckoutPageWithPayment = props => {
   // checkbox shows what the price on the page includes.
   const protectorWantedRef = useRef(props.pageData?.orderData?.protector === true);
   const [protectorPending, setProtectorPending] = useState(false);
+  // CapeSwap Rewards (new 12, 12): "Use my rewards" as the buyer asked last (off at first),
+  // and whether the price with that choice is on its way
+  const rewardsWantedRef = useRef(false);
+  const [rewardsWanted, setRewardsWanted] = useState(false);
+  const [rewardsPending, setRewardsPending] = useState(false);
+  // The Premium settings with the Rewards switch, for "You'll earn $X back."
+  const premiumSettings = usePremiumSettings();
   // CapeSwap Shelf Budget (11): the buyer's monthly budget and what's left
   const shelfBudget = useShelfBudget();
   const [promoChecking, setPromoChecking] = useState(false);
@@ -768,6 +785,11 @@ export const CheckoutPageWithPayment = props => {
   const withProtectorChoice = orderParams => {
     const { protector, ...rest } = orderParams;
     return protectorWantedRef.current ? { ...rest, protector: true } : rest;
+  };
+  // ... and "Use my rewards" as the buyer chose last (CapeSwap Rewards, new 12, 12)
+  const withPriceChoices = orderParams => {
+    const { useRewards, ...rest } = withProtectorChoice(orderParams);
+    return rewardsWantedRef.current ? { ...rest, useRewards: true } : rest;
   };
 
   // HeroDrop grand opening offer: when the server refuses a promo code, that is an answer for
@@ -817,7 +839,9 @@ export const CheckoutPageWithPayment = props => {
         {...txBookingMaybe}
         currency={config.currency}
         marketplaceName={config.marketplaceName}
-        buyerRewards={getBuyerRewards(currentUser, tx.attributes.lineItems)}
+        buyerRewards={getBuyerRewards(currentUser, tx.attributes.lineItems, {
+          premium: premiumSettings,
+        })}
         protectorType={listing?.attributes?.publicData?.protectorType}
         atCheckout
       />
@@ -963,7 +987,7 @@ export const CheckoutPageWithPayment = props => {
     );
     fetchSpeculatedTransactionIfNeeded(
       // HeroDrop: an applied promo code stays applied when the payment method changes
-      withProtectorChoice(promoCode ? { ...orderParams, promoCode } : orderParams),
+      withPriceChoices(promoCode ? { ...orderParams, promoCode } : orderParams),
       pageData,
       fetchSpeculatedTransaction,
       checkoutPaymentMethod
@@ -995,7 +1019,7 @@ export const CheckoutPageWithPayment = props => {
       checkoutPaymentMethod
     );
     fetchSpeculatedTransactionIfNeeded(
-      withProtectorChoice(code ? { ...orderParams, promoCode: code } : orderParams),
+      withPriceChoices(code ? { ...orderParams, promoCode: code } : orderParams),
       pageData,
       fetchSpeculatedTransaction,
       checkoutPaymentMethod
@@ -1097,6 +1121,29 @@ export const CheckoutPageWithPayment = props => {
 
   const txHasProtector = hasProtectorLine(tx);
 
+  // ================ CapeSwap Rewards (new 12, 12) at checkout ================ //
+
+  // The buyer's balance, asked from the server once the page runs in the browser, only while
+  // Rewards is on (nothing is asked while it is off)
+  const rewardsBalance = useRewardsBalance(isPurchase && !!currentUser?.id);
+  // Ticking or unticking "Use my rewards" asks the server for the price again
+  const onRewardsChange = wanted => {
+    if (!process) {
+      return;
+    }
+    rewardsWantedRef.current = wanted;
+    setRewardsWanted(wanted);
+    setRewardsPending(true);
+    fetchPriceWithPromo(promoCode);
+  };
+  useEffect(() => {
+    if (rewardsPending && !speculateTransactionInProgress) {
+      setRewardsPending(false);
+    }
+  }, [rewardsPending, speculateTransactionInProgress]);
+
+  const txRewardsCents = rewardsUsedInCents(tx?.attributes?.lineItems);
+
   // CapeSwap Shelf Budget (11): what this order costs the buyer, in US cents
   const orderPayin = tx?.attributes?.payinTotal;
   const orderCents =
@@ -1130,6 +1177,14 @@ export const CheckoutPageWithPayment = props => {
 
   const showProtectorChoice =
     isPurchase && showPaymentForm && !!protectorOffer && (!hasRequestedOrder || txHasProtector);
+  // CapeSwap Rewards: shown with a balance to use (or on an order that already used some)
+  const showRewardsChoice =
+    isPurchase &&
+    showPaymentForm &&
+    config.currency === 'USD' &&
+    !!rewardsBalance &&
+    !rewardsBalance.failed &&
+    (hasRequestedOrder ? txRewardsCents > 0 : rewardsBalance.balanceCents > 0);
 
   const promoState = getPromoState();
   const showPromoBox =
@@ -1222,7 +1277,24 @@ export const CheckoutPageWithPayment = props => {
                   submitting ||
                   hasRequestedOrder ||
                   protectorPending ||
+                  rewardsPending ||
                   speculateTransactionInProgress
+                }
+              />
+            ) : null}
+
+            {showRewardsChoice ? (
+              <RewardsChoice
+                id="CheckoutPage.useRewards"
+                balanceCents={rewardsBalance.balanceCents}
+                usedCents={txRewardsCents}
+                checked={rewardsPending ? rewardsWanted : txRewardsCents > 0}
+                wanted={rewardsWanted}
+                onChange={onRewardsChange}
+                busy={rewardsPending}
+                locked={hasRequestedOrder}
+                disabled={
+                  submitting || protectorPending || rewardsPending || speculateTransactionInProgress
                 }
               />
             ) : null}
@@ -1273,7 +1345,7 @@ export const CheckoutPageWithPayment = props => {
                 // HeroDrop: no paying while a promo code is being checked or the price refreshes
                 // (CapeSwap Add a Protector (13): also while the price with or without the
                 // protector is on its way)
-                inProgress={submitting || promoBusy || protectorPending}
+                inProgress={submitting || promoBusy || protectorPending || rewardsPending}
                 formId="CheckoutPagePaymentForm"
                 providerDisplayName={providerDisplayName}
                 showInitialMessageInput={showInitialMessageInput}

@@ -32,6 +32,7 @@ const initiateOrderPayloadCreator = (
     promoCode,
     protector,
     bundleListingIds,
+    useRewards,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
@@ -49,6 +50,9 @@ const initiateOrderPayloadCreator = (
     ...(protector === true ? { protector: true } : {}),
     // CapeSwap Bundle and save (7): the other listings of a bundle. The server checks them.
     ...(bundleListingIds ? { bundleListingIds } : {}),
+    // CapeSwap Rewards (new 12, 12): the buyer asks to use their rewards. The server reads
+    // their balance and works out the amount by itself.
+    ...(useRewards === true ? { useRewards: true } : {}),
   };
 
   // Parameters for Marketplace API
@@ -322,6 +326,7 @@ const speculateTransactionPayloadCreator = (
     promoCode,
     protector,
     bundleListingIds,
+    useRewards,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
@@ -336,6 +341,8 @@ const speculateTransactionPayloadCreator = (
     ...(promoCode ? { promoCode } : {}),
     ...(protector === true ? { protector: true } : {}),
     ...(bundleListingIds ? { bundleListingIds } : {}),
+    // CapeSwap Rewards (new 12, 12): see initiateOrder
+    ...(useRewards === true ? { useRewards: true } : {}),
   };
 
   // Card pull speculation needs a placeholder cardToken for the Marketplace API.

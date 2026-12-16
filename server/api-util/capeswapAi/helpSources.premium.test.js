@@ -9,14 +9,13 @@ const { siteSources } = require('./helpSources');
 const saved = {
   premiumOn: premium.premiumOn,
   firstLookEmailOn: premium.firstLookEmailOn,
-  rewardsOn: premium.rewardsOn,
   goldOn: gold.goldOn,
 };
 
 afterEach(() => {
   premium.premiumOn = saved.premiumOn;
   premium.firstLookEmailOn = saved.firstLookEmailOn;
-  premium.rewardsOn = saved.rewardsOn;
+  delete process.env.NEW12_REWARDS_ENABLED;
   gold.goldOn = saved.goldOn;
 });
 
@@ -26,9 +25,32 @@ describe("help assistant: the Premium page's words", () => {
   it("doesn't name the members' email while it isn't sent", () => {
     premium.premiumOn = true;
     premium.firstLookEmailOn = false;
-    premium.rewardsOn = false;
     expect(premiumText()).toMatch(/PREMIUM tag/);
     expect(premiumText()).not.toMatch(/email with new listings/);
+  });
+
+  it('names the rewards perk only while the Rewards switch (new 12, 12) is on', () => {
+    premium.premiumOn = true;
+    expect(premiumText()).not.toMatch(/rewards/i);
+
+    process.env.NEW12_REWARDS_ENABLED = 'true';
+    const keys = ['SHARETRIBE_INTEGRATION_CLIENT_ID', 'SHARETRIBE_INTEGRATION_CLIENT_SECRET'];
+    const savedKeys = keys.map(k => process.env[k]);
+    keys.forEach(k => {
+      process.env[k] = 'test';
+    });
+    try {
+      expect(premiumText()).toMatch(/2% back on every purchase/);
+      expect(premiumText()).toMatch(/up to \$25 a month/);
+    } finally {
+      keys.forEach((k, i) => {
+        if (savedKeys[i] === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = savedKeys[i];
+        }
+      });
+    }
   });
 
   it('names it once the switch is on', () => {

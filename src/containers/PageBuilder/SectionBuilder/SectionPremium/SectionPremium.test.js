@@ -44,6 +44,8 @@ const premiumWords = Object.fromEntries(
 
 const signedOut = { auth: { isAuthenticated: false }, user: { currentUser: null } };
 const signedInAs = currentUser => ({ auth: { isAuthenticated: true }, user: { currentUser } });
+// CapeSwap Rewards has one switch: the new 12 feature "rewards"
+const rewardsOn = { ...signedOut, capeswapNew12: { switches: { rewards: true } } };
 
 const freeUser = createCurrentUser('free-user');
 const memberWith = premium =>
@@ -134,7 +136,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     });
 
     it('once Rewards is on, shows the rewards card first, with the rate and cap from the settings', () => {
-      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
+      renderPanel({ premiumConfig: settings({ firstLookEmailOn: true }), state: rewardsOn });
       expect(perkTitles()).toEqual([
         '5% back on every purchase',
         'First look at new listings',
@@ -144,6 +146,12 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       expect(
         within(panel()).getByText('Paid as CapeSwap Rewards, up to $25 a month.')
       ).toBeInTheDocument();
+    });
+
+    it('shows no rewards card while the Rewards switch is off, whatever the settings say', () => {
+      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
+      expect(perkTitles()).not.toContain('5% back on every purchase');
+      expect(panel().textContent).not.toMatch(/rewards/i);
     });
 
     it('tells the style how many cards there are, so two to four sit side by side', () => {
@@ -161,7 +169,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
       );
       second.unmount();
 
-      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
+      renderPanel({ premiumConfig: settings({ firstLookEmailOn: true }), state: rewardsOn });
       expect(screen.getByRole('list', { name: 'What Premium members get' })).toHaveAttribute(
         'data-count',
         '4'
@@ -169,7 +177,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     });
 
     it('gives every card a line of plain words under its title', () => {
-      renderPanel({ premiumConfig: settings({ rewardsOn: true, firstLookEmailOn: true }) });
+      renderPanel({ premiumConfig: settings({ firstLookEmailOn: true }), state: rewardsOn });
       const cards = within(
         screen.getByRole('list', { name: 'What Premium members get' })
       ).getAllByRole('listitem');

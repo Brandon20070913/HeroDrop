@@ -13,6 +13,8 @@
 // No feature here charges, holds or refunds any money, and none changes the order process.
 // (Guest checkout, 2, makes the account a buyer needs on their behalf; the order process, prices
 // and payment stay exactly the same. It waits for the developer review before it is turned on.)
+// One feature changes what a buyer pays: 12, Rewards (money off an order, paid by CapeSwap out
+// of its own fee). It stays off until the developer review is done.
 //
 // (The file ends with "module.exports" on purpose: the server reads it too. Keep it a plain
 // list of settings.)
@@ -97,6 +99,27 @@ const configNew12 = {
     //     suggestions, so this adds them: up to 5 matching listings under the search box while
     //     someone types. With Family Mode on, mature listings are never suggested.
     { number: 11, id: 'searchSuggestions', name: 'Search suggestions', enabled: false },
+    // 12. CapeSwap Rewards (MONEY RULE: stays off until the developer review is done). This is
+    //     the one switch for Rewards: while it is off the site says nothing about rewards (the
+    //     Premium perk, "You'll earn $2.10 back."), nobody earns and nobody spends.
+    //     - Earning: a Premium member earns the rewards percent (configMoney.js) of the item
+    //       price of an order once it completes (the buyer can no longer report a problem), up
+    //       to the monthly cap (configHeroDropPremium.js), counted by US Pacific months. Gold
+    //       members earn nothing. A cancelled or refunded order earns nothing. A server job
+    //       writes each earning on the order (its metadata, which only CapeSwap can write).
+    //     - Spending: "Use my rewards" at checkout takes money off the order. CapeSwap pays it
+    //       out of its own fee, so the seller's payout never changes; never more than
+    //       CapeSwap's fee on the order after any other discount.
+    //     Needs the Integration API keys (SHARETRIBE_INTEGRATION_CLIENT_ID and _SECRET).
+    //     stripeMinimumChargeCents: Stripe's own smallest card charge in US dollars ($0.50).
+    //     Rewards never bring an order's total below it.
+    {
+      number: 12,
+      id: 'rewards',
+      name: 'Rewards',
+      enabled: false,
+      stripeMinimumChargeCents: 50,
+    },
   ],
 };
 

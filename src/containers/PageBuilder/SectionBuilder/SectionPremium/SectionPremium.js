@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 import configHeroDropPremium from '../../../../config/configHeroDropPremium';
+import { usePremiumSettings } from '../../../../util/capeswapRewards';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import {
   canShowPremiumJoinButtons,
@@ -103,7 +104,14 @@ const IconMember = () => (
  * @returns {JSX.Element|null} the panel, or nothing while Premium is switched off
  */
 const SectionPremium = props => {
-  const { sectionId, className, rootClassName, premiumConfig = configHeroDropPremium } = props;
+  const {
+    sectionId,
+    className,
+    rootClassName,
+    premiumConfig: premiumSettings = configHeroDropPremium,
+  } = props;
+  // CapeSwap Rewards (new 12, 12): the rewards perk shows while the Rewards switch is on
+  const premiumConfig = usePremiumSettings(premiumSettings);
   const intl = useIntl();
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
   const currentUser = useSelector(state => state.user?.currentUser);

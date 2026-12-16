@@ -44,8 +44,8 @@ export const isGoldOn = (settings = goldSettings) => core.isGoldOn(settings);
 export const isGoldMember = (user, settings = goldSettings) => core.isGoldMember(user, settings);
 
 /**
- * HeroDrop Rewards and Gold: a Gold member earns no rewards. Rewards is not built yet;
- * whoever builds it must ask this first.
+ * HeroDrop Rewards and Gold: a Gold member earns no rewards. CapeSwap Rewards (new 12, 12) asks
+ * this through util/capeswapRewardsCore.js (memberStatusOf, earningFor).
  *
  * @param {Object?} user a user, as Sharetribe sends it
  * @param {Object?} settings the Gold settings
