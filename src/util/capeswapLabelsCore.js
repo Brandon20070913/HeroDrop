@@ -257,6 +257,107 @@ function labelTrackingOf(metadata) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Seller pays (December 16, 2026): a cancelled label
+
+// The order's metadata key for a label that was cancelled (only this site's server writes it):
+//   { refundId, status, askedAt, checkedAt, by }
+// The seller cancels a label they didn't use, or the server does it when the order is cancelled
+// before it was marked shipped (by: 'seller' or 'auto'). status is the label company's:
+// QUEUED or PENDING (asked, the carrier hasn't decided yet), SUCCESS (refunded) or ERROR (turned
+// down: the carrier found the label was used). A cancelled label can't be used to mail anything.
+var REFUND_KEY = 'capeswapLabelRefund';
+var REFUND_STATUSES = ['QUEUED', 'PENDING', 'SUCCESS', 'ERROR'];
+
+/**
+ * The order's cancelled label, or null when it wasn't cancelled.
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {{ refundId: string|null, status: string, askedAt: string|null,
+ *   checkedAt: string|null, by: 'seller'|'auto' }|null}
+ */
+function refundOf(metadata) {
+  var saved = metadata && metadata[REFUND_KEY];
+  if (!saved || typeof saved !== 'object' || REFUND_STATUSES.indexOf(saved.status) < 0) {
+    return null;
+  }
+  return {
+    refundId:
+      typeof saved.refundId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(saved.refundId)
+        ? saved.refundId
+        : null,
+    status: saved.status,
+    askedAt: isoOrNull(saved.askedAt),
+    checkedAt: isoOrNull(saved.checkedAt),
+    by: saved.by === 'auto' ? 'auto' : 'seller',
+  };
+}
+
+/**
+ * The label the order is mailed with: its CapeSwap label, unless that label was cancelled (a
+ * cancel the carrier turned down means the label was used, so it still counts).
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {Object|null} like labelOf
+ */
+function usableLabelOf(metadata) {
+  var refund = refundOf(metadata);
+  return refund && refund.status !== 'ERROR' ? null : labelOf(metadata);
+}
+
+// Seller pays: what the carrier charged after the label was bought (an "adjustment", for
+// example when the box was bigger or heavier than typed). The label company's bill shows it;
+// CapeSwap types it in on the admin page. The seller owes it (Brandon, December 16, 2026).
+// The order's metadata key (only this site's server writes it): [{ id, cents, note, at }]. The
+// note is for CapeSwap only.
+var EXTRA_KEY = 'capeswapLabelExtraCharges';
+// The most one extra charge can be, in US cents: a guard against a typing mistake
+var EXTRA_MAX_CENTS = 100000;
+var EXTRA_MAX_COUNT = 20;
+var EXTRA_NOTE_MAX = 200;
+
+/**
+ * The order's extra carrier charges (wrong entries left out).
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {Array<{ id: string, cents: number, note: string, at: string|null }>}
+ */
+function extraChargesOf(metadata) {
+  var saved = metadata && metadata[EXTRA_KEY];
+  if (!Array.isArray(saved)) {
+    return [];
+  }
+  return saved
+    .filter(function(e) {
+      return (
+        !!e &&
+        typeof e.id === 'string' &&
+        /^[a-z0-9]{6,32}$/.test(e.id) &&
+        Number.isInteger(e.cents) &&
+        e.cents > 0 &&
+        e.cents <= EXTRA_MAX_CENTS
+      );
+    })
+    .slice(0, EXTRA_MAX_COUNT)
+    .map(function(e) {
+      return {
+        id: e.id,
+        cents: e.cents,
+        note: typeof e.note === 'string' ? e.note.slice(0, EXTRA_NOTE_MAX) : '',
+        at: isoOrNull(e.at),
+      };
+    });
+}
+
+/**
+ * All the order's extra carrier charges, in US cents.
+ */
+function extraCentsOf(metadata) {
+  return extraChargesOf(metadata).reduce(function(sum, e) {
+    return sum + e.cents;
+  }, 0);
+}
+
+// ---------------------------------------------------------------------------------------
 // Build 4: signature and insurance (item price over $500)
 
 var centsOrNull = function(value) {
@@ -682,6 +783,16 @@ module.exports = {
   TRACKING_STATUSES: TRACKING_STATUSES,
   TEST_NUMBER_PATTERN: TEST_NUMBER_PATTERN,
   labelTrackingOf: labelTrackingOf,
+  REFUND_KEY: REFUND_KEY,
+  REFUND_STATUSES: REFUND_STATUSES,
+  refundOf: refundOf,
+  usableLabelOf: usableLabelOf,
+  EXTRA_KEY: EXTRA_KEY,
+  EXTRA_MAX_CENTS: EXTRA_MAX_CENTS,
+  EXTRA_MAX_COUNT: EXTRA_MAX_COUNT,
+  EXTRA_NOTE_MAX: EXTRA_NOTE_MAX,
+  extraChargesOf: extraChargesOf,
+  extraCentsOf: extraCentsOf,
   needsSignatureAndInsurance: needsSignatureAndInsurance,
   SIGNATURE_OVER_CENTS: Math.round(configShipping.signatureAndInsuranceOverUSD * 100),
   INSURANCE_MAX_CENTS: Math.round(configLabels.insuranceMaxUSD * 100),

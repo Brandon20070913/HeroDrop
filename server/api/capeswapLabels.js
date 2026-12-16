@@ -43,7 +43,28 @@
  * Build 4: when the item price is over $500, the prices are only services with a signature
  * (STANDARD) and insurance for the full item price, each with what the signature and the
  * insurance add (signatureCents, insuranceCents). Buying checks the price really has both.
+ *
+ * Seller pays (December 16, 2026), only while CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED is on
+ * (404 while it is off):
+ *   GET /api/capeswap/labels/owed?transactionId=...: for the seller of the order, what they owe
+ *     for CapeSwap labels in all (it comes off their next sale), any credit from a label refunded
+ *     after a sale paid for it, what is still owed on this order's label and, when the label
+ *     was cancelled, where its refund is. Cancelled labels still being decided are asked about
+ *     again (at most every 6 hours); nothing else is asked of the label company.
+ *   POST /api/capeswap/labels/cancel { transactionId }: the seller cancels the order's label,
+ *     only while the order isn't marked shipped. The label can't be used after that; its cost
+ *     isn't owed unless the carrier finds it was used. Saved on the order
+ *     (metadata.capeswapLabelRefund).
+ *   An order cancelled before it was marked shipped has its label cancelled by itself
+ *   (capeswapLabels/cancelWatch.js, in the event watcher).
+ *   Prices and buying answer 409 owed-limit while the seller owes $25 or more
+ *   (configCapeSwapLabels.js owedLimitCents), and 409 owed-unknown when it can't be read.
+ *   POST /api/capeswap/labels/extra-charge { transactionId, action, cents?, note?, id? }:
+ *     admins only. Shows, adds or removes what the carrier charged after a label was bought,
+ *     typed in from the label company's bill (metadata.capeswapLabelExtraCharges). The seller
+ *     owes it; it comes out of their next sale like the label.
  */
+const crypto = require('crypto');
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
 const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
@@ -77,6 +98,8 @@ const {
   isTooValuableToInsure,
   labelOf,
   labelTrackingOf,
+  refundOf,
+  PAID_TRANSITION,
   TRACKING_STATUSES,
   needsSignatureAndInsurance,
   labelOrderProblem,
@@ -89,6 +112,10 @@ const {
   savedEstimate,
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const { isDeductionOn, readOwed } = require('../api-util/capeswapLabels/owed');
+const owedCore = require('../../src/util/capeswapLabelsOwedCore');
+const labelsCore = require('../../src/util/capeswapLabelsCore');
+const { askRefund, refreshOpenRefunds } = require('../api-util/capeswapLabels/refunds');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const {
   buyerIdOf,
@@ -120,6 +147,9 @@ const buyLimit = createUserLimit({ perMinute: 5, perDay: 50 });
 const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
 const trackingLimit = createUserLimit({ perMinute: 6, perDay: 60 });
 const testTrackingLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+const extraLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+const owedLimit = createUserLimit({ perMinute: 20, perDay: 300 });
+const cancelLimit = createUserLimit({ perMinute: 5, perDay: 30 });
 
 // "Check for an update" asks the label company at most this often per order
 const TRACKING_FRESH_MS = 2 * 60 * 1000;
@@ -161,7 +191,8 @@ const status = async (req, res, { env = process.env } = {}) => {
   if (!who) {
     return null;
   }
-  return sendOk(res, labelsStatus(env));
+  // Seller pays: the admin page shows the extra charges box only while the deduction is on
+  return sendOk(res, { ...labelsStatus(env), deductionOn: isDeductionOn(env) });
 };
 
 /**
@@ -240,7 +271,13 @@ const saveShipFrom = async (req, res, { env = process.env, transport } = {}) => 
  *
  * @returns {Promise<{ client, tx, listing }|null>}
  */
-const sellersOpenOrder = async (res, txId, who) => {
+// Seller pays, Build 4: the most a seller can owe before "Buy a label" pauses (US cents)
+const owedLimitCents = () => {
+  const limit = configLabels.payoutDeduction.owedLimitCents;
+  return Number.isInteger(limit) && limit > 0 ? limit : 0;
+};
+
+const sellersOpenOrder = async (res, txId, who, env = process.env) => {
   const client = getIntegrationClient();
   if (!client) {
     sendError(res, 'setup-needed');
@@ -266,6 +303,22 @@ const sellersOpenOrder = async (res, txId, who) => {
   if (isTooValuableToInsure(itemPriceCents)) {
     sendError(res, 'conflict', { reason: 'too-valuable' });
     return null;
+  }
+  // Seller pays, Build 4: paused while the seller owes the limit or more (or it can't be read)
+  if (isDeductionOn(env)) {
+    let owedCents;
+    try {
+      ({ owedCents } = await readOwed(client, who.userId));
+    } catch (e) {
+      log({ event: 'owed-unknown', reason: e?.code || null, status: e?.status || null });
+      sendError(res, 'conflict', { reason: 'owed-unknown' });
+      return null;
+    }
+    if (owedCents >= owedLimitCents()) {
+      log({ event: 'owed-limit' });
+      sendError(res, 'conflict', { reason: 'owed-limit' });
+      return null;
+    }
   }
   return {
     client,
@@ -293,7 +346,7 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
     return null;
   }
   try {
-    const order = await sellersOpenOrder(res, transactionId, who);
+    const order = await sellersOpenOrder(res, transactionId, who, env);
     if (!order) {
       return null;
     }
@@ -555,7 +608,7 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
   }
   buying.add(transactionId);
   try {
-    const order = await sellersOpenOrder(res, transactionId, who);
+    const order = await sellersOpenOrder(res, transactionId, who, env);
     if (!order) {
       return null;
     }
@@ -796,8 +849,213 @@ const testTracking = async (req, res, { env = process.env, transport, now = new 
   }
 };
 
+/**
+ * Seller pays: answers 404 and false while the payout deduction is switched off.
+ */
+const requireDeduction = (res, env = process.env) => {
+  if (!isDeductionOn(env)) {
+    sendError(res, 'not-found');
+    return false;
+  }
+  return true;
+};
+
+/**
+ * Seller pays: what the seller of this order owes for CapeSwap labels, and what is still owed on
+ * this order's label (null when it has none).
+ */
+const owed = async (req, res, { env = process.env, transport } = {}) => {
+  if (!requireSwitch(res, env) || !requireDeduction(res, env)) {
+    return null;
+  }
+  const transactionId = req.query?.transactionId;
+  if (!isUuid(transactionId)) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res);
+  if (!who || !owedLimit(res, who.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    return sendError(res, 'setup-needed');
+  }
+  try {
+    const { tx } = await loadOrder(client, transactionId, 'provider');
+    if (!tx || sellerIdOf(tx) !== who.userId) {
+      return sendError(res, 'not-found');
+    }
+    // Cancelled labels still being decided are asked about again (only with a usable key)
+    const refresh = isLabelsOn(env)
+      ? sales =>
+          refreshOpenRefunds({
+            sales,
+            client,
+            shippoFor: accountId => labelsShippo({ env, transport, accountId }),
+            log,
+          })
+      : null;
+    const result = await readOwed(client, who.userId, { refresh });
+    const mine = owedCore.labelOwedOn(result, transactionId);
+    const fresh = result.sales.find(sale => idOf(sale?.id) === transactionId) || tx;
+    log({ event: 'owed', labels: result.labels.length });
+    return sendOk(res, {
+      owedCents: result.owedCents,
+      creditCents: result.creditCents,
+      thisLabel: mine
+        ? { chargeCents: mine.chargeCents, remainingCents: mine.remainingCents }
+        : null,
+      thisRefund: refundOf(fresh?.attributes?.metadata),
+    });
+  } catch (e) {
+    const reason = e?.code === 'owed-unknown' ? 'owed-unknown' : 'no-answer';
+    log({ event: 'owed-failed', reason, status: e?.status || null });
+    return sendError(res, 'failed', { reason });
+  }
+};
+
+/**
+ * Seller pays: the seller cancels the order's label (one they didn't use).
+ */
+const cancelLabel = async (req, res, { env = process.env, transport, now = new Date() } = {}) => {
+  if (!requireSwitch(res, env) || !requireDeduction(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { transactionId } = req.body || {};
+  if (!isUuid(transactionId)) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res);
+  if (!who || !cancelLimit(res, who.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    return sendError(res, 'setup-needed');
+  }
+  if (buying.has(transactionId)) {
+    return sendError(res, 'conflict', { reason: 'in-progress' });
+  }
+  buying.add(transactionId);
+  try {
+    const { tx } = await loadOrder(client, transactionId, 'provider');
+    const metadata = tx?.attributes?.metadata;
+    const label = labelOf(metadata);
+    if (!tx || sellerIdOf(tx) !== who.userId || !label) {
+      return sendError(res, 'not-found');
+    }
+    if (refundOf(metadata)) {
+      return sendError(res, 'conflict', { reason: 'already-cancelled' });
+    }
+    // Only before the order is marked shipped
+    if (tx.attributes?.lastTransition !== PAID_TRANSITION) {
+      return sendError(res, 'conflict', { reason: 'not-open' });
+    }
+    const { refund, saved } = await askRefund({
+      shippo: labelsShippo({ env, transport, accountId: label.account }),
+      client,
+      txId: transactionId,
+      label,
+      by: 'seller',
+      now,
+      log,
+    });
+    if (!saved) {
+      return sendError(res, 'failed', { reason: 'save' });
+    }
+    log({ event: 'label-cancelled', by: 'seller', status: refund.status });
+    return sendOk(res, { refund });
+  } catch (e) {
+    if (e?.code === 'refused') {
+      // The label company won't take it back (used, or too old): nothing changed
+      log({ event: 'cancel-refused', status: e.status || null });
+      return sendError(res, 'bad-request', { reason: 'cancel-refused' });
+    }
+    return sendLabelError(res, e, 'cancel-failed');
+  } finally {
+    buying.delete(transactionId);
+  }
+};
+
+const EXTRA_ACTIONS = ['show', 'add', 'remove'];
+const newExtraId = () => crypto.randomBytes(6).toString('hex');
+// One line, at most 200 characters
+const cleanNote = note =>
+  typeof note === 'string'
+    ? note
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, labelsCore.EXTRA_NOTE_MAX)
+    : '';
+
+/**
+ * Seller pays, Build 5: what the carrier charged after a label was bought (admins only).
+ */
+const extraCharge = async (
+  req,
+  res,
+  { env = process.env, now = new Date(), makeId = newExtraId } = {}
+) => {
+  if (!requireSwitch(res, env) || !requireDeduction(res, env)) {
+    return null;
+  }
+  const { transactionId, action, cents, note, id } = req.body || {};
+  if (!isUuid(transactionId) || !EXTRA_ACTIONS.includes(action)) {
+    return sendError(res, 'bad-request');
+  }
+  if (
+    action === 'add' &&
+    !(Number.isInteger(cents) && cents > 0 && cents <= labelsCore.EXTRA_MAX_CENTS)
+  ) {
+    return sendError(res, 'bad-request', { reason: 'amount' });
+  }
+  if (action === 'add' && note != null && typeof note !== 'string') {
+    return sendError(res, 'bad-request');
+  }
+  if (action === 'remove' && !(typeof id === 'string' && /^[a-z0-9]{6,32}$/.test(id))) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res, { admin: true });
+  if (!who || !extraLimit(res, who.userId)) {
+    return null;
+  }
+  try {
+    const order = await labelOrderFor(res, transactionId, who);
+    if (!order) {
+      return null;
+    }
+    let extras = labelsCore.extraChargesOf(order.tx.attributes?.metadata);
+    if (action === 'add') {
+      if (extras.length >= labelsCore.EXTRA_MAX_COUNT) {
+        return sendError(res, 'conflict', { reason: 'too-many' });
+      }
+      extras = [...extras, { id: makeId(), cents, note: cleanNote(note), at: now.toISOString() }];
+    }
+    if (action === 'remove') {
+      if (!extras.some(e => e.id === id)) {
+        return sendError(res, 'conflict', { reason: 'gone' });
+      }
+      extras = extras.filter(e => e.id !== id);
+    }
+    if (action !== 'show') {
+      await order.client.post('transactions/update_metadata', {
+        id: transactionId,
+        metadata: { [labelsCore.EXTRA_KEY]: extras },
+      });
+      log({ event: 'extra-charge', action, count: extras.length });
+    }
+    return sendOk(res, { extras, labelCents: order.label.costCents });
+  } catch (e) {
+    return sendLabelError(res, e, 'extra-charge-failed');
+  }
+};
+
 module.exports = {
   estimate,
+  owed,
+  cancelLabel,
+  extraCharge,
+  requireDeduction,
   status,
   checkTracking,
   testTracking,

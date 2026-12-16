@@ -35,6 +35,13 @@ Fees, prices, the CapeSwap Guarantee and who can report what do not change.
   - `purchase-new-order` (the sale email) gains one line: "Add the tracking number when you mark
     it shipped. You'll be paid about 3 days after tracking shows it delivered, plus about 2
     business days for your bank." It has no exact date because the order hasn't shipped yet.
+  - CapeSwap labels, seller pays (December 16, 2026): the five seller emails that list the sale's
+    price lines (`purchase-new-order`, `purchase-order-marked-as-received`,
+    `purchase-order-auto-marked-as-received-provider`,
+    `purchase-order-auto-received-after-delivery-provider`,
+    `purchase-order-received-from-disputed-provider`) gain the "CapeSwap labels from earlier
+    orders" line (`line-item/capeswap-labels`), so the lines add up to "You'll earn" when a sale
+    paid for earlier labels. Orders without the line look the same.
 
 ## What the website does (only while the switch is on)
 

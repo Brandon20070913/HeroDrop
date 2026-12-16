@@ -426,7 +426,7 @@ export class TransactionPanelComponent extends Component {
                 listing={listing}
                 onSendTracking={onSendTracking}
                 sendInProgress={sendTrackingInProgress}
-                filledTracking={labelsCore.labelOf(transactionMetadata)}
+                filledTracking={labelsCore.usableLabelOf(transactionMetadata)}
               />
             ) : null}
             {isProvider &&

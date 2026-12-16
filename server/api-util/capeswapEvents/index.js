@@ -13,6 +13,8 @@
  *     always after the listing checks
  *   - orders that were paid, completed or cancelled -> the Batch 3 money features
  *     (capeswapDeals/orderWatch.js): bundle stock, code counts, creator credit, invite rewards
+ *   - orders cancelled before they were marked shipped -> their CapeSwap label is cancelled
+ *     (capeswapLabels/cancelWatch.js), while the labels payout deduction is on
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -31,6 +33,7 @@ const {
 const { feature22Switches } = require('../capeswapFeatures22/switches');
 const { createDiscordHandler, discordFeedWanted } = require('../capeswapDiscord/newListings');
 const { createOrderHandler, orderWatchWanted } = require('../capeswapDeals/orderWatch');
+const { createLabelsCancelHandler, labelsCancelWanted } = require('../capeswapLabels/cancelWatch');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -71,6 +74,9 @@ const startEventWatcher = (env = process.env) => {
   }
   if (orderWatchWanted(env)) {
     handlers.push(createOrderHandler({ client, keeper, env }));
+  }
+  if (labelsCancelWanted(env)) {
+    handlers.push(createLabelsCancelHandler({ client, env }));
   }
   if (handlers.length === 0) {
     return null;

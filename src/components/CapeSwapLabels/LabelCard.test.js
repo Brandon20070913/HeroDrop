@@ -116,8 +116,12 @@ const boughtLabel = rate => ({
 });
 
 // The server: prices (with "Our pick" and what the buyer paid), and the label for the rate bought
-const labelServer = (prices = {}) =>
+const labelServer = (prices = {}, owed = null) =>
   jest.fn((path, options) => {
+    // Seller pays: answered only while the payout deduction is on (404 while it is off)
+    if (`${path}`.includes('/labels/owed')) {
+      return owed ? answer(owed) : answer({ error: 'not-found' }, 404);
+    }
     if (`${path}`.includes('/labels/rates')) {
       return answer({
         rates: RATES,
@@ -510,5 +514,218 @@ describe('CapeSwap labels card: the box from the Shipping price helper, and the 
     expect(window.fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Length (in)')).toHaveValue('9');
     expect(screen.getByText(/Filled in from the last box you used/)).toBeInTheDocument();
+  });
+});
+
+describe('CapeSwap labels card: seller pays (December 16, 2026)', () => {
+  it("says the bought label's cost comes off the seller's next sale", async () => {
+    window.fetch = labelServer(
+      {},
+      { owedCents: 969, thisLabel: { chargeCents: 969, remainingCents: 969 } }
+    );
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    expect(
+      await screen.findByText("This label's $9.69 will come out of your next sale.")
+    ).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/owed')[0][0]).toContain(`transactionId=${TX_ID.uuid}`);
+  });
+
+  it('says when part or all of it already came out of a sale', async () => {
+    window.fetch = labelServer(
+      {},
+      { owedCents: 469, thisLabel: { chargeCents: 969, remainingCents: 469 } }
+    );
+    const { unmount } = renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    expect(
+      await screen.findByText(
+        "$4.69 of this label's $9.69 will come out of your next sale. The rest already came out of a sale."
+      )
+    ).toBeInTheDocument();
+    unmount();
+
+    window.fetch = labelServer(
+      {},
+      { owedCents: 0, thisLabel: { chargeCents: 969, remainingCents: 0 } }
+    );
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    expect(
+      await screen.findByText("This label's $9.69 has come out of your sales.")
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing about it while the payout deduction is off', async () => {
+    window.fetch = labelServer();
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await waitFor(() => expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(1));
+    expect(screen.queryByText(/next sale/)).not.toBeInTheDocument();
+  });
+
+  it('says before buying where the cost comes from, with what is already owed', async () => {
+    window.fetch = labelServer({}, { owedCents: 1210, thisLabel: null });
+    renderCard();
+    // Nothing is asked when the page loads
+    expect(window.fetch).not.toHaveBeenCalled();
+    await openBox();
+    // Asked once the prices are there
+    await waitFor(() => expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(1));
+    expect(
+      await screen.findByText(
+        "The label's cost comes out of your next sale on CapeSwap, along with $12.10 for your earlier labels."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('says it plainly when nothing is owed yet', async () => {
+    window.fetch = labelServer({}, { owedCents: 0, thisLabel: null });
+    renderCard();
+    await openBox();
+    expect(
+      await screen.findByText("The label's cost comes out of your next sale on CapeSwap.")
+    ).toBeInTheDocument();
+  });
+});
+
+describe('CapeSwap labels card: cancelling a label (seller pays, Build 2)', () => {
+  const OWED = { owedCents: 969, thisLabel: { chargeCents: 969, remainingCents: 969 } };
+  const REFUND = {
+    refundId: 'refund_12345678',
+    status: 'QUEUED',
+    askedAt: '2026-12-17T10:00:00.000Z',
+    checkedAt: '2026-12-17T10:00:00.000Z',
+    by: 'seller',
+  };
+
+  const cancelServer = (cancelAnswer, status = 200) =>
+    jest.fn(path => {
+      if (`${path}`.includes('/labels/owed')) {
+        return answer(OWED);
+      }
+      if (`${path}`.includes('/labels/cancel')) {
+        return answer(cancelAnswer, status);
+      }
+      return answer({ error: 'not-found' }, 404);
+    });
+
+  it('asks first, then cancels the label and says what happens next', async () => {
+    window.fetch = cancelServer({ refund: REFUND });
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    expect(screen.getByText(/Only cancel a label you haven't used/)).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/cancel')).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel label' }));
+    expect(await screen.findByText(/^Label cancelled\. Don't use it/)).toBeInTheDocument();
+    expect(bodyOf(callsTo('/api/capeswap/labels/cancel')[0])).toEqual({
+      transactionId: TX_ID.uuid,
+    });
+    expect(screen.queryByRole('button', { name: 'Print label' })).not.toBeInTheDocument();
+    expect(screen.getByText(/To ship this order, buy a label elsewhere/)).toBeInTheDocument();
+  });
+
+  it('"Keep label" leaves it as it was', async () => {
+    window.fetch = cancelServer({ refund: REFUND });
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep label' }));
+    expect(screen.getByRole('button', { name: 'Print label' })).toBeInTheDocument();
+    expect(callsTo('/api/capeswap/labels/cancel')).toHaveLength(0);
+  });
+
+  it('says so when the carrier will not take it back', async () => {
+    window.fetch = cancelServer({ error: 'bad-request', reason: 'cancel-refused' }, 400);
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel label' }));
+    expect(
+      await screen.findByText("This label can't be cancelled. The carrier won't take it back.")
+    ).toBeInTheDocument();
+  });
+
+  it('shows a refunded or turned-down label as it is, with no cancel', async () => {
+    window.fetch = cancelServer({});
+    const { unmount } = renderCard({
+      metadata: {
+        capeswapLabel: boughtLabel(RATES[0]),
+        capeswapLabelRefund: { ...REFUND, status: 'SUCCESS' },
+      },
+    });
+    expect(
+      screen.getByText("Label cancelled and refunded. Its cost won't come out of your sales.")
+    ).toBeInTheDocument();
+    unmount();
+
+    renderCard({
+      metadata: {
+        capeswapLabel: boughtLabel(RATES[0]),
+        capeswapLabelRefund: { ...REFUND, status: 'ERROR' },
+      },
+    });
+    expect(screen.getByText(/the carrier found it was used/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("This label's $9.69 will come out of your next sale.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel label' })).not.toBeInTheDocument();
+  });
+
+  it('offers no cancel while the payout deduction is off', async () => {
+    window.fetch = labelServer();
+    renderCard({ metadata: { capeswapLabel: boughtLabel(RATES[0]) } });
+    await waitFor(() => expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(1));
+    expect(screen.queryByRole('button', { name: 'Cancel label' })).not.toBeInTheDocument();
+  });
+});
+
+describe('CapeSwap labels card: the owed limit (seller pays, Build 4)', () => {
+  it('says "Buy a label" is paused while the seller owes $25 or more', async () => {
+    window.fetch = jest.fn(() => answer({ error: 'conflict', reason: 'owed-limit' }, 409));
+    renderCard();
+    await openBox();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '"Buy a label" is paused because you owe $25 or more for CapeSwap labels.'
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "You can still buy a label on your carrier's site and type the tracking number."
+    );
+  });
+
+  it("says to try again when what's owed can't be read", async () => {
+    window.fetch = jest.fn(() => answer({ error: 'conflict', reason: 'owed-unknown' }, 409));
+    renderCard();
+    await openBox();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "CapeSwap labels can't be bought right now."
+    );
+  });
+});
+
+describe('CapeSwap labels card: extra carrier charges (seller pays, Build 5)', () => {
+  const extras = [
+    { id: 'abc123def456', cents: 410, note: 'Box was 3 lb', at: '2026-12-16T10:00:00.000Z' },
+  ];
+
+  it("shows what the carrier charged and CapeSwap's note while the deduction is on", async () => {
+    window.fetch = labelServer(
+      {},
+      {
+        owedCents: 1379,
+        thisLabel: { chargeCents: 1379, remainingCents: 1379 },
+      }
+    );
+    renderCard({
+      metadata: { capeswapLabel: boughtLabel(RATES[0]), capeswapLabelExtraCharges: extras },
+    });
+    expect(
+      await screen.findByText(/The carrier charged \$4\.10 more for this label/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("CapeSwap's note: Box was 3 lb")).toBeInTheDocument();
+  });
+
+  it('shows nothing about it while the deduction is off', async () => {
+    window.fetch = labelServer();
+    renderCard({
+      metadata: { capeswapLabel: boughtLabel(RATES[0]), capeswapLabelExtraCharges: extras },
+    });
+    await waitFor(() => expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(1));
+    expect(screen.queryByText(/The carrier charged/)).not.toBeInTheDocument();
   });
 });

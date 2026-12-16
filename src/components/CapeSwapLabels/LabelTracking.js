@@ -56,7 +56,8 @@ const LabelTracking = props => {
   const { transactionId, metadata, isProvider, waitsToShip } = props;
   const intl = useIntl();
   const labelsOn = useCapeSwapLabels();
-  const label = labelsCore.labelOf(metadata);
+  // A cancelled label isn't mailed, so it has no tracking to show
+  const label = labelsCore.usableLabelOf(metadata);
   const [tracking, setTracking] = useState(() => labelsCore.labelTrackingOf(metadata));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);

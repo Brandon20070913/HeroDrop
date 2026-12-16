@@ -40,6 +40,7 @@ import {
 } from './LineItemCapeSwapDeals';
 import LineItemProtectorMaybe from './LineItemProtectorMaybe';
 import LineItemCapeSwapRewardsMaybe from './LineItemCapeSwapRewardsMaybe';
+import LineItemCapeSwapLabelsMaybe from './LineItemCapeSwapLabelsMaybe';
 import { formatMoney } from '../../util/currency';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 import { getBaseCurrency } from '../../util/displayCurrency';
@@ -185,6 +186,7 @@ export const OrderBreakdownComponent = props => {
       <LineItemCreatorCodeMaybe lineItems={lineItems} protectedData={dealNotes} intl={intl} />
       {/* CapeSwap Rewards (new 12, 12): after every other discount, as the server works it out */}
       <LineItemCapeSwapRewardsMaybe lineItems={lineItems} intl={intl} />
+      <LineItemCapeSwapLabelsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
       <LineItemUnknownItemsMaybe lineItems={lineItems} isProvider={isProvider} intl={intl} />
 
       <LineItemSubTotalMaybe

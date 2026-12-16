@@ -201,3 +201,31 @@ describe('OrderBreakdown, CapeSwap money', () => {
     });
   });
 });
+
+describe('OrderBreakdown, CapeSwap labels from earlier orders (seller pays)', () => {
+  const labelsLine = cents => ({
+    ...line('line-item/capeswap-labels', -cents, ['provider']),
+    quantity: new Decimal(-1),
+    unitPrice: new Money(cents, 'USD'),
+  });
+
+  it('the seller sees the line above You get, and the total adds up', () => {
+    const { container } = renderBreakdown('provider', [...caseA, labelsLine(969)], 11300, 9281);
+    expect(rowsOf(container)).toEqual([
+      ['HeroDrop.money.breakdown.itemPrice', '105'],
+      ['HeroDrop.money.breakdown.sellerFee', '-10.5'],
+      ['OrderBreakdown.shippingFee', '8'],
+      ['HeroDrop.labels.breakdownLine', '-9.69'],
+      ['HeroDrop.money.breakdown.youGet', '92.81'],
+    ]);
+  });
+
+  it('the buyer never sees it', () => {
+    const { container } = renderBreakdown('customer', [...caseA, labelsLine(969)], 11300, 9281);
+    expect(rowsOf(container)).toEqual([
+      ['HeroDrop.money.breakdown.itemPrice', '105'],
+      ['OrderBreakdown.shippingFee', '8'],
+      ['HeroDrop.money.breakdown.total', '113'],
+    ]);
+  });
+});
