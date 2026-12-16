@@ -399,11 +399,10 @@ describe('Photo proof', () => {
     expect(res.statusCode).toBe(404);
   });
 
-  it('is off with the switch off, or without the Integration API keys', async () => {
-    process.env.AI_PHOTO_PROOF_ENABLED = 'false';
-    expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
-    process.env.AI_PHOTO_PROOF_ENABLED = 'true';
+  it('is off only without the Integration API keys, whatever the switch says', async () => {
     delete process.env.SHARETRIBE_INTEGRATION_CLIENT_ID;
+    expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
+    process.env.AI_PHOTO_PROOF_ENABLED = 'false';
     expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
   });
 
@@ -478,9 +477,18 @@ describe('Photo proof', () => {
     ]);
   });
 
-  it('gives no new code while the switch is off', async () => {
+  it('keeps the card with the switch off: a code, no AI, every photo to review', async () => {
     process.env.AI_PHOTO_PROOF_ENABLED = 'false';
-    expect((await call(endpoint.start, { listingId: LISTING })).body.error).toBe('off');
+    const fake = fakeClaude(readsCode('WXYWX'));
+    claudeClient.setTransportForTests(fake.transport);
+    const started = await call(endpoint.start, { listingId: LISTING });
+    expect(started.body.code).toMatch(/^[ACDEFGHJKMNPQRTUVWXY34679]{5}$/);
+    const checked = await call(endpoint.check, { listingId: LISTING, photo: PHOTO });
+    expect(checked.body).toMatchObject({ outcome: 'review', why: 'ai-off' });
+    expect(fake.calls).toHaveLength(0);
+    const confirmed = await call(endpoint.confirm, { result: checked.body.result, imageId: IMAGE });
+    expect(confirmed.body).toMatchObject({ ok: true, state: 'review' });
+    expect(integration.store.get(LISTING).attributes.metadata.photoProofPending.why).toBe('ai-off');
   });
 
   it('counts a sealed box as the item', () => {

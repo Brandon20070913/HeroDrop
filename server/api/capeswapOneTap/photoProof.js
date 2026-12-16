@@ -139,7 +139,8 @@ const check = async (req, res) => {
     userId: ctx.userId,
     codes,
     photo,
-    listing,
+    listingPhotoUrls: listing.photoUrls,
+    title: listing.listing?.attributes?.title,
   });
   if (!outcome) {
     // Already answered: too many tries this minute
@@ -163,10 +164,26 @@ const check = async (req, res) => {
 /**
  * The AI's check, or 'review' when the AI can't give an answer. No outcome when an answer was
  * already sent (too many tries this minute).
+ *
+ * The photo before shipping an order uses it too (capeswapShipPhoto.js), with the same switch
+ * (AI_PHOTO_PROOF_ENABLED) and the same 5 checks a day per seller.
  */
-const aiCheck = async ({ req, res, userId, codes, photo, listing }) => {
-  if (!settingsFile.canUseAi('photoProof')) {
+const aiCheck = async ({
+  req,
+  res,
+  userId,
+  codes,
+  photo,
+  listingPhotoUrls,
+  title,
+  env = process.env,
+}) => {
+  if (!settingsFile.canUseAi('photoProof', env)) {
     return { outcome: 'review', why: 'ai-off', reason: '' };
+  }
+  if (!photo) {
+    // A photo the AI can't take (too large): the team looks instead
+    return { outcome: 'review', why: 'ai-error', reason: '' };
   }
   const allowed = limiter.take(req, res, userId);
   if (!allowed.ok && allowed.reason === 'minute') {
@@ -178,12 +195,7 @@ const aiCheck = async ({ req, res, userId, codes, photo, listing }) => {
     return { outcome: 'review', why: 'seller-limit', reason: '' };
   }
   try {
-    const value = await photoProof.checkPhoto({
-      codes,
-      photo,
-      listingPhotoUrls: listing.photoUrls,
-      title: listing.listing?.attributes?.title,
-    });
+    const value = await photoProof.checkPhoto({ codes, photo, listingPhotoUrls, title });
     return { ...value, left: limiter.left(req, res, userId) };
   } catch (e) {
     const error = errorFor(e);
@@ -267,6 +279,7 @@ module.exports = {
   start: withProofLog('start', start, listingOf),
   check: withProofLog('check', check, listingOf),
   confirm: withProofLog('confirm', confirm),
+  aiCheck,
   limiter,
   PENDING_KEY,
   REJECTED_KEY,

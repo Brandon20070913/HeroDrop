@@ -35,6 +35,7 @@ const resultOf = (step, body) => {
     return { result: body.state || 'ok', reason: null };
   }
   if (step === 'ship-photo') {
+    // The handler says what the AI check said (req.capeswapProofResult); this is the fallback
     return { result: 'stored', reason: null };
   }
   return { result: 'code', reason: null };
@@ -46,7 +47,8 @@ const resultOf = (step, body) => {
  * @param {string} step 'start' | 'check' | 'confirm' | 'ship-photo'
  * @param {Function} handler (req, res, ...more) => Promise
  * @param {Function} idsOf (req) => { listingId?, transactionId? } read from the request; only
- *   real IDs are logged. A handler can also set req.capeswapProofIds when it learns the ID.
+ *   real IDs are logged. A handler can also set req.capeswapProofIds when it learns the ID,
+ *   and req.capeswapProofResult ({ result, reason }) to say what its check said.
  */
 const withProofLog = (step, handler, idsOf) => async (req, res, ...more) => {
   const startedAt = Date.now();
@@ -65,7 +67,7 @@ const withProofLog = (step, handler, idsOf) => async (req, res, ...more) => {
       step,
       ...(asId(ids.listingId) ? { listingId: ids.listingId } : {}),
       ...(asId(ids.transactionId) ? { transactionId: ids.transactionId } : {}),
-      ...resultOf(step, body),
+      ...(req.capeswapProofResult || resultOf(step, body)),
       ms: Date.now() - startedAt,
     });
   }
