@@ -199,18 +199,15 @@ describe('"Our pick", what the buyer paid and the listing box (Build 3)', () => 
     expect(pickRate(null)).toBe(null);
   });
 
-  it('never picks a service on the skip list, but the others still count', () => {
-    const before = configLabels.pickSkipsServices;
-    configLabels.pickSkipsServices = ['usps_media_mail'];
-    try {
-      const picked = pickRate([
-        rate('media', 400, 5, 'usps_media_mail'),
-        rate('ground', 650, 4, 'usps_ground_advantage'),
-      ]);
-      expect(picked.rateId).toBe('ground');
-    } finally {
-      configLabels.pickSkipsServices = before;
-    }
+  it('never picks USPS Media Mail, even when it is the cheapest', () => {
+    expect(configLabels.pickSkipsServices).toEqual(['usps_media_mail']);
+    const picked = pickRate([
+      rate('media', 400, 5, 'usps_media_mail'),
+      rate('ground', 650, 4, 'usps_ground_advantage'),
+    ]);
+    expect(picked.rateId).toBe('ground');
+    // Only Media Mail offered: no pick (the seller can still choose it under "See other options")
+    expect(pickRate([rate('media', 400, 5, 'usps_media_mail')])).toBe(null);
   });
 
   it("reads what the buyer paid for shipping from the order's lines", () => {
@@ -256,5 +253,98 @@ describe('"Our pick", what the buyer paid and the listing box (Build 3)', () => 
       boxHeightIn: 2,
       boxWeightLb: 1.5,
     });
+  });
+});
+
+describe('Shipping price helper: the CapeSwap label price on the Delivery step', () => {
+  const { estimatePlaceFor, estimateKeyOf, savedEstimate, startingParcel } = labelsCore;
+
+  it('prices western sellers to Maine and everyone else to Washington state', () => {
+    expect(estimatePlaceFor('94117')).toBe('maine');
+    expect(estimatePlaceFor('80202')).toBe('maine');
+    expect(estimatePlaceFor('04101')).toBe('washington');
+    expect(estimatePlaceFor('78701')).toBe('washington');
+    expect(estimatePlaceFor('')).toBe('washington');
+    expect(configLabels.estimateTo.maine).toMatchObject({ state: 'ME', zip: '04101' });
+    expect(configLabels.estimateTo.washington).toMatchObject({ state: 'WA', zip: '98104' });
+  });
+
+  it('keys a price on the box, weight, insured price and ZIP', () => {
+    const parcel = { lengthIn: '14', widthIn: 10, heightIn: '4.0', weightLb: '2' };
+    expect(estimateKeyOf({ parcel, zip: '94117-1234' })).toBe('14x10x4|2|0|94117');
+    expect(estimateKeyOf({ parcel, insuredCents: 65000, zip: '94117' })).toBe(
+      '14x10x4|2|65000|94117'
+    );
+    expect(estimateKeyOf({ parcel: { ...parcel, heightIn: '' }, zip: '94117' })).toBe(null);
+    expect(estimateKeyOf({ parcel, zip: '' })).toBe(null);
+  });
+
+  it('uses a saved price only for the same key', () => {
+    const saved = { cents: 845, key: '14x10x4|2|0|94117' };
+    const data = { capeswapShippingEstimate: saved };
+    expect(savedEstimate(data, '14x10x4|2|0|94117')).toEqual(saved);
+    expect(savedEstimate(data, '14x10x4|3|0|94117')).toBe(null);
+    expect(savedEstimate({}, '14x10x4|2|0|94117')).toBe(null);
+    expect(savedEstimate(data, null)).toBe(null);
+  });
+
+  it("starts the label box from the seller's own box size in the helper", () => {
+    const own = { box: 'custom', weightPounds: 3, lengthIn: 20, widthIn: 16, heightIn: 6 };
+    expect(startingParcel({}, { capeswapShipping: own })).toEqual({
+      lengthIn: '20',
+      widthIn: '16',
+      heightIn: '6',
+      weightLb: '3',
+      from: 'lastBox',
+    });
+    // The listing's own box still comes first
+    expect(
+      startingParcel(
+        { boxLengthIn: 12, boxWidthIn: 9, boxHeightIn: 2, boxWeightLb: 1.5 },
+        { capeswapShipping: own }
+      ).from
+    ).toBe('listing');
+  });
+});
+
+describe("CapeSwap labels: the Shipping price helper's box for a listing", () => {
+  const { startingParcel, helperBoxOf, sameParcel } = labelsCore;
+  const helper = { lengthIn: 14, widthIn: 10, heightIn: 4, weightLb: 2 };
+
+  it("comes after the listing's own box and before the seller's last box", () => {
+    const last = { capeswapShipping: { box: 'small', weightPounds: 1 } };
+    expect(startingParcel({ capeswapHelperBox: helper }, last)).toEqual({
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '2',
+      from: 'helper',
+    });
+    expect(
+      startingParcel(
+        {
+          boxLengthIn: 12,
+          boxWidthIn: 9,
+          boxHeightIn: 2,
+          boxWeightLb: 1.5,
+          capeswapHelperBox: helper,
+        },
+        last
+      ).from
+    ).toBe('listing');
+    expect(startingParcel({ capeswapHelperBox: { ...helper, weightLb: 0 } }, last).from).toBe(
+      'lastBox'
+    );
+  });
+
+  it('is read only when whole, and compared by its numbers', () => {
+    expect(helperBoxOf({ capeswapHelperBox: helper })).toEqual(helper);
+    expect(helperBoxOf({ capeswapHelperBox: { lengthIn: 14 } })).toBe(null);
+    expect(helperBoxOf(null)).toBe(null);
+    expect(
+      sameParcel({ lengthIn: '14', widthIn: '10.0', heightIn: '4', weightLb: '2' }, helper)
+    ).toBe(true);
+    expect(sameParcel({ ...helper, weightLb: 3 }, helper)).toBe(false);
+    expect(sameParcel(helper, null)).toBe(false);
   });
 });

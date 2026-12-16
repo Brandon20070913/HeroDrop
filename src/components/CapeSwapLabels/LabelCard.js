@@ -260,10 +260,12 @@ const BuyerPaid = ({ buyerPaidCents, rate }) => {
  * hasn't shipped yet.
  *
  * Prices are asked for only when the seller opens the label box ("Buy a label"), never when the
- * page loads. The box size and weight come from the listing; a listing without them asks the
- * seller once (the server then saves them on the listing), starting from the seller's last box
- * when there is one. The cheapest price that fits the label rules shows as "Our pick", with
- * what the buyer paid for shipping next to it. "Change" fixes the box and picks again, "See
+ * page loads. The box size and weight come from the listing, or else from the Shipping price
+ * helper for the listing; a listing without either asks the seller once (the server then saves
+ * them on the listing), starting from the seller's last box when there is one. The box shows
+ * next to "Buy a label" and "Buy label", with "Change" beside it. The cheapest price that fits
+ * the label rules shows as "Our pick", with what the buyer paid for shipping next to it.
+ * "Change" fixes the box and picks again, "See
  * other options" shows the other prices, and "Use my own label" closes the box. The bought label
  * is saved on the order by the server; the seller still taps "I've shipped this order"
  * themselves, with the carrier and tracking number filled in. Buying a label elsewhere and
@@ -395,6 +397,13 @@ const LabelCard = props => {
 
   const boxOk = labelsCore.checkParcel(box).ok;
   const listingHasBox = starting.from === 'listing';
+  // A box known without asking: the listing's, or the Shipping price helper's for the listing
+  const boxKnown = starting.from === 'listing' || starting.from === 'helper';
+  // The listing gets the box the seller answers with (not the helper's box as it is)
+  const willSaveBox =
+    !listingHasBox &&
+    !boxSaved &&
+    !(starting.from === 'helper' && labelsCore.sameParcel(box, starting));
 
   const clearPrices = () => {
     setRates(null);
@@ -424,11 +433,14 @@ const LabelCard = props => {
         return;
       }
       const list = Array.isArray(answer.rates) ? answer.rates : [];
-      const pick = list.find(r => r.rateId === answer.pickId) || list[0] || null;
+      const pick = list.find(r => r.rateId === answer.pickId) || null;
       setExtras(answer.extras || null);
       setRates(list);
       setPickId(pick?.rateId || null);
-      setPicked(pick?.rateId || null);
+      // No pick (only services kept out of it, such as Media Mail): no "Our pick"; the list
+      // shows with the first price chosen, as "Your choice"
+      setPicked(pick?.rateId || list[0]?.rateId || null);
+      setShowOthers(!pick && list.length > 1);
       setBuyerPaidCents(Number.isInteger(answer.buyerPaidCents) ? answer.buyerPaidCents : null);
       if (answer.boxSaved) {
         setBoxSaved(true);
@@ -437,13 +449,13 @@ const LabelCard = props => {
     });
   };
 
-  // "Buy a label": with the listing's box the prices are asked for at once; without one the
-  // seller fills in the box first
+  // "Buy a label": with the listing's box (or the helper's) the prices are asked for at once;
+  // without one the seller fills in the box first
   const openBox = () => {
     setOpen(true);
     setOwnLabel(false);
     setFailure(null);
-    if (listingHasBox && boxOk) {
+    if (boxKnown && boxOk) {
       setEditing(false);
       askPrices(box);
     } else {
@@ -451,9 +463,12 @@ const LabelCard = props => {
     }
   };
 
+  // "Change" (also before the label box is open: the box form, no prices asked yet)
   const startChange = () => {
     clearPrices();
     setFailure(null);
+    setOwnLabel(false);
+    setOpen(true);
     setEditing(true);
   };
 
@@ -508,7 +523,7 @@ const LabelCard = props => {
             <FormattedMessage id={`HeroDrop.labels.box.from.${starting.from}`} />
           </p>
         ) : null}
-        {!listingHasBox && !boxSaved ? (
+        {willSaveBox ? (
           <p className={css.hint}>
             <FormattedMessage id="HeroDrop.labels.box.savedToListingNext" />
           </p>
@@ -564,10 +579,10 @@ const LabelCard = props => {
     </>
   );
 
-  // The box the prices are for, with "Change"
+  // The box the label is for, with "Change": next to "Buy a label" and "Buy label"
   const boxLine = (
     <div className={css.boxLine}>
-      <p className={css.text}>
+      <p className={css.boxText}>
         <FormattedMessage
           id="HeroDrop.labels.box.summary"
           values={{
@@ -621,7 +636,7 @@ const LabelCard = props => {
           </div>
           <BuyerPaid buyerPaidCents={buyerPaidCents} rate={pickedRate} />
         </div>
-        <div className={css.buttons}>
+        <div className={css.buyRow}>
           <PrimaryButton
             className={css.button}
             type="button"
@@ -634,6 +649,9 @@ const LabelCard = props => {
               values={{ amount: money(intl, pickedRate.amountCents) }}
             />
           </PrimaryButton>
+          {boxLine}
+        </div>
+        <div className={css.buttons}>
           {rates.length > 1 ? (
             <SecondaryButton
               className={css.button}
@@ -703,17 +721,19 @@ const LabelCard = props => {
               <FormattedMessage id="HeroDrop.labels.ownLabelNote" />
             </p>
           ) : null}
-          <div className={css.buttons}>
+          <div className={css.buyRow}>
             <SecondaryButton className={css.button} type="button" onClick={openBox}>
               <FormattedMessage id="HeroDrop.labels.start" />
             </SecondaryButton>
+            {boxKnown && boxOk ? boxLine : null}
           </div>
         </>
       ) : editing ? (
         boxForm
       ) : (
         <div className={css.priceArea}>
-          {boxLine}
+          {/* Until there is a "Buy label" button, the box shows on its own */}
+          {prices ? null : boxLine}
           {busy === 'rates' ? (
             <p className={css.hint} role="status">
               <FormattedMessage id="HeroDrop.labels.rates.loading" />

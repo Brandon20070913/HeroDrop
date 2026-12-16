@@ -11,20 +11,28 @@
 // (The file ends with "module.exports" on purpose: that is the form the server can read.
 // Keep it a plain list of settings.)
 const configCapeSwapShipping = {
-  // The box sizes the helper can suggest. "inches" is shown to the seller as a guide.
+  // The box sizes the helper can suggest. "inches" is shown to the seller as a guide. The two
+  // flat boxes (Brandon, 2026-12-15) keep a LEGO set or a boxed figure lying flat, so a flat
+  // item isn't put in a tall box.
   boxes: [
     { id: 'mailer', label: 'Comic or card mailer', inches: '12 x 9 x 2' },
     { id: 'small', label: 'Small box', inches: '9 x 6 x 4' },
+    { id: 'flatFigure', label: 'Flat boxed figure box', inches: '14 x 10 x 4' },
     { id: 'medium', label: 'Medium box', inches: '12 x 10 x 8' },
+    { id: 'flatLego', label: 'Flat LEGO set box', inches: '20 x 16 x 6' },
     { id: 'large', label: 'Large box', inches: '18 x 14 x 12' },
     { id: 'xl', label: 'Extra-large box', inches: '24 x 18 x 18' },
   ],
 
   // US dollars for each box: the price up to 1 pound, plus this much for each pound over that.
+  // (The flat boxes are priced like the Medium and the Large box.) While CapeSwap labels are on
+  // and the seller has a Ship from address, the helper shows a CapeSwap label price instead.
   rates: {
     mailer: { firstPound: 6, eachExtraPound: 1 },
     small: { firstPound: 9, eachExtraPound: 1.5 },
+    flatFigure: { firstPound: 14, eachExtraPound: 2 },
     medium: { firstPound: 14, eachExtraPound: 2 },
+    flatLego: { firstPound: 22, eachExtraPound: 2.5 },
     large: { firstPound: 22, eachExtraPound: 2.5 },
     xl: { firstPound: 35, eachExtraPound: 3 },
   },

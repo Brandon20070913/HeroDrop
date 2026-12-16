@@ -32,3 +32,35 @@ describe('the shipping rate table', () => {
     expect(estimateShipping(settings, { box: 'small', weightPounds: 900 })).toBe(null);
   });
 });
+
+describe('the flat boxes for LEGO sets and boxed figures', () => {
+  it('are flat, have a price, and sit next to the boxes they are priced like', () => {
+    const sides = id =>
+      boxById(settings, id)
+        .inches.split('x')
+        .map(Number);
+    expect(sides('flatFigure')).toEqual([14, 10, 4]);
+    expect(sides('flatLego')).toEqual([20, 16, 6]);
+    expect(
+      estimateShipping(settings, { box: 'flatFigure', weightPounds: 1, itemPriceUSD: 40 }).cents
+    ).toBe(estimateShipping(settings, { box: 'medium', weightPounds: 1, itemPriceUSD: 40 }).cents);
+    expect(
+      estimateShipping(settings, { box: 'flatLego', weightPounds: 3, itemPriceUSD: 40 }).cents
+    ).toBe(estimateShipping(settings, { box: 'large', weightPounds: 3, itemPriceUSD: 40 }).cents);
+    // The AI can pick them: every box has a price
+    settings.boxes.forEach(b => expect(settings.rates[b.id]).toBeTruthy());
+  });
+});
+
+describe("the seller's own box size in the rate table", () => {
+  const { smallestBoxFitting } = require('./capeswapShippingCore');
+
+  it('is priced as the smallest box it fits in, any way round', () => {
+    expect(smallestBoxFitting(settings, [11, 8, 1])).toBe('mailer');
+    expect(smallestBoxFitting(settings, [4, 13, 9])).toBe('flatFigure');
+    expect(smallestBoxFitting(settings, [19, 15, 5])).toBe('flatLego');
+    expect(smallestBoxFitting(settings, [12, 10, 8])).toBe('medium');
+    expect(smallestBoxFitting(settings, [30, 20, 20])).toBe(null);
+    expect(smallestBoxFitting(settings, [10, 0, 5])).toBe(null);
+  });
+});

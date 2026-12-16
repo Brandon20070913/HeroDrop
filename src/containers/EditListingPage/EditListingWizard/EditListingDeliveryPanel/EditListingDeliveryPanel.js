@@ -33,6 +33,8 @@ import {
 import {
   firstsBoxInitialValues,
   firstsBoxUpdate,
+  helperBoxUpdate,
+  helperBoxValues,
   pickBoxValues,
 } from '../CapeSwapFirsts/FirstsBoxFields';
 // CapeSwap Local pickup (22 features, 9)
@@ -155,6 +157,9 @@ const EditListingDeliveryPanel = props => {
   const shipsToOn = useFeature22('shipsTo');
   const formApiRef = useRef(null);
   const [formVersion, setFormVersion] = useState(0);
+  // The helper's box and weight from "Use this price", saved with the listing (CapeSwap labels
+  // start from it when the listing has no box of its own)
+  const helperBoxRef = useRef(null);
 
   const {
     className,
@@ -211,17 +216,23 @@ const EditListingDeliveryPanel = props => {
       displayDeliveryShipping(listingTypeConfig) ? (
         <ShippingHelper
           listing={listing}
-          onApply={cents => {
+          onApply={(cents, parcel) => {
             const current = formApiRef.current?.getState()?.values || state.initialValues;
             const deliveryOptions = [...new Set([...(current.deliveryOptions || []), 'shipping'])];
+            // The helper's box size and weight fill "Shipping box size and weight" when it's
+            // still blank (the label box reads it later)
+            const boxValues = headsUpOn ? helperBoxValues(current, parcel) : null;
+            helperBoxRef.current = parcel || null;
             setState({
               initialValues: {
                 ...current,
                 deliveryOptions,
                 shippingPriceInSubunitsOneItem: new Money(cents, marketplaceCurrency),
+                ...(boxValues || {}),
               },
             });
             setFormVersion(v => v + 1);
+            return !!boxValues;
           }}
         />
       ) : null}
@@ -285,6 +296,8 @@ const EditListingDeliveryPanel = props => {
                 ...shipsToUpdate(values, shipsToOn, shippingEnabled),
                 // CapeSwap new 12 (4): Ships from
                 ...shipsFromChange,
+                // CapeSwap labels: the Shipping price helper's box for this listing
+                ...helperBoxUpdate(helperBoxRef.current, shippingEnabled),
               },
               ...(codePickup ? { privateData: codePickup.privateData } : {}),
             };

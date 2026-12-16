@@ -389,6 +389,10 @@ router.post('/capeswap/labels/ship-from', smallJson, (req, res) =>
   capeswapLabels.saveShipFrom(req, res)
 );
 router.post('/capeswap/labels/rates', smallJson, (req, res) => capeswapLabels.rates(req, res));
+// Shipping price helper: a CapeSwap label price for a listing's box
+router.post('/capeswap/labels/estimate', smallJson, (req, res) =>
+  capeswapLabels.estimate(req, res)
+);
 router.post('/capeswap/labels/buy', smallJson, (req, res) => capeswapLabels.buy(req, res));
 router.get('/capeswap/labels/file', (req, res) => capeswapLabels.file(req, res));
 router.post('/capeswap/labels/tracking', smallJson, (req, res) =>

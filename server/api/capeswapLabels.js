@@ -71,6 +71,8 @@ const {
   checkShipFrom,
   listingBoxData,
   listingHasBox,
+  helperBoxOf,
+  sameParcel,
   pickRate,
   isTooValuableToInsure,
   labelOf,
@@ -81,6 +83,10 @@ const {
   shipFromOf,
   hasShipFromPhone,
   SHIP_FROM_KEY,
+  ESTIMATE_KEY,
+  estimateKeyOf,
+  estimatePlaceFor,
+  savedEstimate,
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
@@ -109,6 +115,7 @@ const {
 
 const shipFromLimit = createUserLimit({ perMinute: 5, perDay: 30 });
 const ratesLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+const estimateLimit = createUserLimit({ perMinute: 10, perDay: 100 });
 const buyLimit = createUserLimit({ perMinute: 5, perDay: 50 });
 const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
 const trackingLimit = createUserLimit({ perMinute: 6, perDay: 60 });
@@ -177,7 +184,10 @@ const requireReady = (res, env = process.env) => {
  */
 const saveBoxOnListing = async (client, listing, parcel) => {
   const listingId = idOf(listing?.id);
-  if (!listingId || listingHasBox(listing?.attributes?.publicData)) {
+  const publicData = listing?.attributes?.publicData;
+  // Not when the listing has a box, or when this is the Shipping price helper's box for the
+  // listing as it is (the seller wasn't asked for anything)
+  if (!listingId || listingHasBox(publicData) || sameParcel(parcel, helperBoxOf(publicData))) {
     return false;
   }
   try {
@@ -368,6 +378,159 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
       return sendError(res, 'bad-request', { reason: 'no-rates' });
     }
     return sendLabelError(res, e, 'rates-failed');
+  }
+};
+
+// ---------------------------------------------------------------------------------------------
+// Shipping price helper: a CapeSwap label price for a listing's box, on the Delivery step
+
+/**
+ * The seller's own listing (any state, drafts too), read with the Integration API: the same
+ * answer for a listing that isn't theirs as for one that doesn't exist.
+ */
+const sellersListing = async (client, listingId, who) => {
+  try {
+    const response = await client.get('listings/show', { id: listingId, include: 'author' });
+    const listing = response?.data || null;
+    const authorId = idOf(listing?.relationships?.author?.data?.id);
+    return listing && authorId === who.userId ? listing : null;
+  } catch (e) {
+    if (e?.status === 404) {
+      return null;
+    }
+    throw e;
+  }
+};
+
+/**
+ * POST /api/capeswap/labels/estimate { listingId, lengthIn, widthIn, heightIn, weightLb }
+ *
+ * What a CapeSwap label for this box costs, from the seller's Ship from ZIP to the far side of
+ * the lower 48 states ("Our pick": the cheapest that fits the label rules; over $500 with
+ * signature and insurance for the full listing price). Asked only when the seller asks for it,
+ * and saved on the listing: the same box, weight, price and ZIP answer the saved price without
+ * asking the label company again. Nothing is bought, and no address is logged.
+ */
+const estimate = async (req, res, { env = process.env, transport, now = new Date() } = {}) => {
+  if (!requireSwitch(res, env) || !requireReady(res, env)) {
+    return null;
+  }
+  const { listingId, ...box } = req.body || {};
+  if (!isUuid(listingId)) {
+    return sendError(res, 'bad-request');
+  }
+  const parcel = checkParcel(box);
+  if (!parcel.ok) {
+    return sendError(res, 'bad-request', { reason: 'field', field: parcel.field });
+  }
+  const who = await requireUser(req, res);
+  if (!who || !estimateLimit(res, who.userId)) {
+    return null;
+  }
+  const client = getIntegrationClient();
+  if (!client) {
+    return sendError(res, 'setup-needed');
+  }
+  try {
+    const listing = await sellersListing(client, listingId, who);
+    if (!listing) {
+      return sendError(res, 'not-found');
+    }
+    const shipFrom = shipFromOf(who.user?.attributes?.profile?.privateData);
+    if (!shipFrom) {
+      return sendError(res, 'conflict', { reason: 'no-ship-from' });
+    }
+    if (!hasShipFromPhone(shipFrom)) {
+      return sendError(res, 'conflict', { reason: 'no-ship-from-phone' });
+    }
+    const price = listing.attributes?.price;
+    const itemPriceCents =
+      price && price.currency === 'USD' && Number.isInteger(price.amount) ? price.amount : null;
+    if (isTooValuableToInsure(itemPriceCents)) {
+      return sendError(res, 'conflict', { reason: 'too-valuable' });
+    }
+    const extras = needsSignatureAndInsurance(itemPriceCents);
+    const key = estimateKeyOf({
+      parcel: parcel.parcel,
+      insuredCents: extras ? itemPriceCents : null,
+      zip: shipFrom.zip,
+    });
+    const saved = savedEstimate(listing.attributes?.privateData, key);
+    if (saved) {
+      log({ event: 'estimate', saved: true });
+      return sendOk(res, { estimate: saved });
+    }
+    // Always CapeSwap's own label account: a price, nothing bought
+    const shippo = labelsShippo({ env, transport });
+    const carrierAccounts = await carrierAccountIds(shippo, 'main');
+    if (!carrierAccounts.length) {
+      log({
+        event: 'off',
+        reason: 'no-carriers',
+        fix: 'Turn on USPS and UPS in the label company account (Carriers).',
+      });
+      return sendError(res, 'setup-needed', { reason: 'no-carriers' });
+    }
+    const place = estimatePlaceFor(shipFrom.zip);
+    const request = {
+      shippo,
+      note: `capeswap-estimate:${listingId}`,
+      checkTo: false,
+      from: fromAddressOf(shipFrom, { email: who.user?.attributes?.email }),
+      to: configLabels.estimateTo[place],
+      parcel: parcel.parcel,
+      carrierAccounts,
+    };
+    const result = extras
+      ? await getRatesWithExtras({
+          ...request,
+          itemPriceCents,
+          contents: listing.attributes?.title,
+        })
+      : await getRates(request);
+    if (result.problem) {
+      log({ event: 'estimate-refused', reason: result.problem, extras });
+      return sendError(res, 'bad-request', { reason: result.problem });
+    }
+    const pick = pickRate(result.rates);
+    if (!pick) {
+      log({ event: 'estimate-refused', reason: 'no-pick', count: result.rates.length });
+      return sendError(res, 'bad-request', { reason: 'no-rates' });
+    }
+    const answer = {
+      cents: pick.amountCents,
+      carrier: pick.carrier,
+      service: pick.service,
+      days: Number.isInteger(pick.days) ? pick.days : null,
+      place,
+      extras: extras
+        ? {
+            signatureCents: pick.signatureCents,
+            insuranceCents: pick.insuranceCents,
+            insuredCents: itemPriceCents,
+          }
+        : null,
+      key,
+      at: now.toISOString(),
+    };
+    let savedNow = true;
+    try {
+      await client.post('listings/update', {
+        id: listingId,
+        privateData: { [ESTIMATE_KEY]: answer },
+      });
+    } catch (e) {
+      savedNow = false;
+      log({ event: 'estimate-save-failed', status: e?.status || null });
+    }
+    log({ event: 'estimate', count: result.rates.length, extras, saved: false, savedNow });
+    return sendOk(res, { estimate: answer });
+  } catch (e) {
+    if (e?.code === 'refused') {
+      log({ event: 'estimate-refused', reason: 'refused', status: e.status || null });
+      return sendError(res, 'bad-request', { reason: 'no-rates' });
+    }
+    return sendLabelError(res, e, 'estimate-failed');
   }
 };
 
@@ -634,6 +797,7 @@ const testTracking = async (req, res, { env = process.env, transport, now = new 
 };
 
 module.exports = {
+  estimate,
   status,
   checkTracking,
   testTracking,

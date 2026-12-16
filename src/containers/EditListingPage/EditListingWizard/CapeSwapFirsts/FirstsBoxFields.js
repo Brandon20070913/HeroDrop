@@ -98,6 +98,56 @@ export const firstsBoxInitialValues = publicData =>
     return { ...all, [f.name]: typeof n === 'number' && Number.isFinite(n) ? `${n}` : '' };
   }, {});
 
+// The helper's names for the box sides
+const HELPER_SIDES = { boxLengthIn: 'lengthIn', boxWidthIn: 'widthIn', boxHeightIn: 'heightIn' };
+
+/**
+ * Shipping price helper "Use this price": its box size and weight for the box fields, only
+ * when all four are still blank (what the seller typed is kept).
+ *
+ * @param {Object} values the form values now
+ * @param {Object?} parcel { lengthIn, widthIn, heightIn, weightLb } numbers
+ * @returns {Object|null} the four form values, or null when nothing should change
+ */
+export const helperBoxValues = (values, parcel) => {
+  const from = f => (f.key === 'boxWeightLb' ? parcel?.weightLb : parcel?.[HELPER_SIDES[f.key]]);
+  const allBlank = BOX_FIELDS.every(f => isBlank(values?.[f.name]));
+  const fits = BOX_FIELDS.every(f => {
+    const n = numberOf(from(f));
+    return n != null && n >= 0.1 && n <= f.max;
+  });
+  return allBlank && fits
+    ? BOX_FIELDS.reduce((all, f) => ({ ...all, [f.name]: `${numberOf(from(f))}` }), {})
+    : null;
+};
+
+/**
+ * The listing's public data for the Shipping price helper's box ("Use this price"), saved with
+ * the Delivery step: CapeSwap labels start from it when the listing has no box of its own.
+ *
+ * @param {Object?} parcel { lengthIn, widthIn, heightIn, weightLb } numbers, or null
+ * @param {boolean} shippingEnabled
+ * @returns {Object} { capeswapHelperBox } or {}
+ */
+export const helperBoxUpdate = (parcel, shippingEnabled) => {
+  const whole =
+    !!parcel &&
+    BOX_FIELDS.every(f => {
+      const n = numberOf(f.key === 'boxWeightLb' ? parcel.weightLb : parcel[HELPER_SIDES[f.key]]);
+      return n != null && n >= 0.1 && n <= f.max;
+    });
+  return shippingEnabled && whole
+    ? {
+        capeswapHelperBox: {
+          lengthIn: numberOf(parcel.lengthIn),
+          widthIn: numberOf(parcel.widthIn),
+          heightIn: numberOf(parcel.heightIn),
+          weightLb: numberOf(parcel.weightLb),
+        },
+      }
+    : {};
+};
+
 /**
  * The box form values only (to keep them when the form starts again).
  */

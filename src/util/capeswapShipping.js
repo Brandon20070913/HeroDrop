@@ -4,7 +4,12 @@
  * the next listing starts from them).
  */
 import shippingSettings from '../config/configCapeSwapShipping';
-import { estimateShipping, needsSignatureAndInsurance, boxById } from './capeswapShippingCore';
+import {
+  estimateShipping,
+  needsSignatureAndInsurance,
+  boxById,
+  smallestBoxFitting,
+} from './capeswapShippingCore';
 import { fetchCurrentUser } from '../ducks/user.duck';
 
 export const SHIPPING_PRIVATE_KEY = 'capeswapShipping';
@@ -28,20 +33,49 @@ export const needsSignature = price =>
   );
 
 /**
- * The seller's last box and weight, or null.
+ * The smallest box of the rate table a box of these sides fits in, or null.
+ */
+export const boxFitting = sides => smallestBoxFitting(shippingSettings, sides);
+
+const OWN_SIDES = ['lengthIn', 'widthIn', 'heightIn'];
+
+/**
+ * The seller's last box and weight, or null. box is a box id, or 'custom' with the seller's
+ * own lengthIn, widthIn and heightIn.
  */
 export const rememberedShipping = user => {
   const saved = user?.attributes?.profile?.privateData?.[SHIPPING_PRIVATE_KEY];
-  if (!saved || !boxById(shippingSettings, saved.box) || !(Number(saved.weightPounds) > 0)) {
+  const ownBox = saved?.box === 'custom' && OWN_SIDES.every(k => Number(saved[k]) > 0);
+  if (
+    !saved ||
+    !(ownBox || boxById(shippingSettings, saved.box)) ||
+    !(Number(saved.weightPounds) > 0)
+  ) {
     return null;
   }
-  return { box: saved.box, weightPounds: Number(saved.weightPounds) };
+  return {
+    box: saved.box,
+    weightPounds: Number(saved.weightPounds),
+    ...(ownBox ? OWN_SIDES.reduce((all, k) => ({ ...all, [k]: Number(saved[k]) }), {}) : {}),
+  };
 };
 
 /**
- * Remembers the box and weight the seller used, for their next listing.
+ * Remembers the box and weight the seller used, for their next listing (with their own box
+ * size when box is 'custom').
  */
-export const rememberShipping = ({ box, weightPounds }) => (dispatch, getState, sdk) =>
+export const rememberShipping = ({ box, weightPounds, lengthIn, widthIn, heightIn }) => (
+  dispatch,
+  getState,
+  sdk
+) =>
   sdk.currentUser
-    .updateProfile({ privateData: { [SHIPPING_PRIVATE_KEY]: { box, weightPounds } } })
+    .updateProfile({
+      privateData: {
+        [SHIPPING_PRIVATE_KEY]:
+          box === 'custom'
+            ? { box, weightPounds, lengthIn, widthIn, heightIn }
+            : { box, weightPounds },
+      },
+    })
     .then(() => dispatch(fetchCurrentUser({ enforce: true })));

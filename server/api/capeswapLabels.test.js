@@ -527,6 +527,41 @@ describe('Build 3: prices, buying the label, the label file', () => {
     expect(res.body.buyerPaidCents).toBe(900);
   });
 
+  it('never makes USPS Media Mail "Our pick", but still offers it', async () => {
+    const SELLER_MEDIA = '00000000-0000-4000-8000-0000000000ad';
+    sharetribe(paidOrder({ seller: SELLER_MEDIA }));
+    signedIn({ userId: SELLER_MEDIA });
+    const rateOf = (id, provider, amount, name, token, days) => ({
+      object_id: id,
+      provider,
+      amount,
+      currency: 'USD',
+      servicelevel: { name, token },
+      estimated_days: days,
+      test: true,
+    });
+    const { transport } = labelCompany({
+      'POST /shipments/': () => ({
+        body: {
+          object_id: 'shp_1',
+          test: true,
+          address_to: { validation_results: { is_valid: true } },
+          rates: [
+            rateOf('rate_media', 'USPS', '4.10', 'Media Mail', 'usps_media_mail', 6),
+            rateOf('rate_ground', 'USPS', '6.95', 'Ground Advantage', 'usps_ground_advantage', 4),
+            rateOf('rate_ups', 'UPS', '12.10', 'Ground', 'ups_ground', 4),
+          ],
+        },
+      }),
+    });
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.rates.map(r => r.rateId)).toContain('rate_media');
+    expect(res.body.pickId).toBe('rate_ground');
+  });
+
   it('saves the box on a listing that has none, only the box and only once', async () => {
     const SELLER_BOX = '00000000-0000-4000-8000-0000000000aa';
     const { posts } = sharetribe(paidOrder({ seller: SELLER_BOX }));
@@ -1589,5 +1624,266 @@ describe("Seller accounts off (since December 15, 2026): labels in CapeSwap's ow
     });
     expect(fileRes.statusCode).toBe(200);
     expect(accountHeaders(fileCalls.calls)).toEqual([]);
+  });
+});
+
+describe('Shipping price helper: a CapeSwap label price for a listing', () => {
+  beforeAll(() => {
+    configLabels.sellerAccounts = false;
+  });
+  afterAll(() => {
+    configLabels.sellerAccounts = true;
+  });
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  // Its own sellers, so these tests don't share the earlier per-minute limits
+  const SELLER_E = '00000000-0000-4000-8000-0000000000e1';
+  const OTHER = '00000000-0000-4000-8000-0000000000e2';
+  const HELPER_BOX = { lengthIn: '14', widthIn: '10', heightIn: '4', weightLb: '2' };
+
+  const ownListing = ({ author = SELLER_E, cents = 4500, privateData = {}, fail = null } = {}) => {
+    const posts = [];
+    const client = {
+      get: jest.fn(async () => {
+        if (fail) {
+          throw Object.assign(new Error('no'), { status: fail });
+        }
+        return {
+          data: {
+            id: LISTING,
+            type: 'listing',
+            attributes: {
+              title: 'Hot Toys Iron Man',
+              price: { amount: cents, currency: 'USD' },
+              privateData,
+            },
+            relationships: { author: { data: { id: author, type: 'user' } } },
+          },
+        };
+      }),
+      post: jest.fn(async (path, body) => {
+        posts.push([path, body]);
+        return { data: {} };
+      }),
+    };
+    setIntegrationClientForTests(client);
+    return { posts, client };
+  };
+
+  const ask = (body, transport, env = ENV) => {
+    const res = fakeRes();
+    return labels
+      .estimate({ body: { listingId: LISTING, ...HELPER_BOX, ...body } }, res, {
+        env,
+        transport,
+        now: new Date('2026-12-15T12:00:00.000Z'),
+      })
+      .then(() => res);
+  };
+
+  it('does not exist while the switch is off', async () => {
+    const { transport, calls } = labelCompany();
+    const res = await ask({}, transport, { ...ENV, CAPESWAP_LABELS_ENABLED: 'false' });
+    expect(res.statusCode).toBe(404);
+    expect(calls).toEqual([]);
+  });
+
+  it("prices the box to the far side (Maine from a 9 ZIP), with CapeSwap's carriers, and saves it on the listing", async () => {
+    const { posts } = ownListing();
+    signedIn({ userId: SELLER_E, account: null });
+    const { transport, calls } = labelCompany();
+    const res = await ask({}, transport);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.estimate).toMatchObject({
+      cents: 845,
+      carrier: 'usps',
+      service: 'Priority Mail',
+      days: 2,
+      place: 'maine',
+      extras: null,
+      key: '14x10x4|2|0|94117',
+    });
+    const shipment = calls.find(c => c.key === 'POST /shipments/').body;
+    expect(shipment.address_to).toEqual(configLabels.estimateTo.maine);
+    expect(shipment.address_to.validate).toBeUndefined();
+    expect(shipment.metadata).toBe(`capeswap-estimate:${LISTING}`);
+    expect(shipment.carrier_accounts.sort()).toEqual(['ca_ups', 'ca_usps']);
+    expect(posts).toEqual([
+      [
+        'listings/update',
+        { id: LISTING, privateData: { capeswapShippingEstimate: res.body.estimate } },
+      ],
+    ]);
+    // Nothing bought, and no address in the logs
+    expect(calls.some(c => c.key === 'POST /transactions/')).toBe(false);
+    const logged = JSON.stringify(console.log.mock.calls); // eslint-disable-line no-console
+    expect(logged).not.toMatch(/Clayton|Congress|4th Ave|94117|4155550100/i);
+  });
+
+  it('prices to Washington state from an eastern ZIP', async () => {
+    ownListing();
+    signedIn({ userId: SELLER_E, account: null, shipFrom: { ...SHIP_FROM, zip: '04101' } });
+    const { transport, calls } = labelCompany();
+    const res = await ask({ weightLb: '3' }, transport);
+    expect(res.body.estimate.place).toBe('washington');
+    expect(calls.find(c => c.key === 'POST /shipments/').body.address_to.zip).toBe('98104');
+  });
+
+  it('answers a saved price for the same box without asking the label company again', async () => {
+    const saved = {
+      cents: 845,
+      carrier: 'usps',
+      service: 'Priority Mail',
+      days: 2,
+      place: 'maine',
+      extras: null,
+      key: '14x10x4|2|0|94117',
+      at: '2026-12-14T12:00:00.000Z',
+    };
+    const { posts } = ownListing({ privateData: { capeswapShippingEstimate: saved } });
+    signedIn({ userId: SELLER_E, account: null });
+    const { transport, calls } = labelCompany();
+    const res = await ask({}, transport);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.estimate).toEqual(saved);
+    expect(calls).toEqual([]);
+    expect(posts).toEqual([]);
+    // A different weight is a new price
+    const again = await ask({ weightLb: '2.5' }, transport);
+    expect(again.body.estimate.key).toBe('14x10x4|2.5|0|94117');
+    expect(calls.some(c => c.key === 'POST /shipments/')).toBe(true);
+  });
+
+  it('over $500 prices signature confirmation and insurance for the full listing price', async () => {
+    ownListing({ cents: 65000 });
+    signedIn({ userId: SELLER_E, account: null });
+    // Plain, with a signature, and with both: USPS Priority gets dearer with each
+    const { transport, calls } = labelCompany({
+      'POST /shipments/': (url, body) => {
+        const kind = body.extra?.insurance
+          ? 'full'
+          : body.extra?.signature_confirmation
+          ? 'sig'
+          : 'plain';
+        return {
+          body: {
+            object_id: `shp_${kind}`,
+            test: true,
+            rates: [
+              {
+                object_id: `rate_usps_${kind}`,
+                provider: 'USPS',
+                amount: { plain: '8.45', sig: '12.40', full: '21.50' }[kind],
+                currency: 'USD',
+                servicelevel: { name: 'Priority Mail', token: 'usps_priority' },
+                estimated_days: 2,
+                test: true,
+              },
+            ],
+          },
+        };
+      },
+    });
+    const res = await ask({ weightLb: '4' }, transport);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.estimate.cents).toBe(2150);
+    expect(res.body.estimate.extras).toEqual({
+      signatureCents: 395,
+      insuranceCents: 910,
+      insuredCents: 65000,
+    });
+    expect(res.body.estimate.key).toBe('14x10x4|4|65000|94117');
+    const shipments = calls.filter(c => c.key === 'POST /shipments/').map(c => c.body);
+    expect(shipments).toHaveLength(3);
+    expect(shipments[2].extra.insurance).toMatchObject({ amount: '650.00', currency: 'USD' });
+  });
+
+  it("answers not found for someone else's listing, and asks nothing", async () => {
+    ownListing({ author: OTHER });
+    signedIn({ userId: SELLER_E, account: null });
+    const { transport, calls } = labelCompany();
+    const res = await ask({}, transport);
+    expect(res.statusCode).toBe(404);
+    expect(calls).toEqual([]);
+    ownListing({ fail: 404 });
+    expect((await ask({}, transport)).statusCode).toBe(404);
+  });
+
+  it('needs a Ship from address with a phone, a whole box, and an item under the insurance limit', async () => {
+    const { transport, calls } = labelCompany();
+    ownListing();
+    signedIn({ userId: SELLER_E, account: null, shipFrom: null });
+    let res = await ask({}, transport);
+    expect(res.statusCode).toBe(409);
+    expect(res.body.reason).toBe('no-ship-from');
+
+    signedIn({ userId: SELLER_E, account: null, shipFrom: { ...SHIP_FROM, phone: '' } });
+    res = await ask({}, transport);
+    expect(res.body.reason).toBe('no-ship-from-phone');
+
+    signedIn({ userId: SELLER_E, account: null });
+    res = await ask({ heightIn: '' }, transport);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.field).toBe('heightIn');
+
+    ownListing({ cents: 1500000 });
+    res = await ask({}, transport);
+    expect(res.statusCode).toBe(409);
+    expect(res.body.reason).toBe('too-valuable');
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("Build 3: the Shipping price helper's box for a listing", () => {
+  beforeAll(() => {
+    configLabels.sellerAccounts = false;
+  });
+  afterAll(() => {
+    configLabels.sellerAccounts = true;
+  });
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  // Its own seller, so these tests don't share the earlier per-minute limits
+  const SELLER_H = '00000000-0000-4000-8000-0000000000e3';
+  const HELPER = { lengthIn: 14, widthIn: 10, heightIn: 4, weightLb: 2 };
+  const priceFor = async box => {
+    const { posts } = sharetribe(paidOrder({ seller: SELLER_H }), {
+      listingPublicData: { capeswapHelperBox: HELPER },
+    });
+    signedIn({ userId: SELLER_H, account: null });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...box } }, res, { env: ENV, transport });
+    return { res, posts };
+  };
+
+  it("doesn't save the helper's box on the listing again when it is used as it is", async () => {
+    const { res, posts } = await priceFor({
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '2',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.boxSaved).toBe(false);
+    expect(posts.some(([path]) => path === 'listings/update')).toBe(false);
+  });
+
+  it('saves the box the seller changed it to', async () => {
+    const { res, posts } = await priceFor({
+      lengthIn: '14',
+      widthIn: '10',
+      heightIn: '4',
+      weightLb: '3',
+    });
+    expect(res.body.boxSaved).toBe(true);
+    expect(posts.find(([path]) => path === 'listings/update')[1].publicData).toEqual({
+      boxLengthIn: 14,
+      boxWidthIn: 10,
+      boxHeightIn: 4,
+      boxWeightLb: 3,
+    });
   });
 });

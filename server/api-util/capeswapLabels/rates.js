@@ -101,19 +101,33 @@ const parcelOf = parcel => ({
  * @param {Object} params.parcel from checkParcel
  * @param {string[]} params.carrierAccounts from carrierAccountIds
  * @param {Object?} params.extra the label company's "extra" (Build 4: signature, insurance)
+ * @param {string?} params.note the shipment's note instead of the order's (Shipping price
+ *   helper: a price for a listing, which no order's label can be bought with)
+ * @param {boolean?} params.checkTo false: the address_to isn't checked (the helper's sample
+ *   place)
  * @returns {Promise<{ rates: Array, shipmentId: string }|{ problem: string }>} problem:
  *   'buyer-address', 'ship-from-address' or 'no-rates'
  */
-const getRates = async ({ shippo, txId, from, to, parcel, carrierAccounts, extra = null }) => {
+const getRates = async ({
+  shippo,
+  txId,
+  note = null,
+  checkTo = true,
+  from,
+  to,
+  parcel,
+  carrierAccounts,
+  extra = null,
+}) => {
   const shipment = await shippo.createShipment({
     address_from: from,
-    address_to: { ...to, validate: true },
+    address_to: checkTo ? { ...to, validate: true } : to,
     parcels: [parcelOf(parcel)],
     carrier_accounts: carrierAccounts,
-    metadata: orderNote(txId),
+    metadata: note || orderNote(txId),
     ...(extra ? { extra } : {}),
   });
-  if (isInvalid(shipment?.address_to)) {
+  if (checkTo && isInvalid(shipment?.address_to)) {
     return { problem: 'buyer-address' };
   }
   if (isInvalid(shipment?.address_from)) {
