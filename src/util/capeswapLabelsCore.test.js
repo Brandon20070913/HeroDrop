@@ -255,3 +255,54 @@ describe('"Our pick", what the buyer paid and the listing box (Build 3)', () => 
     });
   });
 });
+
+describe('Shipping price helper: the CapeSwap label price on the Delivery step', () => {
+  const { estimatePlaceFor, estimateKeyOf, savedEstimate, startingParcel } = labelsCore;
+
+  it('prices western sellers to Maine and everyone else to Washington state', () => {
+    expect(estimatePlaceFor('94117')).toBe('maine');
+    expect(estimatePlaceFor('80202')).toBe('maine');
+    expect(estimatePlaceFor('04101')).toBe('washington');
+    expect(estimatePlaceFor('78701')).toBe('washington');
+    expect(estimatePlaceFor('')).toBe('washington');
+    expect(configLabels.estimateTo.maine).toMatchObject({ state: 'ME', zip: '04101' });
+    expect(configLabels.estimateTo.washington).toMatchObject({ state: 'WA', zip: '98104' });
+  });
+
+  it('keys a price on the box, weight, insured price and ZIP', () => {
+    const parcel = { lengthIn: '14', widthIn: 10, heightIn: '4.0', weightLb: '2' };
+    expect(estimateKeyOf({ parcel, zip: '94117-1234' })).toBe('14x10x4|2|0|94117');
+    expect(estimateKeyOf({ parcel, insuredCents: 65000, zip: '94117' })).toBe(
+      '14x10x4|2|65000|94117'
+    );
+    expect(estimateKeyOf({ parcel: { ...parcel, heightIn: '' }, zip: '94117' })).toBe(null);
+    expect(estimateKeyOf({ parcel, zip: '' })).toBe(null);
+  });
+
+  it('uses a saved price only for the same key', () => {
+    const saved = { cents: 845, key: '14x10x4|2|0|94117' };
+    const data = { capeswapShippingEstimate: saved };
+    expect(savedEstimate(data, '14x10x4|2|0|94117')).toEqual(saved);
+    expect(savedEstimate(data, '14x10x4|3|0|94117')).toBe(null);
+    expect(savedEstimate({}, '14x10x4|2|0|94117')).toBe(null);
+    expect(savedEstimate(data, null)).toBe(null);
+  });
+
+  it("starts the label box from the seller's own box size in the helper", () => {
+    const own = { box: 'custom', weightPounds: 3, lengthIn: 20, widthIn: 16, heightIn: 6 };
+    expect(startingParcel({}, { capeswapShipping: own })).toEqual({
+      lengthIn: '20',
+      widthIn: '16',
+      heightIn: '6',
+      weightLb: '3',
+      from: 'lastBox',
+    });
+    // The listing's own box still comes first
+    expect(
+      startingParcel(
+        { boxLengthIn: 12, boxWidthIn: 9, boxHeightIn: 2, boxWeightLb: 1.5 },
+        { capeswapShipping: own }
+      ).from
+    ).toBe('listing');
+  });
+});

@@ -67,7 +67,54 @@ function estimateShipping(settings, params) {
   };
 }
 
+/**
+ * The smallest box in the list that a box of these sides fits in (any way round), or null.
+ * The rate table prices a seller's own box size as that box.
+ *
+ * @param {Object} settings configCapeSwapShipping
+ * @param {Array<number>} sides [length, width, height] in inches
+ * @returns {string|null} the box id
+ */
+function smallestBoxFitting(settings, sides) {
+  var want = (Array.isArray(sides) ? sides : []).map(Number);
+  if (
+    want.length !== 3 ||
+    want.some(function(n) {
+      return !(n > 0);
+    })
+  ) {
+    return null;
+  }
+  want.sort(function(a, b) {
+    return a - b;
+  });
+  var best = null;
+  var bestVolume = Infinity;
+  var boxes = (settings && settings.boxes) || [];
+  for (var i = 0; i < boxes.length; i += 1) {
+    var has = ('' + (boxes[i].inches || '')).split('x').map(Number);
+    if (
+      has.length === 3 &&
+      has.every(function(n) {
+        return n > 0;
+      })
+    ) {
+      has.sort(function(a, b) {
+        return a - b;
+      });
+      var fits = want[0] <= has[0] && want[1] <= has[1] && want[2] <= has[2];
+      var volume = has[0] * has[1] * has[2];
+      if (fits && volume < bestVolume) {
+        best = boxes[i].id;
+        bestVolume = volume;
+      }
+    }
+  }
+  return best;
+}
+
 module.exports = {
+  smallestBoxFitting: smallestBoxFitting,
   boxById: boxById,
   needsSignatureAndInsurance: needsSignatureAndInsurance,
   estimateShipping: estimateShipping,

@@ -430,6 +430,15 @@ function startingParcel(listingPublicData, sellerPrivateData) {
     }
   }
   var sides = box ? insidesOf(box.inches) : null;
+  // The seller's own box size from the Shipping price helper
+  if (last && last.box === 'custom') {
+    var own = [numberOf(last.lengthIn), numberOf(last.widthIn), numberOf(last.heightIn)];
+    sides = own.every(function(n) {
+      return n !== null && n > 0;
+    })
+      ? own
+      : null;
+  }
   var weight = last ? numberOf(last.weightPounds) : null;
   if (sides && weight !== null && weight > 0) {
     return {
@@ -555,6 +564,64 @@ function compareToBuyerPaid(buyerPaidCents, labelCents) {
   };
 }
 
+// ---------------------------------------------------------------------------------------
+// Shipping price helper: a CapeSwap label price on the listing's Delivery step
+
+// Saved in the listing's private data, so the same box isn't priced twice
+var ESTIMATE_KEY = 'capeswapShippingEstimate';
+
+/**
+ * Where the helper prices a box to: the far side of the lower 48 states from the seller.
+ *
+ * @param {string} zip the seller's Ship from ZIP
+ * @returns {'maine'|'washington'}
+ */
+function estimatePlaceFor(zip) {
+  var starts = (configLabels.estimateTo && configLabels.estimateTo.westZipStarts) || [];
+  var first = ('' + (zip || '')).trim().charAt(0);
+  return starts.indexOf(first) >= 0 ? 'maine' : 'washington';
+}
+
+/**
+ * What a price depends on, as one string: the box, the weight, signature and insurance (and
+ * for how much), and the seller's ZIP. A saved price is used again only for the same string.
+ *
+ * @param {Object} params
+ * @param {Object} params.parcel { lengthIn, widthIn, heightIn, weightLb } (numbers or text)
+ * @param {number?} params.insuredCents the item price when it needs signature and insurance
+ * @param {string} params.zip the seller's Ship from ZIP
+ * @returns {string|null} null when the box isn't complete
+ */
+function estimateKeyOf(params) {
+  var p = (params && params.parcel) || {};
+  var sides = [numberOf(p.lengthIn), numberOf(p.widthIn), numberOf(p.heightIn)];
+  var weight = numberOf(p.weightLb);
+  var zip = ('' + ((params && params.zip) || '')).trim().slice(0, 5);
+  if (
+    sides.some(function(n) {
+      return n === null;
+    }) ||
+    weight === null ||
+    !zip
+  ) {
+    return null;
+  }
+  var insured = params && Number.isInteger(params.insuredCents) ? params.insuredCents : 0;
+  return [sides.join('x'), weight, insured, zip].join('|');
+}
+
+/**
+ * The price saved on the listing for this key, or null.
+ *
+ * @param {Object?} listingPrivateData
+ * @param {string?} key from estimateKeyOf
+ * @returns {Object|null} { cents, carrier, service, days, place, extras, key, at }
+ */
+function savedEstimate(listingPrivateData, key) {
+  var saved = listingPrivateData && listingPrivateData[ESTIMATE_KEY];
+  return key && saved && saved.key === key && Number.isInteger(saved.cents) ? saved : null;
+}
+
 module.exports = {
   SHIP_FROM_KEY: SHIP_FROM_KEY,
   US_STATE_CODES: US_STATE_CODES,
@@ -587,4 +654,9 @@ module.exports = {
   buyerPaidShippingCents: buyerPaidShippingCents,
   pickRate: pickRate,
   compareToBuyerPaid: compareToBuyerPaid,
+  insidesOf: insidesOf,
+  ESTIMATE_KEY: ESTIMATE_KEY,
+  estimatePlaceFor: estimatePlaceFor,
+  estimateKeyOf: estimateKeyOf,
+  savedEstimate: savedEstimate,
 };

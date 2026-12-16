@@ -51,3 +51,16 @@ describe('the flat boxes for LEGO sets and boxed figures', () => {
     settings.boxes.forEach(b => expect(settings.rates[b.id]).toBeTruthy());
   });
 });
+
+describe("the seller's own box size in the rate table", () => {
+  const { smallestBoxFitting } = require('./capeswapShippingCore');
+
+  it('is priced as the smallest box it fits in, any way round', () => {
+    expect(smallestBoxFitting(settings, [11, 8, 1])).toBe('mailer');
+    expect(smallestBoxFitting(settings, [4, 13, 9])).toBe('flatFigure');
+    expect(smallestBoxFitting(settings, [19, 15, 5])).toBe('flatLego');
+    expect(smallestBoxFitting(settings, [12, 10, 8])).toBe('medium');
+    expect(smallestBoxFitting(settings, [30, 20, 20])).toBe(null);
+    expect(smallestBoxFitting(settings, [10, 0, 5])).toBe(null);
+  });
+});

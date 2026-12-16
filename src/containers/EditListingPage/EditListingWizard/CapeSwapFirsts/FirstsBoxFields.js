@@ -99,6 +99,27 @@ export const firstsBoxInitialValues = publicData =>
   }, {});
 
 /**
+ * Shipping price helper "Use this price": its box size and weight for the box fields, only
+ * when all four are still blank (what the seller typed is kept).
+ *
+ * @param {Object} values the form values now
+ * @param {Object?} parcel { lengthIn, widthIn, heightIn, weightLb } numbers
+ * @returns {Object|null} the four form values, or null when nothing should change
+ */
+export const helperBoxValues = (values, parcel) => {
+  const keys = { boxLengthIn: 'lengthIn', boxWidthIn: 'widthIn', boxHeightIn: 'heightIn' };
+  const from = f => (f.key === 'boxWeightLb' ? parcel?.weightLb : parcel?.[keys[f.key]]);
+  const allBlank = BOX_FIELDS.every(f => isBlank(values?.[f.name]));
+  const fits = BOX_FIELDS.every(f => {
+    const n = numberOf(from(f));
+    return n != null && n >= 0.1 && n <= f.max;
+  });
+  return allBlank && fits
+    ? BOX_FIELDS.reduce((all, f) => ({ ...all, [f.name]: `${numberOf(from(f))}` }), {})
+    : null;
+};
+
+/**
  * The box form values only (to keep them when the form starts again).
  */
 export const pickBoxValues = values =>

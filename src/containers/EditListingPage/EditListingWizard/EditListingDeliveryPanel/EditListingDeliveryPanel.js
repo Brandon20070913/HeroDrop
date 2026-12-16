@@ -33,6 +33,7 @@ import {
 import {
   firstsBoxInitialValues,
   firstsBoxUpdate,
+  helperBoxValues,
   pickBoxValues,
 } from '../CapeSwapFirsts/FirstsBoxFields';
 // CapeSwap Local pickup (22 features, 9)
@@ -211,17 +212,22 @@ const EditListingDeliveryPanel = props => {
       displayDeliveryShipping(listingTypeConfig) ? (
         <ShippingHelper
           listing={listing}
-          onApply={cents => {
+          onApply={(cents, parcel) => {
             const current = formApiRef.current?.getState()?.values || state.initialValues;
             const deliveryOptions = [...new Set([...(current.deliveryOptions || []), 'shipping'])];
+            // The helper's box size and weight fill "Shipping box size and weight" when it's
+            // still blank (the label box reads it later)
+            const boxValues = headsUpOn ? helperBoxValues(current, parcel) : null;
             setState({
               initialValues: {
                 ...current,
                 deliveryOptions,
                 shippingPriceInSubunitsOneItem: new Money(cents, marketplaceCurrency),
+                ...(boxValues || {}),
               },
             });
             setFormVersion(v => v + 1);
+            return !!boxValues;
           }}
         />
       ) : null}
