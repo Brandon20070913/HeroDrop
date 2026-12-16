@@ -231,3 +231,73 @@ describe('CapeSwap labels card (Build 3)', () => {
     expect(screen.getByText(/already filled in under "Time to ship"/)).toBeInTheDocument();
   });
 });
+
+describe('CapeSwap labels card, over $500 (Build 4)', () => {
+  it('says every price includes signature and full insurance, and what each adds', async () => {
+    window.fetch = jest.fn(() =>
+      answer({
+        extras: { signature: 'STANDARD', insuredCents: 65000 },
+        rates: [
+          {
+            rateId: 'rate_usps_full',
+            carrier: 'usps',
+            service: 'Priority Mail',
+            amountCents: 2150,
+            baseCents: 845,
+            signatureCents: 395,
+            insuranceCents: 910,
+            insuredCents: 65000,
+            days: 2,
+          },
+        ],
+      })
+    );
+    renderCard();
+    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+    expect(
+      await screen.findByText(
+        'This item is over $500, so every price below includes signature confirmation and insurance for the full item price ($650.00).'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Signature adds $3.95. Insurance adds $9.10.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buy label for $21.50' })).toBeInTheDocument();
+  });
+
+  it('shows the signature and insurance on a bought label', () => {
+    renderCard({
+      metadata: {
+        capeswapLabel: {
+          labelId: 'lbl_1',
+          carrier: 'usps',
+          service: 'Priority Mail',
+          trackingNumber: '9400100000000000000000',
+          costCents: 2150,
+          test: true,
+          extras: {
+            signature: 'STANDARD',
+            insuredCents: 65000,
+            signatureCents: 395,
+            insuranceCents: 910,
+          },
+        },
+      },
+    });
+    expect(
+      screen.getByText(/Includes signature confirmation and insurance for \$650\.00\./)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Signature adds \$3\.95\. Insurance adds \$9\.10\./)
+    ).toBeInTheDocument();
+  });
+
+  it('says why there is no label for an item over $10,000', async () => {
+    window.fetch = jest.fn(() => answer({ error: 'conflict', reason: 'too-valuable' }, 409));
+    renderCard();
+    await userEvent.click(screen.getByRole('button', { name: 'Buy a label' }));
+    await userEvent.click(screen.getByRole('button', { name: 'See prices' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'CapeSwap labels can insure items up to $10,000'
+    );
+  });
+});

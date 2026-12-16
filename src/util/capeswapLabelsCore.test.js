@@ -107,7 +107,14 @@ describe('the label on the order and the box (Build 3)', () => {
       boughtAt: '2026-12-15T20:00:00.000Z',
       test: true,
     };
-    expect(labelOf({ capeswapLabel: saved })).toEqual(saved);
+    expect(labelOf({ capeswapLabel: saved })).toEqual({ ...saved, extras: null });
+    const extras = {
+      signature: 'STANDARD',
+      insuredCents: 65000,
+      signatureCents: 395,
+      insuranceCents: 910,
+    };
+    expect(labelOf({ capeswapLabel: { ...saved, extras } }).extras).toEqual(extras);
     expect(labelOf({ capeswapLabel: { ...saved, carrier: 'fedex' } })).toBe(null);
     expect(labelOf({ capeswapLabel: { ...saved, trackingNumber: '' } })).toBe(null);
     expect(labelOf({})).toBe(null);
@@ -127,5 +134,21 @@ describe('the label on the order and the box (Build 3)', () => {
     expect(labelOrderProblem(order('transition/confirm-payment', 'US', 'pickup'))).toBe(
       'not-shipping'
     );
+  });
+});
+
+describe('signature and insurance (Build 4)', () => {
+  const { isTooValuableToInsure, needsSignatureAndInsurance } = labelsCore;
+
+  it('is over $500, not at $500', () => {
+    expect(needsSignatureAndInsurance(50000)).toBe(false);
+    expect(needsSignatureAndInsurance(50001)).toBe(true);
+    expect(needsSignatureAndInsurance(4500)).toBe(false);
+  });
+
+  it('offers no label when the item is worth more than $10,000', () => {
+    expect(isTooValuableToInsure(1000000)).toBe(false);
+    expect(isTooValuableToInsure(1000001)).toBe(true);
+    expect(isTooValuableToInsure(4500)).toBe(false);
   });
 });

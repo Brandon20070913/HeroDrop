@@ -10,7 +10,11 @@
  * Build 3, the label: saved on the order's metadata (only this site's server can write it),
  * metadata.capeswapLabel:
  *   { labelId, carrier: 'usps'|'ups', service, trackingNumber, costCents, currency,
- *     boughtAt, test }
+ *     boughtAt, test, extras }
+ * extras (Build 4, item price over $500) is null, or
+ *   { signature: 'STANDARD', insuredCents, signatureCents, insuranceCents }
+ * : the signature asked for, the amount insured (the full item price) and what the signature
+ * and the insurance each added to costCents.
  * The label file itself is never saved: the server fetches it fresh for the seller (or an
  * admin) each time. Nothing here ever starts an order step or moves money.
  */
@@ -178,7 +182,59 @@ function labelOf(metadata) {
     currency: typeof saved.currency === 'string' ? saved.currency : 'USD',
     boughtAt: typeof saved.boughtAt === 'string' ? saved.boughtAt : null,
     test: saved.test === true,
+    extras: extrasOf(saved.extras),
   };
+}
+
+// ---------------------------------------------------------------------------------------
+// Build 4: signature and insurance (item price over $500)
+
+var centsOrNull = function(value) {
+  return Number.isInteger(value) && value >= 0 ? value : null;
+};
+
+/**
+ * A label's signature and insurance, or null.
+ */
+function extrasOf(saved) {
+  if (!saved || typeof saved !== 'object' || typeof saved.signature !== 'string') {
+    return null;
+  }
+  return {
+    signature: saved.signature,
+    insuredCents: centsOrNull(saved.insuredCents),
+    signatureCents: centsOrNull(saved.signatureCents),
+    insuranceCents: centsOrNull(saved.insuranceCents),
+  };
+}
+
+/**
+ * Does an order with this item price need signature confirmation and insurance for the full
+ * price? Over $500 (configCapeSwapShipping.signatureAndInsuranceOverUSD), the same rule the
+ * shipping helper and the listing page use.
+ *
+ * @param {number} itemPriceCents the item price, before discounts, without shipping
+ * @returns {boolean}
+ */
+function needsSignatureAndInsurance(itemPriceCents) {
+  var limit = configShipping.signatureAndInsuranceOverUSD;
+  return (
+    typeof itemPriceCents === 'number' && typeof limit === 'number' && itemPriceCents > limit * 100
+  );
+}
+
+/**
+ * Is the item worth more than the label company's insurance can cover? Then CapeSwap labels
+ * don't offer a label for it (it couldn't be insured for the full price).
+ *
+ * @param {number} itemPriceCents
+ * @returns {boolean}
+ */
+function isTooValuableToInsure(itemPriceCents) {
+  return (
+    needsSignatureAndInsurance(itemPriceCents) &&
+    itemPriceCents > configLabels.insuranceMaxUSD * 100
+  );
 }
 
 /**
@@ -260,9 +316,10 @@ function insidesOf(text) {
   var parts = ('' + (text || '')).split('x').map(function(p) {
     return numberOf(p);
   });
-  return parts.length === 3 && parts.every(function(n) {
-    return n !== null && n > 0;
-  })
+  return parts.length === 3 &&
+    parts.every(function(n) {
+      return n !== null && n > 0;
+    })
     ? parts
     : null;
 }
@@ -330,6 +387,10 @@ module.exports = {
   PAID_TRANSITION: PAID_TRANSITION,
   PARCEL_FIELDS: PARCEL_FIELDS,
   labelOf: labelOf,
+  needsSignatureAndInsurance: needsSignatureAndInsurance,
+  SIGNATURE_OVER_CENTS: Math.round(configShipping.signatureAndInsuranceOverUSD * 100),
+  INSURANCE_MAX_CENTS: Math.round(configLabels.insuranceMaxUSD * 100),
+  isTooValuableToInsure: isTooValuableToInsure,
   labelOrderProblem: labelOrderProblem,
   isParcelFieldOk: isParcelFieldOk,
   checkParcel: checkParcel,

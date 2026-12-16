@@ -23,15 +23,24 @@
  * Answers: { ok: true, ... } or { ok: false, error, reason }. reason, for the page's message:
  *   field (with field: the form field), address-not-found, not-us, busy, no-answer, save,
  *   not-shipping, not-open, has-label, no-ship-from, buyer-address, ship-from-address,
- *   no-rates, rate-gone, label-refused, in-progress
+ *   no-rates, rate-gone, label-refused, in-progress, too-valuable (Build 4: worth more than the
+ *   insurance covers), no-signature-rates and extras-missing (Build 4)
+ *
+ * Build 4: when the item price is over $500, the prices are only services with a signature
+ * (STANDARD) and insurance for the full item price, each with what the signature and the
+ * insurance add (signatureCents, insuranceCents). Buying checks the price really has both.
  */
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
 const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
+const { itemPriceCentsOf } = require('../../src/util/capeswapShipPhotoCore');
+const { signatureType: SIGNATURE_TYPE } = require('../../src/config/configCapeSwapLabels');
 const {
   checkParcel,
   checkShipFrom,
+  isTooValuableToInsure,
   labelOf,
+  needsSignatureAndInsurance,
   labelOrderProblem,
   shipFromOf,
   SHIP_FROM_KEY,
@@ -44,7 +53,12 @@ const {
   sellerIdOf,
   toAddressOf,
 } = require('../api-util/capeswapLabels/orders');
-const { buyLabelFor, carrierAccountIds, getRates } = require('../api-util/capeswapLabels/rates');
+const {
+  buyLabelFor,
+  carrierAccountIds,
+  getRates,
+  getRatesWithExtras,
+} = require('../api-util/capeswapLabels/rates');
 const {
   createUserLimit,
   isUuid,
@@ -170,7 +184,19 @@ const sellersOpenOrder = async (res, txId, who) => {
     sendError(res, 'conflict', { reason: 'has-label' });
     return null;
   }
-  return { client, tx, listing };
+  // Build 4: the item price (before discounts, without shipping) decides signature and insurance
+  const itemPriceCents = itemPriceCentsOf(tx);
+  if (isTooValuableToInsure(itemPriceCents)) {
+    sendError(res, 'conflict', { reason: 'too-valuable' });
+    return null;
+  }
+  return {
+    client,
+    tx,
+    listing,
+    itemPriceCents,
+    extras: needsSignatureAndInsurance(itemPriceCents),
+  };
 };
 
 const rates = async (req, res, { env = process.env, transport } = {}) => {
@@ -208,20 +234,33 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
       });
       return sendError(res, 'setup-needed', { reason: 'no-carriers' });
     }
-    const result = await getRates({
+    const request = {
       shippo,
       txId: transactionId,
       from: fromAddressOf(shipFrom),
       to: toAddressOf(order.tx),
       parcel: parcel.parcel,
       carrierAccounts,
-    });
+    };
+    // Build 4: over $500, only prices with a signature and insurance for the full item price
+    const result = order.extras
+      ? await getRatesWithExtras({
+          ...request,
+          itemPriceCents: order.itemPriceCents,
+          contents: order.listing?.attributes?.title,
+        })
+      : await getRates(request);
     if (result.problem) {
-      log({ event: 'rates-refused', reason: result.problem });
+      log({ event: 'rates-refused', reason: result.problem, extras: order.extras });
       return sendError(res, 'bad-request', { reason: result.problem });
     }
-    log({ event: 'rates', count: result.rates.length });
-    return sendOk(res, { rates: result.rates });
+    log({ event: 'rates', count: result.rates.length, extras: order.extras });
+    return sendOk(res, {
+      rates: result.rates,
+      extras: order.extras
+        ? { signature: SIGNATURE_TYPE, insuredCents: order.itemPriceCents }
+        : null,
+    });
   } catch (e) {
     if (e?.code === 'refused') {
       // The label company turned the box or an address down
@@ -258,7 +297,15 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
       return null;
     }
     const shippo = labelsShippo({ env, transport });
-    const result = await buyLabelFor({ shippo, txId: transactionId, rateId, now });
+    const result = await buyLabelFor({
+      shippo,
+      txId: transactionId,
+      rateId,
+      now,
+      // Build 4: over $500, the price must include a signature and the full insurance
+      extras: order.extras,
+      itemPriceCents: order.itemPriceCents,
+    });
     if (result.problem) {
       log({ event: 'buy-refused', reason: result.problem, status: result.status || null });
       return sendError(res, 'bad-request', { reason: result.problem });

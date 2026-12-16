@@ -34,6 +34,9 @@ const FAILURES = [
   'setup',
   'field',
   'login',
+  'too-valuable',
+  'no-signature-rates',
+  'extras-missing',
 ];
 
 const failureOf = answer => {
@@ -63,6 +66,15 @@ const reloadOrder = txId => (dispatch, getState, sdk) =>
 
 const money = (intl, cents) =>
   intl.formatNumber(cents / 100, { style: 'currency', currency: 'USD' });
+
+// $500, $10,000
+const wholeDollars = (intl, cents) =>
+  intl.formatNumber(cents / 100, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
 
 /**
  * The label file's address on this site's server (seller and admins only).
@@ -148,6 +160,28 @@ const BoughtLabel = ({ label, txUuid, shipsWithTracking }) => {
           />
         </p>
       ) : null}
+      {label.extras ? (
+        <p className={css.text}>
+          <FormattedMessage
+            id="HeroDrop.labels.bought.extras"
+            values={{
+              insured: money(intl, label.extras.insuredCents || 0),
+            }}
+          />
+          {label.extras.signatureCents != null && label.extras.insuranceCents != null ? (
+            <>
+              {' '}
+              <FormattedMessage
+                id="HeroDrop.labels.extras.adds"
+                values={{
+                  signature: money(intl, label.extras.signatureCents),
+                  insurance: money(intl, label.extras.insuranceCents),
+                }}
+              />
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {label.test ? (
         <p className={css.note}>
           <FormattedMessage id="HeroDrop.labels.bought.testNote" />
@@ -209,6 +243,8 @@ const LabelCard = props => {
     weightLb: starting.weightLb,
   });
   const [rates, setRates] = useState(null);
+  // Build 4: { signature, insuredCents } when the item price is over $500
+  const [extras, setExtras] = useState(null);
   const [picked, setPicked] = useState(null);
   const [busy, setBusy] = useState(null); // null, 'rates' or 'buy'
   const [failure, setFailure] = useState(null);
@@ -293,6 +329,7 @@ const LabelCard = props => {
         return;
       }
       const list = Array.isArray(answer.rates) ? answer.rates : [];
+      setExtras(answer.extras || null);
       setRates(list);
       setPicked(list[0]?.rateId || null);
     });
@@ -317,7 +354,10 @@ const LabelCard = props => {
   const pickedRate = (rates || []).find(r => r.rateId === picked) || null;
   const failureText = failure ? (
     <p className={css.error} role="alert">
-      <FormattedMessage id={`HeroDrop.labels.failed.${failure}`} />
+      <FormattedMessage
+        id={`HeroDrop.labels.failed.${failure}`}
+        values={{ max: wholeDollars(intl, labelsCore.INSURANCE_MAX_CENTS) }}
+      />
     </p>
   ) : null;
 
@@ -396,6 +436,17 @@ const LabelCard = props => {
               <legend className={css.subTitle}>
                 <FormattedMessage id="HeroDrop.labels.rates.title" />
               </legend>
+              {extras ? (
+                <p className={css.hint}>
+                  <FormattedMessage
+                    id="HeroDrop.labels.extras.note"
+                    values={{
+                      limit: wholeDollars(intl, labelsCore.SIGNATURE_OVER_CENTS),
+                      insured: money(intl, extras.insuredCents || 0),
+                    }}
+                  />
+                </p>
+              ) : null}
               {rates.map(rate => {
                 const id = `capeswap-rate-${rate.rateId}`;
                 return (
@@ -424,6 +475,17 @@ const LabelCard = props => {
                         )}
                       </span>
                       <span className={css.ratePrice}>{money(intl, rate.amountCents)}</span>
+                      {rate.signatureCents != null && rate.insuranceCents != null ? (
+                        <span className={css.rateExtras}>
+                          <FormattedMessage
+                            id="HeroDrop.labels.extras.adds"
+                            values={{
+                              signature: money(intl, rate.signatureCents),
+                              insurance: money(intl, rate.insuranceCents),
+                            }}
+                          />
+                        </span>
+                      ) : null}
                     </label>
                   </div>
                 );

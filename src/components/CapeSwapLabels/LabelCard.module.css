@@ -218,6 +218,13 @@
   color: var(--hd-text-3);
 }
 
+.rateExtras {
+  grid-column: 1;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
 .ratePrice {
   grid-column: 2;
   grid-row: 1 / span 2;

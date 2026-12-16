@@ -489,6 +489,7 @@ describe('Build 3: prices, buying the label, the label file', () => {
               currency: 'USD',
               boughtAt: '2026-12-15T20:00:00.000Z',
               test: true,
+              extras: null,
             },
           },
         },
@@ -686,5 +687,184 @@ describe('Build 3: prices, buying the label, the label file', () => {
     await labels.file({ query: { transactionId: TX } }, buyerRes, { env: ENV, transport });
     expect(buyerRes.statusCode).toBe(404);
     expect(`${buyerRes.body}`).not.toContain('%PDF');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Build 4
+
+// Its own seller, so these tests don't share Build 3's per-minute limits
+const SELLER_4 = '00000000-0000-4000-8000-0000000000a4';
+
+describe('Build 4: over $500, signature and insurance for the full item price', () => {
+  beforeEach(() => clearCarrierCacheForTests());
+  afterEach(() => setIntegrationClientForTests(null));
+
+  const rate = (id, shipment, provider, amount, token, name) => ({
+    object_id: id,
+    shipment,
+    provider,
+    amount,
+    currency: 'USD',
+    servicelevel: { name, token },
+    estimated_days: 2,
+    test: true,
+  });
+
+  // Plain, with a signature, and with a signature and insurance: USPS Priority gets dearer with
+  // each; UPS Ground doesn't change with the signature (so it isn't offered)
+  const pricedByExtras = (extraOverrides = {}) =>
+    labelCompany({
+      'POST /shipments/': (url, body) => {
+        const kind = body.extra?.insurance
+          ? 'full'
+          : body.extra?.signature_confirmation
+          ? 'sig'
+          : 'plain';
+        const usps = { plain: '8.45', sig: '12.40', full: '21.50' }[kind];
+        const ups = { plain: '12.10', sig: '12.10', full: '18.00' }[kind];
+        return {
+          body: {
+            object_id: `shp_${kind}`,
+            test: true,
+            rates: [
+              rate(
+                `rate_usps_${kind}`,
+                `shp_${kind}`,
+                'USPS',
+                usps,
+                'usps_priority',
+                'Priority Mail'
+              ),
+              rate(`rate_ups_${kind}`, `shp_${kind}`, 'UPS', ups, 'ups_ground', 'Ground'),
+            ],
+          },
+        };
+      },
+      'GET /rates/rate_usps_full': () => ({
+        body: rate('rate_usps_full', 'shp_full', 'USPS', '21.50', 'usps_priority', 'Priority Mail'),
+      }),
+      'GET /rates/rate_usps_plain': () => ({
+        body: rate(
+          'rate_usps_plain',
+          'shp_plain',
+          'USPS',
+          '8.45',
+          'usps_priority',
+          'Priority Mail'
+        ),
+      }),
+      'GET /shipments/shp_full': () => ({
+        body: {
+          object_id: 'shp_full',
+          metadata: `capeswap-order:${TX}`,
+          extra: {
+            signature_confirmation: 'STANDARD',
+            insurance: { amount: '650.00', currency: 'USD', content: 'Hot Toys Iron Man' },
+          },
+        },
+      }),
+      'GET /shipments/shp_plain': () => ({
+        body: { object_id: 'shp_plain', metadata: `capeswap-order:${TX}`, extra: {} },
+      }),
+      ...extraOverrides,
+    });
+
+  it('shows only signature prices, insured for the full item price, with what each adds', async () => {
+    sharetribe(paidOrder({ cents: 65000, seller: SELLER_4 }));
+    signedIn({ userId: SELLER_4 });
+    const { transport, calls } = pricedByExtras();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.extras).toEqual({ signature: 'STANDARD', insuredCents: 65000 });
+    expect(res.body.rates).toEqual([
+      expect.objectContaining({
+        rateId: 'rate_usps_full',
+        carrier: 'usps',
+        amountCents: 2150,
+        baseCents: 845,
+        signatureCents: 395,
+        insuranceCents: 910,
+        insuredCents: 65000,
+      }),
+    ]);
+    const shipments = calls
+      .filter(c => c.key === 'POST /shipments/')
+      .map(c => c.body.extra || null);
+    expect(shipments).toEqual([
+      null,
+      { signature_confirmation: 'STANDARD' },
+      {
+        signature_confirmation: 'STANDARD',
+        insurance: { amount: '650.00', currency: 'USD', content: 'Hot Toys Iron Man' },
+      },
+    ]);
+  });
+
+  it('saves the signature and insurance with the label', async () => {
+    const { posts } = sharetribe(paidOrder({ cents: 65000, seller: SELLER_4 }));
+    signedIn({ userId: SELLER_4 });
+    const { transport } = pricedByExtras();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, fakeRes(), { env: ENV, transport });
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_full' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(posts[0][1].metadata.capeswapLabel).toMatchObject({
+      costCents: 2150,
+      extras: {
+        signature: 'STANDARD',
+        insuredCents: 65000,
+        signatureCents: 395,
+        insuranceCents: 910,
+      },
+    });
+  });
+
+  it('refuses a price without the signature and insurance, and buys nothing', async () => {
+    const { posts } = sharetribe(paidOrder({ cents: 65000, seller: SELLER_4 }));
+    signedIn({ userId: SELLER_4 });
+    const { transport, calls } = pricedByExtras();
+    const res = fakeRes();
+    await labels.buy({ body: { transactionId: TX, rateId: 'rate_usps_plain' } }, res, {
+      env: ENV,
+      transport,
+    });
+    expect(res.body).toMatchObject({ reason: 'extras-missing' });
+    expect(calls.some(c => c.key === 'POST /transactions/')).toBe(false);
+    expect(posts).toEqual([]);
+  });
+
+  it('says so when no service has both', async () => {
+    sharetribe(paidOrder({ cents: 65000, seller: SELLER_4 }));
+    signedIn({ userId: SELLER_4 });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.body).toMatchObject({ reason: 'no-signature-rates' });
+  });
+
+  it('keeps $500 exactly as an ordinary order', async () => {
+    sharetribe(paidOrder({ cents: 50000, seller: SELLER_4 }));
+    signedIn({ userId: SELLER_4 });
+    const { transport, calls } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.body.extras).toBe(null);
+    expect(calls.filter(c => c.key === 'POST /shipments/')).toHaveLength(1);
+  });
+
+  it('offers no label for an item worth more than $10,000, before asking anything', async () => {
+    sharetribe(paidOrder({ cents: 1250000, seller: SELLER_4 }));
+    signedIn({ userId: SELLER_4 });
+    const { transport } = labelCompany();
+    const res = fakeRes();
+    await labels.rates({ body: { transactionId: TX, ...BOX } }, res, { env: ENV, transport });
+    expect(res.body).toMatchObject({ reason: 'too-valuable' });
+    expect(transport).not.toHaveBeenCalled();
   });
 });
