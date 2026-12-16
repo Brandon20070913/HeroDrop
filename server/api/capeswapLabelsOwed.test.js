@@ -495,3 +495,67 @@ describe('seller pays, Build 4: the owed limit', () => {
     expect(calls.length).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------------------
+// Build 5: the carrier's extra charges, typed in by an admin
+
+describe('seller pays, Build 5: extra carrier charges', () => {
+  const ADMIN = '00000000-0000-4000-8000-0000000000ad';
+  const withExtras = extras => ({
+    ...order(TX, { metadata: { ...withLabel(969), capeswapLabelExtraCharges: extras } }),
+  });
+  const send = async (body, { env = ENV, shown = withExtras([]) } = {}) => {
+    const { posts } = sharetribeWithPosts({ shown });
+    const res = fakeRes();
+    await labels.extraCharge({ body: { transactionId: TX, ...body } }, res, {
+      env,
+      now: NOW,
+      makeId: () => 'abc123def456',
+    });
+    return { res, posts };
+  };
+
+  beforeEach(() => requireUser.mockResolvedValue({ userId: ADMIN, isAdmin: true }));
+
+  it('adds a charge for admins only, and saves it on the order', async () => {
+    const { res, posts } = await send({ action: 'add', cents: 410, note: '  Box   was 3 lb ' });
+    expect(requireUser).toHaveBeenCalledWith(expect.anything(), res, { admin: true });
+    const charge = { id: 'abc123def456', cents: 410, note: 'Box was 3 lb', at: NOW.toISOString() };
+    expect(res.body).toEqual({ ok: true, extras: [charge], labelCents: 969 });
+    expect(posts).toEqual([
+      [
+        'transactions/update_metadata',
+        { id: TX, metadata: { capeswapLabelExtraCharges: [charge] } },
+      ],
+    ]);
+  });
+
+  it('shows and removes charges', async () => {
+    const charge = { id: 'abc123def456', cents: 410, note: '', at: NOW.toISOString() };
+    const shown = await send({ action: 'show' }, { shown: withExtras([charge]) });
+    expect(shown.res.body.extras).toEqual([charge]);
+    expect(shown.posts).toHaveLength(0);
+    const removed = await send(
+      { action: 'remove', id: 'abc123def456' },
+      { shown: withExtras([charge]) }
+    );
+    expect(removed.res.body.extras).toEqual([]);
+    expect(removed.posts[0][1].metadata.capeswapLabelExtraCharges).toEqual([]);
+    const gone = await send({ action: 'remove', id: 'abc123def456' });
+    expect(gone.res.body).toMatchObject({ reason: 'gone' });
+  });
+
+  it('refuses amounts it cannot use, and does not exist while the deduction is off', async () => {
+    expect((await send({ action: 'add', cents: 0 })).res.body).toMatchObject({ reason: 'amount' });
+    expect((await send({ action: 'add', cents: 100001 })).res.body).toMatchObject({
+      reason: 'amount',
+    });
+    expect((await send({ action: 'add', cents: 4.1 })).res.statusCode).toBe(400);
+    const off = await send(
+      { action: 'add', cents: 410 },
+      { env: { ...ENV, CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED: '' } }
+    );
+    expect(off.res.statusCode).toBe(404);
+    expect(off.posts).toHaveLength(0);
+  });
+});

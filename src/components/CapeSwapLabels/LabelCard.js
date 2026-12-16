@@ -239,16 +239,46 @@ const CANCELLED_MESSAGES = {
  * The bought label: what it is, Print label and Open label again, and what comes next. A
  * cancelled label says where its refund is instead, and can't be printed.
  */
-const BoughtLabel = ({ label, txUuid, shipsWithTracking, owedOnLabel, refund, cancelArea }) => {
+const BoughtLabel = ({
+  label,
+  txUuid,
+  shipsWithTracking,
+  owedOnLabel,
+  refund,
+  cancelArea,
+  extras = [],
+}) => {
   const intl = useIntl();
   const fileUrl = labelFileUrl(txUuid);
+  const extraCents = extras.reduce((sum, e) => sum + e.cents, 0);
+  const notes = extras.map(e => e.note).filter(n => !!n);
+  // Seller pays: what the carrier charged after the label was bought, and CapeSwap's notes
+  const extraArea =
+    extraCents > 0 ? (
+      <>
+        <p className={css.text}>
+          <FormattedMessage
+            id="HeroDrop.labels.extra.charged"
+            values={{ amount: money(intl, extraCents) }}
+          />
+        </p>
+        {notes.map((n, i) => (
+          <p key={`note-${i}`} className={css.hint}>
+            <FormattedMessage id="HeroDrop.labels.extra.note" values={{ note: n }} />
+          </p>
+        ))}
+      </>
+    ) : null;
   const what = (
-    <p className={css.text}>
-      <FormattedMessage
-        id="HeroDrop.labels.bought.what"
-        values={{ carrier: CARRIER_NAMES[label.carrier], service: label.service }}
-      />
-    </p>
+    <>
+      <p className={css.text}>
+        <FormattedMessage
+          id="HeroDrop.labels.bought.what"
+          values={{ carrier: CARRIER_NAMES[label.carrier], service: label.service }}
+        />
+      </p>
+      {extraArea}
+    </>
   );
   if (refund) {
     return (
@@ -505,6 +535,7 @@ const LabelCard = props => {
           owedOnLabel={owed?.thisLabel || null}
           refund={refund}
           cancelArea={cancelArea}
+          extras={owed ? labelsCore.extraChargesOf(metadata) : []}
         />
       </section>
     );

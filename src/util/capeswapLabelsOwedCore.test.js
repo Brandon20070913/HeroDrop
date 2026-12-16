@@ -139,3 +139,44 @@ describe('a cancelled label (Build 2)', () => {
     expect(labelsCore.refundOf({ capeswapLabelRefund: { status: 'MAYBE' } })).toBeNull();
   });
 });
+
+describe("the carrier's extra charges (Build 5)", () => {
+  const labelsCore = require('./capeswapLabelsCore');
+  const extra = (cents, id = 'abc123def456') => ({
+    id,
+    cents,
+    note: 'n',
+    at: '2026-12-16T10:00:00.000Z',
+  });
+
+  it('are owed with the label, and also when the label was cancelled', () => {
+    const metadata = {
+      ...label(969, '2026-12-16T08:00:00.000Z'),
+      capeswapLabelExtraCharges: [extra(410)],
+    };
+    expect(owedOf([sale('a', { metadata })]).owedCents).toBe(1379);
+    const cancelled = {
+      ...metadata,
+      capeswapLabelRefund: { refundId: 'refund_12345678', status: 'SUCCESS', by: 'seller' },
+    };
+    expect(owedOf([sale('a', { metadata: cancelled })]).owedCents).toBe(410);
+  });
+
+  it('leave out wrong entries', () => {
+    expect(
+      labelsCore
+        .extraChargesOf({
+          capeswapLabelExtraCharges: [
+            extra(410),
+            extra(0, 'zero00'),
+            extra(100001, 'toobig'),
+            extra(5.5, 'halfcent'),
+            { ...extra(200), id: 'BAD ID' },
+            null,
+          ],
+        })
+        .map(e => e.cents)
+    ).toEqual([410]);
+    expect(labelsCore.extraChargesOf({ capeswapLabelExtraCharges: 'x' })).toEqual([]);
+  });
+});

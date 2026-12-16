@@ -697,3 +697,35 @@ describe('CapeSwap labels card: the owed limit (seller pays, Build 4)', () => {
     );
   });
 });
+
+describe('CapeSwap labels card: extra carrier charges (seller pays, Build 5)', () => {
+  const extras = [
+    { id: 'abc123def456', cents: 410, note: 'Box was 3 lb', at: '2026-12-16T10:00:00.000Z' },
+  ];
+
+  it("shows what the carrier charged and CapeSwap's note while the deduction is on", async () => {
+    window.fetch = labelServer(
+      {},
+      {
+        owedCents: 1379,
+        thisLabel: { chargeCents: 1379, remainingCents: 1379 },
+      }
+    );
+    renderCard({
+      metadata: { capeswapLabel: boughtLabel(RATES[0]), capeswapLabelExtraCharges: extras },
+    });
+    expect(
+      await screen.findByText(/The carrier charged \$4\.10 more for this label/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("CapeSwap's note: Box was 3 lb")).toBeInTheDocument();
+  });
+
+  it('shows nothing about it while the deduction is off', async () => {
+    window.fetch = labelServer();
+    renderCard({
+      metadata: { capeswapLabel: boughtLabel(RATES[0]), capeswapLabelExtraCharges: extras },
+    });
+    await waitFor(() => expect(callsTo('/api/capeswap/labels/owed')).toHaveLength(1));
+    expect(screen.queryByText(/The carrier charged/)).not.toBeInTheDocument();
+  });
+});

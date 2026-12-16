@@ -406,6 +406,9 @@ router.get('/capeswap/labels/owed', (req, res) => capeswapLabels.owed(req, res))
 router.post('/capeswap/labels/cancel', smallJson, (req, res) =>
   capeswapLabels.cancelLabel(req, res)
 );
+router.post('/capeswap/labels/extra-charge', smallJson, (req, res) =>
+  capeswapLabels.extraCharge(req, res)
+);
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

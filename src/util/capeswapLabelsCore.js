@@ -304,6 +304,59 @@ function usableLabelOf(metadata) {
   return refund && refund.status !== 'ERROR' ? null : labelOf(metadata);
 }
 
+// Seller pays: what the carrier charged after the label was bought (an "adjustment", for
+// example when the box was bigger or heavier than typed). The label company's bill shows it;
+// CapeSwap types it in on the admin page. The seller owes it (Brandon, December 16, 2026).
+// The order's metadata key (only this site's server writes it): [{ id, cents, note, at }]. The
+// note is for CapeSwap only.
+var EXTRA_KEY = 'capeswapLabelExtraCharges';
+// The most one extra charge can be, in US cents: a guard against a typing mistake
+var EXTRA_MAX_CENTS = 100000;
+var EXTRA_MAX_COUNT = 20;
+var EXTRA_NOTE_MAX = 200;
+
+/**
+ * The order's extra carrier charges (wrong entries left out).
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {Array<{ id: string, cents: number, note: string, at: string|null }>}
+ */
+function extraChargesOf(metadata) {
+  var saved = metadata && metadata[EXTRA_KEY];
+  if (!Array.isArray(saved)) {
+    return [];
+  }
+  return saved
+    .filter(function(e) {
+      return (
+        !!e &&
+        typeof e.id === 'string' &&
+        /^[a-z0-9]{6,32}$/.test(e.id) &&
+        Number.isInteger(e.cents) &&
+        e.cents > 0 &&
+        e.cents <= EXTRA_MAX_CENTS
+      );
+    })
+    .slice(0, EXTRA_MAX_COUNT)
+    .map(function(e) {
+      return {
+        id: e.id,
+        cents: e.cents,
+        note: typeof e.note === 'string' ? e.note.slice(0, EXTRA_NOTE_MAX) : '',
+        at: isoOrNull(e.at),
+      };
+    });
+}
+
+/**
+ * All the order's extra carrier charges, in US cents.
+ */
+function extraCentsOf(metadata) {
+  return extraChargesOf(metadata).reduce(function(sum, e) {
+    return sum + e.cents;
+  }, 0);
+}
+
 // ---------------------------------------------------------------------------------------
 // Build 4: signature and insurance (item price over $500)
 
@@ -734,6 +787,12 @@ module.exports = {
   REFUND_STATUSES: REFUND_STATUSES,
   refundOf: refundOf,
   usableLabelOf: usableLabelOf,
+  EXTRA_KEY: EXTRA_KEY,
+  EXTRA_MAX_CENTS: EXTRA_MAX_CENTS,
+  EXTRA_MAX_COUNT: EXTRA_MAX_COUNT,
+  EXTRA_NOTE_MAX: EXTRA_NOTE_MAX,
+  extraChargesOf: extraChargesOf,
+  extraCentsOf: extraCentsOf,
   needsSignatureAndInsurance: needsSignatureAndInsurance,
   SIGNATURE_OVER_CENTS: Math.round(configShipping.signatureAndInsuranceOverUSD * 100),
   INSURANCE_MAX_CENTS: Math.round(configLabels.insuranceMaxUSD * 100),

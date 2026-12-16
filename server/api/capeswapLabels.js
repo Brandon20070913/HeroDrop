@@ -59,7 +59,12 @@
  *   (capeswapLabels/cancelWatch.js, in the event watcher).
  *   Prices and buying answer 409 owed-limit while the seller owes $25 or more
  *   (configCapeSwapLabels.js owedLimitCents), and 409 owed-unknown when it can't be read.
+ *   POST /api/capeswap/labels/extra-charge { transactionId, action, cents?, note?, id? }:
+ *     admins only. Shows, adds or removes what the carrier charged after a label was bought,
+ *     typed in from the label company's bill (metadata.capeswapLabelExtraCharges). The seller
+ *     owes it; it comes out of their next sale like the label.
  */
+const crypto = require('crypto');
 const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, labelsStatus, log } = require('../api-util/capeswapLabels/setup');
 const { confirmShipFrom } = require('../api-util/capeswapLabels/shipFrom');
@@ -109,6 +114,7 @@ const {
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { isDeductionOn, readOwed } = require('../api-util/capeswapLabels/owed');
 const owedCore = require('../../src/util/capeswapLabelsOwedCore');
+const labelsCore = require('../../src/util/capeswapLabelsCore');
 const { askRefund, refreshOpenRefunds } = require('../api-util/capeswapLabels/refunds');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const {
@@ -141,6 +147,7 @@ const buyLimit = createUserLimit({ perMinute: 5, perDay: 50 });
 const fileLimit = createUserLimit({ perMinute: 30, perDay: 300 });
 const trackingLimit = createUserLimit({ perMinute: 6, perDay: 60 });
 const testTrackingLimit = createUserLimit({ perMinute: 10, perDay: 100 });
+const extraLimit = createUserLimit({ perMinute: 10, perDay: 100 });
 const owedLimit = createUserLimit({ perMinute: 20, perDay: 300 });
 const cancelLimit = createUserLimit({ perMinute: 5, perDay: 30 });
 
@@ -184,7 +191,8 @@ const status = async (req, res, { env = process.env } = {}) => {
   if (!who) {
     return null;
   }
-  return sendOk(res, labelsStatus(env));
+  // Seller pays: the admin page shows the extra charges box only while the deduction is on
+  return sendOk(res, { ...labelsStatus(env), deductionOn: isDeductionOn(env) });
 };
 
 /**
@@ -969,10 +977,84 @@ const cancelLabel = async (req, res, { env = process.env, transport, now = new D
   }
 };
 
+const EXTRA_ACTIONS = ['show', 'add', 'remove'];
+const newExtraId = () => crypto.randomBytes(6).toString('hex');
+// One line, at most 200 characters
+const cleanNote = note =>
+  typeof note === 'string'
+    ? note
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, labelsCore.EXTRA_NOTE_MAX)
+    : '';
+
+/**
+ * Seller pays, Build 5: what the carrier charged after a label was bought (admins only).
+ */
+const extraCharge = async (
+  req,
+  res,
+  { env = process.env, now = new Date(), makeId = newExtraId } = {}
+) => {
+  if (!requireSwitch(res, env) || !requireDeduction(res, env)) {
+    return null;
+  }
+  const { transactionId, action, cents, note, id } = req.body || {};
+  if (!isUuid(transactionId) || !EXTRA_ACTIONS.includes(action)) {
+    return sendError(res, 'bad-request');
+  }
+  if (
+    action === 'add' &&
+    !(Number.isInteger(cents) && cents > 0 && cents <= labelsCore.EXTRA_MAX_CENTS)
+  ) {
+    return sendError(res, 'bad-request', { reason: 'amount' });
+  }
+  if (action === 'add' && note != null && typeof note !== 'string') {
+    return sendError(res, 'bad-request');
+  }
+  if (action === 'remove' && !(typeof id === 'string' && /^[a-z0-9]{6,32}$/.test(id))) {
+    return sendError(res, 'bad-request');
+  }
+  const who = await requireUser(req, res, { admin: true });
+  if (!who || !extraLimit(res, who.userId)) {
+    return null;
+  }
+  try {
+    const order = await labelOrderFor(res, transactionId, who);
+    if (!order) {
+      return null;
+    }
+    let extras = labelsCore.extraChargesOf(order.tx.attributes?.metadata);
+    if (action === 'add') {
+      if (extras.length >= labelsCore.EXTRA_MAX_COUNT) {
+        return sendError(res, 'conflict', { reason: 'too-many' });
+      }
+      extras = [...extras, { id: makeId(), cents, note: cleanNote(note), at: now.toISOString() }];
+    }
+    if (action === 'remove') {
+      if (!extras.some(e => e.id === id)) {
+        return sendError(res, 'conflict', { reason: 'gone' });
+      }
+      extras = extras.filter(e => e.id !== id);
+    }
+    if (action !== 'show') {
+      await order.client.post('transactions/update_metadata', {
+        id: transactionId,
+        metadata: { [labelsCore.EXTRA_KEY]: extras },
+      });
+      log({ event: 'extra-charge', action, count: extras.length });
+    }
+    return sendOk(res, { extras, labelCents: order.label.costCents });
+  } catch (e) {
+    return sendLabelError(res, e, 'extra-charge-failed');
+  }
+};
+
 module.exports = {
   estimate,
   owed,
   cancelLabel,
+  extraCharge,
   requireDeduction,
   status,
   checkTracking,

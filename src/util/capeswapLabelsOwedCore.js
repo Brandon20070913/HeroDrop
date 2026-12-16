@@ -17,7 +17,9 @@
  *   nor once it was refunded. It counts again if the refund is turned down (the label was used).
  *   When a label is refunded after a sale already paid for it, what that sale took counts
  *   toward the seller's later labels (creditCents).
- * - A label line (code line-item/capeswap-labels, "CapeSwap labels from earlier sales") is a
+ * - The carrier's extra charges for a label (metadata.capeswapLabelExtraCharges, typed in by
+ *   CapeSwap from the label company's bill) count too, also when the label was cancelled.
+ * - A label line (code line-item/capeswap-labels, "CapeSwap labels from earlier orders") is a
  *   price line only the seller's side carries, so it lowers the payout. When its order is
  *   refunded in full (cancelled, or its payment ran out), Sharetribe adds a reversal line that
  *   undoes it, so those labels are owed again.
@@ -62,11 +64,17 @@ const takenOn = tx => {
 const chargeOn = tx => {
   const metadata = tx && tx.attributes && tx.attributes.metadata;
   const label = labelsCore.labelOf(metadata);
-  const refund = labelsCore.refundOf(metadata);
-  if (!label || (refund && refund.status !== 'ERROR')) {
+  if (!label) {
     return 0;
   }
-  return Number.isInteger(label.costCents) && label.costCents > 0 ? label.costCents : 0;
+  // The carrier's extra charges are owed even when the label was cancelled
+  const extra = labelsCore.extraCentsOf(metadata);
+  const refund = labelsCore.refundOf(metadata);
+  if (refund && refund.status !== 'ERROR') {
+    return extra;
+  }
+  const cost = Number.isInteger(label.costCents) && label.costCents > 0 ? label.costCents : 0;
+  return cost + extra;
 };
 
 const boughtAtOf = tx => {
