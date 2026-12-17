@@ -123,6 +123,32 @@ const confirmCardPaymentPayloadCreator = (params, { rejectWithValue }) => {
   const { stripe, paymentParams, stripePaymentIntentClientSecret, confirmOptions } = params;
   const transactionId = params.orderId;
 
+  // CapeSwap Apple Pay and Google Pay on Stripe's Express Checkout Element
+  // (CHECKOUT_WALLETS_EXPRESS): "elements" comes only from that button. It holds the card the
+  // buyer approved in the wallet, and Stripe's guide confirms the payment with it through
+  // confirmPayment. The payment is still the one Sharetribe made for the order: this confirms
+  // it and creates nothing. A card payment never sends the buyer to another page
+  // ("if_required"); the bank's extra check opens on top of this page.
+  // https://docs.stripe.com/elements/express-checkout-element/migration
+  if (params.elements) {
+    const { elements, confirmParams } = params;
+    return confirmPaymentIntentIfNeeded({
+      stripe,
+      stripePaymentIntentClientSecret,
+      transactionId,
+      errorEventName: 'stripe-handle-card-payment-failed',
+      errorEventDetails: { wallet: 'express' },
+      confirmPayment: () =>
+        stripe.confirmPayment({
+          elements,
+          clientSecret: stripePaymentIntentClientSecret,
+          ...(confirmParams ? { confirmParams } : {}),
+          redirect: 'if_required',
+        }),
+      rejectWithValue,
+    });
+  }
+
   // When using default payment method paymentParams.payment_method is
   // already set Marketplace API side, when request-payment transition is made
   // so there's no need for paymentParams

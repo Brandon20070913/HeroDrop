@@ -151,22 +151,40 @@ const WALLET_HOSTS = {
   ],
 };
 
+// CHECKOUT_WALLETS_EXPRESS: Stripe's Express Checkout Element may start its frames and scripts
+// from other names under js.stripe.com. These are the ones Stripe's own list for Stripe.js has
+// that the lists above do not: https://docs.stripe.com/security/guide#content-security-policy
+const EXPRESS_HOSTS = {
+  frameSrc: ['*.js.stripe.com'],
+  scriptSrc: ['*.js.stripe.com'],
+};
+
+// The hosts a list gains, each one once
+const withHosts = (directives, changed, hosts) =>
+  Object.keys(hosts).reduce((all, name) => {
+    const now = all[name] || directives[name] || [self];
+    const added = hosts[name].filter(host => !now.includes(host));
+    return { ...all, [name]: now.concat(added) };
+  }, changed);
+
 /**
  * The directives the wallet button adds. Only while CHECKOUT_WALLETS is on: while it is off the
- * policy is what it was before.
+ * policy is what it was before. With CHECKOUT_WALLETS_EXPRESS on as well, the two names of
+ * Stripe's newer button are added.
  *
  * @param {Object} directives the directives so far
  * @param {Object?} env the server's settings (tests)
  * @returns {Object} only the directives that change
  */
-const walletDirectives = (directives, env = process.env) =>
-  isBuyingOn('checkoutWallets', env)
-    ? Object.keys(WALLET_HOSTS).reduce((changed, name) => {
-        const now = directives[name] || [self];
-        const added = WALLET_HOSTS[name].filter(host => !now.includes(host));
-        return { ...changed, [name]: now.concat(added) };
-      }, {})
-    : {};
+const walletDirectives = (directives, env = process.env) => {
+  if (!isBuyingOn('checkoutWallets', env)) {
+    return {};
+  }
+  const changed = withHosts(directives, {}, WALLET_HOSTS);
+  return isBuyingOn('checkoutWalletsExpress', env)
+    ? withHosts(directives, changed, EXPRESS_HOSTS)
+    : changed;
+};
 exports.walletDirectives = walletDirectives;
 
 /**

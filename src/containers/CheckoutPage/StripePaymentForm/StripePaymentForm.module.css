@@ -312,6 +312,15 @@
   min-height: 48px;
 }
 
+/* CHECKOUT_WALLETS_EXPRESS: Stripe's newer button says which wallets a browser has only once
+   its place is on the page. Until there is a wallet, that place takes up no room and cannot be
+   reached. (Not "display: none": Stripe needs a place it can draw in.) */
+.walletSectionIdle {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 /* While a payment is on its way the button cannot be pressed */
 .walletButtonBusy {
   opacity: 0.5;
@@ -324,6 +333,17 @@
   padding: 12px 16px;
   border-radius: 12px;
   background-color: var(--hd-tint-red);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+/* Under the button, after "Buy anyway" on the budget note: "Now tap Apple Pay to pay." */
+.walletNote {
+  margin: 12px 0 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: var(--hd-tint-blue);
   font-size: 15px;
   line-height: 22px;
   color: var(--hd-ink);

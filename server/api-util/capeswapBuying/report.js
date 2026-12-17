@@ -18,6 +18,7 @@ const { isBuyingOn } = require('./switches');
 const ORDER = [
   'checkoutFast',
   'checkoutWallets',
+  'checkoutWalletsExpress',
   'buyerPriceCheck',
   'alerts',
   'offers',
@@ -33,6 +34,13 @@ const ORDER = [
 const NEEDS = {
   checkoutFast: { optional: ['addressCheckKey'] },
   checkoutWallets: { byHand: ['stripeDomain', 'applePayLiveTest'] },
+  // The wallet button on Stripe's Express Checkout Element: it is a kind of wallet button, so
+  // it does nothing without the wallet button's own switch
+  checkoutWalletsExpress: {
+    switches: ['checkoutWallets'],
+    // (with this button Google Pay needs the site's address at Stripe too, not only Apple Pay)
+    byHand: ['stripeDomainExpress', 'applePayLiveTest'],
+  },
   buyerPriceCheck: { keys: true },
   alerts: { keys: true, optional: ['emailService', 'postalAddress'] },
   offers: { keys: true, byHand: ['offersProcess'], money: true },

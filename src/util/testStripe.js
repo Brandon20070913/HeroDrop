@@ -17,11 +17,23 @@
  *   unmount, addEventListener and removeEventListener, and two helpers for tests:
  *   report(name, event) and listenerCount(name). With "wallet" there is also paymentRequest()
  *   and "requests", the payment requests the page made, each with report(name, event) too.
+ *   "groups" lists what each elements() call returned, with the "options" it was called with
+ *   and jest.fn() versions of update and submit (CapeSwap Apple Pay and Google Pay on Stripe's
+ *   Express Checkout Element makes a group of its own, with an 'expressCheckout' field in it).
  */
 export const fakeStripe = ({ withFocus = true, wallet } = {}) => {
   const created = [];
-  const elements = jest.fn(() => ({
-    create: jest.fn((type, options) => {
+  const groups = [];
+  const elements = jest.fn(groupOptions => {
+    const group = {
+      options: groupOptions ? { ...groupOptions } : undefined,
+      update: jest.fn(changed => {
+        group.options = { ...group.options, ...changed };
+      }),
+      // What Stripe answers when it is asked to check what the buyer entered: no "error"
+      submit: jest.fn(() => Promise.resolve({})),
+    };
+    group.create = jest.fn((type, options) => {
       const listeners = {};
       const element = {
         type,
@@ -44,12 +56,15 @@ export const fakeStripe = ({ withFocus = true, wallet } = {}) => {
       }
       // Stripe's own short name for addEventListener
       element.on = element.addEventListener;
+      element.group = group;
       created.push(element);
       return element;
-    }),
-  }));
+    });
+    groups.push(group);
+    return group;
+  });
   if (wallet === undefined) {
-    return { elements, created };
+    return { elements, created, groups };
   }
 
   const requests = [];
@@ -75,5 +90,5 @@ export const fakeStripe = ({ withFocus = true, wallet } = {}) => {
     requests.push(request);
     return request;
   });
-  return { elements, created, paymentRequest, requests };
+  return { elements, created, groups, paymentRequest, requests };
 };

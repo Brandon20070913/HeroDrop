@@ -61,6 +61,7 @@ import {
   hasTransactionPassedPendingPayment,
   processCheckoutWithPayment,
   processCheckoutWithPRBPayment,
+  processCheckoutWithExpressPayment,
   setOrderPageInitialValues,
   completeCheckoutNavigation,
   STRIPE_PI_USER_ACTIONS_DONE_STATUSES,
@@ -108,6 +109,10 @@ import configBuying from '../../config/configCapeSwapBuying';
 import { useBuying } from '../../util/capeswapBuying';
 // CapeSwap Apple Pay and Google Pay (Build 2)
 import { fetchWalletAccount } from '../../util/capeswapWallets';
+import {
+  EXPRESS_PROBLEM_CARD_ONLY,
+  keepsCardForLater,
+} from '../../util/capeswapWalletsExpressCore';
 import {
   addAddress,
   addressBookOf,
@@ -407,6 +412,8 @@ const handleSubmit = (
   // through here too, so its order is built exactly like a card order (the same shipping
   // address, the same total check, the same choices). "wallet" is { ev, amount, stripe }:
   // Stripe's event (its complete() closes the sheet), the amount the sheet showed, and Stripe.
+  // With CHECKOUT_WALLETS_EXPRESS on it also has "elements": Stripe's newer button, which the
+  // payment is then confirmed with.
   const wallet = values.wallet || null;
   if (submitting) {
     if (wallet) {
@@ -603,8 +610,15 @@ const handleSubmit = (
 
   // There are multiple XHR calls that needs to be made against Stripe API and Sharetribe Marketplace API on checkout with payments
   // (CapeSwap Apple Pay and Google Pay: a wallet takes the sequence of Sharetribe's Payment
-  // Request Button guide, with the same order params)
-  const checkout = wallet
+  // Request Button guide, with the same order params. Stripe's newer button takes the same
+  // steps and confirms the way Stripe's guide for that button says.)
+  const checkout = wallet?.elements
+    ? processCheckoutWithExpressPayment(orderParams, {
+        ...requestPaymentParams,
+        ev: wallet.ev,
+        elements: wallet.elements,
+      })
+    : wallet
     ? processCheckoutWithPRBPayment(orderParams, { ...requestPaymentParams, ev: wallet.ev })
     : processCheckoutWithPayment(orderParams, requestPaymentParams);
   checkout
@@ -665,6 +679,11 @@ const handleSubmit = (
       // happen (it is told only once: this does nothing when it already knows)
       if (wallet) {
         wallet.ev.complete('fail');
+        // Stripe's newer button: a payment that stopped before Stripe was asked is explained
+        // next to the button (a declined card has its own message, as with a typed card)
+        if (err?.capeswapWalletProblem && firstsChoices.onWalletProblem) {
+          firstsChoices.onWalletProblem(err.capeswapWalletProblem);
+        }
       }
       setSubmitting(false);
 
@@ -834,6 +853,9 @@ export const CheckoutPageWithPayment = props => {
   // CapeSwap Apple Pay and Google Pay (Build 2): on only while the server setting
   // CHECKOUT_WALLETS is "true"
   const checkoutWalletsOn = useBuying('checkoutWallets');
+  // ... and drawn by Stripe's newer Express Checkout Element only while the server setting
+  // CHECKOUT_WALLETS_EXPRESS is "true" as well. Off: Stripe's older button, as before.
+  const checkoutWalletsExpressOn = useBuying('checkoutWalletsExpress');
   // The seller's Stripe account, which the wallet button needs: undefined until the server has
   // answered, null when there is no wallet button for this listing
   const [walletAccount, setWalletAccount] = useState(undefined);
@@ -1517,6 +1539,17 @@ export const CheckoutPageWithPayment = props => {
     if (payBusy || (fastOn && submitLockRef.current) || giftStopsPay()) {
       return false;
     }
+    // Stripe's newer button: an order that was started with a typed card and "Save this card"
+    // keeps its card for later. A wallet's card is never saved, so that order is finished with
+    // a card, and the buyer is told so before any wallet opens.
+    if (
+      checkoutWalletsExpressOn &&
+      (keepsCardForLater(paymentIntent) ||
+        keepsCardForLater(confirmCardPaymentError?.payment_intent))
+    ) {
+      setWalletProblem(EXPRESS_PROBLEM_CARD_ONLY);
+      return false;
+    }
     // CapeSwap Shelf Budget (11): the "This puts you $40 over" note comes first. "Buy anyway"
     // then opens the sheet.
     return !budgetHold.holdsWallet(() => {
@@ -1527,7 +1560,8 @@ export const CheckoutPageWithPayment = props => {
   };
   // The buyer approved the payment in the wallet's sheet: the order is placed the way the card
   // form places it, with the address and everything else that is in the form
-  const onWalletPaymentMethod = (ev, stripeInstance, formValues, amount) => {
+  // ("elements" comes along only from Stripe's newer button)
+  const onWalletPaymentMethod = (ev, stripeInstance, formValues, amount, elements) => {
     const typed = formValues || {};
     submitOrder({
       message: typed.initialMessage ? typed.initialMessage.trim() : null,
@@ -1536,7 +1570,7 @@ export const CheckoutPageWithPayment = props => {
       formValues: typed,
       cardPaymentMode: 'onetimeCardPayment',
       checkoutPaymentMethod: PAYMENT_METHOD_CARD,
-      wallet: { ev, amount, stripe: stripeInstance },
+      wallet: { ev, amount, stripe: stripeInstance, ...(elements ? { elements } : {}) },
     });
   };
   const walletsForForm =
@@ -1547,6 +1581,8 @@ export const CheckoutPageWithPayment = props => {
             openWalletRef.current = open;
           },
           problem: walletProblem,
+          // Which of Stripe's two buttons is drawn
+          express: checkoutWalletsExpressOn,
         }
       : null;
   // Wide screens: a Pay button under the total in the order summary, which stays in view while

@@ -27,6 +27,27 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(isBuyingOn('checkoutFast', { CHECKOUT_FAST: '' })).toBe(false);
   });
 
+  it("Stripe's newer wallet button is off unless CHECKOUT_WALLETS_EXPRESS is the word true", () => {
+    expect(configBuying.flags.find(f => f.id === 'checkoutWalletsExpress').setting).toBe(
+      'CHECKOUT_WALLETS_EXPRESS'
+    );
+    expect(isBuyingOn('checkoutWalletsExpress', {})).toBe(false);
+    expect(isBuyingOn('checkoutWalletsExpress', { CHECKOUT_WALLETS_EXPRESS: '1' })).toBe(false);
+    expect(isBuyingOn('checkoutWalletsExpress', { CHECKOUT_WALLETS_EXPRESS: 'on' })).toBe(false);
+    expect(isBuyingOn('checkoutWalletsExpress', { CHECKOUT_WALLETS_EXPRESS: ' TRUE ' })).toBe(true);
+    // The wallet button's own switch does not turn it on, and it does not turn that one on
+    expect(isBuyingOn('checkoutWalletsExpress', { CHECKOUT_WALLETS: 'true' })).toBe(false);
+    expect(buyingSwitches({ CHECKOUT_WALLETS_EXPRESS: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: false,
+      checkoutWalletsExpress: true,
+      buyerPriceCheck: false,
+      offers: false,
+      offersAutopay: false,
+      alerts: false,
+    });
+  });
+
   it('Price Check (Build 5) is off unless PRICE_CHECK is the word true', () => {
     expect(configBuying.flags.find(f => f.id === 'buyerPriceCheck').setting).toBe('PRICE_CHECK');
     expect(isBuyingOn('buyerPriceCheck', {})).toBe(false);
@@ -45,6 +66,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ OFFERS: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: false,
+      checkoutWalletsExpress: false,
       buyerPriceCheck: false,
       offers: true,
       offersAutopay: false,
@@ -64,6 +86,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ OFFERS_AUTOPAY: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: false,
+      checkoutWalletsExpress: false,
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: true,
@@ -80,6 +103,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ ALERTS: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: false,
+      checkoutWalletsExpress: false,
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: false,
@@ -95,6 +119,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ CHECKOUT_FAST: 'true' })).toEqual({
       checkoutFast: true,
       checkoutWallets: false,
+      checkoutWalletsExpress: false,
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: false,
@@ -106,6 +131,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ CHECKOUT_WALLETS: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: true,
+      checkoutWalletsExpress: false,
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: false,
@@ -114,6 +140,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: false,
+      checkoutWalletsExpress: false,
       buyerPriceCheck: true,
       offers: false,
       offersAutopay: false,

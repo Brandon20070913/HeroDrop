@@ -59,6 +59,7 @@ describe('the switches report', () => {
     expect(report.switches.map(s => s.setting)).toEqual([
       'CHECKOUT_FAST',
       'CHECKOUT_WALLETS',
+      'CHECKOUT_WALLETS_EXPRESS',
       'PRICE_CHECK',
       'ALERTS',
       'OFFERS',
@@ -115,6 +116,33 @@ describe('the switches report', () => {
     );
     expect(all.working).toBe(true);
     expect(all.byHand).toEqual(['autopayProcess']);
+  });
+
+  it("knows Stripe's newer wallet button needs the wallet button's own switch", () => {
+    const alone = byId(
+      switchesReport({ CHECKOUT_WALLETS_EXPRESS: 'true' }),
+      'checkoutWalletsExpress'
+    );
+    expect(alone.on).toBe(true);
+    expect(alone.working).toBe(false);
+    expect(need(alone, 'checkoutWallets')).toEqual({
+      id: 'checkoutWallets',
+      kind: 'switch',
+      met: false,
+    });
+    const both = byId(
+      switchesReport({ CHECKOUT_WALLETS: 'true', CHECKOUT_WALLETS_EXPRESS: 'true' }),
+      'checkoutWalletsExpress'
+    );
+    expect(both.working).toBe(true);
+    expect(both.money).toBe(false);
+    expect(both.byHand).toEqual(['stripeDomainExpress', 'applePayLiveTest']);
+    // It comes right after the wallet button, and that one is not changed by it
+    expect(ORDER.indexOf('checkoutWalletsExpress')).toBe(ORDER.indexOf('checkoutWallets') + 1);
+    const wallets = byId(switchesReport({ CHECKOUT_WALLETS: 'true' }), 'checkoutWallets');
+    expect(wallets.working).toBe(true);
+    expect(wallets.needs).toEqual([]);
+    expect(wallets.byHand).toEqual(['stripeDomain', 'applePayLiveTest']);
   });
 
   it('counts alerts as working without an email service, and says emails are not set', () => {
@@ -176,7 +204,7 @@ describe('GET /api/capeswap/admin/switches', () => {
     expect(requireUser).toHaveBeenCalledWith({}, res, { admin: true });
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.body.switches).toHaveLength(6);
+    expect(res.body.switches).toHaveLength(7);
     expect(res.body.switches.find(s => s.id === 'offers').on).toBe(true);
   });
 

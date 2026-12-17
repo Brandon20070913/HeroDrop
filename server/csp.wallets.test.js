@@ -42,3 +42,50 @@ describe('the wallet button and the page security list', () => {
     BEFORE.frameSrc.forEach(host => expect(changed.frameSrc).toContain(host));
   });
 });
+
+// Stripe's newer button (CHECKOUT_WALLETS_EXPRESS) draws itself from one more address
+describe("Stripe's newer wallet button and the page security list", () => {
+  const BOTH = { CHECKOUT_WALLETS: 'true', CHECKOUT_WALLETS_EXPRESS: 'true' };
+  const WITH_SCRIPTS = { ...BEFORE, scriptSrc: ["'self'", 'js.stripe.com'] };
+
+  it('changes nothing while its own switch is off: the list is the one of CHECKOUT_WALLETS', () => {
+    const walletsOnly = walletDirectives(WITH_SCRIPTS, { CHECKOUT_WALLETS: 'true' });
+    expect(Object.keys(walletsOnly).sort()).toEqual(['connectSrc', 'frameSrc']);
+    expect(
+      walletDirectives(WITH_SCRIPTS, {
+        CHECKOUT_WALLETS: 'true',
+        CHECKOUT_WALLETS_EXPRESS: 'false',
+      })
+    ).toEqual(walletsOnly);
+  });
+
+  it('changes nothing without CHECKOUT_WALLETS: there is no button then', () => {
+    expect(walletDirectives(WITH_SCRIPTS, { CHECKOUT_WALLETS_EXPRESS: 'true' })).toEqual({});
+    expect(
+      walletDirectives(WITH_SCRIPTS, {
+        CHECKOUT_WALLETS: 'false',
+        CHECKOUT_WALLETS_EXPRESS: 'true',
+      })
+    ).toEqual({});
+  });
+
+  it("adds the address of Stripe's guide for frames and scripts while both are on, once", () => {
+    const walletsOnly = walletDirectives(WITH_SCRIPTS, { CHECKOUT_WALLETS: 'true' });
+    const changed = walletDirectives(WITH_SCRIPTS, BOTH);
+    expect(Object.keys(changed).sort()).toEqual(['connectSrc', 'frameSrc', 'scriptSrc']);
+    expect(changed.connectSrc).toEqual(walletsOnly.connectSrc);
+    expect(changed.frameSrc).toEqual([...walletsOnly.frameSrc, '*.js.stripe.com']);
+    expect(changed.scriptSrc).toEqual(["'self'", 'js.stripe.com', '*.js.stripe.com']);
+    // Asked twice, nothing is listed twice
+    const again = walletDirectives({ ...WITH_SCRIPTS, ...changed }, BOTH);
+    expect(again.frameSrc).toEqual(changed.frameSrc);
+    expect(again.scriptSrc).toEqual(changed.scriptSrc);
+  });
+
+  it('keeps everything that was allowed before', () => {
+    const changed = walletDirectives(WITH_SCRIPTS, BOTH);
+    WITH_SCRIPTS.connectSrc.forEach(host => expect(changed.connectSrc).toContain(host));
+    WITH_SCRIPTS.frameSrc.forEach(host => expect(changed.frameSrc).toContain(host));
+    WITH_SCRIPTS.scriptSrc.forEach(host => expect(changed.scriptSrc).toContain(host));
+  });
+});

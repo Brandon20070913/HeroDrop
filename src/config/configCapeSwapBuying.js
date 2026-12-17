@@ -8,6 +8,11 @@
 //                         summary, the "Pay $65.00" button, each error under its own field)
 //   CHECKOUT_WALLETS=true Build 2: the Apple Pay and Google Pay button at checkout, above the
 //                         card form (it shows as soon as checkout opens)
+//   CHECKOUT_WALLETS_EXPRESS=true
+//                         The same button, drawn by Stripe's newer Express Checkout Element
+//                         instead of its older Payment Request Button. It only counts while
+//                         CHECKOUT_WALLETS=true: that switch decides whether there is a wallet
+//                         button, this one which kind. Without it the older button is used.
 //   PRICE_CHECK=true      Build 5: Price Check. The listing page's buy box says how the price
 //                         compares with completed CapeSwap sales of the same item, the "Sold"
 //                         switch on search, and "Price it right" on the sell form. It needs the
@@ -36,6 +41,7 @@ const configCapeSwapBuying = {
   flags: [
     { id: 'checkoutFast', setting: 'CHECKOUT_FAST' },
     { id: 'checkoutWallets', setting: 'CHECKOUT_WALLETS' },
+    { id: 'checkoutWalletsExpress', setting: 'CHECKOUT_WALLETS_EXPRESS' },
     // Not "priceCheck": that name is the older Too-good-to-be-true check (configFeatures22.js)
     { id: 'buyerPriceCheck', setting: 'PRICE_CHECK' },
     { id: 'offers', setting: 'OFFERS' },
@@ -63,7 +69,8 @@ const configCapeSwapBuying = {
     perDay: 60,
   },
 
-  // Build 2: Apple Pay and Google Pay (Stripe's Payment Request Button, as in Sharetribe's guide)
+  // Build 2: Apple Pay and Google Pay (Stripe's Payment Request Button, as in Sharetribe's
+  // guide; with CHECKOUT_WALLETS_EXPRESS on, Stripe's Express Checkout Element)
   wallets: {
     // The button never shows these. Link stays off: Sharetribe's guide does not cover it.
     disableWallets: ['link', 'browserCard'],
@@ -79,6 +86,29 @@ const configCapeSwapBuying = {
     // This browser remembers whether it had a wallet last time, so the button's place is kept
     // free while the page loads (its name in the browser's own storage)
     seenKey: 'capeswapWalletSeen',
+    // CHECKOUT_WALLETS_EXPRESS: the same button on Stripe's Express Checkout Element
+    express: {
+      // When each wallet's button shows. 'auto': in a browser where that wallet is set up, as
+      // with the older button. 'always': also where the buyer would have to sign in to the
+      // wallet first. 'never': not at all.
+      show: { applePay: 'auto', googlePay: 'auto' },
+      // These never show here, whatever is switched on in Stripe's dashboard
+      never: ['link', 'paypal', 'klarna', 'amazonPay'],
+      // The words on a button ('plain' is the wallet's own logo, with no words) and its colour
+      buttonType: { applePay: 'plain', googlePay: 'plain' },
+      buttonTheme: { applePay: 'black', googlePay: 'black' },
+      // The corners of a button, in pixels
+      borderRadius: 12,
+      // The wallet hands over the card's billing address, for the bank's address check, and the
+      // buyer's email. The shipping address always comes from the page, never from the wallet.
+      billingAddressRequired: true,
+      emailRequired: true,
+      // How Sharetribe makes the payment (its own Stripe action): the money is held first and
+      // collected later, and it is a card payment. The button has to say the same, or Stripe
+      // refuses to confirm Sharetribe's payment with it.
+      captureMethod: 'manual',
+      paymentMethodTypes: ['card'],
+    },
   },
 
   // Build 5: Price Check. Only CapeSwap's own completed orders and live listings are read.
