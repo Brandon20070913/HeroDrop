@@ -17,6 +17,7 @@ import {
 
 import { isBlockedOrderError } from '../../util/capeswapSafety';
 import { pauseOfError } from '../../util/capeswapBuyerPauseCore';
+import { NamedLink } from '../../components';
 
 // CapeSwap Ships to my country (22 features, 12): the server refused the address's country
 const isShipsToOrderError = error =>
@@ -62,7 +63,22 @@ const isPayinTotalChangedError = error =>
   error.status === 409 &&
   (error.statusText === PAYIN_TOTAL_CHANGED || error.data?.message === PAYIN_TOTAL_CHANGED);
 
+// CapeSwap faster checkout (CHECKOUT_FAST): the buyer's sign-in ran out before the order started
+const isSignedOutError = error => !!error && error.status === 401;
+
+// CapeSwap faster checkout: a few words about what happened, above what to do
+const problemBox = (titleId, message) => (
+  <div className={css.fastProblem} role="alert">
+    <p className={css.fastProblemTitle}>
+      <FormattedMessage id={titleId} />
+    </p>
+    <p className={css.fastProblemText}>{message}</p>
+  </div>
+);
+
 // Collect error message checks to a single function.
+// options.fast (CapeSwap faster checkout): the item that sold, the checkout that timed out and
+// the sign-in that ran out get a box with a few words on top. Without it nothing changes.
 export const getErrorMessages = (
   listingNotFound,
   initiateOrderError,
@@ -70,8 +86,13 @@ export const getErrorMessages = (
   retrievePaymentIntentError,
   speculateTransactionError,
   listingLink,
-  soldOutNext = null
+  soldOutNext = null,
+  options = {}
 ) => {
+  const fast = options.fast === true;
+  // The few words on top of an error, while faster checkout is on
+  let initiateOrderErrorTitle = null;
+  let speculateErrorTitle = null;
   // User friction #27: after "this item just sold", a way on (back to the cart, or shopping)
   const soldOut = (
     <>
@@ -93,6 +114,20 @@ export const getErrorMessages = (
   // We want to show one error at a time for the real transition
   if (listingNotFound) {
     listingNotFoundErrorMessage = <FormattedMessage id="CheckoutPage.listingNotFoundError" />;
+  } else if (fast && isSignedOutError(initiateOrderError)) {
+    initiateOrderErrorTitle = 'HeroDrop.checkoutFast.problem.signedOut.title';
+    initiateOrderErrorMessage = (
+      <FormattedMessage
+        id="HeroDrop.checkoutFast.problem.signedOut.text"
+        values={{
+          loginLink: (
+            <NamedLink name="LoginPage">
+              <FormattedMessage id="HeroDrop.checkoutFast.problem.signedOut.link" />
+            </NamedLink>
+          ),
+        }}
+      />
+    );
   } else if (initiatePause) {
     initiateOrderErrorMessage = buyerPauseMessage(initiatePause);
   } else if (isBlockedOrderError(initiateOrderError)) {
@@ -117,6 +152,7 @@ export const getErrorMessages = (
     // If stock management is used, there could be error related to that
     // User friction #31: say what happened and that nothing was charged
     initiateOrderErrorMessage = soldOut;
+    initiateOrderErrorTitle = 'HeroDrop.checkoutFast.problem.sold.title';
   } else if (isPayinTotalChangedError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.totalChanged" />;
   } else if (isChargeDisabledError) {
@@ -172,6 +208,7 @@ export const getErrorMessages = (
     speculateErrorMessage = <FormattedMessage id="CheckoutPage.bookingTimeNotAvailableMessage" />;
   } else if (isTransactionInitiateListingInsufficientStockError(speculateTransactionError)) {
     speculateErrorMessage = soldOut;
+    speculateErrorTitle = 'HeroDrop.checkoutFast.problem.sold.title';
   } else if (isTransactionZeroPaymentError(speculateTransactionError)) {
     speculateErrorMessage = <FormattedMessage id="CheckoutPage.initiateOrderAmountTooLow" />;
   } else if (isTransitionQuantityInfoMissingError(speculateTransactionError)) {
@@ -190,16 +227,22 @@ export const getErrorMessages = (
   const listingNotFoundErrorMessageParagraph = listingNotFoundErrorMessage ? (
     <p className={css.notFoundError}>{listingNotFoundErrorMessage}</p>
   ) : null;
-  const initiateOrderErrorMessageParagraph = initiateOrderErrorMessage ? (
-    <p className={css.orderError} role="alert">
-      {initiateOrderErrorMessage}
-    </p>
-  ) : null;
-  const speculateErrorMessageParagraph = speculateErrorMessage ? (
-    <p className={css.orderError} role="alert">
-      {speculateErrorMessage}
-    </p>
-  ) : null;
+  const initiateOrderErrorMessageParagraph =
+    initiateOrderErrorMessage && fast && initiateOrderErrorTitle ? (
+      problemBox(initiateOrderErrorTitle, initiateOrderErrorMessage)
+    ) : initiateOrderErrorMessage ? (
+      <p className={css.orderError} role="alert">
+        {initiateOrderErrorMessage}
+      </p>
+    ) : null;
+  const speculateErrorMessageParagraph =
+    speculateErrorMessage && fast && speculateErrorTitle ? (
+      problemBox(speculateErrorTitle, speculateErrorMessage)
+    ) : speculateErrorMessage ? (
+      <p className={css.orderError} role="alert">
+        {speculateErrorMessage}
+      </p>
+    ) : null;
   const speculateTransactionErrorMessageParagraph =
     speculateTransactionError &&
     !speculatePause &&
@@ -220,11 +263,20 @@ export const getErrorMessages = (
   ) : null;
 
   // Stripe related processes expire unpaid checkouts via the transaction process
-  const paymentExpiredMessageParagraph = isPaymentExpired ? (
-    <p className={css.orderError}>
-      <FormattedMessage id="CheckoutPage.paymentExpiredMessage" values={{ listingLink }} />
-    </p>
-  ) : null;
+  const paymentExpiredMessageParagraph =
+    isPaymentExpired && fast ? (
+      problemBox(
+        'HeroDrop.checkoutFast.problem.expired.title',
+        <FormattedMessage
+          id="HeroDrop.checkoutFast.problem.expired.text"
+          values={{ listingLink }}
+        />
+      )
+    ) : isPaymentExpired ? (
+      <p className={css.orderError}>
+        <FormattedMessage id="CheckoutPage.paymentExpiredMessage" values={{ listingLink }} />
+      </p>
+    ) : null;
 
   return {
     listingNotFoundErrorMessage: listingNotFoundErrorMessageParagraph,

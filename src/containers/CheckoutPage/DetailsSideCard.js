@@ -32,6 +32,9 @@ import css from './CheckoutPage.module.css';
  * @param {string} props.processName - The process name
  * @param {ReactNode} props.breakdown - The breakdown
  * @param {intlShape} props.intl - The intl object
+ * @param {boolean} [props.fast] - CapeSwap faster checkout (CHECKOUT_FAST): the card stays in
+ *   view while the page scrolls, with a small photo so the total fits on the screen
+ * @param {ReactNode} [props.footer] - CapeSwap faster checkout: the Pay button under the total
  */
 const DetailsSideCard = props => {
   const {
@@ -47,6 +50,8 @@ const DetailsSideCard = props => {
     breakdown,
     showListingImage,
     intl,
+    fast = false,
+    footer = null,
   } = props;
 
   const { price, publicData } = listing?.attributes || {};
@@ -59,12 +64,23 @@ const DetailsSideCard = props => {
     : [];
 
   return (
-    <div className={css.detailsContainerDesktop} role="complementary">
+    <div
+      className={
+        fast
+          ? classNames(css.detailsContainerDesktop, css.fastSummary)
+          : css.detailsContainerDesktop
+      }
+      role="complementary"
+    >
       {showListingImage && (
         <AspectRatioWrapper
           width={aspectWidth}
           height={aspectHeight}
-          className={css.detailsAspectWrapper}
+          className={
+            fast
+              ? classNames(css.detailsAspectWrapper, css.fastSummaryPhoto)
+              : css.detailsAspectWrapper
+          }
         >
           <ResponsiveImage
             rootClassName={css.rootForImage}
@@ -120,6 +136,7 @@ const DetailsSideCard = props => {
         </div>
       ) : null}
       {breakdown}
+      {footer ? <div className={css.fastSummaryPay}>{footer}</div> : null}
     </div>
   );
 };

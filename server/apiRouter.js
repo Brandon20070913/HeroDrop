@@ -62,6 +62,7 @@ const capeswapMembershipBilling = require('./api/capeswapMembershipBilling');
 const capeswapBuyerPause = require('./api/capeswapBuyerPause');
 const capeswapRewards = require('./api/capeswapRewards');
 const capeswapLabels = require('./api/capeswapLabels');
+const capeswapCheckoutFast = require('./api/capeswapCheckoutFast');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -408,6 +409,12 @@ router.post('/capeswap/labels/cancel', smallJson, (req, res) =>
 );
 router.post('/capeswap/labels/extra-charge', smallJson, (req, res) =>
   capeswapLabels.extraCharge(req, res)
+);
+
+// CapeSwap faster checkout, Build 1 (server/api/capeswapCheckoutFast.js). Answers 404 while
+// CHECKOUT_FAST is off.
+router.post('/capeswap/checkout/address-check', smallJson, (req, res) =>
+  capeswapCheckoutFast.addressCheck(req, res)
 );
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);

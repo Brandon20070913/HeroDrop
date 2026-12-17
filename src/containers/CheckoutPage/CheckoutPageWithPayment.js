@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 // Import contexts and util modules
@@ -38,7 +38,15 @@ import {
 } from '../../transactions/transaction';
 
 // Import shared components
-import { H3, H4, NamedLink, OrderBreakdown, Page, TopbarSimplified } from '../../components';
+import {
+  H3,
+  H4,
+  NamedLink,
+  OrderBreakdown,
+  Page,
+  PrimaryButton,
+  TopbarSimplified,
+} from '../../components';
 
 // Session helpers file needs to be imported before other CheckoutPage modules that use it
 import { clearData } from './CheckoutPageSessionHelpers';
@@ -77,7 +85,7 @@ import { useFeature22 } from '../../util/capeswapFeatures22';
 import { cleanGiftMessage } from '../../util/capeswapGiftCore';
 // CapeSwap Ships to my country (22 features, 12)
 import { chooseBuyerCountry } from '../../util/capeswapShipsTo';
-import { shipsToOf } from '../../util/capeswapShipsToCore';
+import { countriesOf, shipsToOf } from '../../util/capeswapShipsToCore';
 import { pickupAreaOf } from '../../util/capeswapPickup';
 import {
   OverBudgetNote,
@@ -93,6 +101,22 @@ import PromoCodeBox from './PromoCodeBox';
 import RewardsChoice from '../../components/CapeSwapNew12/RewardsChoice';
 import { usePremiumSettings, useRewardsBalance } from '../../util/capeswapRewards';
 import { hasRewardsLine, rewardsUsedInCents } from '../../util/capeswapRewardsCore';
+
+// CapeSwap faster checkout (Build 1, CHECKOUT_FAST)
+import configBuying from '../../config/configCapeSwapBuying';
+import { useBuying } from '../../util/capeswapBuying';
+import {
+  addAddress,
+  addressBookOf,
+  addressFromFormValues,
+  addressFromShippingDetails,
+  addressToFormValues,
+  defaultAddressOf,
+  sameAddress,
+  shipsToAddress,
+} from '../../util/capeswapAddressBookCore';
+import { changeAddressBook, checkShippingAddress } from '../../util/capeswapAddressBook';
+import CheckoutReview, { isSavedCardExpired } from './CheckoutReview';
 
 import css from './CheckoutPage.module.css';
 import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
@@ -563,6 +587,11 @@ const handleSubmit = (
         forgetPromoCode();
       }
 
+      // CapeSwap faster checkout: the order is paid, so "Save this address" is done now
+      if (firstsChoices.onOrderPlaced) {
+        firstsChoices.onOrderPlaced(formValues);
+      }
+
       // Push payments (redirect): an example how to handle redirect return with push payment method.
       // Push/redirect methods never run Marketplace confirm-payment in this submit chain —
       // only request-payment + Stripe confirmPayment(return_url). Marketplace confirm happens
@@ -746,6 +775,20 @@ export const CheckoutPageWithPayment = props => {
   const [promoProblem, setPromoProblem] = useState(null);
   // A code the buyer copied earlier, to fill in for them
   const [promoSuggestion, setPromoSuggestion] = useState(null);
+  // CapeSwap faster checkout (Build 1): on only while the server setting CHECKOUT_FAST is "true"
+  const checkoutFastOn = useBuying('checkoutFast');
+  // The review screen is left once the buyer presses "Change" on it
+  const [reviewChanged, setReviewChanged] = useState(false);
+  // Each press of "Change" tells the form which part to open and go to
+  const [addressSignal, setAddressSignal] = useState(0);
+  const [cardSignal, setCardSignal] = useState(0);
+  // What the address fields start with, decided once
+  const fastStartRef = useRef(null);
+  // What the whole form starts with, decided once
+  const fastInitialValuesRef = useRef(null);
+  // A second Pay press while the first is on its way does nothing
+  const submitLockRef = useRef(false);
+  const pageProblemRef = useRef(null);
 
   const {
     scrollingDisabled,
@@ -896,7 +939,9 @@ export const CheckoutPageWithPayment = props => {
     retrievePaymentIntentError,
     speculateTransactionError,
     listingLink,
-    soldOutNext
+    soldOutNext,
+    // CapeSwap faster checkout: a few words on top of "it sold", "it timed out", "signed out"
+    { fast: checkoutFastOn && processName === PURCHASE_PROCESS_NAME }
   );
 
   const isBooking = processName === BOOKING_PROCESS_NAME;
@@ -920,10 +965,76 @@ export const CheckoutPageWithPayment = props => {
   // If your marketplace works mostly in one country you can use initial values to select country automatically
   // e.g. {country: 'FI'}
 
-  const initialValuesForStripePayment = { name: userName, recipientName: userName };
   const askShippingDetails =
     orderData?.deliveryMethod === 'shipping' &&
     !hasTransactionPassedPendingPayment(existingTransaction, process);
+
+  // ================ CapeSwap faster checkout (Build 1, CHECKOUT_FAST) ================ //
+
+  const fastOn = checkoutFastOn && isPurchase;
+  // An order that was already requested keeps its address (and its prices)
+  const orderWasRequested = existingTransaction?.attributes?.lineItems?.length > 0;
+  // CapeSwap Ships to my country (22 features, 12): the countries this listing ships to
+  const shipsTo =
+    shipsToOn && askShippingDetails ? shipsToOf(listing?.attributes?.publicData) : null;
+  const shipsToCountries = shipsTo ? countriesOf(shipsTo) : null;
+  const onlyCountry = shipsToCountries?.length === 1 ? shipsToCountries[0] : null;
+  const privateData = currentUser?.attributes?.profile?.privateData;
+  const addressBook = useMemo(() => (fastOn ? addressBookOf(privateData) : []), [
+    fastOn,
+    privateData,
+  ]);
+
+  // An order that was already started (for example the card was declined) keeps the address
+  // it was started with. The address part then only shows it.
+  const lockedAddress =
+    fastOn && orderWasRequested && orderData?.deliveryMethod === 'shipping'
+      ? addressFromShippingDetails(existingTransaction.attributes.protectedData?.shippingDetails)
+      : null;
+
+  // The address the fields start with: the buyer's default address, when this listing ships
+  // there. It is decided once, when the buyer's account is known: a later change to the address
+  // book must not wipe what the buyer typed.
+  if (fastOn && askShippingDetails && currentUser?.id && !fastStartRef.current) {
+    const savedDefault = defaultAddressOf(addressBook);
+    const address = shipsToAddress(savedDefault, shipsToCountries) ? savedDefault : null;
+    fastStartRef.current = {
+      address,
+      addressId: address?.id || null,
+      // "Save this address" starts ticked on a first purchase (configCapeSwapBuying.js)
+      saveTicked: addressBook.length === 0 && configBuying.addressBook.saveTickedAtFirst === true,
+    };
+  }
+  const fastStart = fastOn && askShippingDetails ? fastStartRef.current : null;
+  const hasLockedAddress = !!lockedAddress;
+
+  // What the form starts with. With faster checkout it is decided once and kept: the form
+  // starts over whenever its starting values change, and that would wipe what the buyer typed
+  // (for example when a card is declined and the order's address can no longer change).
+  if (fastOn && currentUser?.id && !fastInitialValuesRef.current) {
+    if (askShippingDetails && fastStart) {
+      fastInitialValuesRef.current = {
+        name: userName,
+        recipientName: userName,
+        ...(onlyCountry ? { recipientCountry: onlyCountry } : {}),
+        ...(fastStart.address ? addressToFormValues(fastStart.address) : {}),
+        // Billing address same as shipping, unless the buyer unticks it
+        sameAddressCheckbox: ['sameAddress'],
+        ...(fastStart.saveTicked ? { capeswapSaveAddress: ['save'] } : {}),
+      };
+    } else if (hasLockedAddress) {
+      // The page was opened again on an order that was already started
+      fastInitialValuesRef.current = {
+        name: userName,
+        recipientName: userName,
+        sameAddressCheckbox: ['sameAddress'],
+      };
+    }
+  }
+  const initialValuesForStripePayment = (fastOn && fastInitialValuesRef.current) || {
+    name: userName,
+    recipientName: userName,
+  };
 
   const listingLocation = listing?.attributes?.publicData?.location;
   // CapeSwap (fix #21): the seller's business days to ship, for the arrival estimate under
@@ -1158,13 +1269,50 @@ export const CheckoutPageWithPayment = props => {
       }
       return undefined;
     }
-    return handleSubmit(values, process, props, stripe, submitting, setSubmitting, promoCode, {
-      shipAfter,
-      gift: giftOn ? gift : null,
-      onShippedTo: shipsToOn
-        ? country => country && dispatch(chooseBuyerCountry(country, 'address'))
-        : null,
-    });
+    // CapeSwap faster checkout: a second press while the first is on its way does nothing
+    if (fastOn && submitLockRef.current) {
+      return undefined;
+    }
+    const setSubmittingAndLock = value => {
+      submitLockRef.current = value;
+      setSubmitting(value);
+    };
+    return handleSubmit(
+      values,
+      process,
+      props,
+      stripe,
+      submitting,
+      fastOn ? setSubmittingAndLock : setSubmitting,
+      promoCode,
+      {
+        shipAfter,
+        gift: giftOn ? gift : null,
+        onShippedTo: shipsToOn
+          ? country => country && dispatch(chooseBuyerCountry(country, 'address'))
+          : null,
+        // CapeSwap faster checkout: "Save this address" was ticked under a new address. It goes
+        // into the buyer's address book (the first one becomes the default). A failed save
+        // never touches the order.
+        onOrderPlaced:
+          fastOn && (askShippingDetails || lockedAddress)
+            ? formValues => {
+                const ticked =
+                  Array.isArray(formValues?.capeswapSaveAddress) &&
+                  formValues.capeswapSaveAddress.includes('save');
+                // (after a card was declined and tried again, the order's own address)
+                const address = addressFromFormValues(formValues) || lockedAddress;
+                if (ticked && address && !addressBook.some(a => sameAddress(a, address))) {
+                  dispatch(
+                    changeAddressBook(book =>
+                      addAddress(book, address, { makeDefault: book.length === 0 })
+                    )
+                  );
+                }
+              }
+            : null,
+      }
+    );
   };
   // CapeSwap Shelf Budget (11): before an order that goes over the budget, the payment waits
   // for "Buy anyway" or "Not now" on the "This puts you $40 over" note. It never stops one.
@@ -1212,6 +1360,83 @@ export const CheckoutPageWithPayment = props => {
       )
     : null;
 
+  // ================ CapeSwap faster checkout (Build 1): the review screen ================ //
+
+  const savedCard = hasDefaultPaymentMethod(stripeCustomerFetched, currentUser)
+    ? currentUser.stripeCustomer.defaultPaymentMethod
+    : null;
+  // A returning buyer with a saved card and a saved address gets the short review screen,
+  // until they press "Change" on it. An order that was already started shows the form: only
+  // while Pay is at work (the order is started halfway through it) the review screen stays,
+  // so the page does not jump under the buyer.
+  const reviewOpen = askShippingDetails || submitting;
+  const reviewStart = fastOn && reviewOpen ? fastStartRef.current : null;
+  const reviewAddress = reviewStart?.addressId
+    ? addressBook.find(a => a.id === reviewStart.addressId) || reviewStart.address
+    : null;
+  const reviewMode =
+    fastOn &&
+    showPaymentForm &&
+    reviewOpen &&
+    !reviewChanged &&
+    !!reviewAddress &&
+    !!savedCard &&
+    !isSavedCardExpired(savedCard.attributes?.card);
+
+  const fastForForm = fastOn
+    ? {
+        addressBook,
+        initialAddressId: fastStart?.addressId || null,
+        reviewMode,
+        lockedAddress,
+        addressSignal,
+        cardSignal,
+        accountName: userName,
+        onlyCountry,
+        onChangeAddressBook: change => dispatch(changeAddressBook(change)),
+        onCheckAddress: checkShippingAddress,
+      }
+    : null;
+
+  // The item that sold, the checkout that timed out: brought into view, because the buyer may
+  // have pressed Pay far from where the message shows
+  const pageProblemShown = fastOn && (!!initiateOrderError || !!isPaymentExpired);
+  useEffect(() => {
+    if (pageProblemShown && pageProblemRef.current && pageProblemRef.current.scrollIntoView) {
+      pageProblemRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [pageProblemShown]);
+
+  // A saved card that did not go through: the review screen opens up, so the card can be seen
+  // and another one picked
+  useEffect(() => {
+    if (fastOn && confirmCardPaymentError) {
+      setReviewChanged(true);
+    }
+  }, [fastOn, confirmCardPaymentError]);
+
+  // No paying while the payment is on its way, a promo code is being checked or the price
+  // refreshes (the same rule the form's own button follows)
+  const payBusy = submitting || promoBusy || protectorPending || rewardsPending;
+  // Wide screens: a Pay button under the total in the order summary, which stays in view while
+  // the page scrolls. It presses the form's own Pay (the form="…" attribute).
+  const summaryPayButton =
+    fastOn && showPaymentForm && !hasPaymentIntentUserActionsDone && !confirmPaymentError ? (
+      <PrimaryButton
+        type="submit"
+        form="CheckoutPagePaymentForm-form"
+        className={css.fastSummaryButton}
+        inProgress={payBusy}
+        disabled={payBusy || !totalPrice}
+      >
+        {totalPrice ? (
+          <FormattedMessage id="HeroDrop.checkoutFast.pay" values={{ totalPrice }} />
+        ) : (
+          <FormattedMessage id="HeroDrop.checkoutFast.payNoTotal" />
+        )}
+      </PrimaryButton>
+    ) : null;
+
   // Render an error message if the listing is using a non Stripe supported currency
   // and is using a transaction process with Stripe actions (default-booking or default-purchase)
   if (!isStripeCompatibleCurrency) {
@@ -1258,11 +1483,40 @@ export const CheckoutPageWithPayment = props => {
             <DeliveryHeadsUp listing={listing} className={css.firstsHeadsUp} />
           ) : null}
           <section className={css.paymentContainer}>
-            {errorMessages.initiateOrderErrorMessage}
-            {errorMessages.listingNotFoundErrorMessage}
-            {errorMessages.speculateErrorMessage}
-            {errorMessages.retrievePaymentIntentErrorMessage}
-            {errorMessages.paymentExpiredMessage}
+            {fastOn ? (
+              <div ref={pageProblemRef}>
+                {errorMessages.initiateOrderErrorMessage}
+                {errorMessages.listingNotFoundErrorMessage}
+                {errorMessages.speculateErrorMessage}
+                {errorMessages.retrievePaymentIntentErrorMessage}
+                {errorMessages.paymentExpiredMessage}
+              </div>
+            ) : (
+              <>
+                {errorMessages.initiateOrderErrorMessage}
+                {errorMessages.listingNotFoundErrorMessage}
+                {errorMessages.speculateErrorMessage}
+                {errorMessages.retrievePaymentIntentErrorMessage}
+                {errorMessages.paymentExpiredMessage}
+              </>
+            )}
+
+            {/* CapeSwap faster checkout: the short review screen of a returning buyer */}
+            {reviewMode ? (
+              <CheckoutReview
+                address={reviewAddress}
+                card={savedCard.attributes.card}
+                disabled={submitting}
+                onChangeAddress={() => {
+                  setReviewChanged(true);
+                  setAddressSignal(n => n + 1);
+                }}
+                onChangeCard={() => {
+                  setReviewChanged(true);
+                  setCardSignal(n => n + 1);
+                }}
+              />
+            ) : null}
 
             {isPurchase && showPaymentForm ? <ShelfBudgetMeter budget={shelfBudget} /> : null}
 
@@ -1345,7 +1599,7 @@ export const CheckoutPageWithPayment = props => {
                 // HeroDrop: no paying while a promo code is being checked or the price refreshes
                 // (CapeSwap Add a Protector (13): also while the price with or without the
                 // protector is on its way)
-                inProgress={submitting || promoBusy || protectorPending || rewardsPending}
+                inProgress={payBusy}
                 formId="CheckoutPagePaymentForm"
                 providerDisplayName={providerDisplayName}
                 showInitialMessageInput={showInitialMessageInput}
@@ -1384,11 +1638,9 @@ export const CheckoutPageWithPayment = props => {
                 onCheckoutPaymentMethodChange={setCheckoutPaymentMethod}
                 arrivalShipDays={arrivalShipDays}
                 arrivalShipAfter={shipAfter}
-                shipsTo={
-                  shipsToOn && askShippingDetails
-                    ? shipsToOf(listing?.attributes?.publicData)
-                    : null
-                }
+                shipsTo={shipsTo}
+                // CapeSwap faster checkout: null while CHECKOUT_FAST is off
+                fast={fastForForm}
               />
             ) : null}
 
@@ -1416,6 +1668,10 @@ export const CheckoutPageWithPayment = props => {
           breakdown={breakdown}
           showListingImage={showListingImage}
           intl={intl}
+          // CapeSwap faster checkout: the summary stays in view while the page scrolls, with
+          // a Pay button under the total
+          fast={fastOn}
+          footer={summaryPayButton}
         />
       </div>
     </Page>
