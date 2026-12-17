@@ -38,6 +38,7 @@ import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMod
 import SayItChips from './SayItChips/SayItChips';
 import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
 import SoldToggle from './CapeSwapSold/SoldToggle';
+import SearchAlert from './CapeSwapAlerts/SearchAlert';
 import SoldResults from './CapeSwapSold/SoldResults';
 import { useSoldView } from './CapeSwapSold/soldView';
 
@@ -230,6 +231,16 @@ export class SearchPageComponent extends Component {
         location={location}
         resetAll={this.resetAll}
         showCreateListingsLink={showCreateListingsLink}
+        // CapeSwap alerts (Build 7, ALERTS): "Tell me when one is listed" under the message
+        alertSlot={
+          <SearchAlert
+            location={location}
+            config={config}
+            urlQueryParams={validQueryParams}
+            categoryPath={categoryPath}
+            place="noResults"
+          />
+        }
       />
     );
 
@@ -391,6 +402,16 @@ export class SearchPageComponent extends Component {
                 />
               ) : (
                 <>
+                  {/* CapeSwap alerts (Build 7, ALERTS): "Tell me when one is listed", above the
+                      results. With no results the message below has the button. */}
+                  {listingsAreLoaded && totalItems === 0 ? null : (
+                    <SearchAlert
+                      location={location}
+                      config={config}
+                      urlQueryParams={validQueryParams}
+                      categoryPath={categoryPath}
+                    />
+                  )}
                   {/* On a phone the bar above shows this message. From tablet width up it is shown here. */}
                   <div className={css.noResultsDesktop}>{noResultsInfo}</div>
                   <div

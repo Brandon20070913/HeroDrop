@@ -12,7 +12,7 @@ const crypto = require('crypto');
 
 const OFF_KEY = 'capeswapEmailOff';
 // The kinds of email a member can switch off
-const LISTS = ['cart'];
+const LISTS = ['cart', 'alerts'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const fallbackSecret = crypto.randomBytes(32).toString('hex');

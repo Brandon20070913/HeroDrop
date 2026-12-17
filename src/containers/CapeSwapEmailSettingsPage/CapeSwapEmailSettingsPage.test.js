@@ -35,13 +35,14 @@ const member = metadata => {
   };
 };
 
-const renderPage = ({ search = '', currentUser = null } = {}) =>
+const renderPage = ({ search = '', currentUser = null, alertsOn = false } = {}) =>
   render(<CapeSwapEmailSettingsPage location={{ pathname: '/email-settings', search }} />, {
     messages,
     routeConfiguration: getRouteConfiguration(),
     initialState: {
       user: { currentUser, currentUserHasListings: false, sendVerificationEmailInProgress: false },
       auth: { isAuthenticated: !!currentUser },
+      capeswapBuying: { switches: { alerts: alertsOn } },
     },
   });
 
@@ -107,6 +108,63 @@ describe('Email settings (Cart reminder email, 22 features, 11)', () => {
   it('asks a visitor without a link to sign in', async () => {
     renderPage();
     expect(await screen.findByText('Sign in to change your email settings.')).toBeInTheDocument();
+  });
+});
+
+describe('Email settings: alert emails (Build 7, ALERTS)', () => {
+  it('stops alert emails from an alert email’s link with one button, without signing in', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest.fn(() => answer({ list: 'alerts' }));
+    renderPage({ search: '?u=00000000-0000-4000-8000-0000000000b1&l=alerts&t=abc123' });
+
+    expect(screen.getByRole('heading', { name: 'Alert emails' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Stop alert emails for your CapeSwap account? Your finds still show on your Alerts page, and emails about your orders still reach you.'
+      )
+    ).toBeInTheDocument();
+    // Opening the link changes nothing by itself
+    expect(callsTo('/api/capeswap/email/')).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Stop alert emails' }));
+    expect(await screen.findByText('Done. You will get no more alert emails.')).toBeInTheDocument();
+    const [call] = callsTo('/api/capeswap/email/unsubscribe');
+    expect(JSON.parse(call[1].body)).toEqual({
+      u: '00000000-0000-4000-8000-0000000000b1',
+      l: 'alerts',
+      t: 'abc123',
+    });
+  });
+
+  it('lets a signed-in member turn alert emails off, apart from cart emails', async () => {
+    const user = userEvent.setup();
+    window.fetch = jest.fn(() => answer({ alerts: false }));
+    renderPage({ currentUser: member(), alertsOn: true });
+    expect(await screen.findByTestId('alerts-emails-state')).toHaveTextContent(
+      'Alert emails are on.'
+    );
+    await user.click(screen.getByRole('button', { name: 'Turn off alert emails' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('alerts-emails-state')).toHaveTextContent('Alert emails are off.')
+    );
+    const [call] = callsTo('/api/capeswap/email/preferences');
+    expect(JSON.parse(call[1].body)).toEqual({ alerts: false });
+    expect(screen.getByTestId('cart-emails-state')).toHaveTextContent(
+      'Cart reminder emails are on.'
+    );
+  });
+
+  it('reads what the server saved for alert emails', async () => {
+    renderPage({ currentUser: member({ capeswapEmailOff: { alerts: true } }), alertsOn: true });
+    expect(await screen.findByTestId('alerts-emails-state')).toHaveTextContent(
+      'Alert emails are off.'
+    );
+    expect(screen.getByRole('button', { name: 'Turn on alert emails' })).toBeInTheDocument();
+  });
+
+  it('shows no alert setting while ALERTS is off', async () => {
+    renderPage({ currentUser: member() });
+    expect(await screen.findByTestId('cart-emails-state')).toBeInTheDocument();
+    expect(screen.queryByTestId('alerts-emails-state')).not.toBeInTheDocument();
   });
 });
 

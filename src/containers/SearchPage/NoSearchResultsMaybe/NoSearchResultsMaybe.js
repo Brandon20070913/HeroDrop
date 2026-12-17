@@ -72,11 +72,20 @@ export const suggestionCandidates = (search, settings = configCapeSwapSearch) =>
  * HeroDrop: the template's message on a gray tile, with "clear all filters" as a red pill.
  * CapeSwap (fix #3): then up to 3 searches to try that do find something. They show once the
  * page runs in the browser and their counts are known, so a suggestion never leads to another
- * empty page. ("Get notified when one's listed" would go here too, but the site has no such
- * notice: the wishlist never sends anything.)
+ * empty page.
+ * CapeSwap alerts (Build 7, ALERTS): "Tell me when one is listed" under the message, handed in
+ * by the search page as alertSlot. Nothing while alerts are off.
  */
 const NoSearchResultsMaybe = props => {
-  const { listingsAreLoaded, totalItems, location, resetAll, showCreateListingsLink } = props;
+  const {
+    listingsAreLoaded,
+    totalItems,
+    location,
+    resetAll,
+    showCreateListingsLink,
+    // CapeSwap alerts (Build 7, ALERTS): "Tell me when one is listed", or nothing
+    alertSlot = null,
+  } = props;
   const intl = useIntl();
   const config = useConfiguration();
   const hasNoResult = listingsAreLoaded && totalItems === 0;
@@ -150,6 +159,7 @@ const NoSearchResultsMaybe = props => {
           {createListingLinkMaybe}
         </div>
       ) : null}
+      {alertSlot}
       {suggestions.length > 0 ? (
         <nav
           className={css.suggestions}

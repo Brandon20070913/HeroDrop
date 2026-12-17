@@ -133,6 +133,22 @@ describe('POST /api/capeswap/email/unsubscribe', () => {
   });
 });
 
+describe('the link from an alert email (Build 7)', () => {
+  it('switches alert emails off, and only those', async () => {
+    const client = fakeClient();
+    const res = await linkCall(client, { u: BUYER, l: 'alerts', t: tokenFor(BUYER, 'alerts') });
+    expect(res.body).toEqual({ ok: true, list: 'alerts' });
+    expect(client.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { alerts: true } } });
+  });
+
+  it('refuses a cart link’s check code for alerts', async () => {
+    const client = fakeClient();
+    const res = await linkCall(client, { u: BUYER, l: 'alerts', t: tokenFor(BUYER, 'cart') });
+    expect(res.statusCode).toBe(400);
+    expect(client.posts).toEqual([]);
+  });
+});
+
 describe('POST /api/capeswap/email/preferences', () => {
   const call = async (client, body) => {
     setIntegrationClientForTests(client);
@@ -156,6 +172,26 @@ describe('POST /api/capeswap/email/preferences', () => {
     const client = fakeClient();
     expect((await call(client, { cart: 'no' })).statusCode).toBe(400);
     expect((await call(client, {})).statusCode).toBe(400);
+    expect(client.posts).toEqual([]);
+  });
+
+  it('switches alert emails (Build 7) off and back on, and leaves cart emails as they are', async () => {
+    const off = fakeClient({ [OFF_KEY]: { cart: true } });
+    expect((await call(off, { alerts: false })).body).toEqual({ ok: true, alerts: false });
+    expect(off.posts[0].body).toEqual({
+      id: BUYER,
+      metadata: { [OFF_KEY]: { cart: true, alerts: true } },
+    });
+
+    const on = fakeClient({ [OFF_KEY]: { alerts: true } });
+    expect((await call(on, { alerts: true })).body).toEqual({ ok: true, alerts: true });
+    expect(on.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { alerts: false } } });
+  });
+
+  it('changes one kind of email in one call, and only kinds it knows', async () => {
+    const client = fakeClient();
+    expect((await call(client, { cart: false, alerts: false })).statusCode).toBe(400);
+    expect((await call(client, { newsletter: false })).statusCode).toBe(400);
     expect(client.posts).toEqual([]);
   });
 });

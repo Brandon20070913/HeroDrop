@@ -131,6 +131,7 @@ import { useRecentSales } from '../../util/capeswapRecentSales';
 import { usePriceCheck, usePriceCheckOn } from '../../util/capeswapPriceCheck';
 import { useHearts, useOffersOn } from '../../util/capeswapOffers';
 import { MakeOffer, OffersNote, SendHeartsOffer } from '../../components/CapeSwapOffers';
+import { SoldAlert } from '../../components/CapeSwapAlerts';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import PriceCheckSummary from './CapeSwapPriceCheck/PriceCheckSummary';
 import PriceCheckDetails from './CapeSwapPriceCheck/PriceCheckDetails';
@@ -694,6 +695,8 @@ export const ListingPageComponent = props => {
     <>
       {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
       <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
+      {/* CapeSwap alerts (Build 7, ALERTS): "Tell me when another one is listed" */}
+      <SoldAlert listing={currentListing} isOwnListing={isOwnListing} />
     </>
   );
   const photoRequestPart = (

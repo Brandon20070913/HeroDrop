@@ -1,7 +1,9 @@
 /**
  * CapeSwap: the wishlist on the owner's profile. What they are hunting for: a title, a category
- * and the most they would pay. Only the owner sees it, so it lives in their private data. No
- * alerts.
+ * and the most they would pay. Only the owner sees it, so it lives in their private data.
+ *
+ * CapeSwap alerts (Build 7, switch ALERTS): while alerts are on, the server reads the wishes
+ * and tells the owner when a new listing fits one (server/api-util/capeswapAlerts/).
  */
 
 // A short random ID for a wish (the browser's own random IDs when it has them)

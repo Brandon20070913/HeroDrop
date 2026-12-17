@@ -60,6 +60,7 @@ const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
 const { startPriceCheck } = require('./api-util/capeswapPriceCheck');
+const { startAlerts } = require('./api-util/capeswapAlerts');
 const { checkLabelsSetup } = require('./api-util/capeswapLabels/setup');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
@@ -431,6 +432,10 @@ const server = app.listen(PORT, () => {
   // months and writes each one's sold record. Off unless PRICE_CHECK is "true" and the
   // Integration API keys are set.
   startPriceCheck();
+  // CapeSwap alerts (Build 7): every few minutes, sends the alert emails whose time has come
+  // (one a day for each alert, 3 a day for each member). New listings reach it through the
+  // event watcher above. Off unless ALERTS is "true" and the Integration API keys are set.
+  startAlerts();
   // CapeSwap labels: one line in the log saying whether labels are on, or why not (a missing,
   // refused or live key). Never the key. Quiet while CAPESWAP_LABELS_ENABLED is off.
   checkLabelsSetup();

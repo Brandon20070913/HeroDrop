@@ -66,6 +66,7 @@ const capeswapCheckoutFast = require('./api/capeswapCheckoutFast');
 const capeswapCheckoutWallets = require('./api/capeswapCheckoutWallets');
 const capeswapPriceCheck = require('./api/capeswapPriceCheck');
 const capeswapOffers = require('./api/capeswapOffers');
+const capeswapAlerts = require('./api/capeswapAlerts');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -436,6 +437,10 @@ router.get('/capeswap/offers/hearts', (req, res) => capeswapOffers.hearts(req, r
 router.post('/capeswap/offers/hearts', smallJson, (req, res) =>
   capeswapOffers.sendHearts(req, res)
 );
+// CapeSwap alerts, Build 7 (server/api/capeswapAlerts.js). All answer 404 while ALERTS is off.
+router.post('/capeswap/alerts/save', smallJson, (req, res) => capeswapAlerts.save(req, res));
+router.post('/capeswap/alerts/remove', smallJson, (req, res) => capeswapAlerts.remove(req, res));
+router.post('/capeswap/alerts/pause', smallJson, (req, res) => capeswapAlerts.pause(req, res));
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 
 import { FormattedMessage } from '../../../util/reactIntl';
 import { useCapeSwapLabels } from '../../../util/capeswapLabels';
+import { useBuying } from '../../../util/capeswapBuying';
 
 import { TabNav } from '../../../components';
 
@@ -73,6 +74,8 @@ const LayoutWrapperAccountSettingsSideNav = props => {
   const { accountSettingsNavProps, ariaLabel } = props;
   // CapeSwap labels, Build 2: "Ship from" while CapeSwap labels are on
   const labelsOn = useCapeSwapLabels();
+  // CapeSwap alerts, Build 7: "Alerts" while ALERTS is on
+  const alertsOn = useBuying('alerts');
 
   useEffect(() => {
     setMounted(true);
@@ -149,6 +152,18 @@ const LayoutWrapperAccountSettingsSideNav = props => {
             id: 'ShipFromPageTab',
             linkProps: {
               name: 'ShipFromPage',
+            },
+          },
+        ]
+      : []),
+    ...(alertsOn
+      ? [
+          {
+            text: <FormattedMessage id="HeroDrop.alerts.navTab" />,
+            selected: currentPage === 'CapeSwapAlertsPage',
+            id: 'CapeSwapAlertsPageTab',
+            linkProps: {
+              name: 'CapeSwapAlertsPage',
             },
           },
         ]

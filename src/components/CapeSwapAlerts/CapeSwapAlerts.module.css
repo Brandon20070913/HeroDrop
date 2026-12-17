@@ -1,0 +1,109 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap alerts (Build 7, ALERTS): the "Tell me when one is listed" button on search pages,
+ * on the "no results" message and on sold listings. Phone first: the button is 44px tall, and
+ * its place keeps that height when the alert is on, so nothing moves.
+ */
+
+.tell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.tellButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--hd-white);
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  text-align: left;
+  color: var(--hd-ink);
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-color: var(--hd-tile);
+    }
+  }
+}
+
+.bell {
+  flex-shrink: 0;
+}
+
+/* The alert is on: the same place and height as the button */
+.tellOn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
+.tellLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.tellProblem {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+/* On the search page: its own row above the results */
+.onSearch {
+  margin: 0 0 16px 0;
+}
+
+/* In the "no results" message: under the message, in the middle like the rest of it */
+.onNoResults {
+  align-items: center;
+  margin: 16px 0 0 0;
+}
+
+/* On a sold listing: under the "sold" lines of the buy column */
+.onListing {
+  margin: 12px 0 0 0;
+}
