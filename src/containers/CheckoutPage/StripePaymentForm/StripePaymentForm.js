@@ -52,7 +52,7 @@ import { PickupCheckoutNote } from '../../../components/CapeSwapPickup/PickupNot
 import configBuying from '../../../config/configCapeSwapBuying';
 import {
   completeOnce,
-  shippingAddressReady,
+  walletBlockOf,
   walletOf,
   walletTotalOf,
 } from '../../../util/capeswapWalletsCore';
@@ -422,11 +422,14 @@ const initialState = {
   cardPaymentMode: null,
   // CapeSwap Apple Pay and Google Pay (only used while CHECKOUT_WALLETS is on): Stripe was asked
   // whether this browser has a wallet (prChecked), it has one (prCanMakePayment), which one
-  // ('applePay' or 'googlePay'), and which one this browser had at its last checkout
+  // ('applePay' or 'googlePay'), and which one this browser had at its last checkout.
+  // walletBlock: what a tap on the button found missing ('address' or 'fields'), until it is
+  // filled in.
   prChecked: false,
   prCanMakePayment: false,
   prWallet: null,
   walletSeen: null,
+  walletBlock: null,
 };
 
 /**
@@ -504,6 +507,9 @@ class StripePaymentForm extends Component {
     this.handlePRBPaymentMethod = this.handlePRBPaymentMethod.bind(this);
     this.handlePRCancel = this.handlePRCancel.bind(this);
     this.openWallet = this.openWallet.bind(this);
+    this.showWalletBlock = this.showWalletBlock.bind(this);
+    this.clearWalletBlock = this.clearWalletBlock.bind(this);
+    this.walletBlockOff = null;
     this.pr = null;
     this.prButton = null;
     this.prButtonMounted = false;
@@ -648,6 +654,7 @@ class StripePaymentForm extends Component {
     window.removeEventListener(STRIPE_JS_LOADED_EVENT, this.handleStripeJsLoadedEvent);
     this.removeStripeElement();
     this.removePRButton();
+    this.clearWalletBlock({ gone: true });
   }
 
   // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
@@ -749,7 +756,8 @@ class StripePaymentForm extends Component {
     }
   }
 
-  // The button's place is on the page only while the order has a complete shipping address
+  // The button's place is on the page from the start, before any shipping address. (It goes
+  // away with the payment part, on the faster checkout's short review screen.)
   handlePRButtonRef(el) {
     if (!el && this.prButton && this.prButtonMounted) {
       try {
@@ -805,27 +813,80 @@ class StripePaymentForm extends Component {
     }
   }
 
+  // What the order still needs before the wallet may open. It reads what the form already
+  // knows: the same field checks a press on Pay runs. Nothing is asked of a server here.
+  walletBlockNow(formState) {
+    const state = formState || (this.finalFormAPI ? this.finalFormAPI.getState() : {});
+    return walletBlockOf({
+      values: state.values,
+      errors: state.errors,
+      askShippingDetails: this.props.askShippingDetails,
+    });
+  }
+
+  // A tap on the wallet button with something still missing: say so under the button, show
+  // each missing field its own message, and go to the first one. The message goes away by
+  // itself once nothing is missing.
+  showWalletBlock(block) {
+    const formApi = this.finalFormAPI;
+    const missing = name => block.fields.includes(name.split(/[.[]/)[0]);
+    if (formApi) {
+      // A field shows its message once the form counts it as visited
+      const names = errorFieldNames(formApi.getState().errors).filter(missing);
+      formApi.batch(() =>
+        [...new Set([...block.fields, ...names])].forEach(name => formApi.blur(name))
+      );
+      if (!this.walletBlockOff) {
+        this.walletBlockOff = formApi.subscribe(
+          state => {
+            if (!this.walletBlockNow(state)) {
+              this.clearWalletBlock();
+            }
+          },
+          { values: true, errors: true }
+        );
+      }
+    }
+    this.setState({ walletBlock: block.reason });
+    if (!this.focusFirstError(missing) && this.formEl && this.formEl.scrollIntoView) {
+      // No field to put the cursor in: the address part is the first thing in the form
+      this.formEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+
+  clearWalletBlock({ gone = false } = {}) {
+    if (this.walletBlockOff) {
+      this.walletBlockOff();
+      this.walletBlockOff = null;
+    }
+    if (!gone && this.state.walletBlock) {
+      this.setState({ walletBlock: null });
+    }
+  }
+
   // A press on the wallet button. The sheet opens only when the order is ready to be paid: the
-  // same checks a press on Pay goes through, before any wallet is shown.
+  // same checks a press on Pay goes through, before any wallet is shown. Stripe opens the sheet
+  // unless the press is stopped right here, so everything below is decided at once, from what
+  // the page already has.
   handlePRButtonClick(event) {
-    const {
-      inProgress,
-      payinTotal,
-      marketplaceName,
-      askShippingDetails,
-      fast,
-      wallets,
-    } = this.props;
-    const formState = this.finalFormAPI ? this.finalFormAPI.getState() : {};
+    const { inProgress, payinTotal, marketplaceName, fast, wallets } = this.props;
+    if (inProgress || this.prSheetOpen) {
+      event.preventDefault();
+      return;
+    }
+    // The shipping address first (and anything else the order cannot do without)
+    const block = this.walletBlockNow();
+    if (block) {
+      event.preventDefault();
+      this.showWalletBlock(block);
+      return;
+    }
     const total = walletTotalOf(payinTotal, marketplaceName);
     this.syncPRTotal();
     const staysClosed =
-      inProgress ||
-      this.prSheetOpen ||
       !total ||
       total.total.amount !== this.prAmount ||
       total.currency !== this.prCurrency ||
-      (askShippingDetails && !shippingAddressReady(formState.values, formState.errors)) ||
       // CapeSwap faster checkout: "Did you mean this address?" is answered before paying
       !!(fast && this.payGuard && this.payGuard()) ||
       // The page's own checks (a gift message to fix, the budget note)
@@ -841,6 +902,12 @@ class StripePaymentForm extends Component {
   openWallet() {
     const { inProgress, payinTotal, marketplaceName } = this.props;
     if (!this.pr || !this.state.prCanMakePayment || this.prSheetOpen || inProgress) {
+      return;
+    }
+    // The address was complete when the note came up. It still has to be.
+    const block = this.walletBlockNow();
+    if (block) {
+      this.showWalletBlock(block);
       return;
     }
     this.syncPRTotal();
@@ -1011,13 +1078,16 @@ class StripePaymentForm extends Component {
 
   // Put the cursor in the first field that still has a message under it.
   // Answers false when there is no such field on the page.
-  focusFirstError() {
+  // "only" (a test on the field's name) narrows it to some fields: a tap on the wallet button
+  // goes to the first missing field of the shipping address this way.
+  focusFirstError(only) {
     const formEl = this.formEl;
     const formApi = this.finalFormAPI;
     if (!formEl || !formApi) {
       return false;
     }
-    const names = errorFieldNames(formApi.getState().errors);
+    const allNames = errorFieldNames(formApi.getState().errors);
+    const names = only ? allNames.filter(only) : allNames;
     const fields = Array.from(
       formEl.querySelectorAll('input[name], select[name], textarea[name]')
     ).filter(el => names.includes(el.name) && el.type !== 'hidden');
@@ -1341,25 +1411,27 @@ class StripePaymentForm extends Component {
     // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
     // "Express checkout", the wallet button, "Or pay with card": first in the payment part,
     // above the card form. Drawn only in a browser that has Apple Pay or Google Pay.
-    const { prChecked, prCanMakePayment, prWallet, walletSeen } = this.state;
-    // An order that is shipped needs its complete address first (a saved one that is chosen, or
-    // a typed one). After the order was started, the address is on the order already.
-    const walletAddressReady = !askShippingDetails || shippingAddressReady(values, errors);
+    const { prChecked, prCanMakePayment, prWallet, walletSeen, walletBlock } = this.state;
     // While Stripe is asked whether this browser has a wallet, the button's place is kept free
     // in a browser that had one last time, so the card form does not jump when it arrives
     const walletWaiting =
       !!wallets && !prChecked && !!walletSeen && this.props.providerStripeAccountId !== null;
     const walletName = prWallet || walletSeen;
+    // What a tap on the button found missing, for as long as it is still missing
+    const walletBlockShown =
+      walletBlock && prCanMakePayment
+        ? walletBlockOf({ values, errors, askShippingDetails })?.reason || null
+        : null;
     const walletSection =
       wallets && (prCanMakePayment || walletWaiting) ? (
         <div className={css.walletSection}>
           <Heading as="h3" rootClassName={css.heading}>
             <FormattedMessage id="HeroDrop.checkoutWallets.heading" />
           </Heading>
-          {/* One place for the button, or for the note that stands in for it. It keeps its
-              height, so nothing below moves when one takes the other's place. */}
+          {/* The button is here from the start, before any shipping address. Its place has the
+              button's height while Stripe is asked, so nothing below moves when it arrives. */}
           <div className={css.walletSlot}>
-            {prCanMakePayment && walletAddressReady ? (
+            {prCanMakePayment ? (
               <div
                 ref={this.handlePRButtonRef}
                 id={`${formId}-prb`}
@@ -1367,24 +1439,33 @@ class StripePaymentForm extends Component {
                   [css.walletButtonBusy]: submitInProgress,
                 })}
               />
-            ) : prCanMakePayment ? (
-              <p className={css.walletNote}>
+            ) : (
+              <div className={css.walletButton} aria-hidden="true" />
+            )}
+          </div>
+          {/* Under the button: "Add your shipping address first. Then tap Apple Pay.", or a
+              payment that was stopped. A screen reader says either one when it appears. */}
+          <div role="alert">
+            {walletBlockShown ? (
+              <p className={css.walletProblem}>
                 <FormattedMessage
-                  id="HeroDrop.checkoutWallets.needAddress"
+                  id={
+                    walletBlockShown === 'address'
+                      ? 'HeroDrop.checkoutWallets.addressFirst'
+                      : 'HeroDrop.checkoutWallets.fieldsFirst'
+                  }
                   values={{
                     wallet: intl.formatMessage({ id: `HeroDrop.checkoutWallets.${walletName}` }),
                   }}
                 />
               </p>
-            ) : (
-              <div className={css.walletButton} aria-hidden="true" />
-            )}
+            ) : null}
+            {wallets.problem ? (
+              <p className={css.walletProblem}>
+                <FormattedMessage id={`HeroDrop.checkoutWallets.problem.${wallets.problem}`} />
+              </p>
+            ) : null}
           </div>
-          {wallets.problem ? (
-            <p className={css.walletProblem} role="alert">
-              <FormattedMessage id={`HeroDrop.checkoutWallets.problem.${wallets.problem}`} />
-            </p>
-          ) : null}
           <p className={css.walletDivider}>
             <span>
               <FormattedMessage id="HeroDrop.checkoutWallets.orCard" />
@@ -1419,7 +1500,7 @@ class StripePaymentForm extends Component {
         className={fast ? classNames(classes, css.fastRoot) : classes}
         onSubmit={onFormSubmit}
         enforcePagePreloadFor="OrderDetailsPage"
-        contentRef={fast ? this.setFormElement : undefined}
+        contentRef={fast || wallets ? this.setFormElement : undefined}
         // The Pay button in the order summary presses this form (CheckoutPageWithPayment.js)
         {...(fast ? { id: `${formId}-form` } : {})}
       >

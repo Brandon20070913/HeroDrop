@@ -277,30 +277,11 @@ describe('CheckoutPage with Apple Pay and Google Pay', () => {
       expect(screen.getByText('HeroDrop.checkoutWallets.orCard')).toBeInTheDocument();
     });
 
-    it('waits for a typed address in the checkout without the faster checkout', async () => {
-      const user = userEvent.setup();
+    it('shows before any address is typed, in the checkout without the faster checkout', async () => {
       const { container } = render(<CheckoutPageWithPayment {...propsOf(buyerOf())} />, WALLETS_ON);
-      await waitFor(() =>
-        expect(screen.getByText('HeroDrop.checkoutWallets.needAddress')).toBeInTheDocument()
-      );
-      expect(buttonPlace(container)).not.toBeInTheDocument();
-
-      const type = (name, text) =>
-        user.type(container.querySelector(`input[name="${name}"]`), text);
-      await type('recipientName', 'Bea Buyer');
-      await type('recipientAddressLine1', '215 Clayton St');
-      await type('recipientPostal', '94117');
-      await type('recipientCity', 'San Francisco');
-      expect(buttonPlace(container)).not.toBeInTheDocument();
-      await user.selectOptions(container.querySelector('select[name="recipientCountry"]'), 'US');
-      const state = container.querySelector('[name="recipientState"]');
-      if (state && state.tagName === 'SELECT') {
-        await user.selectOptions(state, 'CA');
-      } else if (state) {
-        await user.type(state, 'CA');
-      }
       await buttonShown(container);
-      expect(screen.queryByText('HeroDrop.checkoutWallets.needAddress')).not.toBeInTheDocument();
+      expect(container.querySelector('input[name="recipientAddressLine1"]')).toHaveValue('');
+      expect(screen.queryByText('HeroDrop.checkoutWallets.addressFirst')).not.toBeInTheDocument();
     });
 
     it('shows no button when the server names no seller account', async () => {

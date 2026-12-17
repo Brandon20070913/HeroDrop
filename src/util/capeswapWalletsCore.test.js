@@ -1,4 +1,12 @@
-import { completeOnce, shippingAddressReady, walletOf, walletTotalOf } from './capeswapWalletsCore';
+import {
+  NEEDED_ADDRESS_FIELDS,
+  completeOnce,
+  missingAddressFields,
+  shippingAddressReady,
+  walletBlockOf,
+  walletOf,
+  walletTotalOf,
+} from './capeswapWalletsCore';
 
 // CapeSwap Apple Pay and Google Pay (Build 2): the wallet button's rules.
 
@@ -40,6 +48,75 @@ describe('the shipping address the wallet button waits for', () => {
   it('is not complete with nothing at all', () => {
     expect(shippingAddressReady(undefined, undefined)).toBe(false);
     expect(shippingAddressReady({}, {})).toBe(false);
+  });
+});
+
+describe('the address fields a tap on the wallet button still waits for', () => {
+  it('is none for a complete address', () => {
+    expect(missingAddressFields(HOME, {})).toEqual([]);
+  });
+
+  it('is every needed field of an empty address', () => {
+    expect(missingAddressFields({}, {})).toEqual(NEEDED_ADDRESS_FIELDS);
+    expect(missingAddressFields(undefined, undefined)).toEqual(NEEDED_ADDRESS_FIELDS);
+  });
+
+  it("goes by the form's own messages, and names each field once", () => {
+    const values = { ...HOME, recipientPostal: undefined, recipientCity: ' ' };
+    const errors = { recipientPostal: 'Needed', recipientState: 'Pick a state', postal: 'Needed' };
+    expect(missingAddressFields(values, errors)).toEqual([
+      'recipientPostal',
+      'recipientState',
+      'recipientCity',
+    ]);
+  });
+});
+
+describe('what stands between a tap on the wallet button and the wallet', () => {
+  const shipped = { askShippingDetails: true };
+
+  it('is nothing for an order that is ready', () => {
+    expect(walletBlockOf({ values: HOME, errors: {}, ...shipped })).toBe(null);
+  });
+
+  it('is the shipping address first', () => {
+    expect(
+      walletBlockOf({
+        values: { ...HOME, recipientCity: undefined },
+        errors: { recipientCity: 'Needed', prot_giftNote: 'Needed' },
+        ...shipped,
+      })
+    ).toEqual({ reason: 'address', fields: ['recipientCity'] });
+  });
+
+  it("never the card's own fields: the wallet brings the card and its billing address", () => {
+    const errors = {
+      name: 'Needed',
+      addressLine1: 'Needed',
+      addressLine2: 'Too long',
+      postal: 'Needed',
+      city: 'Needed',
+      state: 'Needed',
+      country: 'Needed',
+    };
+    expect(walletBlockOf({ values: HOME, errors, ...shipped })).toBe(null);
+  });
+
+  it('is any other field a press on Pay would wait for', () => {
+    expect(
+      walletBlockOf({
+        values: HOME,
+        errors: { prot_giftNote: 'Needed', name: 'Needed' },
+        ...shipped,
+      })
+    ).toEqual({ reason: 'fields', fields: ['prot_giftNote'] });
+  });
+
+  it('asks for no address when the order is not shipped, or has its address already', () => {
+    expect(walletBlockOf({ values: {}, errors: {}, askShippingDetails: false })).toBe(null);
+    expect(
+      walletBlockOf({ values: {}, errors: { prot_giftNote: 'Needed' }, askShippingDetails: false })
+    ).toEqual({ reason: 'fields', fields: ['prot_giftNote'] });
   });
 });
 
