@@ -124,10 +124,17 @@ const Row = ({ label, children }) => (
  * @param {Object} props.publicData the listing's public data
  * @param {Array<Object>} props.listingFields config.listing.listingFields
  * @param {Object?} props.metadata the listing's metadata, for "Cert verified" (2-3)
+ * @param {string?} props.titleId the heading's id, when the card is on the page twice (Price Check
+ *   buy box, Build 5: once for phones, once for the two columns)
  * @returns {JSX.Element|null}
  */
 const ConditionCard = props => {
-  const { publicData = {}, listingFields, metadata } = props;
+  const {
+    publicData = {},
+    listingFields,
+    metadata,
+    titleId = 'capeswapConditionCardTitle',
+  } = props;
   const intl = useIntl();
   const grade = gradeIndexOf(publicData.condition) >= 0 ? publicData.condition : null;
   // An item without a box (comics) shows no box answer, even one saved earlier
@@ -145,8 +152,8 @@ const ConditionCard = props => {
 
   const name = grade ? gradeName(intl, grade) : null;
   return (
-    <section className={css.root} aria-labelledby="capeswapConditionCardTitle">
-      <h2 id="capeswapConditionCardTitle" className={css.title}>
+    <section className={css.root} aria-labelledby={titleId}>
+      <h2 id={titleId} className={css.title}>
         {name ? (
           <FormattedMessage id="HeroDrop.conditionCard.titleWithGrade" values={{ grade: name }} />
         ) : (

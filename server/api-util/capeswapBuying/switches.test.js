@@ -27,6 +27,16 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(isBuyingOn('checkoutFast', { CHECKOUT_FAST: '' })).toBe(false);
   });
 
+  it('Price Check (Build 5) is off unless PRICE_CHECK is the word true', () => {
+    expect(configBuying.flags.find(f => f.id === 'buyerPriceCheck').setting).toBe('PRICE_CHECK');
+    expect(isBuyingOn('buyerPriceCheck', {})).toBe(false);
+    expect(isBuyingOn('buyerPriceCheck', { PRICE_CHECK: '1' })).toBe(false);
+    expect(isBuyingOn('buyerPriceCheck', { PRICE_CHECK: 'yes' })).toBe(false);
+    expect(isBuyingOn('buyerPriceCheck', { PRICE_CHECK: ' TRUE ' })).toBe(true);
+    // The older, unrelated "too good to be true" check has its own setting
+    expect(isBuyingOn('buyerPriceCheck', { FEATURE_PRICE_CHECK_ENABLED: 'true' })).toBe(false);
+  });
+
   it('answers off for a name it does not know', () => {
     expect(isBuyingOn('somethingElse', { SOMETHING_ELSE: 'true' })).toBe(false);
   });
@@ -35,6 +45,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ CHECKOUT_FAST: 'true' })).toEqual({
       checkoutFast: true,
       checkoutWallets: false,
+      buyerPriceCheck: false,
     });
   });
 
@@ -42,6 +53,12 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(buyingSwitches({ CHECKOUT_WALLETS: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: true,
+      buyerPriceCheck: false,
+    });
+    expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: false,
+      buyerPriceCheck: true,
     });
   });
 });

@@ -37,6 +37,9 @@ import { useFactTagsSearch } from './useFactTagsSearch';
 import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 import SayItChips from './SayItChips/SayItChips';
 import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
+import SoldToggle from './CapeSwapSold/SoldToggle';
+import SoldResults from './CapeSwapSold/SoldResults';
+import { useSoldView } from './CapeSwapSold/soldView';
 
 import css from './SearchPage.module.css';
 
@@ -166,6 +169,7 @@ export class SearchPageComponent extends Component {
       config,
       params: currentPathParams = {},
       currentUser,
+      soldView = false,
     } = this.props;
 
     const {
@@ -249,13 +253,16 @@ export class SearchPageComponent extends Component {
         <ShopMenuBar />
         {/* HeroDrop: breadcrumb and title on top, then the filter column beside the results */}
         <div id="main-content" className={css.browsePage} role="main">
+          {/* CapeSwap Price Check (Build 5): while sold items show, the count of the items for
+              sale is left out of the header. Its line stays, so nothing moves. */}
           <BrowseHeader
             categoryPath={categoryPath}
             keywords={validQueryParams.keywords}
             resultsCount={totalItems}
-            listingsAreLoaded={listingsAreLoaded}
-            searchInProgress={searchInProgress}
-            sortByComponent={sortBy(SORT_MODE_DESKTOP)}
+            listingsAreLoaded={listingsAreLoaded && !soldView}
+            searchInProgress={searchInProgress && !soldView}
+            // Sold items are always newest first, so the sort buttons leave with the count
+            sortByComponent={soldView ? null : sortBy(SORT_MODE_DESKTOP)}
           />
 
           <div className={css.browseColumns}>
@@ -318,10 +325,16 @@ export class SearchPageComponent extends Component {
                 config={config}
                 routeConfiguration={routeConfiguration}
               />
+              {/* CapeSwap Price Check (Build 5, PRICE_CHECK): the "Sold" switch */}
+              <SoldToggle
+                location={location}
+                history={this.props.history}
+                routeConfiguration={routeConfiguration}
+              />
               <SearchFiltersMobile
                 className={css.searchFiltersMobileList}
                 urlQueryParams={validQueryParams}
-                sortByComponent={sortBy('mobile')}
+                sortByComponent={soldView ? null : sortBy('mobile')}
                 listingsAreLoaded={listingsAreLoaded}
                 resultsCount={totalItems}
                 searchInProgress={searchInProgress}
@@ -340,7 +353,7 @@ export class SearchPageComponent extends Component {
                   intl,
                 })}
                 isMapVariant={false}
-                noResultsInfo={noResultsInfo}
+                noResultsInfo={soldView ? null : noResultsInfo}
                 location={location}
               >
                 {availableFilters.map(filterConfig => {
@@ -367,32 +380,45 @@ export class SearchPageComponent extends Component {
                   );
                 })}
               </SearchFiltersMobile>
-              {/* On a phone the bar above shows this message. From tablet width up it is shown here. */}
-              <div className={css.noResultsDesktop}>{noResultsInfo}</div>
-              <div
-                className={classNames(css.listingsForGridVariant, {
-                  [css.newSearchInProgress]: !(listingsAreLoaded || searchListingsError),
-                })}
-              >
-                <SearchErrors
-                  searchListingsError={searchListingsError}
-                  isValidDatesFilter={isValidDatesFilter}
+              {soldView ? (
+                // CapeSwap Price Check (Build 5, PRICE_CHECK): with the "Sold" switch on, sold
+                // items take the place of the items for sale, their messages and page numbers
+                <SoldResults
+                  location={location}
+                  history={this.props.history}
+                  routeConfiguration={routeConfiguration}
+                  config={config}
                 />
-                {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
-                <FamilyModeSearchLine />
-                {/* CapeSwap Ships to my country (12): "Showing items that ship to Canada." */}
-                <ShipsToSearchLine />
-                <SearchResultsPanel
-                  className={css.searchListingsPanel}
-                  listings={listings}
-                  pagination={listingsAreLoaded ? pagination : null}
-                  search={parse(location.search)}
-                  isMapVariant={false}
-                  listingTypeParam={listingTypePathParam}
-                  intl={intl}
-                  exactItemNumber={exactNumberOf(location.search, config)}
-                />
-              </div>
+              ) : (
+                <>
+                  {/* On a phone the bar above shows this message. From tablet width up it is shown here. */}
+                  <div className={css.noResultsDesktop}>{noResultsInfo}</div>
+                  <div
+                    className={classNames(css.listingsForGridVariant, {
+                      [css.newSearchInProgress]: !(listingsAreLoaded || searchListingsError),
+                    })}
+                  >
+                    <SearchErrors
+                      searchListingsError={searchListingsError}
+                      isValidDatesFilter={isValidDatesFilter}
+                    />
+                    {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
+                    <FamilyModeSearchLine />
+                    {/* CapeSwap Ships to my country (12): "Showing items that ship to Canada." */}
+                    <ShipsToSearchLine />
+                    <SearchResultsPanel
+                      className={css.searchListingsPanel}
+                      listings={listings}
+                      pagination={listingsAreLoaded ? pagination : null}
+                      search={parse(location.search)}
+                      isMapVariant={false}
+                      listingTypeParam={listingTypePathParam}
+                      intl={intl}
+                      exactItemNumber={exactNumberOf(location.search, config)}
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -441,6 +467,9 @@ const SearchPage = props => {
     hiddenCount,
   ]);
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
+  // CapeSwap Price Check (Build 5, PRICE_CHECK): true while the "Sold" switch is on. Always
+  // false with the build off, and while the visitor has Family Mode on.
+  const soldView = useSoldView();
 
   const onManageDisableScrolling = useCallback(
     (componentId, disableScrolling) =>
@@ -460,6 +489,7 @@ const SearchPage = props => {
       searchListingsError={searchListingsError}
       searchParams={searchParams}
       onManageDisableScrolling={onManageDisableScrolling}
+      soldView={soldView}
     />
   );
 };

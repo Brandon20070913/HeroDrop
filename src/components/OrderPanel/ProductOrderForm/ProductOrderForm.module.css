@@ -52,8 +52,16 @@
   }
 }
 
-/* The delivery line: a small gray label with the way of delivery under it */
+/*
+ The delivery line: a small gray label with the way of delivery under it.
+
+ CapeSwap Price Check (Build 5): the item page's buy box tightens this form on a desktop
+ screen, so "Buy now", "Add to cart" and the Guarantee fit on a 1366 by 768 screen. It does so
+ through the --capeswapOrder... values below (set in ItemPage.module.css, .buyBox). Where
+ they are not set, each falls back to the size the form has always had.
+ */
 .singleDeliveryMethodLabel {
+  display: var(--capeswapOrderDeliveryDisplay, block);
   margin: 0;
   padding: 0;
   font-size: 13px;
@@ -68,7 +76,8 @@
 }
 
 .singleDeliveryMethodSelected {
-  margin: 2px 0 0 0;
+  display: var(--capeswapOrderDeliveryDisplay, block);
+  margin: var(--capeswapOrderDeliveryMargin, 2px 0 0 0);
   padding: 0;
   font-size: 15px;
   line-height: 22px;
@@ -76,7 +85,7 @@
   color: var(--hd-ink);
 
   @media (--viewportMedium) {
-    margin: 2px 0 0 0;
+    margin: var(--capeswapOrderDeliveryMargin, 2px 0 0 0);
   }
 }
 
@@ -96,7 +105,7 @@
 
   @media (--viewportMedium) {
     padding: 0;
-    margin-top: 18px;
+    margin-top: var(--capeswapOrderSubmitGap, 18px);
   }
 }
 
@@ -111,7 +120,7 @@
   color: var(--hd-text-3);
 
   @media (--viewportMedium) {
-    margin: 18px 0 0 0;
+    margin: var(--capeswapOrderSubmitGap, 18px) 0 0 0;
     padding: 0;
   }
 }
@@ -123,13 +132,13 @@
 
 /* "Buy now": the large red pill of the item page (54px tall, 17px text) */
 .submitButton button {
-  min-height: 54px;
+  min-height: var(--capeswapOrderButtonHeight, 54px);
   font-size: 17px;
   line-height: 24px;
 }
 
 .finePrint {
-  margin: 10px 0 0 0;
+  margin: var(--capeswapOrderFinePrintGap, 10px) 0 0 0;
   padding: 0 24px;
   font-size: 13px;
   line-height: 18px;
@@ -163,7 +172,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: var(--capeswapOrderTapHeight, 44px);
   margin: 16px 24px 0 24px;
   padding: 0;
   font-size: 15px;
@@ -180,6 +189,6 @@
   }
 
   @media (--viewportMedium) {
-    margin: 16px 0 0 0;
+    margin: var(--capeswapOrderFieldGap, 16px) 0 0 0;
   }
 }

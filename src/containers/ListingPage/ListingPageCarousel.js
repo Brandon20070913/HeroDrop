@@ -128,6 +128,10 @@ import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/Cond
 import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
+import { usePriceCheck, usePriceCheckOn } from '../../util/capeswapPriceCheck';
+import { runningSaleOf } from '../../util/capeswapDeals';
+import PriceCheckSummary from './CapeSwapPriceCheck/PriceCheckSummary';
+import PriceCheckDetails from './CapeSwapPriceCheck/PriceCheckDetails';
 import { categoryHasBox } from '../../util/capeswapCondition';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
@@ -191,6 +195,9 @@ export const ListingPageComponent = props => {
   const searchSnippetsOn = useFeature22('searchSnippets');
   const shipsToOn = useFeature22('shipsTo');
   const shareKitOn = useFeature22('shareKit');
+  // CapeSwap Price Check (Build 5): on only while the server setting PRICE_CHECK is "true"
+  const priceCheckOn = usePriceCheckOn();
+  const shopSalesOn = useFeature22('shopSales');
   const {
     richProductSchema,
     listingConfig,
@@ -240,8 +247,11 @@ export const ListingPageComponent = props => {
   useTrackListingViewed(currentListing, isOwnListing);
   // CapeSwap Family Mode (10): a mature listing shows "Hidden by Family Mode" while it is on
   const familyGate = useFamilyModeGate(currentListing, isOwnListing);
-  // CapeSwap trust rebuild (1-7): recent sales of the same item, asked after the page is drawn
-  const recentSales = useRecentSales(currentListing?.id?.uuid);
+  // CapeSwap trust rebuild (1-7): recent sales of the same item, asked after the page is drawn.
+  // Not asked while Price Check is on: its panel takes the place of the line and the table.
+  const recentSales = useRecentSales(priceCheckOn ? null : currentListing?.id?.uuid);
+  // CapeSwap Price Check (Build 5): this listing's Price Check, asked after the page is drawn
+  const priceCheck = usePriceCheck(currentListing?.id?.uuid);
 
   const topbar = <TopbarContainer />;
 
@@ -418,6 +428,12 @@ export const ListingPageComponent = props => {
         }
       : {};
 
+  // CapeSwap Price Check (Build 5): the label compares the price a buyer pays for the item now,
+  // so the seller's running sale counts
+  const runningSale = shopSalesOn ? runningSaleOf(currentListing) : null;
+  const payCents =
+    price?.currency === 'USD' ? (runningSale ? runningSale.priceCents : price.amount) : null;
+
   // CapeSwap trust rebuild (1-1): the description and the seller move to the photo column
   const newOrder = isTrustSwitchOn('itemPageOrder');
   const sellerCard = <ItemSellerCard author={currentListing.author} />;
@@ -442,12 +458,289 @@ export const ListingPageComponent = props => {
         description={showDescription ? description : null}
         details={details}
       />
-      {/* CapeSwap trust rebuild (1-7): "Recent sales on CapeSwap", hidden with fewer than 3 */}
-      <RecentSalesTable
-        recentSales={recentSales}
+      {/* CapeSwap trust rebuild (1-7): "Recent sales on CapeSwap", hidden with fewer than 3.
+        While Price Check (Build 5) is on, its panel in the buy box shows the sales instead. */}
+      {priceCheckOn ? null : (
+        <RecentSalesTable
+          recentSales={recentSales}
+          publicData={publicData}
+          listingFields={listingConfig.listingFields}
+        />
+      )}
+    </>
+  );
+
+  // The parts of the buy column, in the order the page has always shown them. While Price Check
+  // (Build 5, PRICE_CHECK) is on, the same parts are laid out as a buy box and a facts area
+  // (see the columns below); nothing about a part itself changes.
+  const chipsPart = (
+    <>
+      <ItemChips chips={chips} />
+    </>
+  );
+  const titlePart = (
+    <>
+      {/* The title, with the heart that saves the listing at its right. Under it,
+                  the condition card (trust rebuild 1-2), before the price. */}
+      <div className={itemCss.titleRow}>
+        <h1 className={itemCss.title}>
+          <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
+        </h1>
+        {/* CapeSwap Share kit (22 features, 18): the Share button, then the heart */}
+        <div className={itemCss.titleActions}>
+          <ShareKit
+            title={title}
+            price={sharePrice}
+            photoUrl={sharePhotoUrlOf(currentListing)}
+            url={shareUrl}
+            onManageDisableScrolling={onManageDisableScrolling}
+          />
+          {canBeSaved ? (
+            <FavoriteButton
+              className={itemCss.favorite}
+              listingId={currentListing.id.uuid}
+              listingTitle={title}
+              variant="round"
+            />
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+  const conditionPart = (
+    <>
+      {conditionCardOn ? (
+        <ConditionCard
+          publicData={publicData}
+          metadata={metadata}
+          listingFields={listingConfig.listingFields}
+        />
+      ) : null}
+    </>
+  );
+  const pricePart = (
+    <>
+      <ItemPrice
+        // User friction Q6: the seller, for their own fee (invite reward)
+        author={ensuredAuthor}
+        price={price}
         publicData={publicData}
+        validListingTypes={config.listing.listingTypes}
+        marketplaceCurrency={config.currency}
+        showPromoNote={isGrandOpeningPromoOn()}
+        isAuthenticated={isAuthenticated}
+        currentUser={currentUser}
+        // CapeSwap trust rebuild (1-3): the total from the server's price lines
+        lineItems={restOfProps.lineItems}
+        lineItemsReady={!restOfProps.fetchLineItemsInProgress && !restOfProps.fetchLineItemsError}
+        marketplaceName={config.marketplaceName}
+        // User friction #22: sold or closed, so no discount or Gold lines
+        isSold={!!soldOrClosed(currentListing)}
+      />
+    </>
+  );
+  const recentLinePart = (
+    <>
+      {/* CapeSwap trust rebuild (1-7): "Very Good usually sells for $40 to $55" */}
+      <RecentSalesLine recentSales={recentSales} listingFields={listingConfig.listingFields} />
+    </>
+  );
+  const bundlePart = (
+    <>
+      {/* CapeSwap Bundle and save (22 features, 7): the seller's bundle offer */}
+      <BundleNote author={ensuredAuthor} />
+    </>
+  );
+  const pickupPart = (
+    <>
+      {/* CapeSwap Local pickup (22 features, 9): "Local pickup in Austin, TX." */}
+      <PickupListingNote listing={currentListing} />
+    </>
+  );
+  const trustChipsPart = (
+    <>
+      {/* CapeSwap (fix #18): at most 3 trust chips next to the price, in the owner's
+                  order. Everything else is in "Trust details" just below. */}
+      <TrustChips
+        listing={currentListing}
+        author={ensuredAuthor}
         listingFields={listingConfig.listingFields}
       />
+    </>
+  );
+  const trustDetailsPart = (
+    <>
+      <TrustDetails openForSeller={isOwnAfterMount}>
+        {/* CapeSwap Collector fact tags (22 features, 21): the key issue note, and
+                    the tags that had no room next to the price */}
+        <FactTagsDetails
+          listing={currentListing}
+          author={ensuredAuthor}
+          listingFields={listingConfig.listingFields}
+        />
+        {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10" */}
+        <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
+        {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
+        <BoxFlawsSummary listing={currentListing} />
+        {/* CapeSwap Sticker & Seal Check (5): "Sticker shown" and the tip */}
+        <StickerCheck
+          listing={currentListing}
+          listingFields={listingConfig.listingFields}
+          onManageDisableScrolling={onManageDisableScrolling}
+        />
+        {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
+        <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
+        {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
+        <ReceiptOnFile listing={currentListing} />
+        {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above
+                    retail." While Price Check (Build 5) is on, the line is in its panel. */}
+        {priceCheckOn ? null : <RetailCheck price={price} publicData={publicData} />}
+        {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
+        <PhotoProofBadge listing={currentListing} />
+        {/* CapeSwap Care Badges (4): smoke-free, pet-free ... */}
+        <CareBadges listing={currentListing} />
+        {/* CapeSwap History (17): "Sold on CapeSwap in Feb 2027 · Like new then · ..." */}
+        <HistoryPanel listing={currentListing} listingFields={listingConfig.listingFields} />
+      </TrustDetails>
+    </>
+  );
+  const boostPart = (
+    <>
+      {/* Boost trust (fix #28): for the seller, "Trust level 3 of 6" and what's left */}
+      {isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+        <BoostTrust listing={currentListing} listingFields={listingConfig.listingFields} />
+      ) : null}
+    </>
+  );
+  const arrivalPart = (
+    <>
+      {/* CapeSwap (fix #21): "Arrives about Dec 15 to 18. Estimate for US addresses" */}
+      {arrivalShipDays ? <ArrivalEstimate shipDays={arrivalShipDays} /> : null}
+    </>
+  );
+  const orderPart = (
+    <>
+      {/*
+                The template's order panel: the order form with the "Buy now" button on desktop,
+                and the fixed "Buy now" bar with the order modal on a phone.
+                The page shows the title, the price and the seller itself, so the panel leaves
+                them out. No onContactUser is handed to it: the form then has no "contact" link.
+              */}
+      <OrderPanel
+        className={itemCss.orderPanel}
+        listing={currentListing}
+        isOwnListing={isOwnListing}
+        onSubmit={handleOrderSubmit}
+        title={<FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />}
+        titleDesktop={false}
+        priceInModalOnly
+        hideAuthorInfo
+        sectionHeadingAs="h2"
+        payoutDetailsWarning={payoutDetailsWarning}
+        author={ensuredAuthor}
+        onManageDisableScrolling={onManageDisableScrolling}
+        {...restOfProps}
+        validListingTypes={config.listing.listingTypes}
+        marketplaceCurrency={config.currency}
+        dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
+        marketplaceName={config.marketplaceName}
+        showListingImage
+      />
+    </>
+  );
+  const guaranteePart = (
+    <>
+      {/* CapeSwap (fix #23): the "CapeSwap Guarantee" badge by the Buy button, with the
+                  3 steps of a claim */}
+      {!isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+        <GuaranteeBadge />
+      ) : null}
+    </>
+  );
+  const cartPart = (
+    <>
+      {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
+                  is still paid for one at a time through the checkout above. */}
+      <AddToCartButton listing={currentListing} />
+    </>
+  );
+  const shipsToPart = (
+    <>
+      {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
+      <ShipsToNote listing={currentListing} />
+    </>
+  );
+  const closestPart = (
+    <>
+      {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
+      <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
+    </>
+  );
+  const photoRequestPart = (
+    <>
+      {/* CapeSwap Photo Request (2): "Request a photo", and how the buyer's asks went */}
+      {/* Fix #15: "Ask about this item" and "Request a photo" side by side */}
+      <PhotoRequest
+        listing={currentListing}
+        isOwnListing={isOwnListing}
+        currentUser={currentUser}
+        onManageDisableScrolling={onManageDisableScrolling}
+        askButton={
+          aiFeatures.ask &&
+          !isOwnListing &&
+          currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
+            <AskJumpButton />
+          ) : null
+        }
+      />
+    </>
+  );
+  const repairPart = (
+    <>
+      {/* CapeSwap Repair Desk (20): with box flaws or a condition below Like new */}
+      <ListingRepairLink listing={currentListing} />
+    </>
+  );
+  const buyerNotePart = (
+    <>
+      <p className={itemCss.buyerNote}>
+        <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}
+        <NamedLink name="TermsOfServicePage" className={itemCss.buyerNoteLink}>
+          <FormattedMessage id="HeroDrop.item.buyerNoteLink" />
+        </NamedLink>
+      </p>
+    </>
+  );
+  const glancePart = (
+    <>
+      {/* CapeSwap Shipping and returns at a glance, with the guarantee as its last
+                  line. While its switch is off, the usual guarantee tile shows here. */}
+      <AtAGlance listing={currentListing} />
+    </>
+  );
+  const headsUpPart = (
+    <>
+      {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
+      <DeliveryHeadsUp listing={currentListing} />
+    </>
+  );
+  const sellerPart = (
+    <>
+      {newOrder ? null : sellerCard}
+      {newOrder ? null : questions}
+    </>
+  );
+  const chatPart = (
+    <>
+      <ItemInfoTile icon={TILE_CHAT}>
+        <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
+      </ItemInfoTile>
+    </>
+  );
+  const ownToolsPart = (
+    <>
+      {/* CapeSwap: Add photo proof, for the seller on their own live listing */}
+      {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
     </>
   );
 
@@ -494,7 +787,7 @@ export const ListingPageComponent = props => {
         />
       ) : null}
       <LayoutSingleColumn className={itemCss.pageRoot} topbar={topbar} footer={<FooterContainer />}>
-        <div className={itemCss.itemPage}>
+        <div className={classNames(itemCss.itemPage, { [itemCss.itemPageBuyBox]: priceCheckOn })}>
           <Notifications
             mounted={mounted}
             listing={currentListing}
@@ -517,6 +810,7 @@ export const ListingPageComponent = props => {
               className={classNames(itemCss.top, {
                 [itemCss.topWithPhotos]: showListingImage,
                 [itemCss.topNewOrder]: newOrder,
+                [itemCss.topBuyBox]: priceCheckOn,
               })}
             >
               {showListingImage ? (
@@ -536,199 +830,102 @@ export const ListingPageComponent = props => {
                 </div>
               ) : null}
 
-              <div className={itemCss.infoColumn}>
-                <ItemChips chips={chips} />
-                {/* The title, with the heart that saves the listing at its right. Under it,
-                  the condition card (trust rebuild 1-2), before the price. */}
-                <div className={itemCss.titleRow}>
-                  <h1 className={itemCss.title}>
-                    <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                  </h1>
-                  {/* CapeSwap Share kit (22 features, 18): the Share button, then the heart */}
-                  <div className={itemCss.titleActions}>
-                    <ShareKit
-                      title={title}
-                      price={sharePrice}
-                      photoUrl={sharePhotoUrlOf(currentListing)}
-                      url={shareUrl}
-                      onManageDisableScrolling={onManageDisableScrolling}
+              <div className={classNames(itemCss.infoColumn, { [itemCss.buyBox]: priceCheckOn })}>
+                {priceCheckOn ? (
+                  <>
+                    {/* CapeSwap Price Check (Build 5, PRICE_CHECK): the buy box. The title, the
+                      price, the Price Check label, "Buy now", "Add to cart" and the Guarantee
+                      come first and fit on a 1366 by 768 screen; the box stays on screen while
+                      the page scrolls (ItemPage.module.css, .buyBox). "Make offer" (Build 6)
+                      is to share the row with "Add to cart", so the box grows no taller.
+                      Everything else that was in this column is in the facts area below. */}
+                    {/* The chips say what the breadcrumb says. While the columns stack they are
+                      over the title as always; with two columns they open the facts area. */}
+                    <div className={itemCss.onlyStacked}>{chipsPart}</div>
+                    {titlePart}
+                    {/* The condition card keeps its place before the price while the columns
+                      stack (phones and tablets). With two columns it is under the photos. */}
+                    <div className={itemCss.onlyStacked}>{conditionPart}</div>
+                    {pricePart}
+                    <PriceCheckSummary
+                      ready={priceCheck.ready}
+                      data={priceCheck.data}
+                      priceCents={payCents}
                     />
-                    {canBeSaved ? (
-                      <FavoriteButton
-                        className={itemCss.favorite}
-                        listingId={currentListing.id.uuid}
-                        listingTitle={title}
-                        variant="round"
-                      />
-                    ) : null}
-                  </div>
-                </div>
-                {conditionCardOn ? (
-                  <ConditionCard
-                    publicData={publicData}
-                    metadata={metadata}
-                    listingFields={listingConfig.listingFields}
-                  />
-                ) : null}
-                <ItemPrice
-                  // User friction Q6: the seller, for their own fee (invite reward)
-                  author={ensuredAuthor}
-                  price={price}
-                  publicData={publicData}
-                  validListingTypes={config.listing.listingTypes}
-                  marketplaceCurrency={config.currency}
-                  showPromoNote={isGrandOpeningPromoOn()}
-                  isAuthenticated={isAuthenticated}
-                  currentUser={currentUser}
-                  // CapeSwap trust rebuild (1-3): the total from the server's price lines
-                  lineItems={restOfProps.lineItems}
-                  lineItemsReady={
-                    !restOfProps.fetchLineItemsInProgress && !restOfProps.fetchLineItemsError
-                  }
-                  marketplaceName={config.marketplaceName}
-                  // User friction #22: sold or closed, so no discount or Gold lines
-                  isSold={!!soldOrClosed(currentListing)}
-                />
-                {/* CapeSwap trust rebuild (1-7): "Very Good usually sells for $40 to $55" */}
-                <RecentSalesLine
-                  recentSales={recentSales}
-                  listingFields={listingConfig.listingFields}
-                />
-                {/* CapeSwap Bundle and save (22 features, 7): the seller's bundle offer */}
-                <BundleNote author={ensuredAuthor} />
-                {/* CapeSwap Local pickup (22 features, 9): "Local pickup in Austin, TX." */}
-                <PickupListingNote listing={currentListing} />
-                {/* CapeSwap (fix #18): at most 3 trust chips next to the price, in the owner's
-                  order. Everything else is in "Trust details" just below. */}
-                <TrustChips
-                  listing={currentListing}
-                  author={ensuredAuthor}
-                  listingFields={listingConfig.listingFields}
-                />
-                <TrustDetails openForSeller={isOwnAfterMount}>
-                  {/* CapeSwap Collector fact tags (22 features, 21): the key issue note, and
-                    the tags that had no room next to the price */}
-                  <FactTagsDetails
-                    listing={currentListing}
-                    author={ensuredAuthor}
-                    listingFields={listingConfig.listingFields}
-                  />
-                  {/* CapeSwap In-Hand Promise (8): "In hand · ships by Thu, Dec 10" */}
-                  <InHandPromise listing={currentListing} isOwnListing={isOwnListing} />
-                  {/* CapeSwap Box Condition Map (1): "Box: 2 flaws", a link down to the map */}
-                  <BoxFlawsSummary listing={currentListing} />
-                  {/* CapeSwap Sticker & Seal Check (5): "Sticker shown" and the tip */}
-                  <StickerCheck
-                    listing={currentListing}
-                    listingFields={listingConfig.listingFields}
-                    onManageDisableScrolling={onManageDisableScrolling}
-                  />
-                  {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
-                  <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
-                  {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
-                  <ReceiptOnFile listing={currentListing} />
-                  {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above retail." */}
-                  <RetailCheck price={price} publicData={publicData} />
-                  {/* CapeSwap Photo proof: "Photo proof · Dec 7" with the photo */}
-                  <PhotoProofBadge listing={currentListing} />
-                  {/* CapeSwap Care Badges (4): smoke-free, pet-free ... */}
-                  <CareBadges listing={currentListing} />
-                  {/* CapeSwap History (17): "Sold on CapeSwap in Feb 2027 · Like new then · ..." */}
-                  <HistoryPanel
-                    listing={currentListing}
-                    listingFields={listingConfig.listingFields}
-                  />
-                </TrustDetails>
-                {/* Boost trust (fix #28): for the seller, "Trust level 3 of 6" and what's left */}
-                {isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
-                  <BoostTrust
-                    listing={currentListing}
-                    listingFields={listingConfig.listingFields}
-                  />
-                ) : null}
-                {/* CapeSwap (fix #21): "Arrives about Dec 15 to 18. Estimate for US addresses" */}
-                {arrivalShipDays ? <ArrivalEstimate shipDays={arrivalShipDays} /> : null}
-
-                {/*
-                The template's order panel: the order form with the "Buy now" button on desktop,
-                and the fixed "Buy now" bar with the order modal on a phone.
-                The page shows the title, the price and the seller itself, so the panel leaves
-                them out. No onContactUser is handed to it: the form then has no "contact" link.
-              */}
-                <OrderPanel
-                  className={itemCss.orderPanel}
-                  listing={currentListing}
-                  isOwnListing={isOwnListing}
-                  onSubmit={handleOrderSubmit}
-                  title={
-                    <FormattedMessage id="ListingPage.orderTitle" values={{ title: richTitle }} />
-                  }
-                  titleDesktop={false}
-                  priceInModalOnly
-                  hideAuthorInfo
-                  sectionHeadingAs="h2"
-                  payoutDetailsWarning={payoutDetailsWarning}
-                  author={ensuredAuthor}
-                  onManageDisableScrolling={onManageDisableScrolling}
-                  {...restOfProps}
-                  validListingTypes={config.listing.listingTypes}
-                  marketplaceCurrency={config.currency}
-                  dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
-                  marketplaceName={config.marketplaceName}
-                  showListingImage
-                />
-
-                {/* CapeSwap (fix #23): the "CapeSwap Guarantee" badge by the Buy button, with the
-                  3 steps of a claim */}
-                {!isOwnAfterMount &&
-                currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
-                  <GuaranteeBadge />
-                ) : null}
-                {/* HeroDrop: "Add to cart", under "Buy now". The cart is only a list: every item
-                  is still paid for one at a time through the checkout above. */}
-                <AddToCartButton listing={currentListing} />
-                {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
-                <ShipsToNote listing={currentListing} />
-                {/* CapeSwap Sold out? Closest matches: on a sold or closed listing, the way on */}
-                <ClosestMatchesLink listing={currentListing} isOwnListing={isOwnListing} />
-                {/* CapeSwap Photo Request (2): "Request a photo", and how the buyer's asks went */}
-                {/* Fix #15: "Ask about this item" and "Request a photo" side by side */}
-                <PhotoRequest
-                  listing={currentListing}
-                  isOwnListing={isOwnListing}
-                  currentUser={currentUser}
-                  onManageDisableScrolling={onManageDisableScrolling}
-                  askButton={
-                    aiFeatures.ask &&
-                    !isOwnListing &&
-                    currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
-                      <AskJumpButton />
-                    ) : null
-                  }
-                />
-
-                {/* CapeSwap Repair Desk (20): with box flaws or a condition below Like new */}
-                <ListingRepairLink listing={currentListing} />
-
-                <p className={itemCss.buyerNote}>
-                  <FormattedMessage id="HeroDrop.item.buyerNote" />{' '}
-                  <NamedLink name="TermsOfServicePage" className={itemCss.buyerNoteLink}>
-                    <FormattedMessage id="HeroDrop.item.buyerNoteLink" />
-                  </NamedLink>
-                </p>
-                {/* CapeSwap Shipping and returns at a glance, with the guarantee as its last
-                  line. While its switch is off, the usual guarantee tile shows here. */}
-                <AtAGlance listing={currentListing} />
-                {/* CapeSwap Delivery Heads-Up (9): "Arrives in a 28 lb box ..." with its tags */}
-                <DeliveryHeadsUp listing={currentListing} />
-                {newOrder ? null : sellerCard}
-                {newOrder ? null : questions}
-                <ItemInfoTile icon={TILE_CHAT}>
-                  <FormattedMessage id="HeroDrop.item.chatNote" values={{ b: boldText }} />
-                </ItemInfoTile>
-                {/* CapeSwap: Add photo proof, for the seller on their own live listing */}
-                {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
+                    {orderPart}
+                    {cartPart}
+                    {guaranteePart}
+                    {arrivalPart}
+                    {bundlePart}
+                    {pickupPart}
+                    {shipsToPart}
+                    {closestPart}
+                    <PriceCheckDetails
+                      ready={priceCheck.ready}
+                      data={priceCheck.data}
+                      price={price}
+                      publicData={publicData}
+                      listingFields={listingConfig.listingFields}
+                    />
+                  </>
+                ) : (
+                  <>
+                    {chipsPart}
+                    {titlePart}
+                    {conditionPart}
+                    {pricePart}
+                    {recentLinePart}
+                    {bundlePart}
+                    {pickupPart}
+                    {trustChipsPart}
+                    {trustDetailsPart}
+                    {boostPart}
+                    {arrivalPart}
+                    {orderPart}
+                    {guaranteePart}
+                    {cartPart}
+                    {shipsToPart}
+                    {closestPart}
+                    {photoRequestPart}
+                    {repairPart}
+                    {buyerNotePart}
+                    {glancePart}
+                    {headsUpPart}
+                    {sellerPart}
+                    {chatPart}
+                    {ownToolsPart}
+                  </>
+                )}
               </div>
+
+              {/* CapeSwap Price Check (Build 5): what the buy box no longer holds, under the photos
+                (and, when the columns stack, right after the buy box) */}
+              {priceCheckOn ? (
+                <div className={itemCss.factsArea}>
+                  <div className={itemCss.onlyColumns}>{chipsPart}</div>
+                  {conditionCardOn ? (
+                    <div className={itemCss.onlyColumns}>
+                      <ConditionCard
+                        publicData={publicData}
+                        metadata={metadata}
+                        listingFields={listingConfig.listingFields}
+                        titleId="capeswapConditionCardTitleColumns"
+                      />
+                    </div>
+                  ) : null}
+                  {trustChipsPart}
+                  {trustDetailsPart}
+                  {boostPart}
+                  {photoRequestPart}
+                  {repairPart}
+                  {buyerNotePart}
+                  {glancePart}
+                  {headsUpPart}
+                  {sellerPart}
+                  {chatPart}
+                  {ownToolsPart}
+                </div>
+              ) : null}
 
               {/* CapeSwap trust rebuild (1-1): the description and the seller, in the photo
                 column under the photos. When the columns stack (phones), they come after the

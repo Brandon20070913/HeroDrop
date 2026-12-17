@@ -64,6 +64,7 @@ const capeswapRewards = require('./api/capeswapRewards');
 const capeswapLabels = require('./api/capeswapLabels');
 const capeswapCheckoutFast = require('./api/capeswapCheckoutFast');
 const capeswapCheckoutWallets = require('./api/capeswapCheckoutWallets');
+const capeswapPriceCheck = require('./api/capeswapPriceCheck');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -422,6 +423,10 @@ router.post('/capeswap/checkout/address-check', smallJson, (req, res) =>
 router.post('/capeswap/checkout/wallet-account', smallJson, (req, res) =>
   capeswapCheckoutWallets.walletAccount(req, res)
 );
+// CapeSwap Price Check, Build 5 (server/api/capeswapPriceCheck.js). Both answer 404 while
+// PRICE_CHECK is off.
+router.get('/capeswap/price-check', (req, res) => capeswapPriceCheck.priceCheck(req, res));
+router.get('/capeswap/price-check/sold', (req, res) => capeswapPriceCheck.sold(req, res));
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

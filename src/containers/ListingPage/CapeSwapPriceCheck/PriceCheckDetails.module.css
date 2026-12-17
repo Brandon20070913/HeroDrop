@@ -1,0 +1,112 @@
+/**
+ * CapeSwap Price Check (Build 5, PRICE_CHECK): the rest of Price Check under the buy box's
+ * buttons. The panel has the same quiet look as "Trust details": lines above and below, a row
+ * to open and close it.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-margin-top: 96px;
+}
+
+.panel {
+  border-top: 1px solid var(--hd-line);
+  border-bottom: 1px solid var(--hd-line);
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  color: var(--hd-ink);
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+}
+
+/* In the buy box on a desktop, with a mouse: a lower row, so the closed panel and the small
+   print under it fit on a 1366 by 768 screen */
+@media (min-width: 1072px) and (pointer: fine) {
+  .toggle {
+    min-height: 36px;
+  }
+}
+
+.chevron {
+  flex-shrink: 0;
+  stroke: var(--hd-ink);
+  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* Closed, except on a tall desktop screen, until someone opens or closes it */
+.body {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+
+  @media (min-width: 1072px) and (min-height: 900px) {
+    display: flex;
+  }
+}
+
+.body.bodyOpen {
+  display: flex;
+}
+
+.body.bodyClosed {
+  display: none;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  /* Retail Check's own line, without its usual space above */
+  & > p {
+    margin: 0;
+  }
+}
+
+.partTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}

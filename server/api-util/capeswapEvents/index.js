@@ -15,6 +15,9 @@
  *     (capeswapDeals/orderWatch.js): bundle stock, code counts, creator credit, invite rewards
  *   - orders cancelled before they were marked shipped -> their CapeSwap label is cancelled
  *     (capeswapLabels/cancelWatch.js), while the labels payout deduction is on
+ *   - orders that completed, or were cancelled or refunded, and live listings whose price
+ *     changed -> Price Check's sold records and price changes (capeswapPriceCheck/), while
+ *     PRICE_CHECK is on
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -34,6 +37,11 @@ const { feature22Switches } = require('../capeswapFeatures22/switches');
 const { createDiscordHandler, discordFeedWanted } = require('../capeswapDiscord/newListings');
 const { createOrderHandler, orderWatchWanted } = require('../capeswapDeals/orderWatch');
 const { createLabelsCancelHandler, labelsCancelWanted } = require('../capeswapLabels/cancelWatch');
+const {
+  createSoldHandler,
+  createPriceHistoryHandler,
+  priceCheckWanted,
+} = require('../capeswapPriceCheck');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -77,6 +85,11 @@ const startEventWatcher = (env = process.env) => {
   }
   if (labelsCancelWanted(env)) {
     handlers.push(createLabelsCancelHandler({ client, env }));
+  }
+  // CapeSwap Price Check (Build 5): sold records and price changes
+  if (priceCheckWanted(env)) {
+    handlers.push(createSoldHandler({ client }));
+    handlers.push(createPriceHistoryHandler({ client }));
   }
   if (handlers.length === 0) {
     return null;

@@ -6,6 +6,8 @@
  * button above it (54px, 17px text). After a click it is a quiet row: "In cart" and a link.
  */
 
+/* The item page's buy box (Price Check, Build 5) may set --capeswapOrderButtonHeight, so this
+   button stays as tall as "Buy now" above it. Not set: 54px, as always. */
 .root {
   display: flex;
   flex-direction: column;
@@ -19,7 +21,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 54px;
+  min-height: var(--capeswapOrderButtonHeight, 54px);
   margin: 0;
   padding: 0 22px;
 
@@ -52,7 +54,7 @@
 
 /* User friction #10: the button's place while the page finds out who is looking */
 .placeholder {
-  min-height: 54px;
+  min-height: var(--capeswapOrderButtonHeight, 54px);
 }
 
 /* After the click: "In cart" on the left, "View cart" on the right */
@@ -62,7 +64,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
-  min-height: 54px;
+  min-height: var(--capeswapOrderButtonHeight, 54px);
   padding: 5px 22px;
 
   border-radius: 27px;

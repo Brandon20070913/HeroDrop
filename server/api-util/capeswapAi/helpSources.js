@@ -21,6 +21,8 @@ const trust = require('../../../src/config/configCapeSwapTrust');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { isNew12On } = require('../capeswapNew12/switches');
 const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
+const { withSwitchQuestions } = require('../../../src/util/capeswapHelpQuestions');
+const { isBuyingOn } = require('../capeswapBuying/switches');
 const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
 const { orderCompletesSentence } = require('../../../src/config/configOrderCompletes');
 const {
@@ -120,9 +122,13 @@ const sellerBadgesSource = () => {
  */
 const customerServiceSources = () =>
   // Launch basics, Build 5: while it is on, the payout is counted from delivery
-  (isLaunchBasicOn('payoutAfterDelivery')
-    ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
-    : help.topics || []
+  // Questions about a part of the site with its own switch count only while it is on
+  withSwitchQuestions(
+    isLaunchBasicOn('payoutAfterDelivery')
+      ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
+      : help.topics || [],
+    help.switchQuestions,
+    id => isBuyingOn(id)
   ).reduce(
     (all, topic) =>
       all.concat(

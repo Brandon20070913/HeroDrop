@@ -13,6 +13,8 @@ import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { withSwappedAnswers } from '../../util/capeswapLineSwaps';
+import { withSwitchQuestions } from '../../util/capeswapHelpQuestions';
+import { isBuyingOnIn } from '../../util/capeswapBuying';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
 
@@ -143,12 +145,19 @@ const CustomerServicePage = () => {
   const { popular, links } = configHeroDropHelp;
   // Launch basics, Build 5: the payout is counted from delivery
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
+  // Questions about a part of the site with its own switch show only while that switch is on
+  // (the first: "How does Price Check work?", Build 5)
+  const buyingSwitches = useSelector(state => state.capeswapBuying?.switches);
   const topics = useMemo(
     () =>
-      afterDelivery
-        ? withSwappedAnswers(configHeroDropHelp.topics, configHeroDropHelp.afterDeliveryLines)
-        : configHeroDropHelp.topics,
-    [afterDelivery]
+      withSwitchQuestions(
+        afterDelivery
+          ? withSwappedAnswers(configHeroDropHelp.topics, configHeroDropHelp.afterDeliveryLines)
+          : configHeroDropHelp.topics,
+        configHeroDropHelp.switchQuestions,
+        id => isBuyingOnIn(buyingSwitches, id)
+      ),
+    [afterDelivery, buyingSwitches]
   );
   const questionIds = useMemo(() => questionIdsOf(topics), [topics]);
   const topicNames = useMemo(

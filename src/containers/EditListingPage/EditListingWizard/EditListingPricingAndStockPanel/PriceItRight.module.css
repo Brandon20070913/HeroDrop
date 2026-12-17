@@ -1,0 +1,86 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap Price Check (Build 5, PRICE_CHECK): the "Price it right" box on the price step. It
+ * looks like the step's "Price help" box: white, a thin line, ink text. No colour judges the
+ * price. A file of its own, so the sell form doesn't share a style file with other pages.
+ */
+
+/*
+ * Right under the price field and its notes, with the same pull-up and gap as the notes and the
+ * money box, so they stack evenly.
+ *
+ * The box holds its place while the answer is on its way: it is never lower than its shortest
+ * answer (the title and one sentence, three lines on a phone and two on a wider screen), so it
+ * never gets shorter when the answer arrives.
+ */
+.root {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 124px;
+  margin: -8px 0 24px;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+
+  @media (--viewportMedium) {
+    min-height: 104px;
+    margin: -16px 0 32px;
+  }
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+/* The sentences: where the numbers come from, "Not enough CapeSwap sales yet to compare." ... */
+.line {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * "Your price is in line with recent sales.", as the seller types. Its line is kept free while
+ * there is no price yet, so nothing under it moves at the first key.
+ */
+.yourPrice {
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+/* "Suggested range: $42 to $52, from 6 sales." */
+.suggested {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}

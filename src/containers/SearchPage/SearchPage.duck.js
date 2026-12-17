@@ -27,6 +27,7 @@ import { getUniverseField } from '../../util/capeswapUniverses';
 import { isFeature22OnInState } from '../../util/capeswapFeatures22';
 import { searchChoicesFor } from '../../util/capeswapShipsToCore';
 import { FACT_TAGS_PARAM } from '../../util/capeswapFactTags';
+import { SOLD_PARAM } from './CapeSwapSold/soldParam';
 
 // CapeSwap Exactly this item: the exact search keeps to the item number, not the words
 const omitKeywords = ({ keywords, ...rest }) => rest;
@@ -531,7 +532,18 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
   });
 
   // CapeSwap Say-it search: sayit and said only mark where the filters came from
-  const { page = 1, address, origin, sayit, said, exact, ...rest } = queryParams;
+  // CapeSwap Price Check (Build 5, PRICE_CHECK): "sold" is the page's own "Sold" switch.
+  // Sharetribe's search doesn't know it, so it is always taken out, with the build on or off.
+  const {
+    page = 1,
+    address,
+    origin,
+    sayit,
+    said,
+    exact,
+    [SOLD_PARAM]: omitSold,
+    ...rest
+  } = queryParams;
   // CapeSwap Exactly this item: "exact" is the item number to keep to, when the marketplace has
   // the item number field
   const exactNumber = hasItemNumberField(config.listing?.listingFields)

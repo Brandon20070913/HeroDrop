@@ -436,6 +436,116 @@ describe('CapeSwap: a collection item has no listing page', () => {
   );
 });
 
+// CapeSwap Price Check (Build 5, PRICE_CHECK). The sales here are made up for the test only.
+describe('CapeSwap Price Check: the buy box on the item page', () => {
+  const PRICE_CHECK_ANSWER = {
+    ok: true,
+    available: true,
+    matched: true,
+    canMatch: true,
+    graded: false,
+    days: 365,
+    compare: {
+      count: 4,
+      middle: 5000,
+      low: 4000,
+      high: 6500,
+      from: '2026-06-02',
+      to: '2026-12-01',
+    },
+    lastSold: [{ soldOn: '2026-12-01', amount: 5500, facts: { condition: 'very-good' } }],
+    suggested: null,
+    active: null,
+    retail: null,
+    history: [],
+    hearts: null,
+  };
+  const renderItemPage = switches => {
+    const config = getConfig('carousel');
+    const routeConfiguration = getRouteConfiguration(config.layout);
+    const ListingPage = routeConfiguration.find(conf => conf.name === 'ListingPage').component;
+    return render(
+      <ListingPage
+        params={{ id, slug }}
+        scrollingDisabled={false}
+        onManageDisableScrolling={noop}
+        callSetInitialValues={noop}
+        setInitialValues={noop}
+        onFetchTransactionLineItems={noop}
+        onSendInquiry={noop}
+        onInitializeCardPaymentData={noop}
+        onFetchTimeSlots={noop}
+      />,
+      {
+        initialState: { ...initialState, capeswapBuying: { switches } },
+        config,
+        routeConfiguration,
+      }
+    );
+  };
+  const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const realFetch = window.fetch;
+
+  beforeEach(() => {
+    require('../../util/capeswapPriceCheck').clearPriceCheckForTests();
+    window.fetch = jest.fn(url =>
+      `${url}`.includes('/api/capeswap/price-check?')
+        ? Promise.resolve({ ok: true, json: () => Promise.resolve(PRICE_CHECK_ANSWER) })
+        : Promise.resolve({ ok: false, json: () => Promise.resolve(null) })
+    );
+  });
+  afterEach(() => {
+    window.fetch = realFetch;
+  });
+
+  it('switch off: no Price Check, no buy box, and the server is not asked', async () => {
+    const { container } = renderItemPage({ buyerPriceCheck: false });
+    await waitFor(() => {
+      expect(screen.getByTestId('carousel')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('capeswap-price-check-summary')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('capeswap-price-check')).not.toBeInTheDocument();
+    expect(container.querySelector('.buyBox')).toBeNull();
+    expect(container.querySelector('.factsArea')).toBeNull();
+    expect(container.querySelector('.infoColumn')).not.toBeNull();
+    const asked = window.fetch.mock.calls.map(call => `${call[0]}`);
+    expect(asked.filter(url => url.includes('price-check'))).toHaveLength(0);
+  });
+
+  it('switch on: the label sits between the price and the order form, the rest under them', async () => {
+    const { container } = renderItemPage({ buyerPriceCheck: true });
+    const summary = await screen.findByTestId('capeswap-price-check-summary');
+    await waitFor(() => {
+      // These tests draw text keys, not sentences: any of the three labels
+      expect(summary).toHaveTextContent(/HeroDrop\.priceCheck\.label\./);
+    });
+    const buyBox = container.querySelector('.buyBox');
+    const facts = container.querySelector('.factsArea');
+    expect(buyBox).not.toBeNull();
+    expect(facts).not.toBeNull();
+    // One page title in the box, then the price, then the label, then the order form
+    const title = within(buyBox).getAllByRole('heading', { level: 1 })[0];
+    const price = buyBox.querySelector('.priceBlock');
+    const order = buyBox.querySelector('.orderPanel');
+    expect(price).not.toBeNull();
+    expect(order).not.toBeNull();
+    expect(before(title, price)).toBe(true);
+    expect(before(price, summary)).toBe(true);
+    expect(before(summary, order)).toBe(true);
+    // The rest of Price Check is in the box too, under the order form
+    const details = await screen.findByTestId('capeswap-price-check');
+    expect(buyBox.contains(details)).toBe(true);
+    expect(before(order, details)).toBe(true);
+    // The facts area follows the buy box, and the older sales line is not on the page twice
+    expect(before(buyBox, facts)).toBe(true);
+    expect(screen.queryByTestId('capeswap-recent-sales-line')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('capeswap-recent-sales')).not.toBeInTheDocument();
+    // Asked once, for this listing
+    const asked = window.fetch.mock.calls.map(call => `${call[0]}`);
+    expect(asked.filter(url => url.includes('/api/capeswap/price-check?'))).toHaveLength(1);
+  });
+});
+
 describe('Duck', () => {
   const listingFields = [];
   const config = {
