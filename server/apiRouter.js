@@ -67,6 +67,7 @@ const capeswapCheckoutWallets = require('./api/capeswapCheckoutWallets');
 const capeswapPriceCheck = require('./api/capeswapPriceCheck');
 const capeswapOffers = require('./api/capeswapOffers');
 const capeswapAlerts = require('./api/capeswapAlerts');
+const capeswapSwitches = require('./api/capeswapSwitches');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -441,6 +442,9 @@ router.post('/capeswap/offers/hearts', smallJson, (req, res) =>
 router.post('/capeswap/alerts/save', smallJson, (req, res) => capeswapAlerts.save(req, res));
 router.post('/capeswap/alerts/remove', smallJson, (req, res) => capeswapAlerts.remove(req, res));
 router.post('/capeswap/alerts/pause', smallJson, (req, res) => capeswapAlerts.pause(req, res));
+// CapeSwap Build 8: the owner's switches page (/admin/switches). Admins only; names and yes/no
+// only, never a setting's value.
+router.get('/capeswap/admin/switches', (req, res) => capeswapSwitches.adminSwitches(req, res));
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin
