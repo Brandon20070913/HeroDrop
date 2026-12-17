@@ -81,8 +81,13 @@ const CANCEL_OR_REFUND_TRANSITIONS = [
 ];
 
 // The buyer paid
-// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
-const PAID_TRANSITIONS = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
+// so is the same payment made with the buyer's saved card)
+const PAID_TRANSITIONS = [
+  'transition/confirm-payment',
+  'transition/confirm-offer-payment',
+  'transition/autopay-offer',
+];
 // The seller marked the order shipped (the process calls it "delivered"), or the operator did
 const SHIPPED_TRANSITIONS = ['transition/mark-delivered', 'transition/operator-mark-delivered'];
 

@@ -12,6 +12,9 @@
  * - 3 rounds: an offer and a counter each. After the third counter the buyer accepts or declines.
  * - An offer or a counter lasts 24 hours. An accepted offer is held 24 hours.
  * - Send offer to Hearts: at least 5% off, valid 48 hours, once in 7 days for one listing.
+ * - Build 6B (OFFERS_AUTOPAY): a buyer with a saved card and a saved address can tick "Pay
+ *   automatically if the seller accepts" for the amount they name. It counts for that amount
+ *   only, and never for more than the total the buyer saw.
  *
  * A plain CommonJS file, like capeswapPriceCheckCore.js, so the server reads it without a build
  * step. Money is always in whole US cents.
@@ -46,6 +49,8 @@ const counterPending = n => `counter-${n}-pending`;
 
 const REQUEST_PAYMENT_FOR_OFFER = step('request-payment-for-offer');
 const CONFIRM_OFFER_PAYMENT = step('confirm-offer-payment');
+// Build 6B: CapeSwap's server charges the buyer's saved card right after the accept step
+const AUTOPAY_OFFER = step('autopay-offer');
 const EXPIRE_OFFER_HOLD = step('expire-offer-hold');
 const EXPIRE_OFFER_PAYMENT = step('expire-offer-payment');
 const CANCEL_OFFER_HOLD = step('cancel-offer-hold');
@@ -76,6 +81,7 @@ const STEPS = (() => {
   });
   add('request-payment-for-offer', STATES.ACCEPTED, STATES.PENDING_PAYMENT);
   add('confirm-offer-payment', STATES.PENDING_PAYMENT, STATES.PURCHASED);
+  add('autopay-offer', STATES.ACCEPTED, STATES.PURCHASED);
   add('expire-offer-hold', STATES.ACCEPTED, STATES.HOLD_EXPIRED);
   add('expire-offer-payment', STATES.PENDING_PAYMENT, STATES.HOLD_EXPIRED);
   add('cancel-offer-hold', STATES.ACCEPTED, STATES.CLOSED);
@@ -87,8 +93,10 @@ const STEP_NAMES = Object.keys(STEPS);
 const stepsTo = state => STEP_NAMES.filter(name => STEPS[name].to === state);
 const stepsToAny = states => STEP_NAMES.filter(name => states.includes(STEPS[name].to));
 
+// The two steps that pay an accepted offer: the buyer at checkout, or the saved card
+const PAID_OFFER_STEPS = [CONFIRM_OFFER_PAYMENT, AUTOPAY_OFFER];
 // An order whose last step is one of these is an offer that was not paid (yet)
-const UNPAID_OFFER_STEPS = STEP_NAMES.filter(name => name !== CONFIRM_OFFER_PAYMENT);
+const UNPAID_OFFER_STEPS = STEP_NAMES.filter(name => !PAID_OFFER_STEPS.includes(name));
 // The seller's turn, the buyer's turn, on hold for the buyer
 const SELLER_TURN_STEPS = stepsToAny(ROUNDS.map(offerPending));
 const BUYER_TURN_STEPS = stepsToAny(ROUNDS.map(counterPending));
@@ -99,7 +107,7 @@ const OPEN_STEPS = [...SELLER_TURN_STEPS, ...BUYER_TURN_STEPS, ...HOLD_STEPS];
 const HOLD_EXPIRED_STEPS = [EXPIRE_OFFER_HOLD, EXPIRE_OFFER_PAYMENT];
 // The hold is over, one way or another
 const HOLD_OVER_STEPS = [
-  CONFIRM_OFFER_PAYMENT,
+  ...PAID_OFFER_STEPS,
   ...HOLD_EXPIRED_STEPS,
   CANCEL_OFFER_HOLD,
   CANCEL_OFFER_PAYMENT,
@@ -107,10 +115,10 @@ const HOLD_OVER_STEPS = [
 // The buyer named an amount
 const BUYER_AMOUNT_STEPS = STEP_NAMES.filter(name => name.startsWith(step('make-offer-')));
 // An order was paid: the normal payment, or the payment of an accepted offer
-const PAID_STEPS = [step('confirm-payment'), CONFIRM_OFFER_PAYMENT];
+const PAID_STEPS = [step('confirm-payment'), ...PAID_OFFER_STEPS];
 // Only this site's server may run these (they set a price, hold stock or start a payment)
 const SERVER_ONLY_STEPS = STEP_NAMES.filter(name =>
-  /\/(make-offer-|accept-offer-|accept-counter-|counter-offer-|request-payment-for-offer$)/.test(
+  /\/(make-offer-|accept-offer-|accept-counter-|counter-offer-|request-payment-for-offer$|autopay-offer$)/.test(
     name
   )
 );
@@ -348,8 +356,17 @@ const timeOf = value => {
  * The offer note of an order, always in the same shape. Only this site's server writes it.
  *
  * @param {Object?} metadata the order's metadata
+ * Build 6B adds three parts, all optional:
+ *   autopayOk      true when the order runs on the process version that has autopay-offer
+ *   autopay        the buyer's "pay automatically" choice for one amount:
+ *                  { forInCents, maxTotalInCents, addressId, at }. Never a card and never an
+ *                  address: addressId only names an entry of the buyer's own address book.
+ *   autopayFailed  { at, reason } when the automatic payment did not go through
+ *                  (reason: 'card', 'address', 'total' or 'error')
+ *
  * @returns {{ amounts: Array<{ by: string, inCents: number, at: string }>,
- *   acceptedInCents: number|null, acceptedAt: string|null }}
+ *   acceptedInCents: number|null, acceptedAt: string|null, autopayOk: boolean,
+ *   autopay: Object|null, autopayFailed: Object|null }}
  */
 const offerNoteOf = metadata => {
   const raw = metadata?.[rules().orderKey || 'capeswapOffer'];
@@ -357,12 +374,38 @@ const offerNoteOf = metadata => {
   const amounts = (Array.isArray(note.amounts) ? note.amounts : []).filter(
     a => a && [CUSTOMER, PROVIDER].includes(a.by) && isCents(a.inCents)
   );
+  const choice = note.autopay && typeof note.autopay === 'object' ? note.autopay : null;
+  const failed =
+    note.autopayFailed && typeof note.autopayFailed === 'object' ? note.autopayFailed : null;
   return {
     amounts: amounts.map(a => ({ by: a.by, inCents: a.inCents, at: `${a.at || ''}` })),
     acceptedInCents: isCents(note.acceptedInCents) ? note.acceptedInCents : null,
     acceptedAt: timeOf(note.acceptedAt) != null ? note.acceptedAt : null,
+    autopayOk: note.autopayOk === true,
+    autopay:
+      choice &&
+      isCents(choice.forInCents) &&
+      isCents(choice.maxTotalInCents) &&
+      typeof choice.addressId === 'string' &&
+      choice.addressId
+        ? {
+            forInCents: choice.forInCents,
+            maxTotalInCents: choice.maxTotalInCents,
+            addressId: choice.addressId,
+            at: `${choice.at || ''}`,
+          }
+        : null,
+    autopayFailed: failed
+      ? {
+          at: `${failed.at || ''}`,
+          reason: AUTOPAY_REASONS.includes(failed.reason) ? failed.reason : 'error',
+        }
+      : null,
   };
 };
+
+// Build 6B: why an automatic payment did not go through
+const AUTOPAY_REASONS = ['card', 'address', 'total', 'error'];
 
 const lastAmountOf = note => {
   const amounts = note?.amounts || [];
@@ -371,15 +414,52 @@ const lastAmountOf = note => {
 const lastAmountBy = (note, by) =>
   [...(note?.amounts || [])].reverse().find(a => a.by === by) || null;
 
-/** The note after one more amount (what the server saves with the step). */
-const noteWithAmount = (note, { by, inCents, at }) => ({
+/**
+ * Build 6B: the buyer's "pay automatically" choice, while it counts: the order can run the
+ * step, and the amount on the table is the buyer's own amount the choice was made for.
+ *
+ * @param {Object} note from offerNoteOf
+ * @returns {{ forInCents, maxTotalInCents, addressId, at }|null}
+ */
+const autopayOf = note => {
+  const last = lastAmountOf(note);
+  const choice = note?.autopay || null;
+  return note?.autopayOk === true &&
+    choice &&
+    last?.by === CUSTOMER &&
+    last.inCents === choice.forInCents
+    ? choice
+    : null;
+};
+
+// Build 6B: the parts of a note that stay with the order whatever happens next
+const keptOf = note => (note?.autopayOk === true ? { autopayOk: true } : {});
+
+/**
+ * The note after one more amount (what the server saves with the step). A "pay
+ * automatically" choice counts for one amount only: it is kept when it comes with this
+ * amount (autopay), and dropped otherwise.
+ */
+const noteWithAmount = (note, { by, inCents, at }, { autopay = null } = {}) => ({
   amounts: [...(note?.amounts || []), { by, inCents, at }],
+  ...keptOf(note),
+  ...(autopay && by === CUSTOMER && autopay.forInCents === inCents ? { autopay } : {}),
 });
 /** The note after the offer was accepted: the last amount is the accepted price. */
 const noteAccepted = (note, at) => ({
   amounts: note?.amounts || [],
   acceptedInCents: lastAmountOf(note)?.inCents || null,
   acceptedAt: at,
+  ...keptOf(note),
+  ...(autopayOf(note) ? { autopay: note.autopay } : {}),
+});
+/** The note after the automatic payment did not go through: the offer stays on its hold. */
+const noteAutopayFailed = (note, { at, reason }) => ({
+  amounts: note?.amounts || [],
+  acceptedInCents: note?.acceptedInCents || null,
+  acceptedAt: note?.acceptedAt || null,
+  ...keptOf(note),
+  autopayFailed: { at, reason: AUTOPAY_REASONS.includes(reason) ? reason : 'error' },
 });
 
 const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
@@ -566,10 +646,12 @@ module.exports = {
   counterPending,
   REQUEST_PAYMENT_FOR_OFFER,
   CONFIRM_OFFER_PAYMENT,
+  AUTOPAY_OFFER,
   EXPIRE_OFFER_HOLD,
   EXPIRE_OFFER_PAYMENT,
   CANCEL_OFFER_HOLD,
   CANCEL_OFFER_PAYMENT,
+  PAID_OFFER_STEPS,
   UNPAID_OFFER_STEPS,
   SELLER_TURN_STEPS,
   BUYER_TURN_STEPS,
@@ -600,6 +682,9 @@ module.exports = {
   lastAmountBy,
   noteWithAmount,
   noteAccepted,
+  noteAutopayFailed,
+  autopayOf,
+  AUTOPAY_REASONS,
   buyerCountsOf,
   buyerLimitProblem,
   deadlineOf,

@@ -19,6 +19,9 @@
  *
  * Nothing here creates a payment, a refund or a payout: those are Sharetribe's own actions in
  * the process. The rules are in src/util/capeswapOffersCore.js.
+ *
+ * Build 6B (OFFERS_AUTOPAY), "Pay automatically if the seller accepts", is in autopay.js: this
+ * file saves the buyer's choice with their amount, and calls it right after an accept step.
  */
 const sharetribeSdk = require('sharetribe-flex-sdk');
 
@@ -33,6 +36,7 @@ const capeswapBlocks = require('../capeswapSafety/blocks');
 const capeswapDeals = require('../capeswapDeals');
 const { transactionLineItems } = require('../lineItems');
 const { fetchCommission } = require('../sdk');
+const autopay = require('./autopay');
 
 const { UUID } = sharetribeSdk.types;
 
@@ -230,8 +234,11 @@ const withoutSellerDeals = deals =>
 /**
  * The price lines for an amount on the table: the item at the amount, the listing's own
  * shipping, CapeSwap's fee on the amount. No discount: those are decided when the buyer pays.
+ * (Build 6B: goldBuyer adds a Gold member's own savings, for a payment made without the
+ * checkout page.)
  */
-const linesForAmount = async ({ sdk, listing, author, amountInCents, env = process.env }) => {
+const linesForAmount = async params => {
+  const { sdk, listing, author, amountInCents, goldBuyer = false, env = process.env } = params;
   const [assets, deals] = await Promise.all([
     fetchCommission(sdk),
     capeswapDeals.resolveDeals({
@@ -258,6 +265,7 @@ const linesForAmount = async ({ sdk, listing, author, amountInCents, env = proce
     {
       offerPriceInCents: amountInCents,
       ...(deals ? { deals: withoutSellerDeals(deals) } : {}),
+      ...(goldBuyer === true ? { goldBuyer: true } : {}),
       env,
     }
   );
@@ -305,7 +313,9 @@ const hiddenAmountsOf = async (client, listingId, priceInCents) => {
  * and the numbers.
  *
  * @returns {Promise<Object>} { canOffer, problem, priceInCents, minInCents, shippingInCents,
- *   picks, left, pausedUntil }
+ *   picks, left, pausedUntil, autopay }
+ *   autopay (Build 6B): null while that build is off, else what the buyer has saved for
+ *   "Pay automatically": { ready, needs, card: { brand, last4 }, addressLines }
  */
 const checkListing = async ({ sdk, user, listingId, env = process.env, now = Date.now() }) => {
   const { listing, author, stock } = await loadListing(sdk, listingId);
@@ -341,7 +351,11 @@ const checkListing = async ({ sdk, user, listingId, env = process.env, now = Dat
   const counts = core.buyerCountsOf(txs, listingId);
   const left = Math.max(0, (rules().maxPerListing || 3) - counts.onListing);
   const limit = core.buyerLimitProblem(counts);
-  return limit ? refuse(limit, { left }) : { canOffer: true, problem: null, ...numbers, left };
+  // Build 6B: also for a buyer whose offer is open, who may name their next amount
+  const autopayInfo = await autopay.sheetInfoFor({ sdk, listing, env });
+  return limit
+    ? refuse(limit, { left, autopay: autopayInfo })
+    : { canOffer: true, problem: null, ...numbers, left, autopay: autopayInfo };
 };
 
 /**
@@ -356,7 +370,10 @@ const checkListing = async ({ sdk, user, listingId, env = process.env, now = Dat
  * @param {string?} params.listingId for a first offer
  * @param {string?} params.transactionId for the next offer of a thread
  * @param {number} params.amountInCents
- * @returns {Promise<{ transactionId: string, state: string, auto: 'accept'|'decline'|null }>}
+ * @param {boolean?} params.autopay Build 6B: the buyer ticked "Pay automatically if the seller
+ *   accepts" for this amount
+ * @returns {Promise<{ transactionId: string, state: string, auto: 'accept'|'decline'|null,
+ *   autopay: 'paid'|'failed'|null }>}
  */
 const makeOffer = async params => {
   const { sdk, getTrustedSdk, client, user, transactionId, amountInCents } = params;
@@ -432,15 +449,38 @@ const makeOffer = async params => {
     throw e;
   }
 
+  // Build 6B: a new offer starts on the process version that can pay automatically while
+  // that build is on; an offer that started earlier keeps its own version
+  const canAutopay = tx ? note.autopayOk : autopay.isAutopayOn(env);
+  const linesFor = ({ goldBuyer = false } = {}) =>
+    linesForAmount({ sdk, listing, author, amountInCents, goldBuyer, env });
+  const choice =
+    params.autopay === true
+      ? await autopay.choiceFor({
+          sdk,
+          listing,
+          amountInCents,
+          orderCanRunIt: canAutopay,
+          linesFor,
+          fail: createOfferError,
+          env,
+          now,
+        })
+      : null;
+
   const auto = core.autoAnswerOf(
     amountInCents,
     await hiddenAmountsOf(client, listingId, priceInCents)
   );
   const transition = core.buyerOfferStep(lastStep, auto);
   const at = new Date(now).toISOString();
-  const named = core.noteWithAmount(note, { by: core.CUSTOMER, inCents: amountInCents, at });
+  const named = core.noteWithAmount(
+    { ...note, autopayOk: canAutopay },
+    { by: core.CUSTOMER, inCents: amountInCents, at },
+    { autopay: choice }
+  );
   const savedNote = auto === 'accept' ? core.noteAccepted(named, at) : named;
-  const lineItems = await linesForAmount({ sdk, listing, author, amountInCents, env });
+  const lineItems = await linesFor();
   const stepParams = {
     lineItems,
     metadata: { [rules().orderKey]: savedNote },
@@ -457,7 +497,7 @@ const makeOffer = async params => {
           params: stepParams,
         })
       : await trustedSdk.transactions.initiate({
-          processAlias: rules().processAlias,
+          processAlias: autopay.processAliasFor(env),
           transition,
           params: { listingId: listing.id, ...stepParams },
         });
@@ -465,11 +505,31 @@ const makeOffer = async params => {
     throw offerErrorOf(e) || e;
   }
   const newId = idOf(response?.data?.data?.id) || idOf(tx?.id);
+  let paid = null;
   if (auto === 'accept') {
-    await setHold(client, listingId, core.holdUntilOf(at));
+    // Build 6B: the seller's hidden amount accepted it, and the buyer chose to pay now
+    paid = await autopay.payAccepted({
+      client,
+      transactionId: newId,
+      buyerId,
+      sellerId: idOf(author?.id),
+      listing,
+      note: savedNote,
+      linesFor,
+      env,
+      now,
+    });
+    if (paid !== 'paid') {
+      await setHold(client, listingId, core.holdUntilOf(at));
+    }
   }
   log({ event: 'offer-made', round: core.standingOf(transition)?.round || null, auto });
-  return { transactionId: newId, state: core.STEPS[transition].to, auto };
+  return {
+    transactionId: newId,
+    state: paid === 'paid' ? core.STATES.PURCHASED : core.STEPS[transition].to,
+    auto,
+    autopay: paid,
+  };
 };
 
 /**
@@ -480,7 +540,7 @@ const makeOffer = async params => {
  * @param {string} params.transactionId
  * @param {'accept'|'counter'|'decline'|'withdraw'} params.action
  * @param {number?} params.amountInCents for a counter
- * @returns {Promise<{ transactionId: string, state: string }>}
+ * @returns {Promise<{ transactionId: string, state: string, autopay: 'paid'|'failed'|null }>}
  */
 const answerOffer = async params => {
   const { sdk, getTrustedSdk, client, user, transactionId, action, amountInCents } = params;
@@ -564,11 +624,32 @@ const answerOffer = async params => {
   } catch (e) {
     throw offerErrorOf(e) || e;
   }
+  let paid = null;
   if (action === 'accept') {
-    await setHold(client, listingId, core.holdUntilOf(at));
+    // Build 6B: the buyer chose "Pay automatically if the seller accepts" for this amount
+    const agreed = core.lastAmountOf(note)?.inCents;
+    paid = await autopay.payAccepted({
+      client,
+      transactionId: idOf(tx.id),
+      buyerId: customerId,
+      sellerId: providerId,
+      listing,
+      note: core.noteAccepted(note, at),
+      linesFor: ({ goldBuyer = false } = {}) =>
+        linesForAmount({ sdk, listing, author, amountInCents: agreed, goldBuyer, env }),
+      env,
+      now,
+    });
+    if (paid !== 'paid') {
+      await setHold(client, listingId, core.holdUntilOf(at));
+    }
   }
   log({ event: `offer-${action}`, by: role });
-  return { transactionId: idOf(tx.id), state: core.STEPS[transition].to };
+  return {
+    transactionId: idOf(tx.id),
+    state: paid === 'paid' ? core.STATES.PURCHASED : core.STEPS[transition].to,
+    autopay: paid,
+  };
 };
 
 /**

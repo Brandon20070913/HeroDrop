@@ -226,11 +226,14 @@ export const justBoughtListingId = (transaction, currentUser, now = new Date()) 
   if (!isBuyer || !listingId || resolveLatestProcessName(processName) !== PURCHASE_PROCESS_NAME) {
     return null;
   }
-  // An accepted offer is paid with its own step (CapeSwap offers, Build 6)
+  // An accepted offer is paid with its own step (CapeSwap offers, Build 6), or with the
+  // buyer's saved card (Build 6B)
   const paid = transitions.find(t =>
-    [purchaseTransitions.CONFIRM_PAYMENT, purchaseTransitions.CONFIRM_OFFER_PAYMENT].includes(
-      t.transition
-    )
+    [
+      purchaseTransitions.CONFIRM_PAYMENT,
+      purchaseTransitions.CONFIRM_OFFER_PAYMENT,
+      purchaseTransitions.AUTOPAY_OFFER,
+    ].includes(t.transition)
   );
   const paidAt = paid?.createdAt ? new Date(paid.createdAt).getTime() : NaN;
   const age = now.getTime() - paidAt;

@@ -238,6 +238,8 @@ export const GOLD_COUNTED_TRANSITIONS = [
   'transition/confirm-payment',
   // CapeSwap offers (Build 6): the payment of an accepted offer
   'transition/confirm-offer-payment',
+  // Build 6B: the same payment, made with the buyer's saved card
+  'transition/autopay-offer',
   'transition/mark-delivered',
   'transition/operator-mark-delivered',
   'transition/mark-received-from-purchased',

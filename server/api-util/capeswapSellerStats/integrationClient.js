@@ -18,12 +18,26 @@ const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 const MAX_TRIES = 4;
 
 class IntegrationApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, codes = []) {
     super(message);
     this.name = 'IntegrationApiError';
     this.status = status;
+    // Sharetribe's own names for what went wrong ("transaction-payment-failed"). Names only:
+    // never the answer's text.
+    this.codes = codes;
   }
 }
+
+const codesOf = async res => {
+  try {
+    const json = await res.json();
+    return (Array.isArray(json?.errors) ? json.errors : [])
+      .map(e => e?.code)
+      .filter(code => typeof code === 'string');
+  } catch (e) {
+    return [];
+  }
+};
 
 const defaultTransport = (url, options) => fetch(url, options);
 const defaultWait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -106,7 +120,9 @@ const createIntegrationClient = options => {
     lastCall[method] = now();
   };
 
-  const call = async (method, path, { query, body } = {}) => {
+  // once: a write that must not be sent a second time after an unclear answer (a payment
+  // step). "Too many requests" is still tried again: Sharetribe did nothing with that call.
+  const call = async (method, path, { query, body, once = false } = {}) => {
     for (let attempt = 1; attempt <= MAX_TRIES; attempt += 1) {
       await keepPace(method);
       const bearer = await accessToken();
@@ -127,12 +143,17 @@ const createIntegrationClient = options => {
         token = null;
         continue;
       }
-      if (RETRYABLE_STATUSES.includes(res.status) && attempt < MAX_TRIES) {
+      const mayRetry = RETRYABLE_STATUSES.includes(res.status) && (!once || res.status === 429);
+      if (mayRetry && attempt < MAX_TRIES) {
         await wait(2000 * attempt);
         continue;
       }
       if (!res.ok) {
-        throw new IntegrationApiError(`Sharetribe answered ${res.status} to ${path}.`, res.status);
+        throw new IntegrationApiError(
+          `Sharetribe answered ${res.status} to ${path}.`,
+          res.status,
+          await codesOf(res)
+        );
       }
       return res.json();
     }
@@ -141,7 +162,7 @@ const createIntegrationClient = options => {
 
   return {
     get: (path, query) => call('GET', path, { query }),
-    post: (path, body, query) => call('POST', path, { body, query }),
+    post: (path, body, query, options) => call('POST', path, { body, query, ...options }),
   };
 };
 

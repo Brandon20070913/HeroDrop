@@ -9,14 +9,17 @@
  *
  * Nothing here talks to a server. Every function takes a book and gives back a new one, so the
  * rules can be tested by themselves (capeswapAddressBookCore.test.js).
+ *
+ * A plain CommonJS file, like capeswapOffersCore.js, so the server reads it without a build
+ * step (Build 6B reads a buyer's saved address when it pays an accepted offer for them).
  */
-import configBuying from '../config/configCapeSwapBuying';
+const configBuying = require('../config/configCapeSwapBuying');
 
-export const ADDRESS_BOOK_KEY = configBuying.addressBook.key;
-export const MAX_ADDRESSES = configBuying.addressBook.max;
+const ADDRESS_BOOK_KEY = configBuying.addressBook.key;
+const MAX_ADDRESSES = configBuying.addressBook.max;
 
 // The checkout form's names for the shipping address fields
-export const ADDRESS_FORM_FIELDS = [
+const ADDRESS_FORM_FIELDS = [
   'recipientName',
   'recipientPhoneNumber',
   'recipientAddressLine1',
@@ -44,7 +47,7 @@ const text = (value, max = 120) =>
  * @param {Object?} raw { name, phone, line1, line2, postal, city, state, country }
  * @returns {Object|null}
  */
-export const cleanAddress = raw => {
+const cleanAddress = raw => {
   if (!raw || typeof raw !== 'object') {
     return null;
   }
@@ -82,7 +85,7 @@ const withOneDefault = book => {
  * @param {Object?} privateData the account's private data
  * @returns {Array<Object>}
  */
-export const addressBookOf = privateData => {
+const addressBookOf = privateData => {
   const saved = privateData?.[ADDRESS_BOOK_KEY];
   if (!Array.isArray(saved)) {
     return [];
@@ -107,7 +110,7 @@ export const addressBookOf = privateData => {
  * @param {Array<Object>} book
  * @returns {Object|null} the default address, or null for an empty book
  */
-export const defaultAddressOf = book => (book || []).find(a => a.isDefault) || book?.[0] || null;
+const defaultAddressOf = book => (book || []).find(a => a.isDefault) || book?.[0] || null;
 
 const lower = value => text(value).toLowerCase();
 
@@ -115,7 +118,7 @@ const lower = value => text(value).toLowerCase();
  * Do two addresses send a parcel to the same person at the same place? Capital letters and
  * extra spaces do not count, and neither does the phone number.
  */
-export const sameAddress = (a, b) =>
+const sameAddress = (a, b) =>
   !!a &&
   !!b &&
   ['name', 'line1', 'line2', 'postal', 'city', 'state', 'country'].every(
@@ -125,7 +128,7 @@ export const sameAddress = (a, b) =>
 /**
  * A new id for an address. It only tells the addresses of one book apart.
  */
-export const newAddressId = () =>
+const newAddressId = () =>
   `${Math.random()
     .toString(36)
     .slice(2, 8)}${Date.now()
@@ -142,7 +145,7 @@ export const newAddressId = () =>
  *   reason: 'invalid' (a needed part is missing) or 'limit' (the book already holds 5).
  *   An address that is in the book already is not added twice (added: false).
  */
-export const addAddress = (book, raw, { id = newAddressId(), makeDefault = false } = {}) => {
+const addAddress = (book, raw, { id = newAddressId(), makeDefault = false } = {}) => {
   const address = cleanAddress(raw);
   if (!address) {
     return { ok: false, reason: 'invalid' };
@@ -171,12 +174,12 @@ export const addAddress = (book, raw, { id = newAddressId(), makeDefault = false
 /**
  * Take an address out of a book. If it was the default, the first one left becomes the default.
  */
-export const removeAddress = (book, id) => withOneDefault(book.filter(a => a.id !== id));
+const removeAddress = (book, id) => withOneDefault(book.filter(a => a.id !== id));
 
 /**
  * Make one address the default. A book without that address stays as it is.
  */
-export function setDefaultAddress(book, id) {
+function setDefaultAddress(book, id) {
   return book.some(a => a.id === id) ? book.map(a => ({ ...a, isDefault: a.id === id })) : book;
 }
 
@@ -187,7 +190,7 @@ export function setDefaultAddress(book, id) {
  * @param {Object?} address
  * @returns {Object} { recipientName, recipientPhoneNumber, ... }; every field undefined for null
  */
-export const addressToFormValues = address => ({
+const addressToFormValues = address => ({
   recipientName: address?.name || undefined,
   recipientPhoneNumber: address?.phone || undefined,
   recipientAddressLine1: address?.line1 || undefined,
@@ -204,7 +207,7 @@ export const addressToFormValues = address => ({
  * @param {Object?} values the form's values
  * @returns {Object|null}
  */
-export const addressFromFormValues = values =>
+const addressFromFormValues = values =>
   cleanAddress({
     name: values?.recipientName,
     phone: values?.recipientPhoneNumber,
@@ -219,7 +222,7 @@ export const addressFromFormValues = values =>
 /**
  * The address an order was started with (the order's protectedData.shippingDetails), or null.
  */
-export const addressFromShippingDetails = details =>
+const addressFromShippingDetails = details =>
   cleanAddress({
     name: details?.name,
     phone: details?.phoneNumber,
@@ -238,7 +241,7 @@ export const addressFromShippingDetails = details =>
  * @param {Object} address
  * @returns {Array<string>}
  */
-export const addressLines = address => {
+const addressLines = address => {
   if (!address) {
     return [];
   }
@@ -252,5 +255,48 @@ export const addressLines = address => {
  * Does a listing ship to this address? countries is the listing's list of countries, or null
  * when it ships everywhere (or the "Ships to" feature is off).
  */
-export const shipsToAddress = (address, countries) =>
+const shipsToAddress = (address, countries) =>
   !!address && (!Array.isArray(countries) || countries.includes(address.country));
+
+/**
+ * An address as an order keeps it (the order's protectedData.shippingDetails), the same shape
+ * the checkout form saves.
+ *
+ * @param {Object?} address from the book
+ * @returns {Object|null}
+ */
+const shippingDetailsOf = address =>
+  address
+    ? {
+        name: address.name,
+        phoneNumber: address.phone || undefined,
+        address: {
+          city: address.city,
+          country: address.country,
+          line1: address.line1,
+          line2: address.line2 || undefined,
+          postalCode: address.postal,
+          state: address.state || undefined,
+        },
+      }
+    : null;
+
+module.exports = {
+  ADDRESS_BOOK_KEY,
+  MAX_ADDRESSES,
+  ADDRESS_FORM_FIELDS,
+  cleanAddress,
+  addressBookOf,
+  defaultAddressOf,
+  sameAddress,
+  newAddressId,
+  addAddress,
+  removeAddress,
+  setDefaultAddress,
+  addressToFormValues,
+  addressFromFormValues,
+  addressFromShippingDetails,
+  addressLines,
+  shipsToAddress,
+  shippingDetailsOf,
+};

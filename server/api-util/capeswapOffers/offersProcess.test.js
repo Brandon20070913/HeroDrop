@@ -1,6 +1,7 @@
 /**
- * Offers (Build 6, switch OFFERS): the prepared order process in ext/offers/default-purchase.
- * It must be today's process with offer steps added, and nothing else.
+ * Offers (Build 6, switch OFFERS; Build 6B, switch OFFERS_AUTOPAY): the prepared order process
+ * in ext/offers/default-purchase. It must be today's process with offer steps added, and
+ * nothing else.
  */
 const fs = require('fs');
 const path = require('path');
@@ -60,10 +61,56 @@ describe('the prepared offers process (ext/offers/default-purchase)', () => {
     expect(squeezed(withoutOffers)).toBe(squeezed(today));
   });
 
-  it('adds 45 steps, every one named for offers', () => {
-    expect(steps).toHaveLength(45);
+  it('adds 46 steps, every one named for offers', () => {
+    expect(steps).toHaveLength(46);
     steps.forEach(s => expect(s.name).toMatch(/offer|counter/));
-    expect(new Set(steps.map(s => s.name)).size).toBe(45);
+    expect(new Set(steps.map(s => s.name)).size).toBe(46);
+  });
+
+  it('Build 6B: charges the saved card in one step that only CapeSwap can run', () => {
+    const auto = step('autopay-offer').text;
+    expect(auto).toContain(':actor :actor.role/operator');
+    expect(auto).toContain(':privileged? true');
+    expect(auto).toContain(':from :state/offer-accepted');
+    expect(auto).toContain(':to :state/purchased');
+    // The address, the lines and the held unit first; the card last, so a refused card
+    // changes nothing
+    const order = [
+      ':action/update-protected-data',
+      ':action/privileged-set-line-items',
+      ':action/accept-stock-reservation',
+      ':action/stripe-create-payment-intent, :config {:use-customer-default-payment-method? true}',
+      ':action/stripe-capture-payment-intent',
+    ].map(action => auto.indexOf(action));
+    order.forEach(at => expect(at).toBeGreaterThan(0));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // Sharetribe confirms a saved-card payment itself
+    expect(auto).not.toContain(':action/stripe-confirm-payment-intent');
+    // No other step charges a saved card
+    expect(edn.split(':use-customer-default-payment-method?')).toHaveLength(2);
+
+    const emails = blocksOf(newEmails);
+    const onAuto = emails.filter(e => e.text.includes(':on :transition/autopay-offer'));
+    expect(onAuto.map(e => e.text.match(/:template :([a-z-]+)/)[1]).sort()).toEqual([
+      'purchase-new-order',
+      'purchase-offer-autopaid-to-customer',
+      'purchase-order-receipt',
+      'purchase-shipping-reminder',
+    ]);
+    // Where an automatic payment may follow, the "accepted" emails wait a minute (Sharetribe
+    // drops a waiting email when the order moves on)
+    const email = name => emails.find(e => e.name === `notification/${name}`).text;
+    ROUNDS.forEach(n => {
+      [
+        `accept-offer-${n}-to-customer`,
+        `make-offer-${n}-auto-accept-to-customer`,
+        `make-offer-${n}-auto-accept-to-provider`,
+      ].forEach(name => {
+        expect(email(name)).toContain('[:time/first-entered-state :state/offer-accepted]');
+        expect(email(name)).toContain('"PT1M"');
+      });
+      expect(email(`accept-counter-${n}-to-customer`)).not.toContain(':at');
+    });
   });
 
   it('lets only the server run a step that sets a price, holds stock or starts a payment', () => {
@@ -125,8 +172,10 @@ describe('the prepared offers process (ext/offers/default-purchase)', () => {
       .filter(s => !s.text.includes(':to :state/offer-accepted'))
       .forEach(s => expect(s.text).not.toContain(':action/create-pending-stock-reservation'));
 
-    expect(step('confirm-offer-payment').text).toContain(':action/accept-stock-reservation');
-    expect(step('confirm-offer-payment').text).toContain(':to :state/purchased');
+    ['confirm-offer-payment', 'autopay-offer'].forEach(name => {
+      expect(step(name).text).toContain(':action/accept-stock-reservation');
+      expect(step(name).text).toContain(':to :state/purchased');
+    });
     [
       'expire-offer-hold',
       'expire-offer-payment',
@@ -190,7 +239,7 @@ describe('the prepared offers process (ext/offers/default-purchase)', () => {
       expect(fs.existsSync(path.join(FOLDER, 'templates', name, `${name}-html.html`))).toBe(true);
       expect(fs.existsSync(path.join(FOLDER, 'templates', name, `${name}-subject.txt`))).toBe(true);
     });
-    expect(templates.filter(name => name.startsWith('purchase-offer-'))).toHaveLength(16);
+    expect(templates.filter(name => name.startsWith('purchase-offer-'))).toHaveLength(17);
   });
 
   it('keeps the offer emails to amounts: no names, no contact details, no banned words', () => {
@@ -198,7 +247,7 @@ describe('the prepared offers process (ext/offers/default-purchase)', () => {
     const folders = fs
       .readdirSync(path.join(FOLDER, 'templates'))
       .filter(name => name.startsWith('purchase-offer-'));
-    expect(folders).toHaveLength(16);
+    expect(folders).toHaveLength(17);
     folders.forEach(name => {
       ['html.html', 'subject.txt'].forEach(end => {
         const text = fs.readFileSync(

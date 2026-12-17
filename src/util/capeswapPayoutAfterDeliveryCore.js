@@ -35,8 +35,13 @@ const TRANSITIONS = {
 };
 const CARRIER_DELIVERED_STATE = 'carrier-delivered';
 
-// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
-const PAID = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
+// so is the same payment made with the buyer's saved card)
+const PAID = [
+  'transition/confirm-payment',
+  'transition/confirm-offer-payment',
+  'transition/autopay-offer',
+];
 // The seller (or CapeSwap) marked it shipped: the order is on its way
 const SHIPPED = ['transition/mark-delivered', 'transition/operator-mark-delivered'];
 

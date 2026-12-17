@@ -5,7 +5,7 @@
 
 import { PAYMENT_METHOD_CARD, stripePaymentMethodInfo } from './paymentMethods';
 // CapeSwap offers (Build 6, OFFERS): the offer steps and the states they lead to. They exist
-// only in the process version behind the alias default-purchase/offers-1
+// only in the process versions behind the aliases default-purchase/offers-1 and offers-2
 // (ext/offers/default-purchase); the rules are in src/util/capeswapOffersCore.js.
 import * as offersCore from '../util/capeswapOffersCore';
 
@@ -286,6 +286,8 @@ export const isRelevantPastTransition = transition => {
     transitions.CONFIRM_PAYMENT,
     // CapeSwap offers (Build 6): the payment of an accepted offer
     transitions.CONFIRM_OFFER_PAYMENT,
+    // Build 6B: the same payment, made with the buyer's saved card
+    transitions.AUTOPAY_OFFER,
     transitions.AUTO_CANCEL,
     transitions.CANCEL,
     transitions.MARK_DELIVERED,

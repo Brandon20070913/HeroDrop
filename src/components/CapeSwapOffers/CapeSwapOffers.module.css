@@ -676,3 +676,107 @@
   font-weight: var(--fontWeightMedium);
   color: var(--hd-ink);
 }
+
+/* ================ Build 6B: "Pay automatically if the seller accepts" ================ */
+
+.autopay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px;
+
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 14px;
+}
+
+.autopayTitle {
+  margin: 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* The whole line is the tap target */
+.autopayLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+}
+
+.autopayBox {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--hd-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.autopayDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On the Offers tab: the seller's "Pays instantly if you accept" */
+.autopayBadge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 12px;
+
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--hd-tile);
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.autopayFailed {
+  margin: 0;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-red-dark);
+}
+
+.paidNote {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+
+  border-radius: 14px;
+  background-color: var(--hd-tile);
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}

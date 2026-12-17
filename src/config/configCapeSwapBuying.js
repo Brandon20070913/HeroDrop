@@ -17,6 +17,10 @@
 //                         accepted offer, and "Send offer to Hearts". Offers are steps of the
 //                         purchase process on Sharetribe (ext/offers/). It needs the Integration
 //                         API keys. OFFERS_MIN_PERCENT changes the lowest offer (default 60).
+//   OFFERS_AUTOPAY=true   Build 6B: "Pay automatically if the seller accepts" on the offer
+//                         sheet, for a buyer with a saved card and a saved address. It needs
+//                         OFFERS=true, CHECKOUT_FAST=true (the address book) and the process
+//                         version behind default-purchase/offers-2.
 //
 // (The file ends with "module.exports" on purpose: the server reads it too.)
 const configCapeSwapBuying = {
@@ -27,6 +31,7 @@ const configCapeSwapBuying = {
     // Not "priceCheck": that name is the older Too-good-to-be-true check (configFeatures22.js)
     { id: 'buyerPriceCheck', setting: 'PRICE_CHECK' },
     { id: 'offers', setting: 'OFFERS' },
+    { id: 'offersAutopay', setting: 'OFFERS_AUTOPAY' },
   ],
 
   // Build 1: the buyer's address book. It is kept in the buyer's own account, in the private
@@ -169,6 +174,12 @@ const configCapeSwapBuying = {
     //   the order's metadata (only this server writes it): { amounts: [{ by, inCents, at }],
     //   acceptedInCents, acceptedAt }. Only the buyer and the seller of that order read it.
     orderKey: 'capeswapOffer',
+    // Build 6B (OFFERS_AUTOPAY): "Pay automatically if the seller accepts"
+    autopay: {
+      // The process version that has the step autopay-offer. While OFFERS_AUTOPAY is on, new
+      // offers start on it; an offer that started earlier is paid by hand as before.
+      processAlias: 'default-purchase/offers-2',
+    },
     // Send offer to Hearts: a private lower price for everyone who hearted the listing
     hearts: {
       // At least this many percent off the price
