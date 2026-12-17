@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server';
 import configureStore from '../../store';
 import configHeroDrop from '../../config/configHeroDrop';
 import configHeroDropHelp from '../../config/configHeroDropHelp';
+import configCapeSwapBuying from '../../config/configCapeSwapBuying';
 import configRepairPartners from '../../config/configRepairPartners';
 import { createCurrentUser } from '../../util/testData';
 import { getPolicyLinkProps } from '../../util/heroDropPolicy';
@@ -312,6 +313,104 @@ describe('CustomerServicePage', () => {
     answerLinks.forEach(link => {
       expect(link.getAttribute('href')).toMatch(/^(\/[a-z]|mailto:)/);
     });
+  });
+});
+
+describe('questions that show only while their switch is on (Build 8)', () => {
+  const { switchQuestions } = configHeroDropHelp;
+  const flagIds = configCapeSwapBuying.flags.map(flag => flag.id);
+  const allOn = () => ({
+    initialState: {
+      ...configureStore({}).getState(),
+      capeswapBuying: { switches: Object.fromEntries(flagIds.map(id => [id, true])) },
+    },
+  });
+
+  it('covers checkout, Price Check, offers and alerts', () => {
+    expect(switchQuestions.map(entry => [entry.buying, entry.topic, entry.question.id])).toEqual([
+      ['buyerPriceCheck', 'buying', 'price-check'],
+      ['checkoutFast', 'buying', 'saved-addresses'],
+      ['checkoutWallets', 'fees', 'apple-google-pay'],
+      ['offers', 'buying', 'make-offer'],
+      ['offersAutopay', 'buying', 'offer-autopay'],
+      ['offers', 'selling', 'offers-for-sellers'],
+      ['alerts', 'buying', 'alerts'],
+    ]);
+  });
+
+  it('names a real switch and a real topic, with its own address and real links', () => {
+    const routes = getRouteConfiguration();
+    const topicIds = topics.map(topic => topic.id);
+    const baseIds = topics.flatMap(topic => topic.questions).map(q => q.id);
+    const ids = switchQuestions.map(entry => entry.question.id);
+    expect(new Set([...baseIds, ...ids]).size).toEqual(baseIds.length + ids.length);
+    switchQuestions.forEach(({ topic, buying, question }) => {
+      expect(flagIds).toContain(buying);
+      expect(topicIds).toContain(topic);
+      expect(question.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(question.question.trim().length).toBeGreaterThan(0);
+      const lines = [question.answer].flat(2);
+      expect(lines.length).toBeGreaterThan(0);
+      lines.forEach(line => expect(typeof line).toEqual('string'));
+      linkTargetsOf(question.answer).forEach(target => {
+        if (target.startsWith('#')) {
+          expect([...baseIds, ...ids]).toContain(target.slice(1));
+        } else if (target !== 'email') {
+          expect(Object.keys(links)).toContain(target);
+          const link = links[target];
+          expect(routes.some(route => route.name === (link.page || 'CMSPage'))).toBe(true);
+        }
+      });
+    });
+  });
+
+  it('keeps to the word rules', () => {
+    switchQuestions.forEach(({ question }) => {
+      const words = `${question.question} ${[question.answer].flat(2).join(' ')}`;
+      expect(words).not.toMatch(/authentic|verified|official|licensed|guaranteed real/i);
+      expect(words).not.toMatch(/\bguests?\b|\brewards?\b|\bpremium\b|\bgold\b/i);
+      expect(words).not.toMatch(/[^\s@()[\]]+@[^\s@()[\]]+\.[a-z]{2,}|mailto:/i);
+    });
+  });
+
+  it('shows none of them while the switches are off', async () => {
+    await renderPage();
+    switchQuestions.forEach(({ question }) =>
+      expect(screen.queryByRole('button', { name: question.question })).not.toBeInTheDocument()
+    );
+  });
+
+  it('shows each one while its switch is on, without the notes for the owner', async () => {
+    const { container } = await renderPage(allOn());
+    const text = container.textContent;
+    switchQuestions.forEach(({ question }) => {
+      expect(screen.getByRole('button', { name: question.question })).toBeInTheDocument();
+      if (question.check) {
+        expect(text).not.toContain(question.check);
+      }
+    });
+    // The answers' links go to real pages
+    const hrefs = Array.from(container.querySelectorAll('[id$="-answer"] a')).map(link =>
+      link.getAttribute('href')
+    );
+    expect(hrefs).toContain('/inbox/offers');
+    expect(hrefs).toContain('/account/alerts');
+    expect(hrefs).toContain('/email-settings');
+  });
+
+  it('shows only the questions of the switches that are on', async () => {
+    await renderPage({
+      initialState: {
+        ...configureStore({}).getState(),
+        capeswapBuying: { switches: { alerts: true } },
+      },
+    });
+    expect(
+      screen.getByRole('button', { name: 'How do I get told when an item is listed?' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'How do I make an offer?' })
+    ).not.toBeInTheDocument();
   });
 });
 

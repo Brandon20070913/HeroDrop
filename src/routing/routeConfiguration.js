@@ -27,6 +27,8 @@ const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../cont
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 // CapeSwap labels, Build 2: Account settings > Ship from
 const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" */ '../containers/ShipFromPage/ShipFromPage'));
+// CapeSwap Build 8: the owner's switches page (/admin/switches)
+const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
@@ -481,6 +483,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapReviewPage,
+    },
+    // CapeSwap Build 8: each switch of the checkout, Price Check, offers and alerts job, and
+    // whether it is on. Admins only: the server checks ADMIN_USER_IDS for every request.
+    {
+      path: '/admin/switches',
+      name: 'CapeSwapSwitchesPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapSwitchesPage,
     },
     // CapeSwap Insurance Report (18): the signed-in owner's collection, ready to print. Shows
     // "not found" while the feature is switched off.

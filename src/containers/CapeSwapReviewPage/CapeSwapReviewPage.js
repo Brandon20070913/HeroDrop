@@ -241,6 +241,12 @@ const CapeSwapReviewPage = () => {
   } else {
     body = (
       <>
+        {/* CapeSwap Build 8: the switches of the checkout, Price Check, offers and alerts job */}
+        <p className={css.switchesLine}>
+          <NamedLink name="CapeSwapSwitchesPage" className={css.switchesLink}>
+            <FormattedMessage id="HeroDrop.switches.adminLink" />
+          </NamedLink>
+        </p>
         {data.aiToday ? (
           <p className={css.spend}>
             <FormattedMessage

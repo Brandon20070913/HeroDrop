@@ -35,8 +35,9 @@ const money = require('./configMoney');
 const guarantee = require('./configCapeSwapGuarantee');
 // When an order is complete: the same sentence everywhere (configOrderCompletes.js)
 const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('./configOrderCompletes');
-// The Price Check numbers ("3 or more sales", "within 10%") come from configCapeSwapBuying.js
-const { priceCheck } = require('./configCapeSwapBuying');
+// The Price Check numbers ("3 or more sales", "within 10%") come from configCapeSwapBuying.js,
+// and so do the numbers of the saved addresses, offers and alerts answers
+const { priceCheck, addressBook, offers, alerts } = require('./configCapeSwapBuying');
 
 const sellerFee = money.sellerFeePercent;
 // An amount in dollars as the answers write it: $105, $10.50
@@ -424,6 +425,115 @@ const configHeroDropHelp = {
         ],
       },
     },
+    {
+      // The faster checkout (Build 1): the server setting CHECKOUT_FAST
+      topic: 'buying',
+      buying: 'checkoutFast',
+      question: {
+        id: 'saved-addresses',
+        question: 'Can I save my shipping address for next time?',
+        check:
+          'New on Dec 17, 2026 (Build 8). Read it once against the checkout page before CHECKOUT_FAST goes on at the live site.',
+        answer: [
+          'Yes. At checkout, tick "Save this address for next time". It is kept private in your account.',
+          `You can save up to ${addressBook.max} addresses. At checkout you pick one, make one the default or remove one.`,
+          'On your next order your address and your saved card are filled in for you. You see "Review and pay": check them, then press the Pay button, which shows the total.',
+          'To save a card, tick "Save card details for future orders" when you pay. You can remove it later under [Payment methods](paymentMethods).',
+          'For a US address we may suggest a corrected one. You choose which to use: the suggestion or the one you typed.',
+        ],
+      },
+    },
+    {
+      // Apple Pay and Google Pay (Build 2): the server setting CHECKOUT_WALLETS
+      topic: 'fees',
+      buying: 'checkoutWallets',
+      question: {
+        id: 'apple-google-pay',
+        question: 'Can I pay with Apple Pay or Google Pay?',
+        check:
+          "New on Dec 17, 2026 (Build 8). Google Pay did not show in the owner's Dec 16 test: make sure both buttons show before CHECKOUT_WALLETS goes on at the live site.",
+        answer: [
+          'Yes, when your phone or browser has Apple Pay or Google Pay set up. The button is at the top of the checkout page, under "Express checkout". If it is not there, this device or browser does not offer it, and you can pay with a card.',
+          'Add your shipping address first. Then tap the button and confirm in Apple Pay or Google Pay.',
+          'You pay the same total as with a card: the item price and shipping. There are no buyer fees. The payment is handled by Stripe.',
+        ],
+      },
+    },
+    {
+      // Offers (Build 6): the server setting OFFERS. The buyer's side.
+      topic: 'buying',
+      buying: 'offers',
+      question: {
+        id: 'make-offer',
+        question: 'How do I make an offer?',
+        check:
+          'New on Dec 17, 2026 (Build 8). The failed deal sentence has to match the Buyer rules once the lawyer has approved the offer wording.',
+        answer: [
+          'When a seller takes offers, the item page has "Make offer" under Buy now. Type the price you want to pay, or tap one of the quick picks. The sheet shows the lowest offer you can send, and the total: your offer plus the listed shipping. There are no buyer fees.',
+          'An offer is an amount only. You cannot add a message. Chat opens after you pay.',
+          `Your offer lasts ${offers.offerHours} hours. The seller can accept it, decline it or answer with a counter price. You can answer a counter the same way, for ${offers.rounds} rounds at most.`,
+          `You can send ${offers.maxPerListing} offers on one item, and have ${offers.maxOpen} open offers at a time.`,
+          `If the seller accepts, the item is held for you for ${offers.holdHours} hours. Pay in that time under [Offers](offers). If you don't pay, the hold ends and it counts as one failed deal.`,
+          'All your offers are under Messages, on the Offers tab. We also email you when the seller answers.',
+        ],
+      },
+    },
+    {
+      // Automatic payment (Build 6B): the server setting OFFERS_AUTOPAY
+      topic: 'buying',
+      buying: 'offersAutopay',
+      question: {
+        id: 'offer-autopay',
+        question: 'What does "Pay automatically if the seller accepts" do?',
+        check:
+          'New on Dec 17, 2026 (Build 8). The paid path was not tested with a real charge. Read it again after the developer review.',
+        answer: [
+          'It is a box you can tick on the offer sheet. If the seller accepts, we charge your saved card right away: your offer plus the listed shipping. The sheet shows the most you will pay before you send the offer.',
+          'You need a saved card under [Payment methods](paymentMethods) and a saved shipping address. You can save an address the next time you check out. The item has to ship to that address.',
+          'Discount codes are not used on an automatic payment.',
+          `If the charge does not go through, nothing is paid. The item is still held for you, and you have ${offers.holdHours} hours to pay yourself.`,
+          'It is your choice each time. Leave the box unticked to pay yourself after the seller accepts.',
+        ],
+      },
+    },
+    {
+      // Offers (Build 6): the server setting OFFERS. The seller's side.
+      topic: 'selling',
+      buying: 'offers',
+      question: {
+        id: 'offers-for-sellers',
+        question: 'How do offers work for sellers?',
+        check:
+          'New on Dec 17, 2026 (Build 8). The fee sentence has to match the Fees page once the lawyer has approved the offer wording.',
+        answer: [
+          'Buyers can offer a lower price on your listing. "Allow offers" is on the sell form. Turn it off there if you only want your listed price.',
+          `Offers are under Messages, on the Offers tab. You have ${offers.offerHours} hours to accept, decline or counter. A counter has to be more than the buyer's offer and less than your price.`,
+          'On the sell form you can also set two amounts that only you see: accept right away at or above one amount, and decline right away below another.',
+          `When an offer is accepted, your listing shows "On hold" while the buyer pays. The buyer has ${offers.holdHours} hours. If they don't pay, the hold ends and your listing is open again.`,
+          `CapeSwap's ${sellerFee}% fee is worked out on the accepted amount, not on your listed price. Each offer shows about how much you get.`,
+          `"Send offer to Hearts", on your own listing's page, sends one private lower price to everyone who hearted the listing. It has to be at least ${offers.hearts.minPercentOff}% off. It lasts ${offers.hearts.validHours} hours and the first to pay gets it. You can send one every ${offers.hearts.everyDays} days.`,
+        ],
+      },
+    },
+    {
+      // Alerts (Build 7): the server setting ALERTS
+      topic: 'buying',
+      buying: 'alerts',
+      question: {
+        id: 'alerts',
+        question: 'How do I get told when an item is listed?',
+        check:
+          'New on Dec 17, 2026 (Build 8). Alert emails need the email service settings on Render. Until they are set, finds show on the Alerts page only.',
+        answer: [
+          'Search for what you want, then press "Tell me when one is listed". It is on every search and category page, and also when a search finds nothing. We save your words and your filters.',
+          'On a sold item, press "Tell me when another one is listed".',
+          `You can save up to ${alerts.maxAlerts} alerts. You see them, pause them and delete them under [Alerts](alerts) in your account settings. What we found for you shows there too.`,
+          `Your hearts and your wishlist get alerts with nothing to set up. We tell you when a new listing fits a wishlist item. For an item you hearted, we tell you when the price drops ${alerts.priceDropPercent}% or more, when the seller sends you a private price, and when an item that was on hold is for sale again.`,
+          `We email you the first find for an alert right away. After that you get at most one email a day for each alert, and at most ${alerts.emailsPerDay} alert emails a day. Every email has a link to stop alert emails. You can also turn them off and on under [Email settings](emailSettings).`,
+          'An alert looks for every word you typed, so a short search finds more.',
+        ],
+      },
+    },
   ],
 
   // "Suggestions for you": the six popular links, in order. The first three show in the middle
@@ -460,6 +570,10 @@ const configHeroDropHelp = {
     password: { page: 'PasswordChangePage' },
     profileSettings: { page: 'ProfileSettingsPage' },
     manageAccount: { page: 'ManageAccountPage' },
+    // Build 8: the pages the offers and alerts answers point to
+    offers: { page: 'InboxPage', params: { tab: 'offers' } },
+    alerts: { page: 'CapeSwapAlertsPage' },
+    emailSettings: { page: 'CapeSwapEmailSettingsPage' },
   },
 };
 

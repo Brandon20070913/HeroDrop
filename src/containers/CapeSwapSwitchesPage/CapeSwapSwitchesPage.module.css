@@ -1,0 +1,196 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap switches page (/admin/switches): the page width and title of the admin page, then
+   one white card for each switch. */
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.header {
+  max-width: 760px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+/* The notes are as wide as the cards under them */
+.howCard {
+  max-width: 760px;
+}
+
+.how,
+.notAllowed {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The name on the left, on or off on the right. On a narrow phone the state drops under. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.names {
+  min-width: 0;
+}
+
+.step {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+}
+
+.name {
+  margin: 2px 0 4px 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.setting {
+  display: inline-block;
+  padding: 2px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+/* On, off or "on, but something is missing": words, with a color as a second sign */
+.state {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.stateOn {
+  color: var(--colorWhite);
+  background-color: var(--hd-ink);
+}
+
+.stateOff {
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-color: var(--hd-line);
+}
+
+.stateWarn {
+  color: var(--hd-ink);
+  background-color: var(--hd-yellow);
+}
+
+.what {
+  margin: 12px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.needs {
+  margin: 12px 0 0 0;
+  padding: 12px 0 0 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--hd-line);
+}
+
+.need {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.needMet {
+  color: var(--hd-ink);
+}
+
+.needMissing {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.money {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.back {
+  margin: 4px 0 0 0;
+  padding: 0;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

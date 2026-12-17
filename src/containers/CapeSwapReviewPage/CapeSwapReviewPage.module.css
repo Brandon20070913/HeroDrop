@@ -44,6 +44,26 @@
   color: var(--hd-text-3);
 }
 
+/* The way to the switches page (/admin/switches) */
+.switchesLine {
+  margin: 0;
+  padding: 0;
+}
+
+.switchesLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .list {
   margin: 0;
   padding: 0;
