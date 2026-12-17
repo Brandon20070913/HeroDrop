@@ -468,6 +468,57 @@ describe('transactionLineItems', () => {
     });
   });
 
+  describe('CapeSwap offers (Build 6): an agreed amount as the item price', () => {
+    const itemListing = {
+      attributes: {
+        price: new Money(10000, 'USD'),
+        publicData: {
+          unitType: 'item',
+          shippingPriceInSubunitsOneItem: 500,
+          shippingPriceInSubunitsAdditionalItems: 200,
+        },
+      },
+    };
+    const lines = (orderData, options) =>
+      transactionLineItems(itemListing, orderData, { percentage: 10 }, undefined, options);
+    const lineOf = (lineItems, code) => lineItems.find(line => line.code === code);
+
+    it('prices one item at the amount, with the listing shipping and the fee on the amount', () => {
+      const lineItems = lines(
+        { stockReservationQuantity: 1, deliveryMethod: 'shipping' },
+        { offerPriceInCents: 8000 }
+      );
+      expect(lineOf(lineItems, 'line-item/item')).toMatchObject({
+        unitPrice: new Money(8000, 'USD'),
+        quantity: 1,
+      });
+      expect(lineOf(lineItems, 'line-item/shipping-fee').unitPrice).toEqual(new Money(500, 'USD'));
+      expect(lineOf(lineItems, 'line-item/provider-commission')).toMatchObject({
+        unitPrice: new Money(8000, 'USD'),
+        percentage: -10,
+      });
+    });
+
+    it('is always for one item, whatever the browser asked for', () => {
+      const lineItems = lines(
+        { stockReservationQuantity: 4, deliveryMethod: 'shipping' },
+        { offerPriceInCents: 8000 }
+      );
+      expect(lineOf(lineItems, 'line-item/item').quantity).toBe(1);
+      expect(lineOf(lineItems, 'line-item/shipping-fee').unitPrice).toEqual(new Money(500, 'USD'));
+    });
+
+    it('ignores an amount that is not whole cents above 0', () => {
+      [0, -5, 80.5, '8000', null, undefined].forEach(bad => {
+        const lineItems = lines(
+          { stockReservationQuantity: 1, deliveryMethod: 'shipping' },
+          { offerPriceInCents: bad }
+        );
+        expect(lineOf(lineItems, 'line-item/item').unitPrice).toEqual(new Money(10000, 'USD'));
+      });
+    });
+  });
+
   describe('Default Negotiation Process - Request Unit Type (Reverse Flow)', () => {
     it('should create line items for negotiation request with offer', () => {
       const listing = {

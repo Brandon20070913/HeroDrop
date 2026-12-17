@@ -236,6 +236,8 @@ export const getGoldBreakEvenInCents = (settings = goldSettings) => {
 // The last steps of an order that was paid and not cancelled or disputed: only those count
 export const GOLD_COUNTED_TRANSITIONS = [
   'transition/confirm-payment',
+  // CapeSwap offers (Build 6): the payment of an accepted offer
+  'transition/confirm-offer-payment',
   'transition/mark-delivered',
   'transition/operator-mark-delivered',
   'transition/mark-received-from-purchased',

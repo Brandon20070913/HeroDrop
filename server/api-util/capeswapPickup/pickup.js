@@ -20,7 +20,8 @@ const { isFeature22On } = require('../capeswapFeatures22/switches');
 // On the order: { tries, lockedUntil, doneAt }
 const PICKUP_KEY = 'capeswapPickup';
 
-const PAID_TRANSITION = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+const PAID_TRANSITIONS = require('../../../src/util/capeswapOffersCore').PAID_STEPS;
 const HANDOFF_TRANSITION = 'transition/mark-delivered';
 // The steps that end an order without a handoff
 const UNDONE_TRANSITIONS = [
@@ -113,10 +114,10 @@ const handoffState = transaction => {
   if (names.some(name => UNDONE_TRANSITIONS.includes(name))) {
     return 'closed';
   }
-  if (!names.includes(PAID_TRANSITION)) {
+  if (!names.some(name => PAID_TRANSITIONS.includes(name))) {
     return 'unpaid';
   }
-  return lastTransition === PAID_TRANSITION ? 'waiting' : 'done';
+  return PAID_TRANSITIONS.includes(lastTransition) ? 'waiting' : 'done';
 };
 
 const isPickupOrder = transaction =>

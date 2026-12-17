@@ -69,6 +69,8 @@ const mapStateToProps = state => {
     currentUserHasOrders,
     currentUserSaleNotificationCount = 0,
     currentUserOrderNotificationCount = 0,
+    // CapeSwap offers (Build 6): offers that wait for this member (0 while OFFERS is off)
+    currentUserOfferNotificationCount = 0,
     sendVerificationEmailInProgress,
     sendVerificationEmailError,
   } = state.user;
@@ -78,7 +80,10 @@ const mapStateToProps = state => {
     currentUser,
     currentUserHasListings,
     currentUserHasOrders,
-    notificationCount: currentUserSaleNotificationCount + currentUserOrderNotificationCount,
+    notificationCount:
+      currentUserSaleNotificationCount +
+      currentUserOrderNotificationCount +
+      currentUserOfferNotificationCount,
     isAuthenticated,
     isLoggedInAs,
     authScopes,

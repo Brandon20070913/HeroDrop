@@ -30,6 +30,8 @@ const { Money } = types;
 const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment',
   'transition/request-payment-after-inquiry',
+  // CapeSwap offers (Build 6): paying an accepted offer
+  'transition/request-payment-for-offer',
 ];
 
 const locks = createMemberLocks();

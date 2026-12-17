@@ -28,6 +28,8 @@ const { isNew12On } = require('./switches');
 const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment',
   'transition/request-payment-after-inquiry',
+  // CapeSwap offers (Build 6): paying an accepted offer
+  'transition/request-payment-for-offer',
 ];
 // A member's orders are read 100 at a time, at most this many pages. More orders than that and
 // the balance can't be worked out safely: it counts as 0 (nothing is spent by mistake).

@@ -10,7 +10,8 @@
  * A plain "module.exports" file with no imports, so tests and any part of the site can use it.
  */
 
-const PAID = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
+const PAID = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
 const REFUNDED = [
   'transition/cancel',
   'transition/auto-cancel',
@@ -79,7 +80,7 @@ const monthOf = (moment, timeZone) => {
 const spentInMonthCents = (orders, month, timeZone) =>
   (orders || []).reduce((sum, order) => {
     const { payinTotal, transitions = [] } = order?.attributes || {};
-    const paid = transitions.find(t => t?.transition === PAID);
+    const paid = transitions.find(t => PAID.includes(t?.transition));
     const refunded = transitions.some(t => REFUNDED.includes(t?.transition));
     const amount = payinTotal?.amount;
     const counts =

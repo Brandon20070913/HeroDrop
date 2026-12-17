@@ -1,7 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { storableError } from '../../util/errors';
 import { parse, getValidInboxSort } from '../../util/urlHelpers';
-import { getSupportedProcessesInfo } from '../../transactions/transaction';
+import {
+  getAllTransitionsForEveryProcess,
+  getSupportedProcessesInfo,
+} from '../../transactions/transaction';
+import { isBuyingOnInState } from '../../util/capeswapBuying';
+import { UNPAID_OFFER_STEPS } from '../../util/capeswapOffersCore';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 
 const INBOX_PAGE_SIZE = 10;
@@ -49,8 +54,46 @@ export default inboxPageSlice.reducer;
 
 // ================ Load data ================ //
 
-const loadDataPayloadCreator = ({ params, search }, { dispatch, rejectWithValue, extra: sdk }) => {
+// CapeSwap offers (Build 6, OFFERS): the Offers tab. Every offer the member made or got that
+// was not paid (yet): waiting, accepted and on hold, or ended. The member is the buyer of some
+// and the seller of others, so nothing is asked "only" as one of them.
+const loadOffers = ({ search }, { dispatch, rejectWithValue, extra: sdk }) => {
+  const { page = 1 } = parse(search);
+  return sdk.transactions
+    .query({
+      lastTransitions: UNPAID_OFFER_STEPS,
+      include: ['listing', 'listing.images', 'provider', 'customer'],
+      'fields.transaction': [
+        'processName',
+        'lastTransition',
+        'lastTransitionedAt',
+        'transitions',
+        'payinTotal',
+        'payoutTotal',
+        'lineItems',
+        'metadata',
+      ],
+      'fields.listing': ['title', 'price', 'state', 'deleted', 'publicData.unitType'],
+      // Offers are amounts only: no name and no picture of the other side is asked for
+      'fields.user': ['deleted', 'banned'],
+      'fields.image': ['variants.square-small', 'variants.square-small2x'],
+      'limit.images': 1,
+      page,
+      perPage: INBOX_PAGE_SIZE,
+    })
+    .then(response => {
+      dispatch(addMarketplaceEntities(response));
+      return response;
+    })
+    .catch(e => rejectWithValue(storableError(e)));
+};
+
+const loadDataPayloadCreator = ({ params, search }, thunkApi) => {
+  const { dispatch, getState, rejectWithValue, extra: sdk } = thunkApi;
   const { tab } = params;
+  if (tab === 'offers') {
+    return loadOffers({ search }, thunkApi);
+  }
 
   const onlyFilterValues = {
     orders: 'order',
@@ -64,10 +107,20 @@ const loadDataPayloadCreator = ({ params, search }, { dispatch, rejectWithValue,
 
   const { page = 1, sort } = parse(search);
   const processNames = getSupportedProcessesInfo().map(p => p.name);
+  // CapeSwap offers (Build 6): while offers are on, an offer that was not paid is not an order
+  // or a sale yet. It is on the Offers tab; these two tabs ask for everything else.
+  const withoutUnpaidOffers = isBuyingOnInState(getState(), 'offers')
+    ? {
+        lastTransitions: [...new Set(getAllTransitionsForEveryProcess())].filter(
+          transition => !UNPAID_OFFER_STEPS.includes(transition)
+        ),
+      }
+    : {};
 
   const apiQueryParams = {
     only: onlyFilter,
     processNames,
+    ...withoutUnpaidOffers,
     include: [
       'listing',
       // HeroDrop: the first photo of the listing, for the small picture on each inbox row

@@ -51,8 +51,14 @@ const MAX_ORDER_PAGES = 20;
 const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment',
   'transition/request-payment-after-inquiry',
+  // CapeSwap offers (Build 6): paying an accepted offer
+  'transition/request-payment-for-offer',
 ];
-const CONFIRM_PAYMENT_TRANSITIONS = ['transition/confirm-payment'];
+const CONFIRM_PAYMENT_TRANSITIONS = [
+  'transition/confirm-payment',
+  // CapeSwap offers (Build 6): the payment of an accepted offer
+  'transition/confirm-offer-payment',
+];
 // An order that ended here got its money back in full.
 const REFUNDED_TRANSITIONS = [
   'transition/cancel',

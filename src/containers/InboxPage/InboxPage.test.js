@@ -28,6 +28,7 @@ import {
 } from '../../transactions/transaction';
 
 import { getStateData } from './InboxPage.stateData';
+import { isUnpaidOfferStep } from '../../util/capeswapOffersCore';
 import InboxPage, { InboxItem } from './InboxPage';
 
 const { Money } = sdkTypes;
@@ -35,7 +36,13 @@ const { screen, waitFor, within } = testingLibrary;
 const noop = () => null;
 
 const bookingTransitions = getProcess('default-booking')?.transitions;
-const purchaseTransitions = getProcess('default-purchase')?.transitions;
+// CapeSwap offers (Build 6): an offer that was not paid is not an order yet. It has no order
+// page and no row on Purchases or Sales (it is on the Inbox's Offers tab), so the loops over
+// "every step of an order" leave those steps out. They have their own tests further down.
+const everyPurchaseTransition = getProcess('default-purchase')?.transitions;
+const purchaseTransitions = Object.fromEntries(
+  Object.entries(everyPurchaseTransition).filter(([, tr]) => !isUnpaidOfferStep(tr))
+);
 const inquiryTransitions = getProcess('default-inquiry')?.transitions;
 
 describe('InboxPage', () => {
@@ -782,6 +789,104 @@ describe('InboxPage', () => {
       });
       renderRow(tx, TX_TRANSITION_ACTOR_PROVIDER);
       expect(screen.getByText('UserDisplayName.banned')).toBeInTheDocument();
+    });
+  });
+
+  // CapeSwap offers (Build 6, OFFERS): the Offers tab
+  describe('CapeSwap offers: the Offers tab', () => {
+    const me = createCurrentUser('customer');
+    const offerNote = {
+      amounts: [{ by: 'customer', inCents: 800, at: '2023-01-15T00:00:00.000Z' }],
+    };
+    const offer = createTransaction({
+      id: 'offer1',
+      lastTransition: 'transition/make-offer-1',
+      customer,
+      provider,
+      listing,
+      lastTransitionedAt: new Date(Date.UTC(2023, 0, 15)),
+      lineItems,
+    });
+    offer.attributes.metadata = { capeswapOffer: offerNote };
+    const order = createTransaction({
+      id: 'order1',
+      lastTransition: purchaseTransitions.CONFIRM_PAYMENT,
+      customer,
+      provider,
+      listing,
+      lastTransitionedAt: new Date(Date.UTC(2023, 0, 15)),
+      lineItems,
+    });
+    const stateOf = (offersOn, changes = {}) => ({
+      capeswapBuying: { switches: { offers: offersOn } },
+      InboxPage: {
+        fetchInProgress: false,
+        fetchOrdersOrSalesError: null,
+        pagination: { page: 1, perPage: 10, totalItems: 2, totalPages: 1 },
+        transactionRefs: [{ id: offer.id, type: offer.type }, { id: order.id, type: order.type }],
+      },
+      marketplaceData: {
+        entities: {
+          transaction: { offer1: offer, order1: order },
+          user: { customer, provider },
+          listing: { listing1: listing },
+        },
+      },
+      user: {
+        currentUser: me,
+        currentUserHasListings: false,
+        sendVerificationEmailInProgress: false,
+        ...changes,
+      },
+    });
+    const propsFor = tab => ({
+      params: { tab },
+      scrollingDisabled: false,
+      onManageDisableScrolling: noop,
+      sendVerificationEmailInProgress: false,
+      onResendVerificationEmail: noop,
+    });
+
+    it('has no Offers tab while the switch is off', async () => {
+      render(<InboxPage {...propsFor('orders')} />, { initialState: stateOf(false) });
+      await waitFor(() => {
+        expect(screen.getByRole('link', { name: 'HeroDrop.inbox.ordersTab' })).toBeInTheDocument();
+      });
+      expect(screen.queryByRole('link', { name: /HeroDrop\.offers\.inbox\.tab/ })).toBeNull();
+    });
+
+    it('has an Offers tab with the number of offers that wait, while the switch is on', async () => {
+      render(<InboxPage {...propsFor('orders')} />, {
+        initialState: stateOf(true, { currentUserOfferNotificationCount: 2 }),
+      });
+      const tab = await screen.findByRole('link', { name: /HeroDrop\.offers\.inbox\.tab/ });
+      expect(tab.getAttribute('href')).toContain('/inbox/offers');
+      expect(within(tab).getByText('2')).toBeInTheDocument();
+    });
+
+    it('keeps an unpaid offer off Purchases, where only real orders are rows', async () => {
+      render(<InboxPage {...propsFor('orders')} />, { initialState: stateOf(true) });
+      await waitFor(() => {
+        const rows = screen.queryAllByRole('link', { name: /listing1/i });
+        expect(rows).toHaveLength(1);
+        expect(rows[0].getAttribute('href')).toContain('/order/order1');
+      });
+    });
+
+    it('shows the offer on the Offers tab, with what the buyer can do', async () => {
+      render(<InboxPage {...propsFor('offers')} />, { initialState: stateOf(true) });
+      expect(await screen.findByText('HeroDrop.offers.status.sellerTurnBuyer')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: 'HeroDrop.offers.action.withdraw' })
+        ).toBeInTheDocument();
+      });
+      // The paid order is not an offer: one row only
+      expect(
+        screen.getAllByRole('listitem').filter(li => li.textContent.includes('listing1'))
+      ).toHaveLength(1);
+      // Offers have no sort box and no chat
+      expect(screen.queryByRole('textbox')).toBeNull();
     });
   });
 });

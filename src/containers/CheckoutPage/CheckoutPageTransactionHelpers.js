@@ -151,7 +151,12 @@ export const hasDefaultPaymentMethod = (stripeCustomerFetched, currentUser) =>
  * @returns true if the transaction has passed that state
  */
 export const hasTransactionPassedPendingPayment = (tx, process) => {
-  return process.hasPassedState(process.states.PENDING_PAYMENT, tx);
+  // CapeSwap offers (Build 6): the payment of an accepted offer waits in its own state
+  const offerPayment = process.states.OFFER_PENDING_PAYMENT;
+  return (
+    process.hasPassedState(process.states.PENDING_PAYMENT, tx) ||
+    (!!offerPayment && process.hasPassedState(offerPayment, tx))
+  );
 };
 
 export const persistTransaction = (order, pageData, storeData, setPageData, sessionStorageKey) => {

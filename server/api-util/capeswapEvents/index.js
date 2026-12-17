@@ -18,6 +18,9 @@
  *   - orders that completed, or were cancelled or refunded, and live listings whose price
  *     changed -> Price Check's sold records and price changes (capeswapPriceCheck/), while
  *     PRICE_CHECK is on
+ *   - offers that were accepted, holds that ended, orders that were paid, and listings that
+ *     were closed or deleted -> the hold mark, the failed-deal mark of an unpaid hold, and
+ *     ending the other open offers (capeswapOffers/watch.js), while OFFERS is on
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -42,6 +45,7 @@ const {
   createPriceHistoryHandler,
   priceCheckWanted,
 } = require('../capeswapPriceCheck');
+const { createOffersHandler, offersWatchWanted } = require('../capeswapOffers/watch');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -90,6 +94,10 @@ const startEventWatcher = (env = process.env) => {
   if (priceCheckWanted(env)) {
     handlers.push(createSoldHandler({ client }));
     handlers.push(createPriceHistoryHandler({ client }));
+  }
+  // CapeSwap offers (Build 6): hold marks, unpaid holds, and ending the other open offers
+  if (offersWatchWanted(env)) {
+    handlers.push(createOffersHandler({ client }));
   }
   if (handlers.length === 0) {
     return null;

@@ -238,6 +238,10 @@ const getOrderParams = (
   const bundleIds = pageData.orderData?.bundleListingIds;
   const bundleMaybe =
     Array.isArray(bundleIds) && bundleIds.length > 0 ? { bundleListingIds: bundleIds } : {};
+  // CapeSwap offers (Build 6), Send offer to Hearts: the listing page showed the seller's
+  // private price. The server reads the price, and whether this buyer may have it, by itself.
+  const heartsPriceMaybe =
+    pageData.orderData?.capeswapHeartsPrice === true ? { capeswapHeartsPrice: true } : {};
 
   // Persist checkoutPaymentMethod only when more than one Stripe method is offered.
   // Card-only checkouts omit the field; readers fall back to card.
@@ -283,6 +287,7 @@ const getOrderParams = (
     ...priceVariantNameMaybe,
     ...protectorMaybe,
     ...bundleMaybe,
+    ...heartsPriceMaybe,
     ...protectedDataMaybe,
     ...pushPaymentMaybe,
     ...optionalPaymentParams,
@@ -679,7 +684,7 @@ const handleSubmit = (
           if (process.hasPaymentExpired(tx)) {
             setPageData({ ...pageData, transaction: tx });
             clearData(sessionStorageKey);
-          } else if (process.hasPassedState(process.states.PENDING_PAYMENT, tx)) {
+          } else if (hasTransactionPassedPendingPayment(tx, process)) {
             // Confirm already succeeded earlier (e.g. network drop after Marketplace confirm).
             const orderDetailsPath = pathByRouteName('OrderDetailsPage', routeConfiguration, {
               id: tx.id.uuid,
@@ -706,7 +711,10 @@ const onStripeInitialized = (stripe, process, props) => {
     stripe &&
     !paymentIntent &&
     tx?.id &&
-    process?.getState(tx) === process?.states.PENDING_PAYMENT &&
+    // (CapeSwap offers, Build 6: the payment of an accepted offer waits in its own state)
+    [process?.states.PENDING_PAYMENT, process?.states.OFFER_PENDING_PAYMENT]
+      .filter(Boolean)
+      .includes(process?.getState(tx)) &&
     !process.hasPaymentExpired(tx);
 
   if (shouldFetchPaymentIntent) {

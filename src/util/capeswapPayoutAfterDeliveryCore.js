@@ -35,7 +35,8 @@ const TRANSITIONS = {
 };
 const CARRIER_DELIVERED_STATE = 'carrier-delivered';
 
-const PAID = ['transition/confirm-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
+const PAID = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
 // The seller (or CapeSwap) marked it shipped: the order is on its way
 const SHIPPED = ['transition/mark-delivered', 'transition/operator-mark-delivered'];
 

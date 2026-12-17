@@ -23,7 +23,8 @@ const FIRST_LOOK_DELAY_MS = 4 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const PER_PAGE = 100;
 const MAX_PAGES = 20;
-const WAITING_STEP = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+const WAITING_STEPS = require('../../../src/util/capeswapOffersCore').PAID_STEPS;
 
 const rules = () => settings.unshippedAlert || {};
 const afterDays = () => rules().afterDays || 7;
@@ -59,13 +60,13 @@ const findUnshipped = async ({ client, now }) => {
   const found = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const res = await client.get('transactions/query', {
-      lastTransitions: WAITING_STEP,
+      lastTransitions: WAITING_STEPS.join(','),
       include: 'customer,provider',
       perPage: PER_PAGE,
       page,
     });
     (res?.data || []).forEach(tx => {
-      if (tx?.attributes?.lastTransition !== WAITING_STEP) {
+      if (!WAITING_STEPS.includes(tx?.attributes?.lastTransition)) {
         return;
       }
       const paidAt = shipBy.paidAtOf(tx);

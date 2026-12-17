@@ -36,6 +36,7 @@ import { useNew12 } from '../../util/capeswapNew12';
 import { shipsFromNames, shipsFromOf } from '../../util/capeswapShipsFrom';
 import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
+import { useHoldUntil } from '../../util/capeswapOffers';
 import css from './ListingCard.module.css';
 
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
@@ -161,7 +162,12 @@ export const ListingCard = props => {
     shipsFromOn && !isSold
       ? shipsFromNames(shipsFromOf(listing?.attributes?.publicData), config?.localization?.locale)
       : null;
-  const soldText = isSold ? intl.formatMessage({ id: 'HeroDrop.favorites.soldTag' }) : null;
+  // CapeSwap offers (Build 6): a saved item that is held for a buyer whose offer was accepted
+  // reads "On hold", not "Sold" (known in the browser only, and only while OFFERS is on)
+  const onHold = !!useHoldUntil(isSold ? listing : null);
+  const soldText = isSold
+    ? intl.formatMessage({ id: onHold ? 'HeroDrop.offers.onHold' : 'HeroDrop.favorites.soldTag' })
+    : null;
   const exactText =
     !isSold && isExactMatch ? intl.formatMessage({ id: 'HeroDrop.exactItem.cardTag' }) : null;
   // CapeSwap Shop makeover (22 features, 16): a listing the seller pinned to the top of their shop

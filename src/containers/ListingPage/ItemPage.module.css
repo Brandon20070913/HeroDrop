@@ -1030,3 +1030,41 @@
 .sellerNumbers > li {
   background-color: var(--hd-white);
 }
+
+/*
+ CapeSwap offers (Build 6, OFFERS): in the buy box "Add to cart" and "Make offer" share one row,
+ so the box grows no taller. With only one of them (the seller's own listing shows neither) the
+ one takes the whole row; on a very narrow screen they stack.
+*/
+.buyRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  min-width: 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/*
+ CapeSwap offers (Build 6, OFFERS): in the buy box the "Offers welcome" label sits beside the
+ Guarantee badge. When the badge opens its steps it takes the whole row and the label moves
+ under it. With only one of the two, the one is alone on the row.
+*/
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+
+  & > * {
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  &:empty {
+    display: none;
+  }
+}

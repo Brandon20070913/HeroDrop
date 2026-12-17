@@ -29,7 +29,8 @@ const {
 } = require('../../api-util/capeswapFirsts/routeHelpers');
 
 const FEATURE = 'weatherAlert';
-const READY_TO_SHIP = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+const READY_TO_SHIP_STEPS = require('../../../src/util/capeswapOffersCore').PAID_STEPS;
 const US_NAMES = ['US', 'USA', 'UNITED STATES', 'UNITED STATES OF AMERICA'];
 const checkLimit = createUserLimit({ perMinute: 10, perDay: 300 });
 const zipLimit = createUserLimit({ perMinute: 5, perDay: 30 });
@@ -77,7 +78,7 @@ const check = async (req, res, { now = Date.now(), forecast = defaultForecast } 
     const { lastTransition, protectedData = {}, metadata = {} } = tx.attributes || {};
     const address = protectedData.shippingDetails?.address;
     const buyerPoint =
-      lastTransition === READY_TO_SHIP &&
+      READY_TO_SHIP_STEPS.includes(lastTransition) &&
       protectedData.deliveryMethod === 'shipping' &&
       isUsAddress(address)
         ? pointOfZip(address.postalCode)

@@ -36,7 +36,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // The metadata key the job writes
 const BUYER_BADGES_KEY = 'buyerBadges';
 
-const FAILED_DEAL_TRANSITIONS = ['transition/expire-payment'];
+const FAILED_DEAL_TRANSITIONS = [
+  'transition/expire-payment',
+  // CapeSwap offers (Build 6): an accepted offer that was not paid in its 24 hours
+  'transition/expire-offer-hold',
+  'transition/expire-offer-payment',
+];
 const BUYER_CLAIM_TRANSITION = 'transition/dispute';
 // Launch basics Build 5: a buyer's claim after the carrier's tracking showed it delivered
 const BUYER_CLAIM_TRANSITIONS = [

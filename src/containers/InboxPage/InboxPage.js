@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation, useHistory } from 'react-router-dom';
 import { compose } from 'redux';
-import { connect } from 'react-redux';
+import { connect, useDispatch } from 'react-redux';
 import classNames from 'classnames';
 
 import { useConfiguration } from '../../context/configurationContext';
@@ -34,8 +34,12 @@ import {
   isNegotiationProcess,
 } from '../../transactions/transaction';
 
+import { useNow, useOffersOn } from '../../util/capeswapOffers';
+import { isUnpaidOfferStep } from '../../util/capeswapOffersCore';
+
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
+import { fetchCurrentUserNotifications } from '../../ducks/user.duck';
 import {
   H2,
   NamedLink,
@@ -56,7 +60,11 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
 import InboxSearchForm from './InboxSearchForm/InboxSearchForm';
 
+import { OfferRow } from '../../components/CapeSwapOffers';
+import offersCss from '../../components/CapeSwapOffers/CapeSwapOffers.module.css';
+
 import { stateDataShape, getStateData } from './InboxPage.stateData';
+import { loadData } from './InboxPage.duck';
 import SalesReport from './SalesReport';
 import css from './InboxPage.module.css';
 
@@ -323,12 +331,18 @@ export const InboxPageComponent = props => {
     params,
     providerNotificationCount = 0,
     customerNotificationCount = 0,
+    offerNotificationCount = 0,
     unreadChatIds = null,
     scrollingDisabled,
     transactions,
   } = props;
   const { tab } = params;
-  const validTab = tab === 'orders' || tab === 'sales';
+  // CapeSwap offers (Build 6, OFFERS): the Offers tab
+  const offersOn = useOffersOn();
+  const dispatch = useDispatch();
+  const isOffers = tab === 'offers';
+  const now = useNow(30000, isOffers);
+  const validTab = tab === 'orders' || tab === 'sales' || isOffers;
   if (!validTab) {
     return <NotFoundPage staticContext={props.staticContext} />;
   }
@@ -344,7 +358,8 @@ export const InboxPageComponent = props => {
   // are replaced by plain ones, under new keys so the Console's old texts don't win.
   const ordersTitle = intl.formatMessage({ id: 'HeroDrop.inbox.ordersTitle' });
   const salesTitle = intl.formatMessage({ id: 'HeroDrop.inbox.salesTitle' });
-  const title = isOrders ? ordersTitle : salesTitle;
+  const offersTitle = intl.formatMessage({ id: 'HeroDrop.offers.inbox.title' });
+  const title = isOffers ? offersTitle : isOrders ? ordersTitle : salesTitle;
   const search = parse(location.search);
 
   const pickType = lt => conf => conf.listingType === lt;
@@ -358,6 +373,11 @@ export const InboxPageComponent = props => {
   const newMessageIds = (isOrders ? unreadChatIds?.order : unreadChatIds?.sale) || [];
 
   const toTxItem = tx => {
+    // CapeSwap offers (Build 6): an offer that was not paid is not an order or a sale. It is
+    // on the Offers tab (also if OFFERS was on once and is off now).
+    if (isUnpaidOfferStep(tx?.attributes?.lastTransition)) {
+      return null;
+    }
     const transactionRole = isOrders ? TX_TRANSITION_ACTOR_CUSTOMER : TX_TRANSITION_ACTOR_PROVIDER;
     let stateData = null;
     try {
@@ -432,7 +452,7 @@ export const InboxPageComponent = props => {
               ) : null}
             </span>
           ),
-          selected: !isOrders,
+          selected: tab === 'sales',
           linkProps: {
             name: 'InboxPage',
             params: { tab: 'sales' },
@@ -441,7 +461,34 @@ export const InboxPageComponent = props => {
       ]
     : [];
 
-  const tabs = [...ordersTabMaybe, ...salesTabMaybe];
+  // CapeSwap offers (Build 6): the tab is there while offers are on (and for anyone who is
+  // already on it). Its number counts the offers that wait for this member.
+  const offersTabMaybe =
+    offersOn || isOffers
+      ? [
+          {
+            text: (
+              <span>
+                <FormattedMessage id="HeroDrop.offers.inbox.tab" />
+                {offerNotificationCount > 0 ? (
+                  <NotificationBadge count={offerNotificationCount} />
+                ) : null}
+              </span>
+            ),
+            selected: isOffers,
+            linkProps: {
+              name: 'InboxPage',
+              params: { tab: 'offers' },
+            },
+          },
+        ]
+      : [];
+
+  const tabs = [...ordersTabMaybe, ...salesTabMaybe, ...offersTabMaybe];
+  const reloadOffers = () => {
+    dispatch(loadData(params, location.search));
+    dispatch(fetchCurrentUserNotifications());
+  };
 
   return (
     <Page title={title} scrollingDisabled={scrollingDisabled}>
@@ -468,14 +515,16 @@ export const InboxPageComponent = props => {
         }
         footer={<FooterContainer />}
       >
-        <InboxSearchForm
-          onSubmit={() => {}}
-          onSelect={handleSortSelect(tab, routeConfiguration, history)}
-          intl={intl}
-          tab={tab}
-          routeConfiguration={routeConfiguration}
-          history={history}
-        />
+        {isOffers ? null : (
+          <InboxSearchForm
+            onSubmit={() => {}}
+            onSelect={handleSortSelect(tab, routeConfiguration, history)}
+            intl={intl}
+            tab={tab}
+            routeConfiguration={routeConfiguration}
+            history={history}
+          />
+        )}
         {fetchOrdersOrSalesError ? (
           <p className={css.error}>
             <FormattedMessage id="InboxPage.fetchFailed" />
@@ -483,23 +532,61 @@ export const InboxPageComponent = props => {
         ) : null}
         {/* CapeSwap yearly sales report (fix #35): "Download 2026 sales (CSV)" */}
         {tab === 'sales' ? <SalesReport /> : null}
-        <ul className={css.itemList}>
-          {!fetchInProgress ? (
-            transactions.map(toTxItem)
-          ) : (
-            <li className={css.listItemsLoading}>
-              <IconSpinner />
-            </li>
-          )}
-          {hasNoResults ? (
-            <li key="noResults" className={css.noResults}>
-              <FormattedMessage
-                id={isOrders ? 'InboxPage.noOrdersFound' : 'InboxPage.noSalesFound'}
-              />
-            </li>
-          ) : null}
-        </ul>
-        {hasTransactions && pagination && pagination.totalPages > 1 ? (
+        {isOffers ? (
+          <>
+            {/* CapeSwap offers (Build 6): every offer the member made or got, with its
+                countdown and its one-tap answers */}
+            <p className={offersCss.intro}>
+              <FormattedMessage id="HeroDrop.offers.inbox.intro" />
+            </p>
+            <ul className={offersCss.list}>
+              {fetchInProgress && transactions.length === 0 ? (
+                <li className={css.listItemsLoading}>
+                  <IconSpinner />
+                </li>
+              ) : (
+                transactions.map(tx => (
+                  <OfferRow
+                    key={tx.id.uuid}
+                    tx={tx}
+                    role={
+                      tx.customer?.id?.uuid === currentUser?.id?.uuid
+                        ? TX_TRANSITION_ACTOR_CUSTOMER
+                        : TX_TRANSITION_ACTOR_PROVIDER
+                    }
+                    now={now}
+                    onChanged={reloadOffers}
+                  />
+                ))
+              )}
+              {hasNoResults ? (
+                <li key="noResults" className={offersCss.empty}>
+                  <FormattedMessage id="HeroDrop.offers.inbox.none" />
+                </li>
+              ) : null}
+            </ul>
+          </>
+        ) : (
+          <ul className={css.itemList}>
+            {!fetchInProgress ? (
+              transactions.map(toTxItem)
+            ) : (
+              <li className={css.listItemsLoading}>
+                <IconSpinner />
+              </li>
+            )}
+            {hasNoResults ? (
+              <li key="noResults" className={css.noResults}>
+                <FormattedMessage
+                  id={isOrders ? 'InboxPage.noOrdersFound' : 'InboxPage.noSalesFound'}
+                />
+              </li>
+            ) : null}
+          </ul>
+        )}
+        {(isOffers ? !fetchInProgress && transactions.length > 0 : hasTransactions) &&
+        pagination &&
+        pagination.totalPages > 1 ? (
           <PaginationLinks
             className={css.pagination}
             pageName="InboxPage"
@@ -519,6 +606,7 @@ const mapStateToProps = state => {
     currentUser,
     currentUserSaleNotificationCount,
     currentUserOrderNotificationCount,
+    currentUserOfferNotificationCount,
     unreadChatIds,
   } = state.user;
   return {
@@ -528,6 +616,7 @@ const mapStateToProps = state => {
     pagination,
     providerNotificationCount: currentUserSaleNotificationCount,
     customerNotificationCount: currentUserOrderNotificationCount,
+    offerNotificationCount: currentUserOfferNotificationCount,
     unreadChatIds,
     scrollingDisabled: isScrollingDisabled(state),
     transactions: getMarketplaceEntities(state, transactionRefs),

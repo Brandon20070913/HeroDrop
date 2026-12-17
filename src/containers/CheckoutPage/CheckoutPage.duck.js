@@ -33,6 +33,7 @@ const initiateOrderPayloadCreator = (
     protector,
     bundleListingIds,
     useRewards,
+    capeswapHeartsPrice,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
@@ -53,6 +54,9 @@ const initiateOrderPayloadCreator = (
     // CapeSwap Rewards (new 12, 12): the buyer asks to use their rewards. The server reads
     // their balance and works out the amount by itself.
     ...(useRewards === true ? { useRewards: true } : {}),
+    // CapeSwap offers (Build 6), Send offer to Hearts: the buyer asks for the seller's private
+    // price. The server reads the price, and whether this buyer may have it, by itself.
+    ...(capeswapHeartsPrice === true ? { capeswapHeartsPrice: true } : {}),
   };
 
   // Parameters for Marketplace API
@@ -327,6 +331,7 @@ const speculateTransactionPayloadCreator = (
     protector,
     bundleListingIds,
     useRewards,
+    capeswapHeartsPrice,
     ...otherOrderParams
   } = orderParams;
   const quantityMaybe = quantity ? { stockReservationQuantity: quantity } : {};
@@ -343,6 +348,8 @@ const speculateTransactionPayloadCreator = (
     ...(bundleListingIds ? { bundleListingIds } : {}),
     // CapeSwap Rewards (new 12, 12): see initiateOrder
     ...(useRewards === true ? { useRewards: true } : {}),
+    // CapeSwap offers (Build 6), Send offer to Hearts: see initiateOrder
+    ...(capeswapHeartsPrice === true ? { capeswapHeartsPrice: true } : {}),
   };
 
   // Card pull speculation needs a placeholder cardToken for the Marketplace API.

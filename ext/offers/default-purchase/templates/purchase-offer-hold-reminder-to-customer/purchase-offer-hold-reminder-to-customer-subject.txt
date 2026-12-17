@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Offers.HoldReminderToCustomer.Subject" "2 hours left to pay for {listingTitle}" listingTitle=transaction.listing.title}}

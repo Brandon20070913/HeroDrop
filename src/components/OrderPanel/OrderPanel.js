@@ -47,6 +47,7 @@ import { useProtectorOffer } from '../CapeSwapFirsts/ProtectorChoice';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { shipsToLineOf, useShipsToLineOn } from '../../util/capeswapShipsTo';
 import { runningSaleOf } from '../../util/capeswapDeals';
+import { useHoldUntil } from '../../util/capeswapOffers';
 import { types as sdkTypes } from '../../util/sdkLoader';
 
 import css from './OrderPanel.module.css';
@@ -353,10 +354,14 @@ const OrderPanel = props => {
     hidePrice,
     sectionHeadingAs = 'h3',
     priceInModalOnly = false,
+    heartsPrice = false,
   } = props;
 
   // CapeSwap Add a Protector (13): the protector the listing offers, while the feature is on
   const protectorOffer = useProtectorOffer(listing);
+  // CapeSwap offers (Build 6): the last unit is held for a buyer whose offer was accepted. The
+  // button then says "On hold", not "Sold out" (null while OFFERS is off or nothing is held).
+  const onHold = !!useHoldUntil(listing);
   // CapeSwap launch basics, Build 1: "Ships to: United States only" right above the Buy button
   const shipsToLineOn = useShipsToLineOn();
 
@@ -604,6 +609,8 @@ const OrderPanel = props => {
             displayDeliveryMethod={displayPickup || displayShipping}
             onContactUser={onContactUser}
             shipsToLine={shipsToLine}
+            heartsPrice={heartsPrice}
+            onHold={onHold}
             {...sharedProps}
           />
         ) : showDownloadForm ? (
@@ -671,6 +678,9 @@ const OrderPanel = props => {
           >
             {isBooking ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
+            ) : isOutOfStock && onHold ? (
+              // CapeSwap offers (Build 6): held for a buyer whose offer was accepted
+              <FormattedMessage id="HeroDrop.offers.onHold" />
             ) : isOutOfStock ? (
               // User friction #22: "Sold out" instead of "Out of stock"
               <FormattedMessage id="HeroDrop.item.soldOutButton" />

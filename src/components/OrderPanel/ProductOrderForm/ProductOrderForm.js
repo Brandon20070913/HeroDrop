@@ -40,6 +40,7 @@ const handleFetchLineItems = ({
   isOwnListing,
   fetchLineItemsInProgress,
   onFetchTransactionLineItems,
+  heartsPrice,
 }) => {
   const stockReservationQuantity = Number.parseInt(quantity, 10);
   const deliveryMethodMaybe = deliveryMethod ? { deliveryMethod } : {};
@@ -56,6 +57,9 @@ const handleFetchLineItems = ({
         stockReservationQuantity,
         ...deliveryMethodMaybe,
         ...(protector === true ? { protector: true } : {}),
+        // CapeSwap offers (Build 6): the seller's private price for Hearts. The server looks
+        // up the price and checks that this buyer hearted the item.
+        ...(heartsPrice === true ? { capeswapHeartsPrice: true } : {}),
       },
       listingId,
       isOwnListing,
@@ -173,6 +177,8 @@ const renderForm = formRenderProps => {
     sectionHeadingAs = 'h3',
     protectorOffer,
     shipsToLine,
+    heartsPrice = false,
+    onHold = false,
   } = formRenderProps;
 
   // Note: don't add custom logic before useEffect
@@ -191,9 +197,28 @@ const renderForm = formRenderProps => {
         isOwnListing,
         fetchLineItemsInProgress,
         onFetchTransactionLineItems,
+        heartsPrice,
       });
     }
   }, []);
+
+  // CapeSwap offers (Build 6): the private price for Hearts is known a moment after the page
+  // is drawn. The total is then asked again, at that price.
+  useEffect(() => {
+    const { quantity, deliveryMethod, protector } = values;
+    if (mounted && quantity) {
+      handleFetchLineItems({
+        quantity,
+        deliveryMethod,
+        protector,
+        listingId,
+        isOwnListing,
+        fetchLineItemsInProgress: false,
+        onFetchTransactionLineItems,
+        heartsPrice,
+      });
+    }
+  }, [heartsPrice]);
 
   // If form values change, update line-items for the order breakdown
   const handleOnChange = formValues => {
@@ -207,6 +232,7 @@ const renderForm = formRenderProps => {
         isOwnListing,
         fetchLineItemsInProgress,
         onFetchTransactionLineItems,
+        heartsPrice,
       });
     }
   };
@@ -337,6 +363,9 @@ const renderForm = formRenderProps => {
         <PrimaryButton type="submit" inProgress={submitInProgress} disabled={submitDisabled}>
           {hasStock ? (
             <FormattedMessage id="ProductOrderForm.ctaButton" />
+          ) : onHold ? (
+            // CapeSwap offers (Build 6): held for a buyer whose offer was accepted
+            <FormattedMessage id="HeroDrop.offers.onHold" />
           ) : (
             // User friction #22: "Sold out" instead of "Out of stock"
             <FormattedMessage id="HeroDrop.item.soldOutButton" />
@@ -428,6 +457,13 @@ const ProductOrderForm = props => {
       hasMultipleDeliveryMethods={hasMultipleDeliveryMethods}
       displayDeliveryMethod={displayDeliveryMethod}
       {...props}
+      // CapeSwap offers (Build 6): the order says it uses the private price for Hearts
+      onSubmit={(values, ...rest) =>
+        props.onSubmit(
+          props.heartsPrice === true ? { ...values, capeswapHeartsPrice: true } : values,
+          ...rest
+        )
+      }
       intl={intl}
       render={renderForm}
     />

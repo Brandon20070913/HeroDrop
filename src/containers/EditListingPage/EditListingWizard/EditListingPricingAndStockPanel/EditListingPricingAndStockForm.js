@@ -48,6 +48,7 @@ import {
 import SellerProtectionLink from '../../../../components/CapeSwapSellerProtection/SellerProtectionLink';
 import PriceHelp from './PriceHelp';
 import PriceItRight from './PriceItRight';
+import OfferFields from '../CapeSwapOffers/OfferFields';
 import RecentSalesHint from './RecentSalesHint';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
@@ -396,6 +397,10 @@ export const EditListingPricingAndStockForm = props => (
           {showProtector ? (
             <FirstsProtectorFields formId={formId} currency={marketplaceCurrency} />
           ) : null}
+
+          {/* CapeSwap offers (Build 6, OFFERS): "Allow offers" and the two hidden amounts.
+              Nothing while off. */}
+          <OfferFields formId={formId} currency={marketplaceCurrency} />
 
           {/* Quick list (fix #28): both can be added after the listing is live */}
           {showLaterNote ? (

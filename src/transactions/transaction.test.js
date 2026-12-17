@@ -104,6 +104,87 @@ describe('transaction utils for default-purchase', () => {
   });
 });
 
+describe('CapeSwap offers (Build 6) in default-purchase', () => {
+  const process = getProcess('default-purchase');
+  const { transitions, states } = process;
+  const txAfter = (...names) => ({
+    attributes: {
+      lastTransition: names[names.length - 1],
+      transitions: names.map(transition => ({ transition })),
+    },
+  });
+
+  it('knows where each offer step leads', () => {
+    expect(process.getState(txAfter(transitions.MAKE_OFFER_1))).toBe(states.OFFER_1_PENDING);
+    expect(process.getState(txAfter(transitions.COUNTER_OFFER_2))).toBe(states.COUNTER_2_PENDING);
+    expect(process.getState(txAfter(transitions.ACCEPT_COUNTER_3))).toBe(states.OFFER_ACCEPTED);
+    expect(process.getState(txAfter(transitions.REQUEST_PAYMENT_FOR_OFFER))).toBe(
+      states.OFFER_PENDING_PAYMENT
+    );
+    expect(process.getState(txAfter(transitions.EXPIRE_OFFER_HOLD))).toBe(
+      states.OFFER_HOLD_EXPIRED
+    );
+    // A paid offer is a normal paid order from there on
+    expect(process.getState(txAfter(transitions.CONFIRM_OFFER_PAYMENT))).toBe(states.PURCHASED);
+    expect(
+      process.hasPassedState(
+        states.PURCHASED,
+        txAfter(
+          transitions.MAKE_OFFER_1,
+          transitions.ACCEPT_OFFER_1,
+          transitions.REQUEST_PAYMENT_FOR_OFFER,
+          transitions.CONFIRM_OFFER_PAYMENT
+        )
+      )
+    ).toBe(true);
+  });
+
+  it('leaves the normal order steps as they were', () => {
+    expect(process.getState(txAfter(transitions.REQUEST_PAYMENT))).toBe(states.PENDING_PAYMENT);
+    expect(process.getState(txAfter(transitions.INQUIRE))).toBe(states.INQUIRY);
+    expect(process.getState(txAfter(transitions.CONFIRM_PAYMENT))).toBe(states.PURCHASED);
+    expect(process.graph.states[states.INITIAL].on[transitions.REQUEST_PAYMENT]).toBe(
+      states.PENDING_PAYMENT
+    );
+  });
+
+  it('sends every step that sets a price through the server', () => {
+    expect(process.isPrivileged(transitions.REQUEST_PAYMENT_FOR_OFFER)).toBe(true);
+    expect(process.isPrivileged(transitions.MAKE_OFFER_1)).toBe(true);
+    expect(process.isPrivileged(transitions.ACCEPT_OFFER_2)).toBe(true);
+    expect(process.isPrivileged(transitions.DECLINE_OFFER_1)).toBe(false);
+    expect(process.isPrivileged(transitions.CONFIRM_OFFER_PAYMENT)).toBe(false);
+    expect(process.isPrivileged(transitions.REQUEST_PAYMENT)).toBe(true);
+  });
+
+  it('pays an accepted offer with its own two steps', () => {
+    const forTx = tx =>
+      process.getCheckoutPaymentTransitions(tx, {
+        paymentProcessor: 'stripe',
+        paymentMethod: 'card',
+      });
+    expect(forTx(txAfter(transitions.MAKE_OFFER_1, transitions.ACCEPT_OFFER_1))).toEqual({
+      requestPaymentTransition: transitions.REQUEST_PAYMENT_FOR_OFFER,
+      confirmPaymentTransition: transitions.CONFIRM_OFFER_PAYMENT,
+    });
+    expect(forTx(txAfter(transitions.REQUEST_PAYMENT_FOR_OFFER))).toEqual({
+      requestPaymentTransition: transitions.REQUEST_PAYMENT_FOR_OFFER,
+      confirmPaymentTransition: transitions.CONFIRM_OFFER_PAYMENT,
+    });
+    expect(forTx(null)).toEqual({
+      requestPaymentTransition: transitions.REQUEST_PAYMENT,
+      confirmPaymentTransition: transitions.CONFIRM_PAYMENT,
+    });
+  });
+
+  it('reads an unpaid hold as an order whose payment ran out', () => {
+    expect(process.hasPaymentExpired(txAfter(transitions.EXPIRE_OFFER_HOLD))).toBe(true);
+    expect(process.hasPaymentExpired(txAfter(transitions.EXPIRE_OFFER_PAYMENT))).toBe(true);
+    expect(process.hasPaymentExpired(txAfter(transitions.EXPIRE_PAYMENT))).toBe(true);
+    expect(process.hasPaymentExpired(txAfter(transitions.ACCEPT_OFFER_1))).toBe(false);
+  });
+});
+
 describe('transaction utils for default-booking', () => {
   const process = getProcess('default-booking');
   const transitions = process?.transitions;

@@ -33,7 +33,10 @@ const user = (id, displayName) => ({
 const fakeClient = orders => ({
   get: jest.fn(async (path, query) => {
     expect(path).toBe('transactions/query');
-    expect(query.lastTransitions).toBe('transition/confirm-payment');
+    // Paid and not shipped yet: a normal order, or an accepted offer that was paid (Build 6)
+    expect(query.lastTransitions).toBe(
+      'transition/confirm-payment,transition/confirm-offer-payment'
+    );
     return {
       data: orders,
       included: [

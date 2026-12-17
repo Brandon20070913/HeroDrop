@@ -25,7 +25,9 @@ const {
 const rateLimit = createUserLimit({ perMinute: 10, perDay: 100 });
 
 // The order is paid and not delivered yet: the tracking can be saved or corrected
-const OPEN_FOR_TRACKING = ['transition/confirm-payment', ...core.SHIPPED];
+// (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+const { PAID_STEPS } = require('../../src/util/capeswapOffersCore');
+const OPEN_FOR_TRACKING = [...PAID_STEPS, ...core.SHIPPED];
 
 const log = entry => {
   // What happened only. Never a person or a tracking number.

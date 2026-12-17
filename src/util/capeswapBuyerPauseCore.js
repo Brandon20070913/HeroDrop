@@ -49,6 +49,12 @@ const CANCEL_TRANSITIONS = [
   'transition/auto-cancel-from-disputed',
   'transition/operator-cancel',
 ];
+// CapeSwap offers (Build 6): the buyer did not pay an accepted offer in its 24 hours. The
+// server marks these by itself (server/api-util/capeswapOffers/watch.js); an admin can undo it.
+const OFFER_UNPAID_TRANSITIONS = [
+  'transition/expire-offer-hold',
+  'transition/expire-offer-payment',
+];
 const CLAIM_TRANSITIONS = [
   'transition/dispute',
   'transition/operator-dispute',
@@ -166,10 +172,11 @@ const stepsOf = tx => {
 };
 
 /**
- * What went wrong with an order: it was cancelled, or the buyer opened a claim (a cancel wins).
+ * What went wrong with an order: it was cancelled, or the buyer opened a claim (a cancel wins),
+ * or the buyer did not pay an accepted offer.
  *
  * @param {Object} tx an order with attributes.transitions (or lastTransition)
- * @returns {{ what: 'cancelled'|'claim', at: string|null }|null}
+ * @returns {{ what: 'cancelled'|'claim'|'offerUnpaid', at: string|null }|null}
  */
 const whatHappenedOf = tx => {
   const steps = stepsOf(tx);
@@ -179,7 +186,13 @@ const whatHappenedOf = tx => {
     return { what: 'cancelled', at: cancel.createdAt ? `${cancel.createdAt}` : null };
   }
   const claim = last(CLAIM_TRANSITIONS);
-  return claim ? { what: 'claim', at: claim.createdAt ? `${claim.createdAt}` : null } : null;
+  if (claim) {
+    return { what: 'claim', at: claim.createdAt ? `${claim.createdAt}` : null };
+  }
+  const unpaid = last(OFFER_UNPAID_TRANSITIONS);
+  return unpaid
+    ? { what: 'offerUnpaid', at: unpaid.createdAt ? `${unpaid.createdAt}` : null }
+    : null;
 };
 
 /**
@@ -257,6 +270,7 @@ module.exports = {
   CLAIM_TRANSITIONS,
   DEFAULT_RULES,
   FAULT_KEY,
+  OFFER_UNPAID_TRANSITIONS,
   PAUSED_ERROR_PREFIX,
   STATE_DAYS,
   STATE_NONE,
