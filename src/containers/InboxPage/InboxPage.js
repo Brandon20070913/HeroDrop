@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation, useHistory } from 'react-router-dom';
 import { compose } from 'redux';
 import { connect, useDispatch } from 'react-redux';
@@ -342,6 +342,8 @@ export const InboxPageComponent = props => {
   const dispatch = useDispatch();
   const isOffers = tab === 'offers';
   const now = useNow(30000, isOffers);
+  // Build 6B: the offer the seller just accepted that was paid at once (see reloadOffers)
+  const [paidOfferId, setPaidOfferId] = useState(null);
   const validTab = tab === 'orders' || tab === 'sales' || isOffers;
   if (!validTab) {
     return <NotFoundPage staticContext={props.staticContext} />;
@@ -485,7 +487,12 @@ export const InboxPageComponent = props => {
       : [];
 
   const tabs = [...ordersTabMaybe, ...salesTabMaybe, ...offersTabMaybe];
-  const reloadOffers = () => {
+  const reloadOffers = answer => {
+    // Build 6B: the seller accepted and the buyer's saved card was charged. The offer is an
+    // order now, so it leaves this list.
+    if (answer?.autopay === 'paid' && answer.transactionId) {
+      setPaidOfferId(answer.transactionId);
+    }
     dispatch(loadData(params, location.search));
     dispatch(fetchCurrentUserNotifications());
   };
@@ -539,6 +546,24 @@ export const InboxPageComponent = props => {
             <p className={offersCss.intro}>
               <FormattedMessage id="HeroDrop.offers.inbox.intro" />
             </p>
+            {paidOfferId ? (
+              <p className={offersCss.paidNote} role="status">
+                <FormattedMessage
+                  id="HeroDrop.offers.inbox.paidNow"
+                  values={{
+                    link: (
+                      <NamedLink
+                        className={offersCss.link}
+                        name="SaleDetailsPage"
+                        params={{ id: paidOfferId }}
+                      >
+                        <FormattedMessage id="HeroDrop.offers.inbox.paidNowLink" />
+                      </NamedLink>
+                    ),
+                  }}
+                />
+              </p>
+            ) : null}
             <ul className={offersCss.list}>
               {fetchInProgress && transactions.length === 0 ? (
                 <li className={css.listItemsLoading}>

@@ -4,8 +4,10 @@
 ;; at the end of each list. It is made by a script from the pulled version, so nothing above
 ;; the two "CapeSwap offers" marks differs from what Dev runs today.
 ;;
-;; PREPARED, NOT PUSHED. It goes to Sharetribe only when Brandon says so, as a new version
-;; under a new alias (default-purchase/offers-1). Alias release-1 stays where it is.
+;; On Dev: Build 6 is version 4, alias default-purchase/offers-1. This file is Build 6B (switch
+;; OFFERS_AUTOPAY): the same, plus the step autopay-offer, and the "accepted" emails of a
+;; buyer's own amount wait one minute. It is version 5, alias default-purchase/offers-2. Alias
+;; release-1 (normal orders) stays where it is.
 ;;
 ;; The offer steps in short (customer = buyer, provider = seller):
 ;;   make-offer-1                 buyer names an amount                -> offer-1-pending
@@ -17,6 +19,8 @@
 ;;   close-offer-N, close-counter-N     CapeSwap: item sold or closed  -> offer-closed
 ;;   offer-accepted               one unit is held for this buyer for 24 hours
 ;;   request-payment-for-offer, confirm-offer-payment   buyer pays     -> purchased (normal flow)
+;;   autopay-offer                CapeSwap, for a buyer who chose "Pay automatically if the
+;;                                seller accepts": the saved card is charged -> purchased
 ;;   expire-offer-hold, expire-offer-payment   not paid in 24 hours    -> offer-hold-expired
 ;;
 ;; Every step that sets a price or holds stock is privileged: only CapeSwap's server can run
@@ -513,6 +517,17 @@
     {:name :action/stripe-capture-payment-intent}],
    :from :state/offer-pending-payment,
    :to :state/purchased}
+  {:name :transition/autopay-offer,
+   :actor :actor.role/operator,
+   :privileged? true,
+   :actions
+   [{:name :action/update-protected-data}
+    {:name :action/privileged-set-line-items}
+    {:name :action/accept-stock-reservation}
+    {:name :action/stripe-create-payment-intent, :config {:use-customer-default-payment-method? true}}
+    {:name :action/stripe-capture-payment-intent}],
+   :from :state/offer-accepted,
+   :to :state/purchased}
   {:name :transition/expire-offer-hold,
    :at
    {:fn/plus
@@ -732,6 +747,10 @@
    :template :purchase-offer-reminder-to-provider}
   {:name :notification/make-offer-1-auto-accept-to-customer,
    :on :transition/make-offer-1-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/customer,
    :template :purchase-offer-accepted-to-customer}
   {:name :notification/make-offer-1-auto-accept-hold-reminder,
@@ -744,6 +763,10 @@
    :template :purchase-offer-hold-reminder-to-customer}
   {:name :notification/make-offer-1-auto-accept-to-provider,
    :on :transition/make-offer-1-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/provider,
    :template :purchase-offer-accepted-to-provider}
   {:name :notification/make-offer-1-auto-decline-to-customer,
@@ -752,6 +775,10 @@
    :template :purchase-offer-declined-to-customer}
   {:name :notification/accept-offer-1-to-customer,
    :on :transition/accept-offer-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/customer,
    :template :purchase-offer-accepted-to-customer}
   {:name :notification/accept-offer-1-hold-reminder,
@@ -840,6 +867,10 @@
    :template :purchase-offer-reminder-to-provider}
   {:name :notification/make-offer-2-auto-accept-to-customer,
    :on :transition/make-offer-2-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/customer,
    :template :purchase-offer-accepted-to-customer}
   {:name :notification/make-offer-2-auto-accept-hold-reminder,
@@ -852,6 +883,10 @@
    :template :purchase-offer-hold-reminder-to-customer}
   {:name :notification/make-offer-2-auto-accept-to-provider,
    :on :transition/make-offer-2-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/provider,
    :template :purchase-offer-accepted-to-provider}
   {:name :notification/make-offer-2-auto-decline-to-customer,
@@ -860,6 +895,10 @@
    :template :purchase-offer-declined-to-customer}
   {:name :notification/accept-offer-2-to-customer,
    :on :transition/accept-offer-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/customer,
    :template :purchase-offer-accepted-to-customer}
   {:name :notification/accept-offer-2-hold-reminder,
@@ -948,6 +987,10 @@
    :template :purchase-offer-reminder-to-provider}
   {:name :notification/make-offer-3-auto-accept-to-customer,
    :on :transition/make-offer-3-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/customer,
    :template :purchase-offer-accepted-to-customer}
   {:name :notification/make-offer-3-auto-accept-hold-reminder,
@@ -960,6 +1003,10 @@
    :template :purchase-offer-hold-reminder-to-customer}
   {:name :notification/make-offer-3-auto-accept-to-provider,
    :on :transition/make-offer-3-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/provider,
    :template :purchase-offer-accepted-to-provider}
   {:name :notification/make-offer-3-auto-decline-to-customer,
@@ -968,6 +1015,10 @@
    :template :purchase-offer-declined-to-customer}
   {:name :notification/accept-offer-3-to-customer,
    :on :transition/accept-offer-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
    :to :actor.role/customer,
    :template :purchase-offer-accepted-to-customer}
   {:name :notification/accept-offer-3-hold-reminder,
@@ -1065,6 +1116,30 @@
    :template :purchase-new-order}
   {:name :notification/offer-shipping-reminder,
    :on :transition/confirm-offer-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :purchase-shipping-reminder}
+  {:name :notification/autopay-offer-to-customer,
+   :on :transition/autopay-offer,
+   :to :actor.role/customer,
+   :template :purchase-offer-autopaid-to-customer}
+  {:name :notification/autopay-order-receipt,
+   :on :transition/autopay-offer,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["PT15M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-order-receipt}
+  {:name :notification/autopay-purchase-new-order,
+   :on :transition/autopay-offer,
+   :to :actor.role/provider,
+   :template :purchase-new-order}
+  {:name :notification/autopay-shipping-reminder,
+   :on :transition/autopay-offer,
    :at
    {:fn/plus
     [{:fn/timepoint [:time/first-entered-state :state/purchased]}

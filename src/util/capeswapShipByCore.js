@@ -16,8 +16,13 @@ const configFirsts = require('../config/configFirsts');
 const configSellerReliability = require('../config/configSellerReliability');
 const { addBusinessDays, addCalendarDays, isCalendarDay } = require('./capeswapFirstsCore');
 
-// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
-const PAID_TRANSITIONS = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
+// so is the same payment made with the buyer's saved card)
+const PAID_TRANSITIONS = [
+  'transition/confirm-payment',
+  'transition/confirm-offer-payment',
+  'transition/autopay-offer',
+];
 const SHIPPED_TRANSITIONS = ['transition/mark-delivered', 'transition/operator-mark-delivered'];
 
 const defaultTimeZone = () => configSellerReliability.lateShipping?.timeZone || 'America/New_York';

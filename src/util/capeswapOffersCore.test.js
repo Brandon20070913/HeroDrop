@@ -7,8 +7,9 @@ const step = name => `transition/${name}`;
 const HOUR = 60 * 60 * 1000;
 
 describe('offers: the steps', () => {
-  it('knows 45 steps, 3 rounds, and where each leads', () => {
-    expect(core.STEP_NAMES).toHaveLength(45);
+  it('knows 46 steps, 3 rounds, and where each leads', () => {
+    // 45 from Build 6 and "autopay-offer" from Build 6B
+    expect(core.STEP_NAMES).toHaveLength(46);
     expect(core.STEPS[step('make-offer-1')]).toEqual({ from: null, to: 'offer-1-pending' });
     expect(core.STEPS[step('make-offer-2')]).toEqual({
       from: 'counter-1-pending',
@@ -16,6 +17,7 @@ describe('offers: the steps', () => {
     });
     expect(core.STEPS[step('counter-offer-3')].to).toBe('counter-3-pending');
     expect(core.STEPS[step('confirm-offer-payment')].to).toBe('purchased');
+    expect(core.STEPS[step('autopay-offer')]).toEqual({ from: 'offer-accepted', to: 'purchased' });
   });
 
   it('tells an unpaid offer from a paid order', () => {
@@ -23,13 +25,21 @@ describe('offers: the steps', () => {
     expect(core.isUnpaidOfferStep(step('expire-offer-hold'))).toBe(true);
     expect(core.isUnpaidOfferStep(step('confirm-offer-payment'))).toBe(false);
     expect(core.isUnpaidOfferStep(step('confirm-payment'))).toBe(false);
-    expect(core.PAID_STEPS).toEqual([step('confirm-payment'), step('confirm-offer-payment')]);
+    // Build 6B: an offer whose saved card was charged is a paid order like any other
+    expect(core.isUnpaidOfferStep(step('autopay-offer'))).toBe(false);
+    expect(core.standingOf(step('autopay-offer'))).toBe(null);
+    expect(core.PAID_OFFER_STEPS).toEqual([step('confirm-offer-payment'), step('autopay-offer')]);
+    expect(core.PAID_STEPS).toEqual([
+      step('confirm-payment'),
+      step('confirm-offer-payment'),
+      step('autopay-offer'),
+    ]);
   });
 
   it('keeps every step that sets a price, holds stock or starts a payment for the server', () => {
-    expect(core.SERVER_ONLY_STEPS).toHaveLength(19);
+    expect(core.SERVER_ONLY_STEPS).toHaveLength(20);
     ['make-offer-1', 'make-offer-3-auto-decline', 'accept-offer-2', 'accept-counter-1']
-      .concat('counter-offer-3', 'request-payment-for-offer')
+      .concat('counter-offer-3', 'request-payment-for-offer', 'autopay-offer')
       .forEach(name => expect(core.SERVER_ONLY_STEPS).toContain(step(name)));
     ['decline-offer-1', 'withdraw-offer-2', 'decline-counter-3', 'confirm-offer-payment'].forEach(
       name => expect(core.SERVER_ONLY_STEPS).not.toContain(step(name))
@@ -207,6 +217,9 @@ describe('offers: what an order keeps', () => {
       amounts: [],
       acceptedInCents: null,
       acceptedAt: null,
+      autopayOk: false,
+      autopay: null,
+      autopayFailed: null,
     });
     const note = core.offerNoteOf({
       capeswapOffer: {
@@ -237,6 +250,73 @@ describe('offers: what an order keeps', () => {
       amounts: second.amounts,
       acceptedInCents: 9000,
       acceptedAt: at,
+    });
+  });
+
+  describe('Build 6B: the choice to pay automatically', () => {
+    const choice = { forInCents: 8000, maxTotalInCents: 8599, addressId: 'a1', at };
+    const chosen = core.noteWithAmount(
+      { autopayOk: true },
+      { by: 'customer', inCents: 8000, at },
+      { autopay: choice }
+    );
+
+    it('keeps the choice with the amount it was made for', () => {
+      expect(chosen).toEqual({
+        amounts: [{ by: 'customer', inCents: 8000, at }],
+        autopayOk: true,
+        autopay: choice,
+      });
+      expect(core.autopayOf(chosen)).toEqual(choice);
+      // Never a card or an address: only which saved address
+      expect(Object.keys(core.autopayOf(chosen)).sort()).toEqual(
+        ['addressId', 'at', 'forInCents', 'maxTotalInCents'].sort()
+      );
+    });
+
+    it('ends the choice with any new amount, from either side', () => {
+      const countered = core.noteWithAmount(chosen, { by: 'provider', inCents: 9000, at });
+      expect(countered.autopay).toBeUndefined();
+      expect(countered.autopayOk).toBe(true);
+      expect(core.autopayOf(countered)).toBe(null);
+      const again = core.noteWithAmount(countered, { by: 'customer', inCents: 8500, at });
+      expect(core.autopayOf(again)).toBe(null);
+    });
+
+    it('does not count a choice made for another amount, or one the seller named', () => {
+      expect(
+        core.autopayOf({
+          amounts: [{ by: 'customer', inCents: 8000, at }],
+          autopay: { ...choice, forInCents: 7000 },
+        })
+      ).toBe(null);
+      const forSeller = core.noteWithAmount(
+        { autopayOk: true },
+        { by: 'provider', inCents: 8000, at },
+        { autopay: choice }
+      );
+      expect(core.autopayOf(forSeller)).toBe(null);
+    });
+
+    it('keeps the choice when the seller accepts that amount', () => {
+      const accepted = core.noteAccepted(chosen, at);
+      expect(accepted).toMatchObject({ acceptedInCents: 8000, autopayOk: true, autopay: choice });
+    });
+
+    it('notes a failed charge by its kind only, and the choice is over', () => {
+      const accepted = core.noteAccepted(chosen, at);
+      const failed = core.noteAutopayFailed(accepted, { at, reason: 'card' });
+      expect(failed.autopayFailed).toEqual({ at, reason: 'card' });
+      expect(failed.autopay).toBeUndefined();
+      expect(failed.acceptedInCents).toBe(8000);
+      // Whatever the bank said is never kept
+      expect(
+        core.noteAutopayFailed(accepted, { at, reason: 'Your card was declined' }).autopayFailed
+      ).toEqual({ at, reason: 'error' });
+      expect(core.offerNoteOf({ capeswapOffer: failed }).autopayFailed).toEqual({
+        at,
+        reason: 'card',
+      });
     });
   });
 

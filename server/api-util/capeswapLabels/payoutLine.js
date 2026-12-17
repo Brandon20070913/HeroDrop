@@ -32,6 +32,8 @@ const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment-after-inquiry',
   // CapeSwap offers (Build 6): paying an accepted offer
   'transition/request-payment-for-offer',
+  // Build 6B: the same payment, made by CapeSwap's server with the buyer's saved card
+  'transition/autopay-offer',
 ];
 
 const locks = createMemberLocks();

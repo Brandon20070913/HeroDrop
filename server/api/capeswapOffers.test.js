@@ -248,7 +248,7 @@ describe('offers: the addresses the pages call', () => {
     const made = await call(offersApi.make, { body: { listingId: LISTING, amountInCents: 8000 } });
     expect(made).toEqual({
       status: 200,
-      body: { ok: true, transactionId: TX, state: 'offer-1-pending', auto: null },
+      body: { ok: true, transactionId: TX, state: 'offer-1-pending', auto: null, autopay: null },
     });
     expect(trustedSdk.transactions.initiate.mock.calls[0][0].transition).toBe(step('make-offer-1'));
   });
@@ -275,7 +275,7 @@ describe('offers: the addresses the pages call', () => {
     const done = await call(offersApi.answer, { body: { transactionId: TX, action: 'decline' } });
     expect(done).toEqual({
       status: 200,
-      body: { ok: true, transactionId: TX, state: 'offer-declined' },
+      body: { ok: true, transactionId: TX, state: 'offer-declined', autopay: null },
     });
   });
 

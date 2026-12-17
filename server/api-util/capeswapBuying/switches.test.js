@@ -47,9 +47,26 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       checkoutWallets: false,
       buyerPriceCheck: false,
       offers: true,
+      offersAutopay: false,
     });
     // The setting for the lowest offer is a number, never a switch
     expect(buyingSwitches({ OFFERS_MIN_PERCENT: 'true' }).offers).toBe(false);
+  });
+
+  it('Pay automatically (Build 6B) has its own switch, OFFERS_AUTOPAY', () => {
+    expect(configBuying.flags.find(f => f.id === 'offersAutopay').setting).toBe('OFFERS_AUTOPAY');
+    expect(isBuyingOn('offersAutopay', {})).toBe(false);
+    expect(isBuyingOn('offersAutopay', { OFFERS: 'true' })).toBe(false);
+    expect(isBuyingOn('offersAutopay', { OFFERS_AUTOPAY: 'yes' })).toBe(false);
+    expect(isBuyingOn('offersAutopay', { OFFERS_AUTOPAY: 'true' })).toBe(true);
+    // It never turns offers on by itself
+    expect(buyingSwitches({ OFFERS_AUTOPAY: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: false,
+      buyerPriceCheck: false,
+      offers: false,
+      offersAutopay: true,
+    });
   });
 
   it('answers off for a name it does not know', () => {
@@ -62,6 +79,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       checkoutWallets: false,
       buyerPriceCheck: false,
       offers: false,
+      offersAutopay: false,
     });
   });
 
@@ -71,12 +89,14 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       checkoutWallets: true,
       buyerPriceCheck: false,
       offers: false,
+      offersAutopay: false,
     });
     expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: false,
       buyerPriceCheck: true,
       offers: false,
+      offersAutopay: false,
     });
   });
 });

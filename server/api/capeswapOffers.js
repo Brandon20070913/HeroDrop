@@ -3,7 +3,7 @@
  *
  *   GET  /api/capeswap/offers/check?listingId=
  *     { ok, canOffer, problem, priceInCents, minInCents, minPercent, shippingInCents, picks,
- *       left, pausedUntil }
+ *       left, pausedUntil, autopay }
  *     For the offer sheet, before the buyer types. problem says why not: login, email, own,
  *     paused, already-open, limit-listing, limit-open, offers-off, on-hold, sold-out, closed,
  *     not-for-offers, not-found.
@@ -11,12 +11,14 @@
  *   POST /api/capeswap/offers/make    { listingId, amountInCents }        a first offer
  *                                     { transactionId, amountInCents }    the next one, after a
  *                                                                         counter
- *     { ok, transactionId, state, auto }   auto: 'accept' or 'decline' when the seller's hidden
- *     amounts answered at once, else null
+ *     { ok, transactionId, state, auto, autopay }   auto: 'accept' or 'decline' when the
+ *     seller's hidden amounts answered at once, else null
+ *     Build 6B (OFFERS_AUTOPAY): the body may add autopay: true ("Pay automatically if the
+ *     seller accepts"). The answer's autopay is 'paid' or 'failed' when a charge was tried.
  *
  *   POST /api/capeswap/offers/answer  { transactionId, action, amountInCents? }
  *     action: accept, decline, counter (the seller, with an amount), withdraw (the buyer)
- *     { ok, transactionId, state }
+ *     { ok, transactionId, state, autopay }
  *
  *   GET  /api/capeswap/offers/hearts?listingId=
  *     The seller: { ok, role: 'seller', canSend, nextAt, maxInCents, hearts, active }
@@ -148,10 +150,14 @@ const make = async (req, res) => {
   if (!offers.isOffersOn()) {
     return sendError(res, 'not-found');
   }
-  const { listingId, transactionId, amountInCents } = req.body || {};
+  const { listingId, transactionId, amountInCents, autopay } = req.body || {};
   const hasListing = isUuid(listingId);
   const hasOffer = isUuid(transactionId);
-  if (hasListing === hasOffer || !isAmount(amountInCents)) {
+  if (
+    hasListing === hasOffer ||
+    !isAmount(amountInCents) ||
+    (autopay != null && typeof autopay !== 'boolean')
+  ) {
     return sendError(res, 'bad-request');
   }
   try {
@@ -169,6 +175,7 @@ const make = async (req, res) => {
       user,
       ...(hasOffer ? { transactionId } : { listingId }),
       amountInCents,
+      autopay: autopay === true,
     });
     return sendOk(res, made);
   } catch (e) {

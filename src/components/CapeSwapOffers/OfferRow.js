@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -7,15 +7,18 @@ import * as core from '../../util/capeswapOffersCore';
 import {
   answerOffer,
   centsOfText,
+  checkOffer,
   formatCents,
   makeOffer,
   timeLeftOf,
   timeLeftText,
+  useOffersAutopayOn,
 } from '../../util/capeswapOffers';
 import { formatMoney } from '../../util/currency';
 
 import { NamedLink } from '../../components';
 
+import AutopayChoice from './AutopayChoice';
 import { problemText } from './problems';
 import css from './CapeSwapOffers.module.css';
 
@@ -59,8 +62,13 @@ const statusId = (standing, role) => {
  * @param {Object} props.tx the order with its listing
  * @param {'customer'|'provider'} props.role who is looking
  * @param {number|null} props.now for the countdown (null until the page is in the browser)
- * @param {Function} props.onChanged called after an answer went through (to load the list again)
+ * @param {Function} props.onChanged called after an answer went through (to load the list
+ *   again), with the server's answer
  * @returns {JSX.Element|null}
+ *
+ * Build 6B (OFFERS_AUTOPAY): a seller reads "Pays instantly if you accept" on an offer whose
+ * buyer chose to pay automatically; the buyer can tick that box with their next offer; and
+ * both read it when the card could not be charged.
  */
 export const OfferRow = props => {
   const { tx, role, now, onChanged } = props;
@@ -69,18 +77,53 @@ export const OfferRow = props => {
   const [error, setError] = useState(null);
   const [countering, setCountering] = useState(false);
   const [text, setText] = useState('');
+  // Build 6B: what the buyer has saved for paying automatically, asked when they open the
+  // form for their next offer
+  const autopayOn = useOffersAutopayOn();
+  const [autopayInfo, setAutopayInfo] = useState(null);
+  const [autopayTicked, setAutopayTicked] = useState(false);
 
   const attributes = tx?.attributes || {};
   const standing = core.standingOf(attributes.lastTransition);
+  const listing = tx?.listing;
+  const listingId = listing?.id?.uuid || null;
+  const note = core.offerNoteOf(attributes.metadata);
+  const asksAutopay =
+    countering &&
+    !!standing &&
+    role === core.CUSTOMER &&
+    autopayOn &&
+    note.autopayOk &&
+    !!listingId;
+  useEffect(() => {
+    if (!asksAutopay) {
+      setAutopayInfo(null);
+      setAutopayTicked(false);
+      return undefined;
+    }
+    let active = true;
+    checkOffer(listingId).then(answer => {
+      if (active) {
+        setAutopayInfo(
+          answer?.autopay ? { info: answer.autopay, shippingInCents: answer.shippingInCents } : null
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [asksAutopay, listingId]);
+
   if (!standing) {
     return null;
   }
   const txId = tx.id.uuid;
-  const listing = tx.listing;
   const title = listing?.attributes?.title || '';
   const deleted = !!listing?.attributes?.deleted;
-  const note = core.offerNoteOf(attributes.metadata);
   const last = core.lastAmountOf(note);
+  // Build 6B: the buyer's choice counts while their own amount is on the table
+  const autopayChoice = autopayOn && standing.turn === core.PROVIDER ? core.autopayOf(note) : null;
+  const autopayFailed = standing.onHold ? note.autopayFailed : null;
   const money = cents => formatCents(intl, cents);
   const actions = now == null ? [] : core.actionsFor(attributes.lastTransition, role);
   const left = standing.open ? timeLeftOf(core.deadlineOf(tx), now) : null;
@@ -99,7 +142,7 @@ export const OfferRow = props => {
       if (answer?.ok) {
         setCountering(false);
         setText('');
-        onChanged();
+        onChanged(answer);
       } else {
         setError({ code: answer?.error || 'failed', minInCents: answer?.minInCents });
         // Someone else moved first (it was answered, or it ran out): show what is true now
@@ -129,6 +172,7 @@ export const OfferRow = props => {
         counterInCents: core.lastAmountBy(note, core.PROVIDER)?.inCents,
       });
   const canCounter = typed && !counterProblem && !busy;
+  const wantsAutopay = autopayTicked && autopayInfo?.info?.ready === true;
   const sendCounter = e => {
     e.preventDefault();
     if (!canCounter) {
@@ -138,7 +182,11 @@ export const OfferRow = props => {
       'counter',
       role === core.PROVIDER
         ? answerOffer({ transactionId: txId, action: 'counter', amountInCents: counterInCents })
-        : makeOffer({ transactionId: txId, amountInCents: counterInCents })
+        : makeOffer({
+            transactionId: txId,
+            amountInCents: counterInCents,
+            ...(wantsAutopay ? { autopay: true } : {}),
+          })
     );
   };
   const problemValues = {
@@ -201,6 +249,29 @@ export const OfferRow = props => {
         />
       </p>
       {left ? <p className={css.countdown}>{timeLeftText(intl, left)}</p> : null}
+      {autopayChoice && role === core.PROVIDER ? (
+        <>
+          <p className={css.autopayBadge}>
+            <FormattedMessage id="HeroDrop.offers.autopay.sellerBadge" />
+          </p>
+          <p className={css.history}>
+            <FormattedMessage id="HeroDrop.offers.autopay.sellerHint" />
+          </p>
+        </>
+      ) : null}
+      {autopayChoice && role === core.CUSTOMER ? (
+        <p className={css.history}>
+          <FormattedMessage
+            id="HeroDrop.offers.autopay.buyerOn"
+            values={{ total: money(autopayChoice.maxTotalInCents) }}
+          />
+        </p>
+      ) : null}
+      {autopayFailed ? (
+        <p className={css.autopayFailed}>
+          <FormattedMessage id={`HeroDrop.offers.autopay.failed${roleKey(role)}`} />
+        </p>
+      ) : null}
       {standing.open && total ? (
         <p className={css.history}>
           <FormattedMessage
@@ -295,6 +366,20 @@ export const OfferRow = props => {
           <p id={problemId} className={css.problem} role="alert">
             {counterProblem ? problemText(intl, counterProblem, problemValues) : ''}
           </p>
+          {asksAutopay && autopayInfo ? (
+            <AutopayChoice
+              id={`CapeSwapOfferRow.autopay.${txId}`}
+              info={autopayInfo.info}
+              totalInCents={
+                counterInCents && !counterProblem && Number.isInteger(autopayInfo.shippingInCents)
+                  ? counterInCents + autopayInfo.shippingInCents
+                  : null
+              }
+              checked={autopayTicked}
+              disabled={!!busy}
+              onChange={setAutopayTicked}
+            />
+          ) : null}
         </form>
       ) : null}
 

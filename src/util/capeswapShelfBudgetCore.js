@@ -10,8 +10,13 @@
  * A plain "module.exports" file with no imports, so tests and any part of the site can use it.
  */
 
-// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
-const PAID = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
+// so is the same payment made with the buyer's saved card)
+const PAID = [
+  'transition/confirm-payment',
+  'transition/confirm-offer-payment',
+  'transition/autopay-offer',
+];
 const REFUNDED = [
   'transition/cancel',
   'transition/auto-cancel',

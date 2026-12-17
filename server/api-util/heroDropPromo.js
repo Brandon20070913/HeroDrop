@@ -58,6 +58,8 @@ const CONFIRM_PAYMENT_TRANSITIONS = [
   'transition/confirm-payment',
   // CapeSwap offers (Build 6): the payment of an accepted offer
   'transition/confirm-offer-payment',
+  // Build 6B: the same payment, made with the buyer's saved card
+  'transition/autopay-offer',
 ];
 // An order that ended here got its money back in full.
 const REFUNDED_TRANSITIONS = [

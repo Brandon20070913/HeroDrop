@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Writes the 16 new offer emails into ext/offers/default-purchase/templates, in the same layout
+Writes the 17 new offer emails into ext/offers/default-purchase/templates, in the same layout
 as Dev's own order emails. Wording keys start with "CapeSwapEmails.Offers." so Console's email
 texts can change them later. Usage: make-offer-emails.py <repo-dir>
 """
@@ -107,6 +107,16 @@ def subject(key, text):
             '{{t "CapeSwapEmails.Offers.%s" "%s" listingTitle=transaction.listing.title}}' % (key, text))
 
 
+# Build 6B (OFFERS_AUTOPAY): the order's note says when the automatic payment did not go
+# through (metadata.capeswapOffer.autopayFailed, written by CapeSwap's server). The key is
+# offers.orderKey in src/config/configCapeSwapBuying.js.
+AUTOPAY_FAILED = ('                {{#if metadata.capeswapOffer.autopayFailed}}\n'
+                  '                <p style="%s;font-weight:700">%s</p>\n'
+                  '                {{/if}}'
+                  % (P, t('AcceptedToCustomer.AutopayFailed',
+                          'We could not charge your saved card, so nothing was paid. '
+                          'Pay now to keep the item.')))
+
 SEE_SALE = button('sale', 'SeeOfferCta', 'See the offer')
 SEE_ORDER = button('order', 'SeeOfferCta', 'See the offer')
 PAY_NOW = button('order', 'PayNowCta', 'Pay now')
@@ -178,11 +188,24 @@ EMAILS = {
         subject('AcceptedToCustomer.Subject', 'Offer accepted: pay for {listingTitle}'),
         page(t('AcceptedToCustomer.Title', 'The offer is accepted'), [
             para('AcceptedToCustomer.Content', 'The offer on {listingTitle} is accepted. The item is on hold for you.', **{'listingTitle': 'listing.title'}),
+            AUTOPAY_FAILED,
             ACCEPTED_AMOUNT,
             BUYER_TOTAL,
             by_deadline('AcceptedToCustomer.PayBy', 'Pay by %s.' % DATE),
             FAILED_DEAL,
             PAY_NOW,
+        ])),
+    # Build 6B: the buyer chose "Pay automatically if the seller accepts" and the card was charged
+    'purchase-offer-autopaid-to-customer': (
+        subject('AutopaidToCustomer.Subject', 'Offer accepted and paid: {listingTitle}'),
+        page(t('AutopaidToCustomer.Title', 'Your offer is accepted and paid'), [
+            para('AutopaidToCustomer.Content', 'The seller accepted your offer on {listingTitle}.', **{'listingTitle': 'listing.title'}),
+            ACCEPTED_AMOUNT,
+            para('AutopaidToCustomer.Charged', 'We charged your saved card %s.' % MONEY, bold=True,
+                 amount='payin-total.amount', currency='payin-total.currency'),
+            para('AutopaidToCustomer.Why', 'You chose to pay automatically when you made the offer. The order ships to the address saved in your account.'),
+            para('AutopaidToCustomer.Next', "You'll get a receipt soon. You don't need to do anything."),
+            button('order', 'SeeOrderCta', 'See your order'),
         ])),
     'purchase-offer-hold-reminder-to-customer': (
         subject('HoldReminderToCustomer.Subject', '2 hours left to pay for {listingTitle}'),

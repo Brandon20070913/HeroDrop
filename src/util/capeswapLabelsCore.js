@@ -177,8 +177,13 @@ function hasShipFromPhone(shipFrom) {
 var LABEL_KEY = 'capeswapLabel';
 // The order is paid and the seller hasn't marked it shipped yet (its last step)
 var PAID_TRANSITION = 'transition/confirm-payment';
-// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
-var PAID_TRANSITIONS = [PAID_TRANSITION, 'transition/confirm-offer-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
+// so is the same payment made with the buyer's saved card)
+var PAID_TRANSITIONS = [
+  PAID_TRANSITION,
+  'transition/confirm-offer-payment',
+  'transition/autopay-offer',
+];
 var LABEL_CARRIERS = Object.keys(configLabels.carriers);
 
 /**

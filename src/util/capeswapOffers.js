@@ -29,6 +29,17 @@ export const FLAG_ID = 'offers';
  */
 export const useOffersOn = () => useBuying(FLAG_ID);
 
+/**
+ * Hook: true while "Pay automatically if the seller accepts" is on (Build 6B, the server
+ * settings OFFERS and OFFERS_AUTOPAY, and CHECKOUT_FAST for its address book).
+ */
+export const useOffersAutopayOn = () => {
+  const offersOn = useBuying(FLAG_ID);
+  const autopayOn = useBuying('offersAutopay');
+  const addressBookOn = useBuying('checkoutFast');
+  return offersOn && autopayOn && addressBookOn;
+};
+
 const listingPath = (path, listingId) => `${path}?listingId=${encodeURIComponent(listingId)}`;
 
 export const checkOffer = listingId =>

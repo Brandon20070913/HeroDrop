@@ -33,6 +33,11 @@ const KNOWN = [
   'too-soon',
   'no-hearts',
   'setup-needed',
+  // Build 6B (OFFERS_AUTOPAY)
+  'autopay-off',
+  'autopay-card',
+  'autopay-address',
+  'autopay-ships-to',
 ];
 
 // 'already-open' -> 'alreadyOpen' (the keys in the translation file have no dashes)

@@ -15,6 +15,7 @@ import {
 
 import { Modal, NamedLink } from '../../components';
 
+import AutopayChoice from './AutopayChoice';
 import { problemText } from './problems';
 import css from './CapeSwapOffers.module.css';
 
@@ -29,6 +30,9 @@ const OfferForm = props => {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  // Build 6B: "Pay automatically if the seller accepts". Never ticked for the buyer.
+  const [autopay, setAutopay] = useState(false);
+  const wantsAutopay = autopay && check.autopay?.ready === true;
 
   const amountInCents = centsOfText(text);
   const typed = text.trim().length > 0;
@@ -47,14 +51,21 @@ const OfferForm = props => {
     }
     setSending(true);
     setError(null);
-    makeOffer({ listingId, amountInCents }).then(answer => {
-      setSending(false);
-      if (answer?.ok) {
-        onDone({ ...answer, amountInCents, left: Math.max(0, (left || 1) - 1) });
-      } else {
-        setError(answer?.error || 'failed');
+    makeOffer({ listingId, amountInCents, ...(wantsAutopay ? { autopay: true } : {}) }).then(
+      answer => {
+        setSending(false);
+        if (answer?.ok) {
+          onDone({
+            ...answer,
+            amountInCents,
+            left: Math.max(0, (left || 1) - 1),
+            autopayChosen: wantsAutopay,
+          });
+        } else {
+          setError(answer?.error || 'failed');
+        }
       }
-    });
+    );
   };
 
   const inputId = `CapeSwapOffer.amount.${listingId}`;
@@ -166,6 +177,18 @@ const OfferForm = props => {
         </p>
       </div>
 
+      <AutopayChoice
+        id={`CapeSwapOffer.autopay.${listingId}`}
+        info={check.autopay || null}
+        totalInCents={totalInCents}
+        checked={autopay}
+        disabled={sending}
+        onChange={ticked => {
+          setAutopay(ticked);
+          setError(null);
+        }}
+      />
+
       <ul className={css.rules}>
         <li>
           <FormattedMessage id="HeroDrop.offers.sheet.ruleLasts" />
@@ -213,6 +236,26 @@ const OfferForm = props => {
 const OfferDone = props => {
   const { intl, done, onAgain, onClose } = props;
   const amount = formatCents(intl, done.amountInCents);
+  // Build 6B: the seller's hidden amount accepted it and the saved card was charged
+  if (done.auto === 'accept' && done.autopay === 'paid') {
+    return (
+      <div className={css.sheet}>
+        <h2 className={css.sheetTitle}>
+          <FormattedMessage id="HeroDrop.offers.done.paidTitle" />
+        </h2>
+        <p className={css.sheetText}>
+          <FormattedMessage id="HeroDrop.offers.done.paidText" values={{ amount }} />
+        </p>
+        <NamedLink
+          className={css.primary}
+          name="OrderDetailsPage"
+          params={{ id: done.transactionId }}
+        >
+          <FormattedMessage id="HeroDrop.offers.done.seeOrder" />
+        </NamedLink>
+      </div>
+    );
+  }
   if (done.auto === 'accept') {
     return (
       <div className={css.sheet}>
@@ -222,6 +265,11 @@ const OfferDone = props => {
         <p className={css.sheetText}>
           <FormattedMessage id="HeroDrop.offers.done.acceptedText" values={{ amount }} />
         </p>
+        {done.autopay === 'failed' ? (
+          <p className={css.autopayFailed}>
+            <FormattedMessage id="HeroDrop.offers.done.cardFailed" />
+          </p>
+        ) : null}
         <NamedLink
           className={css.primary}
           name="OrderDetailsPage"
@@ -264,6 +312,11 @@ const OfferDone = props => {
       <p className={css.sheetText}>
         <FormattedMessage id="HeroDrop.offers.done.sentText" values={{ amount }} />
       </p>
+      {done.autopayChosen ? (
+        <p className={css.sheetText}>
+          <FormattedMessage id="HeroDrop.offers.done.sentAutopay" />
+        </p>
+      ) : null}
       <NamedLink className={css.primary} name="InboxPage" params={{ tab: 'offers' }}>
         <FormattedMessage id="HeroDrop.offers.done.seeOffers" />
       </NamedLink>

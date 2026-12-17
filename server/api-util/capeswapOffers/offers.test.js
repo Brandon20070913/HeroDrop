@@ -168,7 +168,12 @@ describe('offers: a buyer makes a first offer', () => {
   it('starts an order on the offers process with the price lines at the amount', async () => {
     setUp();
     const made = await make();
-    expect(made).toEqual({ transactionId: TX, state: 'offer-1-pending', auto: null });
+    expect(made).toEqual({
+      transactionId: TX,
+      state: 'offer-1-pending',
+      auto: null,
+      autopay: null,
+    });
     expect(trustedSdk.transactions.initiate).toHaveBeenCalledTimes(1);
     const body = trustedSdk.transactions.initiate.mock.calls[0][0];
     expect(body.processAlias).toBe('default-purchase/offers-1');
@@ -277,7 +282,12 @@ describe('offers: a buyer makes a first offer', () => {
   it('accepts at once at or above the seller’s hidden accept amount, and holds the item', async () => {
     setUp({ privateData: { capeswapOfferAuto: { acceptInCents: 8000, declineInCents: 7000 } } });
     const made = await make();
-    expect(made).toEqual({ transactionId: TX, state: 'offer-accepted', auto: 'accept' });
+    expect(made).toEqual({
+      transactionId: TX,
+      state: 'offer-accepted',
+      auto: 'accept',
+      autopay: null,
+    });
     const body = trustedSdk.transactions.initiate.mock.calls[0][0];
     expect(body.transition).toBe(step('make-offer-1-auto-accept'));
     expect(body.params.stockReservationQuantity).toBe(1);
@@ -296,7 +306,12 @@ describe('offers: a buyer makes a first offer', () => {
   it('declines at once below the seller’s hidden decline amount', async () => {
     setUp({ privateData: { capeswapOfferAuto: { acceptInCents: 9000, declineInCents: 7000 } } });
     const made = await make({ amountInCents: 6500 });
-    expect(made).toEqual({ transactionId: TX, state: 'offer-declined', auto: 'decline' });
+    expect(made).toEqual({
+      transactionId: TX,
+      state: 'offer-declined',
+      auto: 'decline',
+      autopay: null,
+    });
     const body = trustedSdk.transactions.initiate.mock.calls[0][0];
     expect(body.transition).toBe(step('make-offer-1-auto-decline'));
     expect(body.params.stockReservationQuantity).toBeUndefined();
@@ -336,7 +351,12 @@ describe('offers: the next offer after a counter', () => {
       orders: [ownOrder({ last: 'counter-offer-1', names: ['make-offer-1', 'counter-offer-1'] })],
     });
     const made = await next({ amountInCents: 8000 });
-    expect(made).toEqual({ transactionId: TX, state: 'offer-2-pending', auto: null });
+    expect(made).toEqual({
+      transactionId: TX,
+      state: 'offer-2-pending',
+      auto: null,
+      autopay: null,
+    });
     expect(trustedSdk.transactions.initiate).not.toHaveBeenCalled();
     const body = trustedSdk.transactions.transition.mock.calls[0][0];
     expect(body.id.uuid).toBe(TX);
@@ -394,7 +414,7 @@ describe('offers: one side answers', () => {
   it('lets the seller accept: the item is held and the accepted price is saved', async () => {
     setUp({ tx: pending() });
     const done = await answer({ action: 'accept' });
-    expect(done).toEqual({ transactionId: TX, state: 'offer-accepted' });
+    expect(done).toEqual({ transactionId: TX, state: 'offer-accepted', autopay: null });
     const body = trustedSdk.transactions.transition.mock.calls[0][0];
     expect(body.transition).toBe(step('accept-offer-1'));
     expect(body.params).toEqual({
@@ -549,6 +569,8 @@ describe('offers: what the offer sheet asks first', () => {
         { percent: 15, amountInCents: 8500 },
       ],
       left: 2,
+      // Build 6B is off here (autopay.test.js has it on)
+      autopay: null,
     });
   });
 
