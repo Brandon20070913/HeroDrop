@@ -1,5 +1,8 @@
 import React, { act } from 'react';
 import '@testing-library/jest-dom';
+import { flushSync } from 'react-dom';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { Provider } from 'react-redux';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
@@ -60,7 +63,7 @@ const WhereAmI = () => {
   );
 };
 
-const setup = ({ signedIn = true, favorites = [], fail = false } = {}) => {
+const makeStore = ({ signedIn = true, favorites = [], fail = false } = {}) => {
   const sdk = makeSdk({ favorites, fail });
   const base = configureStore({}).getState();
   const store = configureStore({
@@ -71,22 +74,29 @@ const setup = ({ signedIn = true, favorites = [], fail = false } = {}) => {
     },
     sdk,
   });
+  return { sdk, store };
+};
+
+const page = (store, cardClicked) => (
+  <RouteConfigurationProvider value={getRouteConfiguration()}>
+    <IntlProvider locale="en" messages={messages} textComponent="span">
+      <Provider store={store}>
+        <MemoryRouter initialEntries={[PAGE]}>
+          {/* The heart sits on a card that opens the listing when clicked */}
+          <div onClick={cardClicked}>
+            <FavoriteButton listingId={A} listingTitle="Red cape" />
+          </div>
+          <WhereAmI />
+        </MemoryRouter>
+      </Provider>
+    </IntlProvider>
+  </RouteConfigurationProvider>
+);
+
+const setup = options => {
+  const { sdk, store } = makeStore(options);
   const cardClicked = jest.fn();
-  render(
-    <RouteConfigurationProvider value={getRouteConfiguration()}>
-      <IntlProvider locale="en" messages={messages} textComponent="span">
-        <Provider store={store}>
-          <MemoryRouter initialEntries={[PAGE]}>
-            {/* The heart sits on a card that opens the listing when clicked */}
-            <div onClick={cardClicked}>
-              <FavoriteButton listingId={A} listingTitle="Red cape" />
-            </div>
-            <WhereAmI />
-          </MemoryRouter>
-        </Provider>
-      </IntlProvider>
-    </RouteConfigurationProvider>
-  );
+  render(page(store, cardClicked));
   return { sdk, store, cardClicked };
 };
 
@@ -208,5 +218,149 @@ describe('FavoriteButton', () => {
       </RouteConfigurationProvider>
     );
     expect(container.querySelector('button')).toBeNull();
+  });
+});
+
+// The server draws every page signed out, so every heart it draws is the outline one. In the
+// browser the member can be in the store before the first draw (src/index.js asks who is signed
+// in first), with their saved list.
+describe('FavoriteButton: when the page wakes up in the browser', () => {
+  const SAVE = 'Save Red cape to favorites';
+  const REMOVE = 'Remove Red cape from favorites';
+
+  // Here the server's draw is made where a browser window exists, so React warns that layout
+  // effects do nothing on the server (the store's wrapper has one, and so has the heart's
+  // `mounted`, which on the real server is a plain effect). That says nothing about the heart,
+  // so it is kept out of the test output. Anything else React complains about is kept, and
+  // every test here expects none.
+  let complaints;
+  let consoleError;
+  beforeEach(() => {
+    complaints = [];
+    consoleError = jest.spyOn(console, 'error').mockImplementation((...args) => {
+      if (!String(args[0]).includes('useLayoutEffect does nothing on the server')) {
+        complaints.push(args);
+      }
+    });
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  // What the server sends: nobody is signed in there
+  const drawnOnServer = () => renderToString(page(makeStore({ signedIn: false }).store));
+
+  // The browser takes over the heart the server drew
+  const wakeUp = async options => {
+    const { sdk, store } = makeStore(options);
+    const container = document.createElement('div');
+    container.innerHTML = drawnOnServer();
+    document.body.appendChild(container);
+    const serverHeart = container.querySelector('button');
+    const recoverableErrors = [];
+    let root;
+    await act(async () => {
+      root = hydrateRoot(container, page(store), {
+        onRecoverableError: e => recoverableErrors.push(e),
+      });
+    });
+    const close = () => {
+      act(() => root.unmount());
+      container.remove();
+    };
+    return { sdk, container, serverHeart, recoverableErrors, close };
+  };
+
+  it('the server draws the outline heart', () => {
+    const container = document.createElement('div');
+    container.innerHTML = drawnOnServer();
+    const heart = container.querySelector('button');
+    expect(heart).toHaveAttribute('data-saved', 'false');
+    expect(heart).toHaveAttribute('aria-label', SAVE);
+    expect(heart).not.toHaveClass('saved');
+    expect(complaints).toEqual([]);
+  });
+
+  it('first draws a saved heart exactly as the server drew it', () => {
+    const firstDraw = renderToString(page(makeStore({ favorites: [A] }).store));
+    expect(firstDraw).toEqual(drawnOnServer());
+    expect(complaints).toEqual([]);
+  });
+
+  it('shows a saved listing as saved after a reload', async () => {
+    const view = await wakeUp({ favorites: [A] });
+    // The very button the server drew is still there, and it is the filled heart now
+    const heart = view.container.querySelector('button');
+    expect(heart).toBe(view.serverHeart);
+    expect(heart).toHaveAttribute('data-saved', 'true');
+    expect(heart).toHaveClass('saved');
+    expect(heart).toHaveAttribute('aria-label', REMOVE);
+    expect(heart).toHaveAttribute('title', REMOVE);
+    // And React had nothing to say about the server's heart
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    view.close();
+  });
+
+  it('keeps the outline heart after a reload when the listing is not saved', async () => {
+    const view = await wakeUp({ favorites: [] });
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    const heart = view.container.querySelector('button');
+    expect(heart).toBe(view.serverHeart);
+    expect(heart).toHaveAttribute('data-saved', 'false');
+    expect(heart).not.toHaveClass('saved');
+    expect(heart).toHaveAttribute('aria-label', SAVE);
+    view.close();
+  });
+
+  it('keeps the outline heart after a reload for a visitor who is not signed in', async () => {
+    const view = await wakeUp({ signedIn: false });
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    const heart = view.container.querySelector('button');
+    expect(heart).toBe(view.serverHeart);
+    expect(heart).toHaveAttribute('data-saved', 'false');
+    expect(heart).toHaveAttribute('aria-label', SAVE);
+    view.close();
+  });
+
+  it('after a reload, a click on a saved heart removes the listing', async () => {
+    const view = await wakeUp({ favorites: [A] });
+    const user = userEvent.setup();
+    await user.click(view.serverHeart);
+
+    await waitFor(() => expect(view.sdk.currentUser.updateProfile).toHaveBeenCalledTimes(1));
+    expect(view.sdk.currentUser.updateProfile).toHaveBeenCalledWith(
+      { privateData: { favorites: [] } },
+      { expand: true }
+    );
+    expect(view.serverHeart).toHaveAttribute('data-saved', 'false');
+    expect(view.serverHeart).toHaveAttribute('aria-label', SAVE);
+    expect(complaints).toEqual([]);
+    view.close();
+  });
+
+  it('opened from another page, never draws a saved heart as an outline first', () => {
+    const { store } = makeStore({ favorites: [A] });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    // Outside the test tools' "act", so the heart is looked at the moment React has put it
+    // there, which is what the browser paints first. No later redraw has run yet.
+    const actEnvironment = global.IS_REACT_ACT_ENVIRONMENT;
+    global.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      const root = createRoot(container);
+      flushSync(() => root.render(page(store)));
+      const heart = container.querySelector('button');
+      expect(heart).toHaveAttribute('data-saved', 'true');
+      expect(heart).toHaveClass('saved');
+      expect(heart).toHaveAttribute('aria-label', REMOVE);
+      flushSync(() => root.unmount());
+    } finally {
+      global.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+      container.remove();
+    }
+    expect(complaints).toEqual([]);
   });
 });

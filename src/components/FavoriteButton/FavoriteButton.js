@@ -8,6 +8,7 @@ import { useIntl } from '../../util/reactIntl';
 import { createResourceLocatorString } from '../../util/routes';
 import { MAX_FAVORITES } from '../../util/heroDropFavorites';
 import { rememberPendingHeart } from '../../util/heroDropPendingHeart';
+import { useMountedBeforePaint } from '../../util/capeswapSafety';
 import {
   FAVORITE_ERROR_LIMIT,
   clearFavoriteError,
@@ -47,8 +48,17 @@ export const FavoriteButton = props => {
   const routeConfiguration = useRouteConfiguration();
 
   const isAuthenticated = useSelector(state => state.auth.isAuthenticated);
-  const isSaved = useSelector(state => selectIsFavorite(state, listingId));
+  const savedInStore = useSelector(state => selectIsFavorite(state, listingId));
   const error = useSelector(selectFavoriteError);
+
+  // The server draws every page signed out, so its heart is always the outline one. The first
+  // draw in the browser has to be the same heart: React keeps the server's button as it is and
+  // does not repair a label or a class that differs, so a saved heart drawn here at once would
+  // stay an outline after a reload. The saved heart follows before the browser paints, so a heart
+  // on a page opened from another page of the site never shows empty first.
+  // Only the look waits. A click acts on the list in the store (see toggleFavorite).
+  const mounted = useMountedBeforePaint();
+  const isSaved = mounted && savedInStore;
 
   // A listing can be on the page more than once. Only the heart that was clicked shows the note.
   const [wasClicked, setWasClicked] = useState(false);
