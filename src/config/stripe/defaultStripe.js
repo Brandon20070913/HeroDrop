@@ -7,6 +7,11 @@ To make Stripe connection work, you also need to set Stripe's private key in the
 
 export const publishableKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY;
 
+// CapeSwap Apple Pay and Google Pay (Build 2): the two-letter country of the marketplace's own
+// Stripe account, which Stripe's wallet button asks for (Sharetribe's Payment Request Button
+// guide). CapeSwap's account is in the United States. REACT_APP_STRIPE_COUNTRY changes it.
+export const country = process.env.REACT_APP_STRIPE_COUNTRY || 'US';
+
 // A maximum number of days forwards during which a booking can be made.
 // This is limited due to Stripe holding funds up to 90 days from the
 // moment they are charged. However, US accounts can hold funds up to 2 years.

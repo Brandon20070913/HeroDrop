@@ -1,6 +1,7 @@
 const helmet = require('helmet');
 const crypto = require('crypto');
 const { privateStorageOrigin } = require('./api-util/capeswapFirsts/privateStorage');
+const { isBuyingOn } = require('./api-util/capeswapBuying/switches');
 
 const dev = process.env.REACT_APP_ENV === 'development';
 const self = "'self'";
@@ -136,6 +137,38 @@ const defaultDirectives = {
   styleSrc: [self, unsafeInline, 'fonts.googleapis.com', 'api.mapbox.com'],
 };
 
+// CapeSwap Apple Pay and Google Pay (Build 2): the addresses Stripe's wallet button talks to and
+// opens its sheets from, as listed in Sharetribe's Payment Request Button guide:
+// https://www.sharetribe.com/docs/how-to/payments/payment-request-button/
+const WALLET_HOSTS = {
+  connectSrc: ['*.google.com', '*.stripe.com', '*.stripe.network', 'api.stripe.com'],
+  frameSrc: [
+    '*.google.com',
+    '*.stripe.com',
+    '*.stripe.network',
+    'js.stripe.com',
+    'hooks.stripe.com',
+  ],
+};
+
+/**
+ * The directives the wallet button adds. Only while CHECKOUT_WALLETS is on: while it is off the
+ * policy is what it was before.
+ *
+ * @param {Object} directives the directives so far
+ * @param {Object?} env the server's settings (tests)
+ * @returns {Object} only the directives that change
+ */
+const walletDirectives = (directives, env = process.env) =>
+  isBuyingOn('checkoutWallets', env)
+    ? Object.keys(WALLET_HOSTS).reduce((changed, name) => {
+        const now = directives[name] || [self];
+        const added = WALLET_HOSTS[name].filter(host => !now.includes(host));
+        return { ...changed, [name]: now.concat(added) };
+      }, {})
+    : {};
+exports.walletDirectives = walletDirectives;
+
 /**
  * Middleware for creating a Content Security Policy
  *
@@ -164,6 +197,8 @@ exports.csp = (reportUri, reportOnly) => {
     // Example: Add custom directive override
     // imgSrc: exampleImgSrc,
     ...(privateStorage ? { imgSrc: defaultDirectives.imgSrc.concat(privateStorage) } : {}),
+    // CapeSwap Apple Pay and Google Pay (nothing while CHECKOUT_WALLETS is off)
+    ...walletDirectives(defaultDirectives),
   };
 
   // ================ END CUSTOM CSP URLs ================ //

@@ -118,15 +118,20 @@ export const retrievePaymentIntent = params => dispatch => {
 const confirmCardPaymentPayloadCreator = (params, { rejectWithValue }) => {
   // It's required to use the same instance of Stripe as where the card has been created
   // so that's why Stripe needs to be passed here and we can't create a new instance.
-  const { stripe, paymentParams, stripePaymentIntentClientSecret } = params;
+  // CapeSwap Apple Pay and Google Pay: confirmOptions comes only from the wallet button, as in
+  // Sharetribe's Payment Request Button guide ({ handleActions: false } for its first step).
+  const { stripe, paymentParams, stripePaymentIntentClientSecret, confirmOptions } = params;
   const transactionId = params.orderId;
 
   // When using default payment method paymentParams.payment_method is
   // already set Marketplace API side, when request-payment transition is made
   // so there's no need for paymentParams
-  const args = paymentParams
-    ? [stripePaymentIntentClientSecret, paymentParams]
-    : [stripePaymentIntentClientSecret];
+  const args =
+    paymentParams && confirmOptions
+      ? [stripePaymentIntentClientSecret, paymentParams, confirmOptions]
+      : paymentParams
+      ? [stripePaymentIntentClientSecret, paymentParams]
+      : [stripePaymentIntentClientSecret];
 
   return confirmPaymentIntentIfNeeded({
     stripe,

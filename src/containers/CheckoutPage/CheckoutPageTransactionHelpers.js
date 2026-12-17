@@ -432,6 +432,139 @@ export const processCheckoutWithPayment = (orderParams, extraPaymentParams) => {
 };
 
 /**
+ * CapeSwap Apple Pay and Google Pay (Build 2): the checkout sequence for Stripe's Payment
+ * Request Button, as in Sharetribe's guide:
+ * https://www.sharetribe.com/docs/how-to/payments/payment-request-button/
+ *
+ * It is the card sequence with one other step in the middle. The order is started and finished
+ * with the same two Marketplace API transitions as a card payment, so the payment itself is
+ * made by Sharetribe's own Stripe actions. Nothing is created at Stripe from here: this only
+ * confirms, with the wallet's card, the payment Sharetribe made for the order.
+ *
+ * @param {Object} orderParams the same order params the card sequence gets
+ * @param {Object} extraPaymentParams what the card sequence gets, and "ev": the wallet's
+ *   "paymentmethod" event. Its complete('success' | 'fail') closes the wallet's sheet.
+ * @returns Promise that goes through each step in the checkout sequence.
+ */
+export const processCheckoutWithPRBPayment = (orderParams, extraPaymentParams) => {
+  const {
+    ev,
+    hasPaymentIntentUserActionsDone,
+    onConfirmCardPayment,
+    onConfirmPayment,
+    onInitiateOrder,
+    pageData,
+    paymentIntent,
+    process,
+    setPageData,
+    sessionStorageKey,
+    stripe,
+  } = extraPaymentParams;
+  const storedTx = ensureTransaction(pageData.transaction);
+  // A wallet pays with a card, so the card's transitions are used
+  const { requestPaymentTransition, confirmPaymentTransition } = getCheckoutTransitions(
+    process,
+    storedTx,
+    PAYMENT_METHOD_CARD
+  );
+  const processAlias = pageData?.listing?.attributes?.publicData?.transactionProcessAlias;
+
+  // Step 1: initiate order by requesting payment from Marketplace API (the same as with a card)
+  const fnRequestPayment = fnParams => {
+    const hasPaymentIntents = storedTx.attributes.protectedData?.stripePaymentIntents;
+    const isPrivileged = process.isPrivileged(requestPaymentTransition);
+
+    // If paymentIntent exists, order has been initiated previously.
+    const orderPromise = hasPaymentIntents
+      ? Promise.resolve(storedTx)
+      : onInitiateOrder(
+          fnParams,
+          processAlias,
+          storedTx.id,
+          requestPaymentTransition,
+          isPrivileged
+        );
+
+    return orderPromise.then(order => {
+      persistTransaction(order, pageData, storeData, setPageData, sessionStorageKey);
+      return order;
+    });
+  };
+
+  // Step 2: confirm the payment with the wallet's card via Stripe SDK, in two phases
+  const fnConfirmCardPaymentPRB = fnParams => {
+    const order = fnParams;
+    const hasPaymentIntents = order?.attributes?.protectedData?.stripePaymentIntents;
+    if (!hasPaymentIntents) {
+      throw new Error(
+        `Missing StripePaymentIntents key in transaction's protectedData. Check that your transaction process is configured to use payment intents.`
+      );
+    }
+    const {
+      stripePaymentIntentClientSecret,
+    } = order.attributes.protectedData.stripePaymentIntents.default;
+
+    if (hasPaymentIntentUserActionsDone) {
+      ev.complete('success');
+      return Promise.resolve({ transactionId: order?.id, paymentIntent });
+    }
+
+    // Phase 1: confirm with the wallet's payment method, without letting Stripe.js open
+    // anything on top of the wallet's sheet. Then the sheet is told how it went, right away.
+    return onConfirmCardPayment({
+      stripe,
+      stripePaymentIntentClientSecret,
+      paymentParams: { payment_method: ev.paymentMethod.id },
+      confirmOptions: { handleActions: false },
+      orderId: order?.id,
+    }).then(
+      firstResult => {
+        ev.complete('success');
+        // Phase 2: the bank wants one more step from the buyer (3D Secure). The sheet has
+        // closed, so Stripe.js can show it now.
+        if (firstResult?.paymentIntent?.status === 'requires_action') {
+          return onConfirmCardPayment({
+            stripe,
+            stripePaymentIntentClientSecret,
+            orderId: order?.id,
+          });
+        }
+        return firstResult;
+      },
+      err => {
+        ev.complete('fail');
+        throw err;
+      }
+    );
+  };
+
+  // Step 3: complete order by confirming payment against Marketplace API (the same as with a
+  // card)
+  const fnConfirmPayment = fnParams => {
+    const transactionId = fnParams.transactionId;
+    const isTransitionedAlready = storedTx?.attributes?.lastTransition === confirmPaymentTransition;
+    const orderPromise = isTransitionedAlready
+      ? Promise.resolve(storedTx)
+      : onConfirmPayment(transactionId, confirmPaymentTransition, {});
+
+    return orderPromise.then(order => {
+      persistTransaction(order, pageData, storeData, setPageData, sessionStorageKey);
+      return order;
+    });
+  };
+
+  // A wallet's card cannot be saved as the buyer's default card, so there is no step 4
+  const fnResult = order => ({ orderId: order?.id, paymentMethodSaved: true });
+
+  const applyAsync = (acc, val) => acc.then(val);
+  const composeAsync = (...funcs) => x => funcs.reduce(applyAsync, Promise.resolve(x));
+
+  return composeAsync(fnRequestPayment, fnConfirmCardPaymentPRB, fnConfirmPayment, fnResult)(
+    orderParams
+  );
+};
+
+/**
  * Initialize OrderDetailsPage with given initialValues.
  *
  * @param {Object} initialValues

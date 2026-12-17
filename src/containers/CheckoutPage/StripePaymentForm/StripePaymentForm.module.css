@@ -292,3 +292,75 @@
   min-height: 48px;
   margin: 0;
 }
+
+/* ================ CapeSwap Apple Pay and Google Pay (CHECKOUT_WALLETS) ================ */
+/* Nothing below is used while the switch is off. */
+
+.walletSection {
+  margin-bottom: 32px;
+}
+
+/* One place for the button or for the note that stands in for it. It is as tall as the note
+   on a phone (two lines), so nothing under it moves when the button takes the note's place. */
+.walletSlot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 64px;
+}
+
+/* The place of Stripe's button. It has the button's height before the button arrives.
+   (The height is also in configCapeSwapBuying.js.) */
+.walletButton {
+  min-height: 48px;
+}
+
+/* While a payment is on its way the button cannot be pressed */
+.walletButtonBusy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* "Add your shipping address to pay with Apple Pay": stands where the button will be */
+.walletNote {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 16px;
+  border: 1px dashed var(--hd-line);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.walletProblem {
+  margin: 12px 0 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: var(--hd-tint-red);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+/* "Or pay with card", with a line on each side */
+.walletDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 1 0;
+    height: 1px;
+    background-color: var(--hd-line);
+  }
+}

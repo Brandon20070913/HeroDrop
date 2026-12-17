@@ -60,6 +60,7 @@ import {
   hasDefaultPaymentMethod,
   hasTransactionPassedPendingPayment,
   processCheckoutWithPayment,
+  processCheckoutWithPRBPayment,
   setOrderPageInitialValues,
   completeCheckoutNavigation,
   STRIPE_PI_USER_ACTIONS_DONE_STATUSES,
@@ -105,6 +106,8 @@ import { hasRewardsLine, rewardsUsedInCents } from '../../util/capeswapRewardsCo
 // CapeSwap faster checkout (Build 1, CHECKOUT_FAST)
 import configBuying from '../../config/configCapeSwapBuying';
 import { useBuying } from '../../util/capeswapBuying';
+// CapeSwap Apple Pay and Google Pay (Build 2)
+import { fetchWalletAccount } from '../../util/capeswapWallets';
 import {
   addAddress,
   addressBookOf,
@@ -395,7 +398,15 @@ const handleSubmit = (
   promoCode,
   firstsChoices = {}
 ) => {
+  // CapeSwap Apple Pay and Google Pay: a payment the buyer approved in a wallet's sheet comes
+  // through here too, so its order is built exactly like a card order (the same shipping
+  // address, the same total check, the same choices). "wallet" is { ev, amount, stripe }:
+  // Stripe's event (its complete() closes the sheet), the amount the sheet showed, and Stripe.
+  const wallet = values.wallet || null;
   if (submitting) {
+    if (wallet) {
+      wallet.ev.complete('fail');
+    }
     return;
   }
   setSubmitting(true);
@@ -436,8 +447,9 @@ const handleSubmit = (
     ...pickTransactionFieldsData(formValues, 'protected', true, transactionFieldConfigs),
   };
 
+  // (a wallet's card cannot be saved as the buyer's default card)
   const saveAfterOnetimePayment =
-    Array.isArray(saveAfterOnetimePaymentRaw) && saveAfterOnetimePaymentRaw.length > 0;
+    !wallet && Array.isArray(saveAfterOnetimePaymentRaw) && saveAfterOnetimePaymentRaw.length > 0;
   const selectedPaymentFlow = paymentFlow(cardPaymentMode, saveAfterOnetimePayment);
   const hasDefaultPaymentMethodSaved = hasDefaultPaymentMethod(stripeCustomerFetched, currentUser);
   const stripePaymentMethodId = hasDefaultPaymentMethodSaved
@@ -471,7 +483,7 @@ const handleSubmit = (
   const requestPaymentParams = {
     pageData,
     speculatedTransaction,
-    stripe,
+    stripe: wallet?.stripe || stripe,
     card,
     billingDetails: getBillingDetails(formValues, currentUser),
     paymentIntent,
@@ -529,6 +541,18 @@ const handleSubmit = (
       ? { expectedPayinTotal: { amount: payinTotal.amount, currency: payinTotal.currency } }
       : {};
 
+  // CapeSwap Apple Pay and Google Pay: the wallet's sheet showed an amount. The order has to be
+  // for exactly that amount. If the page's total is another one by now, nothing is started and
+  // nothing is paid, and the buyer is told.
+  if (wallet && wallet.amount !== payinTotal?.amount) {
+    wallet.ev.complete('fail');
+    setSubmitting(false);
+    if (firstsChoices.onWalletProblem) {
+      firstsChoices.onWalletProblem('totalChanged');
+    }
+    return;
+  }
+
   // HeroDrop grand opening offer: ask for the discount only when the total on this page already
   // includes it. The server checks the code again by itself and compares its total with
   // expectedPayinTotal, so the buyer can never be charged an amount the page did not show.
@@ -573,7 +597,12 @@ const handleSubmit = (
   };
 
   // There are multiple XHR calls that needs to be made against Stripe API and Sharetribe Marketplace API on checkout with payments
-  processCheckoutWithPayment(orderParams, requestPaymentParams)
+  // (CapeSwap Apple Pay and Google Pay: a wallet takes the sequence of Sharetribe's Payment
+  // Request Button guide, with the same order params)
+  const checkout = wallet
+    ? processCheckoutWithPRBPayment(orderParams, { ...requestPaymentParams, ev: wallet.ev })
+    : processCheckoutWithPayment(orderParams, requestPaymentParams);
+  checkout
     .then(response => {
       setSubmitting(false);
 
@@ -627,6 +656,11 @@ const handleSubmit = (
     })
     .catch(err => {
       console.error(err);
+      // CapeSwap Apple Pay and Google Pay: the wallet's sheet is told that the payment did not
+      // happen (it is told only once: this does nothing when it already knows)
+      if (wallet) {
+        wallet.ev.complete('fail');
+      }
       setSubmitting(false);
 
       // After process expiry (or if payment was already confirmed), confirm/initiate can fail with
@@ -789,6 +823,16 @@ export const CheckoutPageWithPayment = props => {
   // A second Pay press while the first is on its way does nothing
   const submitLockRef = useRef(false);
   const pageProblemRef = useRef(null);
+  // CapeSwap Apple Pay and Google Pay (Build 2): on only while the server setting
+  // CHECKOUT_WALLETS is "true"
+  const checkoutWalletsOn = useBuying('checkoutWallets');
+  // The seller's Stripe account, which the wallet button needs: undefined until the server has
+  // answered, null when there is no wallet button for this listing
+  const [walletAccount, setWalletAccount] = useState(undefined);
+  // What the buyer is told next to the wallet button ('totalChanged'), or null
+  const [walletProblem, setWalletProblem] = useState(null);
+  // The form hands over a function that opens the wallet's sheet (for "Buy anyway")
+  const openWalletRef = useRef(null);
 
   const {
     scrollingDisabled,
@@ -857,6 +901,25 @@ export const CheckoutPageWithPayment = props => {
 
   const { listing, transaction, orderData } = pageData;
   const existingTransaction = ensureTransaction(transaction);
+
+  // CapeSwap Apple Pay and Google Pay: ask the server once for the seller's Stripe account.
+  // Nothing is asked while CHECKOUT_WALLETS is off.
+  const walletListingId = listing?.id?.uuid;
+  const walletBuyerId = currentUser?.id?.uuid;
+  useEffect(() => {
+    if (!checkoutWalletsOn || !walletListingId || !walletBuyerId) {
+      return undefined;
+    }
+    let current = true;
+    fetchWalletAccount(walletListingId).then(account => {
+      if (current) {
+        setWalletAccount(account);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [checkoutWalletsOn, walletListingId, walletBuyerId]);
   const speculatedTransaction = ensureTransaction(speculatedTransactionMaybe, {}, null);
 
   // If existing transaction has line-items, it has gone through one of the request-payment transitions.
@@ -1259,18 +1322,33 @@ export const CheckoutPageWithPayment = props => {
   const orderPayin = tx?.attributes?.payinTotal;
   const orderCents =
     orderPayin?.currency === 'USD' && Number.isInteger(orderPayin?.amount) ? orderPayin.amount : 0;
-  const submitOrder = values => {
-    // CapeSwap Send as a gift (10): a message with a phone number, an email, a link or a
-    // pay-outside word is fixed first; nothing is paid until then
+  // CapeSwap Send as a gift (10): a message with a phone number, an email, a link or a
+  // pay-outside word is fixed first; nothing is paid until then
+  const giftStopsPay = () => {
     if (giftOn && gift.isGift && isGiftMessageBlocked(gift.message, dealBlockerOn)) {
       setGiftStopped(true);
       if (typeof document !== 'undefined') {
         document.getElementById('capeswap-gift-message')?.focus();
       }
+      return true;
+    }
+    return false;
+  };
+  const submitOrder = values => {
+    // CapeSwap Apple Pay and Google Pay: a wallet's sheet that is open is told when nothing is
+    // paid (see handleSubmit)
+    const walletEvent = values?.wallet?.ev || null;
+    if (giftStopsPay()) {
+      if (walletEvent) {
+        walletEvent.complete('fail');
+      }
       return undefined;
     }
     // CapeSwap faster checkout: a second press while the first is on its way does nothing
     if (fastOn && submitLockRef.current) {
+      if (walletEvent) {
+        walletEvent.complete('fail');
+      }
       return undefined;
     }
     const setSubmittingAndLock = value => {
@@ -1288,6 +1366,7 @@ export const CheckoutPageWithPayment = props => {
       {
         shipAfter,
         gift: giftOn ? gift : null,
+        onWalletProblem: setWalletProblem,
         onShippedTo: shipsToOn
           ? country => country && dispatch(chooseBuyerCountry(country, 'address'))
           : null,
@@ -1418,6 +1497,50 @@ export const CheckoutPageWithPayment = props => {
   // No paying while the payment is on its way, a promo code is being checked or the price
   // refreshes (the same rule the form's own button follows)
   const payBusy = submitting || promoBusy || protectorPending || rewardsPending;
+
+  // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
+
+  // The total the wallet shows and charges: the order total on this page
+  const walletPayin = tx?.attributes?.lineItems?.length > 0 ? tx.attributes.payinTotal : null;
+  // A press on the wallet button goes through what a press on Pay goes through, before the
+  // wallet's sheet opens. false: the sheet stays closed.
+  const walletBeforeOpen = () => {
+    setWalletProblem(null);
+    if (payBusy || (fastOn && submitLockRef.current) || giftStopsPay()) {
+      return false;
+    }
+    // CapeSwap Shelf Budget (11): the "This puts you $40 over" note comes first. "Buy anyway"
+    // then opens the sheet.
+    return !budgetHold.holdsWallet(() => {
+      if (openWalletRef.current) {
+        openWalletRef.current();
+      }
+    });
+  };
+  // The buyer approved the payment in the wallet's sheet: the order is placed the way the card
+  // form places it, with the address and everything else that is in the form
+  const onWalletPaymentMethod = (ev, stripeInstance, formValues, amount) => {
+    const typed = formValues || {};
+    submitOrder({
+      message: typed.initialMessage ? typed.initialMessage.trim() : null,
+      card: null,
+      formId: 'CheckoutPagePaymentForm',
+      formValues: typed,
+      cardPaymentMode: 'onetimeCardPayment',
+      checkoutPaymentMethod: PAYMENT_METHOD_CARD,
+      wallet: { ev, amount, stripe: stripeInstance },
+    });
+  };
+  const walletsForForm =
+    checkoutWalletsOn && showPaymentForm
+      ? {
+          beforeOpen: walletBeforeOpen,
+          registerOpen: open => {
+            openWalletRef.current = open;
+          },
+          problem: walletProblem,
+        }
+      : null;
   // Wide screens: a Pay button under the total in the order summary, which stays in view while
   // the page scrolls. It presses the form's own Pay (the form="…" attribute).
   const summaryPayButton =
@@ -1641,6 +1764,17 @@ export const CheckoutPageWithPayment = props => {
                 shipsTo={shipsTo}
                 // CapeSwap faster checkout: null while CHECKOUT_FAST is off
                 fast={fastForForm}
+                // CapeSwap Apple Pay and Google Pay: nothing is passed while CHECKOUT_WALLETS is
+                // off. The last four names are those of Sharetribe's Payment Request Button guide.
+                {...(walletsForForm
+                  ? {
+                      wallets: walletsForForm,
+                      payinTotal: walletPayin,
+                      stripeCountry: config.stripe.country,
+                      providerStripeAccountId: walletAccount,
+                      onPRBPaymentMethod: onWalletPaymentMethod,
+                    }
+                  : {})}
               />
             ) : null}
 

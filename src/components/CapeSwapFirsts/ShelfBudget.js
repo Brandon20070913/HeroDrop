@@ -92,15 +92,26 @@ export const useOverBudgetHold = ({ budget, orderCents, enabled, submit }) => {
     }
     submit(values);
   };
+  // CapeSwap Apple Pay and Google Pay: a press on the wallet button waits the same way. It
+  // answers true when the note is shown now; "Buy anyway" then opens the wallet (openWallet).
+  const holdsWallet = openWallet => {
+    if (goesOver && !acceptedRef.current) {
+      setHeld({ openWallet });
+      return true;
+    }
+    return false;
+  };
   const onBuyAnyway = () => {
     acceptedRef.current = true;
     setHeld(null);
-    if (held) {
+    if (held?.openWallet) {
+      held.openWallet();
+    } else if (held) {
       submit(held.values);
     }
   };
   const onNotNow = () => setHeld(null);
-  return { onSubmit, isHeld: !!held, onBuyAnyway, onNotNow };
+  return { onSubmit, holdsWallet, isHeld: !!held, onBuyAnyway, onNotNow };
 };
 
 /**
