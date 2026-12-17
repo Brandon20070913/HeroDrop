@@ -48,6 +48,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       buyerPriceCheck: false,
       offers: true,
       offersAutopay: false,
+      alerts: false,
     });
     // The setting for the lowest offer is a number, never a switch
     expect(buyingSwitches({ OFFERS_MIN_PERCENT: 'true' }).offers).toBe(false);
@@ -66,6 +67,23 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: true,
+      alerts: false,
+    });
+  });
+
+  it('Alerts (Build 7) is off unless ALERTS is the word true', () => {
+    expect(configBuying.flags.find(f => f.id === 'alerts').setting).toBe('ALERTS');
+    expect(isBuyingOn('alerts', {})).toBe(false);
+    expect(isBuyingOn('alerts', { ALERTS: 'on' })).toBe(false);
+    expect(isBuyingOn('alerts', { ALERTS: ' TRUE ' })).toBe(true);
+    // It never turns another build on
+    expect(buyingSwitches({ ALERTS: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: false,
+      buyerPriceCheck: false,
+      offers: false,
+      offersAutopay: false,
+      alerts: true,
     });
   });
 
@@ -80,6 +98,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: false,
+      alerts: false,
     });
   });
 
@@ -90,6 +109,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       buyerPriceCheck: false,
       offers: false,
       offersAutopay: false,
+      alerts: false,
     });
     expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
       checkoutFast: false,
@@ -97,6 +117,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       buyerPriceCheck: true,
       offers: false,
       offersAutopay: false,
+      alerts: false,
     });
   });
 });

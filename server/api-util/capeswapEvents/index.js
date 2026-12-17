@@ -21,6 +21,9 @@
  *   - offers that were accepted, holds that ended, orders that were paid, and listings that
  *     were closed or deleted -> the hold mark, the failed-deal mark of an unpaid hold, and
  *     ending the other open offers (capeswapOffers/watch.js), while OFFERS is on
+ *   - listings that were listed, and live listings whose price went down, that got a private
+ *     price for their hearts, or whose hold ended -> alerts for the members who wait for them
+ *     (capeswapAlerts/), while ALERTS is on, always after the listing checks
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -46,6 +49,7 @@ const {
   priceCheckWanted,
 } = require('../capeswapPriceCheck');
 const { createOffersHandler, offersWatchWanted } = require('../capeswapOffers/watch');
+const { createAlertsHandler, alertsWanted } = require('../capeswapAlerts');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -98,6 +102,16 @@ const startEventWatcher = (env = process.env) => {
   // CapeSwap offers (Build 6): hold marks, unpaid holds, and ending the other open offers
   if (offersWatchWanted(env)) {
     handlers.push(createOffersHandler({ client }));
+  }
+  // CapeSwap alerts (Build 7): after the listing checks, so nobody is told about a listing
+  // before they have run on it
+  if (alertsWanted(env)) {
+    handlers.push(
+      createAlertsHandler({
+        env,
+        uncheckedIds: () => (listingHandler ? listingHandler.lastFailedIds : []),
+      })
+    );
   }
   if (handlers.length === 0) {
     return null;

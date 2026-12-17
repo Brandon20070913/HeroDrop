@@ -21,6 +21,14 @@
 //                         sheet, for a buyer with a saved card and a saved address. It needs
 //                         OFFERS=true, CHECKOUT_FAST=true (the address book) and the process
 //                         version behind default-purchase/offers-2.
+//   ALERTS=true           Build 7: alerts for people who are waiting. "Tell me when one is
+//                         listed" on search, "Tell me when another one is listed" on a sold
+//                         listing, alerts for wishes and hearts, and the Alerts page in the
+//                         account. It needs the Integration API keys. Emails go out only
+//                         when the email service is set (CAPESWAP_EMAIL_PROVIDER and its
+//                         settings, with the business mailing address in
+//                         CAPESWAP_EMAIL_POSTAL_ADDRESS); without it the finds still show on
+//                         the Alerts page.
 //
 // (The file ends with "module.exports" on purpose: the server reads it too.)
 const configCapeSwapBuying = {
@@ -32,6 +40,7 @@ const configCapeSwapBuying = {
     { id: 'buyerPriceCheck', setting: 'PRICE_CHECK' },
     { id: 'offers', setting: 'OFFERS' },
     { id: 'offersAutopay', setting: 'OFFERS_AUTOPAY' },
+    { id: 'alerts', setting: 'ALERTS' },
   ],
 
   // Build 1: the buyer's address book. It is kept in the buyer's own account, in the private
@@ -197,6 +206,32 @@ const configCapeSwapBuying = {
     // How often one person may ask (a brake, kept in this server's memory)
     perMinute: 30,
     perDay: 600,
+  },
+
+  // Build 7: alerts for people who are waiting. A member's alerts are kept in the private part
+  // of their own account (privateData.capeswapAlerts); see src/util/capeswapAlertsCore.js.
+  alerts: {
+    // The most alerts one member can save ("Tell me when one is listed" and "Tell me when
+    // another one is listed"). Hearts and wishes are not counted: they have their own limits.
+    maxAlerts: 25,
+    // How many finds a member's Alerts page keeps (the newest)
+    maxMatches: 40,
+    // A hearted listing's price must go down by at least this many percent
+    priceDropPercent: 5,
+    // Emails: the first find for an alert goes out right away, then at most one email for each
+    // alert in 24 hours, and at most this many alert emails for one member in 24 hours.
+    // Everything that is due goes into one email.
+    emailsPerDay: 3,
+    // The most listings one email names (the rest are on the Alerts page)
+    emailMaxItems: 8,
+    // How often the server reads every member's alerts, hearts and wishes again, in minutes.
+    // An alert made on this site counts at once; a heart counts after the next read.
+    rereadMinutes: 10,
+    // How often waiting emails are looked at again, in minutes
+    sweepMinutes: 15,
+    // How often one person may ask (a brake, kept in this server's memory)
+    perMinute: 30,
+    perDay: 400,
   },
 };
 

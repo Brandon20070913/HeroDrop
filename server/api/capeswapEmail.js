@@ -7,8 +7,10 @@
  *                                           No sign-in: the check code in the link is the
  *                                           proof. Email programs call it for their own
  *                                           "Unsubscribe" button.
- *   POST /api/capeswap/email/preferences    a signed-in member switches cart reminder emails
- *                                           off or back on: { cart: true|false }
+ *   POST /api/capeswap/email/preferences    a signed-in member switches a kind of email off
+ *                                           or back on: { cart: true|false } for the cart
+ *                                           reminders, { alerts: true|false } for alert emails
+ *                                           (Build 7)
  *   GET  /api/capeswap/admin/cart-reminders        admin: is the email service set, and the
  *                                                  counts of the last look at the carts
  *   POST /api/capeswap/admin/cart-reminders/preview   admin: the email their own cart would
@@ -80,8 +82,11 @@ const unsubscribe = async (req, res) => {
 };
 
 const preferences = async (req, res) => {
-  const { cart } = req.body || {};
-  if (typeof cart !== 'boolean' || !isList('cart')) {
+  // One kind of email in one call: { cart } or { alerts }
+  const asked = Object.keys(req.body || {}).filter(key => isList(key));
+  const list = asked.length === 1 ? asked[0] : null;
+  const wanted = list ? req.body[list] : null;
+  if (typeof wanted !== 'boolean') {
     return sendError(res, 'bad-request');
   }
   const who = await requireUser(req, res);
@@ -93,8 +98,8 @@ const preferences = async (req, res) => {
     return sendError(res, 'setup-needed');
   }
   try {
-    await setOff(client, who.userId, 'cart', !cart);
-    return sendOk(res, { cart });
+    await setOff(client, who.userId, list, !wanted);
+    return sendOk(res, { [list]: wanted });
   } catch (e) {
     return sendError(res, 'failed');
   }

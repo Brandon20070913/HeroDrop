@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { safetyFetch } from '../../util/capeswapFeatures22';
 import { useMounted } from '../../util/capeswapSafety';
+import { useAlertsOn } from '../../util/capeswapAlerts';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { fetchCurrentUser } from '../../ducks/user.duck';
 
@@ -18,19 +19,31 @@ import deals from '../../components/CapeSwapDeals/CapeSwapDeals.module.css';
 import css from '../CapeSwapShopToolsPage/CapeSwapShopToolsPage.module.css';
 
 const OFF_KEY = 'capeswapEmailOff';
+// The kinds of email a member can switch off: cart reminders, and alert emails (Build 7)
+const LISTS = ['cart', 'alerts'];
+// The texts of the unsubscribe link, by kind (the cart's keys are older and have no kind)
+const LINK_TEXTS = {
+  cart: 'HeroDrop.emailSettings.link',
+  alerts: 'HeroDrop.emailSettings.alertsLink',
+};
 
 /**
- * Has this member switched cart reminder emails off? Read from metadata, which only the
- * server writes.
+ * Has this member switched a kind of email off? Read from metadata, which only the server
+ * writes.
  */
-export const cartEmailsOffFor = currentUser =>
-  currentUser?.attributes?.profile?.metadata?.[OFF_KEY]?.cart === true;
+export const emailsOffFor = (currentUser, list) =>
+  currentUser?.attributes?.profile?.metadata?.[OFF_KEY]?.[list] === true;
+
+/**
+ * Has this member switched cart reminder emails off?
+ */
+export const cartEmailsOffFor = currentUser => emailsOffFor(currentUser, 'cart');
 
 // The parts of an unsubscribe link: /email-settings?u=<member>&l=cart&t=<check code>
 const linkOf = search => {
   const params = new URLSearchParams(search || '');
   const link = { u: params.get('u'), l: params.get('l'), t: params.get('t') };
-  return link.u && link.t && link.l === 'cart' ? link : null;
+  return link.u && link.t && LISTS.includes(link.l) ? link : null;
 };
 
 /**
@@ -49,12 +62,12 @@ const FromEmailLink = ({ link }) => {
   return (
     <section className={deals.panel} aria-labelledby="capeswapEmailLink">
       <h2 id="capeswapEmailLink" className={deals.panelTitle}>
-        <FormattedMessage id="HeroDrop.emailSettings.cart.title" />
+        <FormattedMessage id={`HeroDrop.emailSettings.${link.l}.title`} />
       </h2>
       {state === 'done' ? (
         <>
           <p className={deals.good} role="status">
-            <FormattedMessage id="HeroDrop.emailSettings.link.done" />
+            <FormattedMessage id={`${LINK_TEXTS[link.l]}.done`} />
           </p>
           <p className={deals.note}>
             <FormattedMessage id="HeroDrop.emailSettings.link.undo" />
@@ -63,11 +76,11 @@ const FromEmailLink = ({ link }) => {
       ) : (
         <>
           <p className={deals.text}>
-            <FormattedMessage id="HeroDrop.emailSettings.link.ask" />
+            <FormattedMessage id={`${LINK_TEXTS[link.l]}.ask`} />
           </p>
           <div className={deals.actions}>
             <PillButton variant="primary" onClick={turnOff} disabled={state === 'busy'}>
-              <FormattedMessage id="HeroDrop.emailSettings.link.button" />
+              <FormattedMessage id={`${LINK_TEXTS[link.l]}.button`} />
             </PillButton>
           </div>
           {state === 'error' ? (
@@ -82,16 +95,19 @@ const FromEmailLink = ({ link }) => {
 };
 
 /**
- * For a signed-in member: cart reminder emails on or off.
+ * For a signed-in member: one kind of email on or off ("cart": cart reminders, "alerts": alert
+ * emails).
  */
-const MemberSetting = ({ currentUser }) => {
+const MemberSetting = ({ currentUser, list = 'cart' }) => {
   const dispatch = useDispatch();
   const [state, setState] = useState({ busy: false, error: false, wanted: null });
-  const isOn = state.wanted != null ? state.wanted : !cartEmailsOffFor(currentUser);
+  const isOn = state.wanted != null ? state.wanted : !emailsOffFor(currentUser, list);
+  const texts = `HeroDrop.emailSettings.${list}`;
+  const titleId = `capeswapEmail-${list}`;
   const change = () => {
     const wanted = !isOn;
     setState({ busy: true, error: false, wanted: state.wanted });
-    safetyFetch('/api/capeswap/email/preferences', { cart: wanted }).then(answer => {
+    safetyFetch('/api/capeswap/email/preferences', { [list]: wanted }).then(answer => {
       if (answer?.ok) {
         setState({ busy: false, error: false, wanted });
         // The account as the server saved it, for the rest of the site
@@ -104,28 +120,28 @@ const MemberSetting = ({ currentUser }) => {
     });
   };
   return (
-    <section className={deals.panel} aria-labelledby="capeswapEmailCart">
-      <h2 id="capeswapEmailCart" className={deals.panelTitle}>
-        <FormattedMessage id="HeroDrop.emailSettings.cart.title" />
+    <section className={deals.panel} aria-labelledby={titleId}>
+      <h2 id={titleId} className={deals.panelTitle}>
+        <FormattedMessage id={`${texts}.title`} />
       </h2>
       <p className={deals.text}>
-        <FormattedMessage id="HeroDrop.emailSettings.cart.text" />
+        <FormattedMessage id={`${texts}.text`} />
       </p>
-      <p className={isOn ? deals.good : deals.note} role="status" data-testid="cart-emails-state">
-        <FormattedMessage
-          id={isOn ? 'HeroDrop.emailSettings.cart.on' : 'HeroDrop.emailSettings.cart.off'}
-        />
+      <p
+        className={isOn ? deals.good : deals.note}
+        role="status"
+        data-testid={`${list}-emails-state`}
+      >
+        <FormattedMessage id={isOn ? `${texts}.on` : `${texts}.off`} />
       </p>
       <div className={deals.actions}>
         <PillButton variant="secondary" onClick={change} disabled={state.busy}>
-          <FormattedMessage
-            id={isOn ? 'HeroDrop.emailSettings.cart.turnOff' : 'HeroDrop.emailSettings.cart.turnOn'}
-          />
+          <FormattedMessage id={isOn ? `${texts}.turnOff` : `${texts}.turnOn`} />
         </PillButton>
       </div>
       {state.error ? (
         <p className={deals.error} role="alert">
-          <FormattedMessage id="HeroDrop.emailSettings.cart.error" />
+          <FormattedMessage id={`${texts}.error`} />
         </p>
       ) : null}
     </section>
@@ -139,6 +155,9 @@ const MemberSetting = ({ currentUser }) => {
  * only the server can make), or a signed-in member who wants to switch cart reminder emails
  * off or back on. The page works even while the feature is off, so an old email's link never
  * stops working.
+ *
+ * CapeSwap alerts (Build 7): alert emails are a second kind. Their link works the same way,
+ * and a signed-in member sees their on/off setting while ALERTS is on.
  *
  * What depends on who is signed in is drawn after the page has loaded in the browser, because
  * the server draws pages signed out.
@@ -158,6 +177,7 @@ export const CapeSwapEmailSettingsPage = props => {
   const title = intl.formatMessage({ id: 'HeroDrop.emailSettings.title' });
   const link = linkOf(location?.search);
   const signedIn = mounted && !!currentUser?.id;
+  const alertsOn = useAlertsOn();
 
   return (
     <Page title={title} scrollingDisabled={scrollingDisabled} noIndex>
@@ -172,7 +192,10 @@ export const CapeSwapEmailSettingsPage = props => {
           {link ? (
             <FromEmailLink link={link} />
           ) : signedIn ? (
-            <MemberSetting currentUser={currentUser} />
+            <>
+              <MemberSetting currentUser={currentUser} list="cart" />
+              {alertsOn ? <MemberSetting currentUser={currentUser} list="alerts" /> : null}
+            </>
           ) : mounted ? (
             <section className={deals.panel}>
               <p className={deals.text}>

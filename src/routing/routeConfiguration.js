@@ -27,6 +27,8 @@ const CMSPage = loadable(() => import(/* webpackChunkName: "CMSPage" */ '../cont
 const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDetailsPage" */ '../containers/ContactDetailsPage/ContactDetailsPage'));
 // CapeSwap labels, Build 2: Account settings > Ship from
 const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" */ '../containers/ShipFromPage/ShipFromPage'));
+// CapeSwap alerts, Build 7: Account settings > Alerts
+const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
 const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
@@ -91,7 +93,8 @@ export const ACCOUNT_SETTINGS_PAGES = [
   'StripePayoutPage',
   'PaymentMethodsPage',
   'ManageAccountPage',
-  'ShipFromPage'
+  'ShipFromPage',
+  'CapeSwapAlertsPage'
 ];
 
 // https://en.wikipedia.org/wiki/Universally_unique_identifier#Nil_UUID
@@ -539,6 +542,16 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: ShipFromPage,
       loadData: pageDataLoadingAPI.ShipFromPage.loadData,
+    },
+    // CapeSwap alerts, Build 7: the member's alerts and what was found for them ("not found"
+    // while ALERTS is off)
+    {
+      path: '/account/alerts',
+      name: 'CapeSwapAlertsPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapAlertsPage,
+      loadData: pageDataLoadingAPI.CapeSwapAlertsPage.loadData,
     },
     {
       path: '/account/change-password',

@@ -1,0 +1,242 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap alerts (Build 7, ALERTS): Account settings > Alerts. The same frame as Contact
+   details, a little wider for the listing cards. Phone first: every button is 44px tall. */
+.content {
+  @media (--viewportMedium) {
+    margin: 32px auto 0 auto;
+    max-width: 720px;
+  }
+
+  @media (--viewportLarge) {
+    margin: 0;
+  }
+}
+
+.content > h1 {
+  margin: 0 0 16px 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.015em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0 0 20px 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+.desktopTopbar,
+.mobileTopbar {
+  box-shadow: none;
+}
+
+.intro,
+.text {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.section {
+  margin: 28px 0 0 0;
+  padding: 24px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.section:last-child {
+  margin-bottom: 48px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.count {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  white-space: nowrap;
+}
+
+/* The friendly line when there is nothing yet: a gray tile, like "no results" on browse */
+.empty {
+  margin: 0;
+  padding: 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+.error {
+  min-height: 20px;
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--colorFail);
+}
+
+/* ================ The saved alerts ================ */
+
+.alerts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  min-width: 0;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.alertText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alertLabel {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.alertKind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.paused {
+  padding: 1px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 999px;
+}
+
+.alertLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+}
+
+.alertActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ================ What was found ================ */
+
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 24px 16px;
+  width: 100%;
+}
+
+.cardItem {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.card {
+  width: 100%;
+}
+
+/* Above each card: why it is here. Two lines of room, so the cards of a row line up. */
+.why {
+  display: flex;
+  flex-direction: column;
+  min-height: 40px;
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.reason {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
