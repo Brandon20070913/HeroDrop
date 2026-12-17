@@ -2,11 +2,13 @@
  * CapeSwap Apple Pay and Google Pay (Build 2): the wallet button's rules, without a browser.
  *
  * The button is Stripe's Payment Request Button, as in Sharetribe's guide. It shows only Apple
- * Pay or Google Pay, and only once the order has a complete shipping address.
+ * Pay or Google Pay. It is on the page from the start; a tap opens the wallet only once the
+ * order has what a press on Pay needs too (a complete shipping address first of all).
  */
 
-// What an order that is shipped cannot do without (the same fields the card form asks for)
-const NEEDED_ADDRESS_FIELDS = [
+// What an order that is shipped cannot do without. These are the fields the address form itself
+// asks for (ShippingDetails.js): a test keeps this list and the form the same.
+export const NEEDED_ADDRESS_FIELDS = [
   'recipientName',
   'recipientAddressLine1',
   'recipientPostal',
@@ -14,7 +16,38 @@ const NEEDED_ADDRESS_FIELDS = [
   'recipientCountry',
 ];
 
+// The card form's own fields. A wallet brings its card, the name on it and its billing address,
+// so a wallet payment never waits for these.
+const CARD_ONLY_FIELDS = [
+  'name',
+  'addressLine1',
+  'addressLine2',
+  'postal',
+  'city',
+  'state',
+  'country',
+];
+
 const filled = value => typeof value === 'string' && value.trim().length > 0;
+const withMessage = errors => Object.keys(errors || {}).filter(field => !!errors[field]);
+const isAddressField = field => field.startsWith('recipient');
+
+/**
+ * The shipping address fields that are still empty or wrong. The rules are the address form's
+ * own: a field counts when the form has a message for it, which is what a press on Pay goes
+ * by. (A needed field with nothing in it counts even before the form has looked at it.)
+ *
+ * @param {Object?} values the form's values
+ * @param {Object?} errors the form's messages by field name
+ * @returns {Array<string>} field names, the ones with a message first
+ */
+export const missingAddressFields = (values, errors) => {
+  const wrong = withMessage(errors).filter(isAddressField);
+  const empty = NEEDED_ADDRESS_FIELDS.filter(
+    field => !filled(values?.[field]) && !wrong.includes(field)
+  );
+  return [...wrong, ...empty];
+};
 
 /**
  * Is the shipping address in the checkout form complete? (A saved address that was chosen, or a
@@ -25,8 +58,28 @@ const filled = value => typeof value === 'string' && value.trim().length > 0;
  * @returns {boolean}
  */
 export const shippingAddressReady = (values, errors) =>
-  NEEDED_ADDRESS_FIELDS.every(field => filled(values?.[field])) &&
-  !Object.keys(errors || {}).some(field => field.startsWith('recipient') && !!errors[field]);
+  missingAddressFields(values, errors).length === 0;
+
+/**
+ * What still stands between a tap on the wallet button and the wallet's sheet: everything a
+ * press on Pay waits for, except the card's own fields. The shipping address comes first.
+ *
+ * @param {Object} form
+ * @param {Object?} form.values the form's values
+ * @param {Object?} form.errors the form's messages by field name
+ * @param {boolean} form.askShippingDetails the order is shipped and has no address yet
+ * @returns {{ reason: 'address'|'fields', fields: Array<string> }|null} null: nothing is missing
+ */
+export const walletBlockOf = ({ values, errors, askShippingDetails }) => {
+  const address = askShippingDetails ? missingAddressFields(values, errors) : [];
+  if (address.length > 0) {
+    return { reason: 'address', fields: address };
+  }
+  const others = withMessage(errors).filter(
+    field => !isAddressField(field) && !CARD_ONLY_FIELDS.includes(field)
+  );
+  return others.length > 0 ? { reason: 'fields', fields: others } : null;
+};
 
 /**
  * Which wallet this browser has, from Stripe's canMakePayment() answer. Only Apple Pay and

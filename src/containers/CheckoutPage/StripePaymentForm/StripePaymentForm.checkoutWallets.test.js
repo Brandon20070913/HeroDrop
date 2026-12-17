@@ -4,8 +4,12 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
 import { fakeStripe } from '../../../util/testStripe';
 import { types as sdkTypes } from '../../../util/sdkLoader';
+import { useIntl } from '../../../util/reactIntl';
 import configBuying from '../../../config/configCapeSwapBuying';
+import { NEEDED_ADDRESS_FIELDS } from '../../../util/capeswapWalletsCore';
+import { Form as FinalForm } from 'react-final-form';
 
+import ShippingDetails from '../ShippingDetails/ShippingDetails';
 import StripePaymentForm from './StripePaymentForm';
 
 const { screen, act, waitFor } = testingLibrary;
@@ -177,16 +181,19 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
   });
 
   describe('where and when the button shows', () => {
-    it('shows only once the shipping address is complete, with a note in its place before', async () => {
+    it('is on the page as soon as it has loaded, before any shipping address', async () => {
       const { container } = render(formOf(walletProps()));
       await settle();
       expect(
         screen.getByRole('heading', { name: 'HeroDrop.checkoutWallets.heading' })
       ).toBeInTheDocument();
-      expect(screen.getByText('HeroDrop.checkoutWallets.needAddress')).toBeInTheDocument();
       expect(screen.getByText('HeroDrop.checkoutWallets.orCard')).toBeInTheDocument();
-      expect(buttonPlace(container)).not.toBeInTheDocument();
-      expect(walletButton().mount).not.toHaveBeenCalled();
+      const place = buttonPlace(container);
+      expect(place).toBeInTheDocument();
+      expect(walletButton().mount).toHaveBeenCalledWith(place);
+      // No note stands in for the button, and nothing is said before a tap
+      expect(screen.queryByText('HeroDrop.checkoutWallets.addressFirst')).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     });
 
     it('shows with a complete typed address, first in the payment part, above the card form', async () => {
@@ -196,7 +203,7 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       expect(place).toBeInTheDocument();
       expect(walletButton().mount).toHaveBeenCalledWith(place);
       expect(walletButton().options.paymentRequest).toBe(request());
-      expect(screen.queryByText('HeroDrop.checkoutWallets.needAddress')).not.toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.checkoutWallets.addressFirst')).not.toBeInTheDocument();
 
       const heading = screen.getByRole('heading', { name: 'HeroDrop.checkoutWallets.heading' });
       const orCard = screen.getByText('HeroDrop.checkoutWallets.orCard');
@@ -210,20 +217,19 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       expect(follows(orCard, cardNumber)).toBe(true);
     });
 
-    it('goes away again when the address stops being complete', async () => {
+    it('stays on the page when the address stops being complete', async () => {
       const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
       await settle();
-      expect(buttonPlace(container)).toBeInTheDocument();
+      const place = buttonPlace(container);
       const street = container.querySelector('input[name="recipientAddressLine1"]');
       const user = testingLibrary.userEvent.setup();
       await user.clear(street);
-      expect(buttonPlace(container)).not.toBeInTheDocument();
-      expect(walletButton().unmount).toHaveBeenCalled();
-      expect(screen.getByText('HeroDrop.checkoutWallets.needAddress')).toBeInTheDocument();
+      expect(buttonPlace(container)).toBe(place);
+      expect(walletButton().unmount).not.toHaveBeenCalled();
 
       await user.type(street, '1 Market St');
-      expect(buttonPlace(container)).toBeInTheDocument();
-      expect(walletButton().mount).toHaveBeenCalledTimes(2);
+      expect(buttonPlace(container)).toBe(place);
+      expect(walletButton().mount).toHaveBeenCalledTimes(1);
     });
 
     it('shows with a saved address that is chosen (faster checkout on)', async () => {
@@ -312,13 +318,53 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       expect(buttonPlace(container)).toBeInTheDocument();
     });
 
-    it('gives the place back when the wallet is gone, and forgets it', async () => {
+    it('gives the place back when the wallet is gone, and remembers that', async () => {
       window.localStorage.setItem(SEEN_KEY, 'googlePay');
       useStripe(null);
       render(formOf({ ...walletProps(), initialValues: homeValues }));
       await settle();
       expect(screen.queryByText('HeroDrop.checkoutWallets.heading')).not.toBeInTheDocument();
-      expect(window.localStorage.getItem(SEEN_KEY)).toBe(null);
+      expect(window.localStorage.getItem(SEEN_KEY)).toBe('none');
+    });
+
+    describe('on a first visit', () => {
+      afterEach(() => {
+        delete window.ApplePaySession;
+      });
+
+      it('keeps it on a device that has Apple Pay, with no address yet', () => {
+        window.ApplePaySession = { canMakePayments: () => true };
+        useStripe(new Promise(() => {}));
+        const { container } = render(formOf(walletProps()));
+        expect(
+          screen.getByRole('heading', { name: 'HeroDrop.checkoutWallets.heading' })
+        ).toBeInTheDocument();
+        expect(container.querySelector('[aria-hidden="true"].walletButton')).toBeInTheDocument();
+      });
+
+      it('keeps nothing on a device without Apple Pay, or one that will not say', () => {
+        window.ApplePaySession = { canMakePayments: () => false };
+        useStripe(new Promise(() => {}));
+        const first = render(formOf(walletProps()));
+        expect(screen.queryByText('HeroDrop.checkoutWallets.heading')).not.toBeInTheDocument();
+        first.unmount();
+
+        window.ApplePaySession = {
+          canMakePayments: () => {
+            throw new Error('not allowed here');
+          },
+        };
+        render(formOf(walletProps()));
+        expect(screen.queryByText('HeroDrop.checkoutWallets.heading')).not.toBeInTheDocument();
+      });
+
+      it('keeps nothing once Stripe has said this browser has no wallet', () => {
+        window.localStorage.setItem(SEEN_KEY, 'none');
+        window.ApplePaySession = { canMakePayments: () => true };
+        useStripe(new Promise(() => {}));
+        render(formOf(walletProps()));
+        expect(screen.queryByText('HeroDrop.checkoutWallets.heading')).not.toBeInTheDocument();
+      });
     });
 
     it('keeps nothing in a browser that never had a wallet', () => {
@@ -431,6 +477,232 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       act(() => open());
       expect(request().show).not.toHaveBeenCalled();
     });
+  });
+
+  describe('a tap before the shipping address is complete', () => {
+    const press = () => {
+      const click = { preventDefault: jest.fn() };
+      act(() => walletButton().report('click', click));
+      return click;
+    };
+    const blockNote = () => screen.queryByText('HeroDrop.checkoutWallets.addressFirst');
+    const field = (container, name) => container.querySelector(`[name="${name}"]`);
+    const fillRest = async (user, container) => {
+      await user.type(field(container, 'recipientAddressLine1'), '215 Clayton St');
+      await user.type(field(container, 'recipientPostal'), '94117');
+      await user.type(field(container, 'recipientCity'), 'San Francisco');
+      await user.selectOptions(field(container, 'recipientCountry'), 'US');
+    };
+
+    it('does not open the wallet: nothing is started', async () => {
+      const props = walletProps();
+      render(formOf(props));
+      await settle();
+      // Stripe opens the sheet unless the press is stopped before the handler returns
+      let stoppedInTime = false;
+      const click = { preventDefault: jest.fn() };
+      act(() => {
+        walletButton().report('click', click);
+        stoppedInTime = click.preventDefault.mock.calls.length === 1;
+      });
+      expect(stoppedInTime).toBe(true);
+      expect(request().show).not.toHaveBeenCalled();
+      expect(props.wallets.beforeOpen).not.toHaveBeenCalled();
+      expect(props.onPRBPaymentMethod).not.toHaveBeenCalled();
+    });
+
+    it('says why right under the button, for screen readers too', async () => {
+      const { container } = render(formOf(walletProps()));
+      await settle();
+      expect(blockNote()).not.toBeInTheDocument();
+      press();
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent('HeroDrop.checkoutWallets.addressFirst');
+      const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); // eslint-disable-line no-bitwise
+      expect(follows(buttonPlace(container), alert)).toBe(true);
+      expect(follows(alert, screen.getByText('HeroDrop.checkoutWallets.orCard'))).toBe(true);
+    });
+
+    it.each([[GOOGLE, 'Google Pay'], [APPLE, 'Apple Pay']])(
+      "uses the wallet's own name (%#)",
+      async (wallet, name) => {
+        useStripe(wallet);
+        render(formOf(walletProps()), {
+          messages: {
+            'HeroDrop.checkoutWallets.addressFirst':
+              'Add your shipping address first. Then tap {wallet}.',
+            'HeroDrop.checkoutWallets.applePay': 'Apple Pay',
+            'HeroDrop.checkoutWallets.googlePay': 'Google Pay',
+          },
+        });
+        await settle();
+        press();
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          `Add your shipping address first. Then tap ${name}.`
+        );
+      }
+    );
+
+    it('marks every missing field with its own message, and goes to the first one', async () => {
+      const { container } = render(formOf(walletProps()));
+      await settle();
+      expect(screen.queryByText('ShippingDetails.addressLine1Required')).not.toBeInTheDocument();
+      press();
+      expect(screen.getByText('ShippingDetails.addressLine1Required')).toBeInTheDocument();
+      expect(screen.getByText('ShippingDetails.postalCodeRequired')).toBeInTheDocument();
+      expect(screen.getByText('ShippingDetails.cityRequired')).toBeInTheDocument();
+      expect(screen.getByText('ShippingDetails.countryRequired')).toBeInTheDocument();
+      // The name is there already. The card's own fields are not the wallet's business.
+      expect(screen.queryByText('ShippingDetails.recipientNameRequired')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('StripePaymentAddress.addressLine1Required')
+      ).not.toBeInTheDocument();
+      await waitFor(() => expect(field(container, 'recipientAddressLine1')).toHaveFocus());
+    });
+
+    it('goes to the first field that is wrong, wherever it is in the address', async () => {
+      const { container } = render(
+        formOf({ ...walletProps(), initialValues: { ...homeValues, recipientCity: undefined } })
+      );
+      await settle();
+      press();
+      expect(screen.getByText('ShippingDetails.cityRequired')).toBeInTheDocument();
+      expect(screen.queryByText('ShippingDetails.addressLine1Required')).not.toBeInTheDocument();
+      await waitFor(() => expect(field(container, 'recipientCity')).toHaveFocus());
+    });
+
+    it('takes the message away by itself once the address is complete, and then opens', async () => {
+      const props = walletProps();
+      const { container } = render(formOf(props));
+      await settle();
+      expect(press().preventDefault).toHaveBeenCalled();
+      expect(blockNote()).toBeInTheDocument();
+
+      const user = testingLibrary.userEvent.setup();
+      await user.type(field(container, 'recipientAddressLine1'), '215 Clayton St');
+      // Still missing a ZIP code, a city and a country
+      expect(blockNote()).toBeInTheDocument();
+      await user.type(field(container, 'recipientPostal'), '94117');
+      await user.type(field(container, 'recipientCity'), 'San Francisco');
+      await user.selectOptions(field(container, 'recipientCountry'), 'US');
+      expect(blockNote()).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+
+      const click = press();
+      expect(click.preventDefault).not.toHaveBeenCalled();
+      expect(props.wallets.beforeOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the typed address with the order', async () => {
+      const props = walletProps();
+      const { container } = render(formOf(props));
+      await settle();
+      press();
+      await fillRest(testingLibrary.userEvent.setup(), container);
+      expect(press().preventDefault).not.toHaveBeenCalled();
+      act(() =>
+        request().report('paymentmethod', { paymentMethod: { id: 'pm_1' }, complete: jest.fn() })
+      );
+      const formValues = props.onPRBPaymentMethod.mock.calls[0][2];
+      expect(formValues).toMatchObject({
+        recipientName: 'Bea Buyer',
+        recipientAddressLine1: '215 Clayton St',
+        recipientPostal: '94117',
+        recipientCity: 'San Francisco',
+        recipientCountry: 'US',
+      });
+    });
+
+    it('blocks the tap again after a field is cleared, and says so at that tap', async () => {
+      const props = walletProps();
+      const { container } = render(formOf({ ...props, initialValues: homeValues }));
+      await settle();
+      expect(press().preventDefault).not.toHaveBeenCalled();
+      // The buyer closed the sheet and took the ZIP code out
+      act(() => request().report('cancel'));
+      const user = testingLibrary.userEvent.setup();
+      await user.clear(field(container, 'recipientPostal'));
+      expect(blockNote()).not.toBeInTheDocument();
+
+      expect(press().preventDefault).toHaveBeenCalled();
+      expect(blockNote()).toBeInTheDocument();
+      expect(props.wallets.beforeOpen).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(field(container, 'recipientPostal')).toHaveFocus());
+
+      // Filled in, taken out again: the message does not come back without a tap
+      await user.type(field(container, 'recipientPostal'), '94117');
+      expect(blockNote()).not.toBeInTheDocument();
+      await user.clear(field(container, 'recipientPostal'));
+      expect(blockNote()).not.toBeInTheDocument();
+      expect(press().preventDefault).toHaveBeenCalled();
+      expect(blockNote()).toBeInTheDocument();
+    });
+
+    it('works right away with a saved address (faster checkout on)', async () => {
+      const props = walletProps();
+      render(
+        formOf({
+          ...props,
+          fast: fastOf({ addressBook: [HOME], initialAddressId: HOME.id }),
+          initialValues: homeValues,
+        })
+      );
+      await settle();
+      expect(press().preventDefault).not.toHaveBeenCalled();
+      expect(blockNote()).not.toBeInTheDocument();
+    });
+
+    it('is blocked the same way in the faster checkout while a new address is typed', async () => {
+      const { container } = render(formOf({ ...walletProps(), fast: fastOf() }));
+      await settle();
+      expect(press().preventDefault).toHaveBeenCalled();
+      expect(blockNote()).toBeInTheDocument();
+      expect(screen.getByText('ShippingDetails.addressLine1Required')).toBeInTheDocument();
+      await waitFor(() => expect(field(container, 'recipientAddressLine1')).toHaveFocus());
+    });
+
+    it('asks for no address when the order is not shipped', async () => {
+      render(formOf({ ...walletProps(), askShippingDetails: false }));
+      await settle();
+      expect(press().preventDefault).not.toHaveBeenCalled();
+      expect(blockNote()).not.toBeInTheDocument();
+    });
+
+    it('"Buy anyway" on the budget note does not open the wallet either', async () => {
+      const props = walletProps();
+      render(formOf(props));
+      await settle();
+      const open = props.wallets.registerOpen.mock.calls[0][0];
+      act(() => open());
+      expect(request().show).not.toHaveBeenCalled();
+      expect(blockNote()).toBeInTheDocument();
+    });
+
+    it('stops listening to the form when the form goes away', async () => {
+      const { unmount } = render(formOf(walletProps()));
+      await settle();
+      press();
+      expect(() => unmount()).not.toThrow();
+    });
+  });
+
+  // One set of rules: the fields the wallet waits for are the fields the address form asks for
+  it('waits for exactly the address fields the address form itself asks for', () => {
+    let formErrors = null;
+    const Address = () => {
+      const intl = useIntl();
+      return (
+        <FinalForm
+          onSubmit={() => {}}
+          render={({ form, errors }) => {
+            formErrors = errors;
+            return <ShippingDetails intl={intl} formApi={form} fieldId="t" locale="en" />;
+          }}
+        />
+      );
+    };
+    render(<Address />);
+    expect(Object.keys(formErrors).sort()).toEqual([...NEEDED_ADDRESS_FIELDS].sort());
   });
 
   describe('a payment approved in the wallet', () => {

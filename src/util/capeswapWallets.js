@@ -6,6 +6,18 @@ import configBuying from '../config/configCapeSwapBuying';
 import { firstsFetch } from './capeswapFirsts';
 
 const WALLETS = ['applePay', 'googlePay'];
+// Stripe was asked, and this browser had no wallet
+const NO_WALLET = 'none';
+
+// Safari can say at once whether the device has Apple Pay at all. (Chrome has no such quick
+// answer for Google Pay.)
+const hasApplePayDevice = () => {
+  try {
+    return !!window.ApplePaySession && window.ApplePaySession.canMakePayments() === true;
+  } catch (e) {
+    return false;
+  }
+};
 
 /**
  * Ask the server for the Stripe account of a listing's seller. The wallet button needs it
@@ -24,17 +36,22 @@ export const fetchWalletAccount = listingId =>
 
 /**
  * Which wallet this browser had at its last checkout. While the page loads, the button's place
- * is kept free for it, so the card form below does not jump when the button arrives.
+ * is kept free for it, so the card form below does not jump when the button arrives. On a first
+ * visit the place is kept free on a device that has Apple Pay.
  *
  * @returns {'applePay'|'googlePay'|null}
  */
 export const readWalletSeen = () => {
+  let seen = null;
   try {
-    const seen = window.localStorage.getItem(configBuying.wallets.seenKey);
-    return WALLETS.includes(seen) ? seen : null;
+    seen = window.localStorage.getItem(configBuying.wallets.seenKey);
   } catch (e) {
     return null;
   }
+  if (WALLETS.includes(seen)) {
+    return seen;
+  }
+  return seen !== NO_WALLET && hasApplePayDevice() ? 'applePay' : null;
 };
 
 /**
@@ -42,11 +59,10 @@ export const readWalletSeen = () => {
  */
 export const rememberWalletSeen = wallet => {
   try {
-    if (WALLETS.includes(wallet)) {
-      window.localStorage.setItem(configBuying.wallets.seenKey, wallet);
-    } else {
-      window.localStorage.removeItem(configBuying.wallets.seenKey);
-    }
+    window.localStorage.setItem(
+      configBuying.wallets.seenKey,
+      WALLETS.includes(wallet) ? wallet : NO_WALLET
+    );
   } catch (e) {
     // Private windows may refuse: then nothing is remembered
   }
