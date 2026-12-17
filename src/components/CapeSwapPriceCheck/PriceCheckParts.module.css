@@ -1,0 +1,117 @@
+/**
+ * CapeSwap Price Check (Build 5, PRICE_CHECK): the parts the listing page and the sell form
+ * share. Ink text on the page's own background, no colour that judges a price: the label is
+ * neutral on purpose.
+ */
+
+/* The one-line label by the price. Its height never changes, so "Buy now" never moves. */
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.labelName {
+  padding: 0 8px;
+  border: 1px solid var(--hd-line);
+  border-radius: 999px;
+  background-color: var(--hd-tile);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+  white-space: nowrap;
+}
+
+.labelText {
+  font-size: 15px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.labelCount,
+.labelNone {
+  color: var(--hd-text-2);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.partTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.line,
+.row {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strong {
+  font-weight: var(--fontWeightBold);
+  color: #16141c;
+}
+
+.hearts {
+  color: #16141c;
+}
+
+.smallPrint {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}
+
+.link {
+  font-weight: var(--fontWeightSemiBold);
+  color: #16141c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: #16141c;
+    text-decoration-thickness: 2px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #16141c;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

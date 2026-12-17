@@ -1,0 +1,16 @@
+/**
+ * CapeSwap Price Check (Build 5, PRICE_CHECK): the answer by the price. The block is as tall
+ * as its lines from the start (the label, then one line of numbers, which takes two lines on
+ * a phone), so nothing under it moves when the answer arrives.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 66px;
+
+  @media (min-width: 550px) {
+    min-height: 44px;
+  }
+}

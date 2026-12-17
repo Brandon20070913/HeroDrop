@@ -902,4 +902,39 @@ describe('Duck', () => {
       });
     });
   });
+
+  // CapeSwap Price Check (Build 5, PRICE_CHECK): "sold=1" in the address is the page's own
+  // "Sold" switch. Sharetribe's listing search must never get it, with the build on or off.
+  describe('CapeSwap Price Check: the "Sold" switch', () => {
+    const openConfig = { ...config, accessControl: { marketplace: { private: false } } };
+    const stateWith = switches => () => ({
+      ...initialState,
+      user: { currentUser: null },
+      ...(switches ? { capeswapBuying: { switches } } : {}),
+    });
+
+    it.each([
+      ['on', { buyerPriceCheck: true }],
+      ['off', { buyerPriceCheck: false }],
+      ['not sent by the server', null],
+    ])('never passes "sold" to the listing search (Price Check %s)', (name, switches) => {
+      const query = jest.fn(() => Promise.resolve(fakeResponse([l1])));
+      const sdk = { listings: { query } };
+      const getState = stateWith(switches);
+      const dispatch = createFakeDispatch(getState, sdk);
+      return loadData(null, '?keywords=lego&sold=1&page=2', openConfig)(
+        dispatch,
+        getState,
+        sdk
+      ).then(() => {
+        expect(query).toHaveBeenCalledTimes(1);
+        const params = query.mock.calls[0][0];
+        expect(Object.keys(params)).not.toContain('sold');
+        // The rest of the search is as it was
+        expect(params.keywords).toBe('lego');
+        expect(params.page).toBe(2);
+        expect(dispatchedActions(dispatch)[2].type).toBe('SearchPage/searchListings/fulfilled');
+      });
+    });
+  });
 });

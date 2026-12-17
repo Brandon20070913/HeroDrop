@@ -1,0 +1,330 @@
+/**
+ * CapeSwap Price Check (Build 5, PRICE_CHECK): the sold items that take the place of the items
+ * for sale while the "Sold" switch is on, and one sold card.
+ *
+ * The grid and the card have the sizes of the items for sale (SearchResultsPanel.module.css and
+ * ListingCard.module.css), so pressing the switch doesn't change where the cards are.
+ */
+.root {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Previous and Next come back here, below the header that stays at the top */
+  scroll-margin-top: 96px;
+}
+
+/* Family Mode: sold items are not shown (soldView.js says why). <html> has this class before
+   the page is drawn, so they never show for a moment either. */
+:global(html.capeswapFamilyMode) .root {
+  display: none;
+}
+
+/* ================ Heading, count and note ================ */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 24px;
+  min-width: 0;
+}
+
+.heading {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  /* Previous and Next put the keyboard here. A mouse press shows no ring. */
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+/* "Back to items for sale": a blue text link with a thumb-sized tap area */
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* The changing line and its unseen copy of the count sit in the same place, so the line is as
+   tall as the taller of the two */
+.statusSlot {
+  display: grid;
+  margin: 2px 0 0 0;
+}
+
+.status,
+.statusSpace {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+.statusSpace {
+  visibility: hidden;
+}
+
+.note {
+  margin: 4px 0 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-3);
+  overflow-wrap: anywhere;
+}
+
+/* ================ The grid ================ */
+
+/* As many cards across as fit, none narrower than 190px, like the items for sale */
+.cards {
+  margin: 20px 0 0 0;
+  padding: 0;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 24px 16px;
+  width: 100%;
+}
+
+/* Another page is on its way: the page before it stays, faded */
+.cardsLoading {
+  opacity: 0.35;
+}
+
+.item {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* ================ One sold card ================ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--hd-ink);
+
+  /* How tall each line of text is, and how tall the texts are at most: a two-line title, the
+     condition, the price and the day */
+  --sold-title-line: 18px;
+  --sold-meta-line: 16px;
+  --sold-price-line: 22px;
+  --sold-date-line: 18px;
+  --sold-line-gap: 3px;
+  --sold-info-height: calc(
+    2 * var(--sold-title-line) + var(--sold-meta-line) + var(--sold-price-line) +
+      var(--sold-date-line) + 3 * var(--sold-line-gap)
+  );
+}
+
+.photo {
+  position: relative;
+  width: 100%;
+}
+
+/* The box behind the photo: a plain gray tile. It shows while the photo loads, and it is all
+   that shows when there is no photo. */
+.photoBox {
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--hd-tile);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.noPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightMedium);
+  text-align: center;
+  color: var(--hd-text-3);
+}
+
+/* The dark SOLD sticker, as on a saved listing that has sold */
+.tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 1px 8px 0 8px;
+
+  background-color: var(--hd-ink);
+  border: 2px solid var(--hd-ink);
+  border-radius: 6px;
+  transform: rotate(-3deg);
+
+  font-family: var(--hd-font-comic);
+  font-size: 14px;
+  line-height: normal;
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hd-white);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sold-line-gap);
+  padding: 0 2px;
+  min-width: 0;
+
+  /* From 428px two or more cards fit across (two 190px cards, the 16px between them and the
+     page's 16px sides). Then the texts' box is always its tallest, so every row of the grid is
+     the same height, also the rows that wait for the first page, and no row moves when the sold
+     items arrive. On a narrower phone the cards are one under the other and each is as tall as
+     its own texts. */
+  @media (min-width: 428px) {
+    min-height: var(--sold-info-height);
+  }
+}
+
+/* The texts' box of a card that waits for the first page */
+.infoWaiting {
+  min-height: var(--sold-info-height);
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: var(--sold-title-line);
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+
+  /* A long title takes two lines at most, so the cards in a row stay close in height */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The condition: "Very Good", or "CGC 9.8" */
+.meta {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: var(--sold-meta-line);
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+  color: var(--hd-text-3);
+}
+
+/* "Sold for $55" */
+.price {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: var(--sold-price-line);
+  font-weight: var(--fontWeightBold);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-ink);
+}
+
+/* "Sold Dec 3, 2026" */
+.date {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: var(--sold-date-line);
+  font-weight: var(--fontWeightRegular);
+  letter-spacing: 0;
+  color: var(--hd-text-3);
+}
+
+/* While the first page loads: gray bars where the title, the price and the date will be */
+.waitingTitle,
+.waitingPrice,
+.waitingDate {
+  display: block;
+  background-color: var(--hd-tile);
+  border-radius: 6px;
+}
+
+.waitingTitle {
+  width: 80%;
+  height: var(--sold-title-line);
+}
+
+.waitingPrice {
+  width: 55%;
+  height: var(--sold-price-line);
+}
+
+.waitingDate {
+  width: 45%;
+  height: var(--sold-date-line);
+}
+
+/* ================ Previous and Next ================ */
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 20px;
+  /* margin-top: auto; pushes the buttons to the end of the page, like the page numbers of the
+     items for sale */
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.pageOf {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-text-2);
+}

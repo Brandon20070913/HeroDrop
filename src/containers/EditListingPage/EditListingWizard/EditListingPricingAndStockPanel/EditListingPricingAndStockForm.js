@@ -6,6 +6,7 @@ import classNames from 'classnames';
 
 // Import configs and util modules
 import appSettings from '../../../../config/settings';
+import { useConfiguration } from '../../../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { STOCK_INFINITE_ITEMS, STOCK_MULTIPLE_ITEMS, propTypes } from '../../../../util/types';
 import { isOldTotalMismatchStockError } from '../../../../util/errors';
@@ -18,6 +19,7 @@ import { getPolicyLinkProps, POLICY_FEES } from '../../../../util/heroDropPolicy
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
 import { useOwnSellerFee } from '../../../../util/capeswapDeals';
 import { useLaunchBasic } from '../../../../util/capeswapLaunchBasics';
+import { usePriceCheckOn } from '../../../../util/capeswapPriceCheck';
 
 // Import shared components
 import {
@@ -45,6 +47,7 @@ import {
 } from '../../../../components/CapeSwapSafety/PriceNotes';
 import SellerProtectionLink from '../../../../components/CapeSwapSellerProtection/SellerProtectionLink';
 import PriceHelp from './PriceHelp';
+import PriceItRight from './PriceItRight';
 import RecentSalesHint from './RecentSalesHint';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
@@ -279,6 +282,15 @@ export const EditListingPricingAndStockForm = props => (
         form.change('price', newPrice);
         setPriceBoxKey(key => key + 1);
       };
+      // CapeSwap Price Check (Build 5, PRICE_CHECK): "Price it right" under the price, from
+      // the price as it is typed. While the build is on it takes the place of the older 90-day
+      // hint under "You receive", so the step shows one range, not two.
+      const isPriceCheckOn = usePriceCheckOn();
+      const config = useConfiguration();
+      const typedPriceCents =
+        values.price instanceof Money && values.price.currency === 'USD'
+          ? values.price.amount
+          : null;
       // CapeSwap New seller limits (22 features, 3): what applies to this seller, if anything
       const sellerLimits = useSellerLimits();
       const priceValidators = getPriceValidators(
@@ -353,6 +365,12 @@ export const EditListingPricingAndStockForm = props => (
             price={values.price}
             retailPrice={values.firstsRetailPrice}
           />
+          {/* CapeSwap Price Check (Build 5, PRICE_CHECK): "Price it right". Nothing while off. */}
+          <PriceItRight
+            listingId={listingId}
+            priceCents={typedPriceCents}
+            listingFields={config?.listing?.listingFields}
+          />
           {/* CapeSwap money: what buyers pay, CapeSwap's fee and what the seller gets */}
           <div className={css.heroDropMoney}>
             {/* CapeSwap trust rebuild (4-4): "You receive $X", worked out by the server */}
@@ -361,8 +379,9 @@ export const EditListingPricingAndStockForm = props => (
             ) : (
               <SellPriceBreakdown price={values.price} />
             )}
-            {/* CapeSwap trust rebuild (1-7): "In Very Good, this item sold for $40 to $55 ..." */}
-            {listingId ? <RecentSalesHint listingId={listingId} /> : null}
+            {/* CapeSwap trust rebuild (1-7): "In Very Good, this item sold for $40 to $55 ..."
+                Left out while Price Check is on: "Price it right" above has the sales then. */}
+            {listingId && !isPriceCheckOn ? <RecentSalesHint listingId={listingId} /> : null}
             <SellFeeNote />
             <SellerProtectionNote />
             <TakeHomeBox formId={formId} currency={marketplaceCurrency} onUsePrice={usePrice} />

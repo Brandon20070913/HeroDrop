@@ -1,0 +1,45 @@
+/* CapeSwap Price Check (Build 5, PRICE_CHECK): the "Sold" switch above the search results.
+   It looks like the "Only this exact item" switch next to it. */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+/* Family Mode: the switch is not offered. <html> has this class before the page is drawn, so
+   the switch never shows for a moment either. */
+:global(html.capeswapFamilyMode) .root {
+  display: none;
+}
+
+.toggle {
+  gap: 10px;
+
+  /* A 44px-tall tap area around the 36px pill, in the space above and below it. The pill keeps
+     its size. */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
+/* The small tick box inside the pill */
+.box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 13px;
+  line-height: 1;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+}

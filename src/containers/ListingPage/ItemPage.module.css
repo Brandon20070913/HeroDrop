@@ -244,6 +244,144 @@
 }
 
 /*
+ CapeSwap Price Check (Build 5, PRICE_CHECK): the buy box. Only while the switch is on.
+
+ The buy column holds what a buyer needs to decide: the title, the price, the Price Check
+ label, "Buy now", "Add to cart" and the Guarantee, then a few short notes and the rest of
+ Price Check. Everything else that used to be in this column (the condition card, the trust
+ chips and details, the seller's tools) is in the facts area.
+
+ While the columns stack (phones and tablets), the facts area takes a row of its own right
+ after the buy column, and the condition card keeps its place before the price. With two
+ columns the facts area is in the photo column, under the photos, and the buy column stays on
+ screen while the page scrolls: it sticks under the top bar. If it is ever taller than the
+ screen, it scrolls on its own, so its end can always be reached.
+ */
+.factsArea {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* The chips and the condition card are on the page twice in this layout: this copy while the
+   columns stack */
+.onlyStacked:empty {
+  display: none;
+}
+
+/* ...and this copy with two columns */
+.onlyColumns {
+  display: none;
+}
+
+@media (min-width: 1072px) {
+  .topWithPhotos.topBuyBox {
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'photo info'
+      'facts info'
+      'ask info';
+  }
+
+  .topWithPhotos.topBuyBox.topNewOrder {
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      'photo info'
+      'facts info'
+      'details info'
+      'seller info'
+      'ask info';
+  }
+
+  .topWithPhotos .factsArea {
+    grid-area: facts;
+    max-width: none;
+    margin-top: 24px;
+  }
+
+  .topWithPhotos.topBuyBox .onlyStacked {
+    display: none;
+  }
+
+  .topWithPhotos.topBuyBox .onlyColumns {
+    display: block;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* Less air over the columns, so the buy box starts higher on the screen */
+  .itemPageBuyBox {
+    padding-top: 12px;
+  }
+
+  .topWithPhotos.topBuyBox {
+    margin-top: -32px;
+  }
+
+  .topWithPhotos .buyBox {
+    --buyBoxTop: calc(var(--topbarHeightDesktop) + 8px);
+    /* The order form and "Add to cart", a little tighter (ProductOrderForm.module.css) */
+    --capeswapOrderDeliveryDisplay: inline;
+    --capeswapOrderDeliveryMargin: 0 0 0 6px;
+    --capeswapOrderFieldGap: 6px;
+    --capeswapOrderSubmitGap: 10px;
+    --capeswapOrderFinePrintGap: 6px;
+    --capeswapOrderButtonHeight: 50px;
+
+    position: sticky;
+    top: var(--buyBoxTop);
+    align-self: start;
+    max-height: calc(100vh - var(--buyBoxTop) - 6px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    gap: 10px;
+    /* Room for the focus rings of the buttons at the box's edges */
+    padding: 2px 4px 2px 2px;
+    margin: -2px -4px -2px -2px;
+  }
+
+  /* The notes under the buttons bring their own space above; the box's gap is enough here */
+  .topWithPhotos .buyBox > * {
+    margin-top: 0;
+  }
+
+  /* The title smaller here: a 60-letter title takes two lines, not four */
+  .topWithPhotos .buyBox .title {
+    font-size: 26px;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+
+  .topWithPhotos .buyBox .price {
+    font-size: 36px;
+  }
+
+  .topWithPhotos .buyBox .promoNote {
+    margin-top: 2px;
+  }
+
+  /* With a mouse the small links and the checkbox need no 44px tap area */
+  @media (pointer: fine) {
+    .topWithPhotos .buyBox {
+      --capeswapOrderTapHeight: 32px;
+    }
+
+    .topWithPhotos .buyBox .breakdownToggle {
+      min-height: 28px;
+    }
+  }
+}
+
+/*
  The template's order panel. On desktop its order form shows here.
  On a phone it is only the "Buy now" bar fixed to the bottom of the screen and the order modal,
  so it takes no room in the column (and adds no empty gap to it).

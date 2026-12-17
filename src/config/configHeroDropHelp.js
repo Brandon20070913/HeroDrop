@@ -18,6 +18,9 @@
 // - The topic names, the headings and the buttons are not here: they are text keys starting
 //   with "HeroDrop.customerService." in src/translations/en.json (or Console > Content >
 //   Marketplace texts).
+// - "switchQuestions" (under the topics) are questions about a part of the site that has its
+//   own on/off switch. Such a question shows only while its switch is on, at the end of its
+//   topic. They do not count toward a topic's 3 to 5 questions.
 //
 // WHERE THE ANSWERS COME FROM
 // - Fees, shipping, returns and refunds: only what the Fees, Shipping rules and Returns and
@@ -32,6 +35,8 @@ const money = require('./configMoney');
 const guarantee = require('./configCapeSwapGuarantee');
 // When an order is complete: the same sentence everywhere (configOrderCompletes.js)
 const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('./configOrderCompletes');
+// The Price Check numbers ("3 or more sales", "within 10%") come from configCapeSwapBuying.js
+const { priceCheck } = require('./configCapeSwapBuying');
 
 const sellerFee = money.sellerFeePercent;
 // An amount in dollars as the answers write it: $105, $10.50
@@ -43,6 +48,8 @@ const feeOn = cents => Math.round((cents * sellerFee) / 100);
 // The example the answers use: a $105 item with $8 shipping
 const EXAMPLE_ITEM = 10500;
 const EXAMPLE_SHIPPING = 800;
+// Price Check looks back this many months
+const PRICE_CHECK_MONTHS = Math.round(priceCheck.windowDays / 30.4);
 
 // "How do I get paid?": when the payout is sent. While launch basics Build 5 is on, the line in
 // afterDeliveryLines (below) shows in its place.
@@ -388,6 +395,37 @@ const configHeroDropHelp = {
     },
   ],
 
+  // Questions that show only while a buying switch is on (src/config/configCapeSwapBuying.js).
+  // "topic" is the topic the question joins, at its end; "buying" is the switch's id.
+  switchQuestions: [
+    {
+      // CapeSwap Price Check (Build 5): the server setting PRICE_CHECK
+      topic: 'buying',
+      buying: 'buyerPriceCheck',
+      question: {
+        id: 'price-check',
+        question: 'How does Price Check work?',
+        answer: [
+          'Price Check is on every item page, by the price. It compares the price with what the same item sold for on CapeSwap.',
+          `It only counts completed CapeSwap sales from the last ${PRICE_CHECK_MONTHS} months. Cancelled and refunded orders are left out. The prices are item prices, without shipping.`,
+          'Two items count as the same only when the details the seller filled in match: the category and the item or set number, for comics also the series, issue and variant, and for trading cards the set and card number. Titles are never used to match.',
+          'A graded item is only compared with items graded by the same company at the same grade. An ungraded item is only compared with ungraded items. Ungraded items in different conditions are compared together, so each sale shows its condition.',
+          `With ${priceCheck.minSales} or more sales you see one of three labels:`,
+          [
+            `"Below recent sales": more than ${priceCheck.inLinePercent}% under the middle price.`,
+            `"In line with recent sales": within ${priceCheck.inLinePercent}% of the middle price.`,
+            `"Above recent sales": more than ${priceCheck.inLinePercent}% over the middle price.`,
+          ],
+          'The middle price is the median: half of the sales were lower and half were higher. You also see the lowest and the highest sale, the number of sales and the months they cover.',
+          `With fewer than ${priceCheck.minSales} sales it says "Not enough CapeSwap sales yet to compare". CapeSwap never fills the gap with a guess.`,
+          'Under the buttons, "Price Check details" shows the last sales, other listings of the same item for sale now, the retail price when the seller added one, and this listing\'s own price changes.',
+          'To browse past sales, turn on "Sold" on the [search page](search). Sold items are not for sale.',
+          'Price Check is based on CapeSwap sales only. It is not an appraisal, and a past price does not tell you what an item will sell for.',
+        ],
+      },
+    },
+  ],
+
   // "Suggestions for you": the six popular links, in order. The first three show in the middle
   // column, the next three in the right column. "label" is a text key in en.json; "question"
   // is the id of the question the link opens.
@@ -413,6 +451,7 @@ const configHeroDropHelp = {
     orders: { page: 'InboxPage', params: { tab: 'orders' } },
     sales: { page: 'InboxPage', params: { tab: 'sales' } },
     cart: { page: 'CartPage' },
+    search: { page: 'SearchPage' },
     sell: { page: 'NewListingPage' },
     listings: { page: 'ManageListingsPage' },
     payouts: { page: 'StripePayoutPage' },

@@ -29,11 +29,21 @@ const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) 
  * @param {Function?} options.toSale (tx, listing) => sale or null; saleOf by default. Recent
  *   sale prices (1-7) read the same orders with their own recentSaleOf.
  * @param {number?} options.windowDays
+ * @param {Object?} options.query more to ask for with each page of orders. Price Check (Build
+ *   5) asks for one photo of each listing; toSale then gets { images } as its third value.
+ * @param {boolean?} options.needsListing false: toSale is also called for an order whose
+ *   listing did not come along (with null)
  * @returns {Promise<Array<Object>>} sales, see saleOf
  */
 const loadRecentSales = async (
   client,
-  { now = Date.now, toSale = saleOf, windowDays = CAPESWAP_VALUE_RULES.windowDays } = {}
+  {
+    now = Date.now,
+    toSale = saleOf,
+    windowDays = CAPESWAP_VALUE_RULES.windowDays,
+    query = {},
+    needsListing = true,
+  } = {}
 ) => {
   const createdAtStart = new Date(now() - (windowDays + EXTRA_DAYS) * DAY_MS).toISOString();
   const sales = [];
@@ -43,13 +53,17 @@ const loadRecentSales = async (
       include: 'listing',
       perPage: PER_PAGE,
       page,
+      ...query,
     });
-    const listings = new Map(
-      (res?.included || []).filter(r => r?.type === 'listing').map(l => [idOf(l.id), l])
-    );
+    const included = res?.included || [];
+    const listings = new Map(included.filter(r => r?.type === 'listing').map(l => [idOf(l.id), l]));
+    const images = new Map(included.filter(r => r?.type === 'image').map(i => [idOf(i.id), i]));
     (res?.data || []).forEach(tx => {
       const listing = listings.get(idOf(tx?.relationships?.listing?.data?.id));
-      const sale = listing ? toSale(tx, { ...listing, id: idOf(listing.id) }) : null;
+      const sale =
+        listing || !needsListing
+          ? toSale(tx, listing ? { ...listing, id: idOf(listing.id) } : null, { images })
+          : null;
       if (sale) {
         sales.push(sale);
       }
@@ -67,7 +81,10 @@ const loadRecentSales = async (
  *
  * @returns {{ get: Function, invalidate: Function }}
  */
-const createSalesIndex = (client, { now = Date.now, toSale, windowDays, cacheMs } = {}) => {
+const createSalesIndex = (
+  client,
+  { now = Date.now, toSale, windowDays, cacheMs, query, needsListing } = {}
+) => {
   let cached = null; // { at, sales }
   let loading = null;
   const keepMs = Number.isFinite(cacheMs) && cacheMs > 0 ? cacheMs : CACHE_MS;
@@ -81,6 +98,8 @@ const createSalesIndex = (client, { now = Date.now, toSale, windowDays, cacheMs 
           now,
           ...(toSale ? { toSale } : {}),
           ...(windowDays ? { windowDays } : {}),
+          ...(query ? { query } : {}),
+          ...(needsListing === false ? { needsListing } : {}),
         })
           .then(sales => {
             cached = { at: now(), sales };
