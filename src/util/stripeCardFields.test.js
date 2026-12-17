@@ -78,18 +78,35 @@ describe('stripeCardFields', () => {
       createCardFields(stripe, onChange);
       const [number, expiry, cvc] = stripe.created;
 
+      // "filled" (CapeSwap faster checkout) says which of the three are filled in correctly
       number.report('change', { complete: true });
-      expect(onChange).toHaveBeenLastCalledWith({ complete: false, errors: noCardErrors() });
+      expect(onChange).toHaveBeenLastCalledWith({
+        complete: false,
+        errors: noCardErrors(),
+        filled: { number: true, expiry: false, cvc: false },
+      });
 
       expiry.report('change', { complete: true });
-      expect(onChange).toHaveBeenLastCalledWith({ complete: false, errors: noCardErrors() });
+      expect(onChange).toHaveBeenLastCalledWith({
+        complete: false,
+        errors: noCardErrors(),
+        filled: { number: true, expiry: true, cvc: false },
+      });
 
       cvc.report('change', { complete: true });
-      expect(onChange).toHaveBeenLastCalledWith({ complete: true, errors: noCardErrors() });
+      expect(onChange).toHaveBeenLastCalledWith({
+        complete: true,
+        errors: noCardErrors(),
+        filled: { number: true, expiry: true, cvc: true },
+      });
 
       // One field is emptied again
       expiry.report('change', { complete: false });
-      expect(onChange).toHaveBeenLastCalledWith({ complete: false, errors: noCardErrors() });
+      expect(onChange).toHaveBeenLastCalledWith({
+        complete: false,
+        errors: noCardErrors(),
+        filled: { number: true, expiry: false, cvc: true },
+      });
     });
 
     it("keeps each field's error apart, and clears it when the field is fixed", () => {
@@ -105,22 +122,25 @@ describe('stripeCardFields', () => {
       expect(onChange).toHaveBeenLastCalledWith({
         complete: false,
         errors: { number: numberError, expiry: null, cvc: null },
+        filled: { number: false, expiry: false, cvc: false },
       });
 
       expiry.report('change', { complete: false, error: expiryError });
       expect(onChange).toHaveBeenLastCalledWith({
         complete: false,
         errors: { number: numberError, expiry: expiryError, cvc: null },
+        filled: { number: false, expiry: false, cvc: false },
       });
 
       number.report('change', { complete: true });
       expect(onChange).toHaveBeenLastCalledWith({
         complete: false,
         errors: { number: null, expiry: expiryError, cvc: null },
+        filled: { number: true, expiry: false, cvc: false },
       });
     });
 
-    it('passes on only "complete" and "errors", nothing else Stripe says about the card', () => {
+    it('passes on only "complete", "errors" and "filled", nothing else Stripe says about the card', () => {
       const stripe = fakeStripe();
       const onChange = jest.fn();
       createCardFields(stripe, onChange);
@@ -133,8 +153,10 @@ describe('stripeCardFields', () => {
       });
 
       const summary = onChange.mock.calls[0][0];
-      expect(Object.keys(summary).sort()).toEqual(['complete', 'errors']);
+      expect(Object.keys(summary).sort()).toEqual(['complete', 'errors', 'filled']);
       expect(Object.keys(summary.errors).sort()).toEqual(['cvc', 'expiry', 'number']);
+      // "filled" is only yes or no for each field
+      expect(summary.filled).toEqual({ number: true, expiry: false, cvc: false });
       expect(JSON.stringify(summary)).not.toMatch(/visa|94105/);
     });
 
@@ -144,7 +166,11 @@ describe('stripeCardFields', () => {
       createCardFields(stripe, onChange);
 
       stripe.created[2].report('change', undefined);
-      expect(onChange).toHaveBeenLastCalledWith({ complete: false, errors: noCardErrors() });
+      expect(onChange).toHaveBeenLastCalledWith({
+        complete: false,
+        errors: noCardErrors(),
+        filled: { number: false, expiry: false, cvc: false },
+      });
     });
   });
 

@@ -76,12 +76,14 @@ export const noCardErrors = () => ({ number: null, expiry: null, cvc: null });
  * @param {Object} stripe the page's Stripe object: window.Stripe(publishableKey)
  * @param {Function} onChange called each time a field changes, with
  *   { complete, errors }: "complete" is true when all three fields are filled in correctly,
- *   "errors" holds Stripe's error object (or null) for each of 'number', 'expiry' and 'cvc'
- * @returns {{ cardNumber: Object, mount: Function, unmount: Function }}
+ *   "errors" holds Stripe's error object (or null) for each of 'number', 'expiry' and 'cvc',
+ *   "filled" holds true or false for each of them
+ * @returns {{ cardNumber: Object, mount: Function, unmount: Function, focus: Function }}
  *   cardNumber: the card number field. It stands for the whole card when a payment is
  *   confirmed: Stripe reads the expiry date and security code from the two fields made with it.
  *   mount(root): put the fields into the marked places inside "root".
  *   unmount(): take the fields off the page again.
+ *   focus(key): put the cursor in one of the fields ('number', 'expiry' or 'cvc').
  */
 export const createCardFields = (stripe, onChange) => {
   const elements = stripe.elements(stripeElementsOptions);
@@ -91,6 +93,9 @@ export const createCardFields = (stripe, onChange) => {
   const summary = () => ({
     complete: FIELDS.every(({ key }) => status[key].complete),
     errors: FIELDS.reduce((errors, { key }) => ({ ...errors, [key]: status[key].error }), {}),
+    // CapeSwap faster checkout: which of the three fields are filled in correctly, so the page
+    // can say which one is still needed
+    filled: FIELDS.reduce((filled, { key }) => ({ ...filled, [key]: status[key].complete }), {}),
   });
 
   const fields = FIELDS.map(({ key, type, options }) => {
@@ -150,6 +155,13 @@ export const createCardFields = (stripe, onChange) => {
           clickTargets.push({ box, element, handleClick, handleFocus, handleBlur });
         }
       });
+    },
+
+    focus: key => {
+      const field = fields.find(f => f.key === key);
+      if (field && typeof field.element.focus === 'function') {
+        field.element.focus();
+      }
     },
 
     unmount: () => {

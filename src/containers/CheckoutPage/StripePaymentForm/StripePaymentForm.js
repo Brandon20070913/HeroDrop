@@ -43,6 +43,9 @@ import {
 } from '../../../components';
 
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
+// CapeSwap faster checkout (CHECKOUT_FAST): the address picker around the same fields
+import CheckoutAddress, { LockedAddress } from '../ShippingDetails/CheckoutAddress';
+import { errorFieldNames } from '../../../components/MissingFieldsNote/MissingFieldsNote';
 // CapeSwap Local pickup (22 features, 9)
 import { PickupCheckoutNote } from '../../../components/CapeSwapPickup/PickupNotes';
 
@@ -310,6 +313,9 @@ const LocationOrShippingDetails = props => {
     shipsTo,
     country,
     pickupArea,
+    fast,
+    registerPayGuard,
+    disabled,
   } = props;
 
   const locationDetails = listingLocation?.building
@@ -318,7 +324,27 @@ const LocationOrShippingDetails = props => {
     ? listingLocation.address
     : intl.formatMessage({ id: 'StripePaymentForm.locationUnknown' });
 
-  return askShippingDetails ? (
+  return fast?.lockedAddress && !askShippingDetails ? (
+    // CapeSwap faster checkout: the order was already started (for example the card was
+    // declined). Its address can only be read. (While the review screen is paying, the review
+    // screen itself shows the address.)
+    fast.reviewMode ? null : (
+      <LockedAddress address={fast.lockedAddress} />
+    )
+  ) : askShippingDetails && fast ? (
+    // CapeSwap faster checkout: saved addresses, "Use a different address", "Save this address"
+    <CheckoutAddress
+      intl={intl}
+      formApi={formApi}
+      locale={locale}
+      fieldId={fieldId}
+      shipsTo={shipsTo}
+      country={country}
+      fast={fast}
+      registerPayGuard={registerPayGuard}
+      disabled={disabled}
+    />
+  ) : askShippingDetails ? (
     // fieldId gives the fields real ids in place of "undefined.recipientName" (fix #50)
     <ShippingDetails
       intl={intl}
@@ -349,10 +375,39 @@ const LocationOrShippingDetails = props => {
   ) : null;
 };
 
+// CapeSwap faster checkout: none of the three card fields is filled in yet
+const noCardFilled = () => ({ number: false, expiry: false, cvc: false });
+
+// CapeSwap faster checkout: a few words above the reason a payment failed
+const paymentErrorTitleId = (error, isAuthenticationFailure, isSellerChargeDisabled) => {
+  if (isAuthenticationFailure) {
+    return 'HeroDrop.checkoutFast.problem.bankCheck.title';
+  }
+  if (isSellerChargeDisabled) {
+    return 'HeroDrop.checkoutFast.problem.seller.title';
+  }
+  if (error?.type === 'card_error') {
+    return error.code === 'expired_card'
+      ? 'HeroDrop.checkoutFast.problem.expiredCard.title'
+      : ['incorrect_cvc', 'invalid_cvc'].includes(error.code)
+      ? 'HeroDrop.checkoutFast.problem.securityCode.title'
+      : error.code === 'processing_error'
+      ? 'HeroDrop.checkoutFast.problem.payment.title'
+      : 'HeroDrop.checkoutFast.problem.declined.title';
+  }
+  return error
+    ? 'HeroDrop.checkoutFast.problem.payment.title'
+    : 'HeroDrop.checkoutFast.problem.confirm.title';
+};
+
 const initialState = {
   // HeroDrop: the message under each of the three card fields, or null
   cardErrors: noCardErrors(),
   cardValueValid: false,
+  // CapeSwap faster checkout: which card fields are filled in, and whether "Enter your card
+  // number" and the like are showing (after a Pay press with the card missing)
+  cardFilled: noCardFilled(),
+  cardNeededShown: false,
   // Card UX mode: 'onetimeCardPayment', 'defaultCard', or 'replaceCard'
   // Check PaymentMethodPicker component for more information
   cardPaymentMode: null,
@@ -415,6 +470,13 @@ class StripePaymentForm extends Component {
     this.handleStripeElementRef = this.handleStripeElementRef.bind(this);
     this.changeCardPaymentMode = this.changeCardPaymentMode.bind(this);
     this.handleStripeJsLoadedEvent = this.handleStripeJsLoadedEvent.bind(this);
+    // CapeSwap faster checkout (only used while CHECKOUT_FAST is on)
+    this.registerPayGuard = this.registerPayGuard.bind(this);
+    this.setFormElement = this.setFormElement.bind(this);
+    this.payGuard = null;
+    this.formEl = null;
+    this.paySectionEl = null;
+    this.errorEl = null;
     this.finalFormAPI = null;
     this.cardContainer = null;
     // HeroDrop: Stripe's three card fields, and the one of them that is handed on as "card"
@@ -483,7 +545,38 @@ class StripePaymentForm extends Component {
 
     if (prevUsedCardPayment && !usesCardPayment && this.card) {
       this.removeStripeElement();
-      this.setState({ cardValueValid: false, cardErrors: noCardErrors() });
+      this.setState({
+        cardValueValid: false,
+        cardErrors: noCardErrors(),
+        cardFilled: noCardFilled(),
+        cardNeededShown: false,
+      });
+    }
+
+    // CapeSwap faster checkout
+    const { fast, confirmCardPaymentError, confirmPaymentError } = this.props;
+    if (fast) {
+      // A payment that failed is brought into view: the Pay button may be far from the message
+      const error = confirmCardPaymentError || confirmPaymentError;
+      const prevError = prevProps.confirmCardPaymentError || prevProps.confirmPaymentError;
+      // (also once the review screen has opened up after a saved card failed: the card part
+      // that appears pushes the message down the page)
+      const leftReview = !!prevProps.fast?.reviewMode && !fast.reviewMode;
+      if (
+        error &&
+        (error !== prevError || leftReview) &&
+        this.errorEl &&
+        this.errorEl.scrollIntoView
+      ) {
+        this.errorEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      // "Change" next to the card on the review screen: go to the card part
+      if (fast.cardSignal !== prevProps.fast?.cardSignal && this.paySectionEl) {
+        if (this.paySectionEl.scrollIntoView) {
+          this.paySectionEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+        this.paySectionEl.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -514,6 +607,12 @@ class StripePaymentForm extends Component {
   }
 
   updateBillingDetailsToMatchShippingAddress(shouldFill) {
+    // CapeSwap faster checkout: nothing is copied here. While "same as shipping" is ticked the
+    // billing address fields are not on the page, and the shipping address is sent as the
+    // billing address at Pay (withBillingFromShipping).
+    if (this.props.fast && (this.props.askShippingDetails || this.props.fast.lockedAddress)) {
+      return;
+    }
     const formApi = this.finalFormAPI;
     const values = formApi.getState()?.values || {};
     formApi.batch(() => {
@@ -530,7 +629,12 @@ class StripePaymentForm extends Component {
   changeCardPaymentMode(changedTo) {
     if (this.card && changedTo === 'defaultCard') {
       this.removeStripeElement();
-      this.setState({ cardValueValid: false, cardErrors: noCardErrors() });
+      this.setState({
+        cardValueValid: false,
+        cardErrors: noCardErrors(),
+        cardFilled: noCardFilled(),
+        cardNeededShown: false,
+      });
     }
     this.setState({ cardPaymentMode: changedTo });
     if (changedTo === 'defaultCard' && this.finalFormAPI) {
@@ -554,18 +658,126 @@ class StripePaymentForm extends Component {
   // HeroDrop: called when any of the three card fields changes. "complete" is true when all
   // three are filled in correctly. "errors" has Stripe's error (or null) for each field.
   // The separate fields do not ask for a postal code: it comes from the billing address.
-  handleCardValueChange({ complete, errors }) {
+  handleCardValueChange({ complete, errors, filled }) {
     const { intl } = this.props;
+    const cardFilled = filled || this.state.cardFilled;
+    // CapeSwap faster checkout: after a Pay press with the card missing, "Enter your card
+    // number" stays under a field until that field is filled in
+    const neededShown = this.state.cardNeededShown;
     const cardErrors = CARD_FIELD_KEYS.reduce(
       (messages, key) => ({
         ...messages,
-        [key]: errors?.[key] ? stripeErrorTranslation(intl, errors[key]) : null,
+        [key]: errors?.[key]
+          ? stripeErrorTranslation(intl, errors[key])
+          : neededShown && !cardFilled[key]
+          ? this.cardNeededMessage(key)
+          : null,
       }),
       {}
     );
 
-    this.setState({ cardErrors, cardValueValid: !!complete });
+    this.setState({ cardErrors, cardValueValid: !!complete, cardFilled });
   }
+
+  // ================ CapeSwap faster checkout (CHECKOUT_FAST) ================ //
+
+  cardNeededMessage(key) {
+    return this.props.intl.formatMessage({ id: `HeroDrop.checkoutFast.card.${key}` });
+  }
+
+  // Pay was pressed with the card missing: say so under each card field that is still empty,
+  // and put the cursor in the first one
+  showCardNeeded({ focus = true } = {}) {
+    const { cardFilled, cardErrors } = this.state;
+    this.setState({
+      cardNeededShown: true,
+      cardErrors: CARD_FIELD_KEYS.reduce(
+        (messages, key) => ({
+          ...messages,
+          [key]: cardErrors[key] || (cardFilled[key] ? null : this.cardNeededMessage(key)),
+        }),
+        {}
+      ),
+    });
+    const firstMissing = CARD_FIELD_KEYS.find(key => !cardFilled[key]);
+    if (focus && firstMissing && this.cardFields && this.cardFields.focus) {
+      this.cardFields.focus(firstMissing);
+    }
+  }
+
+  // The address picker hands over a question it may still have open at Pay
+  registerPayGuard(guard) {
+    this.payGuard = guard;
+  }
+
+  setFormElement(el) {
+    this.formEl = el;
+  }
+
+  // Put the cursor in the first field that still has a message under it.
+  // Answers false when there is no such field on the page.
+  focusFirstError() {
+    const formEl = this.formEl;
+    const formApi = this.finalFormAPI;
+    if (!formEl || !formApi) {
+      return false;
+    }
+    const names = errorFieldNames(formApi.getState().errors);
+    const fields = Array.from(
+      formEl.querySelectorAll('input[name], select[name], textarea[name]')
+    ).filter(el => names.includes(el.name) && el.type !== 'hidden');
+    const target = fields.find(el => el.getClientRects().length > 0) || fields[0];
+    if (!target) {
+      return false;
+    }
+    const go = () => {
+      if (target.scrollIntoView) {
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      target.focus({ preventScroll: true });
+    };
+    // Wait for the messages to be drawn first, so the page doesn't move after the jump
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+      window.requestAnimationFrame(go);
+    } else {
+      go();
+    }
+    return true;
+  }
+
+  // "My billing and shipping address are the same" is ticked: the shipping address is the
+  // billing address of a card that is typed in now. (A saved card has its own.)
+  withBillingFromShipping(values, cardPaymentMode) {
+    const { askShippingDetails, fast } = this.props;
+    const sameTicked =
+      Array.isArray(values.sameAddressCheckbox) &&
+      values.sameAddressCheckbox.includes('sameAddress');
+    // An order that was already started keeps its own shipping address
+    const locked = !askShippingDetails ? fast?.lockedAddress : null;
+    if ((!askShippingDetails && !locked) || !sameTicked || cardPaymentMode === 'defaultCard') {
+      return values;
+    }
+    return locked
+      ? {
+          ...values,
+          addressLine1: locked.line1,
+          addressLine2: locked.line2 || undefined,
+          postal: locked.postal,
+          city: locked.city,
+          state: locked.state || undefined,
+          country: locked.country,
+        }
+      : {
+          ...values,
+          addressLine1: values.recipientAddressLine1,
+          addressLine2: values.recipientAddressLine2,
+          postal: values.recipientPostal,
+          city: values.recipientCity,
+          state: values.recipientState,
+          country: values.recipientCountry,
+        };
+  }
+
   handleSubmit(values) {
     const {
       onSubmit,
@@ -575,6 +787,7 @@ class StripePaymentForm extends Component {
       defaultPaymentMethod,
       checkoutPaymentMethod = PAYMENT_METHOD_CARD,
       processName,
+      fast,
     } = this.props;
 
     if (inProgress) {
@@ -599,8 +812,17 @@ class StripePaymentForm extends Component {
         hasHandledCardPayment
       );
       if (onetimePaymentNeedsAttention) {
+        // CapeSwap faster checkout: say which card field is still needed
+        if (fast) {
+          this.showCardNeeded();
+        }
         return;
       }
+    }
+
+    // CapeSwap faster checkout: "Did you mean this address?" is answered before paying
+    if (fast && this.payGuard && this.payGuard()) {
+      return;
     }
 
     const { initialMessage } = values;
@@ -608,7 +830,7 @@ class StripePaymentForm extends Component {
       message: initialMessage ? initialMessage.trim() : null,
       card: this.card,
       formId,
-      formValues: values,
+      formValues: fast ? this.withBillingFromShipping(values, selectedCardPaymentMode) : values,
       cardPaymentMode: selectedCardPaymentMode,
       checkoutPaymentMethod,
     });
@@ -652,6 +874,8 @@ class StripePaymentForm extends Component {
       arrivalShipDays,
       shipsTo,
       arrivalShipAfter,
+      // CapeSwap faster checkout: null while CHECKOUT_FAST is off, and then nothing below changes
+      fast = null,
     } = formRenderProps;
 
     this.finalFormAPI = formApi;
@@ -679,7 +903,20 @@ class StripePaymentForm extends Component {
           hasHandledCardPayment
         );
 
-    const submitDisabled = invalid || onetimePaymentNeedsAttention || submitInProgress;
+    // CapeSwap faster checkout: the button stays ready while fields are missing. A press then
+    // shows each field's own message and goes to the first one. It waits for the total.
+    const submitDisabled = fast
+      ? submitInProgress || !totalPrice
+      : invalid || onetimePaymentNeedsAttention || submitInProgress;
+    const reviewMode = !!fast?.reviewMode;
+    const sameAddressTicked =
+      Array.isArray(values?.sameAddressCheckbox) &&
+      values.sameAddressCheckbox.includes('sameAddress');
+    // An order that is shipped: "billing address same as shipping" can be offered. (After the
+    // order was started the address part is gone, but the order's own address is still known.)
+    const hasShippingAddress = askShippingDetails || !!fast?.lockedAddress;
+    // While "same as shipping" is ticked, the billing address is not asked a second time
+    const hideBillingAddress = !!fast && hasShippingAddress && sameAddressTicked;
     // As before, card field messages are hidden while the payment is being sent
     const cardErrors = submitInProgress ? noCardErrors() : this.state.cardErrors;
     const hasPaymentErrors = confirmCardPaymentError || confirmPaymentError;
@@ -763,6 +1000,46 @@ class StripePaymentForm extends Component {
       this.updateBillingDetailsToMatchShippingAddress(checked);
     };
 
+    // CapeSwap faster checkout: the words on the button, "Pay $65.00"
+    const payLabel = !billingDetailsNeeded ? (
+      <FormattedMessage
+        id="StripePaymentForm.submitConfirmPaymentInfo"
+        values={{
+          totalPrice: totalPriceMaybe,
+          isBooking: isBookingProcess(processName) ? 'yes' : 'no',
+        }}
+      />
+    ) : totalPriceMaybe ? (
+      <FormattedMessage id="HeroDrop.checkoutFast.pay" values={{ totalPrice: totalPriceMaybe }} />
+    ) : (
+      <FormattedMessage id="HeroDrop.checkoutFast.payNoTotal" />
+    );
+
+    // A Pay press with fields missing: every field shows its own message (the form does that
+    // by itself), and the cursor goes to the first one
+    const onFormSubmit = fast
+      ? event => {
+          const result = handleSubmit(event);
+          if (formApi.getState().hasValidationErrors) {
+            const focused = this.focusFirstError();
+            if (onetimePaymentNeedsAttention) {
+              this.showCardNeeded({ focus: !focused });
+            }
+          }
+          return result;
+        }
+      : handleSubmit;
+    const PaySection = fast ? 'div' : React.Fragment;
+    const paySectionProps = fast
+      ? {
+          ref: el => {
+            this.paySectionEl = el;
+          },
+          tabIndex: -1,
+          className: css.fastPaySection,
+        }
+      : {};
+
     const isBooking = isBookingProcess(processName);
     const isDownload = isDownloadProcess(processName);
     const isBookingYesNo = isBooking ? 'yes' : 'no';
@@ -785,7 +1062,14 @@ class StripePaymentForm extends Component {
       hasDefaultPaymentMethod || availableCheckoutPaymentOptions.length > 1;
 
     return hasStripeKey ? (
-      <Form className={classes} onSubmit={handleSubmit} enforcePagePreloadFor="OrderDetailsPage">
+      <Form
+        className={fast ? classNames(classes, css.fastRoot) : classes}
+        onSubmit={onFormSubmit}
+        enforcePagePreloadFor="OrderDetailsPage"
+        contentRef={fast ? this.setFormElement : undefined}
+        // The Pay button in the order summary presses this form (CheckoutPageWithPayment.js)
+        {...(fast ? { id: `${formId}-form` } : {})}
+      >
         <LocationOrShippingDetails
           askShippingDetails={askShippingDetails}
           showPickUpLocation={showPickUpLocation}
@@ -800,6 +1084,9 @@ class StripePaymentForm extends Component {
           // CapeSwap Ships to my country (22 features, 12)
           shipsTo={shipsTo}
           country={values?.recipientCountry}
+          fast={fast}
+          registerPayGuard={this.registerPayGuard}
+          disabled={submitInProgress}
         />
         {/* CapeSwap (fix #21): the arrival estimate, once the shipping address is in the US */}
         {askShippingDetails && arrivalShipDays && values?.recipientCountry === 'US' ? (
@@ -811,8 +1098,9 @@ class StripePaymentForm extends Component {
           />
         ) : null}
 
-        {billingDetailsNeeded && !loadingData ? (
-          <React.Fragment>
+        {/* CapeSwap faster checkout: on the review screen the saved card is shown there */}
+        {billingDetailsNeeded && !loadingData && !reviewMode ? (
+          <PaySection {...paySectionProps}>
             {showUnifiedPaymentMethodSelector ? (
               <PaymentMethodSelector
                 formId={formId}
@@ -851,7 +1139,7 @@ class StripePaymentForm extends Component {
                   <FormattedMessage id="StripePaymentForm.billingDetails" />
                 </Heading>
 
-                {askShippingDetails ? (
+                {hasShippingAddress ? (
                   <FieldCheckbox
                     className={css.sameAddressCheckbox}
                     textClassName={css.sameAddressLabel}
@@ -868,10 +1156,10 @@ class StripePaymentForm extends Component {
 
                 {usesCardPayment ? null : cardholderNameField}
 
-                {billingAddress}
+                {hideBillingAddress ? null : billingAddress}
               </div>
             ) : null}
-          </React.Fragment>
+          </PaySection>
         ) : loadingData ? (
           <p className={css.spinner}>
             <IconSpinner />
@@ -907,18 +1195,40 @@ class StripePaymentForm extends Component {
           </div>
         ) : null}
         <div className={css.submitContainer}>
-          {hasPaymentErrors ? (
+          {hasPaymentErrors && fast ? (
+            // CapeSwap faster checkout: what happened, in a few words, above the reason
+            <div
+              className={css.fastProblem}
+              role="alert"
+              ref={el => {
+                this.errorEl = el;
+              }}
+            >
+              <p className={css.fastProblemTitle}>
+                <FormattedMessage
+                  id={paymentErrorTitleId(
+                    confirmCardPaymentError,
+                    confirmCardPaymentError?.code === piAuthenticationFailure,
+                    isSellerChargeDisabled
+                  )}
+                />
+              </p>
+              <p className={css.fastProblemText}>{paymentErrorMessage}</p>
+            </div>
+          ) : hasPaymentErrors ? (
             <span className={css.errorMessage} role="alert">
               {paymentErrorMessage}
             </span>
           ) : null}
           <PrimaryButton
-            className={css.submitButton}
+            className={fast ? classNames(css.submitButton, css.fastSubmitButton) : css.submitButton}
             type="submit"
             inProgress={submitInProgress}
             disabled={submitDisabled}
           >
-            {billingDetailsNeeded ? (
+            {fast ? (
+              payLabel
+            ) : billingDetailsNeeded ? (
               <FormattedMessage
                 id="StripePaymentForm.submitPaymentInfo"
                 values={{ totalPrice: totalPriceMaybe, isBooking: isBookingYesNo }}
@@ -952,6 +1262,26 @@ class StripePaymentForm extends Component {
             </p>
           )}
         </div>
+        {/* CapeSwap faster checkout: on a phone the total and the Pay button stay at the bottom
+            of the screen (the button above is not drawn there) */}
+        {fast ? (
+          <div className={css.fastPayBar}>
+            <p className={css.fastPayBarTotal}>
+              <span className={css.fastPayBarLabel}>
+                <FormattedMessage id="HeroDrop.checkoutFast.total" />
+              </span>
+              <span className={css.fastPayBarAmount}>{totalPriceMaybe || '\u00A0'}</span>
+            </p>
+            <PrimaryButton
+              className={css.fastPayBarButton}
+              type="submit"
+              inProgress={submitInProgress}
+              disabled={submitDisabled}
+            >
+              {payLabel}
+            </PrimaryButton>
+          </div>
+        ) : null}
       </Form>
     ) : (
       <div className={css.missingStripeKey}>

@@ -496,3 +496,177 @@
     margin: 0 0 32px 0;
   }
 }
+
+/* ================ CapeSwap faster checkout (CHECKOUT_FAST) ================ */
+/* Nothing below is used while the switch is off. */
+
+/* Desktop: the order summary stays in view while the page scrolls */
+.fastSummary {
+  @media (--viewportLarge) {
+    position: sticky;
+    top: 24px;
+    /* If the summary is ever taller than the screen, it scrolls by itself, so the total can
+       always be reached */
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+}
+
+/* A shorter photo on a short screen, so the total and the Pay button fit without scrolling */
+.fastSummaryPhoto {
+  @media (--viewportLarge) {
+    max-height: clamp(96px, calc(100vh - 700px), 409px);
+    overflow: hidden;
+  }
+}
+
+/* The Pay button under the total (wide screens only: the card is not shown on small ones) */
+.fastSummaryPay {
+  margin: 0 48px;
+}
+
+.fastSummaryButton {
+  min-height: 48px;
+}
+
+/* The short review screen (CheckoutReview.js) */
+.fastReview {
+  margin: 0 0 32px 0;
+  padding: 20px;
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+  background-color: var(--hd-white);
+
+  @media (--viewportLarge) {
+    padding: 24px;
+  }
+}
+
+.fastReviewTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.fastReviewLead {
+  margin: 4px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-3);
+}
+
+.fastReviewRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hd-line);
+}
+
+.fastReviewPart {
+  min-width: 0;
+}
+
+.fastReviewLabel {
+  margin: 0 0 2px 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hd-text-3);
+}
+
+.fastReviewText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+
+  & span {
+    display: block;
+  }
+}
+
+.fastReviewStrong {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.fastReviewChange {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  /* The words line up with the label; the space around them is there to press */
+  margin: -11px -8px -11px 0;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 0;
+    border-radius: 8px;
+  }
+
+  &:disabled {
+    color: var(--hd-text-4);
+    cursor: default;
+    text-decoration: none;
+  }
+}
+
+/* What went wrong (the item sold, the checkout timed out, signed out): a few words, then what
+   happened and what to do */
+.fastProblem {
+  margin: 12px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-red);
+  scroll-margin: 24px 0 120px 0;
+}
+
+.fastProblemTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.fastProblemText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+
+  & a {
+    color: var(--hd-ink);
+    font-weight: var(--fontWeightSemiBold);
+    text-decoration: underline;
+  }
+}

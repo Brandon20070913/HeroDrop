@@ -179,3 +179,116 @@
   margin: 8px 0 0 0;
   font-size: 14px;
 }
+
+/* ================ CapeSwap faster checkout (CHECKOUT_FAST) ================ */
+/* Nothing below is used while the switch is off. */
+
+.fastRoot {
+  /* Room for the bar at the bottom of a phone's screen, so it never covers the last lines */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+
+  @media (--viewportLarge) {
+    padding-bottom: 0;
+  }
+}
+
+/* "Change" next to the card on the review screen moves here */
+.fastPaySection {
+  scroll-margin-top: 24px;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 6px;
+    border-radius: 8px;
+  }
+}
+
+/* What went wrong at Pay: a few words, then the reason and what to do */
+.fastProblem {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-red);
+  scroll-margin: 24px 0 120px 0;
+}
+
+.fastProblemTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.fastProblemText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+/* On a phone the Pay button lives in the bar at the bottom of the screen */
+@media (max-width: 1023px) {
+  .fastSubmitButton {
+    display: none;
+  }
+}
+
+.fastPayBar {
+  /* Over the page, under menus and pop-ups (like the item page's bar) */
+  z-index: 9;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px var(--hd-page-gutter) calc(12px + env(safe-area-inset-bottom, 0px));
+  background-color: var(--hd-white);
+  border-top: 1px solid var(--hd-line);
+  box-shadow: var(--boxShadowTop);
+
+  @media (--viewportLarge) {
+    display: none;
+  }
+}
+
+.fastPayBarTotal {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  /* The same width with or without the total, so the button doesn't jump when it arrives */
+  min-width: 76px;
+  margin: 0;
+  padding: 0;
+}
+
+.fastPayBarLabel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-3);
+}
+
+.fastPayBarAmount {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fastPayBarButton {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+}

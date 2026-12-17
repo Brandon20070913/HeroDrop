@@ -23,6 +23,12 @@ import css from './ShippingDetails.module.css';
  * @param {boolean} props.disabled - Whether the form is disabled
  * @param {Object} props.formApi - The form API from React Final Form
  * @param {string} props.fieldId - The field ID
+ * @param {boolean} [props.fast] - CapeSwap faster checkout (CHECKOUT_FAST): keyboards and
+ *   autofill hints that fit each field
+ * @param {boolean} [props.hideHeading] - CapeSwap faster checkout: the heading is drawn by the
+ *   address picker around these fields (CheckoutAddress.js)
+ * @param {boolean} [props.hidden] - CapeSwap faster checkout: keep the fields in the form but off
+ *   the page (a saved address fills them)
  */
 const ShippingDetails = props => {
   const {
@@ -35,8 +41,15 @@ const ShippingDetails = props => {
     fieldId,
     shipsTo = null,
     country = null,
+    fast = false,
+    hideHeading = false,
+    hidden = false,
   } = props;
   const classes = classNames(rootClassName || css.root, className);
+  // CapeSwap faster checkout: names, streets and cities are not "spelling mistakes", and a
+  // phone's keyboard starts each word of a name with a capital letter
+  const wordsMaybe = fast ? { autoCapitalize: 'words', spellCheck: false } : {};
+  const plainMaybe = fast ? { spellCheck: false } : {};
 
   const optionalText = intl.formatMessage({
     id: 'ShippingDetails.optionalText',
@@ -53,10 +66,12 @@ const ShippingDetails = props => {
     : allCountryCodes;
 
   return (
-    <div className={classes}>
-      <Heading as="h3" rootClassName={css.heading}>
-        <FormattedMessage id="ShippingDetails.title" />
-      </Heading>
+    <div className={classes} hidden={hidden}>
+      {hideHeading ? null : (
+        <Heading as="h3" rootClassName={css.heading}>
+          <FormattedMessage id="ShippingDetails.title" />
+        </Heading>
+      )}
       <FieldTextInput
         id={`${fieldId}.recipientName`}
         name="recipientName"
@@ -64,6 +79,7 @@ const ShippingDetails = props => {
         className={css.fieldFullWidth}
         type="text"
         autoComplete="shipping name"
+        {...wordsMaybe}
         label={intl.formatMessage({ id: 'ShippingDetails.recipientNameLabel' })}
         placeholder={intl.formatMessage({
           id: 'ShippingDetails.recipientNamePlaceholder',
@@ -98,6 +114,7 @@ const ShippingDetails = props => {
           className={css.field}
           type="text"
           autoComplete="shipping address-line1"
+          {...wordsMaybe}
           label={intl.formatMessage({ id: 'ShippingDetails.addressLine1Label' })}
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.line1Placeholder' })}
           validate={validators.required(
@@ -113,6 +130,7 @@ const ShippingDetails = props => {
           className={css.field}
           type="text"
           autoComplete="shipping address-line2"
+          {...plainMaybe}
           label={intl.formatMessage(
             { id: 'ShippingDetails.addressLine2Label' },
             { optionalText: optionalText }
@@ -129,6 +147,9 @@ const ShippingDetails = props => {
           className={css.field}
           type="text"
           autoComplete="shipping postal-code"
+          // CapeSwap faster checkout: the number keypad for a US ZIP code
+          {...(fast && country === 'US' ? { inputMode: 'numeric' } : {})}
+          {...(fast ? { autoCapitalize: 'characters', spellCheck: false } : {})}
           label={intl.formatMessage({ id: 'ShippingDetails.postalCodeLabel' })}
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.postalCodePlaceholder' })}
           validate={validators.required(
@@ -144,6 +165,7 @@ const ShippingDetails = props => {
           className={css.field}
           type="text"
           autoComplete="shipping address-level2"
+          {...wordsMaybe}
           label={intl.formatMessage({ id: 'ShippingDetails.cityLabel' })}
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.cityPlaceholder' })}
           validate={validators.required(intl.formatMessage({ id: 'ShippingDetails.cityRequired' }))}
@@ -158,6 +180,7 @@ const ShippingDetails = props => {
           className={css.field}
           type="text"
           autoComplete="shipping address-level1"
+          {...(fast ? { autoCapitalize: 'characters', spellCheck: false } : {})}
           label={intl.formatMessage(
             { id: 'ShippingDetails.stateLabel' },
             { optionalText: optionalText }
