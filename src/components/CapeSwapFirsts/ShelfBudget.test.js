@@ -176,6 +176,77 @@ describe('Shelf Budget (11) at checkout', () => {
     await user.click(screen.getByRole('button', { name: 'Pay' }));
     expect(submit).toHaveBeenCalledTimes(2);
   });
+
+  // CapeSwap Apple Pay and Google Pay (Build 2): the wallet button, as the checkout page wires it
+  const FakeWalletCheckout = ({ budget, orderCents, submit, openWallet, onPress }) => {
+    const hold = useOverBudgetHold({ budget, orderCents, enabled: true, submit });
+    return (
+      <>
+        <button type="button" onClick={() => onPress(hold.holdsWallet(openWallet))}>
+          Wallet
+        </button>
+        {hold.isHeld ? (
+          <OverBudgetNote
+            budget={budget}
+            orderCents={orderCents}
+            onBuyAnyway={hold.onBuyAnyway}
+            onNotNow={hold.onNotNow}
+          />
+        ) : null}
+      </>
+    );
+  };
+
+  it('a wallet press over the budget waits for "Buy anyway", which opens the wallet', async () => {
+    const user = userEvent.setup();
+    const submit = jest.fn();
+    const openWallet = jest.fn();
+    const onPress = jest.fn();
+    render(
+      <FakeWalletCheckout
+        budget={budgetOf()}
+        orderCents={22000}
+        submit={submit}
+        openWallet={openWallet}
+        onPress={onPress}
+      />,
+      { messages }
+    );
+    await user.click(screen.getByRole('button', { name: 'Wallet' }));
+    // true: the note is shown, so the wallet stays closed
+    expect(onPress).toHaveBeenLastCalledWith(true);
+    expect(openWallet).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(openWallet).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Wallet' }));
+    await user.click(screen.getByRole('button', { name: 'Buy anyway' }));
+    expect(openWallet).toHaveBeenCalledTimes(1);
+    // The card form's Pay was not pressed for the buyer
+    expect(submit).not.toHaveBeenCalled();
+    // The next press is not asked again
+    await user.click(screen.getByRole('button', { name: 'Wallet' }));
+    expect(onPress).toHaveBeenLastCalledWith(false);
+  });
+
+  it('a wallet press that fits the budget is not held', async () => {
+    const user = userEvent.setup();
+    const onPress = jest.fn();
+    render(
+      <FakeWalletCheckout
+        budget={budgetOf()}
+        orderCents={18000}
+        submit={jest.fn()}
+        openWallet={jest.fn()}
+        onPress={onPress}
+      />,
+      { messages }
+    );
+    await user.click(screen.getByRole('button', { name: 'Wallet' }));
+    expect(onPress).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByText(/over your December budget/)).not.toBeInTheDocument();
+  });
 });
 
 describe('Shelf Budget (11): asking Sharetribe', () => {

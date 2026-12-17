@@ -6,8 +6,15 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(configBuying.flags.find(f => f.id === 'checkoutFast').setting).toBe('CHECKOUT_FAST');
   });
 
+  it('names the wallet button switch CHECKOUT_WALLETS', () => {
+    expect(configBuying.flags.find(f => f.id === 'checkoutWallets').setting).toBe(
+      'CHECKOUT_WALLETS'
+    );
+  });
+
   it('starts every build off', () => {
     expect(isBuyingOn('checkoutFast', {})).toBe(false);
+    expect(isBuyingOn('checkoutWallets', {})).toBe(false);
     expect(Object.values(buyingSwitches({})).every(v => v === false)).toBe(true);
   });
 
@@ -25,6 +32,16 @@ describe('best checkout, price check, offers, alerts: switches', () => {
   });
 
   it('gives the browser one answer per build', () => {
-    expect(buyingSwitches({ CHECKOUT_FAST: 'true' })).toEqual({ checkoutFast: true });
+    expect(buyingSwitches({ CHECKOUT_FAST: 'true' })).toEqual({
+      checkoutFast: true,
+      checkoutWallets: false,
+    });
+  });
+
+  it('keeps the builds apart: one switch never turns on another build', () => {
+    expect(buyingSwitches({ CHECKOUT_WALLETS: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: true,
+    });
   });
 });

@@ -48,6 +48,15 @@ import CheckoutAddress, { LockedAddress } from '../ShippingDetails/CheckoutAddre
 import { errorFieldNames } from '../../../components/MissingFieldsNote/MissingFieldsNote';
 // CapeSwap Local pickup (22 features, 9)
 import { PickupCheckoutNote } from '../../../components/CapeSwapPickup/PickupNotes';
+// CapeSwap Apple Pay and Google Pay (CHECKOUT_WALLETS)
+import configBuying from '../../../config/configCapeSwapBuying';
+import {
+  completeOnce,
+  shippingAddressReady,
+  walletOf,
+  walletTotalOf,
+} from '../../../util/capeswapWalletsCore';
+import { readWalletSeen, rememberWalletSeen } from '../../../util/capeswapWallets';
 
 import css from './StripePaymentForm.module.css';
 
@@ -411,6 +420,13 @@ const initialState = {
   // Card UX mode: 'onetimeCardPayment', 'defaultCard', or 'replaceCard'
   // Check PaymentMethodPicker component for more information
   cardPaymentMode: null,
+  // CapeSwap Apple Pay and Google Pay (only used while CHECKOUT_WALLETS is on): Stripe was asked
+  // whether this browser has a wallet (prChecked), it has one (prCanMakePayment), which one
+  // ('applePay' or 'googlePay'), and which one this browser had at its last checkout
+  prChecked: false,
+  prCanMakePayment: false,
+  prWallet: null,
+  walletSeen: null,
 };
 
 /**
@@ -479,6 +495,24 @@ class StripePaymentForm extends Component {
     this.errorEl = null;
     this.finalFormAPI = null;
     this.cardContainer = null;
+    // CapeSwap Apple Pay and Google Pay (only used while CHECKOUT_WALLETS is on): Stripe's
+    // payment request, its button, the place the button is drawn in, and the total the wallet
+    // was last given
+    this.initializePRButton = this.initializePRButton.bind(this);
+    this.handlePRButtonRef = this.handlePRButtonRef.bind(this);
+    this.handlePRButtonClick = this.handlePRButtonClick.bind(this);
+    this.handlePRBPaymentMethod = this.handlePRBPaymentMethod.bind(this);
+    this.handlePRCancel = this.handlePRCancel.bind(this);
+    this.openWallet = this.openWallet.bind(this);
+    this.pr = null;
+    this.prButton = null;
+    this.prButtonMounted = false;
+    this.prContainer = null;
+    this.prAmount = null;
+    this.prCurrency = null;
+    this.prSheetOpen = false;
+    this.prUsed = false;
+    this.prFailed = false;
     // HeroDrop: Stripe's three card fields, and the one of them that is handed on as "card"
     this.cardFields = null;
     this.card = null;
@@ -511,12 +545,24 @@ class StripePaymentForm extends Component {
     ) {
       this.initializeStripeElement();
     }
+
+    // CapeSwap Apple Pay and Google Pay (it does nothing while CHECKOUT_WALLETS is off)
+    this.initializePRButton();
   }
 
   componentDidMount() {
     const publishableKey = this.props.stripePublishableKey;
     if (!publishableKey) {
       return;
+    }
+
+    // CapeSwap Apple Pay and Google Pay
+    const { wallets } = this.props;
+    if (wallets) {
+      this.setState({ walletSeen: readWalletSeen() });
+      if (wallets.registerOpen) {
+        wallets.registerOpen(this.openWallet);
+      }
     }
 
     window.addEventListener(STRIPE_JS_LOADED_EVENT, this.handleStripeJsLoadedEvent);
@@ -578,11 +624,260 @@ class StripePaymentForm extends Component {
         this.paySectionEl.focus({ preventScroll: true });
       }
     }
+
+    // CapeSwap Apple Pay and Google Pay
+    if (this.props.wallets) {
+      if (!this.pr) {
+        // The order total or the seller's account has arrived
+        this.initializePRButton();
+      } else {
+        // Keep the wallet's total in step with the order total
+        this.syncPRTotal();
+      }
+      // A wallet payment that failed is brought into view: the wallet button is far above the
+      // message. (The faster checkout does this by itself, above.)
+      const error = confirmCardPaymentError || confirmPaymentError;
+      const prevError = prevProps.confirmCardPaymentError || prevProps.confirmPaymentError;
+      if (!fast && this.prUsed && error && error !== prevError && this.errorEl?.scrollIntoView) {
+        this.errorEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
   }
 
   componentWillUnmount() {
     window.removeEventListener(STRIPE_JS_LOADED_EVENT, this.handleStripeJsLoadedEvent);
     this.removeStripeElement();
+    this.removePRButton();
+  }
+
+  // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
+  // Stripe's Payment Request Button, as in Sharetribe's guide:
+  // https://www.sharetribe.com/docs/how-to/payments/payment-request-button/
+  // None of it runs while CHECKOUT_WALLETS is off: the page then passes no "wallets" and no
+  // seller account.
+
+  initializePRButton() {
+    const {
+      payinTotal,
+      stripeCountry,
+      providerStripeAccountId,
+      marketplaceName,
+      wallets,
+    } = this.props;
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    if (
+      !wallets ||
+      !total ||
+      !this.stripe ||
+      this.pr ||
+      this.prFailed ||
+      !providerStripeAccountId
+    ) {
+      return;
+    }
+
+    let pr;
+    try {
+      pr = this.stripe.paymentRequest({
+        country: stripeCountry,
+        currency: total.currency,
+        total: total.total,
+        requestPayerEmail: true,
+        // The payment is made on behalf of the seller: the same account Sharetribe puts on it
+        onBehalfOf: providerStripeAccountId,
+        // Only Apple Pay and Google Pay. No Link, no cards saved in the browser.
+        disableWallets: configBuying.wallets.disableWallets,
+      });
+    } catch (e) {
+      // Stripe would not make a wallet payment of this order (a currency or a country it has
+      // no wallet for). The card form is not touched by that: there is just no wallet button.
+      this.prFailed = true;
+      this.setState({ prChecked: true });
+      return;
+    }
+    this.pr = pr;
+    this.prAmount = total.total.amount;
+    this.prCurrency = total.currency;
+
+    pr.canMakePayment()
+      .then(result => {
+        if (this.pr !== pr) {
+          // The form is gone
+          return;
+        }
+        let wallet = walletOf(result);
+        if (wallet) {
+          try {
+            const elements = this.stripe.elements();
+            const prButton = elements.create('paymentRequestButton', {
+              paymentRequest: pr,
+              style: {
+                paymentRequestButton: { height: `${configBuying.wallets.buttonHeight}px` },
+              },
+            });
+            // Stripe opens the wallet's sheet after this, unless the click is stopped
+            prButton.on('click', this.handlePRButtonClick);
+            this.prButton = prButton;
+          } catch (e) {
+            // No button could be made: the card form goes on as always
+            wallet = null;
+          }
+        }
+        rememberWalletSeen(wallet);
+        this.setState({ prChecked: true, prCanMakePayment: !!wallet, prWallet: wallet }, () =>
+          this.mountPRButton()
+        );
+      })
+      .catch(() => {
+        if (this.pr === pr) {
+          this.setState({ prChecked: true });
+        }
+      });
+
+    pr.on('paymentmethod', this.handlePRBPaymentMethod);
+    pr.on('cancel', this.handlePRCancel);
+  }
+
+  mountPRButton() {
+    if (this.prButton && this.prContainer && !this.prButtonMounted) {
+      try {
+        this.prButton.mount(this.prContainer);
+        this.prButtonMounted = true;
+      } catch (e) {
+        // Stripe could not draw its button here: the card form goes on as always
+      }
+    }
+  }
+
+  // The button's place is on the page only while the order has a complete shipping address
+  handlePRButtonRef(el) {
+    if (!el && this.prButton && this.prButtonMounted) {
+      try {
+        this.prButton.unmount();
+      } catch (e) {
+        // Stripe.js is already gone
+      }
+      this.prButtonMounted = false;
+    }
+    this.prContainer = el;
+    if (el) {
+      if (this.stripe && !this.pr) {
+        this.initializePRButton();
+      }
+      this.mountPRButton();
+    }
+  }
+
+  removePRButton() {
+    try {
+      if (this.prButton && this.prButtonMounted) {
+        this.prButton.unmount();
+      }
+      if (this.pr) {
+        this.pr.off('paymentmethod', this.handlePRBPaymentMethod);
+        this.pr.off('cancel', this.handlePRCancel);
+      }
+    } catch (e) {
+      // Stripe.js is already gone: nothing to tidy up
+    }
+    this.pr = null;
+    this.prButton = null;
+    this.prButtonMounted = false;
+  }
+
+  // Keep the total in the wallet's sheet the same as the order total on the page. Stripe takes
+  // a new total only while its sheet is closed.
+  syncPRTotal() {
+    const { payinTotal, marketplaceName } = this.props;
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    if (!this.pr || !total || this.prSheetOpen) {
+      return;
+    }
+    if (total.total.amount === this.prAmount && total.currency === this.prCurrency) {
+      return;
+    }
+    try {
+      this.pr.update({ currency: total.currency, total: total.total });
+      this.prAmount = total.total.amount;
+      this.prCurrency = total.currency;
+    } catch (e) {
+      // Stripe refused: the press on the button checks the total again and stays closed
+    }
+  }
+
+  // A press on the wallet button. The sheet opens only when the order is ready to be paid: the
+  // same checks a press on Pay goes through, before any wallet is shown.
+  handlePRButtonClick(event) {
+    const {
+      inProgress,
+      payinTotal,
+      marketplaceName,
+      askShippingDetails,
+      fast,
+      wallets,
+    } = this.props;
+    const formState = this.finalFormAPI ? this.finalFormAPI.getState() : {};
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    this.syncPRTotal();
+    const staysClosed =
+      inProgress ||
+      this.prSheetOpen ||
+      !total ||
+      total.total.amount !== this.prAmount ||
+      total.currency !== this.prCurrency ||
+      (askShippingDetails && !shippingAddressReady(formState.values, formState.errors)) ||
+      // CapeSwap faster checkout: "Did you mean this address?" is answered before paying
+      !!(fast && this.payGuard && this.payGuard()) ||
+      // The page's own checks (a gift message to fix, the budget note)
+      !!(wallets?.beforeOpen && !wallets.beforeOpen());
+    if (staysClosed) {
+      event.preventDefault();
+      return;
+    }
+    this.prSheetOpen = true;
+  }
+
+  // "Buy anyway" on the budget note opens the sheet the buyer had asked for
+  openWallet() {
+    const { inProgress, payinTotal, marketplaceName } = this.props;
+    if (!this.pr || !this.state.prCanMakePayment || this.prSheetOpen || inProgress) {
+      return;
+    }
+    this.syncPRTotal();
+    // The sheet never opens with a total that is not the page's
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    if (!total || total.total.amount !== this.prAmount || total.currency !== this.prCurrency) {
+      return;
+    }
+    try {
+      this.pr.show();
+      this.prSheetOpen = true;
+    } catch (e) {
+      // The browser did not allow it: the buyer presses the wallet button again
+    }
+  }
+
+  handlePRCancel() {
+    this.prSheetOpen = false;
+    this.syncPRTotal();
+  }
+
+  // The buyer approved the payment in the wallet's sheet
+  handlePRBPaymentMethod(ev) {
+    const formValues = this.finalFormAPI ? this.finalFormAPI.getState().values : {};
+    const { onPRBPaymentMethod } = this.props;
+    this.prUsed = true;
+    // The sheet is told once how it went. After that it is closed.
+    const event = completeOnce(ev, () => {
+      this.prSheetOpen = false;
+      this.syncPRTotal();
+    });
+    if (onPRBPaymentMethod) {
+      // The amount the sheet showed goes along: the order has to be for exactly that
+      onPRBPaymentMethod(event, this.stripe, formValues, this.prAmount);
+    } else {
+      event.complete('fail');
+    }
   }
 
   // HeroDrop: three separate Stripe fields. "element" is the part of the form that holds the
@@ -876,6 +1171,9 @@ class StripePaymentForm extends Component {
       arrivalShipAfter,
       // CapeSwap faster checkout: null while CHECKOUT_FAST is off, and then nothing below changes
       fast = null,
+      // CapeSwap Apple Pay and Google Pay: null while CHECKOUT_WALLETS is off, the same way
+      wallets = null,
+      errors,
     } = formRenderProps;
 
     this.finalFormAPI = formApi;
@@ -1040,6 +1338,61 @@ class StripePaymentForm extends Component {
         }
       : {};
 
+    // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
+    // "Express checkout", the wallet button, "Or pay with card": first in the payment part,
+    // above the card form. Drawn only in a browser that has Apple Pay or Google Pay.
+    const { prChecked, prCanMakePayment, prWallet, walletSeen } = this.state;
+    // An order that is shipped needs its complete address first (a saved one that is chosen, or
+    // a typed one). After the order was started, the address is on the order already.
+    const walletAddressReady = !askShippingDetails || shippingAddressReady(values, errors);
+    // While Stripe is asked whether this browser has a wallet, the button's place is kept free
+    // in a browser that had one last time, so the card form does not jump when it arrives
+    const walletWaiting =
+      !!wallets && !prChecked && !!walletSeen && this.props.providerStripeAccountId !== null;
+    const walletName = prWallet || walletSeen;
+    const walletSection =
+      wallets && (prCanMakePayment || walletWaiting) ? (
+        <div className={css.walletSection}>
+          <Heading as="h3" rootClassName={css.heading}>
+            <FormattedMessage id="HeroDrop.checkoutWallets.heading" />
+          </Heading>
+          {/* One place for the button, or for the note that stands in for it. It keeps its
+              height, so nothing below moves when one takes the other's place. */}
+          <div className={css.walletSlot}>
+            {prCanMakePayment && walletAddressReady ? (
+              <div
+                ref={this.handlePRButtonRef}
+                id={`${formId}-prb`}
+                className={classNames(css.walletButton, {
+                  [css.walletButtonBusy]: submitInProgress,
+                })}
+              />
+            ) : prCanMakePayment ? (
+              <p className={css.walletNote}>
+                <FormattedMessage
+                  id="HeroDrop.checkoutWallets.needAddress"
+                  values={{
+                    wallet: intl.formatMessage({ id: `HeroDrop.checkoutWallets.${walletName}` }),
+                  }}
+                />
+              </p>
+            ) : (
+              <div className={css.walletButton} aria-hidden="true" />
+            )}
+          </div>
+          {wallets.problem ? (
+            <p className={css.walletProblem} role="alert">
+              <FormattedMessage id={`HeroDrop.checkoutWallets.problem.${wallets.problem}`} />
+            </p>
+          ) : null}
+          <p className={css.walletDivider}>
+            <span>
+              <FormattedMessage id="HeroDrop.checkoutWallets.orCard" />
+            </span>
+          </p>
+        </div>
+      ) : null;
+
     const isBooking = isBookingProcess(processName);
     const isDownload = isDownloadProcess(processName);
     const isBookingYesNo = isBooking ? 'yes' : 'no';
@@ -1101,6 +1454,7 @@ class StripePaymentForm extends Component {
         {/* CapeSwap faster checkout: on the review screen the saved card is shown there */}
         {billingDetailsNeeded && !loadingData && !reviewMode ? (
           <PaySection {...paySectionProps}>
+            {walletSection}
             {showUnifiedPaymentMethodSelector ? (
               <PaymentMethodSelector
                 formId={formId}
@@ -1216,7 +1570,18 @@ class StripePaymentForm extends Component {
               <p className={css.fastProblemText}>{paymentErrorMessage}</p>
             </div>
           ) : hasPaymentErrors ? (
-            <span className={css.errorMessage} role="alert">
+            <span
+              className={css.errorMessage}
+              role="alert"
+              // CapeSwap Apple Pay and Google Pay: a failed wallet payment is brought into view
+              {...(wallets
+                ? {
+                    ref: el => {
+                      this.errorEl = el;
+                    },
+                  }
+                : {})}
+            >
               {paymentErrorMessage}
             </span>
           ) : null}
@@ -1291,7 +1656,16 @@ class StripePaymentForm extends Component {
   }
 
   render() {
-    const { onSubmit, ...rest } = this.props;
+    // CapeSwap Apple Pay and Google Pay: the four props of Sharetribe's guide are for the wallet
+    // button only. The form itself has no use for them.
+    const {
+      onSubmit,
+      payinTotal,
+      stripeCountry,
+      providerStripeAccountId,
+      onPRBPaymentMethod,
+      ...rest
+    } = this.props;
     return (
       <FinalForm
         onSubmit={this.handleSubmit}
