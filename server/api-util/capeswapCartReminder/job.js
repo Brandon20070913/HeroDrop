@@ -24,7 +24,8 @@ const { CART_KEY, planFor, notesAfter, notesWhenSeen } = require('./plan');
 const { buildCartEmail } = require('./email');
 
 const RUN_KEY = 'capeswapCartReminderRun';
-const PAID_TRANSITION = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+const PAID_TRANSITIONS = require('../../../src/util/capeswapOffersCore').PAID_STEPS;
 const PER_PAGE = 100;
 const MAX_PAGES = 100;
 const FIRST_RUN_MS = 5 * 60 * 1000;
@@ -73,7 +74,9 @@ const boughtListingIds = async (client, userId) => {
     perPage: PER_PAGE,
   });
   return (response?.data || [])
-    .filter(tx => (tx?.attributes?.transitions || []).some(t => t?.transition === PAID_TRANSITION))
+    .filter(tx =>
+      (tx?.attributes?.transitions || []).some(t => PAID_TRANSITIONS.includes(t?.transition))
+    )
     .map(tx => idOf(tx?.relationships?.listing?.data?.id))
     .filter(Boolean);
 };

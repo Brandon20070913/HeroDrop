@@ -37,6 +37,21 @@ describe('best checkout, price check, offers, alerts: switches', () => {
     expect(isBuyingOn('buyerPriceCheck', { FEATURE_PRICE_CHECK_ENABLED: 'true' })).toBe(false);
   });
 
+  it('Offers (Build 6) is off unless OFFERS is the word true', () => {
+    expect(configBuying.flags.find(f => f.id === 'offers').setting).toBe('OFFERS');
+    expect(isBuyingOn('offers', {})).toBe(false);
+    expect(isBuyingOn('offers', { OFFERS: '1' })).toBe(false);
+    expect(isBuyingOn('offers', { OFFERS: 'true' })).toBe(true);
+    expect(buyingSwitches({ OFFERS: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: false,
+      buyerPriceCheck: false,
+      offers: true,
+    });
+    // The setting for the lowest offer is a number, never a switch
+    expect(buyingSwitches({ OFFERS_MIN_PERCENT: 'true' }).offers).toBe(false);
+  });
+
   it('answers off for a name it does not know', () => {
     expect(isBuyingOn('somethingElse', { SOMETHING_ELSE: 'true' })).toBe(false);
   });
@@ -46,6 +61,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       checkoutFast: true,
       checkoutWallets: false,
       buyerPriceCheck: false,
+      offers: false,
     });
   });
 
@@ -54,11 +70,13 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       checkoutFast: false,
       checkoutWallets: true,
       buyerPriceCheck: false,
+      offers: false,
     });
     expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
       checkoutFast: false,
       checkoutWallets: false,
       buyerPriceCheck: true,
+      offers: false,
     });
   });
 });

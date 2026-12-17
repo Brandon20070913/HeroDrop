@@ -25,6 +25,9 @@ const capeswapBuyerPause = require('../api-util/capeswapNew12/buyerPause');
 const { isNew12On } = require('../api-util/capeswapNew12/switches');
 const capeswapRewards = require('../api-util/capeswapNew12/rewards');
 const labelsPayout = require('../api-util/capeswapLabels/payoutLine');
+const settingsBuying = require('../../src/config/configCapeSwapBuying');
+const offersCore = require('../../src/util/capeswapOffersCore');
+const capeswapOffers = require('../api-util/capeswapOffers');
 
 const { Money } = sharetribeSdk.types;
 
@@ -86,6 +89,25 @@ module.exports = (req, res) => {
   // CapeSwap Send as a gift (22 features, 10): the gift box and its message are checked too
   bodyParams = withCheckedGift(bodyParams);
   const transitionName = bodyParams.transition;
+  // CapeSwap offers (Build 6): an offer starts only through /api/capeswap/offers, where the
+  // server checks the amount. Never here.
+  if (offersCore.isOfferStep(transitionName)) {
+    return handleError(res, capeswapOffers.createOfferError('not-allowed', 400), {
+      skipErrorLogging: true,
+    });
+  }
+  // Send offer to Hearts (Build 6): did the order ask for the seller's private price? The
+  // server reads the price and who may have it, further down. A note a browser sent by itself
+  // is taken out here.
+  const heartsNoteKey = settingsBuying.offers.hearts.orderNote;
+  if (bodyParams?.params?.protectedData && heartsNoteKey in bodyParams.params.protectedData) {
+    const { [heartsNoteKey]: dropped, ...keptProtectedData } = bodyParams.params.protectedData;
+    bodyParams = {
+      ...bodyParams,
+      params: { ...bodyParams.params, protectedData: keptProtectedData },
+    };
+  }
+  let heartsPrice = null;
   // Share one cookie token store so a refresh during listings.show is reused for exchangeToken.
   const tokenStore = createCookieTokenStore(req, res);
   const sdk = getSdk(req, res, tokenStore);
@@ -176,6 +198,21 @@ module.exports = (req, res) => {
         code: dealsCode,
         transition: transitionName,
       });
+      // Send offer to Hearts (Build 6): the private price is for one item and never stacks
+      // with the seller's own discounts (sale, code, bundle). Throws when it no longer runs for
+      // this buyer, so nobody pays a price they did not see.
+      heartsPrice = await capeswapOffers.heartsOrderOptions({
+        sdk,
+        client: getIntegrationClient(),
+        listing,
+        orderData,
+      });
+      if (heartsPrice) {
+        if (deals?.bundle || orderData?.stockReservationQuantity > 1) {
+          throw capeswapOffers.createOfferError('hearts-one-item', 400);
+        }
+        deals = capeswapOffers.withoutSellerDeals(deals);
+      }
       // Every other item of a bundle must ship to the buyer's country too
       (deals?.bundle?.listings || []).forEach(item =>
         assertShipsToAddress(item, bodyParams?.params?.protectedData)
@@ -205,6 +242,7 @@ module.exports = (req, res) => {
           ...(deals ? { deals } : {}),
           // CapeSwap Rewards: only when the buyer asked and the server read their balance
           ...capeswapRewards.lineItemsOption(rewards),
+          ...(heartsPrice || {}),
         }
       );
       if (promoCode) {
@@ -262,6 +300,10 @@ module.exports = (req, res) => {
           deals
         );
       }
+      // Send offer to Hearts: the order's note, so the first payment ends the private price
+      if (heartsPrice) {
+        body.params.protectedData = { ...body.params.protectedData, [heartsNoteKey]: true };
+      }
 
       if (isSpeculative) {
         return trustedSdk.transactions.initiateSpeculative(body, queryParams);
@@ -309,7 +351,8 @@ module.exports = (req, res) => {
           heroDropPromo.isPromoError(e) ||
           capeswapBlocks.isBlockedError(e) ||
           capeswapDeals.isBundleError(e) ||
-          capeswapBuyerPause.isPausedError(e),
+          capeswapBuyerPause.isPausedError(e) ||
+          capeswapOffers.isOfferError(e),
       });
     })
     .then(() => {

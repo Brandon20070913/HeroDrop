@@ -65,6 +65,7 @@ const capeswapLabels = require('./api/capeswapLabels');
 const capeswapCheckoutFast = require('./api/capeswapCheckoutFast');
 const capeswapCheckoutWallets = require('./api/capeswapCheckoutWallets');
 const capeswapPriceCheck = require('./api/capeswapPriceCheck');
+const capeswapOffers = require('./api/capeswapOffers');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
 const firstsReview = require('./api/capeswapFirsts/review');
@@ -427,6 +428,14 @@ router.post('/capeswap/checkout/wallet-account', smallJson, (req, res) =>
 // PRICE_CHECK is off.
 router.get('/capeswap/price-check', (req, res) => capeswapPriceCheck.priceCheck(req, res));
 router.get('/capeswap/price-check/sold', (req, res) => capeswapPriceCheck.sold(req, res));
+// CapeSwap offers, Build 6 (server/api/capeswapOffers.js). All answer 404 while OFFERS is off.
+router.get('/capeswap/offers/check', (req, res) => capeswapOffers.check(req, res));
+router.post('/capeswap/offers/make', smallJson, (req, res) => capeswapOffers.make(req, res));
+router.post('/capeswap/offers/answer', smallJson, (req, res) => capeswapOffers.answer(req, res));
+router.get('/capeswap/offers/hearts', (req, res) => capeswapOffers.hearts(req, res));
+router.post('/capeswap/offers/hearts', smallJson, (req, res) =>
+  capeswapOffers.sendHearts(req, res)
+);
 // CapeSwap seller reliability, Build 4: the email after a password or email change in Settings
 router.post('/capeswap/account-notice', smallJson, capeswapAccountNotice.notice);
 // CapeSwap seller reliability, Build 1: the owner's late-shipping tools on /admin

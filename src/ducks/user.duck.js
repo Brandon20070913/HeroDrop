@@ -9,6 +9,11 @@ import {
   getStatesNeedingProviderAttention,
   getStatesNeedingCustomerAttention,
 } from '../transactions/transaction';
+import {
+  offerStatesNeedingCustomerAttention,
+  offerStatesNeedingProviderAttention,
+} from '../transactions/transactionProcessPurchase';
+import { isBuyingOnInState } from '../util/capeswapBuying';
 
 import {
   SEEN_KEY,
@@ -140,7 +145,10 @@ export const fetchCurrentUserHasOrders = () => (dispatch, getState, sdk) => {
 // Notificaiton page size is max (100 items on page)
 const NOTIFICATION_PAGE_SIZE = 100;
 
-const fetchCurrentUserNotificationsPayloadCreator = (_, { extra: sdk, rejectWithValue }) => {
+const fetchCurrentUserNotificationsPayloadCreator = (
+  _,
+  { extra: sdk, getState, rejectWithValue }
+) => {
   const statesNeedingProviderAttention = getStatesNeedingProviderAttention() || [];
   const statesNeedingCustomerAttention = getStatesNeedingCustomerAttention() || [];
 
@@ -157,11 +165,30 @@ const fetchCurrentUserNotificationsPayloadCreator = (_, { extra: sdk, rejectWith
     perPage: NOTIFICATION_PAGE_SIZE,
   };
 
+  // CapeSwap offers (Build 6, OFFERS): offers that wait for this member (an answer to give, or
+  // an accepted offer to pay). Asked for only while offers are on, and counted apart from
+  // orders and sales: they are on the Inbox's Offers tab. If the question fails, the other two
+  // numbers still show.
+  const offersOn = isBuyingOnInState(getState(), 'offers');
+  const offersWaiting = (only, states) =>
+    offersOn
+      ? sdk.transactions
+          .query({
+            only,
+            states: states.map(state => `state/${state}`).join(','),
+            page: 1,
+            perPage: NOTIFICATION_PAGE_SIZE,
+          })
+          .catch(() => null)
+      : Promise.resolve(null);
+
   return Promise.all([
     sdk.transactions.query(paramsForSales),
     sdk.transactions.query(paramsForOrders),
+    offersWaiting('sale', offerStatesNeedingProviderAttention),
+    offersWaiting('order', offerStatesNeedingCustomerAttention),
   ])
-    .then(([sales, orders]) => {
+    .then(([sales, orders, offersGot, offersMade]) => {
       const saleNotificationsCount = sales?.data?.data?.length ?? 0;
       const orderNotificationsCount = orders?.data?.data?.length ?? 0;
       // User friction 46: which orders, so an order with a new message isn't counted twice
@@ -171,6 +198,7 @@ const fetchCurrentUserNotificationsPayloadCreator = (_, { extra: sdk, rejectWith
         orderNotificationsCount,
         saleNotificationIds: idsOf(sales),
         orderNotificationIds: idsOf(orders),
+        offerNotificationsCount: idsOf(offersGot).length + idsOf(offersMade).length,
       };
     })
     .catch(e => rejectWithValue(storableError(e)));
@@ -435,6 +463,8 @@ const userSlice = createSlice({
     currentUserHasListingsError: null,
     currentUserSaleNotificationCount: 0,
     currentUserOrderNotificationCount: 0,
+    // CapeSwap offers (Build 6): offers that wait for this member (0 while OFFERS is off)
+    currentUserOfferNotificationCount: 0,
     currentUserNotificationCountError: null,
     // User friction 46: the counts above are these, each order once
     saleNotificationIds: [],
@@ -454,6 +484,7 @@ const userSlice = createSlice({
       state.currentUserHasListingsError = null;
       state.currentUserSaleNotificationCount = 0;
       state.currentUserOrderNotificationCount = 0;
+      state.currentUserOfferNotificationCount = 0;
       state.currentUserNotificationCountError = null;
       state.saleNotificationIds = [];
       state.orderNotificationIds = [];
@@ -514,6 +545,7 @@ const userSlice = createSlice({
       .addCase(fetchCurrentUserNotificationsThunk.fulfilled, (state, action) => {
         state.currentUserSaleNotificationCount = action.payload.saleNotificationsCount;
         state.currentUserOrderNotificationCount = action.payload.orderNotificationsCount;
+        state.currentUserOfferNotificationCount = action.payload.offerNotificationsCount || 0;
         state.saleNotificationIds = action.payload.saleNotificationIds || [];
         state.orderNotificationIds = action.payload.orderNotificationIds || [];
         recountNotifications(state);

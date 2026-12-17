@@ -226,7 +226,12 @@ export const justBoughtListingId = (transaction, currentUser, now = new Date()) 
   if (!isBuyer || !listingId || resolveLatestProcessName(processName) !== PURCHASE_PROCESS_NAME) {
     return null;
   }
-  const paid = transitions.find(t => t.transition === purchaseTransitions.CONFIRM_PAYMENT);
+  // An accepted offer is paid with its own step (CapeSwap offers, Build 6)
+  const paid = transitions.find(t =>
+    [purchaseTransitions.CONFIRM_PAYMENT, purchaseTransitions.CONFIRM_OFFER_PAYMENT].includes(
+      t.transition
+    )
+  );
   const paidAt = paid?.createdAt ? new Date(paid.createdAt).getTime() : NaN;
   const age = now.getTime() - paidAt;
   return age >= 0 && age <= JUST_BOUGHT_MS ? listingId : null;

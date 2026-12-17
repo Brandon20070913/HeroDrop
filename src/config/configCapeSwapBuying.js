@@ -12,6 +12,11 @@
 //                         compares with completed CapeSwap sales of the same item, the "Sold"
 //                         switch on search, and "Price it right" on the sell form. It needs the
 //                         Integration API keys (the same two the seller numbers use).
+//   OFFERS=true           Build 6: offers. "Make offer" under Buy now, the seller's "Allow
+//                         offers" switch, the inbox's Offers tab, the 24-hour hold of an
+//                         accepted offer, and "Send offer to Hearts". Offers are steps of the
+//                         purchase process on Sharetribe (ext/offers/). It needs the Integration
+//                         API keys. OFFERS_MIN_PERCENT changes the lowest offer (default 60).
 //
 // (The file ends with "module.exports" on purpose: the server reads it too.)
 const configCapeSwapBuying = {
@@ -21,6 +26,7 @@ const configCapeSwapBuying = {
     { id: 'checkoutWallets', setting: 'CHECKOUT_WALLETS' },
     // Not "priceCheck": that name is the older Too-good-to-be-true check (configFeatures22.js)
     { id: 'buyerPriceCheck', setting: 'PRICE_CHECK' },
+    { id: 'offers', setting: 'OFFERS' },
   ],
 
   // Build 1: the buyer's address book. It is kept in the buyer's own account, in the private
@@ -128,6 +134,58 @@ const configCapeSwapBuying = {
     // How often one visitor's browser may ask (a brake, kept in this server's memory)
     perMinute: 60,
     perDay: 2000,
+  },
+
+  // Build 6: offers. The steps are in the purchase process on Sharetribe (ext/offers/), the
+  // rules in src/util/capeswapOffersCore.js. Every amount is checked by the server.
+  offers: {
+    // The purchase process version that has the offer steps. Only offers start on it; a plain
+    // order keeps starting on the listing's own alias (default-purchase/release-1).
+    processAlias: 'default-purchase/offers-1',
+    // The lowest offer, as a percent of the price. The server setting OFFERS_MIN_PERCENT
+    // changes it (a whole number from 1 to 99).
+    minPercent: 60,
+    minPercentSetting: 'OFFERS_MIN_PERCENT',
+    // One buyer: this many offers on one listing, and this many open offers at once
+    maxPerListing: 3,
+    maxOpen: 10,
+    // One counter per side per round, and this many rounds (the process has 3)
+    rounds: 3,
+    // An offer or a counter lasts this long, and an accepted offer is held this long. These
+    // two are for the countdowns: the timers themselves are in the process (PT24H).
+    offerHours: 24,
+    holdHours: 24,
+    // The offer sheet's quick picks: percent off the price
+    quickPicks: [5, 10, 15],
+    // Where things are kept, in Sharetribe's own data:
+    //   the listing's public data: true when the seller turned "Allow offers" off
+    offKey: 'capeswapOffersOff',
+    //   the listing's private data (only the seller and this server read it): the hidden
+    //   amounts { acceptInCents, declineInCents }
+    autoKey: 'capeswapOfferAuto',
+    //   the listing's metadata (only this server writes it): { until } while it is on hold.
+    //   Never an amount and never a person.
+    holdKey: 'capeswapOfferHold',
+    //   the order's metadata (only this server writes it): { amounts: [{ by, inCents, at }],
+    //   acceptedInCents, acceptedAt }. Only the buyer and the seller of that order read it.
+    orderKey: 'capeswapOffer',
+    // Send offer to Hearts: a private lower price for everyone who hearted the listing
+    hearts: {
+      // At least this many percent off the price
+      minPercentOff: 5,
+      // It is valid this long
+      validHours: 48,
+      // At most once in this many days for one listing
+      everyDays: 7,
+      // The listing's private data: { priceInCents, sentAt, until }. The listing's metadata
+      // holds { sentAt, until } only, so a page knows when to ask. Never the price.
+      key: 'capeswapHeartsOffer',
+      // The order's note that it was bought at the private price
+      orderNote: 'capeswapHeartsPrice',
+    },
+    // How often one person may ask (a brake, kept in this server's memory)
+    perMinute: 30,
+    perDay: 600,
   },
 };
 

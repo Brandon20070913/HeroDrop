@@ -33,6 +33,7 @@ import {
 } from '../../transactions/transaction';
 
 import { getStateData } from './TransactionPage.stateData';
+import { isUnpaidOfferStep } from '../../util/capeswapOffersCore';
 import { TransactionPageComponent } from './TransactionPage';
 
 const { Money, UUID } = sdkTypes;
@@ -40,7 +41,13 @@ const { screen, waitFor, within } = testingLibrary;
 const noop = () => null;
 
 const bookingTransitions = getProcess('default-booking')?.transitions;
-const purchaseTransitions = getProcess('default-purchase')?.transitions;
+// CapeSwap offers (Build 6): an offer that was not paid is not an order yet. It has no order
+// page and no row on Purchases or Sales (it is on the Inbox's Offers tab), so the loops over
+// "every step of an order" leave those steps out. They have their own tests further down.
+const everyPurchaseTransition = getProcess('default-purchase')?.transitions;
+const purchaseTransitions = Object.fromEntries(
+  Object.entries(everyPurchaseTransition).filter(([, tr]) => !isUnpaidOfferStep(tr))
+);
 
 // User friction X3: chat only after purchase. On an order that was never paid, the chat box is
 // replaced by a short note; on every other order it shows as before.
@@ -452,6 +459,78 @@ describe('TransactionPage', () => {
     });
 
     // HeroDrop: the soft note for a buyer who has not confirmed their email yet
+    // CapeSwap offers (Build 6): an unpaid offer has no order page
+    describe('an offer that was not paid (Build 6)', () => {
+      const offerTx = (lastTransition, lineItems = [lineItemUnitTypeItem]) =>
+        createTransaction({
+          id: 'id-offer',
+          customer,
+          provider,
+          listing: createListing('listing-item', {
+            publicData: {
+              listingType: 'sell-bikes',
+              transactionProcessAlias: 'default-purchase/release-1',
+              unitType: 'item',
+              shippingPriceInSubunitsOneItem: 500,
+            },
+          }),
+          processName,
+          lastTransition,
+          lastTransitionedAt: new Date(Date.UTC(2022, 0, 15)),
+          lineItems,
+        });
+      const propsFor = (tx, role, userId, callSetInitialValues) => ({
+        ...panelBaseProps,
+        currentUser: createCurrentUser(userId),
+        transaction: tx,
+        transactionRole: role,
+        params: { id: tx.id.uuid },
+        callSetInitialValues,
+      });
+      const titleOf = (tx, role) =>
+        `TransactionPage.${processName}.${role}.${process.getState(tx)}.title`;
+
+      it('sends the buyer of an accepted offer on to pay it, without the old price lines', async () => {
+        const tx = offerTx('transition/accept-offer-1');
+        const callSetInitialValues = jest.fn();
+        await act(async () => {
+          render(
+            <TransactionPageComponent
+              {...propsFor(tx, TX_TRANSITION_ACTOR_CUSTOMER, customerId, callSetInitialValues)}
+            />
+          );
+        });
+        expect(callSetInitialValues).toHaveBeenCalledTimes(1);
+        const values = callSetInitialValues.mock.calls[0][1];
+        expect(values.transaction.id.uuid).toBe(tx.id.uuid);
+        expect(values.transaction.attributes.lineItems).toEqual([]);
+        expect(values.orderData).toEqual({ quantity: 1, deliveryMethod: 'shipping' });
+      });
+
+      it('sends everyone else to the Offers tab: no order page for an unpaid offer', async () => {
+        const cases = [
+          ['transition/make-offer-1', TX_TRANSITION_ACTOR_CUSTOMER, customerId],
+          ['transition/make-offer-1', TX_TRANSITION_ACTOR_PROVIDER, providerId],
+          ['transition/accept-offer-1', TX_TRANSITION_ACTOR_PROVIDER, providerId],
+          ['transition/expire-offer-hold', TX_TRANSITION_ACTOR_CUSTOMER, customerId],
+        ];
+        for (const [lastTransition, role, userId] of cases) {
+          const tx = offerTx(lastTransition);
+          const callSetInitialValues = jest.fn();
+          let tree;
+          await act(async () => {
+            tree = render(
+              <TransactionPageComponent {...propsFor(tx, role, userId, callSetInitialValues)} />
+            );
+          });
+          expect(callSetInitialValues).not.toHaveBeenCalled();
+          expect(screen.queryByText(titleOf(tx, role))).not.toBeInTheDocument();
+          expect(screen.queryByText('TransactionPage.listingTitleMobile')).not.toBeInTheDocument();
+          tree.unmount();
+        }
+      });
+    });
+
     const paid = purchases.find(p => p.tr === purchaseTransitions.CONFIRM_PAYMENT);
     const renderOrderFor = async emailVerified => {
       const props = {

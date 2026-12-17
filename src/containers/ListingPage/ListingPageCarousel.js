@@ -129,6 +129,8 @@ import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
 import { usePriceCheck, usePriceCheckOn } from '../../util/capeswapPriceCheck';
+import { useHearts, useOffersOn } from '../../util/capeswapOffers';
+import { MakeOffer, OffersNote, SendHeartsOffer } from '../../components/CapeSwapOffers';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import PriceCheckSummary from './CapeSwapPriceCheck/PriceCheckSummary';
 import PriceCheckDetails from './CapeSwapPriceCheck/PriceCheckDetails';
@@ -197,6 +199,8 @@ export const ListingPageComponent = props => {
   const shareKitOn = useFeature22('shareKit');
   // CapeSwap Price Check (Build 5): on only while the server setting PRICE_CHECK is "true"
   const priceCheckOn = usePriceCheckOn();
+  // CapeSwap offers (Build 6): on only while the server setting OFFERS is "true"
+  const offersOn = useOffersOn();
   const shopSalesOn = useFeature22('shopSales');
   const {
     richProductSchema,
@@ -240,6 +244,8 @@ export const ListingPageComponent = props => {
   // shopper) sees wait until the page has loaded. Otherwise the first browser draw differs from
   // the server's and React redraws the whole page.
   const isOwnAfterMount = mounted && isOwnListing;
+  // CapeSwap offers (Build 6): the seller's private price for Hearts (asked in the browser only)
+  const hearts = useHearts(currentListing, { isOwnListing, isSignedIn: !!currentUser?.id });
   useRememberViewed(currentListing, isOwnListing);
   // CapeSwap listing stats (fix #33): one view for the seller's numbers
   useCountListingView(currentListing, isOwnListing);
@@ -645,9 +651,23 @@ export const ListingPageComponent = props => {
         dayCountAvailableForBooking={config.stripe.dayCountAvailableForBooking}
         marketplaceName={config.marketplaceName}
         showListingImage
+        heartsPrice={!!hearts.price}
       />
     </>
   );
+  // CapeSwap offers (Build 6, OFFERS): "Make offer", and the labels "Offers welcome" and
+  // "On hold" with the private price for a buyer who hearted the item. Never an offer amount.
+  const offerPart = offersOn ? (
+    <MakeOffer listing={currentListing} onManageDisableScrolling={onManageDisableScrolling} />
+  ) : null;
+  const offersNoteOf = show =>
+    offersOn ? (
+      <OffersNote
+        listing={currentListing}
+        heartsPrice={isOwnAfterMount ? null : hearts.price}
+        show={show}
+      />
+    ) : null;
   const guaranteePart = (
     <>
       {/* CapeSwap (fix #23): the "CapeSwap Guarantee" badge by the Buy button, with the
@@ -740,6 +760,10 @@ export const ListingPageComponent = props => {
   const ownToolsPart = (
     <>
       {/* CapeSwap: Add photo proof, for the seller on their own live listing */}
+      {/* CapeSwap offers (Build 6): Send offer to Hearts, for the seller */}
+      {offersOn && isOwnAfterMount ? (
+        <SendHeartsOffer listing={currentListing} seller={hearts.seller} onSent={hearts.reload} />
+      ) : null}
       {isOwnListing ? <OwnListingTools listing={currentListing} config={config} /> : null}
     </>
   );
@@ -852,9 +876,27 @@ export const ListingPageComponent = props => {
                       data={priceCheck.data}
                       priceCents={payCents}
                     />
+                    {/* CapeSwap offers (Build 6): "On hold" and the private price for Hearts
+                      are by the price. "Offers welcome" is beside the Guarantee badge and
+                      "Make offer" beside "Add to cart", so the box grows no taller. */}
+                    {offersNoteOf('notes')}
                     {orderPart}
-                    {cartPart}
-                    {guaranteePart}
+                    {offersOn ? (
+                      <div className={itemCss.buyRow}>
+                        {cartPart}
+                        {offerPart}
+                      </div>
+                    ) : (
+                      cartPart
+                    )}
+                    {offersOn ? (
+                      <div className={itemCss.badgeRow}>
+                        {guaranteePart}
+                        {offersNoteOf('welcome')}
+                      </div>
+                    ) : (
+                      guaranteePart
+                    )}
                     {arrivalPart}
                     {bundlePart}
                     {pickupPart}
@@ -881,7 +923,9 @@ export const ListingPageComponent = props => {
                     {trustDetailsPart}
                     {boostPart}
                     {arrivalPart}
+                    {offersNoteOf('all')}
                     {orderPart}
+                    {offerPart}
                     {guaranteePart}
                     {cartPart}
                     {shipsToPart}

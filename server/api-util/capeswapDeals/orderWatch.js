@@ -26,7 +26,8 @@ const invites = require('./invites');
 const lines = require('./lines');
 const { MONEY_FEATURES } = require('./resolve');
 
-const PAID_TRANSITION = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+const PAID_TRANSITIONS = require('../../../src/util/capeswapOffersCore').PAID_STEPS;
 // The steps after which an order's items go back to the seller
 const UNDONE_TRANSITIONS = [
   'transition/expire-payment',
@@ -194,7 +195,7 @@ const createOrderHandler = ({ client, keeper, env = process.env }) => ({
       if (!txId || typeof last !== 'string') {
         continue;
       }
-      const paid = last === PAID_TRANSITION;
+      const paid = PAID_TRANSITIONS.includes(last);
       const undone = UNDONE_TRANSITIONS.includes(last);
       const completed = COMPLETED_TRANSITIONS.includes(last);
       const steps = [

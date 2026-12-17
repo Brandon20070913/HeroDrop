@@ -4,6 +4,32 @@
  */
 
 import { PAYMENT_METHOD_CARD, stripePaymentMethodInfo } from './paymentMethods';
+// CapeSwap offers (Build 6, OFFERS): the offer steps and the states they lead to. They exist
+// only in the process version behind the alias default-purchase/offers-1
+// (ext/offers/default-purchase); the rules are in src/util/capeswapOffersCore.js.
+import * as offersCore from '../util/capeswapOffersCore';
+
+// 'transition/make-offer-1' -> 'MAKE_OFFER_1', 'offer-1-pending' -> 'OFFER_1_PENDING'
+const constantNameOf = name =>
+  name
+    .replace(/^transition\//, '')
+    .replace(/-/g, '_')
+    .toUpperCase();
+const offerTransitions = offersCore.STEP_NAMES.reduce(
+  (all, name) => ({ ...all, [constantNameOf(name)]: name }),
+  {}
+);
+const offerStateNames = [
+  ...new Set(
+    offersCore.STEP_NAMES.map(name => offersCore.STEPS[name].to).filter(
+      state => state !== offersCore.STATES.PURCHASED
+    )
+  ),
+];
+const offerStates = offerStateNames.reduce(
+  (all, state) => ({ ...all, [constantNameOf(state)]: state }),
+  {}
+);
 
 /**
  * Transitions
@@ -92,6 +118,10 @@ export const transitions = {
     'transition/auto-mark-received-after-carrier-delivered',
   DISPUTE_AFTER_CARRIER_DELIVERED: 'transition/dispute-after-carrier-delivered',
   OPERATOR_DISPUTE_AFTER_CARRIER_DELIVERED: 'transition/operator-dispute-after-carrier-delivered',
+
+  // CapeSwap offers (Build 6): MAKE_OFFER_1, ACCEPT_OFFER_1, COUNTER_OFFER_1, ...,
+  // REQUEST_PAYMENT_FOR_OFFER, CONFIRM_OFFER_PAYMENT, EXPIRE_OFFER_HOLD, ...
+  ...offerTransitions,
 };
 
 /**
@@ -120,7 +150,20 @@ export const states = {
   REVIEWED: 'reviewed',
   REVIEWED_BY_CUSTOMER: 'reviewed-by-customer',
   REVIEWED_BY_PROVIDER: 'reviewed-by-provider',
+
+  // CapeSwap offers (Build 6): OFFER_1_PENDING, COUNTER_1_PENDING, ..., OFFER_ACCEPTED,
+  // OFFER_PENDING_PAYMENT, OFFER_DECLINED, OFFER_WITHDRAWN, OFFER_EXPIRED, OFFER_CLOSED,
+  // OFFER_HOLD_EXPIRED
+  ...offerStates,
 };
+
+// CapeSwap offers (Build 6): the offer part of the graph, { state: { on: { step: state } } }.
+// A step with no "from" starts an order.
+const offerGraphStates = offersCore.STEP_NAMES.reduce((all, name) => {
+  const { from, to } = offersCore.STEPS[name];
+  const fromState = from || states.INITIAL;
+  return { ...all, [fromState]: { on: { ...(all[fromState]?.on || {}), [name]: to } } };
+}, offerStateNames.reduce((all, state) => ({ ...all, [state]: {} }), {}));
 
 /**
  * Description of transaction process graph
@@ -142,10 +185,14 @@ export const graph = {
 
   // States
   states: {
+    // CapeSwap offers (Build 6): every offer state and its steps
+    ...offerGraphStates,
     [states.INITIAL]: {
       on: {
         [transitions.INQUIRE]: states.INQUIRY,
         [transitions.REQUEST_PAYMENT]: states.PENDING_PAYMENT,
+        // CapeSwap offers (Build 6): a first offer starts an order too
+        ...offerGraphStates[states.INITIAL].on,
       },
     },
     [states.INQUIRY]: {
@@ -237,6 +284,8 @@ export const graph = {
 export const isRelevantPastTransition = transition => {
   return [
     transitions.CONFIRM_PAYMENT,
+    // CapeSwap offers (Build 6): the payment of an accepted offer
+    transitions.CONFIRM_OFFER_PAYMENT,
     transitions.AUTO_CANCEL,
     transitions.CANCEL,
     transitions.MARK_DELIVERED,
@@ -270,9 +319,12 @@ export const isProviderReview = transition => {
 // should go through the local API endpoints, or if using JS SDK is
 // enough.
 export const isPrivileged = transition => {
-  return [transitions.REQUEST_PAYMENT, transitions.REQUEST_PAYMENT_AFTER_INQUIRY].includes(
-    transition
-  );
+  return [
+    transitions.REQUEST_PAYMENT,
+    transitions.REQUEST_PAYMENT_AFTER_INQUIRY,
+    // CapeSwap offers (Build 6): every step that sets a price, holds stock or starts a payment
+    ...offersCore.SERVER_ONLY_STEPS,
+  ].includes(transition);
 };
 
 /**
@@ -322,6 +374,13 @@ export const getCheckoutPaymentTransitions = ({
   }
 
   const isInquiry = state === states.INQUIRY;
+  // CapeSwap offers (Build 6): paying an accepted offer has its own two steps
+  if ([states.OFFER_ACCEPTED, states.OFFER_PENDING_PAYMENT].includes(state)) {
+    return {
+      requestPaymentTransition: transitions.REQUEST_PAYMENT_FOR_OFFER,
+      confirmPaymentTransition: transitions.CONFIRM_OFFER_PAYMENT,
+    };
+  }
 
   return {
     requestPaymentTransition: isInquiry
@@ -354,7 +413,12 @@ export const isCompleted = transition => {
  * @returns {boolean}
  */
 export const hasPaymentExpired = tx => {
-  return tx?.attributes?.lastTransition === transitions.EXPIRE_PAYMENT;
+  return [
+    transitions.EXPIRE_PAYMENT,
+    // CapeSwap offers (Build 6): an accepted offer that was not paid in its 24 hours
+    transitions.EXPIRE_OFFER_HOLD,
+    transitions.EXPIRE_OFFER_PAYMENT,
+  ].includes(tx?.attributes?.lastTransition);
 };
 
 // Check when transaction is refunded (order did not happen)
@@ -362,6 +426,9 @@ export const hasPaymentExpired = tx => {
 export const isRefunded = transition => {
   const txRefundedTransitions = [
     transitions.EXPIRE_PAYMENT,
+    // CapeSwap offers (Build 6): a payment that was started and not finished in the hold
+    transitions.EXPIRE_OFFER_PAYMENT,
+    transitions.CANCEL_OFFER_PAYMENT,
     transitions.CANCEL,
     transitions.AUTO_CANCEL,
     transitions.AUTO_CANCEL_FROM_DISPUTED,
@@ -371,3 +438,12 @@ export const isRefunded = transition => {
 };
 
 export const statesNeedingProviderAttention = [states.PURCHASED];
+
+// CapeSwap offers (Build 6): offers that wait for an answer. Asked for only while OFFERS is on
+// (src/ducks/user.duck.js), and counted apart from orders and sales.
+export const offerStatesNeedingProviderAttention = offersCore.ROUNDS.map(offersCore.offerPending);
+export const offerStatesNeedingCustomerAttention = [
+  ...offersCore.ROUNDS.map(offersCore.counterPending),
+  states.OFFER_ACCEPTED,
+  states.OFFER_PENDING_PAYMENT,
+];

@@ -31,6 +31,8 @@ const { isNew12On } = require('../api-util/capeswapNew12/switches');
 const capeswapRewards = require('../api-util/capeswapNew12/rewards');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const labelsPayout = require('../api-util/capeswapLabels/payoutLine');
+const offersCore = require('../../src/util/capeswapOffersCore');
+const capeswapOffers = require('../api-util/capeswapOffers');
 
 const { Money } = sharetribeSdk.types;
 
@@ -156,6 +158,15 @@ module.exports = (req, res) => {
   const tokenStore = createCookieTokenStore(req, res);
   const sdk = getSdk(req, res, tokenStore);
   const transitionName = bodyParams.transition;
+  // CapeSwap offers (Build 6): an offer's own steps (make, accept, counter) run only through
+  // /api/capeswap/offers, where the server checks the amount. Here only the payment of an
+  // accepted offer is taken, and its price is the amount the server saved on the order.
+  const isOfferPayment = transitionName === offersCore.REQUEST_PAYMENT_FOR_OFFER;
+  if (offersCore.isOfferStep(transitionName) && !isOfferPayment) {
+    return handleError(res, capeswapOffers.createOfferError('not-allowed', 400), {
+      skipErrorLogging: true,
+    });
+  }
   let lineItems = null;
   // CapeSwap Add a Protector (13): the listing, for the protector's type
   let orderListing = null;
@@ -232,6 +243,12 @@ module.exports = (req, res) => {
         currentTransactionId,
         allowBundle: false,
       });
+      // CapeSwap offers (Build 6): the accepted amount is the item's price, and the seller's
+      // own discounts (sale, code, bundle) never stack with an offer
+      const offerOptions = isOfferPayment ? capeswapOffers.paymentOptionsOf(transaction) : {};
+      if (isOfferPayment) {
+        deals = capeswapOffers.withoutSellerDeals(deals);
+      }
       // CapeSwap Ships to my country (22 features, 12): the address must be in a country the
       // listing ships to. It changes no price, fee or line item.
       assertShipsToAddress(listing, bodyParams?.params?.protectedData);
@@ -269,6 +286,7 @@ module.exports = (req, res) => {
           ...(deals ? { deals } : {}),
           // CapeSwap Rewards: only when the buyer asked and the server read their balance
           ...capeswapRewards.lineItemsOption(rewards),
+          ...offerOptions,
         }
       );
       if (promoCode) {
@@ -288,7 +306,11 @@ module.exports = (req, res) => {
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
       assertExpectedPayinTotal(lineItems, orderData?.expectedPayinTotal);
 
-      metadataMaybe = getUpdatedMetadata(orderData, transitionName, existingMetadata);
+      // CapeSwap offers (Build 6): the payment step of an offer saves no metadata (the offer's
+      // note stays as the server wrote it when the offer was accepted)
+      metadataMaybe = isOfferPayment
+        ? {}
+        : getUpdatedMetadata(orderData, transitionName, existingMetadata);
 
       return getTrustedSdk(req, res, tokenStore);
     })
@@ -301,7 +323,11 @@ module.exports = (req, res) => {
       //   after a provider's offer, you can add that logic in this same function.
       const roleBasedBodyParams = getRoleBasedBodyParams(orderData, bodyParams);
       // Omit listingId from params (transition/request-payment-after-inquiry does not need it)
-      const { listingId, ...restParams } = roleBasedBodyParams?.params || {};
+      const { listingId, ...paramsWithoutListing } = roleBasedBodyParams?.params || {};
+      // CapeSwap offers (Build 6): the unit was held when the offer was accepted; the payment
+      // step holds no stock
+      const { stockReservationQuantity, ...paramsWithoutStock } = paramsWithoutListing;
+      const restParams = isOfferPayment ? paramsWithoutStock : paramsWithoutListing;
       const promoProtectedDataMaybe = heroDropPromo.promoProtectedDataMaybe(
         restParams.protectedData,
         lineItems
@@ -364,7 +390,10 @@ module.exports = (req, res) => {
       // A refused promo code, or a paused buyer, is an answer for the buyer, not a server
       // problem: no error log.
       handleError(res, e, {
-        skipErrorLogging: heroDropPromo.isPromoError(e) || capeswapBuyerPause.isPausedError(e),
+        skipErrorLogging:
+          heroDropPromo.isPromoError(e) ||
+          capeswapBuyerPause.isPausedError(e) ||
+          capeswapOffers.isOfferError(e),
       });
     })
     .then(() => {

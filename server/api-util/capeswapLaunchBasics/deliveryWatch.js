@@ -21,6 +21,7 @@
  * Off unless Build 5 is on, SHIPPO_API_KEY and the Integration API keys are set. Logs counts
  * only, never a person or a tracking number.
  */
+const { PAID_STEPS } = require('../../../src/util/capeswapOffersCore');
 const settings = require('../../../src/config/configPayoutAfterDelivery');
 const core = require('../../../src/util/capeswapPayoutAfterDeliveryCore');
 const { getIntegrationClient, hasIntegrationKeys } = require('../capeswapIntegration');
@@ -40,9 +41,8 @@ const timeOf = value => {
 
 // When the order was placed: its payment step, or else when it was made (always earlier)
 const placedAtOf = attributes => {
-  const paid = (attributes?.transitions || []).find(
-    t => t?.transition === 'transition/confirm-payment'
-  );
+  // (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
+  const paid = (attributes?.transitions || []).find(t => PAID_STEPS.includes(t?.transition));
   return timeOf(paid?.createdAt) ?? timeOf(attributes?.createdAt);
 };
 

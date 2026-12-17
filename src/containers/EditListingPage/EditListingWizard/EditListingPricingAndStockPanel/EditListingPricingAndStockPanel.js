@@ -7,6 +7,8 @@ import { LISTING_STATE_DRAFT, STOCK_INFINITE_ITEMS, propTypes } from '../../../.
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { isValidCurrencyForTransactionProcess } from '../../../../util/fieldHelpers';
 import { useFirst } from '../../../../util/capeswapFirsts';
+import { useOffersOn } from '../../../../util/capeswapOffers';
+import { offerInitialValues, offerUpdate } from '../CapeSwapOffers/OfferFields';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -61,7 +63,10 @@ const getInitialValues = props => {
   // CapeSwap trust rebuild (4-1): "4. Professionally graded?"
   const gradedValues = isSellFormOrderOn() ? gradedInitialValues(publicData) : {};
 
-  return { price, stock, stockTypeInfinity, ...firstsValues, ...gradedValues };
+  // CapeSwap offers (Build 6): "Allow offers" and the seller's two hidden amounts
+  const offerValues = offerInitialValues(listing, price?.currency || 'USD');
+
+  return { price, stock, stockTypeInfinity, ...firstsValues, ...gradedValues, ...offerValues };
 };
 
 /**
@@ -112,6 +117,8 @@ const EditListingPricingAndStockPanel = props => {
   const initialValues = state.initialValues;
   const isRetailCheckOn = useFirst('retailCheck');
   const isProtectorOn = useFirst('protector');
+  // CapeSwap offers (Build 6): on only while the server setting OFFERS is "true"
+  const offersOn = useOffersOn();
   // Quick list (fix #28): the retail price and the protector are "Boost trust", after the
   // listing is live, and only for the item types they fit
   const itemTypeData = { categoryLevel1: listing?.attributes?.publicData?.categoryLevel1 };
@@ -222,21 +229,29 @@ const EditListingPricingAndStockPanel = props => {
             });
             // CapeSwap trust rebuild (4-1): the grading company, score and certificate number
             const gradedPublicData = sellFormOrder ? gradedUpdateFromValues(values) : {};
-            const pricePublicData = { ...firstsPublicData, ...gradedPublicData };
+            // CapeSwap offers (Build 6): the switch (public) and the hidden amounts (private).
+            // Nothing while OFFERS is off.
+            const offers = offersOn ? offerUpdate(values) : { publicData: {}, privateData: {} };
+            const pricePublicData = {
+              ...firstsPublicData,
+              ...gradedPublicData,
+              ...offers.publicData,
+            };
             const firstsPublicDataMaybe =
               Object.keys(pricePublicData).length > 0 ? { publicData: pricePublicData } : {};
             // CapeSwap AI: record that the seller checked the AI's suggestions
-            const aiReviewedMaybe = showAiReview
+            const aiReviewed = showAiReview
               ? {
-                  privateData: {
-                    capeswapAi: {
-                      ...aiMeta,
-                      needsReview: false,
-                      reviewedAt: new Date().toISOString(),
-                    },
+                  capeswapAi: {
+                    ...aiMeta,
+                    needsReview: false,
+                    reviewedAt: new Date().toISOString(),
                   },
                 }
               : {};
+            const pricePrivateData = { ...aiReviewed, ...offers.privateData };
+            const aiReviewedMaybe =
+              Object.keys(pricePrivateData).length > 0 ? { privateData: pricePrivateData } : {};
 
             // New values for listing attributes
             const updateValues = {
@@ -258,6 +273,9 @@ const EditListingPricingAndStockPanel = props => {
                 firstsProtectorPrice: values.firstsProtectorType
                   ? values.firstsProtectorPrice || null
                   : null,
+                capeswapOffersAllowed: values.capeswapOffersAllowed !== false,
+                capeswapOfferAccept: values.capeswapOfferAccept || null,
+                capeswapOfferDecline: values.capeswapOfferDecline || null,
                 ...(sellFormOrder
                   ? {
                       capeswapGraded: values.capeswapGraded || 'no',

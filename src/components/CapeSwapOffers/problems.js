@@ -1,0 +1,51 @@
+/**
+ * CapeSwap offers (Build 6, OFFERS): the words for a refused offer. The server answers with a
+ * short code (server/api/capeswapOffers.js); a code without its own words gets the general
+ * "could not be sent" line.
+ */
+const KNOWN = [
+  'login',
+  'email',
+  'own',
+  'paused',
+  'blocked',
+  'not-allowed',
+  'already-open',
+  'limit-listing',
+  'limit-open',
+  'offers-off',
+  'on-hold',
+  'sold-out',
+  'closed',
+  'not-for-offers',
+  'not-found',
+  'amount',
+  'too-low',
+  'not-below-price',
+  'not-above-offer',
+  'not-above-own',
+  'not-below-counter',
+  'price-changed',
+  'moved-on',
+  'limit-minute',
+  'limit-day',
+  'too-high',
+  'too-soon',
+  'no-hearts',
+  'setup-needed',
+];
+
+// 'already-open' -> 'alreadyOpen' (the keys in the translation file have no dashes)
+const keyOf = code => code.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+
+/**
+ * @param {Object} intl
+ * @param {string} code
+ * @param {Object?} values e.g. { min, price } as formatted money
+ * @returns {string}
+ */
+export const problemText = (intl, code, values = {}) =>
+  intl.formatMessage(
+    { id: `HeroDrop.offers.problem.${KNOWN.includes(code) ? keyOf(code) : 'failed'}` },
+    { min: '', price: '', max: '', date: '', ...values }
+  );

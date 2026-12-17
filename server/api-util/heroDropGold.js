@@ -23,6 +23,8 @@ const core = require('../../src/util/heroDropGoldCore');
 const BUYER_PAYMENT_TRANSITIONS = [
   'transition/request-payment',
   'transition/request-payment-after-inquiry',
+  // CapeSwap offers (Build 6): paying an accepted offer
+  'transition/request-payment-for-offer',
 ];
 
 /**

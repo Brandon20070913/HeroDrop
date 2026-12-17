@@ -198,11 +198,16 @@ const getDateRangeQuantityAndLineItems = (orderData, code) => {
  *   asked to use their rewards, and this is the balance the server worked out
  *   (server/api-util/capeswapNew12/rewards.js). Only there while Rewards is switched on. Never
  *   read from orderData: the browser only asks.
+ * @param {number} [options.offerPriceInCents] - CapeSwap offers (Build 6): the item's price for
+ *   this order is an accepted offer, an offer being made, or the seller's private price for
+ *   Hearts, in whole cents. Only the server may set this (server/api-util/capeswapOffers/),
+ *   after it checked the amount. It is for one item: the quantity is 1. Never read from
+ *   orderData. Without it nothing changes.
  * @returns {Array} lineItems
  */
 exports.transactionLineItems = (
   listing,
-  orderData,
+  orderDataGiven,
   providerCommission,
   customerCommission,
   options
@@ -214,6 +219,15 @@ exports.transactionLineItems = (
 
   const isBookable = ['day', 'night', 'hour', 'fixed'].includes(unitType);
   const isNegotiationUnitType = ['offer', 'request'].includes(unitType);
+  // CapeSwap offers (Build 6): the server's own amount for one item, or null
+  const offerPriceInCents =
+    unitType === 'item' &&
+    Number.isInteger(options?.offerPriceInCents) &&
+    options.offerPriceInCents > 0
+      ? options.offerPriceInCents
+      : null;
+  const orderData =
+    offerPriceInCents != null ? { ...orderDataGiven, stockReservationQuantity: 1 } : orderDataGiven;
   const priceAttribute = listing.attributes.price;
   const currency = priceAttribute?.currency || orderData.currency;
 
@@ -225,7 +239,9 @@ exports.transactionLineItems = (
   const isPriceInSubunitsValid = Number.isInteger(priceInSubunits) && priceInSubunits >= 0;
 
   const unitPrice =
-    isBookable && priceVariationsEnabled && isPriceInSubunitsValid
+    offerPriceInCents != null
+      ? new Money(offerPriceInCents, currency)
+      : isBookable && priceVariationsEnabled && isPriceInSubunitsValid
       ? new Money(priceInSubunits, currency)
       : offer instanceof Money && isNegotiationUnitType
       ? offer

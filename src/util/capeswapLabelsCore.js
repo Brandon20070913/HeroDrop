@@ -177,6 +177,8 @@ function hasShipFromPhone(shipFrom) {
 var LABEL_KEY = 'capeswapLabel';
 // The order is paid and the seller hasn't marked it shipped yet (its last step)
 var PAID_TRANSITION = 'transition/confirm-payment';
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
+var PAID_TRANSITIONS = [PAID_TRANSITION, 'transition/confirm-offer-payment'];
 var LABEL_CARRIERS = Object.keys(configLabels.carriers);
 
 /**
@@ -421,7 +423,7 @@ function labelOrderProblem(attributes) {
   if (protectedData.deliveryMethod !== 'shipping') {
     return 'not-shipping';
   }
-  if (a.lastTransition !== PAID_TRANSITION) {
+  if (PAID_TRANSITIONS.indexOf(a.lastTransition) === -1) {
     return 'not-open';
   }
   var address = (protectedData.shippingDetails && protectedData.shippingDetails.address) || {};
@@ -777,6 +779,7 @@ module.exports = {
   LABEL_KEY: LABEL_KEY,
   LABEL_CARRIERS: LABEL_CARRIERS,
   PAID_TRANSITION: PAID_TRANSITION,
+  PAID_TRANSITIONS: PAID_TRANSITIONS,
   PARCEL_FIELDS: PARCEL_FIELDS,
   labelOf: labelOf,
   TRACKING_KEY: TRACKING_KEY,

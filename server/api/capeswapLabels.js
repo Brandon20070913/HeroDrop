@@ -99,7 +99,7 @@ const {
   labelOf,
   labelTrackingOf,
   refundOf,
-  PAID_TRANSITION,
+  PAID_TRANSITIONS,
   TRACKING_STATUSES,
   needsSignatureAndInsurance,
   labelOrderProblem,
@@ -948,7 +948,7 @@ const cancelLabel = async (req, res, { env = process.env, transport, now = new D
       return sendError(res, 'conflict', { reason: 'already-cancelled' });
     }
     // Only before the order is marked shipped
-    if (tx.attributes?.lastTransition !== PAID_TRANSITION) {
+    if (!PAID_TRANSITIONS.includes(tx.attributes?.lastTransition)) {
       return sendError(res, 'conflict', { reason: 'not-open' });
     }
     const { refund, saved } = await askRefund({

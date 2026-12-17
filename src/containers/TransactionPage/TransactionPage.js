@@ -27,6 +27,8 @@ import { usePayoutFromVersion } from '../../util/capeswapLaunchBasics';
 import { isNewFlowOrder } from '../../util/capeswapPayoutAfterDeliveryCore';
 import { findOffsite } from '../../util/capeswapDealBlockerCore';
 import { chatClosedBeforePayment } from '../../util/capeswapChatAfterPayment';
+import { standingOf as offerStandingOf } from '../../util/capeswapOffersCore';
+import { checkoutValuesForOffer } from '../../util/capeswapOffers';
 import configFeatures22 from '../../config/configFeatures22';
 import { isMobileSafari } from '../../util/userAgent';
 
@@ -397,6 +399,8 @@ export const TransactionPageComponent = props => {
   }, []);
 
   const isMobileSafariRef = useRef(false);
+  // CapeSwap offers (Build 6): the buyer of an accepted offer is sent on to pay, once
+  const offerRedirected = useRef(false);
   useEffect(() => {
     isMobileSafariRef.current = isMobileSafari();
   }, []);
@@ -519,6 +523,24 @@ export const TransactionPageComponent = props => {
     };
 
     redirectToCheckoutPageWithInitialValues(initialValues, listing);
+  }
+
+  // CapeSwap offers (Build 6): an offer that was not paid (yet) has no order page. The buyer of
+  // an accepted offer goes on to pay it; everything else about an offer is on the Inbox's
+  // Offers tab (see the redirect further down). Emails link here, so this is the way in.
+  const offerStanding =
+    transaction?.id && transaction.id.uuid === params.id
+      ? offerStandingOf(transaction.attributes?.lastTransition)
+      : null;
+  const payOfferNow =
+    !!offerStanding?.onHold &&
+    isCustomerRole &&
+    !!listing?.id &&
+    !!currentUser?.id &&
+    currentUser.id.uuid === customer?.id?.uuid;
+  if (payOfferNow && !offerRedirected.current) {
+    offerRedirected.current = true;
+    redirectToCheckoutPageWithInitialValues(checkoutValuesForOffer(transaction, listing), listing);
   }
 
   // Customer can create a booking, if the tx is in "inquiry" state.
@@ -802,6 +824,11 @@ export const TransactionPageComponent = props => {
     const tab = !isCustomerUserTypeRole ? 'sales' : 'orders';
     console.error('Tried to access an order that was not owned by the current user');
     return <NamedRedirect name="InboxPage" params={{ tab }} />;
+  }
+
+  // CapeSwap offers (Build 6): see "offerStanding" above
+  if (isDataAvailable && offerStanding && !payOfferNow) {
+    return <NamedRedirect name="InboxPage" params={{ tab: 'offers' }} />;
   }
 
   const detailsClassName = classNames(css.tabContent, css.tabContentVisible);

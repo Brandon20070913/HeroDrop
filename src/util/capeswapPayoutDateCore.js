@@ -14,7 +14,8 @@
 const payouts = require('../config/configCapeSwapPayouts');
 const { addCalendarDays, wallClock } = require('./capeswapFirstsCore');
 
-const NOT_SHIPPED = ['transition/confirm-payment'];
+// (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too)
+const NOT_SHIPPED = ['transition/confirm-payment', 'transition/confirm-offer-payment'];
 const SHIPPED = ['transition/mark-delivered', 'transition/operator-mark-delivered'];
 const RECEIVED = [
   'transition/mark-received-from-purchased',
