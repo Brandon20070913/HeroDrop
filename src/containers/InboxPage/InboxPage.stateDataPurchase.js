@@ -22,6 +22,11 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
       .cond([states.PENDING_PAYMENT, PROVIDER], () => {
         return { processName, processState, actionNeeded: true };
       })
+      // Klarna at checkout (CHECKOUT_KLARNA): the buyer finishes on Klarna's page (or pays
+      // with a card instead). The seller has nothing to do yet.
+      .cond([states.KLARNA_PENDING_PAYMENT, CUSTOMER], () => {
+        return { processName, processState, actionNeeded: true };
+      })
       .cond([states.CANCELED, _], () => {
         return { processName, processState, isFinal: true };
       })

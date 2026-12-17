@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.CarrierDelivered.ProviderSubject" "{listingTitle} was delivered to {customerDisplayName}" listingTitle=transaction.listing.title customerDisplayName=transaction.customer.display-name}}

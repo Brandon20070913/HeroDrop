@@ -219,6 +219,80 @@ describe('ActivityFeed', () => {
     });
   });
 
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer paid at Klarna. The order is finished by
+  // the buyer's own return page, or by CapeSwap's server when the buyer never came back. Either
+  // way it is the buyer's order.
+  describe('an order paid with Klarna', () => {
+    const feedFor = (viewer, finishedBy) => {
+      const customer = createUser('user1');
+      const provider = createUser('user2');
+      const formatMessage = jest.fn(message => message.id);
+      render(
+        <ActivityFeed
+          messages={[]}
+          transaction={createTransaction({
+            id: 'tx-klarna',
+            customer,
+            provider,
+            listing: createListing('listing'),
+            lastTransitionedAt: new Date(Date.UTC(2023, 4, 1)),
+            transitions: [
+              createTxTransition({
+                createdAt: new Date(Date.UTC(2023, 4, 1)),
+                by: TX_TRANSITION_ACTOR_CUSTOMER,
+                transition: processTransitions.REQUEST_KLARNA_PAYMENT,
+              }),
+              createTxTransition({
+                createdAt: new Date(Date.UTC(2023, 4, 1, 0, 0, 1)),
+                by: finishedBy,
+                transition:
+                  finishedBy === TX_TRANSITION_ACTOR_OPERATOR
+                    ? processTransitions.OPERATOR_CONFIRM_KLARNA_PAYMENT
+                    : processTransitions.CONFIRM_KLARNA_PAYMENT,
+              }),
+            ],
+          })}
+          stateData={{ processName: 'default-purchase', processState: 'purchased' }}
+          currentUser={createCurrentUser(viewer)}
+          hasOlderMessages={false}
+          fetchMessagesInProgress={false}
+          onOpenReviewModal={noop}
+          onShowOlderMessages={noop}
+          intl={{ ...fakeIntl, formatMessage }}
+        />
+      );
+      const placed = formatMessage.mock.calls.filter(
+        ([message]) => message.id === 'TransactionPage.ActivityFeed.default-purchase.purchased'
+      );
+      return { placed, items: within(screen.getByRole('list')).getAllByRole('listitem') };
+    };
+
+    it.each([
+      ['the buyer came back', TX_TRANSITION_ACTOR_CUSTOMER],
+      ["the server finished it because the buyer didn't come back", TX_TRANSITION_ACTOR_OPERATOR],
+    ])('tells the buyer that they placed the order (%s)', (name, finishedBy) => {
+      const { placed, items } = feedFor('user1', finishedBy);
+      // Only the payment shows, as for a card order
+      expect(items.length).toBe(1);
+      expect(placed.length).toBe(1);
+      expect(placed[0][1].actor).toBe('you');
+    });
+
+    it.each([
+      ['the buyer came back', TX_TRANSITION_ACTOR_CUSTOMER],
+      ["the server finished it because the buyer didn't come back", TX_TRANSITION_ACTOR_OPERATOR],
+    ])('tells the seller that the buyer placed the order (%s)', (name, finishedBy) => {
+      const { placed, items } = feedFor('user2', finishedBy);
+      expect(items.length).toBe(1);
+      expect(placed.length).toBe(1);
+      const { actor, otherUsersName } = placed[0][1];
+      // The buyer's name, never "you" and never "operator"
+      expect(typeof actor).not.toBe('string');
+      expect(actor).toBe(otherUsersName);
+      expect(otherUsersName.props.user.id.uuid).toBe('user1');
+    });
+  });
+
   it('hide message if the sender is banned', () => {
     const customer = createUser('user1', { banned: true });
     const provider = createUser('user2');

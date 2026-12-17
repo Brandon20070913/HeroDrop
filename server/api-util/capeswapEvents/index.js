@@ -24,6 +24,9 @@
  *   - listings that were listed, and live listings whose price went down, that got a private
  *     price for their hearts, or whose hold ended -> alerts for the members who wait for them
  *     (capeswapAlerts/), while ALERTS is on, always after the listing checks
+ *   - orders that start waiting for a Klarna payment -> the job that finishes an order whose
+ *     buyer paid at Klarna and never came back (capeswapKlarna/watch.js), while
+ *     CHECKOUT_KLARNA is on. It also looks at the waiting orders once a minute by itself.
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -50,6 +53,11 @@ const {
 } = require('../capeswapPriceCheck');
 const { createOffersHandler, offersWatchWanted } = require('../capeswapOffers/watch');
 const { createAlertsHandler, alertsWanted } = require('../capeswapAlerts');
+const {
+  createKlarnaHandler,
+  klarnaWatchWanted,
+  startKlarnaSweep,
+} = require('../capeswapKlarna/watch');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -113,9 +121,16 @@ const startEventWatcher = (env = process.env) => {
       })
     );
   }
+  // Klarna at checkout (CHECKOUT_KLARNA): finish the orders whose buyer paid at Klarna and
+  // never came back
+  const klarnaHandler = klarnaWatchWanted(env) ? createKlarnaHandler({ client }) : null;
+  if (klarnaHandler) {
+    handlers.push(klarnaHandler);
+  }
   if (handlers.length === 0) {
     return null;
   }
+  const klarnaSweep = klarnaHandler ? startKlarnaSweep(klarnaHandler) : null;
   const watcher = createEventWatcher({ client, handlers, place: createPlace(keeper), log });
   const first = setTimeout(() => watcher.pollOnce(), FIRST_POLL_MS);
   const interval = setInterval(() => watcher.pollOnce(), POLL_MS);
@@ -135,6 +150,9 @@ const startEventWatcher = (env = process.env) => {
     stop: () => {
       clearTimeout(first);
       clearInterval(interval);
+      if (klarnaSweep) {
+        klarnaSweep.stop();
+      }
     },
   };
 };

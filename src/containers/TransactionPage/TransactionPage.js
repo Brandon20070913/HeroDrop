@@ -51,6 +51,8 @@ import {
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { initializeCardPaymentData } from '../../ducks/stripe.duck.js';
+// Klarna at checkout (CHECKOUT_KLARNA)
+import { isWaitingKlarnaStep } from '../../util/capeswapKlarnaCore';
 import { removeBoughtItemFromCart } from '../../ducks/cart.duck';
 import { markChatSeen } from '../../ducks/user.duck';
 import { seenOf, seenTimeToSave } from '../../util/capeswapUnreadChat';
@@ -829,6 +831,19 @@ export const TransactionPageComponent = props => {
   // CapeSwap offers (Build 6): see "offerStanding" above
   if (isDataAvailable && offerStanding && !payOfferNow) {
     return <NamedRedirect name="InboxPage" params={{ tab: 'offers' }} />;
+  }
+
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer's order waits for its Klarna payment. Its
+  // "back from Klarna" page shows how the payment stands and what the buyer can do. (The
+  // seller sees the order page, which says the payment is not finished.)
+  if (
+    isDataAvailable &&
+    isCustomerRole &&
+    isOwnOrder &&
+    transaction?.id?.uuid === params.id &&
+    isWaitingKlarnaStep(transaction.attributes?.lastTransition)
+  ) {
+    return <NamedRedirect name="KlarnaReturnPage" params={{ id: params.id }} />;
   }
 
   const detailsClassName = classNames(css.tabContent, css.tabContentVisible);

@@ -1,6 +1,8 @@
-/** @typedef {'card'} CheckoutPaymentMethod */
+/** @typedef {'card'|'klarna'} CheckoutPaymentMethod */
 
 export const PAYMENT_METHOD_CARD = 'card';
+// Klarna at checkout (CHECKOUT_KLARNA): the buyer pays on Klarna's own page and comes back
+export const PAYMENT_METHOD_KLARNA = 'klarna';
 
 // Push payments (redirect): to support push payments, start by adding a new payment method definition.
 // Note 1: Template supports only card payments. There are only some rough proof of concept flow for push payments.
@@ -26,6 +28,14 @@ const PAYMENT_METHOD_DEFINITIONS = {
     supportsSavePaymentMethod: true,
     supportedCurrencies: null,
     stripe: { paymentMethodType: PAYMENT_METHOD_CARD, paymentDirection: 'pull' },
+  },
+  // Klarna at checkout (CHECKOUT_KLARNA). A Klarna payment can't be saved for next time, and
+  // CapeSwap offers it in US dollars only.
+  [PAYMENT_METHOD_KLARNA]: {
+    id: PAYMENT_METHOD_KLARNA,
+    supportsSavePaymentMethod: false,
+    supportedCurrencies: ['USD'],
+    stripe: { paymentMethodType: PAYMENT_METHOD_KLARNA, paymentDirection: 'push' },
   },
 };
 

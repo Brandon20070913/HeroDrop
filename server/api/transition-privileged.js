@@ -33,6 +33,7 @@ const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const labelsPayout = require('../api-util/capeswapLabels/payoutLine');
 const offersCore = require('../../src/util/capeswapOffersCore');
 const capeswapOffers = require('../api-util/capeswapOffers');
+const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 
 const { Money } = sharetribeSdk.types;
 
@@ -143,6 +144,9 @@ module.exports = (req, res) => {
   const { isSpeculative, orderData, bodyParams: incomingBodyParams, queryParams } = req.body || {};
   let bodyParams;
   try {
+    // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order only ever starts as a new order
+    // (initiate-privileged.js). No Klarna step is taken here.
+    capeswapKlarna.assertNoKlarnaStep(incomingBodyParams?.transition);
     // Push payments (redirect): an example how to validate push payment method types. Unused by default.
     bodyParams = sanitizePushPaymentBodyParams(incomingBodyParams);
   } catch (e) {

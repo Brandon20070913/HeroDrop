@@ -66,6 +66,7 @@ const capeswapCheckoutFast = require('./api/capeswapCheckoutFast');
 const capeswapCheckoutWallets = require('./api/capeswapCheckoutWallets');
 const capeswapPriceCheck = require('./api/capeswapPriceCheck');
 const capeswapOffers = require('./api/capeswapOffers');
+const capeswapKlarna = require('./api/capeswapKlarna');
 const capeswapAlerts = require('./api/capeswapAlerts');
 const capeswapSwitches = require('./api/capeswapSwitches');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
@@ -430,6 +431,11 @@ router.post('/capeswap/checkout/wallet-account', smallJson, (req, res) =>
 // PRICE_CHECK is off.
 router.get('/capeswap/price-check', (req, res) => capeswapPriceCheck.priceCheck(req, res));
 router.get('/capeswap/price-check/sold', (req, res) => capeswapPriceCheck.sold(req, res));
+// Klarna at checkout, CHECKOUT_KLARNA (server/api/capeswapKlarna.js): the buyer of an order
+// that waits for its Klarna payment ends the wait. It acts on such an order only.
+router.post('/capeswap/klarna/pay-another-way', smallJson, (req, res) =>
+  capeswapKlarna.payAnotherWay(req, res)
+);
 // CapeSwap offers, Build 6 (server/api/capeswapOffers.js). All answer 404 while OFFERS is off.
 router.get('/capeswap/offers/check', (req, res) => capeswapOffers.check(req, res));
 router.post('/capeswap/offers/make', smallJson, (req, res) => capeswapOffers.make(req, res));

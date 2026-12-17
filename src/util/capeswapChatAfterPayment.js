@@ -7,6 +7,8 @@
  */
 
 const PENDING_PAYMENT = 'pending-payment';
+// Klarna at checkout (CHECKOUT_KLARNA): the buyer is at Klarna and has not paid yet
+const KLARNA_PENDING_PAYMENT = 'klarna-pending-payment';
 const PAYMENT_EXPIRED = 'payment-expired';
 
 /**
@@ -17,7 +19,7 @@ const PAYMENT_EXPIRED = 'payment-expired';
  *   payment window lapsed, otherwise null (the chat is open as usual)
  */
 export const chatClosedBeforePayment = processState => {
-  if (processState === PENDING_PAYMENT) {
+  if (processState === PENDING_PAYMENT || processState === KLARNA_PENDING_PAYMENT) {
     return 'unpaid';
   }
   if (processState === PAYMENT_EXPIRED) {

@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Offers.ClosedToCustomer.Subject" "Your offer on {listingTitle} has ended" listingTitle=transaction.listing.title}}

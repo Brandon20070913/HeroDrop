@@ -34,6 +34,8 @@ const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment-for-offer',
   // Build 6B: the same payment, made by CapeSwap's server with the buyer's saved card
   'transition/autopay-offer',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer asks to pay with Klarna
+  'transition/request-klarna-payment',
 ];
 
 const locks = createMemberLocks();

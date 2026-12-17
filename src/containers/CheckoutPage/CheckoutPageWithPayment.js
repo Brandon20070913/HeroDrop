@@ -28,7 +28,11 @@ import {
   isTransactionInitiateListingNotFoundError,
   isTransactionsTransitionInvalidTransition,
 } from '../../util/errors';
-import { PAYMENT_METHOD_CARD, getCheckoutPaymentOptions } from '../../transactions/paymentMethods';
+import {
+  PAYMENT_METHOD_CARD,
+  PAYMENT_METHOD_KLARNA,
+  getCheckoutPaymentOptions,
+} from '../../transactions/paymentMethods';
 import {
   getProcess,
   isStripePushPaymentMethod,
@@ -107,6 +111,10 @@ import { hasRewardsLine, rewardsUsedInCents } from '../../util/capeswapRewardsCo
 // CapeSwap faster checkout (Build 1, CHECKOUT_FAST)
 import configBuying from '../../config/configCapeSwapBuying';
 import { useBuying } from '../../util/capeswapBuying';
+// Klarna at checkout (CHECKOUT_KLARNA)
+import * as klarnaCore from '../../util/capeswapKlarnaCore';
+import { klarnaBillingDetailsOf } from '../../util/capeswapKlarna';
+import { useFamilyMode } from '../../util/capeswapFamilyMode';
 // CapeSwap Apple Pay and Google Pay (Build 2)
 import { fetchWalletAccount } from '../../util/capeswapWallets';
 import {
@@ -248,14 +256,10 @@ const getOrderParams = (
   const heartsPriceMaybe =
     pageData.orderData?.capeswapHeartsPrice === true ? { capeswapHeartsPrice: true } : {};
 
-  // Persist checkoutPaymentMethod only when more than one Stripe method is offered.
-  // Card-only checkouts omit the field; readers fall back to card.
-  const currency =
-    pageData?.transaction?.attributes?.payinTotal?.currency ||
-    pageData?.listing?.attributes?.price?.currency;
-  // Push payments (redirect): an example how to save payment method to support multiple Stripe methods.
+  // Klarna at checkout (CHECKOUT_KLARNA): the order notes how it is paid only when that is not
+  // a card. A card order is sent exactly as it always was; readers fall back to card.
   const checkoutPaymentMethodMaybe =
-    getCheckoutPaymentOptions({ process, currency }).length > 1 ? { checkoutPaymentMethod } : {};
+    checkoutPaymentMethod !== PAYMENT_METHOD_CARD ? { checkoutPaymentMethod } : {};
 
   const protectedDataMaybe = {
     protectedData: {
@@ -304,12 +308,32 @@ const getOrderParams = (
 const hasProtectorLine = tx =>
   !!tx?.attributes?.lineItems?.some(l => l.code === LINE_ITEM_PROTECTOR && !l.reversal);
 
+// Klarna at checkout: how long "Save this address" may take before the buyer leaves for Klarna
+const KLARNA_SAVE_WAIT_MS = 1500;
+
+// Klarna at checkout (CHECKOUT_KLARNA): the price is always asked for with the card's step. A
+// Klarna order costs exactly the same, and Klarna's own step only ever starts a real order. So
+// what belongs to Klarna alone is left out of a price request.
+const asPriceRequest = orderParams => {
+  const { paymentMethodTypes, ...rest } = orderParams || {};
+  if (!rest.protectedData || !('checkoutPaymentMethod' in rest.protectedData)) {
+    return rest;
+  }
+  const { checkoutPaymentMethod, ...protectedData } = rest.protectedData;
+  return { ...rest, protectedData };
+};
+
 const fetchSpeculatedTransactionIfNeeded = (
-  orderParams,
+  orderParamsAsAsked,
   pageData,
   fetchSpeculatedTransaction,
-  checkoutPaymentMethod = PAYMENT_METHOD_CARD
+  checkoutPaymentMethodAsAsked = PAYMENT_METHOD_CARD
 ) => {
+  const orderParams = asPriceRequest(orderParamsAsAsked);
+  const checkoutPaymentMethod =
+    checkoutPaymentMethodAsAsked === PAYMENT_METHOD_KLARNA
+      ? PAYMENT_METHOD_CARD
+      : checkoutPaymentMethodAsAsked;
   const tx = pageData ? pageData.transaction : null;
   const pageDataListing = pageData.listing;
   const processName =
@@ -492,6 +516,14 @@ const handleSubmit = (
   });
   const checkoutPageReturnUrl = `${config.marketplaceRootURL}${checkoutPageReturnPath}`;
 
+  // Klarna at checkout (CHECKOUT_KLARNA): Klarna sends the buyer back to the order's own
+  // "back from Klarna" page. The order's ID is known once the order is started.
+  const isKlarnaPayment = !wallet && checkoutPaymentMethod === PAYMENT_METHOD_KLARNA;
+  const klarnaReturnPathFor = orderId =>
+    pathByRouteName('KlarnaReturnPage', routeConfiguration, { id: orderId });
+  // The order this press started, if it got that far
+  let klarnaOrderId = null;
+
   const requestPaymentParams = {
     pageData,
     speculatedTransaction,
@@ -514,6 +546,29 @@ const handleSubmit = (
     setPageData,
     checkoutPaymentMethod,
     checkoutPageReturnUrl,
+    ...(isKlarnaPayment
+      ? {
+          klarnaReturnUrlFor: orderId =>
+            `${config.marketplaceRootURL}${klarnaReturnPathFor(orderId)}`,
+          klarnaBillingDetails: klarnaBillingDetailsOf(currentUser),
+          // The order is started and the buyer is about to leave for Klarna
+          beforeKlarnaRedirect: order => {
+            klarnaOrderId = order?.id?.uuid || null;
+            // CapeSwap faster checkout: "Save this address" is done now. This page is gone
+            // by the time the buyer has paid. The save gets a moment to finish, and never
+            // holds the payment up for longer than that.
+            const saved = firstsChoices.onOrderPlaced
+              ? firstsChoices.onOrderPlaced(formValues)
+              : null;
+            return saved && typeof saved.then === 'function'
+              ? Promise.race([
+                  saved.catch(() => {}),
+                  new Promise(resolve => setTimeout(resolve, KLARNA_SAVE_WAIT_MS)),
+                ])
+              : undefined;
+          },
+        }
+      : {}),
   };
 
   const shippingDetails = getShippingDetailsMaybe(formValues);
@@ -636,8 +691,20 @@ const handleSubmit = (
       }
 
       // CapeSwap faster checkout: the order is paid, so "Save this address" is done now
-      if (firstsChoices.onOrderPlaced) {
+      // (for Klarna it was done just before the buyer left for Klarna's page)
+      if (firstsChoices.onOrderPlaced && !isKlarnaPayment) {
         firstsChoices.onOrderPlaced(formValues);
+      }
+
+      // Klarna at checkout (CHECKOUT_KLARNA): Stripe normally takes the buyer to Klarna's page
+      // and this line is never reached. If Stripe answered without leaving the page, the
+      // order's "back from Klarna" page takes over: it reads how the payment stands.
+      if (isKlarnaPayment) {
+        const orderId = response?.transactionId?.uuid || klarnaOrderId;
+        if (orderId) {
+          history.replace(klarnaReturnPathFor(orderId));
+          return;
+        }
       }
 
       // Push payments (redirect): an example how to handle redirect return with push payment method.
@@ -686,6 +753,14 @@ const handleSubmit = (
         }
       }
       setSubmitting(false);
+
+      // Klarna at checkout (CHECKOUT_KLARNA): the order was started, and the hand-over to
+      // Klarna failed. The order's "back from Klarna" page says so and offers to try again or
+      // to pay with a card. (If the order never started, the page shows why, as for a card.)
+      if (isKlarnaPayment && klarnaOrderId) {
+        history.replace(klarnaReturnPathFor(klarnaOrderId));
+        return;
+      }
 
       // After process expiry (or if payment was already confirmed), confirm/initiate can fail with
       // invalid transition while checkout still holds a stale pending-payment transaction.
@@ -856,6 +931,9 @@ export const CheckoutPageWithPayment = props => {
   // ... and drawn by Stripe's newer Express Checkout Element only while the server setting
   // CHECKOUT_WALLETS_EXPRESS is "true" as well. Off: Stripe's older button, as before.
   const checkoutWalletsExpressOn = useBuying('checkoutWalletsExpress');
+  // Klarna at checkout: on only while the server setting CHECKOUT_KLARNA is "true"
+  const checkoutKlarnaOn = useBuying('checkoutKlarna');
+  const familyModeOn = useFamilyMode();
   // The seller's Stripe account, which the wallet button needs: undefined until the server has
   // answered, null when there is no wallet button for this listing
   const [walletAccount, setWalletAccount] = useState(undefined);
@@ -1034,7 +1112,11 @@ export const CheckoutPageWithPayment = props => {
     listingLink,
     soldOutNext,
     // CapeSwap faster checkout: a few words on top of "it sold", "it timed out", "signed out"
-    { fast: checkoutFastOn && processName === PURCHASE_PROCESS_NAME }
+    // Klarna at checkout: an order that could not be started with Klarna says so
+    {
+      fast: checkoutFastOn && processName === PURCHASE_PROCESS_NAME,
+      klarna: checkoutPaymentMethod === PAYMENT_METHOD_KLARNA,
+    }
   );
 
   const isBooking = processName === BOOKING_PROCESS_NAME;
@@ -1158,10 +1240,45 @@ export const CheckoutPageWithPayment = props => {
     'stripe'
   );
 
+  // (Klarna at checkout: Klarna has its own choice above the card form, see klarnaForForm
+  // below. It is never one of the entries of the card menu.)
   const checkoutPaymentOptions = getCheckoutPaymentOptions({
     process,
     currency,
+  }).filter(option => option.value !== PAYMENT_METHOD_KLARNA);
+
+  // ================ Klarna at checkout (CHECKOUT_KLARNA) ================ //
+
+  // Klarna is a choice only for a plain new order that fits Klarna's rules: US dollars, shipped
+  // (the form looks at the address's country), and a total in range. Not for an order that was
+  // already started another way, such as a card that was declined or an accepted offer. The
+  // server checks all of it again before a Klarna order starts.
+  const klarnaOrderWaits = klarnaCore.isWaitingKlarnaStep(
+    existingTransaction?.attributes?.lastTransition
+  );
+  const klarnaFit = klarnaCore.klarnaFits({
+    on:
+      checkoutKlarnaOn &&
+      isPurchase &&
+      showPaymentForm &&
+      !!transitions?.REQUEST_KLARNA_PAYMENT &&
+      (!existingTransaction?.id || klarnaOrderWaits),
+    currency: tx?.attributes?.payinTotal?.currency,
+    totalInCents: tx?.attributes?.payinTotal?.amount,
+    deliveryMethod: orderData?.deliveryMethod,
+    familyMode: familyModeOn,
   });
+  const klarnaForForm = klarnaFit.ok
+    ? { country: klarnaCore.countryOf(), waitMinutes: klarnaCore.waitMinutes() }
+    : null;
+  const klarnaOffered = !!klarnaForForm;
+  const payingWithKlarna = klarnaOffered && checkoutPaymentMethod === PAYMENT_METHOD_KLARNA;
+  // Klarna was picked and is no longer a choice (the total changed, say): back to the card
+  useEffect(() => {
+    if (!klarnaOffered && checkoutPaymentMethod === PAYMENT_METHOD_KLARNA && showPaymentForm) {
+      setCheckoutPaymentMethod(PAYMENT_METHOD_CARD);
+    }
+  }, [klarnaOffered, checkoutPaymentMethod, showPaymentForm]);
 
   // When the customer switches checkout payment method (e.g. card → iDEAL), re-speculate
   // so the order breakdown / line items stay aligned with that method's transitions.
@@ -1172,7 +1289,15 @@ export const CheckoutPageWithPayment = props => {
     if (prevCheckoutPaymentMethodRef.current === checkoutPaymentMethod) {
       return;
     }
+    // Klarna at checkout: a Klarna order costs what the card order costs, so going to Klarna
+    // or back asks for no new price
+    const toOrFromKlarna = [prevCheckoutPaymentMethodRef.current, checkoutPaymentMethod].includes(
+      PAYMENT_METHOD_KLARNA
+    );
     prevCheckoutPaymentMethodRef.current = checkoutPaymentMethod;
+    if (toOrFromKlarna) {
+      return;
+    }
 
     if (!process) {
       return;
@@ -1412,12 +1537,15 @@ export const CheckoutPageWithPayment = props => {
                 // (after a card was declined and tried again, the order's own address)
                 const address = addressFromFormValues(formValues) || lockedAddress;
                 if (ticked && address && !addressBook.some(a => sameAddress(a, address))) {
-                  dispatch(
+                  // (returned so a Klarna order can give the save a moment before the buyer
+                  // leaves for Klarna's page)
+                  return dispatch(
                     changeAddressBook(book =>
                       addAddress(book, address, { makeDefault: book.length === 0 })
                     )
                   );
                 }
+                return undefined;
               }
             : null,
       }
@@ -1596,7 +1724,9 @@ export const CheckoutPageWithPayment = props => {
         inProgress={payBusy}
         disabled={payBusy || !totalPrice}
       >
-        {totalPrice ? (
+        {payingWithKlarna ? (
+          <FormattedMessage id="HeroDrop.checkoutKlarna.continue" />
+        ) : totalPrice ? (
           <FormattedMessage id="HeroDrop.checkoutFast.pay" values={{ totalPrice }} />
         ) : (
           <FormattedMessage id="HeroDrop.checkoutFast.payNoTotal" />
@@ -1801,8 +1931,17 @@ export const CheckoutPageWithPayment = props => {
                 transactionFieldConfigs={transactionFieldConfigs}
                 showTransactionFields={showTransactionFields}
                 checkoutPaymentOptions={checkoutPaymentOptions}
-                checkoutPaymentMethod={checkoutPaymentMethod}
+                checkoutPaymentMethod={
+                  payingWithKlarna
+                    ? PAYMENT_METHOD_KLARNA
+                    : checkoutPaymentMethod === PAYMENT_METHOD_KLARNA
+                    ? PAYMENT_METHOD_CARD
+                    : checkoutPaymentMethod
+                }
                 onCheckoutPaymentMethodChange={setCheckoutPaymentMethod}
+                // Klarna at checkout: null while CHECKOUT_KLARNA is off or the order does not
+                // fit, and then nothing in the form changes
+                klarna={klarnaForForm}
                 arrivalShipDays={arrivalShipDays}
                 arrivalShipAfter={shipAfter}
                 shipsTo={shipsTo}

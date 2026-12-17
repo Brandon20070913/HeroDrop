@@ -240,6 +240,10 @@ export const GOLD_COUNTED_TRANSITIONS = [
   'transition/confirm-offer-payment',
   // Build 6B: the same payment, made with the buyer's saved card
   'transition/autopay-offer',
+  // Klarna at checkout (CHECKOUT_KLARNA): a Klarna payment, by the buyer or finished by
+  // CapeSwap's server
+  'transition/confirm-klarna-payment',
+  'transition/operator-confirm-klarna-payment',
   'transition/mark-delivered',
   'transition/operator-mark-delivered',
   'transition/mark-received-from-purchased',

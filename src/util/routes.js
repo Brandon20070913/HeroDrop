@@ -122,6 +122,14 @@ export const canonicalRoutePath = (routes, location, pathOnly = false) => {
     return pathOnly ? canonicalListingPathname : `${canonicalListingPathname}${search}${hash}`;
   }
 
+  // Klarna at checkout (CHECKOUT_KLARNA): Stripe adds the payment's own details to this page's
+  // address when the buyer comes back from Klarna. They are never part of the page's address
+  // for analytics or for the page's canonical link.
+  const isKlarnaReturnRoute = matches.length === 1 && matches[0].route.name === 'KlarnaReturnPage';
+  if (isKlarnaReturnRoute) {
+    return pathname;
+  }
+
   return pathOnly ? pathname : `${pathname}${search}${hash}`;
 };
 

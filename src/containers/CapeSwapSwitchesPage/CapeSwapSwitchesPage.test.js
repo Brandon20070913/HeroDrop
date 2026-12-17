@@ -183,6 +183,48 @@ describe('Switches page (Build 8)', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows Klarna at checkout with what it needs, and that it stays off until reviewed', async () => {
+    window.fetch = jest.fn(() =>
+      answer({
+        ...REPORT,
+        switches: [
+          ...REPORT.switches,
+          entry('checkoutKlarna', 'CHECKOUT_KLARNA', {
+            money: true,
+            needs: [KEYS_SET],
+            byHand: ['klarnaProcess', 'klarnaStripe', 'klarnaSharetribe'],
+          }),
+        ],
+      })
+    );
+    const { container } = renderPage();
+    const klarna = within(await screen.findByTestId('switch-checkoutKlarna'));
+    expect(klarna.getByRole('heading', { level: 2 })).toHaveTextContent('Klarna at checkout');
+    expect(klarna.getAllByText('CHECKOUT_KLARNA').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('switch-state-checkoutKlarna')).toHaveTextContent('Off');
+    // What it does, with the lowest and highest order total in dollars
+    expect(
+      klarna.getByText(
+        '“Klarna” next to “Card” at checkout, for orders in US dollars that ship to a US address and total $50 to $10,000.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      klarna.getByText(
+        'Check by hand: Klarna orders run on the purchase process version behind default-purchase/klarna-1 on Sharetribe.'
+      )
+    ).toBeInTheDocument();
+    expect(klarna.getByText(/Klarna has to be turned on in Stripe/)).toBeInTheDocument();
+    expect(klarna.getByText(/ask Sharetribe whether Klarna is supported/)).toBeInTheDocument();
+    // Its own money note: nobody pays more, and it still waits for the developer's review
+    expect(
+      klarna.getByText(/Keep it off on the live site until your developer has reviewed it\./)
+    ).toBeInTheDocument();
+    expect(
+      klarna.getByText(/Buyers pay and sellers get the same as with a card/)
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(BANNED);
+  });
+
   it('says emails are in practice mode', async () => {
     window.fetch = jest.fn(() => answer({ ...REPORT, emailPracticeRun: true }));
     renderPage();

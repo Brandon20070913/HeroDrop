@@ -33,6 +33,10 @@ describe('offers: the steps', () => {
       step('confirm-payment'),
       step('confirm-offer-payment'),
       step('autopay-offer'),
+      // Klarna at checkout (CHECKOUT_KLARNA): paid with Klarna, finished by the buyer or by
+      // CapeSwap's server
+      step('confirm-klarna-payment'),
+      step('operator-confirm-klarna-payment'),
     ]);
   });
 

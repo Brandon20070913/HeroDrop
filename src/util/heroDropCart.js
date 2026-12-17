@@ -233,6 +233,9 @@ export const justBoughtListingId = (transaction, currentUser, now = new Date()) 
       purchaseTransitions.CONFIRM_PAYMENT,
       purchaseTransitions.CONFIRM_OFFER_PAYMENT,
       purchaseTransitions.AUTOPAY_OFFER,
+      // Klarna at checkout (CHECKOUT_KLARNA)
+      purchaseTransitions.CONFIRM_KLARNA_PAYMENT,
+      purchaseTransitions.OPERATOR_CONFIRM_KLARNA_PAYMENT,
     ].includes(t.transition)
   );
   const paidAt = paid?.createdAt ? new Date(paid.createdAt).getTime() : NaN;

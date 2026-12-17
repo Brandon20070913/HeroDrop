@@ -23,7 +23,14 @@
  *   that are supported by Stripe’s PaymentIntents API.
  *
  * @see https://www.sharetribe.com/docs/references/transaction-process-actions/#actionstripe-create-payment-intent-push
+ *
+ * Klarna at checkout (CHECKOUT_KLARNA): "klarna" is allowed only while that switch is on, and
+ * only on the step that starts a Klarna order (transition/request-klarna-payment). On every
+ * other step, and while the switch is off, it is refused as before.
  */
+const { isBuyingOn } = require('./capeswapBuying/switches');
+const klarnaCore = require('../../src/util/capeswapKlarnaCore');
+
 const STRIPE_PUSH_PAYMENT_METHOD_TYPES = new Set([
   // 'alipay',
   // 'bancontact',
@@ -53,7 +60,13 @@ const invalidPaymentMethodTypesMessage = () =>
     ? `Invalid paymentMethodTypes. ${PUSH_PAYMENT_ALLOWLIST_GUIDANCE}`
     : 'Invalid paymentMethodTypes.';
 
-const sanitizePushPaymentBodyParams = bodyParams => {
+// The types this request may ask for
+const allowedTypesFor = (bodyParams, env) =>
+  isBuyingOn('checkoutKlarna', env) && bodyParams?.transition === klarnaCore.REQUEST_KLARNA_PAYMENT
+    ? new Set([...STRIPE_PUSH_PAYMENT_METHOD_TYPES, klarnaCore.PAYMENT_METHOD])
+    : STRIPE_PUSH_PAYMENT_METHOD_TYPES;
+
+const sanitizePushPaymentBodyParams = (bodyParams, env = process.env) => {
   if (!bodyParams) {
     return bodyParams;
   }
@@ -68,7 +81,8 @@ const sanitizePushPaymentBodyParams = bodyParams => {
     throwValidationError('paymentMethodTypes must be a non-empty array.');
   }
 
-  const sanitized = [...new Set(types.filter(t => STRIPE_PUSH_PAYMENT_METHOD_TYPES.has(t)))];
+  const allowed = allowedTypesFor(bodyParams, env);
+  const sanitized = [...new Set(types.filter(t => allowed.has(t)))];
   if (sanitized.length === 0) {
     throwValidationError(invalidPaymentMethodTypesMessage());
   }

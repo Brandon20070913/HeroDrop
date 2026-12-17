@@ -25,6 +25,8 @@ const BUYER_PAYMENT_TRANSITIONS = [
   'transition/request-payment-after-inquiry',
   // CapeSwap offers (Build 6): paying an accepted offer
   'transition/request-payment-for-offer',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer asks to pay with Klarna
+  'transition/request-klarna-payment',
 ];
 
 /**

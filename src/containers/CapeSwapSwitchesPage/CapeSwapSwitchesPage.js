@@ -19,6 +19,21 @@ import css from './CapeSwapSwitchesPage.module.css';
 const PROCESS_OF = {
   offersProcess: configBuying.offers?.processAlias,
   autopayProcess: configBuying.offers?.autopay?.processAlias,
+  // Klarna at checkout (CHECKOUT_KLARNA)
+  klarnaProcess: configBuying.klarna?.processAlias,
+};
+
+// The numbers a build's own sentence names
+const dollars = cents => Math.round((cents || 0) / 100).toLocaleString('en-US');
+const WHAT_VALUES = {
+  checkoutKlarna: {
+    low: dollars(configBuying.klarna?.minTotalInCents),
+    high: dollars(configBuying.klarna?.maxTotalInCents),
+  },
+};
+// A build that touches payments without changing what a buyer pays has its own sentence
+const MONEY_TEXT = {
+  checkoutKlarna: 'HeroDrop.switches.moneyKlarna',
 };
 
 // Which sentence says where a need stands
@@ -64,7 +79,10 @@ const SwitchCard = ({ entry, step, data, settingOf }) => {
           </p>
         </div>
         <p className={css.what}>
-          <FormattedMessage id={`HeroDrop.switches.what.${entry.id}`} />
+          <FormattedMessage
+            id={`HeroDrop.switches.what.${entry.id}`}
+            values={WHAT_VALUES[entry.id] || {}}
+          />
         </p>
         {entry.needs.length > 0 || entry.byHand.length > 0 || entry.money ? (
           <ul className={css.needs}>
@@ -100,7 +118,7 @@ const SwitchCard = ({ entry, step, data, settingOf }) => {
             ) : null}
             {entry.money ? (
               <li className={classNames(css.need, css.money)}>
-                <FormattedMessage id="HeroDrop.switches.money" />
+                <FormattedMessage id={MONEY_TEXT[entry.id] || 'HeroDrop.switches.money'} />
               </li>
             ) : null}
           </ul>

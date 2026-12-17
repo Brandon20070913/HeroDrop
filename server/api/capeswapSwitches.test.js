@@ -64,12 +64,27 @@ describe('the switches report', () => {
       'ALERTS',
       'OFFERS',
       'OFFERS_AUTOPAY',
+      'CHECKOUT_KLARNA',
     ]);
-    // The two that change what a buyer pays come last
+    // The ones that touch payments come last
     expect(report.switches.filter(s => s.money).map(s => s.id)).toEqual([
       'offers',
       'offersAutopay',
+      'checkoutKlarna',
     ]);
+  });
+
+  it('says Klarna needs the keys, and what to check by hand', () => {
+    const without = byId(switchesReport({ CHECKOUT_KLARNA: 'true' }), 'checkoutKlarna');
+    expect(without.on).toBe(true);
+    // Without the keys the server could not finish a paid order by itself
+    expect(without.working).toBe(false);
+    expect(need(without, 'integrationKeys').met).toBe(false);
+    const withKeys = byId(switchesReport({ CHECKOUT_KLARNA: 'true', ...KEYS }), 'checkoutKlarna');
+    expect(withKeys.working).toBe(true);
+    expect(withKeys.money).toBe(true);
+    expect(withKeys.byHand).toEqual(['klarnaProcess', 'klarnaStripe', 'klarnaSharetribe']);
+    expect(byId(switchesReport(KEYS), 'checkoutKlarna').on).toBe(false);
   });
 
   it('says everything is off with no settings', () => {
@@ -204,7 +219,7 @@ describe('GET /api/capeswap/admin/switches', () => {
     expect(requireUser).toHaveBeenCalledWith({}, res, { admin: true });
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.body.switches).toHaveLength(7);
+    expect(res.body.switches).toHaveLength(8);
     expect(res.body.switches.find(s => s.id === 'offers').on).toBe(true);
   });
 

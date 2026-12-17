@@ -36,6 +36,14 @@ const isBundleOrderError = error =>
 
 import css from './CheckoutPage.module.css';
 
+// Klarna at checkout (CHECKOUT_KLARNA): the server refused to start the order with Klarna (the
+// switch is off, or the order does not fit Klarna's rules)
+const isKlarnaOrderError = error =>
+  !!error &&
+  (`${error.statusText || ''}`.indexOf('capeswapKlarna/') === 0 ||
+    `${error.message || ''}`.indexOf('capeswapKlarna/') === 0 ||
+    !!error.data?.capeswapKlarnaError);
+
 // CapeSwap buyer pause (new 12, feature 10): the server refused the order because the buyer is
 // paused for failed deals (the Terms, 13.4). Only the server sends this, and only while the
 // feature is on.
@@ -90,6 +98,11 @@ export const getErrorMessages = (
   options = {}
 ) => {
   const fast = options.fast === true;
+  // Klarna at checkout: the buyer had picked Klarna for this order
+  const klarna = options.klarna === true;
+  const klarnaMessage = (
+    <FormattedMessage id="HeroDrop.checkoutKlarna.orderError" values={{ listingLink }} />
+  );
   // The few words on top of an error, while faster checkout is on
   let initiateOrderErrorTitle = null;
   let speculateErrorTitle = null;
@@ -155,10 +168,16 @@ export const getErrorMessages = (
     initiateOrderErrorTitle = 'HeroDrop.checkoutFast.problem.sold.title';
   } else if (isPayinTotalChangedError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.totalChanged" />;
+  } else if (isKlarnaOrderError(initiateOrderError)) {
+    initiateOrderErrorMessage = klarnaMessage;
   } else if (isChargeDisabledError) {
     // User friction #31 follow-up: the seller's Stripe account can't take payments. Plain words,
     // the same as when Stripe says so at Pay (StripePaymentForm).
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.sellerCantTakePayments" />;
+  } else if (klarna && stripeErrors && stripeErrors.length > 0) {
+    // Klarna at checkout: Stripe could not prepare a Klarna payment for this seller. Plain
+    // words and a way on, not Stripe's own note.
+    initiateOrderErrorMessage = klarnaMessage;
   } else if (stripeErrors && stripeErrors.length > 0) {
     const noAccountMsg =
       'Your destination account needs to have at least one of the following capabilities enabled';
@@ -184,6 +203,9 @@ export const getErrorMessages = (
     speculateErrorMessage = (
       <FormattedMessage id="CheckoutPage.providerCommissionBiggerThanMinPrice" />
     );
+  } else if (initiateOrderError && klarna) {
+    // Klarna at checkout: the order could not be started with Klarna
+    initiateOrderErrorMessage = klarnaMessage;
   } else if (initiateOrderError) {
     // Generic initiate order error
     // User friction #31: say that nothing was charged and what to do

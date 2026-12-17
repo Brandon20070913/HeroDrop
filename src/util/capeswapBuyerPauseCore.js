@@ -36,6 +36,8 @@ const STATE_UNTIL_CONTACT = 'until-contact';
 // types, listed for safety).
 const BUYING_TRANSITIONS = [
   'transition/request-payment',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer asks to pay with Klarna
+  'transition/request-klarna-payment',
   'transition/request-payment-after-inquiry',
   'transition/request-payment-to-accept-offer',
 ];

@@ -20,6 +20,8 @@
  * step. Money is always in whole US cents.
  */
 const settings = require('../config/configCapeSwapBuying');
+// Klarna at checkout (CHECKOUT_KLARNA): its two paid steps count as paid everywhere
+const { PAID_KLARNA_STEPS } = require('./capeswapKlarnaCore');
 
 const rules = () => settings.offers || {};
 const HOUR_MS = 60 * 60 * 1000;
@@ -114,8 +116,9 @@ const HOLD_OVER_STEPS = [
 ];
 // The buyer named an amount
 const BUYER_AMOUNT_STEPS = STEP_NAMES.filter(name => name.startsWith(step('make-offer-')));
-// An order was paid: the normal payment, or the payment of an accepted offer
-const PAID_STEPS = [step('confirm-payment'), ...PAID_OFFER_STEPS];
+// An order was paid: the normal payment, the payment of an accepted offer, or a Klarna
+// payment (CHECKOUT_KLARNA)
+const PAID_STEPS = [step('confirm-payment'), ...PAID_OFFER_STEPS, ...PAID_KLARNA_STEPS];
 // Only this site's server may run these (they set a price, hold stock or start a payment)
 const SERVER_ONLY_STEPS = STEP_NAMES.filter(name =>
   /\/(make-offer-|accept-offer-|accept-counter-|counter-offer-|request-payment-for-offer$|autopay-offer$)/.test(

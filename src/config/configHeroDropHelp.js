@@ -37,13 +37,16 @@ const guarantee = require('./configCapeSwapGuarantee');
 const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('./configOrderCompletes');
 // The Price Check numbers ("3 or more sales", "within 10%") come from configCapeSwapBuying.js,
 // and so do the numbers of the saved addresses, offers and alerts answers
-const { priceCheck, addressBook, offers, alerts } = require('./configCapeSwapBuying');
+const { priceCheck, addressBook, offers, alerts, klarna } = require('./configCapeSwapBuying');
 
 const sellerFee = money.sellerFeePercent;
 // An amount in dollars as the answers write it: $105, $10.50
 // A number of days as the answers write it: 1 day, 3 days
 const days = n => (n === 1 ? '1 day' : `${n} days`);
 const usd = cents => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
+// The Klarna answer's two amounts: $50 and $10,000
+const KLARNA_LOW = usd(klarna.minTotalInCents);
+const KLARNA_HIGH = `$${Math.round(klarna.maxTotalInCents / 100).toLocaleString('en-US')}`;
 // The seller fee on an item price, rounded to the nearest cent (the server rounds the same way)
 const feeOn = cents => Math.round((cents * sellerFee) / 100);
 // The example the answers use: a $105 item with $8 shipping
@@ -456,6 +459,25 @@ const configHeroDropHelp = {
           'Yes, when your phone or browser has Apple Pay or Google Pay set up. The button is at the top of the checkout page, under "Express checkout". If it is not there, this device or browser does not offer it, and you can pay with a card.',
           'Add your shipping address first. Then tap the button and confirm in Apple Pay or Google Pay.',
           'You pay the same total as with a card: the item price and shipping. There are no buyer fees. The payment is handled by Stripe.',
+        ],
+      },
+    },
+    {
+      // Klarna at checkout: the server setting CHECKOUT_KLARNA
+      topic: 'fees',
+      buying: 'checkoutKlarna',
+      question: {
+        id: 'klarna',
+        question: 'Can I pay with Klarna?',
+        check:
+          'New on Dec 17, 2026. Read it once against the checkout page, and against what Klarna shows on its own page, before CHECKOUT_KLARNA goes on at the live site.',
+        answer: [
+          `Yes, for an order in US dollars that ships to a US address and totals ${KLARNA_LOW} to ${KLARNA_HIGH}. At checkout, choose "Klarna" and press "Continue to Klarna".`,
+          "You finish on Klarna's own page. Klarna shows the ways you can pay, such as later or in parts, and decides whether it can offer them to you. Your plan and your payments are with Klarna, under Klarna's terms.",
+          'You pay the same total as with a card: the item price and shipping. There are no buyer fees from CapeSwap.',
+          `We hold the item for you for ${klarna.waitMinutes} minutes while you finish. If you stop, or Klarna says no, you are not charged, and you can pay with a card instead.`,
+          'A Klarna order is an order like any other. It is covered by the [CapeSwap Guarantee](returns), and a refund goes back through Klarna.',
+          'Klarna is not offered for local pickup, for an accepted offer, or in Family Mode.',
         ],
       },
     },

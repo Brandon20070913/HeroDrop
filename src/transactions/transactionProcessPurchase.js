@@ -3,11 +3,19 @@
  *   - default-purchase
  */
 
-import { PAYMENT_METHOD_CARD, stripePaymentMethodInfo } from './paymentMethods';
+import {
+  PAYMENT_METHOD_CARD,
+  PAYMENT_METHOD_KLARNA,
+  stripePaymentMethodInfo,
+} from './paymentMethods';
 // CapeSwap offers (Build 6, OFFERS): the offer steps and the states they lead to. They exist
 // only in the process versions behind the aliases default-purchase/offers-1 and offers-2
 // (ext/offers/default-purchase); the rules are in src/util/capeswapOffersCore.js.
 import * as offersCore from '../util/capeswapOffersCore';
+// Klarna at checkout (CHECKOUT_KLARNA): the Klarna steps. They exist only in the process
+// version behind the alias default-purchase/klarna-1 (ext/klarna/default-purchase); the rules
+// are in src/util/capeswapKlarnaCore.js.
+import * as klarnaCore from '../util/capeswapKlarnaCore';
 
 // 'transition/make-offer-1' -> 'MAKE_OFFER_1', 'offer-1-pending' -> 'OFFER_1_PENDING'
 const constantNameOf = name =>
@@ -122,6 +130,17 @@ export const transitions = {
   // CapeSwap offers (Build 6): MAKE_OFFER_1, ACCEPT_OFFER_1, COUNTER_OFFER_1, ...,
   // REQUEST_PAYMENT_FOR_OFFER, CONFIRM_OFFER_PAYMENT, EXPIRE_OFFER_HOLD, ...
   ...offerTransitions,
+
+  // Klarna at checkout (CHECKOUT_KLARNA). The buyer picks Klarna: the item is held while they
+  // pay on Klarna's own page.
+  REQUEST_KLARNA_PAYMENT: klarnaCore.REQUEST_KLARNA_PAYMENT,
+  // The buyer came back from Klarna and the payment went through
+  CONFIRM_KLARNA_PAYMENT: klarnaCore.CONFIRM_KLARNA_PAYMENT,
+  // The same, made by CapeSwap's server when the buyer paid and never came back
+  OPERATOR_CONFIRM_KLARNA_PAYMENT: klarnaCore.OPERATOR_CONFIRM_KLARNA_PAYMENT,
+  // Nobody paid in time, or CapeSwap's server ended the wait (the buyer pays another way)
+  EXPIRE_KLARNA_PAYMENT: klarnaCore.EXPIRE_KLARNA_PAYMENT,
+  CANCEL_KLARNA_PAYMENT: klarnaCore.CANCEL_KLARNA_PAYMENT,
 };
 
 /**
@@ -155,6 +174,9 @@ export const states = {
   // OFFER_PENDING_PAYMENT, OFFER_DECLINED, OFFER_WITHDRAWN, OFFER_EXPIRED, OFFER_CLOSED,
   // OFFER_HOLD_EXPIRED
   ...offerStates,
+
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer is at Klarna and has not paid yet
+  KLARNA_PENDING_PAYMENT: klarnaCore.STATES.WAITING,
 };
 
 // CapeSwap offers (Build 6): the offer part of the graph, { state: { on: { step: state } } }.
@@ -193,6 +215,8 @@ export const graph = {
         [transitions.REQUEST_PAYMENT]: states.PENDING_PAYMENT,
         // CapeSwap offers (Build 6): a first offer starts an order too
         ...offerGraphStates[states.INITIAL].on,
+        // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order starts with its own step
+        [transitions.REQUEST_KLARNA_PAYMENT]: states.KLARNA_PENDING_PAYMENT,
       },
     },
     [states.INQUIRY]: {
@@ -205,6 +229,16 @@ export const graph = {
       on: {
         [transitions.EXPIRE_PAYMENT]: states.PAYMENT_EXPIRED,
         [transitions.CONFIRM_PAYMENT]: states.PURCHASED,
+      },
+    },
+
+    // Klarna at checkout (CHECKOUT_KLARNA)
+    [states.KLARNA_PENDING_PAYMENT]: {
+      on: {
+        [transitions.CONFIRM_KLARNA_PAYMENT]: states.PURCHASED,
+        [transitions.OPERATOR_CONFIRM_KLARNA_PAYMENT]: states.PURCHASED,
+        [transitions.EXPIRE_KLARNA_PAYMENT]: states.PAYMENT_EXPIRED,
+        [transitions.CANCEL_KLARNA_PAYMENT]: states.PAYMENT_EXPIRED,
       },
     },
 
@@ -282,8 +316,12 @@ export const graph = {
 // that is not the one who ran it. Build 6B: CapeSwap's server pays an accepted offer with the
 // buyer's saved card because the buyer asked for that, so it reads as the buyer's own order
 // ("You placed an order"), the same as a payment made by hand. Null: go by who ran the step.
+// Klarna at checkout (CHECKOUT_KLARNA): the same for an order CapeSwap's server finished because
+// the buyer paid at Klarna and never came back. The buyer paid, so it is the buyer's order.
 export const actorOfPastTransition = transition =>
-  transition === transitions.AUTOPAY_OFFER ? offersCore.CUSTOMER : null;
+  [transitions.AUTOPAY_OFFER, transitions.OPERATOR_CONFIRM_KLARNA_PAYMENT].includes(transition)
+    ? offersCore.CUSTOMER
+    : null;
 
 // Check if a transition is the kind that should be rendered
 // when showing transition history (e.g. ActivityFeed)
@@ -295,6 +333,9 @@ export const isRelevantPastTransition = transition => {
     transitions.CONFIRM_OFFER_PAYMENT,
     // Build 6B: the same payment, made with the buyer's saved card
     transitions.AUTOPAY_OFFER,
+    // Klarna at checkout (CHECKOUT_KLARNA): the Klarna payment
+    transitions.CONFIRM_KLARNA_PAYMENT,
+    transitions.OPERATOR_CONFIRM_KLARNA_PAYMENT,
     transitions.AUTO_CANCEL,
     transitions.CANCEL,
     transitions.MARK_DELIVERED,
@@ -333,6 +374,8 @@ export const isPrivileged = transition => {
     transitions.REQUEST_PAYMENT_AFTER_INQUIRY,
     // CapeSwap offers (Build 6): every step that sets a price, holds stock or starts a payment
     ...offersCore.SERVER_ONLY_STEPS,
+    // Klarna at checkout (CHECKOUT_KLARNA): the step that sets the price and holds the item
+    transitions.REQUEST_KLARNA_PAYMENT,
   ].includes(transition);
 };
 
@@ -354,6 +397,10 @@ export const isPrivileged = transition => {
 export const supportedPayments = {
   stripe: {
     ...stripePaymentMethodInfo(PAYMENT_METHOD_CARD),
+    // Klarna at checkout (CHECKOUT_KLARNA). Listed here so the process knows its steps; the
+    // checkout page shows it only while the switch is on and the order fits
+    // (src/util/capeswapKlarna.js).
+    ...stripePaymentMethodInfo(PAYMENT_METHOD_KLARNA),
   },
 };
 
@@ -388,6 +435,23 @@ export const getCheckoutPaymentTransitions = ({
     return {
       requestPaymentTransition: transitions.REQUEST_PAYMENT_FOR_OFFER,
       confirmPaymentTransition: transitions.CONFIRM_OFFER_PAYMENT,
+    };
+  }
+
+  // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order has its own two steps. It is always
+  // a new order (or one that already waits for its Klarna payment).
+  if (paymentMethod === PAYMENT_METHOD_KLARNA) {
+    // (an order that has not started has no step yet, so it has no state either)
+    const isNewOrder = state == null || state === states.INITIAL;
+    if (!isNewOrder && state !== states.KLARNA_PENDING_PAYMENT) {
+      throw new Error(
+        unsupportedPaymentErrorMessage ||
+          `Unsupported payment: method=${paymentMethod}, state=${state}`
+      );
+    }
+    return {
+      requestPaymentTransition: transitions.REQUEST_KLARNA_PAYMENT,
+      confirmPaymentTransition: transitions.CONFIRM_KLARNA_PAYMENT,
     };
   }
 
@@ -427,6 +491,9 @@ export const hasPaymentExpired = tx => {
     // CapeSwap offers (Build 6): an accepted offer that was not paid in its 24 hours
     transitions.EXPIRE_OFFER_HOLD,
     transitions.EXPIRE_OFFER_PAYMENT,
+    // Klarna at checkout (CHECKOUT_KLARNA): nobody paid at Klarna, or the buyer pays another way
+    transitions.EXPIRE_KLARNA_PAYMENT,
+    transitions.CANCEL_KLARNA_PAYMENT,
   ].includes(tx?.attributes?.lastTransition);
 };
 
@@ -438,6 +505,9 @@ export const isRefunded = transition => {
     // CapeSwap offers (Build 6): a payment that was started and not finished in the hold
     transitions.EXPIRE_OFFER_PAYMENT,
     transitions.CANCEL_OFFER_PAYMENT,
+    // Klarna at checkout (CHECKOUT_KLARNA)
+    transitions.EXPIRE_KLARNA_PAYMENT,
+    transitions.CANCEL_KLARNA_PAYMENT,
     transitions.CANCEL,
     transitions.AUTO_CANCEL,
     transitions.AUTO_CANCEL_FROM_DISPUTED,

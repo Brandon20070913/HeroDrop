@@ -34,6 +34,13 @@
 //                         settings, with the business mailing address in
 //                         CAPESWAP_EMAIL_POSTAL_ADDRESS); without it the finds still show on
 //                         the Alerts page.
+//   CHECKOUT_KLARNA=true  Klarna at checkout (pay later). A "Klarna" choice next to the card
+//                         form, for a plain order in US dollars that ships to a US address and
+//                         totals $50 to $10,000. The buyer pays on Klarna's own page and comes
+//                         back. Klarna orders start on the process version behind
+//                         default-purchase/klarna-1 (ext/klarna/); card orders are unchanged.
+//                         It needs the Integration API keys (the server finishes an order
+//                         whose buyer paid at Klarna and never came back).
 //
 // (The file ends with "module.exports" on purpose: the server reads it too.)
 const configCapeSwapBuying = {
@@ -47,6 +54,7 @@ const configCapeSwapBuying = {
     { id: 'offers', setting: 'OFFERS' },
     { id: 'offersAutopay', setting: 'OFFERS_AUTOPAY' },
     { id: 'alerts', setting: 'ALERTS' },
+    { id: 'checkoutKlarna', setting: 'CHECKOUT_KLARNA' },
   ],
 
   // Build 1: the buyer's address book. It is kept in the buyer's own account, in the private
@@ -262,6 +270,37 @@ const configCapeSwapBuying = {
     // How often one person may ask (a brake, kept in this server's memory)
     perMinute: 30,
     perDay: 400,
+  },
+
+  // Klarna at checkout (CHECKOUT_KLARNA). The steps are in the purchase process on Sharetribe
+  // (ext/klarna/), the rules in src/util/capeswapKlarnaCore.js. The server checks every one of
+  // them again before an order starts.
+  klarna: {
+    // The purchase process version that has the Klarna steps. Only Klarna orders start on it;
+    // a card order keeps starting on the listing's own alias (default-purchase/release-1).
+    processAlias: 'default-purchase/klarna-1',
+    // Klarna is offered for orders in this currency that ship to this country
+    currency: 'USD',
+    country: 'US',
+    // The lowest and the highest total (everything in, in cents) Klarna is offered for.
+    // Klarna's fee is higher than a card's and CapeSwap carries it, so small orders stay
+    // card only.
+    minTotalInCents: 5000,
+    maxTotalInCents: 1000000,
+    // How long the item is held while the buyer is at Klarna. This one is for the wording: the
+    // timer itself is in the process (PT30M).
+    waitMinutes: 30,
+    // The server looks at waiting Klarna orders this often, in seconds, and tries to finish
+    // the ones that were paid
+    sweepSeconds: 60,
+    // A waiting order is first looked at when it is this old, in seconds (the buyer who comes
+    // straight back finishes the order themselves)
+    firstLookSeconds: 90,
+    // The most waiting orders looked at in one go
+    sweepMax: 40,
+    // How often one buyer may ask to pay another way (a brake, kept in this server's memory)
+    perMinute: 10,
+    perDay: 100,
   },
 };
 

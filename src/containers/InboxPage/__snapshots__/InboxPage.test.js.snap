@@ -6341,6 +6341,140 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/cancel-klarna-payment 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-CANCEL_KLARNA_PAYMENT-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.payment-expired.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/confirm-klarna-payment 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-CONFIRM_KLARNA_PAYMENT-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.purchased.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      >
+        <div
+          class="notificationDot"
+        />
+      </div>
+    </div>
+  </a>
+</div>
+`;
+
 exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/confirm-offer-payment 1`] = `
 <div
   class="item"
@@ -6653,6 +6787,71 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         >
           <span>
             InboxPage.default-purchase.reviewed.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-klarna-payment 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-EXPIRE_KLARNA_PAYMENT-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.payment-expired.status
           </span>
         </div>
       </div>
@@ -7255,6 +7454,75 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-confirm-klarna-payment 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-OPERATOR_CONFIRM_KLARNA_PAYMENT-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.purchased.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      >
+        <div
+          class="notificationDot"
+        />
+      </div>
+    </div>
+  </a>
+</div>
+`;
+
 exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-dispute 1`] = `
 <div
   class="item"
@@ -7494,6 +7762,71 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         >
           <span>
             InboxPage.default-purchase.delivered.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/request-klarna-payment 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-REQUEST_KLARNA_PAYMENT-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.klarna-pending-payment.status
           </span>
         </div>
       </div>

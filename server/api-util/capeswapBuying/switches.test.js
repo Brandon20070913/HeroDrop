@@ -45,6 +45,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: false,
       offersAutopay: false,
       alerts: false,
+      checkoutKlarna: false,
     });
   });
 
@@ -71,6 +72,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: true,
       offersAutopay: false,
       alerts: false,
+      checkoutKlarna: false,
     });
     // The setting for the lowest offer is a number, never a switch
     expect(buyingSwitches({ OFFERS_MIN_PERCENT: 'true' }).offers).toBe(false);
@@ -91,6 +93,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: false,
       offersAutopay: true,
       alerts: false,
+      checkoutKlarna: false,
     });
   });
 
@@ -108,6 +111,29 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: false,
       offersAutopay: false,
       alerts: true,
+      checkoutKlarna: false,
+    });
+  });
+
+  it('Klarna at checkout is off unless CHECKOUT_KLARNA is the word true', () => {
+    expect(configBuying.flags.find(f => f.id === 'checkoutKlarna').setting).toBe('CHECKOUT_KLARNA');
+    expect(isBuyingOn('checkoutKlarna', {})).toBe(false);
+    expect(isBuyingOn('checkoutKlarna', { CHECKOUT_KLARNA: '1' })).toBe(false);
+    expect(isBuyingOn('checkoutKlarna', { CHECKOUT_KLARNA: 'on' })).toBe(false);
+    expect(isBuyingOn('checkoutKlarna', { CHECKOUT_KLARNA: 'true' })).toBe(true);
+    // No other checkout switch turns it on, and it turns no other build on
+    expect(isBuyingOn('checkoutKlarna', { CHECKOUT_FAST: 'true', CHECKOUT_WALLETS: 'true' })).toBe(
+      false
+    );
+    expect(buyingSwitches({ CHECKOUT_KLARNA: 'true' })).toEqual({
+      checkoutFast: false,
+      checkoutWallets: false,
+      checkoutWalletsExpress: false,
+      buyerPriceCheck: false,
+      offers: false,
+      offersAutopay: false,
+      alerts: false,
+      checkoutKlarna: true,
     });
   });
 
@@ -124,6 +150,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: false,
       offersAutopay: false,
       alerts: false,
+      checkoutKlarna: false,
     });
   });
 
@@ -136,6 +163,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: false,
       offersAutopay: false,
       alerts: false,
+      checkoutKlarna: false,
     });
     expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
       checkoutFast: false,
@@ -145,6 +173,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offers: false,
       offersAutopay: false,
       alerts: false,
+      checkoutKlarna: false,
     });
   });
 });
