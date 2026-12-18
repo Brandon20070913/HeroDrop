@@ -12,6 +12,7 @@ import {
   getConsoleGroups,
   getFilterGroups,
   getOutsideUrl,
+  getSecureUrl,
   getSocialLinks,
   withCurrentYear,
 } from './SectionFooter.helpers';
@@ -121,12 +122,21 @@ const messages = {
   'HeroDrop.footer.copyright': '© {year} HeroDrop',
 };
 
-// Addresses are passed in here, so the tests do not depend on what configHeroDrop.js holds today
+// Addresses are passed in here, so the tests do not depend on what configHeroDrop.js (and the
+// REACT_APP_SOCIAL_* settings it reads) holds today
 const renderFooter = (props = {}, config = hostedConfig()) =>
-  render(<SectionFooter {...footerFromConsole} newsletterUrl="" redditUrl="" {...props} />, {
+  render(<SectionFooter {...footerFromConsole} newsletterUrl="" socialUrls={{}} {...props} />, {
     messages,
     config,
   });
+
+// All four social settings set
+const allSocialUrls = {
+  tiktok: 'https://www.tiktok.com/@capeswap',
+  youtube: 'https://www.youtube.com/@capeswap',
+  reddit: 'https://www.reddit.com/r/capeswap/',
+  discord: 'https://discord.gg/capeswap',
+};
 
 const getLinksNav = () => screen.getByRole('navigation', { name: LINKS_LABEL });
 
@@ -340,8 +350,20 @@ describe('SectionFooter', () => {
       expect(screen.getByText('A slogan from Console.')).toBeInTheDocument();
     });
 
-    it('shows one icon link per Console social link, in Console order', () => {
+    it('shows Instagram from Console and leaves out its TikTok and YouTube links', () => {
       renderFooter();
+
+      const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
+      const links = within(social).getAllByRole('link');
+      expect(links.map(link => link.getAttribute('title'))).toEqual(['Instagram']);
+      expect(links[0]).toHaveAttribute('href', 'https://www.instagram.com/example/');
+      // The old name's accounts typed in Console are never linked
+      expect(document.querySelector('a[href*="tiktok.com/@example"]')).toBeNull();
+      expect(document.querySelector('a[href*="youtube.com/@example"]')).toBeNull();
+    });
+
+    it('adds TikTok, YouTube, Reddit and Discord after Console links, each from its setting', () => {
+      renderFooter({ socialUrls: allSocialUrls });
 
       const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
       const links = within(social).getAllByRole('link');
@@ -349,11 +371,15 @@ describe('SectionFooter', () => {
         'Instagram',
         'TikTok',
         'YouTube',
+        'Reddit',
+        'Discord',
       ]);
       expect(links.map(link => link.getAttribute('href'))).toEqual([
         'https://www.instagram.com/example/',
-        'https://www.tiktok.com/@example',
-        'https://www.youtube.com/@example',
+        'https://www.tiktok.com/@capeswap',
+        'https://www.youtube.com/@capeswap',
+        'https://www.reddit.com/r/capeswap/',
+        'https://discord.gg/capeswap',
       ]);
 
       links.forEach(link => {
@@ -367,7 +393,7 @@ describe('SectionFooter', () => {
     });
 
     it('gives each icon link a label that says where it goes', () => {
-      renderFooter();
+      renderFooter({ socialUrls: allSocialUrls });
 
       const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
       const links = within(social).getAllByRole('link');
@@ -375,26 +401,26 @@ describe('SectionFooter', () => {
         'HeroDrop on Instagram',
         'HeroDrop on TikTok',
         'HeroDrop on YouTube',
+        'HeroDrop on Reddit',
+        'HeroDrop on Discord',
       ]);
       expect(screen.getByRole('link', { name: 'HeroDrop on Instagram' })).toBe(links[0]);
     });
 
-    it('leaves Reddit out until a Reddit address is set', () => {
-      renderFooter();
-      expect(screen.queryByRole('link', { name: 'HeroDrop on Reddit' })).not.toBeInTheDocument();
-    });
-
-    it('puts Reddit last, as an icon like the others', () => {
-      renderFooter({ redditUrl: 'https://www.reddit.com/r/example/' });
+    it('shows only the networks whose setting is a full https:// address', () => {
+      renderFooter({
+        socialUrls: {
+          tiktok: '',
+          youtube: 'http://www.youtube.com/@capeswap',
+          reddit: 'reddit.com/r/capeswap',
+          discord: '  https://discord.gg/capeswap  ',
+        },
+      });
 
       const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
       const links = within(social).getAllByRole('link');
-      const reddit = screen.getByRole('link', { name: 'HeroDrop on Reddit' });
-      expect(reddit).toBe(links[links.length - 1]);
-      expect(reddit).toHaveAttribute('href', 'https://www.reddit.com/r/example/');
-      expect(reddit).toHaveAttribute('target', '_blank');
-      expect(reddit).toHaveTextContent('');
-      expect(reddit.querySelectorAll('svg')).toHaveLength(1);
+      expect(links.map(link => link.getAttribute('title'))).toEqual(['Instagram', 'Discord']);
+      expect(links[1]).toHaveAttribute('href', 'https://discord.gg/capeswap');
     });
 
     it('leaves out a social link with an unknown network or an unsafe address', () => {
@@ -402,14 +428,14 @@ describe('SectionFooter', () => {
         socialMediaLinks: [
           socialLink('myspace', 'https://myspace.example.com/'),
           socialLink('facebook', 'javascript:alert(1)'),
-          socialLink('tiktok', 'https://www.tiktok.com/@example'),
+          socialLink('instagram', 'https://www.instagram.com/example/'),
         ],
       });
 
       const social = screen.getByRole('navigation', { name: SOCIAL_LABEL });
       const links = within(social).getAllByRole('link');
-      expect(links.map(link => link.getAttribute('title'))).toEqual(['TikTok']);
-      expect(links[0]).toHaveAttribute('href', 'https://www.tiktok.com/@example');
+      expect(links.map(link => link.getAttribute('title'))).toEqual(['Instagram']);
+      expect(links[0]).toHaveAttribute('href', 'https://www.instagram.com/example/');
     });
 
     it('leaves the row of icons out when there is no social link', () => {
@@ -509,22 +535,58 @@ describe('SectionFooter helpers', () => {
     });
   });
 
+  describe('getSecureUrl', () => {
+    it('takes a full https:// address only', () => {
+      expect(getSecureUrl('https://discord.gg/abc')).toBe('https://discord.gg/abc');
+      expect(getSecureUrl('  https://www.tiktok.com/@a  ')).toBe('https://www.tiktok.com/@a');
+      expect(getSecureUrl('http://www.reddit.com/r/a')).toBeNull();
+      expect(getSecureUrl('www.youtube.com/@a')).toBeNull();
+      expect(getSecureUrl('https://')).toBeNull();
+      expect(getSecureUrl('javascript:alert(1)')).toBeNull();
+      expect(getSecureUrl('')).toBeNull();
+      expect(getSecureUrl(undefined)).toBeNull();
+    });
+  });
+
   describe('getSocialLinks', () => {
     it('takes nothing as an empty list', () => {
-      expect(getSocialLinks(undefined, '')).toEqual([]);
+      expect(getSocialLinks(undefined, {})).toEqual([]);
       expect(getSocialLinks(null, undefined)).toEqual([]);
     });
 
-    it('adds Reddit after the Console links', () => {
+    it('keeps Instagram as Console has it, and drops TikTok and YouTube from Console', () => {
+      const fromConsole = [
+        socialLink('instagram', 'https://www.instagram.com/capeswap.official/'),
+        socialLink('tiktok', 'https://www.tiktok.com/@drophero.official?lang=en'),
+        socialLink('youtube', 'https://www.youtube.com/@HeroDrop.official'),
+      ];
+      expect(getSocialLinks(fromConsole, {}).map(link => [link.name, link.href])).toEqual([
+        ['Instagram', 'https://www.instagram.com/capeswap.official/'],
+      ]);
+    });
+
+    it('uses the setting address in place of a Console one', () => {
       const links = getSocialLinks(
-        [socialLink('instagram', 'https://www.instagram.com/example/')],
-        'https://www.reddit.com/r/example/'
+        [
+          socialLink('tiktok', 'https://www.tiktok.com/@drophero.official'),
+          socialLink('instagram', 'https://www.instagram.com/example/'),
+        ],
+        { tiktok: 'https://www.tiktok.com/@capeswap', discord: 'https://discord.gg/abc' }
       );
       expect(links.map(link => [link.name, link.href])).toEqual([
         ['Instagram', 'https://www.instagram.com/example/'],
-        ['Reddit', 'https://www.reddit.com/r/example/'],
+        ['TikTok', 'https://www.tiktok.com/@capeswap'],
+        ['Discord', 'https://discord.gg/abc'],
       ]);
       links.forEach(link => expect(typeof link.Icon).toBe('function'));
+    });
+
+    it('shows Reddit and Discord only when set', () => {
+      const names = urls => getSocialLinks([], urls).map(link => link.name);
+      expect(names({})).toEqual([]);
+      expect(names({ reddit: 'https://www.reddit.com/r/a/' })).toEqual(['Reddit']);
+      expect(names({ discord: 'https://discord.gg/a' })).toEqual(['Discord']);
+      expect(names(allSocialUrls)).toEqual(['TikTok', 'YouTube', 'Reddit', 'Discord']);
     });
   });
 

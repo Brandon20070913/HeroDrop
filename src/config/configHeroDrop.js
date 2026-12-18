@@ -14,10 +14,18 @@ const configHeroDrop = {
   // address of the newsletter sign-up page. Empty hides that block
   newsletterUrl: '',
 
-  // address of the HeroDrop Reddit page. Empty hides the Reddit icon in the footer.
-  // This is the profile page every visitor can see. The owner's link ended in "/history/" (a tab
-  // only the signed-in owner can open) and in share-tracking parts; both were left off.
-  redditUrl: 'https://www.reddit.com/user/HeroDrop/',
+  // The footer's TikTok, YouTube, Reddit and Discord icons. Each one shows only when its
+  // setting holds a full https:// address, and then links there. TikTok and YouTube links typed
+  // in Console are not used: they pointed to the old name's accounts. Instagram (and any other
+  // network) still comes from Console > Build > Content > Footer.
+  // The settings are read when the site is built: set them in .env (or on Render under
+  // Environment), then build and deploy again. See .env-template.
+  socialUrls: {
+    tiktok: process.env.REACT_APP_SOCIAL_TIKTOK_URL,
+    youtube: process.env.REACT_APP_SOCIAL_YOUTUBE_URL,
+    reddit: process.env.REACT_APP_SOCIAL_REDDIT_URL,
+    discord: process.env.REACT_APP_SOCIAL_DISCORD_URL,
+  },
 
   // where the Translate link goes
   translatePath: '/translate',

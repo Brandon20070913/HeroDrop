@@ -5,6 +5,7 @@ import { constructQueryParamName } from '../../../../util/search';
 import { exposeSocialMediaProps } from '../../Field/Field.helpers';
 import { getPlatformIcon, getPlatformName } from '../../Primitives/Link/SocialMediaLink';
 
+import { discordIcon } from './discordIcon';
 import { redditIcon } from './redditIcon';
 
 // ================ Copyright ================ //
@@ -61,18 +62,51 @@ const getBlockLinkHref = value => {
 // ================ Social links ================ //
 
 /**
- * One icon link per social link from Console, in Console order, with the template's own icons.
- * A link with a network the site does not know, or without a usable address, is left out.
- * Reddit (configHeroDrop.redditUrl) comes last: Console has no Reddit choice.
+ * A social link setting counts only when it is a full https:// address. Anything else (empty,
+ * http://, a bare name) is treated as "not set", so the icon stays hidden.
+ *
+ * @param {string?} value the address as set
+ * @returns {string|null} the address, or null
+ */
+export const getSecureUrl = value => {
+  const url = typeof value === 'string' ? value.trim() : '';
+  if (!/^https:\/\/[^\s/?#]+\S*$/i.test(url)) {
+    return null;
+  }
+  const cleanUrl = sanitizeUrl(url);
+  return cleanUrl === 'about:blank' ? null : cleanUrl;
+};
+
+// The networks whose address comes from a setting (configHeroDrop.socialUrls), never from
+// Console, in the order their icons come after Console's links. TikTok and YouTube are in
+// Console too, but their Console links are not used.
+const SETTING_NETWORKS = [
+  { id: 'tiktok', name: getPlatformName('tiktok'), Icon: getPlatformIcon('tiktok') },
+  { id: 'youtube', name: getPlatformName('youtube'), Icon: getPlatformIcon('youtube') },
+  { id: 'reddit', name: 'Reddit', Icon: redditIcon },
+  { id: 'discord', name: 'Discord', Icon: discordIcon },
+];
+const isSettingNetwork = platform => SETTING_NETWORKS.some(n => n.id === platform);
+
+/**
+ * The footer's social icons.
+ *
+ * - First, one icon per social link from Console, in Console order, with the template's own
+ *   icons (today: Instagram). A link with a network the site does not know, or without a
+ *   usable address, is left out.
+ * - TikTok and YouTube links from Console are always left out.
+ * - Then TikTok, YouTube, Reddit and Discord, each only when its setting is a full https://
+ *   address, linking to that address.
  *
  * @param {Array<Object>?} socialMediaLinks the social links saved in Console
- * @param {string?} redditUrl the address of the Reddit page
+ * @param {Object?} socialUrls the settings: { tiktok, youtube, reddit, discord }
  * @returns {Array<{ name: string, Icon: Function, href: string }>} links in the order shown
  */
-export const getSocialLinks = (socialMediaLinks, redditUrl) => {
+export const getSocialLinks = (socialMediaLinks, socialUrls) => {
   const links = Array.isArray(socialMediaLinks) ? socialMediaLinks : [];
   const fromConsole = links
     .map(sml => exposeSocialMediaProps(sml?.link || {}))
+    .filter(({ platform }) => !isSettingNetwork(platform))
     .map(({ platform, href }) => ({
       name: getPlatformName(platform),
       Icon: getPlatformIcon(platform),
@@ -80,10 +114,14 @@ export const getSocialLinks = (socialMediaLinks, redditUrl) => {
     }))
     .filter(({ name, Icon, href }) => name && Icon && href && href !== 'about:blank');
 
-  const redditHref = getOutsideUrl(redditUrl);
-  return redditHref
-    ? [...fromConsole, { name: 'Reddit', Icon: redditIcon, href: redditHref }]
-    : fromConsole;
+  const settings = socialUrls && typeof socialUrls === 'object' ? socialUrls : {};
+  const fromSettings = SETTING_NETWORKS.map(({ id, name, Icon }) => ({
+    name,
+    Icon,
+    href: getSecureUrl(settings[id]),
+  })).filter(({ href }) => !!href);
+
+  return [...fromConsole, ...fromSettings];
 };
 
 // ================ Row 1: link groups written in Console ================ //
