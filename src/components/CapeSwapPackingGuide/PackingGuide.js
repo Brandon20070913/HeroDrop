@@ -25,7 +25,10 @@ const Steps = ({ listing, shipDays }) => {
   const [tips, setTips] = useState(null);
   const { title = '', publicData = {}, price } = listing?.attributes || {};
   const kind = packingKind(publicData, title);
-  const steps = packingSteps(kind, { signatureAndInsurance: needsSignature(price) });
+  const steps = packingSteps(kind, {
+    signatureAndInsurance: needsSignature(price),
+    promisedShipDays: shipDays,
+  });
   const rulesLink = getPolicyLinkProps(POLICY_SHIPPING);
   const listingId = listing?.id?.uuid;
 

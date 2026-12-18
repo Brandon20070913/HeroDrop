@@ -3364,6 +3364,7 @@
   "HeroDrop.packing.step.graded": "Wrap the graded slab in bubble wrap and pack it inside a box.",
   "HeroDrop.packing.step.noMovement": "Fill any gaps so nothing moves when you shake the box.",
   "HeroDrop.packing.step.shipDays": "Ship within {days, plural, one {# business day} other {# business days}} of the order being paid.",
+  "HeroDrop.packing.step.shipPromise": "Ship within {days, plural, one {# business day} other {# business days}} of the order being paid. That's your own promise to buyers.",
   "HeroDrop.packing.step.signature": "The item is over $500: ship with signature confirmation and insurance for the full price.",
   "HeroDrop.packing.step.statue": "Double box it: the statue in its own box with padding, inside a bigger box with padding all round.",
   "HeroDrop.packing.step.tracking": "Use tracking, and send the tracking number in the order chat the day it ships.",
