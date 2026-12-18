@@ -137,12 +137,15 @@ export const withSeen = (seen, orderId, at) => {
  * @param {string} params.currentUserId
  * @param {Object} params.seen
  * @param {number} params.now
+ * @param {Array<string>?} params.lastTransitions only orders whose last step is one of these
+ *   (fix round 2, fix 1: Sales leaves out checkouts that were never paid)
  * @returns {Promise<Array<{id: string, at: string}>>} the orders, with their newest message's
  *   time (ISO)
  */
-export const unreadChatsFor = async ({ sdk, only, currentUserId, seen, now }) => {
+export const unreadChatsFor = async ({ sdk, only, currentUserId, seen, now, lastTransitions }) => {
   const response = await sdk.transactions.query({
     only,
+    ...(Array.isArray(lastTransitions) ? { lastTransitions } : {}),
     sort: 'lastMessageAt,createdAt',
     page: 1,
     perPage: MAX_CHECKED_PER_SIDE,

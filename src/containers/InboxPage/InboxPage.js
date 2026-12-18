@@ -39,6 +39,7 @@ import { isUnpaidOfferStep } from '../../util/capeswapOffersCore';
 import {
   UNFINISHED_VIEW,
   isShownUnfinishedCheckout,
+  isNeverPaidCheckout,
   isUnfinishedCheckout,
   isUnfinishedView,
 } from '../../util/capeswapUnfinishedCheckouts';
@@ -401,6 +402,11 @@ export const InboxPageComponent = props => {
     // Pre-launch fix 1: unfinished checkouts are rows of their own small list only, and only
     // for 24 hours
     if (isOrders && (isUnfinished ? !isShownUnfinishedCheckout(tx) : isUnfinishedCheckout(tx))) {
+      return null;
+    }
+    // Fix round 2, fix 1: a checkout that was never paid is not a sale. (The list asks
+    // Sharetribe without them; this keeps one out if it was already in the page's data.)
+    if (!isOrders && isNeverPaidCheckout(tx)) {
       return null;
     }
     const transactionRole = isOrders ? TX_TRANSITION_ACTOR_CUSTOMER : TX_TRANSITION_ACTOR_PROVIDER;

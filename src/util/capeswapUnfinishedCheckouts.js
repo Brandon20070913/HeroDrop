@@ -24,6 +24,19 @@ const UNFINISHED_CHECKOUT_STEPS = [
   'transition/cancel-klarna-payment',
 ];
 
+// Fix round 2, fix 1: the steps of a checkout that is still waiting for its payment. The
+// buyer pressed Pay (or chose Klarna) and nothing was paid yet. It may still be paid; if not,
+// it ends with one of the steps above.
+const WAITING_FOR_PAYMENT_STEPS = [
+  'transition/request-payment',
+  'transition/request-payment-after-inquiry',
+  'transition/request-klarna-payment',
+];
+
+// Every step after which an order has not been paid: waiting for the payment, or ended
+// without one. A seller has nothing to do with such an order, so it is not a sale.
+const NEVER_PAID_STEPS = [...WAITING_FOR_PAYMENT_STEPS, ...UNFINISHED_CHECKOUT_STEPS];
+
 // How long an unfinished checkout stays under the "Unfinished checkouts" link
 const UNFINISHED_KEEP_HOURS = 24;
 const HOUR_MS = 60 * 60 * 1000;
@@ -76,6 +89,25 @@ const withoutUnfinishedCheckoutSteps = transitions =>
   (Array.isArray(transitions) ? transitions : []).filter(t => !isUnfinishedCheckoutStep(t));
 
 /**
+ * Fix round 2, fix 1: is this order a checkout that was never paid (waiting for its payment,
+ * or ended without one)? The seller's Sales list leaves these out.
+ *
+ * @param {Object} tx an order (attributes.lastTransition)
+ * @returns {boolean}
+ */
+const isNeverPaidCheckout = tx => NEVER_PAID_STEPS.includes(tx?.attributes?.lastTransition);
+
+/**
+ * Fix round 2, fix 1: every step a Sales list asks for, so a checkout that was never paid is
+ * left out by Sharetribe itself and each page of the list still has its full number of rows.
+ *
+ * @param {Array<string>} transitions every step the site knows
+ * @returns {Array<string>}
+ */
+const withoutNeverPaidSteps = transitions =>
+  (Array.isArray(transitions) ? transitions : []).filter(t => !NEVER_PAID_STEPS.includes(t));
+
+/**
  * Is the Purchases list asked for its unfinished checkouts? (?view=unfinished)
  *
  * @param {Object?} searchParams the parsed query string
@@ -84,13 +116,17 @@ const withoutUnfinishedCheckoutSteps = transitions =>
 const isUnfinishedView = searchParams => searchParams?.view === UNFINISHED_VIEW;
 
 module.exports = {
+  NEVER_PAID_STEPS,
   UNFINISHED_CHECKOUT_STEPS,
   UNFINISHED_KEEP_HOURS,
   UNFINISHED_MAX,
   UNFINISHED_VIEW,
+  WAITING_FOR_PAYMENT_STEPS,
+  isNeverPaidCheckout,
   isShownUnfinishedCheckout,
   isUnfinishedCheckout,
   isUnfinishedCheckoutStep,
   isUnfinishedView,
+  withoutNeverPaidSteps,
   withoutUnfinishedCheckoutSteps,
 };

@@ -979,13 +979,22 @@ describe('InboxPage', () => {
       ).toBe('/inbox/orders');
     });
 
-    it("leaves a seller's Sales list as it was", async () => {
-      const sellerState = stateOf(0, [paid, fresh]);
+    // Fix round 2, fix 1: a checkout that was never paid is not a sale. The seller has nothing
+    // to do with it, so it is not a row of Sales at all (no link, no list, no count).
+    it("keeps every checkout that was never paid off a seller's Sales list", async () => {
+      const waiting = txOf('waiting', purchaseTransitions.REQUEST_PAYMENT, hoursAgo(0.1));
+      const klarnaWaiting = txOf(
+        'klarna-waiting',
+        purchaseTransitions.REQUEST_KLARNA_PAYMENT,
+        hoursAgo(0.2)
+      );
+      const sellerState = stateOf(0, [paid, fresh, old, klarna, waiting, klarnaWaiting]);
       sellerState.user.currentUser = createCurrentUser('provider');
       render(<InboxPage {...propsFor('sales')} />, { initialState: sellerState });
       await waitFor(() => {
-        expect(rowLinks().sort()).toEqual(['/sale/expired-fresh', '/sale/paid1']);
+        expect(rowLinks()).toEqual(['/sale/paid1']);
       });
+      expect(screen.queryByText(/payment-expired\.status/)).toBeNull();
       expect(screen.queryByRole('link', { name: 'HeroDrop.inbox.unfinished.link' })).toBeNull();
     });
   });

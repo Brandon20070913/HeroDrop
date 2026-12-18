@@ -2,7 +2,10 @@
  * CapeSwap pre-launch fix 1: what the Purchases list asks Sharetribe for.
  */
 import { loadDataThunk } from './InboxPage.duck';
-import { UNFINISHED_CHECKOUT_STEPS } from '../../util/capeswapUnfinishedCheckouts';
+import {
+  NEVER_PAID_STEPS,
+  UNFINISHED_CHECKOUT_STEPS,
+} from '../../util/capeswapUnfinishedCheckouts';
 
 const HOUR = 60 * 60 * 1000;
 const txOf = (id, lastTransition, hoursAgo) => ({
@@ -93,13 +96,55 @@ describe('InboxPage.duck: unfinished checkouts', () => {
     expect(action.payload.unfinishedCount).toBe(2);
   });
 
-  it("a seller's Sales list is asked for as before: nothing is left out, nothing is counted", async () => {
+  // Fix round 2, fix 1: a checkout that was never paid is not a sale
+  it("a seller's Sales list leaves out every checkout that was never paid, in the query", async () => {
     const sdk = fakeSdk();
     const action = await load(sdk, 'sales');
     expect(sdk.transactions.query).toHaveBeenCalledTimes(1);
     const asked = sdk.transactions.query.mock.calls[0][0];
     expect(asked.only).toBe('sale');
-    expect(asked.lastTransitions).toBeUndefined();
+    NEVER_PAID_STEPS.forEach(step => {
+      expect(asked.lastTransitions).not.toContain(step);
+    });
+    // Paid, shipped, completed and cancelled sales are still asked for
+    [
+      'transition/confirm-payment',
+      'transition/confirm-klarna-payment',
+      'transition/confirm-offer-payment',
+      'transition/mark-delivered',
+      'transition/auto-complete',
+      'transition/cancel',
+    ].forEach(step => {
+      expect(asked.lastTransitions).toContain(step);
+    });
+    // Unpaid offers are on the Offers tab only
+    expect(asked.lastTransitions).not.toContain('transition/make-offer-1');
+    // Each page still asks for its full number of rows, and nothing is counted for the seller
+    expect(asked.perPage).toBe(10);
     expect(action.payload.unfinishedCount).toBe(0);
+  });
+
+  it('Sales leaves them out also while offers are on', async () => {
+    const sdk = fakeSdk();
+    await load(sdk, 'sales', '', { offers: true });
+    const asked = sdk.transactions.query.mock.calls[0][0];
+    expect(asked.lastTransitions).not.toContain('transition/expire-payment');
+    expect(asked.lastTransitions).not.toContain('transition/request-klarna-payment');
+    expect(asked.lastTransitions).not.toContain('transition/make-offer-1');
+    expect(asked.lastTransitions).toContain('transition/autopay-offer');
+  });
+
+  it('the never-paid steps are the payment waits and every way a payment ends unpaid', () => {
+    expect(NEVER_PAID_STEPS).toEqual(
+      expect.arrayContaining([
+        'transition/request-payment',
+        'transition/request-payment-after-inquiry',
+        'transition/request-klarna-payment',
+        'transition/expire-payment',
+        'transition/expire-klarna-payment',
+        'transition/cancel-klarna-payment',
+      ])
+    );
+    expect(NEVER_PAID_STEPS).toHaveLength(6);
   });
 });

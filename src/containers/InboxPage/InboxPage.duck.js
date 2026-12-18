@@ -5,13 +5,13 @@ import {
   getAllTransitionsForEveryProcess,
   getSupportedProcessesInfo,
 } from '../../transactions/transaction';
-import { isBuyingOnInState } from '../../util/capeswapBuying';
 import { UNPAID_OFFER_STEPS } from '../../util/capeswapOffersCore';
 import {
   UNFINISHED_CHECKOUT_STEPS,
   UNFINISHED_MAX,
   isShownUnfinishedCheckout,
   isUnfinishedView,
+  withoutNeverPaidSteps,
   withoutUnfinishedCheckoutSteps,
 } from '../../util/capeswapUnfinishedCheckouts';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
@@ -187,7 +187,7 @@ const countUnfinishedCheckouts = (sdk, processNames) =>
     .catch(() => 0);
 
 const loadDataPayloadCreator = ({ params, search }, thunkApi) => {
-  const { dispatch, getState, rejectWithValue, extra: sdk } = thunkApi;
+  const { dispatch, rejectWithValue, extra: sdk } = thunkApi;
   const { tab } = params;
   if (tab === 'offers') {
     return loadOffers({ search }, thunkApi);
@@ -211,22 +211,22 @@ const loadDataPayloadCreator = ({ params, search }, thunkApi) => {
     return loadUnfinishedCheckouts(processNames, thunkApi);
   }
 
-  // CapeSwap offers (Build 6): while offers are on, an offer that was not paid is not an order
-  // or a sale yet. It is on the Offers tab; these two tabs ask for everything else.
-  const offersOn = isBuyingOnInState(getState(), 'offers');
-  // Pre-launch fix 1: an unfinished checkout is not a purchase. (A seller's Sales list is as
-  // it was.)
+  // CapeSwap offers (Build 6): an offer that was not paid is not an order or a sale yet. It is
+  // on the Offers tab; these two tabs ask for everything else.
+  // Pre-launch fix 1: an unfinished checkout is not a purchase.
+  // Fix round 2, fix 1: and a checkout that was never paid (still waiting for its payment, or
+  // ended without one) is not a sale. Sharetribe leaves them out of the answer, so every page
+  // of Sales still has its full number of rows.
   const everyStep = [...new Set(getAllTransitionsForEveryProcess())];
   const withoutUnpaidOffers = steps => steps.filter(step => !UNPAID_OFFER_STEPS.includes(step));
-  const lastTransitionsMaybe = isOrders
-    ? {
-        lastTransitions: withoutUnfinishedCheckoutSteps(
-          offersOn ? withoutUnpaidOffers(everyStep) : everyStep
-        ),
-      }
-    : offersOn
-    ? { lastTransitions: withoutUnpaidOffers(everyStep) }
-    : {};
+  // (An unpaid offer is never a row of these two tabs, also while offers are off; it is left
+  // out here so no page comes back short.)
+  const askedSteps = withoutUnpaidOffers(everyStep);
+  const lastTransitionsMaybe = {
+    lastTransitions: isOrders
+      ? withoutUnfinishedCheckoutSteps(askedSteps)
+      : withoutNeverPaidSteps(askedSteps),
+  };
 
   const apiQueryParams = {
     only: onlyFilter,

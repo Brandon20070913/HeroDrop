@@ -200,6 +200,23 @@ describe('finding chats with a new message', () => {
     ).toEqual([]);
     expect(old.messages.query).toHaveBeenCalledTimes(1);
   });
+
+  // Fix round 2, fix 1: the Sales number leaves out checkouts that were never paid
+  it('asks only for the given last steps when there are some', async () => {
+    const sdk = fakeSdk([]);
+    const steps = ['transition/confirm-payment', 'transition/mark-delivered'];
+    await unreadChatsFor({
+      sdk,
+      only: 'sale',
+      currentUserId: ME,
+      seen: {},
+      now: NOW,
+      lastTransitions: steps,
+    });
+    expect(sdk.transactions.query.mock.calls[0][0].lastTransitions).toEqual(steps);
+    await unreadChatsFor({ sdk, only: 'order', currentUserId: ME, seen: {}, now: NOW });
+    expect(sdk.transactions.query.mock.calls[1][0].lastTransitions).toBeUndefined();
+  });
 });
 
 describe('a check that finishes after an order was opened', () => {

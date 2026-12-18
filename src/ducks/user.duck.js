@@ -6,9 +6,11 @@ import { LISTING_STATE_DRAFT } from '../util/types';
 import { isForbiddenError, storableError } from '../util/errors';
 import { isUserAuthorized } from '../util/userHelpers';
 import {
+  getAllTransitionsForEveryProcess,
   getStatesNeedingProviderAttention,
   getStatesNeedingCustomerAttention,
 } from '../transactions/transaction';
+import { withoutNeverPaidSteps } from '../util/capeswapUnfinishedCheckouts';
 import {
   offerStatesNeedingCustomerAttention,
   offerStatesNeedingProviderAttention,
@@ -230,7 +232,24 @@ const fetchUnreadChatsPayloadCreator = async (arg, { getState, extra: sdk, rejec
   const now = Date.now();
   try {
     const [order, sale] = await Promise.all(
-      ['order', 'sale'].map(only => unreadChatsFor({ sdk, only, currentUserId, seen, now }))
+      ['order', 'sale'].map(only =>
+        unreadChatsFor({
+          sdk,
+          only,
+          currentUserId,
+          seen,
+          now,
+          // Fix round 2, fix 1: a checkout that was never paid is not a sale, so it never
+          // counts toward the Sales number
+          ...(only === 'sale'
+            ? {
+                lastTransitions: withoutNeverPaidSteps([
+                  ...new Set(getAllTransitionsForEveryProcess()),
+                ]),
+              }
+            : {}),
+        })
+      )
     );
     return { order, sale };
   } catch (e) {

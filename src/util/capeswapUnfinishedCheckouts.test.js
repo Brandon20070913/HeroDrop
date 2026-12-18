@@ -1,9 +1,12 @@
 const {
+  NEVER_PAID_STEPS,
   UNFINISHED_CHECKOUT_STEPS,
   UNFINISHED_KEEP_HOURS,
+  isNeverPaidCheckout,
   isShownUnfinishedCheckout,
   isUnfinishedCheckout,
   isUnfinishedView,
+  withoutNeverPaidSteps,
   withoutUnfinishedCheckoutSteps,
 } = require('./capeswapUnfinishedCheckouts');
 const pauseCore = require('./capeswapBuyerPauseCore');
@@ -84,5 +87,55 @@ describe('unfinished checkouts', () => {
     expect(isUnfinishedView({ view: 'other' })).toBe(false);
     expect(isUnfinishedView({})).toBe(false);
     expect(isUnfinishedView(null)).toBe(false);
+  });
+});
+
+// Fix round 2, fix 1: a checkout that was never paid is not a sale
+describe('checkouts that were never paid', () => {
+  it('are the ones waiting for their payment and the ones that ended without one', () => {
+    [
+      'transition/request-payment',
+      'transition/request-payment-after-inquiry',
+      'transition/request-klarna-payment',
+      ...UNFINISHED_CHECKOUT_STEPS,
+    ].forEach(step => {
+      expect(isNeverPaidCheckout(tx(step, NOW))).toBe(true);
+    });
+    [
+      'transition/confirm-payment',
+      'transition/confirm-klarna-payment',
+      'transition/operator-confirm-klarna-payment',
+      'transition/confirm-offer-payment',
+      'transition/autopay-offer',
+      'transition/mark-delivered',
+      'transition/cancel',
+    ].forEach(step => {
+      expect(isNeverPaidCheckout(tx(step, NOW))).toBe(false);
+    });
+    expect(isNeverPaidCheckout(null)).toBe(false);
+  });
+
+  it('every step that leads from them goes to a paid state or to "Payment expired"', () => {
+    // So no other way out of an unpaid checkout is missed
+    const from = [states.PENDING_PAYMENT, states.KLARNA_PENDING_PAYMENT];
+    from.forEach(state => {
+      Object.values(graph.states[state].on).forEach(to => {
+        expect([states.PURCHASED, states.PAYMENT_EXPIRED]).toContain(to);
+      });
+    });
+    const intoExpired = Object.values(graph.states)
+      .flatMap(s => Object.entries(s.on || {}))
+      .filter(([, to]) => to === states.PAYMENT_EXPIRED)
+      .map(([step]) => step);
+    intoExpired.forEach(step => expect(NEVER_PAID_STEPS).toContain(step));
+  });
+
+  it('are left out of the steps a Sales list asks for, and nothing else is', () => {
+    const steps = ['transition/confirm-payment', ...NEVER_PAID_STEPS, 'transition/cancel'];
+    expect(withoutNeverPaidSteps(steps)).toEqual([
+      'transition/confirm-payment',
+      'transition/cancel',
+    ]);
+    expect(withoutNeverPaidSteps(null)).toEqual([]);
   });
 });
