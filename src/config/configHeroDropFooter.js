@@ -62,7 +62,7 @@ const configHeroDropFooter = {
         },
         { label: 'HeroDrop.footer.link.translate', page: 'TranslatePage' },
         // these two ask a signed-out visitor to sign in first
-        { label: 'HeroDrop.footer.link.favorites', page: 'FavoriteListingsPage' },
+        { label: 'HeroDrop.footer.link.hearts', page: 'FavoriteListingsPage' },
         { label: 'HeroDrop.footer.link.cart', page: 'CartPage' },
       ],
     },

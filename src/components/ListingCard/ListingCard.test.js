@@ -139,10 +139,10 @@ describe('ListingCard', () => {
     );
     const { getByRole, getAllByRole } = render(<ListingCard listing={listing} intl={fakeIntl} />, {
       config: getHeroDropConfig(),
-      messages: { 'HeroDrop.favorites.save': 'Save {title} to favorites' },
+      messages: { 'HeroDrop.hearts.save': 'Save {title} to your hearts' },
     });
 
-    const heart = getByRole('button', { name: 'Save Red cape to favorites' });
+    const heart = getByRole('button', { name: 'Save Red cape to your hearts' });
     const link = getByRole('link');
     // A button inside a link is not allowed, and a click on it would open the listing
     expect(link).not.toContainElement(heart);

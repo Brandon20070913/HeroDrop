@@ -64,7 +64,7 @@ describe('SectionPickedForYou', () => {
     expect(within(card).getByText('@vaultkid')).toBeInTheDocument();
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/l/pick-0/pick-0');
     expect(
-      within(card).getByRole('button', { name: 'HeroDrop.favorites.save' })
+      within(card).getByRole('button', { name: 'HeroDrop.hearts.save' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'HeroDrop.homeSections.pickedForYou.seeAllLabel' })

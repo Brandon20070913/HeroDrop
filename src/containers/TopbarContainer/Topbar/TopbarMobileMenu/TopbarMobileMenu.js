@@ -321,7 +321,7 @@ const TopbarMobileMenu = props => {
           {/* HeroDrop: the listings saved with the heart */}
           <li className={classNames(css.navigationLink, currentPageClass('FavoriteListingsPage'))}>
             <NamedLink name="FavoriteListingsPage">
-              <FormattedMessage id="HeroDrop.favorites.link" />
+              <FormattedMessage id="HeroDrop.hearts.link" />
             </NamedLink>
           </li>
           {/* HeroDrop: the shopping cart */}

@@ -103,14 +103,14 @@ const setup = options => {
 describe('FavoriteButton', () => {
   it('is a button with a label that names the listing', () => {
     setup();
-    const heart = screen.getByRole('button', { name: 'Save Red cape to favorites' });
+    const heart = screen.getByRole('button', { name: 'Save Red cape to your hearts' });
     expect(heart).toHaveAttribute('type', 'button');
     expect(heart).toHaveAttribute('data-saved', 'false');
   });
 
   it('shows a saved listing as saved', () => {
     setup({ favorites: [A] });
-    const heart = screen.getByRole('button', { name: 'Remove Red cape from favorites' });
+    const heart = screen.getByRole('button', { name: 'Remove Red cape from your hearts' });
     expect(heart).toHaveAttribute('data-saved', 'true');
     expect(heart).toHaveClass('saved');
   });
@@ -118,14 +118,14 @@ describe('FavoriteButton', () => {
   it('saves the listing on a click, without opening it', async () => {
     const { sdk, cardClicked } = setup();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Save Red cape to favorites' }));
+    await user.click(screen.getByRole('button', { name: 'Save Red cape to your hearts' }));
 
     await waitFor(() => expect(sdk.currentUser.updateProfile).toHaveBeenCalledTimes(1));
     expect(sdk.currentUser.updateProfile).toHaveBeenCalledWith(
       { privateData: { favorites: [A] } },
       { expand: true }
     );
-    expect(screen.getByRole('button', { name: 'Remove Red cape from favorites' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Remove Red cape from your hearts' })).toHaveAttribute(
       'data-saved',
       'true'
     );
@@ -137,7 +137,7 @@ describe('FavoriteButton', () => {
   it('removes a saved listing on a click', async () => {
     const { sdk } = setup({ favorites: [A] });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Remove Red cape from favorites' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Red cape from your hearts' }));
 
     await waitFor(() =>
       expect(sdk.currentUser.updateProfile).toHaveBeenCalledWith(
@@ -145,26 +145,26 @@ describe('FavoriteButton', () => {
         { expand: true }
       )
     );
-    expect(screen.getByRole('button', { name: 'Save Red cape to favorites' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Red cape to your hearts' })).toBeInTheDocument();
   });
 
   it('works with the keyboard', async () => {
     const { sdk } = setup();
     const user = userEvent.setup();
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Save Red cape to favorites' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Save Red cape to your hearts' })).toHaveFocus();
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(sdk.currentUser.updateProfile).toHaveBeenCalledTimes(1));
     expect(
-      screen.getByRole('button', { name: 'Remove Red cape from favorites' })
+      screen.getByRole('button', { name: 'Remove Red cape from your hearts' })
     ).toBeInTheDocument();
   });
 
   it('sends a signed-out visitor to the sign-in page, with the way back', async () => {
     const { sdk, cardClicked } = setup({ signedIn: false });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Save Red cape to favorites' }));
+    await user.click(screen.getByRole('button', { name: 'Save Red cape to your hearts' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent(`/login from ${PAGE}`);
     // The listing is remembered, to be saved after signing in (user friction #21)
@@ -177,10 +177,10 @@ describe('FavoriteButton', () => {
   it('puts the heart back and says so when the save fails', async () => {
     setup({ fail: true });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Save Red cape to favorites' }));
+    await user.click(screen.getByRole('button', { name: 'Save Red cape to your hearts' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save. Try again.');
-    expect(screen.getByRole('button', { name: 'Save Red cape to favorites' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Save Red cape to your hearts' })).toHaveAttribute(
       'data-saved',
       'false'
     );
@@ -191,7 +191,7 @@ describe('FavoriteButton', () => {
     try {
       setup({ fail: true });
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      await user.click(screen.getByRole('button', { name: 'Save Red cape to favorites' }));
+      await user.click(screen.getByRole('button', { name: 'Save Red cape to your hearts' }));
       expect(await screen.findByRole('alert')).toBeInTheDocument();
 
       act(() => {
@@ -225,8 +225,8 @@ describe('FavoriteButton', () => {
 // browser the member can be in the store before the first draw (src/index.js asks who is signed
 // in first), with their saved list.
 describe('FavoriteButton: when the page wakes up in the browser', () => {
-  const SAVE = 'Save Red cape to favorites';
-  const REMOVE = 'Remove Red cape from favorites';
+  const SAVE = 'Save Red cape to your hearts';
+  const REMOVE = 'Remove Red cape from your hearts';
 
   // Here the server's draw is made where a browser window exists, so React warns that layout
   // effects do nothing on the server (the store's wrapper has one, and so has the heart's

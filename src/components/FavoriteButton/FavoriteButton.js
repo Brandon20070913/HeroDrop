@@ -92,7 +92,7 @@ export const FavoriteButton = props => {
   };
 
   const label = intl.formatMessage(
-    { id: isSaved ? 'HeroDrop.favorites.remove' : 'HeroDrop.favorites.save' },
+    { id: isSaved ? 'HeroDrop.hearts.remove' : 'HeroDrop.hearts.save' },
     { title: listingTitle }
   );
   const errorMessage = hasError

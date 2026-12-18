@@ -36,7 +36,9 @@ const GONE = '33333333-3333-4333-8333-333333333333';
 const NEWEST = '44444444-4444-4444-8444-444444444444';
 
 const favoriteMessages = Object.fromEntries(
-  Object.entries(messages).filter(([key]) => key.startsWith('HeroDrop.favorites.'))
+  Object.entries(messages).filter(
+    ([key]) => key.startsWith('HeroDrop.favorites.') || key.startsWith('HeroDrop.hearts.')
+  )
 );
 
 const config = getHostedConfiguration();
@@ -148,7 +150,7 @@ describe('FavoriteListingsPage', () => {
       render(<FavoriteListingsPage />, { initialState: state, config, messages: favoriteMessages });
     });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Favorites' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Hearts' })).toBeInTheDocument();
 
     const cards = screen.getAllByRole('listitem').filter(li => li.querySelector('.heart'));
     expect(cards).toHaveLength(3);
@@ -162,12 +164,12 @@ describe('FavoriteListingsPage', () => {
 
     // Every card has a filled heart that takes the listing off the list
     expect(
-      within(cards[0]).getByRole('button', { name: 'Remove Red cape from favorites' })
+      within(cards[0]).getByRole('button', { name: 'Remove Red cape from your hearts' })
     ).toHaveAttribute('data-saved', 'true');
 
     // Nothing is missing, so there is no note
     expect(screen.queryByText(/no longer available/)).not.toBeInTheDocument();
-    expect(screen.queryByText('No favorites yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No hearts yet')).not.toBeInTheDocument();
   });
 
   it('leaves a closed listing off and offers to take it off the list', async () => {
@@ -191,7 +193,7 @@ describe('FavoriteListingsPage', () => {
       render(<FavoriteListingsPage />, { initialState: state, config, messages: favoriteMessages });
     });
 
-    expect(screen.getByRole('heading', { level: 2, name: 'No favorites yet' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'No hearts yet' })).toBeInTheDocument();
     expect(screen.getByText('Tap the heart on any listing to save it here.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Shop all' })).toHaveAttribute('href', '/s');
   });
@@ -203,7 +205,7 @@ describe('FavoriteListingsPage', () => {
     });
 
     expect(screen.getByText('1 saved listing is no longer available.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'No favorites yet' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'No hearts yet' })).toBeInTheDocument();
   });
 
   it('says so when the list could not be loaded', async () => {
@@ -213,8 +215,8 @@ describe('FavoriteListingsPage', () => {
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'We could not load your favorites. Refresh the page to try again.'
+      'We could not load your hearts. Refresh the page to try again.'
     );
-    expect(screen.queryByText('No favorites yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No hearts yet')).not.toBeInTheDocument();
   });
 });

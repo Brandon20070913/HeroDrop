@@ -188,7 +188,7 @@ const profileMenuItems = props => {
         name="FavoriteListingsPage"
       >
         <span className={css.menuItemBorder} />
-        <FormattedMessage id="HeroDrop.favorites.link" />
+        <FormattedMessage id="HeroDrop.hearts.link" />
       </NamedLink>
     </MenuItem>,
     showManageListingsLink ? (
