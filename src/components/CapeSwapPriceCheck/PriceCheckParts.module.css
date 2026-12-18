@@ -114,4 +114,12 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+
+  /* Touch screens: a 44px-tall tap area. The link sits in a sentence and can wrap, so it gets
+     padding above and below: on a line of text that moves nothing. "position: relative" keeps
+     the padding over the text on the lines next to it. */
+  @media (pointer: coarse) {
+    position: relative;
+    padding: 14px 0;
+  }
 }

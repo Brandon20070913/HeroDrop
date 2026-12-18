@@ -240,6 +240,21 @@
     outline: 2px solid var(--hd-white);
     outline-offset: 4px;
   }
+
+  /* Touch screens: an unseen 44px-tall tap area around the 34px logo. The logo keeps its size. */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+  }
 }
 
 .logo {

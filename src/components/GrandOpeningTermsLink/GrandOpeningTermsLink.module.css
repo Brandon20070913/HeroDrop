@@ -19,6 +19,22 @@
     outline-offset: 2px;
     border-radius: 2px;
   }
+
+  /* Touch screens: an unseen 44px-tall tap area around the small link, like the offer bar's
+     "Shop now". The text keeps its size. */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+  }
 }
 
 .onDark,

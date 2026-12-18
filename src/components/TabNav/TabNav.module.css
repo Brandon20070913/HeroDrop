@@ -46,6 +46,14 @@
     color: var(--colorBlack);
   }
 
+  /* Touch screens, where the tabs are a row: 44px tall instead of 42px, for a thumb. The row
+     scrolls sideways, which would cut off an unseen tap area, so the tabs grow by 1px at the top
+     and bottom. From 1024px wide the tabs are a column and keep their spacing. */
+  @media (pointer: coarse) {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
   @media (--viewportLarge) {
     font-weight: var(--fontWeightSemiBold);
     font-size: 20px;
