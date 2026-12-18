@@ -383,7 +383,7 @@ describe('one offer on the Offers tab (Build 6B)', () => {
     ).toBeVisible();
   });
 
-  it('tells the buyer when the saved address was the reason, and the seller as before', () => {
+  it('tells both sides when the saved address was the reason', () => {
     const failed = {
       amounts: CHOSEN.amounts,
       acceptedInCents: 8000,
@@ -403,12 +403,15 @@ describe('one offer on the Offers tab (Build 6B)', () => {
     row(txOf('transition/accept-offer-1', failed), 'provider');
     expect(
       screen.getByText(
-        "The buyer's card could not be charged. The buyer has until the time is up to pay."
+        "The buyer's saved address could not be used, so their card was not charged. The buyer has until the time is up to pay."
       )
     ).toBeVisible();
+    expect(screen.queryByText(/card could not be charged/)).not.toBeInTheDocument();
+    // Never the buyer's address itself
+    expect(document.body.textContent).not.toMatch(/home01|Sample/);
   });
 
-  it.each(['total', 'error'])('keeps the card line for the buyer when the reason is %s', reason => {
+  it.each(['total', 'error'])('keeps the card lines when the reason is %s', reason => {
     const failed = {
       amounts: CHOSEN.amounts,
       acceptedInCents: 8000,
@@ -416,10 +419,17 @@ describe('one offer on the Offers tab (Build 6B)', () => {
       autopayOk: true,
       autopayFailed: { at: AT, reason },
     };
-    row(txOf('transition/accept-offer-1', failed), 'customer');
+    const forBuyer = row(txOf('transition/accept-offer-1', failed), 'customer');
     expect(
       screen.getByText(
         'We could not charge your saved card. Nothing was paid. Pay now to keep the item.'
+      )
+    ).toBeVisible();
+    forBuyer.unmount();
+    row(txOf('transition/accept-offer-1', failed), 'provider');
+    expect(
+      screen.getByText(
+        "The buyer's card could not be charged. The buyer has until the time is up to pay."
       )
     ).toBeVisible();
   });

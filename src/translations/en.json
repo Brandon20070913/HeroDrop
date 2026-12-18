@@ -3328,6 +3328,7 @@
   "HeroDrop.offers.autopay.failedBuyer": "We could not charge your saved card. Nothing was paid. Pay now to keep the item.",
   "HeroDrop.offers.autopay.failedBuyerAddress": "We could not use your saved address, so we did not charge your card. Nothing was paid. Pay now to keep the item, and check the address at checkout.",
   "HeroDrop.offers.autopay.failedSeller": "The buyer's card could not be charged. The buyer has until the time is up to pay.",
+  "HeroDrop.offers.autopay.failedSellerAddress": "The buyer's saved address could not be used, so their card was not charged. The buyer has until the time is up to pay.",
   "HeroDrop.offers.autopay.label": "Pay automatically if the seller accepts",
   "HeroDrop.offers.autopay.more": "No codes or rewards are used. If the charge fails, the item is held and you have 24 hours to pay.",
   "HeroDrop.offers.autopay.needAddress": "To use this, save a shipping address first. You can save one the next time you check out.",
