@@ -749,13 +749,15 @@ describe("StripePaymentForm with Stripe's newer wallet button", () => {
       const { container } = render(formOf(walletProps()));
       await settle();
       stripeSays(GOOGLE);
-      expect(screen.queryByText('ShippingDetails.addressLine1Required')).not.toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.addresses.line1Required')).not.toBeInTheDocument();
       press();
-      expect(screen.getByText('ShippingDetails.addressLine1Required')).toBeInTheDocument();
-      expect(screen.getByText('ShippingDetails.postalCodeRequired')).toBeInTheDocument();
-      expect(screen.getByText('ShippingDetails.cityRequired')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.line1Required')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.zipRequired')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.cityRequired')).toBeInTheDocument();
+      // A missing state is a missing address
+      expect(screen.getByText('HeroDrop.addresses.stateRequired')).toBeInTheDocument();
       expect(screen.getByText('ShippingDetails.countryRequired')).toBeInTheDocument();
-      expect(screen.queryByText('ShippingDetails.recipientNameRequired')).not.toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.addresses.nameRequired')).not.toBeInTheDocument();
       await waitFor(() => expect(field(container, 'recipientAddressLine1')).toHaveFocus());
     });
 
@@ -773,6 +775,9 @@ describe("StripePaymentForm with Stripe's newer wallet button", () => {
       await user.type(field(container, 'recipientPostal'), '94117');
       await user.type(field(container, 'recipientCity'), 'San Francisco');
       await user.selectOptions(field(container, 'recipientCountry'), 'US');
+      // Still missing the state
+      expect(blockNote()).toBeInTheDocument();
+      await user.selectOptions(field(container, 'recipientState'), 'CA');
       expect(blockNote()).not.toBeInTheDocument();
       expect(screen.getByRole('alert')).toBeEmptyDOMElement();
 

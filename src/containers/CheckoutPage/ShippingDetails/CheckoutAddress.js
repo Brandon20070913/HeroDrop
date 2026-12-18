@@ -14,6 +14,9 @@
  *
  * Once an order has been started (for example after a card was declined), its address can no
  * longer change. The form then shows it with LockedAddress, below.
+ *
+ * The state is required. A saved US address from before that may have none: picking it shows
+ * the fields filled in with it, so the buyer only picks the state.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
@@ -21,6 +24,7 @@ import { useFormState } from 'react-final-form';
 
 import { FormattedMessage } from '../../../util/reactIntl';
 import { countriesOf } from '../../../util/capeswapShipsToCore';
+import { usStateMissing } from '../../../util/capeswapUsStates';
 // Page moves happen at once for a buyer whose device is set to reduce motion
 import { scrollBehaviorNow } from '../../../util/capeswapMotion';
 import {
@@ -173,10 +177,13 @@ const CheckoutAddress = props => {
   const countries = shipsTo ? countriesOf(shipsTo) : null;
   const selected = choice === NEW_ADDRESS ? null : addressBook.find(a => a.id === choice) || null;
   const typed = addressFromFormValues(values);
-  const cardAddress = !expanded ? selected : null;
+  // A saved US address without a state can't be used as it is: its fields show, filled in
+  const selectedNeedsState = usStateMissing(selected);
+  const cardAddress = !expanded && !selectedNeedsState ? selected : null;
   const showCard = !reviewMode && !!cardAddress;
-  const showChoices = !reviewMode && addressBook.length > 0 && (expanded || !selected);
-  const showFields = !reviewMode && !selected;
+  const showChoices =
+    !reviewMode && addressBook.length > 0 && (expanded || !selected || selectedNeedsState);
+  const showFields = !reviewMode && (!selected || selectedNeedsState);
 
   const signature = showFields ? signatureOf(typed) : '';
   // An answer is shown only for the address it was made for
@@ -514,6 +521,12 @@ const CheckoutAddress = props => {
         </fieldset>
       ) : null}
 
+      {showFields && selectedNeedsState ? (
+        <p className={css.fastNote} role="status">
+          <FormattedMessage id="HeroDrop.checkout.address.pickState" />
+        </p>
+      ) : null}
+
       <div onBlur={onFieldsBlur}>
         <ShippingDetails
           rootClassName={showFields ? css.fastFields : css.fastOff}
@@ -568,7 +581,8 @@ const CheckoutAddress = props => {
         </p>
       ) : null}
 
-      {showFields ? (
+      {/* (A saved address that only needed its state is in the book already) */}
+      {showFields && !selected ? (
         full ? (
           <p className={css.fastNote}>
             <FormattedMessage

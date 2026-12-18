@@ -14,6 +14,8 @@ const initialValues = {
   addressLine1: '1 Test Street',
   postal: '00000',
   city: 'Testville',
+  // A US billing address needs its state
+  state: 'TX',
   country: 'US',
 };
 
@@ -287,6 +289,7 @@ describe('StripePaymentForm with the HeroDrop card fields', () => {
         recipientAddressLine1: '1 Test Street',
         recipientPostal: '00000',
         recipientCity: 'Testville',
+        recipientState: 'TX',
         recipientCountry: 'US',
       };
       const { container } = renderForm({

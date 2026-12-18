@@ -154,16 +154,22 @@ describe('CheckoutPage', () => {
     expect(screen.getAllByText('HeroDrop.money.breakdown.total')).toHaveLength(2);
 
     const getTextbox = name => screen.getByRole('textbox', { name });
+    // CapeSwap: the shipping and the billing address use the words of Account settings >
+    // Addresses, so each of these is there twice
+    const getTextboxes = name => screen.getAllByRole('textbox', { name });
+    const getDropdowns = name => screen.getAllByRole('combobox', { name });
 
     const shippingHeading = 'ShippingDetails.title';
     expect(screen.getByRole('heading', { name: shippingHeading })).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.recipientNameLabel')).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.recipientPhoneNumberLabel')).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.addressLine1Label')).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.addressLine2Label')).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.postalCodeLabel')).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.cityLabel')).toBeInTheDocument();
-    expect(getTextbox('ShippingDetails.stateLabel')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.addresses.nameLabel')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.addresses.phoneLabel')).toBeInTheDocument();
+    expect(getTextboxes('HeroDrop.addresses.line1Label')).toHaveLength(2);
+    expect(getTextboxes('HeroDrop.addresses.line2Label')).toHaveLength(2);
+    expect(getTextboxes('HeroDrop.addresses.zipLabel')).toHaveLength(2);
+    expect(getTextboxes('HeroDrop.addresses.cityLabel')).toHaveLength(2);
+    // The state is picked from the list of US states, for both addresses
+    expect(getDropdowns('HeroDrop.addresses.stateLabel')).toHaveLength(2);
+    expect(screen.queryByRole('textbox', { name: /stateLabel/ })).not.toBeInTheDocument();
 
     const paymentHeading = 'StripePaymentForm.paymentHeading';
     expect(screen.getByRole('heading', { name: paymentHeading })).toBeInTheDocument();
@@ -171,11 +177,6 @@ describe('CheckoutPage', () => {
     const billingDetails = 'StripePaymentForm.billingDetails';
     expect(screen.getByRole('heading', { name: billingDetails })).toBeInTheDocument();
     expect(getTextbox('StripePaymentForm.billingDetailsNameLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.addressLine1Label')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.addressLine2Label')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.postalCodeLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.cityLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.stateLabel')).toBeInTheDocument();
     expect(getTextbox('StripePaymentForm.messageLabel')).toBeInTheDocument();
 
     expect(
@@ -225,11 +226,15 @@ describe('CheckoutPage', () => {
     const billingDetails = 'StripePaymentForm.billingDetails';
     expect(screen.getByRole('heading', { name: billingDetails })).toBeInTheDocument();
     expect(getTextbox('StripePaymentForm.billingDetailsNameLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.addressLine1Label')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.addressLine2Label')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.postalCodeLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.cityLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentAddress.stateLabel')).toBeInTheDocument();
+    // CapeSwap: the words of Account settings > Addresses, and the US state dropdown while no
+    // other billing country is picked
+    expect(getTextbox('HeroDrop.addresses.line1Label')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.addresses.line2Label')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.addresses.zipLabel')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.addresses.cityLabel')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'HeroDrop.addresses.stateLabel' })
+    ).toBeInTheDocument();
     expect(getTextbox('StripePaymentForm.messageLabel')).toBeInTheDocument();
 
     expect(

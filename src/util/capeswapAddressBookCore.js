@@ -14,6 +14,7 @@
  * step (Build 6B reads a buyer's saved address when it pays an accepted offer for them).
  */
 const configBuying = require('../config/configCapeSwapBuying');
+const { usStateCodeOf, usesUsStates } = require('./capeswapUsStates');
 
 const ADDRESS_BOOK_KEY = configBuying.addressBook.key;
 const MAX_ADDRESSES = configBuying.addressBook.max;
@@ -43,6 +44,8 @@ const text = (value, max = 120) =>
 /**
  * An address in the book's own shape, or null when a part the carrier needs is missing
  * (the name, the street address, the postal code, the city or the country).
+ * (A US address saved before the state was asked for may have no state: it is still kept,
+ * and checkout asks for the state before the order is placed. See usStateMissing.)
  *
  * @param {Object?} raw { name, phone, line1, line2, postal, city, state, country }
  * @returns {Object|null}
@@ -62,6 +65,10 @@ const cleanAddress = raw => {
     // A 2-letter country code. A longer word is refused, not cut short.
     country: text(raw.country, 10).toUpperCase(),
   };
+  // A US state is kept as its code: "California" (saved before the dropdown) becomes "CA"
+  if (address.country === 'US') {
+    address.state = usStateCodeOf(address.state) || address.state;
+  }
   const complete =
     address.name &&
     address.line1 &&
@@ -197,7 +204,11 @@ const addressToFormValues = address => ({
   recipientAddressLine2: address?.line2 || undefined,
   recipientPostal: address?.postal || undefined,
   recipientCity: address?.city || undefined,
-  recipientState: address?.state || undefined,
+  // The state dropdown holds codes: "California" goes in as "CA"
+  recipientState:
+    (usesUsStates(address?.country) ? usStateCodeOf(address?.state) : null) ||
+    address?.state ||
+    undefined,
   recipientCountry: address?.country || undefined,
 });
 

@@ -14,6 +14,8 @@ const initialValues = {
   addressLine1: '1 Test Street',
   postal: '00000',
   city: 'Testville',
+  // A US billing address needs its state (the same dropdown as at checkout)
+  state: 'TX',
   country: 'US',
 };
 
@@ -77,6 +79,19 @@ describe('PaymentMethodsForm with the HeroDrop card fields', () => {
     });
     const number = container.querySelector('[data-card-field="number"]');
     expect(name.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // CapeSwap: the billing address is the same form as at checkout
+  it('picks the state of a US billing address from the dropdown, and needs it', () => {
+    const { container } = renderForm({ initialValues: { ...initialValues, state: undefined } });
+    act(() => stripe.created.forEach(field => field.report('change', { complete: true })));
+    expect(saveButton()).toBeDisabled();
+    const state = screen.getByRole('combobox', { name: 'HeroDrop.addresses.stateLabel' });
+    expect(state).toBe(container.querySelector('select[name="state"]'));
+    act(() => {
+      testingLibrary.fireEvent.change(state, { target: { value: 'TX' } });
+    });
+    expect(saveButton()).toBeEnabled();
   });
 
   it('keeps the save button off until all three card fields are complete', () => {

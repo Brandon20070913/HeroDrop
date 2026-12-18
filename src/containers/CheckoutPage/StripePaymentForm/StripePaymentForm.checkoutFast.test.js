@@ -154,14 +154,14 @@ describe('StripePaymentForm with faster checkout', () => {
       const onSubmit = jest.fn();
       renderForm({ fast: fastOf(), onSubmit });
 
-      expect(screen.queryByText('ShippingDetails.addressLine1Required')).not.toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.addresses.line1Required')).not.toBeInTheDocument();
       await user.click(payButtons()[0]);
 
-      const line1 = screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' });
+      const line1 = screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' });
       const line1Field = line1.closest('div');
-      expect(within(line1Field).getByText('ShippingDetails.addressLine1Required')).toBeVisible();
-      expect(screen.getByText('ShippingDetails.postalCodeRequired')).toBeInTheDocument();
-      expect(screen.getByText('ShippingDetails.cityRequired')).toBeInTheDocument();
+      expect(within(line1Field).getByText('HeroDrop.addresses.line1Required')).toBeVisible();
+      expect(screen.getByText('HeroDrop.addresses.zipRequired')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.cityRequired')).toBeInTheDocument();
       // The card fields say which of them is still needed
       expect(screen.getByText('HeroDrop.checkoutFast.card.number')).toBeInTheDocument();
       expect(screen.getByText('HeroDrop.checkoutFast.card.expiry')).toBeInTheDocument();
@@ -434,16 +434,20 @@ describe('StripePaymentForm with faster checkout', () => {
   describe('the address check', () => {
     const typeAddress = async user => {
       await user.type(
-        screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' }),
+        screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' }),
         '215 claytn st'
       );
       await user.type(
-        screen.getByRole('textbox', { name: 'ShippingDetails.postalCodeLabel' }),
+        screen.getByRole('textbox', { name: 'HeroDrop.addresses.zipLabel' }),
         '94118'
       );
       await user.type(
-        screen.getByRole('textbox', { name: 'ShippingDetails.cityLabel' }),
+        screen.getByRole('textbox', { name: 'HeroDrop.addresses.cityLabel' }),
         'San Francisco'
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'HeroDrop.addresses.stateLabel' }),
+        'CA'
       );
       // Leave the address fields
       await user.click(
@@ -492,7 +496,7 @@ describe('StripePaymentForm with faster checkout', () => {
         '215 CLAYTON ST'
       );
       expect(container.querySelector('input[name="recipientPostal"]')).toHaveValue('94117-1913');
-      expect(container.querySelector('input[name="recipientState"]')).toHaveValue('CA');
+      expect(container.querySelector('select[name="recipientState"]')).toHaveValue('CA');
       expect(
         screen.queryByText('HeroDrop.checkoutFast.address.suggestTitle')
       ).not.toBeInTheDocument();

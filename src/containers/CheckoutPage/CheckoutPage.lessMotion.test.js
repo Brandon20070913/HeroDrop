@@ -257,16 +257,20 @@ describe("the checkout's page moves outside the payment form", () => {
         })
       );
       await user.type(
-        screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' }),
+        screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' }),
         '215 claytn st'
       );
       await user.type(
-        screen.getByRole('textbox', { name: 'ShippingDetails.postalCodeLabel' }),
+        screen.getByRole('textbox', { name: 'HeroDrop.addresses.zipLabel' }),
         '94118'
       );
       await user.type(
-        screen.getByRole('textbox', { name: 'ShippingDetails.cityLabel' }),
+        screen.getByRole('textbox', { name: 'HeroDrop.addresses.cityLabel' }),
         'San Francisco'
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'HeroDrop.addresses.stateLabel' }),
+        'CA'
       );
       // Leave the address fields
       await user.click(

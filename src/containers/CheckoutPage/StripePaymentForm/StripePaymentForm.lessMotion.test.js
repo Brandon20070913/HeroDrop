@@ -167,7 +167,7 @@ describe("the payment form's page moves", () => {
       render(formOf({ fast: fastOf(), onSubmit }));
       await user.click(screen.getAllByRole('button', { name: 'HeroDrop.checkoutFast.pay' })[0]);
 
-      const line1 = screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' });
+      const line1 = screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' });
       await waitFor(() => expect(line1).toHaveFocus());
       expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior });
       expect(scroll.mock.instances[scroll.mock.calls.length - 1]).toBe(line1);

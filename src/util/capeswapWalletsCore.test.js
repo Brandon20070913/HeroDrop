@@ -36,6 +36,29 @@ describe('the shipping address the wallet button waits for', () => {
     expect(shippingAddressReady({ ...HOME, [field]: '   ' }, {})).toBe(false);
   });
 
+  // A missing state is a missing address (CapeSwap ships within the United States)
+  it.each([undefined, '', '   ', 'Calif', 'XX'])('is not complete with the state %p', state => {
+    expect(shippingAddressReady({ ...HOME, recipientState: state }, {})).toBe(false);
+    expect(missingAddressFields({ ...HOME, recipientState: state }, {})).toEqual([
+      'recipientState',
+    ]);
+  });
+
+  it('takes the state as a code or a full name, as autofill or an older saved address has it', () => {
+    expect(shippingAddressReady({ ...HOME, recipientState: 'California' }, {})).toBe(true);
+    expect(shippingAddressReady({ ...HOME, recipientState: ' california ' }, {})).toBe(true);
+    expect(shippingAddressReady({ ...HOME, recipientState: 'ca' }, {})).toBe(true);
+  });
+
+  it('needs no state for an address in another country', () => {
+    const toronto = { ...HOME, recipientState: undefined, recipientCountry: 'CA' };
+    expect(shippingAddressReady(toronto, {})).toBe(true);
+    // ... but a US address with no country picked yet does
+    expect(missingAddressFields({ ...HOME, recipientState: '', recipientCountry: '' }, {})).toEqual(
+      ['recipientState', 'recipientCountry']
+    );
+  });
+
   it('is not complete while a field of the address has a message under it', () => {
     expect(shippingAddressReady(HOME, { recipientState: 'Pick a state' })).toBe(false);
     expect(shippingAddressReady(HOME, { recipientPhoneNumber: 'Not a phone number' })).toBe(false);
@@ -74,6 +97,19 @@ describe('the address fields a tap on the wallet button still waits for', () => 
 
 describe('what stands between a tap on the wallet button and the wallet', () => {
   const shipped = { askShippingDetails: true };
+
+  it('is the address while the state is missing', () => {
+    expect(
+      walletBlockOf({ ...shipped, values: { ...HOME, recipientState: undefined }, errors: {} })
+    ).toEqual({ reason: 'address', fields: ['recipientState'] });
+    expect(
+      walletBlockOf({
+        ...shipped,
+        values: { ...HOME, recipientState: undefined },
+        errors: { recipientState: 'Choose a state.' },
+      })
+    ).toEqual({ reason: 'address', fields: ['recipientState'] });
+  });
 
   it('is nothing for an order that is ready', () => {
     expect(walletBlockOf({ values: HOME, errors: {}, ...shipped })).toBe(null);

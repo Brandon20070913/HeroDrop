@@ -167,9 +167,7 @@ describe('CheckoutPage with faster checkout', () => {
     expect(
       container.querySelector('[role="complementary"] button[type="submit"]')
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' })).toHaveValue(
-      ''
-    );
+    expect(screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' })).toHaveValue('');
     expect(
       screen.getByRole('button', { name: 'StripePaymentForm.submitPaymentInfo' })
     ).toBeInTheDocument();
@@ -186,9 +184,7 @@ describe('CheckoutPage with faster checkout', () => {
   it('gives a first-time buyer the address fields, "Save this address" ticked, and the Pay button', () => {
     const { container } = renderPage(buyerOf(), ON);
     expect(screen.queryByText('HeroDrop.checkoutFast.review.title')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' })
-    ).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' })).toBeVisible();
     expect(
       screen.getByRole('checkbox', { name: 'HeroDrop.checkoutFast.address.save' })
     ).toBeChecked();
@@ -242,6 +238,30 @@ describe('CheckoutPage with faster checkout', () => {
     expect(screen.queryByText('HeroDrop.checkoutFast.review.title')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'ShippingDetails.title' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio').length).toBeGreaterThanOrEqual(2);
+  });
+
+  // CapeSwap: State is required. A saved address from before that, with no state, or with the
+  // state written out in full
+  it('gives the address form, not the review screen, for a saved address with no state', () => {
+    const { container } = renderPage(buyerOf({ book: [{ ...HOME, state: '' }], card: true }), ON);
+    expect(screen.queryByText('HeroDrop.checkoutFast.review.title')).not.toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.checkout.address.pickState')).toBeInTheDocument();
+    expect(container.querySelector('input[name="recipientAddressLine1"]')).toHaveValue(
+      '215 Clayton St'
+    );
+    expect(container.querySelector('select[name="recipientState"]')).toHaveValue('');
+  });
+
+  it('shows the review screen for an older saved address with the full state name', () => {
+    const { container } = renderPage(
+      buyerOf({ book: [{ ...HOME, state: 'California' }], card: true }),
+      ON
+    );
+    expect(
+      screen.getByRole('heading', { name: 'HeroDrop.checkoutFast.review.title' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('San Francisco, CA 94117')).toBeInTheDocument();
+    expect(container.querySelector('select[name="recipientState"]')).toHaveValue('CA');
   });
 
   it('has a Pay button under the total in the summary that presses the form', () => {
@@ -330,7 +350,7 @@ describe('CheckoutPage with faster checkout', () => {
     const { container, rerender } = render(<CheckoutPageWithPayment {...before} />, ON);
 
     await user.type(
-      screen.getByRole('textbox', { name: 'ShippingDetails.addressLine1Label' }),
+      screen.getByRole('textbox', { name: 'HeroDrop.addresses.line1Label' }),
       '215 Clayton St'
     );
     await user.type(

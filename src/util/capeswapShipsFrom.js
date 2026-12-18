@@ -9,6 +9,7 @@
  */
 import getCountryCodes from '../translations/countryCodes';
 import { setCurrentUser } from '../ducks/user.duck';
+import { US_STATES } from './capeswapUsStates';
 
 export const SHIPS_FROM_KEY = 'shipsFrom';
 export const ACCOUNT_SHIPS_FROM_KEY = 'capeswapShipsFrom';
@@ -16,61 +17,9 @@ export const COUNTRY_FIELD = 'capeswapShipsFromCountry';
 export const REGION_FIELD = 'capeswapShipsFromRegion';
 export const US = 'US';
 
-// The 50 states, the District of Columbia and Puerto Rico (USPS codes)
-export const US_REGIONS = [
-  ['AL', 'Alabama'],
-  ['AK', 'Alaska'],
-  ['AZ', 'Arizona'],
-  ['AR', 'Arkansas'],
-  ['CA', 'California'],
-  ['CO', 'Colorado'],
-  ['CT', 'Connecticut'],
-  ['DE', 'Delaware'],
-  ['DC', 'District of Columbia'],
-  ['FL', 'Florida'],
-  ['GA', 'Georgia'],
-  ['HI', 'Hawaii'],
-  ['ID', 'Idaho'],
-  ['IL', 'Illinois'],
-  ['IN', 'Indiana'],
-  ['IA', 'Iowa'],
-  ['KS', 'Kansas'],
-  ['KY', 'Kentucky'],
-  ['LA', 'Louisiana'],
-  ['ME', 'Maine'],
-  ['MD', 'Maryland'],
-  ['MA', 'Massachusetts'],
-  ['MI', 'Michigan'],
-  ['MN', 'Minnesota'],
-  ['MS', 'Mississippi'],
-  ['MO', 'Missouri'],
-  ['MT', 'Montana'],
-  ['NE', 'Nebraska'],
-  ['NV', 'Nevada'],
-  ['NH', 'New Hampshire'],
-  ['NJ', 'New Jersey'],
-  ['NM', 'New Mexico'],
-  ['NY', 'New York'],
-  ['NC', 'North Carolina'],
-  ['ND', 'North Dakota'],
-  ['OH', 'Ohio'],
-  ['OK', 'Oklahoma'],
-  ['OR', 'Oregon'],
-  ['PA', 'Pennsylvania'],
-  ['PR', 'Puerto Rico'],
-  ['RI', 'Rhode Island'],
-  ['SC', 'South Carolina'],
-  ['SD', 'South Dakota'],
-  ['TN', 'Tennessee'],
-  ['TX', 'Texas'],
-  ['UT', 'Utah'],
-  ['VT', 'Vermont'],
-  ['VA', 'Virginia'],
-  ['WA', 'Washington'],
-  ['WV', 'West Virginia'],
-  ['WI', 'Wisconsin'],
-  ['WY', 'Wyoming'],
-].map(([code, name]) => ({ code, name }));
+// The 50 states, the District of Columbia and Puerto Rico (USPS codes): the one list every
+// address form uses (util/capeswapUsStates.js), the same object
+export const US_REGIONS = US_STATES;
 
 const regionOf = code => US_REGIONS.find(r => r.code === code) || null;
 const countryOf = (code, locale) => getCountryCodes(locale).find(c => c.code === code) || null;

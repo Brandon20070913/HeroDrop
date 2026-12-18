@@ -1,9 +1,13 @@
 import React from 'react';
+import { useField } from 'react-final-form';
 
 import { intlShape } from '../../util/reactIntl';
 import * as validators from '../../util/validators';
 import getCountryCodes from '../../translations/countryCodes';
+import { usesUsStates } from '../../util/capeswapUsStates';
 import { FieldTextInput, FieldSelect } from '../../components';
+// CapeSwap: the same state dropdown and list of states as the shipping address
+import FieldUsState from '../FieldUsState/FieldUsState';
 
 import css from './StripePaymentAddress.module.css';
 
@@ -20,49 +24,52 @@ import css from './StripePaymentAddress.module.css';
  * @param {Object} props.card - The card object
  * @param {string} props.locale - The locale
  * @returns {JSX.Element}
+ *
+ * CapeSwap: a card can come from any country, so the billing address keeps every country. A US
+ * billing address (or one with no country picked yet) picks its state from the dropdown of the
+ * shipping address, and the state is required. Another country keeps the free text state box,
+ * which may stay empty. The labels are the ones of Account settings > Addresses.
  */
 const StripePaymentAddress = props => {
   const { className, intl, disabled, form, fieldId, card, locale } = props;
+  // The billing country picked right now
+  const {
+    input: { value: billingCountry },
+  } = useField('country', { subscription: { value: true } });
+  const usAddress = usesUsStates(billingCountry);
+  // The words of Account settings > Addresses
+  const addressText = id => intl.formatMessage({ id: `HeroDrop.addresses.${id}` });
 
   const optionalText = intl.formatMessage({
     id: 'StripePaymentAddress.optionalText',
   });
 
-  const addressLine1Label = intl.formatMessage({
-    id: 'StripePaymentAddress.addressLine1Label',
-  });
+  const addressLine1Label = addressText('line1Label');
   // User friction #32: US examples. New names, because Console holds the old ones.
   const addressLine1Placeholder = intl.formatMessage({ id: 'HeroDrop.address.line1Placeholder' });
-  const addressLine1Required = validators.required(
-    intl.formatMessage({
-      id: 'StripePaymentAddress.addressLine1Required',
-    })
-  );
+  const addressLine1Required = validators.required(addressText('line1Required'));
 
-  const addressLine2Label = intl.formatMessage(
-    { id: 'StripePaymentAddress.addressLine2Label' },
-    { optionalText: optionalText }
-  );
+  const addressLine2Label = addressText('line2Label');
 
   const addressLine2Placeholder = intl.formatMessage({ id: 'HeroDrop.address.line2Placeholder' });
 
-  const postalCodeLabel = intl.formatMessage({ id: 'StripePaymentAddress.postalCodeLabel' });
+  const postalCodeLabel = usAddress
+    ? addressText('zipLabel')
+    : intl.formatMessage({ id: 'StripePaymentAddress.postalCodeLabel' });
   const postalCodePlaceholder = intl.formatMessage({
     id: 'HeroDrop.address.postalCodePlaceholder',
   });
   const postalCodeRequired = validators.required(
-    intl.formatMessage({
-      id: 'StripePaymentAddress.postalCodeRequired',
-    })
+    usAddress
+      ? addressText('zipRequired')
+      : intl.formatMessage({
+          id: 'StripePaymentAddress.postalCodeRequired',
+        })
   );
 
-  const cityLabel = intl.formatMessage({ id: 'StripePaymentAddress.cityLabel' });
+  const cityLabel = addressText('cityLabel');
   const cityPlaceholder = intl.formatMessage({ id: 'HeroDrop.address.cityPlaceholder' });
-  const cityRequired = validators.required(
-    intl.formatMessage({
-      id: 'StripePaymentAddress.cityRequired',
-    })
-  );
+  const cityRequired = validators.required(addressText('cityRequired'));
 
   const stateLabel = intl.formatMessage(
     { id: 'StripePaymentAddress.stateLabel' },
@@ -70,7 +77,7 @@ const StripePaymentAddress = props => {
   );
   const statePlaceholder = intl.formatMessage({ id: 'StripePaymentAddress.statePlaceholder' });
 
-  const countryLabel = intl.formatMessage({ id: 'StripePaymentAddress.countryLabel' });
+  const countryLabel = addressText('countryLabel');
   const countryPlaceholder = intl.formatMessage({ id: 'StripePaymentAddress.countryPlaceholder' });
   const countryRequired = validators.required(
     intl.formatMessage({
@@ -147,17 +154,30 @@ const StripePaymentAddress = props => {
         />
       </div>
       <div className={css.formRow}>
-        <FieldTextInput
-          id={`${fieldId}.state`}
-          name="state"
-          disabled={disabled}
-          className={css.field}
-          type="text"
-          autoComplete="billing address-level1"
-          label={stateLabel}
-          placeholder={statePlaceholder}
-          onUnmount={() => form.change('state', undefined)}
-        />
+        {usAddress ? (
+          <FieldUsState
+            id={`${fieldId}.state`}
+            name="state"
+            disabled={disabled}
+            className={css.field}
+            autoComplete="billing address-level1"
+            label={addressText('stateLabel')}
+            placeholder={addressText('statePlaceholder')}
+            requiredMessage={addressText('stateRequired')}
+          />
+        ) : (
+          <FieldTextInput
+            id={`${fieldId}.state`}
+            name="state"
+            disabled={disabled}
+            className={css.field}
+            type="text"
+            autoComplete="billing address-level1"
+            label={stateLabel}
+            placeholder={statePlaceholder}
+            onUnmount={() => form.change('state', undefined)}
+          />
+        )}
 
         <FieldSelect
           id={`${fieldId}.country`}

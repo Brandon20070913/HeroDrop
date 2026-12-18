@@ -3,6 +3,7 @@
  */
 import React from 'react';
 import '@testing-library/jest-dom';
+import { Form as FinalForm } from 'react-final-form';
 
 import configureStore from '../../store';
 import { createCurrentUser } from '../../util/testData';
@@ -15,6 +16,10 @@ import { addressBookOf } from '../../util/capeswapAddressBookCore';
 import { changeAddressBook, checkShippingAddress } from '../../util/capeswapAddressBook';
 import { setCurrentUser } from '../../ducks/user.duck';
 import messages from '../../translations/en.json';
+
+import { US_STATES } from '../../util/capeswapUsStates';
+import { useIntl } from '../../util/reactIntl';
+import ShippingDetails from '../CheckoutPage/ShippingDetails/ShippingDetails';
 
 import CapeSwapAddressesPage from './CapeSwapAddressesPage';
 
@@ -419,6 +424,57 @@ describe('Addresses page', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Street address')).toHaveValue('350 5th Ave');
     expect(rows()).toHaveLength(0);
+  });
+
+  // CapeSwap: checkout's shipping address and this page say the same things, and pick the
+  // state from the same list
+  it('has the labels and the list of states of the checkout address', async () => {
+    renderPage();
+    await screen.findByText('No saved addresses yet.');
+    const page = screen.getByLabelText('Full name').closest('form');
+
+    const CheckoutFields = () => {
+      const intl = useIntl();
+      return (
+        <FinalForm
+          onSubmit={() => {}}
+          render={({ form }) => (
+            <ShippingDetails intl={intl} formApi={form} fieldId="checkout" locale="en" />
+          )}
+        />
+      );
+    };
+    const { container: checkout } = render(<CheckoutFields />, { messages });
+
+    const labelsOf = container =>
+      Array.from(container.querySelectorAll('label'))
+        .map(label => label.textContent)
+        .sort();
+    const pageLabels = labelsOf(page);
+    const checkoutLabels = labelsOf(checkout);
+    expect(pageLabels).toEqual(
+      [
+        'Full name',
+        'Street address',
+        'Apt, suite or unit (optional)',
+        'City',
+        'State',
+        'ZIP code',
+        'Phone number (optional)',
+      ].sort()
+    );
+    // Checkout has every one of them, and a Country dropdown (this page only says "United
+    // States")
+    expect(checkoutLabels).toEqual([...pageLabels, 'Country'].sort());
+    expect(checkoutLabels.join(' ')).not.toMatch(/Postal code|optional\b(?!\))|•/);
+
+    const statesOf = select => Array.from(select.options).map(o => [o.value, o.textContent]);
+    const pageState = page.querySelector('select[name="state"]');
+    const checkoutState = checkout.querySelector('select[name="recipientState"]');
+    expect(statesOf(pageState)).toEqual(statesOf(checkoutState));
+    expect(statesOf(pageState).slice(1)).toEqual(US_STATES.map(s => [s.code, s.name]));
+    expect(pageState).toHaveAttribute('autocomplete', 'shipping address-level1');
+    expect(checkoutState).toHaveAttribute('autocomplete', 'shipping address-level1');
   });
 
   it('has no form once 5 addresses are saved, and says why', async () => {

@@ -12,6 +12,7 @@ import {
   expressProblemError,
   keepsCardForLater,
 } from '../../util/capeswapWalletsExpressCore';
+import { usStateCodeOf, usesUsStates } from '../../util/capeswapUsStates';
 
 // Stripe PaymentIntent statuses where customer actions are already completed
 // https://stripe.com/docs/payments/payment-intents/status
@@ -130,7 +131,10 @@ export const getShippingDetailsMaybe = formValues => {
             line1: recipientAddressLine1,
             line2: recipientAddressLine2,
             postalCode: recipientPostal,
-            state: recipientState,
+            // CapeSwap: a US state as its code ("CA"), the way the state dropdown keeps it
+            state:
+              (usesUsStates(recipientCountry) ? usStateCodeOf(recipientState) : null) ||
+              recipientState,
           },
         },
       }

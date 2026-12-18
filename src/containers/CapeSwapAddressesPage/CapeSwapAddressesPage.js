@@ -9,7 +9,6 @@ import { ensureCurrentUser } from '../../util/data';
 import { showCreateListingLinkForUser, showPaymentDetailsForUser } from '../../util/userHelpers';
 import { useMounted } from '../../util/capeswapSafety';
 import { useBuying } from '../../util/capeswapBuying';
-import { US_REGIONS } from '../../util/capeswapShipsFrom';
 import { changeAddressBook, checkShippingAddress } from '../../util/capeswapAddressBook';
 import {
   MAX_ADDRESSES,
@@ -24,7 +23,6 @@ import {
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 
 import {
-  FieldSelect,
   FieldTextInput,
   Form,
   H3,
@@ -34,6 +32,7 @@ import {
   UserNav,
 } from '../../components';
 import { PillButton } from '../../components/CapeSwapOneTap/CapeSwapOneTap';
+import FieldUsState from '../../components/FieldUsState/FieldUsState';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -292,23 +291,16 @@ const AddAddressForm = ({ initialValues, onSave }) => {
               validate={required('cityRequired')}
             />
             <div className={css.twoFields}>
-              <FieldSelect
+              {/* The same dropdown and list of states as checkout (FieldUsState) */}
+              <FieldUsState
                 className={css.field}
                 id="capeswapAddress.state"
                 name="state"
                 autoComplete="shipping address-level1"
                 label={text('stateLabel')}
-                validate={required('stateRequired')}
-              >
-                <option value="" disabled>
-                  {text('statePlaceholder')}
-                </option>
-                {US_REGIONS.map(r => (
-                  <option key={r.code} value={r.code}>
-                    {r.name}
-                  </option>
-                ))}
-              </FieldSelect>
+                placeholder={text('statePlaceholder')}
+                requiredMessage={text('stateRequired')}
+              />
               <FieldTextInput
                 className={css.field}
                 type="text"

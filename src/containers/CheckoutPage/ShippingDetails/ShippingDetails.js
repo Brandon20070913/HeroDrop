@@ -5,9 +5,12 @@ import { FormattedMessage, intlShape } from '../../../util/reactIntl';
 import * as validators from '../../../util/validators';
 import getCountryCodes from '../../../translations/countryCodes';
 import { countriesOf, isInternational } from '../../../util/capeswapShipsToCore';
+import { usesUsStates } from '../../../util/capeswapUsStates';
 import shipsToCss from '../../../components/CapeSwapShipsTo/CapeSwapShipsTo.module.css';
 
 import { FieldSelect, FieldTextInput, Heading } from '../../../components';
+// The same state dropdown and list of states as Account settings > Addresses
+import FieldUsState from '../../../components/FieldUsState/FieldUsState';
 
 import css from './ShippingDetails.module.css';
 
@@ -29,6 +32,12 @@ import css from './ShippingDetails.module.css';
  *   address picker around these fields (CheckoutAddress.js)
  * @param {boolean} [props.hidden] - CapeSwap faster checkout: keep the fields in the form but off
  *   the page (a saved address fills them)
+ *
+ * CapeSwap ships within the United States. A US address (or one with no country picked yet)
+ * picks its state from the dropdown, and the state is required. The labels are the ones of
+ * Account settings > Addresses (HeroDrop.addresses.*), so the two forms say the same thing.
+ * Another country (only offered while "Ships to my country" is off) keeps the template's
+ * free text state box, which may stay empty.
  */
 const ShippingDetails = props => {
   const {
@@ -54,6 +63,9 @@ const ShippingDetails = props => {
   const optionalText = intl.formatMessage({
     id: 'ShippingDetails.optionalText',
   });
+  // The words of Account settings > Addresses
+  const addressText = id => intl.formatMessage({ id: `HeroDrop.addresses.${id}` });
+  const usAddress = usesUsStates(country);
 
   // Use the language set in config.localization.locale to get the correct translations of the country names
   const allCountryCodes = getCountryCodes(locale);
@@ -80,13 +92,11 @@ const ShippingDetails = props => {
         type="text"
         autoComplete="shipping name"
         {...wordsMaybe}
-        label={intl.formatMessage({ id: 'ShippingDetails.recipientNameLabel' })}
+        label={addressText('nameLabel')}
         placeholder={intl.formatMessage({
           id: 'ShippingDetails.recipientNamePlaceholder',
         })}
-        validate={validators.required(
-          intl.formatMessage({ id: 'ShippingDetails.recipientNameRequired' })
-        )}
+        validate={validators.required(addressText('nameRequired'))}
         onUnmount={() => formApi.change('recipientName', undefined)}
       />
       <FieldTextInput
@@ -99,10 +109,7 @@ const ShippingDetails = props => {
         inputMode="tel"
         // "tel" is the autofill word browsers know for a phone number (fix #50)
         autoComplete="shipping tel"
-        label={intl.formatMessage(
-          { id: 'ShippingDetails.recipientPhoneNumberLabel' },
-          { optionalText: optionalText }
-        )}
+        label={addressText('phoneLabel')}
         placeholder={intl.formatMessage({ id: 'HeroDrop.address.phonePlaceholder' })}
         onUnmount={() => formApi.change('recipientPhoneNumber', undefined)}
       />
@@ -115,11 +122,9 @@ const ShippingDetails = props => {
           type="text"
           autoComplete="shipping address-line1"
           {...wordsMaybe}
-          label={intl.formatMessage({ id: 'ShippingDetails.addressLine1Label' })}
+          label={addressText('line1Label')}
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.line1Placeholder' })}
-          validate={validators.required(
-            intl.formatMessage({ id: 'ShippingDetails.addressLine1Required' })
-          )}
+          validate={validators.required(addressText('line1Required'))}
           onUnmount={() => formApi.change('recipientAddressLine1', undefined)}
         />
 
@@ -131,10 +136,7 @@ const ShippingDetails = props => {
           type="text"
           autoComplete="shipping address-line2"
           {...plainMaybe}
-          label={intl.formatMessage(
-            { id: 'ShippingDetails.addressLine2Label' },
-            { optionalText: optionalText }
-          )}
+          label={addressText('line2Label')}
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.line2Placeholder' })}
           onUnmount={() => formApi.change('recipientAddressLine2', undefined)}
         />
@@ -150,10 +152,16 @@ const ShippingDetails = props => {
           // CapeSwap faster checkout: the number keypad for a US ZIP code
           {...(fast && country === 'US' ? { inputMode: 'numeric' } : {})}
           {...(fast ? { autoCapitalize: 'characters', spellCheck: false } : {})}
-          label={intl.formatMessage({ id: 'ShippingDetails.postalCodeLabel' })}
+          label={
+            usAddress
+              ? addressText('zipLabel')
+              : intl.formatMessage({ id: 'ShippingDetails.postalCodeLabel' })
+          }
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.postalCodePlaceholder' })}
           validate={validators.required(
-            intl.formatMessage({ id: 'ShippingDetails.postalCodeRequired' })
+            usAddress
+              ? addressText('zipRequired')
+              : intl.formatMessage({ id: 'ShippingDetails.postalCodeRequired' })
           )}
           onUnmount={() => formApi.change('recipientPostal', undefined)}
         />
@@ -166,28 +174,41 @@ const ShippingDetails = props => {
           type="text"
           autoComplete="shipping address-level2"
           {...wordsMaybe}
-          label={intl.formatMessage({ id: 'ShippingDetails.cityLabel' })}
+          label={addressText('cityLabel')}
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.cityPlaceholder' })}
-          validate={validators.required(intl.formatMessage({ id: 'ShippingDetails.cityRequired' }))}
+          validate={validators.required(addressText('cityRequired'))}
           onUnmount={() => formApi.change('recipientCity', undefined)}
         />
       </div>
       <div className={css.formRow}>
-        <FieldTextInput
-          id={`${fieldId}.recipientState`}
-          name="recipientState"
-          disabled={disabled}
-          className={css.field}
-          type="text"
-          autoComplete="shipping address-level1"
-          {...(fast ? { autoCapitalize: 'characters', spellCheck: false } : {})}
-          label={intl.formatMessage(
-            { id: 'ShippingDetails.stateLabel' },
-            { optionalText: optionalText }
-          )}
-          placeholder={intl.formatMessage({ id: 'ShippingDetails.statePlaceholder' })}
-          onUnmount={() => formApi.change('recipientState', undefined)}
-        />
+        {usAddress ? (
+          <FieldUsState
+            id={`${fieldId}.recipientState`}
+            name="recipientState"
+            disabled={disabled}
+            className={css.field}
+            autoComplete="shipping address-level1"
+            label={addressText('stateLabel')}
+            placeholder={addressText('statePlaceholder')}
+            requiredMessage={addressText('stateRequired')}
+          />
+        ) : (
+          <FieldTextInput
+            id={`${fieldId}.recipientState`}
+            name="recipientState"
+            disabled={disabled}
+            className={css.field}
+            type="text"
+            autoComplete="shipping address-level1"
+            {...(fast ? { autoCapitalize: 'characters', spellCheck: false } : {})}
+            label={intl.formatMessage(
+              { id: 'ShippingDetails.stateLabel' },
+              { optionalText: optionalText }
+            )}
+            placeholder={intl.formatMessage({ id: 'ShippingDetails.statePlaceholder' })}
+            onUnmount={() => formApi.change('recipientState', undefined)}
+          />
+        )}
 
         <FieldSelect
           id={`${fieldId}.recipientCountry`}
@@ -196,7 +217,7 @@ const ShippingDetails = props => {
           autoComplete="shipping country"
           disabled={disabled}
           className={css.field}
-          label={intl.formatMessage({ id: 'ShippingDetails.countryLabel' })}
+          label={addressText('countryLabel')}
           validate={validators.required(
             intl.formatMessage({ id: 'ShippingDetails.countryRequired' })
           )}

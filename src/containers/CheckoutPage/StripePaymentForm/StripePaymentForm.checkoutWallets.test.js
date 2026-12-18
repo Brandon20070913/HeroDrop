@@ -573,6 +573,7 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       await user.type(field(container, 'recipientAddressLine1'), '215 Clayton St');
       await user.type(field(container, 'recipientPostal'), '94117');
       await user.type(field(container, 'recipientCity'), 'San Francisco');
+      await user.selectOptions(field(container, 'recipientState'), 'CA');
       await user.selectOptions(field(container, 'recipientCountry'), 'US');
     };
 
@@ -628,17 +629,23 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
     it('marks every missing field with its own message, and goes to the first one', async () => {
       const { container } = render(formOf(walletProps()));
       await settle();
-      expect(screen.queryByText('ShippingDetails.addressLine1Required')).not.toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.addresses.line1Required')).not.toBeInTheDocument();
       press();
-      expect(screen.getByText('ShippingDetails.addressLine1Required')).toBeInTheDocument();
-      expect(screen.getByText('ShippingDetails.postalCodeRequired')).toBeInTheDocument();
-      expect(screen.getByText('ShippingDetails.cityRequired')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.line1Required')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.zipRequired')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.cityRequired')).toBeInTheDocument();
+      // A missing state is a missing address
+      expect(screen.getByText('HeroDrop.addresses.stateRequired')).toBeInTheDocument();
       expect(screen.getByText('ShippingDetails.countryRequired')).toBeInTheDocument();
       // The name is there already. The card's own fields are not the wallet's business.
-      expect(screen.queryByText('ShippingDetails.recipientNameRequired')).not.toBeInTheDocument();
-      expect(
-        screen.queryByText('StripePaymentAddress.addressLine1Required')
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.addresses.nameRequired')).not.toBeInTheDocument();
+      // (the billing address uses the same words: each message shows once, under the
+      // shipping address)
+      expect(screen.getAllByText('HeroDrop.addresses.line1Required')).toHaveLength(1);
+      expect(screen.getAllByText('HeroDrop.addresses.stateRequired')).toHaveLength(1);
+      expect(field(container, 'addressLine1').closest('div').parentElement).not.toHaveTextContent(
+        'HeroDrop.addresses.line1Required'
+      );
       await waitFor(() => expect(field(container, 'recipientAddressLine1')).toHaveFocus());
     });
 
@@ -648,8 +655,8 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       );
       await settle();
       press();
-      expect(screen.getByText('ShippingDetails.cityRequired')).toBeInTheDocument();
-      expect(screen.queryByText('ShippingDetails.addressLine1Required')).not.toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.cityRequired')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.addresses.line1Required')).not.toBeInTheDocument();
       await waitFor(() => expect(field(container, 'recipientCity')).toHaveFocus());
     });
 
@@ -662,11 +669,16 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
 
       const user = testingLibrary.userEvent.setup();
       await user.type(field(container, 'recipientAddressLine1'), '215 Clayton St');
-      // Still missing a ZIP code, a city and a country
+      // Still missing a ZIP code, a city, a state and a country
       expect(blockNote()).toBeInTheDocument();
       await user.type(field(container, 'recipientPostal'), '94117');
       await user.type(field(container, 'recipientCity'), 'San Francisco');
       await user.selectOptions(field(container, 'recipientCountry'), 'US');
+      // Still missing the state: a missing state is a missing address
+      expect(blockNote()).toBeInTheDocument();
+      expect(press().preventDefault).toHaveBeenCalled();
+      await waitFor(() => expect(field(container, 'recipientState')).toHaveFocus());
+      await user.selectOptions(field(container, 'recipientState'), 'CA');
       expect(blockNote()).not.toBeInTheDocument();
       expect(screen.getByRole('alert')).toBeEmptyDOMElement();
 
@@ -691,6 +703,7 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
         recipientAddressLine1: '215 Clayton St',
         recipientPostal: '94117',
         recipientCity: 'San Francisco',
+        recipientState: 'CA',
         recipientCountry: 'US',
       });
     });
@@ -739,7 +752,7 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       await settle();
       expect(press().preventDefault).toHaveBeenCalled();
       expect(blockNote()).toBeInTheDocument();
-      expect(screen.getByText('ShippingDetails.addressLine1Required')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.addresses.line1Required')).toBeInTheDocument();
       await waitFor(() => expect(field(container, 'recipientAddressLine1')).toHaveFocus());
     });
 

@@ -52,6 +52,30 @@ describe('faster checkout: the address book', () => {
     });
   });
 
+  // The state dropdown keeps codes. Addresses saved before it may hold the full name.
+  it('keeps a US state as its code, however it was saved', () => {
+    ['CA', 'ca', 'California', ' california '].forEach(state => {
+      expect(cleanAddress({ ...HOME, state }).state).toBe('CA');
+    });
+    // A word that is not a state is kept as it was: checkout asks for the state again
+    expect(cleanAddress({ ...HOME, state: 'Calif' }).state).toBe('Calif');
+    // Another country's region is not touched
+    expect(cleanAddress({ ...HOME, state: 'Washington', country: 'GB' }).state).toBe('Washington');
+  });
+
+  it('fills the state dropdown from an older saved address with the full name', () => {
+    const book = addressBookOf({
+      [ADDRESS_BOOK_KEY]: [{ ...HOME, id: 'old001', state: 'New York', isDefault: true }],
+    });
+    expect(book[0].state).toBe('NY');
+    expect(addressToFormValues({ ...HOME, state: 'new york' }).recipientState).toBe('NY');
+    expect(addressToFormValues({ ...HOME, state: '' }).recipientState).toBe(undefined);
+    // "California" and "CA" are the same address
+    expect(sameAddress(cleanAddress({ ...HOME, state: 'California' }), cleanAddress(HOME))).toBe(
+      true
+    );
+  });
+
   it('reads an empty book from an account that has none', () => {
     expect(addressBookOf(undefined)).toEqual([]);
     expect(addressBookOf({})).toEqual([]);
