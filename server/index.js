@@ -394,14 +394,15 @@ app.get('/{*splat}', async (req, res) => {
       }
     })
     .catch(e => {
-      log.error(e, 'server-side-render-failed');
+      log.error(e, 'server-side-render-failed', undefined, { route: log.routeOf(req) });
       res.status(500).send(errorPage500);
     });
 });
 
 // Set error handler. If Sentry is set up, all error responses
 // will be logged there.
-log.setupExpressErrorHandler(app);
+// CapeSwap: then one short log line per error, and the 500 page (server/log.js).
+log.setupExpressErrorHandler(app, { errorPage500 });
 
 if (cspEnabled) {
   // Dig out the value of the given CSP report key from the request body.
