@@ -7,6 +7,7 @@
 import auth from './auth.duck';
 import cart from './cart.duck';
 import capeswapBuying from './capeswapBuying.duck';
+import capeswapCopyrightAgent from './capeswapCopyrightAgent.duck';
 import capeswapFeatures22 from './capeswapFeatures22.duck';
 import capeswapFirsts from './capeswapFirsts.duck';
 import capeswapLabels from './capeswapLabels.duck';
@@ -30,6 +31,7 @@ export {
   auth,
   cart,
   capeswapBuying,
+  capeswapCopyrightAgent,
   capeswapFeatures22,
   capeswapFirsts,
   capeswapLabels,

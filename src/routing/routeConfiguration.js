@@ -84,6 +84,8 @@ const HallOfFamePage = loadable(() => import(/* webpackChunkName: "HallOfFamePag
 const BadgeGuidePage = loadable(() => import(/* webpackChunkName: "BadgeGuidePage" */ '../containers/BadgeGuidePage/BadgeGuidePage'));
 // CapeSwap: "What you can't sell" (fix #39; sections in config/configCapeSwapProhibited.js)
 const ProhibitedItemsPage = loadable(() => import(/* webpackChunkName: "ProhibitedItemsPage" */ '../containers/ProhibitedItemsPage/ProhibitedItemsPage'));
+// CapeSwap: help for rights owners (copyright agent from the CAPESWAP_COPYRIGHT_AGENT_* settings)
+const RightsOwnersPage = loadable(() => import(/* webpackChunkName: "RightsOwnersPage" */ '../containers/RightsOwnersPage/RightsOwnersPage'));
 // CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
 const GrandOpeningTermsPage = loadable(() => import(/* webpackChunkName: "GrandOpeningTermsPage" */ '../containers/GrandOpeningTermsPage/GrandOpeningTermsPage'));
 
@@ -698,6 +700,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/prohibited-items',
       name: 'ProhibitedItemsPage',
       component: ProhibitedItemsPage,
+    },
+    // CapeSwap: how a brand or copyright owner reports a listing
+    {
+      path: '/help/rights-owners',
+      name: 'RightsOwnersPage',
+      component: RightsOwnersPage,
     },
     // CapeSwap: the grand opening offer's terms. Every mention of the offer links here.
     {

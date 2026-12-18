@@ -53,6 +53,14 @@ describe('ProhibitedItemsPage (fix #39)', () => {
     );
   });
 
+  it('links rights owners to their help page', () => {
+    render(<ProhibitedItemsPage />, { messages: en });
+    expect(screen.getByRole('link', { name: 'Report a listing' })).toHaveAttribute(
+      'href',
+      '/help/rights-owners'
+    );
+  });
+
   it('has a heading and a plain text in the words file for every group', () => {
     expect(configCapeSwapProhibited.sections).toEqual(GROUPS);
     expect(prohibitedSections({ messages: en })).toEqual(GROUPS);

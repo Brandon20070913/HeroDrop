@@ -28,7 +28,7 @@ export const prohibitedSections = (intl, config = configCapeSwapProhibited) =>
  *
  * Built from config/configCapeSwapProhibited.js: one heading per group, in that order, each
  * with its short text. The listing editor's first step, the Customer Service page and Seller
- * help link here.
+ * help link here; it links on to the rights-owner help page (RightsOwnersPage).
  *
  * @component
  * @returns {JSX.Element}
@@ -75,18 +75,33 @@ const ProhibitedItemsPage = () => {
               );
             })}
           </div>
-          <p className={css.help}>
-            <FormattedMessage
-              id="HeroDrop.prohibitedItems.questions"
-              values={{
-                link: (
-                  <NamedLink name="CustomerServicePage" className={css.link}>
-                    <FormattedMessage id="HeroDrop.prohibitedItems.questionsLink" />
-                  </NamedLink>
-                ),
-              }}
-            />
-          </p>
+          <div className={css.helpLines}>
+            <p className={css.help}>
+              <FormattedMessage
+                id="HeroDrop.prohibitedItems.questions"
+                values={{
+                  link: (
+                    <NamedLink name="CustomerServicePage" className={css.link}>
+                      <FormattedMessage id="HeroDrop.prohibitedItems.questionsLink" />
+                    </NamedLink>
+                  ),
+                }}
+              />
+            </p>
+            {/* Brand and copyright owners: how to report a listing */}
+            <p className={css.help}>
+              <FormattedMessage
+                id="HeroDrop.prohibitedItems.rightsOwners"
+                values={{
+                  link: (
+                    <NamedLink name="RightsOwnersPage" className={css.link}>
+                      <FormattedMessage id="HeroDrop.prohibitedItems.rightsOwnersLink" />
+                    </NamedLink>
+                  ),
+                }}
+              />
+            </p>
+          </div>
         </div>
       </LayoutSingleColumn>
     </Page>
