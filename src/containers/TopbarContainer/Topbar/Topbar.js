@@ -435,6 +435,7 @@ const TopbarComponent = props => {
         usePortal
         onManageDisableScrolling={onManageDisableScrolling}
         focusElementId={MOBILE_MENU_BUTTON_ID}
+        ariaLabel={intl.formatMessage({ id: 'Topbar.mobileMenuLabel' })}
       >
         {authInProgress ? null : mobileMenu}
       </Modal>
@@ -446,6 +447,7 @@ const TopbarComponent = props => {
         usePortal
         onManageDisableScrolling={onManageDisableScrolling}
         focusElementId={MOBILE_SEARCH_BUTTON_ID}
+        ariaLabel={intl.formatMessage({ id: 'Topbar.mobileSearchLabel' })}
       >
         {isMobileSearchOpen ? (
           <div className={css.searchContainer}>
