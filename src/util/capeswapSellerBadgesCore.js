@@ -54,6 +54,16 @@ const sellerBadgeRuleKey = id =>
     ? `HeroDrop.sellerBadges.saleRule.${id}`
     : `HeroDrop.sellerBadges.rule.${id}`;
 
+// The ID badge is called "ID checked" whether or not launch basics Build 3 is on (owner's choice,
+// Dec 18 2026): its old name used a word CapeSwap never uses about sellers. The name says what
+// it means, so it has no meaning line. The badge pages and Ask CapeSwap both read the name and
+// the meaning through these.
+const ID_BADGE_NAME_KEY = 'HeroDrop.launch.idChecked.name';
+const sellerBadgeNameKey = (id, set = 'original') =>
+  id === 'id-verified' ? ID_BADGE_NAME_KEY : `HeroDrop.sellerBadges.names.${set}.${id}`;
+const sellerBadgeMeaningKey = id =>
+  id === 'id-verified' ? null : `HeroDrop.sellerBadges.meaning.${id}`;
+
 const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
 const attributesOf = tx => tx?.attributes || tx || {};
 const stepsOf = tx => {
@@ -383,6 +393,8 @@ const isPayoutSetupFinished = account => {
 module.exports = {
   SELLER_TRUST_KEY,
   sellerBadgeRuleKey,
+  sellerBadgeNameKey,
+  sellerBadgeMeaningKey,
   CLAIM_TRANSITIONS,
   businessDaysBetween,
   isNotAsDescribedClaim,

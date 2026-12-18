@@ -123,7 +123,7 @@ describe('Launch basics, Build 3: "ID checked"', () => {
     expect(screen.queryByText(configCapeSwapSellerHelp.idBadgeLine)).toBeNull();
   });
 
-  it('is the badge as before while Build 3 is off', () => {
+  it('is still called "ID checked" while Build 3 is off, without the tap and its sentence', () => {
     render(
       <>
         <SellerBadgeRow user={sellerWith(EARNED)} />
@@ -131,7 +131,8 @@ describe('Launch basics, Build 3: "ID checked"', () => {
       </>,
       { messages: en, initialState: stateWith(false) }
     );
-    expect(screen.getByText('Secret Identity: Verified')).toBeInTheDocument();
+    expect(screen.getByText('ID checked')).toBeInTheDocument();
+    expect(screen.queryByText(/Secret Identity|ID verified/)).toBeNull();
     expect(screen.queryByRole('button', { name: /ID checked/ })).toBeNull();
     expect(screen.queryByText(SENTENCE)).toBeNull();
     expect(screen.getByText(configCapeSwapSellerHelp.idBadgeLine)).toBeInTheDocument();

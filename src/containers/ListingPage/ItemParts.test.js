@@ -482,7 +482,7 @@ describe('Trust rebuild 1-5: the seller card on the listing page', () => {
 
     expect(screen.getByText('Truth Teller')).toBeInTheDocument();
     expect(screen.getByText('Accurate descriptions')).toBeInTheDocument();
-    expect(screen.getByText('Secret Identity: Verified')).toBeInTheDocument();
+    expect(screen.getByText('ID checked')).toBeInTheDocument();
     expect(screen.queryByText('Speedster')).not.toBeInTheDocument();
 
     const numbers = within(screen.getByRole('list', { name: 'Seller numbers' }))
