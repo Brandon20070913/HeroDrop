@@ -474,7 +474,10 @@ const TopbarComponent = props => {
         sendVerificationEmailError={sendVerificationEmailError}
       />
 
-      <GenericError show={showGenericError} />
+      {/* The server never draws this message (it draws every page signed out), so the first draw
+          in the browser must not either: when the "who is signed in" request has already failed
+          by then, the message comes in right after, before anything is painted. */}
+      <GenericError show={mountedBeforePaint && showGenericError} />
     </div>
   );
 };
