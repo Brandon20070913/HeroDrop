@@ -2,6 +2,7 @@ import promoSettings from '../config/heroDropPromo';
 import moneySettings from '../config/configMoney';
 import * as core from './heroDropPromoCore';
 import * as moneyCore from './capeswapMoneyCore';
+import { promoBarKeyOf } from './capeswapLaunchModeCore';
 
 /**
  * HeroDrop grand opening offer, as the website uses it.
@@ -180,10 +181,12 @@ export const forgetPromoCode = () => writeStored(COPIED_CODE_STORAGE_KEY, null);
  * Did this visitor close the bar of this offer?
  *
  * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @param {boolean?} buyingClosed CapeSwap launch switch: true while buying is closed
+ *   (LAUNCH_MODE), when the bar says "Buying opens ..." and has its own note
  * @returns {boolean}
  */
-export const isPromoBarClosed = (settings = promoSettings) =>
-  readStored(PROMO_BAR_STORAGE_KEY) === core.promoKey(settings);
+export const isPromoBarClosed = (settings = promoSettings, buyingClosed = false) =>
+  readStored(PROMO_BAR_STORAGE_KEY) === promoBarKeyOf(core.promoKey(settings), buyingClosed);
 
 /**
  * Hide the bar now (by a class on the <html> element).
@@ -198,8 +201,9 @@ export const hidePromoBar = () => {
  * Close the bar and remember it in this browser.
  *
  * @param {Object?} settings offer settings. Defaults to config/heroDropPromo.js
+ * @param {boolean?} buyingClosed as for isPromoBarClosed
  */
-export const closePromoBar = (settings = promoSettings) => {
-  writeStored(PROMO_BAR_STORAGE_KEY, core.promoKey(settings));
+export const closePromoBar = (settings = promoSettings, buyingClosed = false) => {
+  writeStored(PROMO_BAR_STORAGE_KEY, promoBarKeyOf(core.promoKey(settings), buyingClosed));
   hidePromoBar();
 };

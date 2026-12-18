@@ -90,12 +90,25 @@ const CLOSED_STEP_PATTERN = new RegExp(
  */
 const isClosedStep = transition => CLOSED_STEP_PATTERN.test(`${transition || ''}`);
 
+/**
+ * The note a browser keeps after the visitor closes the top bar. While buying is closed the bar
+ * says "Buying opens ...", so it has its own note: a visitor who closed that message still sees
+ * the bar again on the day buying opens (with the grand opening offer).
+ *
+ * @param {string} promoKey the grand opening offer's key (heroDropPromoCore.promoKey)
+ * @param {boolean} buyingClosed
+ * @returns {string}
+ */
+const promoBarKeyOf = (promoKey, buyingClosed) =>
+  buyingClosed ? `${promoKey}|buying-closed` : `${promoKey}`;
+
 module.exports = {
   MODE_OPEN,
   MODE_SELLERS_ONLY,
   isBuyingClosedMode,
   isClosedStep,
   launchModeOf,
+  promoBarKeyOf,
   readBuyingOpens,
   readLaunchMode,
 };

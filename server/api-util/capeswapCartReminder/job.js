@@ -22,6 +22,7 @@ const { getRootURL } = require('../rootURL');
 const { createSender, emailSettings } = require('../capeswapEmail/sender');
 const { CART_KEY, planFor, notesAfter, notesWhenSeen } = require('./plan');
 const { buildCartEmail } = require('./email');
+const { isBuyingClosed } = require('../capeswapLaunchMode');
 
 const RUN_KEY = 'capeswapCartReminderRun';
 // (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
@@ -292,6 +293,12 @@ const startCartReminder = (env = process.env) => {
   let running = false;
   const runNow = async () => {
     if (running) {
+      return null;
+    }
+    // CapeSwap launch switch (LAUNCH_MODE): no "your cart is waiting" email while buying is
+    // closed, since nobody can check out. The look starts again by itself once buying opens.
+    if (isBuyingClosed(env)) {
+      log({ event: 'skipped', reason: 'buying-closed' });
       return null;
     }
     running = true;

@@ -203,7 +203,10 @@ const configHomeSections = {
     //   name   the event's name, as you want it shown
     //   start  the first day, as 'YYYY-MM-DD'
     //   end    the last day, as 'YYYY-MM-DD'. Leave it out for a one-day event.
-    events: [{ name: 'CapeSwap Grand Opening', start: '2027-01-20' }],
+    //   startsWhenBuyingOpens  optional: true takes the day from the server setting
+    //          LAUNCH_BUYING_OPENS (src/config/configCapeSwapLaunchMode.js), so it always
+    //          matches "Buying opens ..." on the site. "start" is used without that answer.
+    events: [{ name: 'CapeSwap Grand Opening', start: '2027-01-20', startsWhenBuyingOpens: true }],
 
     // The news cards: the newest 2 are shown. Add a new one by copying an item.
     //
