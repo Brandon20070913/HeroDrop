@@ -38,6 +38,8 @@ const KNOWN = [
   'autopay-off',
   'autopay-card',
   'autopay-address',
+  // A saved US address with no state or no 5-digit ZIP code
+  'autopay-address-fix',
   'autopay-ships-to',
   'autopay-total-changed',
 ];
