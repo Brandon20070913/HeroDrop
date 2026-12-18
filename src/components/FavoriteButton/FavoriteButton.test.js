@@ -125,10 +125,9 @@ describe('FavoriteButton', () => {
       { privateData: { favorites: [A] } },
       { expand: true }
     );
-    expect(screen.getByRole('button', { name: 'Remove Red cape from your hearts' })).toHaveAttribute(
-      'data-saved',
-      'true'
-    );
+    expect(
+      screen.getByRole('button', { name: 'Remove Red cape from your hearts' })
+    ).toHaveAttribute('data-saved', 'true');
     // The click did not reach the card, and the visitor is on the same page
     expect(cardClicked).not.toHaveBeenCalled();
     expect(screen.getByTestId('where')).toHaveTextContent(PAGE);
@@ -145,7 +144,9 @@ describe('FavoriteButton', () => {
         { expand: true }
       )
     );
-    expect(screen.getByRole('button', { name: 'Save Red cape to your hearts' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Save Red cape to your hearts' })
+    ).toBeInTheDocument();
   });
 
   it('works with the keyboard', async () => {
