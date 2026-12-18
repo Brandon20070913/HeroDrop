@@ -372,6 +372,152 @@ describe("StripePaymentForm with Stripe's newer wallet button", () => {
       await settle();
       expect(heading()).not.toBeInTheDocument();
     });
+
+    it('shows a quiet bar in the place, marked as loading, until Stripe answers', async () => {
+      window.localStorage.setItem(SEEN_KEY, 'googlePay');
+      const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+      await settle();
+      const place = buttonPlace(container);
+      expect(place.parentElement).toHaveClass('walletSlot', 'walletSlotWaiting');
+      expect(place.closest('.walletSection')).toHaveAttribute('aria-busy', 'true');
+
+      stripeSays(GOOGLE);
+      expect(place.parentElement).toHaveClass('walletSlot');
+      expect(place.parentElement).not.toHaveClass('walletSlotWaiting');
+      expect(place.closest('.walletSection')).not.toHaveAttribute('aria-busy');
+    });
+
+    describe('when Stripe takes too long to answer', () => {
+      const WAIT = configBuying.wallets.placeWaitMs;
+      const later = ms => act(() => jest.advanceTimersByTime(ms));
+
+      beforeEach(() => {
+        jest.useFakeTimers();
+        window.localStorage.setItem(SEEN_KEY, 'googlePay');
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('gives the place back, and the card form is all there is', async () => {
+        const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        await settle();
+        expect(heading()).toBeInTheDocument();
+        later(WAIT - 1);
+        expect(heading()).toBeInTheDocument();
+
+        later(1);
+        expect(heading()).not.toBeInTheDocument();
+        expect(screen.queryByText('HeroDrop.checkoutWallets.orCard')).not.toBeInTheDocument();
+        // The button's place is still there for Stripe, taking up no room
+        const place = buttonPlace(container);
+        expect(place.closest('.walletSectionIdle')).toBeInTheDocument();
+        expect(place.closest('.walletSectionIdle')).not.toHaveAttribute('aria-busy');
+        expect(container.querySelector('.walletSlotWaiting')).not.toBeInTheDocument();
+        expect(container.querySelector('[data-card-field="number"]')).toBeInTheDocument();
+        // Stripe never said the wallet is gone, so the browser is not marked as without one
+        expect(window.localStorage.getItem(SEEN_KEY)).toBe('googlePay');
+      });
+
+      it('still shows a button that arrives after that, in the same place', async () => {
+        const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        await settle();
+        const place = buttonPlace(container);
+        later(WAIT);
+        expect(heading()).not.toBeInTheDocument();
+
+        stripeSays(GOOGLE);
+        expect(heading()).toBeInTheDocument();
+        expect(buttonPlace(container)).toBe(place);
+        expect(place.closest('.walletSection')).toBeInTheDocument();
+        expect(place.parentElement).not.toHaveClass('walletSlotWaiting');
+        expect(opened(press())).toBe(true);
+      });
+
+      it('never takes away a button Stripe has drawn', async () => {
+        render(formOf({ ...walletProps(), initialValues: homeValues }));
+        await settle();
+        stripeSays(GOOGLE);
+        later(WAIT * 3);
+        expect(heading()).toBeInTheDocument();
+        expect(screen.getByText('HeroDrop.checkoutWallets.orCard')).toBeInTheDocument();
+      });
+
+      it("counts from when the place is on the page, not from the short review screen's start", async () => {
+        const props = walletProps();
+        const review = fastOf({ addressBook: [HOME], initialAddressId: HOME.id, reviewMode: true });
+        const { rerender } = render(formOf({ ...props, fast: review, initialValues: homeValues }));
+        await settle();
+        later(WAIT * 2);
+        expect(heading()).not.toBeInTheDocument();
+
+        // "Change" next to the card, a good while later: the place is kept free from now
+        rerender(
+          formOf({ ...props, fast: { ...review, reviewMode: false }, initialValues: homeValues })
+        );
+        await settle();
+        expect(heading()).toBeInTheDocument();
+        later(WAIT - 1);
+        expect(heading()).toBeInTheDocument();
+        later(1);
+        expect(heading()).not.toBeInTheDocument();
+      });
+
+      it('leaves no timer behind when the form goes away', async () => {
+        const { unmount } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        await settle();
+        expect(jest.getTimerCount()).toBeGreaterThan(0);
+        unmount();
+        expect(jest.getTimerCount()).toBe(0);
+      });
+    });
+  });
+
+  describe('the words between the button and the rest', () => {
+    const klarna = { country: 'US', waitMinutes: 30 };
+    const withKlarna = more => ({
+      ...walletProps(),
+      klarna,
+      onCheckoutPaymentMethodChange: jest.fn(),
+      ...more,
+    });
+
+    it('are "Or pay with card" when the card is the only other way', async () => {
+      render(formOf({ ...walletProps(), initialValues: homeValues }));
+      await settle();
+      stripeSays(GOOGLE);
+      expect(screen.getByText('HeroDrop.checkoutWallets.orCard')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.checkoutWallets.orOther')).not.toBeInTheDocument();
+    });
+
+    it('are "Or pay another way" when "Card" or "Klarna" is right below', async () => {
+      const { container } = render(formOf(withKlarna({ initialValues: homeValues })));
+      await settle();
+      stripeSays(GOOGLE);
+      // (the Klarna choice itself is on the page)
+      expect(container.querySelector('input[name="capeswapPayWith"]')).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.checkoutWallets.orOther')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.checkoutWallets.orCard')).not.toBeInTheDocument();
+    });
+
+    it('stay "Or pay another way" while Klarna is picked and the card form is away', async () => {
+      render(formOf(withKlarna({ initialValues: homeValues, checkoutPaymentMethod: 'klarna' })));
+      await settle();
+      stripeSays(GOOGLE);
+      expect(screen.getByText('HeroDrop.checkoutWallets.orOther')).toBeInTheDocument();
+    });
+
+    it('go back to "Or pay with card" for an address Klarna is not offered for', async () => {
+      const { container } = render(
+        formOf(withKlarna({ initialValues: { ...homeValues, recipientCountry: 'CA' } }))
+      );
+      await settle();
+      stripeSays(GOOGLE);
+      expect(container.querySelector('input[name="capeswapPayWith"]')).not.toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.checkoutWallets.orCard')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.checkoutWallets.orOther')).not.toBeInTheDocument();
+    });
   });
 
   describe('the total in the wallet', () => {
@@ -486,6 +632,39 @@ describe("StripePaymentForm with Stripe's newer wallet button", () => {
       // The tap that follows opens the sheet, and the note goes away
       expect(opened(press())).toBe(true);
       expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+    });
+
+    describe('bringing the button into view', () => {
+      const realMatchMedia = window.matchMedia;
+      const realScroll = Element.prototype.scrollIntoView;
+
+      afterEach(() => {
+        window.matchMedia = realMatchMedia;
+        Element.prototype.scrollIntoView = realScroll;
+      });
+
+      const buyAnyway = async () => {
+        const scroll = jest.fn();
+        Element.prototype.scrollIntoView = scroll;
+        const props = walletProps();
+        render(formOf({ ...props, initialValues: homeValues }), { messages });
+        await settle();
+        stripeSays(GOOGLE);
+        act(() => props.wallets.registerOpen.mock.calls[0][0]());
+        return scroll;
+      };
+
+      it('moves the page smoothly', async () => {
+        window.matchMedia = jest.fn(() => ({ matches: false }));
+        const scroll = await buyAnyway();
+        expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+      });
+
+      it('moves it at once for a buyer who asked their device for less motion', async () => {
+        window.matchMedia = jest.fn(query => ({ matches: /reduce/.test(query) }));
+        const scroll = await buyAnyway();
+        expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+      });
     });
 
     it('says nothing while a payment or a new price is on its way', async () => {
