@@ -1,8 +1,8 @@
-import { walletScrollBehavior } from './capeswapWallets';
+import { scrollBehaviorNow } from './capeswapMotion';
 
-// CapeSwap Apple Pay and Google Pay: how the page moves to the wallet button or its message
+// CapeSwap: how a page moves to a message, a field or a part of a form
 
-describe('walletScrollBehavior', () => {
+describe('scrollBehaviorNow', () => {
   const realMatchMedia = window.matchMedia;
 
   afterEach(() => {
@@ -11,21 +11,21 @@ describe('walletScrollBehavior', () => {
 
   it('is smooth by default', () => {
     window.matchMedia = jest.fn(() => ({ matches: false }));
-    expect(walletScrollBehavior()).toBe('smooth');
+    expect(scrollBehaviorNow()).toBe('smooth');
     expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
   });
 
   it('is at once for a buyer who asked their device for less motion', () => {
     window.matchMedia = jest.fn(() => ({ matches: true }));
-    expect(walletScrollBehavior()).toBe('auto');
+    expect(scrollBehaviorNow()).toBe('auto');
   });
 
   it('is smooth in a browser that cannot be asked', () => {
     window.matchMedia = undefined;
-    expect(walletScrollBehavior()).toBe('smooth');
+    expect(scrollBehaviorNow()).toBe('smooth');
     window.matchMedia = jest.fn(() => {
       throw new Error('not here');
     });
-    expect(walletScrollBehavior()).toBe('smooth');
+    expect(scrollBehaviorNow()).toBe('smooth');
   });
 });
