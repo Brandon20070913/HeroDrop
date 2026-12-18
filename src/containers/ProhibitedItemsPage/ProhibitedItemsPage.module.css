@@ -45,18 +45,6 @@
   color: var(--hd-text-2);
 }
 
-/* "Final wording coming from our lawyer.": ink on the soft yellow tint */
-.draftNote {
-  align-self: center;
-  margin: 4px 0 0;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background-color: var(--hd-tint-yellow);
-  color: var(--hd-ink);
-  font-size: 15px;
-  font-weight: var(--fontWeightSemiBold);
-}
-
 .card {
   width: 100%;
   padding: 8px 20px;

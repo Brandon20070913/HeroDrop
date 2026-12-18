@@ -26,9 +26,9 @@ export const prohibitedSections = (intl, config = configCapeSwapProhibited) =>
 /**
  * CapeSwap: "What you can't sell", at /prohibited-items (fix #39 of the "50 fixes" job).
  *
- * Built from config/configCapeSwapProhibited.js: one heading per section, in that order, with
- * the line "Final wording coming from our lawyer." while draftNote is true. The listing
- * editor's first step links here.
+ * Built from config/configCapeSwapProhibited.js: one heading per group, in that order, each
+ * with its short text. The listing editor's first step, the Customer Service page and Seller
+ * help link here.
  *
  * @component
  * @returns {JSX.Element}
@@ -57,11 +57,6 @@ const ProhibitedItemsPage = () => {
             <p className={css.lead}>
               <FormattedMessage id="HeroDrop.prohibitedItems.lead" />
             </p>
-            {configCapeSwapProhibited.draftNote ? (
-              <p className={css.draftNote} role="note">
-                <FormattedMessage id="HeroDrop.prohibitedItems.draftNote" />
-              </p>
-            ) : null}
           </header>
           <div className={css.card}>
             {sections.map(id => {

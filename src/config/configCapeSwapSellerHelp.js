@@ -266,11 +266,9 @@ const configCapeSwapSellerHelp = {
       id: 'what-not-to-sell',
       question: "What can't I sell?",
       answer: [
-        "See [What you can't sell](prohibitedItems). Among them: bootlegs and knockoffs, recasts, and items you don't have in hand.",
+        "See [What you can't sell](prohibitedItems). Among them: counterfeits and bootlegs, recasts, fan-made or custom items that use characters or logos without a license, digital codes and copies, and items you don't have in hand.",
         `When you list an item, you confirm you have it in hand and can ship it within ${shipDays} business days.`,
       ],
-      check:
-        "The What you can't sell page is still placeholder headings until the lawyer's wording comes in. Update this answer with it.",
     },
     {
       id: 'sold-elsewhere',
