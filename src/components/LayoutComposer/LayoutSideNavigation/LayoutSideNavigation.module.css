@@ -67,7 +67,9 @@
   display: flex;
   flex-direction: row;
   justify-content: flex-end;
-  width: 100vw;
+  /* (100%, not 100vw: on a desktop browser 100vw counts the scrollbar and the page scrolls
+     sideways by its width) */
+  width: 100%;
   padding: 0 24px;
 
   border-top-width: 1px;

@@ -31,6 +31,9 @@ const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" *
 const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
+// CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following
+const CapeSwapAddressesPage = loadable(() => import(/* webpackChunkName: "CapeSwapAddressesPage" */ '../containers/CapeSwapAddressesPage/CapeSwapAddressesPage'));
+const CapeSwapFollowingPage = loadable(() => import(/* webpackChunkName: "CapeSwapFollowingPage" */ '../containers/CapeSwapFollowingPage/CapeSwapFollowingPage'));
 const CapeSwapKlarnaReturnPage = loadable(() => import(/* webpackChunkName: "CapeSwapKlarnaReturnPage" */ '../containers/CapeSwapKlarnaReturnPage/CapeSwapKlarnaReturnPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
@@ -84,6 +87,8 @@ const HallOfFamePage = loadable(() => import(/* webpackChunkName: "HallOfFamePag
 const BadgeGuidePage = loadable(() => import(/* webpackChunkName: "BadgeGuidePage" */ '../containers/BadgeGuidePage/BadgeGuidePage'));
 // CapeSwap: "What you can't sell" (fix #39; sections in config/configCapeSwapProhibited.js)
 const ProhibitedItemsPage = loadable(() => import(/* webpackChunkName: "ProhibitedItemsPage" */ '../containers/ProhibitedItemsPage/ProhibitedItemsPage'));
+// CapeSwap: help for rights owners (copyright agent from the CAPESWAP_COPYRIGHT_AGENT_* settings)
+const RightsOwnersPage = loadable(() => import(/* webpackChunkName: "RightsOwnersPage" */ '../containers/RightsOwnersPage/RightsOwnersPage'));
 // CapeSwap: the grand opening offer's terms (numbers from config/configMoney.js)
 const GrandOpeningTermsPage = loadable(() => import(/* webpackChunkName: "GrandOpeningTermsPage" */ '../containers/GrandOpeningTermsPage/GrandOpeningTermsPage'));
 
@@ -97,7 +102,9 @@ export const ACCOUNT_SETTINGS_PAGES = [
   'PaymentMethodsPage',
   'ManageAccountPage',
   'ShipFromPage',
-  'CapeSwapAlertsPage'
+  'CapeSwapAlertsPage',
+  'CapeSwapFollowingPage',
+  'CapeSwapAddressesPage',
 ];
 
 // https://en.wikipedia.org/wiki/Universally_unique_identifier#Nil_UUID
@@ -578,6 +585,24 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       component: CapeSwapAlertsPage,
       loadData: pageDataLoadingAPI.CapeSwapAlertsPage.loadData,
     },
+    // CapeSwap Follow a seller: the sellers a member follows ("not found" while FOLLOW_SELLERS
+    // is off). Everything on it is read in the browser, from the member's own account.
+    {
+      path: '/account/following',
+      name: 'CapeSwapFollowingPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapFollowingPage,
+    },
+    // Pre-launch fix 4: the member's saved shipping addresses (the address book of faster
+    // checkout). "Not found" while CHECKOUT_FAST is off.
+    {
+      path: '/account/addresses',
+      name: 'CapeSwapAddressesPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapAddressesPage,
+    },
     {
       path: '/account/change-password',
       name: 'PasswordChangePage',
@@ -698,6 +723,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/prohibited-items',
       name: 'ProhibitedItemsPage',
       component: ProhibitedItemsPage,
+    },
+    // CapeSwap: how a brand or copyright owner reports a listing
+    {
+      path: '/help/rights-owners',
+      name: 'RightsOwnersPage',
+      component: RightsOwnersPage,
     },
     // CapeSwap: the grand opening offer's terms. Every mention of the offer links here.
     {

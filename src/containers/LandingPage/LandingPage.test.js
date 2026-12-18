@@ -39,6 +39,7 @@ jest.mock('../../config/configHomeSections', () => ({
   default: {
     sections: {
       freshDrops: false,
+      followedSellers: false,
       pickedForYou: false,
       collectForLess: false,
       whyCapeSwap: false,

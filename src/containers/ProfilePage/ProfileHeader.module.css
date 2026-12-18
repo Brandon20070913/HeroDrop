@@ -220,3 +220,8 @@
 .buyerBadges {
   margin-top: 14px;
 }
+
+/* Follow a seller: "12 followers. Only you see this number." under the owner's own numbers */
+.followers {
+  margin-top: 10px;
+}

@@ -8,9 +8,14 @@
  * this server is put in at once. A heart or a wish is saved by the member's browser straight to
  * Sharetribe, so it counts after the next read (alerts.rereadMinutes).
  *
+ * Follow a seller (switch FOLLOW_SELLERS): the sellers a member follows
+ * (privateData.capeswapFollowing), without anyone they have a block with. A follow counts after
+ * the next read too.
+ *
  * Nothing of this is ever logged: the log lines hold counts only.
  */
 const core = require('../../../src/util/capeswapAlertsCore');
+const followsCore = require('../../../src/util/capeswapFollowsCore');
 
 const PER_PAGE = 100;
 const MAX_PAGES = 100;
@@ -60,6 +65,8 @@ const memberOf = (user, state = null) => {
     saved: alerts.saved.filter(a => !a.paused),
     hearts: heartsOf(privateData),
     wishes: wishesOf(privateData),
+    // Follow a seller: used only while FOLLOW_SELLERS is on (see findsForNew)
+    following: new Set(followsCore.shownFollowingOf(privateData)),
     familyMode: privateData.familyMode === true,
     // true while a find waits for its email
     waiting: core.hasUnmailed(alerts),
@@ -68,6 +75,7 @@ const memberOf = (user, state = null) => {
     member.saved.length === 0 &&
     member.hearts.size === 0 &&
     member.wishes.length === 0 &&
+    member.following.size === 0 &&
     !member.waiting;
   return idle ? null : member;
 };

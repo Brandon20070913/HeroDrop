@@ -3,7 +3,13 @@
  * for. Every listing, order and person here is made up for the test only.
  */
 import settings from '../config/configCapeSwapBuying';
-import { COMPLETED_TRANSITIONS, CANCEL_OR_REFUND_TRANSITIONS } from './capeswapSellerStatsCore';
+import {
+  COMPLETED_TRANSITIONS,
+  CANCEL_OR_REFUND_TRANSITIONS,
+  PAID_TRANSITIONS,
+  isPaidOrder,
+  paidAtOf,
+} from './capeswapSellerStatsCore';
 import {
   FLAG_ID,
   RAW,
@@ -15,6 +21,7 @@ import {
   priceCheckKeyOf,
   isGradedKey,
   soldRecordOf,
+  paidRecordOf,
   soldRecordIn,
   hasSoldRecord,
   soldEntryOf,
@@ -961,6 +968,8 @@ describe('Price Check: one order in the list of sales', () => {
       ...soldRecordOf(orderOf(), soldListing(), { photo: PHOTO, now: NOW }),
       txId: 'order-7',
       saved: false,
+      // The buyer paid two days before the order completed
+      paidAt: daysAgo(17),
     });
   });
 
@@ -978,7 +987,7 @@ describe('Price Check: one order in the list of sales', () => {
     });
     const newPhoto = { id: 'image-2', url: 'https://cdn.example.test/other.jpg' };
     const entry = soldEntryOf(order, now, { photo: newPhoto, now: NOW });
-    expect(entry).toEqual({ ...kept, txId: 'order-8', saved: true });
+    expect(entry).toEqual({ ...kept, txId: 'order-8', saved: true, paidAt: daysAgo(42) });
     expect(entry.priceCents).toBe(4100);
     expect(entry.key).toBe(keyOf(COMIC));
     expect(entry.title).toBe('Amazing Spider-Man #300 first Venom');
@@ -986,7 +995,19 @@ describe('Price Check: one order in the list of sales', () => {
 
   it('reads a kept record even when the listing is gone', () => {
     const order = orderOf({ id: 'order-9', metadata: { capeswapSold: kept } });
-    expect(soldEntryOf(order, null)).toEqual({ ...kept, txId: 'order-9', saved: true });
+    expect(soldEntryOf(order, null)).toEqual({
+      ...kept,
+      txId: 'order-9',
+      saved: true,
+      paidAt: daysAgo(17),
+    });
+  });
+
+  it('leaves the paid day out when a completed order is read without its paid step', () => {
+    const order = orderOf({ id: 'order-9b', steps: ['transition/auto-complete'] });
+    const entry = soldEntryOf(order, soldListing(), { photo: PHOTO, now: NOW });
+    expect(entry.saved).toBe(false);
+    expect('paidAt' in entry).toBe(false);
   });
 
   it.each(['transition/cancel', 'transition/cancel-from-disputed', 'transition/refund'])(
@@ -1014,9 +1035,130 @@ describe('Price Check: one order in the list of sales', () => {
     expect(soldEntryOf(withOther, soldListing())).toBeNull();
   });
 
-  it('answers nothing for an order that has not completed', () => {
-    const order = orderOf({ steps: ['transition/confirm-payment', 'transition/mark-delivered'] });
-    expect(soldEntryOf(order, soldListing(), { photo: PHOTO })).toBeNull();
+  // Pre-launch fix 2: an item is "sold" from the moment its buyer paid
+  describe('an order that is paid and has not completed yet', () => {
+    const PAID_ONLY = ['transition/confirm-payment', 'transition/mark-delivered'];
+
+    it('is shown with its price and the day it was paid for, without a key', () => {
+      const order = orderOf({ id: 'order-11', steps: PAID_ONLY });
+      const entry = soldEntryOf(order, soldListing(), { photo: PHOTO, now: NOW });
+      expect(entry).toEqual({
+        key: null,
+        title: 'Amazing Spider-Man #300 first Venom',
+        category: 'comics',
+        universe: 'marvel',
+        facts: { condition: 'very-good' },
+        priceCents: 5000,
+        soldAt: daysAgo(17),
+        paidAt: daysAgo(17),
+        photo: PHOTO,
+        txId: 'order-11',
+        paidOnly: true,
+      });
+    });
+
+    it('is never marked as a record to write or to remove', () => {
+      const entry = soldEntryOf(orderOf({ steps: PAID_ONLY }), soldListing(), { photo: PHOTO });
+      expect('saved' in entry).toBe(false);
+      expect('remove' in entry).toBe(false);
+      expect('v' in entry).toBe(false);
+      expect('savedAt' in entry).toBe(false);
+    });
+
+    it('is shown right after the payment, before anything else happened', () => {
+      const order = orderOf({
+        steps: ['transition/request-payment', 'transition/confirm-payment'],
+      });
+      const entry = soldEntryOf(order, soldListing());
+      expect(entry).toMatchObject({ paidOnly: true, priceCents: 5000 });
+      expect(entry.soldAt).toBe(paidAtOf(order));
+    });
+
+    it.each(PAID_TRANSITIONS)('counts %s as the step that pays', step => {
+      const order = orderOf({ steps: [step] });
+      expect(isPaidOrder(order)).toBe(true);
+      expect(soldEntryOf(order, soldListing())).toMatchObject({ paidOnly: true });
+    });
+
+    it('shows the accepted offer as the price of an offer order', () => {
+      const order = orderOf({
+        steps: ['transition/confirm-offer-payment'],
+        lineItems: [
+          { code: 'line-item/item', unitPrice: usd(5000), quantity: 1, lineTotal: usd(5000) },
+          { code: 'line-item/offer', unitPrice: usd(4200), quantity: 1, lineTotal: usd(4200) },
+        ],
+      });
+      expect(soldEntryOf(order, soldListing()).priceCents).toBe(4200);
+    });
+
+    it.each([
+      'transition/cancel',
+      'transition/auto-cancel',
+      'transition/cancel-from-disputed',
+      'transition/operator-refund',
+    ])('is gone once the order ended with %s', step => {
+      const order = orderOf({ steps: [...PAID_ONLY, step] });
+      expect(isPaidOrder(order)).toBe(false);
+      expect(soldEntryOf(order, soldListing(), { photo: PHOTO })).toBeNull();
+    });
+
+    it('stays while a claim is open, and goes when the claim ends in a refund', () => {
+      const open = orderOf({ steps: [...PAID_ONLY, 'transition/dispute'] });
+      expect(soldEntryOf(open, soldListing())).toMatchObject({ paidOnly: true });
+      const refunded = orderOf({
+        steps: [...PAID_ONLY, 'transition/dispute', 'transition/cancel-from-disputed'],
+      });
+      expect(soldEntryOf(refunded, soldListing())).toBeNull();
+    });
+
+    it.each([
+      [['transition/request-payment']],
+      [['transition/request-payment', 'transition/expire-payment']],
+      [['transition/inquire']],
+      [['transition/make-offer-1', 'transition/accept-offer-1']],
+      [['transition/make-offer-1', 'transition/accept-offer-1', 'transition/expire-offer-hold']],
+    ])('answers nothing for an order nobody paid for: %j', steps => {
+      const order = orderOf({ steps });
+      expect(isPaidOrder(order)).toBe(false);
+      expect(soldEntryOf(order, soldListing(), { photo: PHOTO })).toBeNull();
+    });
+
+    it('answers nothing when its listing is gone, for a bundle, or without a US dollar price', () => {
+      expect(soldEntryOf(orderOf({ steps: PAID_ONLY }), null)).toBeNull();
+      const bundle = orderOf({
+        steps: PAID_ONLY,
+        lineItems: [
+          { code: 'line-item/item', unitPrice: usd(5000) },
+          { code: 'line-item/bundle-item-1', unitPrice: usd(2000) },
+        ],
+      });
+      expect(soldEntryOf(bundle, soldListing())).toBeNull();
+      const euros = orderOf({
+        steps: PAID_ONLY,
+        lineItems: [{ code: 'line-item/item', unitPrice: { amount: 5000, currency: 'EUR' } }],
+      });
+      expect(soldEntryOf(euros, soldListing())).toBeNull();
+    });
+
+    it('holds nothing about who bought or sold', () => {
+      const entry = soldEntryOf(orderOf({ steps: PAID_ONLY }), soldListing(), { photo: PHOTO });
+      expect(keysIn(entry).filter(key => PERSON_KEY.test(key))).toEqual([]);
+      const text = JSON.stringify(entry);
+      PEOPLE.forEach(person => expect(text).not.toContain(person));
+    });
+
+    it('is what paidRecordOf makes, which never has a key, also for an item that could have one', () => {
+      const order = orderOf({ steps: PAID_ONLY });
+      expect(priceCheckKeyOf(soldListing())).toBe(KEY);
+      expect(paidRecordOf(order, soldListing(), { photo: PHOTO })).toMatchObject({
+        key: null,
+        priceCents: 5000,
+        paidAt: daysAgo(17),
+      });
+      expect(
+        paidRecordOf(orderOf({ steps: ['transition/request-payment'] }), soldListing())
+      ).toBeNull();
+    });
   });
 
   it('answers nothing for a completed order without a record whose listing is gone', () => {
@@ -1086,6 +1228,19 @@ describe('Price Check: the sales of one item in the last 12 months', () => {
       null,
     ];
     expect(salesOfKey(KEY, entries, NOW).map(s => s.priceCents)).toEqual([1000]);
+  });
+
+  it('never counts an order that is paid but has not completed, even if it carried the key', () => {
+    const entries = [
+      entryOf(1, 1000),
+      entryOf(2, 2000),
+      entryOf(3, 9900, { paidOnly: true, saved: undefined }),
+      entryOf(4, 9900, { paidOnly: true, key: null }),
+    ];
+    expect(salesOfKey(KEY, entries, NOW).map(s => s.priceCents)).toEqual([1000, 2000]);
+    // Two completed sales and two paid ones are still fewer than the 3 sales a label needs
+    expect(compareStatsOf(salesOfKey(KEY, entries, NOW))).toBeNull();
+    expect(lastSoldOf(salesOfKey(KEY, entries, NOW)).map(s => s.amount)).toEqual([1000, 2000]);
   });
 
   it('lists the newest first', () => {
@@ -1694,6 +1849,116 @@ describe('Price Check: sold items on search', () => {
     expect(titles({ keywords: 'spider-man', category: 'apparel' })).toEqual([
       'Spider-Man hoodie, size L',
     ]);
+  });
+
+  // Pre-launch fix 2: sold from the moment the buyer paid
+  describe('items whose buyer paid', () => {
+    const paidEntry = (days, cents, changes = {}) => ({
+      key: null,
+      title: `Paid ${days} days ago`,
+      category: 'comics',
+      universe: 'marvel',
+      facts: { condition: 'very-good' },
+      priceCents: cents,
+      soldAt: daysAgo(days),
+      paidAt: daysAgo(days),
+      photo: null,
+      txId: `paid-${days}-${cents}`,
+      paidOnly: true,
+      ...changes,
+    });
+
+    it('lists an order that is paid and not completed, with its price and paid day', () => {
+      const list = [entryOf(5, 5000, { title: 'Completed' }), paidEntry(2, 4200)];
+      const page = soldPageOf(list, {}, NOW);
+      expect(page.total).toBe(2);
+      expect(page.items[0]).toEqual({
+        title: 'Paid 2 days ago',
+        category: 'comics',
+        universe: 'marvel',
+        facts: { condition: 'very-good' },
+        amount: 4200,
+        soldOn: daysAgo(2).slice(0, 10),
+        photoUrl: null,
+      });
+      expect(page.items[1].title).toBe('Completed');
+    });
+
+    it('keeps the day an item was paid for after its order completed', () => {
+      // Paid 20 days ago, completed 4 days ago: the list still says 20 days ago
+      const list = [
+        entryOf(4, 5000, { title: 'Paid first', paidAt: daysAgo(20) }),
+        entryOf(10, 6000, { title: 'Paid later', paidAt: daysAgo(12) }),
+      ];
+      const page = soldPageOf(list, {}, NOW);
+      expect(page.items.map(i => i.title)).toEqual(['Paid later', 'Paid first']);
+      expect(page.items.map(i => i.soldOn)).toEqual([
+        daysAgo(12).slice(0, 10),
+        daysAgo(20).slice(0, 10),
+      ]);
+    });
+
+    it('falls back to the completed day for a sale without a paid day', () => {
+      const list = [entryOf(3, 5000, { title: 'No paid day', paidAt: undefined })];
+      expect(soldPageOf(list, {}, NOW).items[0].soldOn).toBe(daysAgo(3).slice(0, 10));
+      const odd = [entryOf(3, 5000, { title: 'Odd paid day', paidAt: 'not a time' })];
+      expect(soldPageOf(odd, {}, NOW).items[0].soldOn).toBe(daysAgo(3).slice(0, 10));
+    });
+
+    it('counts the 12 months from the day it was paid for', () => {
+      const list = [
+        paidEntry(364, 1000, { title: 'Inside' }),
+        paidEntry(366, 2000, { title: 'Outside' }),
+        entryOf(360, 3000, { title: 'Completed inside, paid outside', paidAt: daysAgo(370) }),
+        paidEntry(-1, 4000, { title: 'Dated after now' }),
+      ];
+      expect(soldPageOf(list, {}, NOW).items.map(i => i.title)).toEqual(['Inside']);
+    });
+
+    it('follows the search like any other sold item', () => {
+      const list = [
+        paidEntry(1, 1000, { title: 'Batman cowl', universe: 'dc', category: 'cosplay' }),
+        paidEntry(2, 2000, { title: 'Spider-Man hoodie' }),
+      ];
+      const titlesOf = filters => soldPageOf(list, filters, NOW).items.map(i => i.title);
+      expect(titlesOf({ keywords: 'batman' })).toEqual(['Batman cowl']);
+      expect(titlesOf({ universe: 'marvel' })).toEqual(['Spider-Man hoodie']);
+      expect(titlesOf({ category: 'cosplay', universe: 'marvel' })).toEqual([]);
+    });
+
+    it('gives no IDs and no marks with it', () => {
+      const [item] = soldPageOf([paidEntry(1, 1000)], {}, NOW).items;
+      expect(Object.keys(item).sort()).toEqual([
+        'amount',
+        'category',
+        'facts',
+        'photoUrl',
+        'soldOn',
+        'title',
+        'universe',
+      ]);
+    });
+  });
+
+  describe('a few items for the home shelf and the empty search', () => {
+    const many = Array.from({ length: 30 }, (_, i) =>
+      entryOf(i + 1, 1000 + i, { title: `Sold item ${i + 1}` })
+    );
+
+    it('gives only as many as asked, newest first, and still counts them all', () => {
+      const few = soldPageOf(many, { limit: '3' }, NOW);
+      expect(few.items.map(i => i.title)).toEqual(['Sold item 1', 'Sold item 2', 'Sold item 3']);
+      expect(few.total).toBe(30);
+      expect(soldPageOf(many, { limit: 1 }, NOW).items).toHaveLength(1);
+    });
+
+    it('never gives more than a full page, whatever is asked', () => {
+      const perPage = settings.priceCheck.soldPerPage;
+      expect(soldPageOf(many, { limit: '500' }, NOW).items).toHaveLength(perPage);
+      ['0', '-3', 'abc', '', undefined, null].forEach(limit => {
+        expect(soldPageOf(many, { limit }, NOW).items).toHaveLength(perPage);
+      });
+    });
   });
 
   describe('pages', () => {

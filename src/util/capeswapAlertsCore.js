@@ -15,6 +15,10 @@
  *   mailed   { [k]: time } the last alert email for each k (one a day for each)
  *   sent     the times of the member's last alert emails (3 a day at most)
  *
+ * Follow a seller (switch FOLLOW_SELLERS) adds one more k: "f:<seller id>", a new listing from
+ * a seller the member follows. All of those share ONE "last email" note ("f"), so a member gets
+ * at most one email a day about the sellers they follow, however many they follow.
+ *
  * Hearts and the wishlist are not copied here: the server reads them where they already are
  * (privateData.favorites, privateData.wishlist).
  *
@@ -337,7 +341,13 @@ const priceDropOf = (beforeCents, nowCents) => {
 // ================ What a member's account keeps ================ //
 
 const ID_SHAPE = /^[a-z0-9]{6,24}$/;
-const KEY_SHAPE = /^(a:[a-z0-9]{6,24}|w:[A-Za-z0-9-]{1,64}|h:[0-9a-f-]{36})$/;
+const KEY_SHAPE = /^(a:[a-z0-9]{6,24}|w:[A-Za-z0-9-]{1,64}|h:[0-9a-f-]{36}|f:[0-9a-f-]{36})$/;
+// Follow a seller: every "f:<seller id>" find shares this one "last email" note
+const FOLLOW_MAIL_KEY = 'f';
+const isFollowKey = key => `${key}`.startsWith('f:');
+// The name a find's "last email" note is kept under
+const mailKeyOf = key => (isFollowKey(key) ? FOLLOW_MAIL_KEY : key);
+const isMailKey = key => key === FOLLOW_MAIL_KEY || KEY_SHAPE.test(key);
 
 const cleanSaved = raw => {
   if (!isPlainObject(raw) || !ID_SHAPE.test(`${raw.id}`) || timeOf(raw.at) == null) {
@@ -410,9 +420,7 @@ const alertsOf = privateData => {
     .slice(-maxMatches());
   const mailed = Object.keys(isPlainObject(raw.mailed) ? raw.mailed : {}).reduce(
     (all, key) =>
-      KEY_SHAPE.test(key) && timeOf(raw.mailed[key]) != null
-        ? { ...all, [key]: raw.mailed[key] }
-        : all,
+      isMailKey(key) && timeOf(raw.mailed[key]) != null ? { ...all, [key]: raw.mailed[key] } : all,
     {}
   );
   const sent = (Array.isArray(raw.sent) ? raw.sent : [])
@@ -425,7 +433,13 @@ const sourceKeyOf = {
   alert: id => `a:${id}`,
   wish: id => `w:${id}`,
   heart: listingId => `h:${`${listingId}`.toLowerCase()}`,
+  follow: sellerId => `f:${`${sellerId}`.toLowerCase()}`,
 };
+
+/**
+ * The seller a "new listing from a seller you follow" find is about, or null for any other find.
+ */
+const followedSellerOf = key => (isFollowKey(key) ? `${key}`.slice(2) : null);
 
 const newId = (random = Math.random) =>
   Array.from(
@@ -522,7 +536,8 @@ const hasUnmailed = state => state.matches.some(m => m.m !== 1);
 /**
  * Which finds may go into an email now: the first find for an alert goes out right away, then
  * one email a day for each alert, and 3 alert emails a day for the member. Everything that is
- * due goes into one email.
+ * due goes into one email. New listings from followed sellers count as ONE alert together: at
+ * most one email a day names any of them.
  *
  * @param {Object} state from alertsOf
  * @param {number} now
@@ -538,7 +553,7 @@ const dueFor = (state, now = Date.now()) => {
     .map(m => m.k)
     .filter((key, i, all) => all.indexOf(key) === i)
     .filter(key => {
-      const last = timeOf(state.mailed[key]);
+      const last = timeOf(state.mailed[mailKeyOf(key)]);
       return last == null || now - last >= DAY_MS;
     });
   return keys.length > 0 ? { matches: waiting.filter(m => keys.includes(m.k)), keys } : null;
@@ -555,7 +570,7 @@ const dueFor = (state, now = Date.now()) => {
 const afterEmail = (state, matches, { now = Date.now(), emailed = true } = {}) => {
   const handled = matches || [];
   const at = new Date(now).toISOString();
-  const keys = handled.map(m => m.k).filter((key, i, all) => all.indexOf(key) === i);
+  const keys = handled.map(m => mailKeyOf(m.k)).filter((key, i, all) => all.indexOf(key) === i);
   // Old "last email" notes are dropped once they no longer hold anything back
   const kept = Object.keys(state.mailed).reduce(
     (all, key) =>
@@ -596,6 +611,8 @@ module.exports = {
   priceDropOf,
   alertsOf,
   sourceKeyOf,
+  followedSellerOf,
+  FOLLOW_MAIL_KEY,
   newId,
   withAlert,
   withoutAlert,

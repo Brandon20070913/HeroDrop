@@ -38,6 +38,7 @@ import { stringify } from '../../util/urlHelpers';
 
 import { Avatar, NamedLink, StickerTag, UserBadges, UserDisplayName } from '../../components';
 import RankFrame from '../../components/CapeSwapRank/RankFrame';
+import { FollowButton } from '../../components/CapeSwapFollow/FollowButton';
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
@@ -750,6 +751,15 @@ export const ItemSellerCard = props => {
           )}
           {/* The Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
           <UserBadges user={author} size="item" />
+          {/* Follow a seller (FOLLOW_SELLERS): next to the seller's name */}
+          {hasProfilePage ? (
+            <FollowButton
+              className={css.sellerFollow}
+              sellerId={user.id.uuid}
+              sellerName={sellerName}
+              small
+            />
+          ) : null}
         </div>
         {isTrustedSeller(author) ? (
           <span className={css.sellerStatus}>

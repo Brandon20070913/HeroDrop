@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import classNames from 'classnames';
 import { propTypes } from '../../util/types';
-import { obfuscatedCoordinates } from '../../util/maps';
+import { getMapProviderApiAccess, obfuscatedCoordinates } from '../../util/maps';
 import { Heading, Map } from '../../components';
 
 import css from './ListingPage.module.css';
@@ -24,6 +24,11 @@ const SectionMapMaybe = props => {
   const { className, rootClassName, geolocation, publicData, listingId, mapsConfig } = props;
 
   if (!geolocation) {
+    return null;
+  }
+  // CapeSwap (A6 "Errors"): without a map token or key there is no map to show (the map scripts
+  // are not loaded), so the section is left out instead of a "Location" heading over an empty box.
+  if (!mapsConfig || !getMapProviderApiAccess(mapsConfig)) {
     return null;
   }
 

@@ -32,11 +32,14 @@ let client;
 let orders;
 let listing;
 let order;
+// The order's listing as Sharetribe includes it: null (published), or its attributes
+let orderListing;
 
 const setUp = () => {
   orders = [];
   listing = { attributes: { metadata: {}, privateData: {} }, stock: 1 };
   order = { attributes: { metadata: {} } };
+  orderListing = null;
   client = {
     get: jest.fn(async (path, query) => {
       if (path === 'transactions/query') {
@@ -45,7 +48,11 @@ const setUp = () => {
         return { data: orders.filter(o => wanted.includes(o.attributes.lastTransition)) };
       }
       if (path === 'transactions/show') {
-        return { data: order };
+        const included =
+          query.include === 'listing' && orderListing
+            ? [{ id: LISTING, type: 'listing', attributes: orderListing }]
+            : [];
+        return { data: order, included };
       }
       if (path === 'listings/show') {
         return {
@@ -144,6 +151,20 @@ describe('offers watcher', () => {
     expect(postsTo('transactions/update_metadata')).toEqual([]);
   });
 
+  it('never counts a hold the seller ended by closing or deleting the listing', async () => {
+    for (const ended of [{ state: 'closed' }, { deleted: true, state: null }]) {
+      setUp();
+      orderListing = ended;
+      await run(moved('expire-offer-hold'));
+      expect(postsTo('transactions/update_metadata')).toEqual([]);
+    }
+    // Still published: counted
+    setUp();
+    orderListing = { state: 'published' };
+    await run(moved('expire-offer-hold'));
+    expect(postsTo('transactions/update_metadata')).toHaveLength(1);
+  });
+
   it('never marks a hold CapeSwap ended, or one that was paid', async () => {
     await run(
       moved('cancel-offer-hold'),
@@ -203,6 +224,46 @@ describe('offers watcher', () => {
     await run(listingEvent('listing/updated', 'published', 'closed'));
     expect(client.get).not.toHaveBeenCalled();
     expect(client.post).not.toHaveBeenCalled();
+  });
+
+  it('ends the holds still waiting for payment when the listing is closed or deleted', async () => {
+    orders = [
+      tx('tx-2', 'accept-offer-1'),
+      tx('tx-3', 'accept-counter-2'),
+      // A payment under way is left to its own steps
+      tx('tx-4', 'request-payment-for-offer'),
+      tx('tx-5', 'confirm-offer-payment'),
+    ];
+    const listingEvent = (eventType, state, before) => ({
+      attributes: {
+        eventType,
+        createdAt: AT,
+        resourceId: LISTING,
+        resource: { id: LISTING, attributes: { state } },
+        previousValues: before ? { attributes: { state: before } } : {},
+      },
+    });
+    for (const event of [
+      listingEvent('listing/updated', 'closed', 'published'),
+      listingEvent('listing/deleted', 'published'),
+    ]) {
+      client.post.mockClear();
+      expect(await run(event)).toEqual({});
+      expect(postsTo('transactions/transition')).toEqual([
+        { id: 'tx-2', transition: step('cancel-offer-hold'), params: {} },
+        { id: 'tx-3', transition: step('cancel-offer-hold'), params: {} },
+      ]);
+    }
+    // A hold that moved on by itself (paid, or ran out) in the meantime is fine; a real
+    // failure is tried again
+    client.post.mockReset();
+    client.post.mockRejectedValueOnce(Object.assign(new Error('conflict'), { status: 409 }));
+    client.post.mockResolvedValue({});
+    expect(await run(listingEvent('listing/deleted', 'published'))).toEqual({});
+    client.post.mockReset();
+    client.post.mockResolvedValueOnce({});
+    client.post.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 500 }));
+    expect(await run(listingEvent('listing/deleted', 'published'))).toEqual({ failed: 1 });
   });
 
   it('does not mind an offer that moved on by itself, but tries again after a real failure', async () => {

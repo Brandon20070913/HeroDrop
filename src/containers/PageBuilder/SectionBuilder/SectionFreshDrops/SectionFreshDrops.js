@@ -16,6 +16,9 @@ import {
 import { getPlaceholderTintIndex } from '../../../../util/heroDropListing';
 import { timeAgo, isSiteLink } from '../../../../util/capeswapHomeSections';
 import { altTextFor } from '../../../../util/capeswapAltTextCore';
+import { types as sdkTypes } from '../../../../util/sdkLoader';
+import { useSoldItems, useSoldOffered } from '../../../../util/capeswapPriceCheck';
+import { useFirstsPrice } from '../../../../components/CapeSwapFirsts/firstsPrice';
 import configHomeSections from '../../../../config/configHomeSections';
 import { FavoriteButton, NamedLink, ResponsiveImage } from '../../../../components';
 import { getListingCardTranslations } from '../../../../components/ListingCard/ListingCard.helpers';
@@ -35,7 +38,10 @@ import {
 import usePickedForYou from '../SectionPickedForYou/usePickedForYou';
 import css from './SectionFreshDrops.module.css';
 
-// With fewer listings than this, a "Got something to sell?" tile is added
+const { Money } = sdkTypes;
+
+// With fewer listings than this, the row is filled up: recently sold items marked SOLD, and one
+// "Be the first to list one" card (pre-launch fix 2)
 const MIN_TILES = 4;
 const NO_IDS = [];
 // The two tabs: the newest listings, and the ones picked for this visitor
@@ -116,14 +122,53 @@ const FreshDropTile = props => {
   );
 };
 
-// CapeSwap (fix #3): the spots left empty in a short row each get this card. Only the first is
-// read out and reached with Tab; the others repeat it for the eye.
-const SellTile = ({ link, isCopy = false }) => (
-  <Link
-    className={css.sellTile}
-    to={link}
-    {...(isCopy ? { 'aria-hidden': true, tabIndex: -1 } : {})}
-  >
+/**
+ * CapeSwap pre-launch fix 2: a recently sold item in a spot that would be empty. It looks like
+ * a Fresh Drops tile with a dark "Sold" sticker where the age is, and "Sold for $55" where the
+ * price is. It is not for sale, so it is not a link and has no heart. Without a photo, or when
+ * the photo doesn't load, the pastel dotted tile shows.
+ */
+const SoldTile = ({ item, intl }) => {
+  const { title, amount, photoUrl } = item;
+  const priceText = useFirstsPrice(intl);
+  // The photo that didn't load, kept by its address
+  const [brokenUrl, setBrokenUrl] = useState(null);
+  const hasPhoto = !!photoUrl && brokenUrl !== photoUrl;
+  const tints = [css.tintBlue, css.tintRed, css.tintYellow, css.tintPurple];
+  return (
+    <div className={classNames(css.tile, css.soldTile)} data-testid="fresh-drops-sold-tile">
+      <span className={classNames(css.photo, tints[getPlaceholderTintIndex(title || '')])}>
+        {hasPhoto ? (
+          <img
+            className={css.image}
+            src={photoUrl}
+            alt={title || ''}
+            loading="lazy"
+            decoding="async"
+            onError={() => setBrokenUrl(photoUrl)}
+          />
+        ) : null}
+      </span>
+      <span className={css.soldTag}>
+        <FormattedMessage id="HeroDrop.priceCheck.sold.tag" />
+      </span>
+      <span className={classNames(css.band, css.soldBand)}>
+        <span className={css.tileTitle}>{title}</span>
+        <span className={css.tilePrice}>
+          <FormattedMessage
+            id="HeroDrop.priceCheck.sold.cardPrice"
+            values={{ price: priceText(new Money(amount, 'USD')) }}
+          />
+        </span>
+      </span>
+    </div>
+  );
+};
+
+// CapeSwap (fix #3): a short row gets this card. Since pre-launch fix 2 there is at most one;
+// the other empty spots are recently sold items.
+const SellTile = ({ link }) => (
+  <Link className={css.sellTile} to={link}>
     <span className={css.sellTitle}>
       <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellTitle" />
     </span>
@@ -149,8 +194,13 @@ const SellTile = ({ link, isCopy = false }) => (
  * the bottom with the title and the price, and the heart at the bottom right.
  *
  * The listings are loaded with the page (LandingPage.duck.js), also on the server, so the tiles
- * are in the page as it arrives. With fewer than four listings, the empty spots are filled
- * with "Be the first to list one" cards that open the sell flow (fix #3). The settings are in config/configHomeSections.js.
+ * are in the page as it arrives. With fewer than four listings the row is filled up (fix #3,
+ * pre-launch fix 2): after the listings come recently sold items marked SOLD, and last ONE "Be
+ * the first to list one" card that opens the sell flow, never more. So an empty store shows
+ * three sold items and the card. The sold items are asked from this site's server once the page
+ * runs in the browser (only while Price Check is on, and never in Family Mode); gray tiles hold
+ * their spots until they arrive, so the card does not jump. With fewer sold items than spots
+ * the row is shorter. The settings are in config/configHomeSections.js.
  *
  * @component
  * @param {Object} props
@@ -191,11 +241,26 @@ const SectionFreshDrops = props => {
 
   const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : '/l/new';
   const seeAllLink = isSiteLink(settings.seeAllLink) ? settings.seeAllLink : '/s?sort=createdAt';
-  const sellTiles = landing.freshDropsFetched ? Math.max(0, MIN_TILES - listings.length) : 0;
+  // A short row: one "Be the first to list one" card, and recently sold items in the spots
+  // that are still empty (pre-launch fix 2)
+  const emptySpots = landing.freshDropsFetched ? Math.max(0, MIN_TILES - listings.length) : 0;
+  const sellTiles = emptySpots > 0 ? 1 : 0;
+  const soldSpots = Math.max(0, emptySpots - sellTiles);
+  const soldOffered = useSoldOffered();
+  const sold = useSoldItems(soldOffered && soldSpots > 0 ? { limit: `${soldSpots}` } : null);
+  const asksSold = soldOffered && soldSpots > 0;
+  const soldItems = asksSold && !sold.failed ? (sold.items || []).slice(0, soldSpots) : [];
+  // Until the sold items arrive, gray tiles hold their spots
+  const soldWaiting = asksSold && sold.loading && soldItems.length === 0 ? soldSpots : 0;
+
   const freshCount = listings.length + sellTiles;
   const rowListings = showing === TAB_PICKED ? picked.listings : listings;
   const rowSellTiles = showing === TAB_FRESH ? sellTiles : 0;
-  const carousel = useCarousel(`${showing}-${rowListings.length + rowSellTiles}`);
+  const rowSoldItems = showing === TAB_FRESH ? soldItems : [];
+  const rowSoldWaiting = showing === TAB_FRESH ? soldWaiting : 0;
+  const carousel = useCarousel(
+    `${showing}-${rowListings.length + rowSellTiles + rowSoldItems.length + rowSoldWaiting}`
+  );
 
   // Nothing to show: the listings failed to load, or are still on their way
   if (configHomeSections.sections?.freshDrops === false || freshCount === 0) {
@@ -310,15 +375,29 @@ const SectionFreshDrops = props => {
                 />
               </li>
             ))}
-            {Array.from({ length: rowSellTiles }, (_, i) => (
+            {rowSoldItems.map((item, i) => (
               <li
-                key={`sell-${i}`}
-                className={homeSectionCss.item}
-                {...(i > 0 ? { 'aria-hidden': true } : {})}
+                key={`sold-${i}-${item.title}`}
+                className={classNames(homeSectionCss.item, css.soldItem)}
               >
-                <SellTile link={sellLink} isCopy={i > 0} />
+                <SoldTile item={item} intl={intl} />
               </li>
             ))}
+            {Array.from({ length: rowSoldWaiting }, (_, i) => (
+              <li
+                key={`sold-waiting-${i}`}
+                className={classNames(homeSectionCss.item, css.soldItem)}
+                aria-hidden="true"
+                data-testid="fresh-drops-sold-waiting"
+              >
+                <div className={classNames(css.tile, css.soldWaiting)} />
+              </li>
+            ))}
+            {rowSellTiles > 0 ? (
+              <li key="sell" className={homeSectionCss.item}>
+                <SellTile link={sellLink} />
+              </li>
+            ) : null}
           </ul>
         </div>
         <SeeAllButton to={seeAll.to} ariaLabel={intl.formatMessage({ id: seeAll.label })}>

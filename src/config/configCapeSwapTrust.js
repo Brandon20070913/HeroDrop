@@ -340,8 +340,9 @@ const configCapeSwapTrust = {
   buyerBadges: {
     order: ['good-citizen', 'lightning-hands', 'completionist', 'billionaire-by-day', 'eyewitness'],
     // Good Citizen ("clean record"): 10 or more orders, and in the last 365 days no failed deal
-    // and no denied claim. A failed deal: an order the buyer started but never paid for (the
-    // payment expired). A denied claim: a claim CapeSwap closed by paying the seller.
+    // and no denied claim. A failed deal: an accepted offer the buyer did not pay in its 24
+    // hours. (A checkout that was started and never paid is not one: pre-launch fix 1.) A
+    // denied claim: a claim CapeSwap closed by paying the seller.
     goodCitizenMinOrders: 10,
     cleanRecordDays: 365,
     // Lightning Hands ("quick to confirm"): on each of the last 10 orders, the buyer marked it

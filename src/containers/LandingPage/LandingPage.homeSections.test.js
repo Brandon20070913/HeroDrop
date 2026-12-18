@@ -79,6 +79,19 @@ describe('withHomeSections(): the CapeSwap sections on the home page', () => {
     ]);
   });
 
+  it('puts "From sellers you follow" right under Fresh Drops and the offer', () => {
+    const result = withHomeSections(devToday(), true, false, ALL_ON);
+    const list = ids(result);
+    const at = list.indexOf(FRESH);
+    expect(list.slice(at, at + 3)).toEqual([FRESH, 'grand-opening', 'followed-sellers']);
+    expect(result.sections.find(s => s.sectionId === 'followed-sellers').sectionType).toBe(
+      'capeswapFollowedSellers'
+    );
+    // Its own switch takes it off the page
+    const off = withHomeSections(devToday(), true, false, { ...ALL_ON, followedSellers: false });
+    expect(ids(off)).not.toContain('followed-sellers');
+  });
+
   it('starts with the CapeSwap sections in the order of CAPESWAP_HOME_SECTIONS', () => {
     expect(CAPESWAP_HOME_SECTIONS[0].sectionId).toBe(FRESH);
     const result = withHomeSections(devToday(), true, true, ALL_ON);

@@ -68,7 +68,11 @@ const render = (store, shouldHydrate) => {
       return Promise.all([
         loadableReady(),
         store.dispatch(fetchAppAssets(appCdnAssets, cdnAssetsVersion)),
-        store.dispatch(fetchCurrentUser()),
+        // A failed "who is signed in" request must not stop the page from waking up. The failure
+        // is already logged and kept in the store, where the top bar turns it into its "check
+        // your network connection" message. Left to reject, it ended this whole chain: a signed-in
+        // member on a shaky connection got a page that looked ready but had no working buttons.
+        store.dispatch(fetchCurrentUser()).catch(() => null),
         loadAppConfig(),
         // New 12 (1): the words of the language the server drew the page in (none for English)
         loadLanguageFiles(languageInState(store.getState())),

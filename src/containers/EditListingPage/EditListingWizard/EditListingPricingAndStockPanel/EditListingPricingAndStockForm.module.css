@@ -131,11 +131,21 @@
 }
 
 .heroDropFeeLink {
-  display: inline-block;
-  margin: -12px 0;
-  padding: 12px 0;
   font-weight: var(--fontWeightMedium);
   color: var(--hd-blue);
+
+  /* A 44px-tall tap area in the space above and below the line. Drawn as an invisible layer,
+     so the focus ring wraps only the words and does not cover the line above. */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
 
   &:hover {
     color: var(--hd-blue);

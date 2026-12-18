@@ -306,6 +306,32 @@
   height: var(--sold-date-line);
 }
 
+/* ================ Sold matches under an empty search (pre-launch fix 2) ================ */
+
+/* Its own block under the gray "couldn't find" tile and the empty results. The results column
+   already puts its own space between its parts, so only a little is added here. */
+.matches {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 8px 0 0 0;
+}
+
+/* Family Mode: sold items are not shown. <html> has this class before the page is drawn. */
+:global(html.capeswapFamilyMode) .matches {
+  display: none;
+}
+
+/* "They already sold, so they are not for sale." */
+.matchesNote {
+  margin: 2px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
 /* ================ Previous and Next ================ */
 
 .pager {

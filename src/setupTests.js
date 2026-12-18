@@ -12,3 +12,11 @@ jest.mock('./config/heroDropPromo', () => ({
   on: false,
   endDate: '',
 }));
+
+// CapeSwap launch switch (LAUNCH_MODE): without the setting the site keeps buying closed
+// (sellers_only). Tests of buying, checkout and offers expect buying open, so every test starts
+// with LAUNCH_MODE=open. A test about the switch sets or deletes LAUNCH_MODE itself
+// (server/api-util/capeswapLaunchMode.test.js).
+if (process.env.LAUNCH_MODE == null) {
+  process.env.LAUNCH_MODE = 'open';
+}

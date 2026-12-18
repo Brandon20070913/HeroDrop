@@ -126,6 +126,24 @@ describe('capeswapOffers helpers', () => {
     expect(timeLeftOf('2026-12-17T11:05:00.000Z', null)).toBeNull();
   });
 
+  it('never shows more than the whole clock when the phone runs a little behind', () => {
+    const now = Date.parse('2026-12-16T12:00:00.000Z');
+    // The server says 24 hours from a moment 30 seconds "after" this phone's now
+    const until = '2026-12-17T12:00:30.000Z';
+    expect(timeLeftOf(until, now)).toEqual({ over: false, hours: 24, minutes: 1 });
+    expect(timeLeftOf(until, now, 24 * 60 * 60 * 1000)).toEqual({
+      over: false,
+      hours: 24,
+      minutes: 0,
+    });
+    // Within the clock nothing changes
+    expect(timeLeftOf('2026-12-17T11:05:00.000Z', now, 24 * 60 * 60 * 1000)).toEqual({
+      over: false,
+      hours: 23,
+      minutes: 5,
+    });
+  });
+
   it('takes offers on an item for sale unless the seller turned them off', () => {
     expect(canTakeOffers(listingOf())).toBe(true);
     expect(canTakeOffers(listingOf({ publicData: { capeswapOffersOff: true } }))).toBe(false);
@@ -269,7 +287,10 @@ describe('MakeOffer (offers, Build 6)', () => {
     await user.click(screen.getByRole('button', { name: 'Make offer' }));
     await user.type(await screen.findByLabelText('Your offer'), '95');
     await user.click(screen.getByRole('button', { name: 'Send offer of $95.00' }));
-    expect(await screen.findByRole('heading', { name: 'Offer accepted' })).toBeVisible();
+    const heading = await screen.findByRole('heading', { name: 'Offer accepted' });
+    expect(heading).toBeVisible();
+    // The answer takes the focus, so a keyboard user does not land at the top of the page
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Pay now' })).toHaveAttribute(
       'href',
       `/order/${TX_ID}`
@@ -515,6 +536,24 @@ describe('OfferRow (offers, Build 6)', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('takes the buttons away once the time is up, before Sharetribe ends the offer', () => {
+    const late = { lastTransitionedAt: new Date('2026-12-15T11:59:00.000Z') };
+    const forSeller = row(txOf('transition/make-offer-1', FIRST, late), 'provider');
+    expect(screen.getByText('Time is up')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    forSeller.unmount();
+    // An accepted offer whose hold ran out: no Pay now
+    const held = {
+      ...FIRST,
+      acceptedInCents: 8000,
+      acceptedAt: '2026-12-15T11:59:00.000Z',
+    };
+    row(txOf('transition/accept-offer-1', held, late), 'customer');
+    expect(screen.getByText('Time is up')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('ends kindly, with nothing left to press', () => {
     const closed = row(txOf('transition/close-offer-1', FIRST), 'customer');
     expect(screen.getByText(/Thank you for the offer/)).toBeVisible();
@@ -541,5 +580,69 @@ describe('OfferRow (offers, Build 6)', () => {
   it('is not a row for an order that is not an unpaid offer', () => {
     row(txOf('transition/confirm-payment', FIRST), 'customer');
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('says how an offer ended in words for the person looking', () => {
+    const cases = [
+      // The seller declined: the seller reads "You", the buyer is thanked
+      ['transition/decline-offer-1', 'provider', 'You declined this offer.'],
+      ['transition/decline-offer-1', 'customer', 'This offer was declined. Thanks for trying.'],
+      // The seller's "Decline right away below" amount
+      [
+        'transition/make-offer-1-auto-decline',
+        'provider',
+        'Declined right away. It was below the amount you set.',
+      ],
+      [
+        'transition/make-offer-1-auto-decline',
+        'customer',
+        'This offer was declined. Thanks for trying.',
+      ],
+      // The buyer declined the seller's counter
+      ['transition/decline-counter-1', 'customer', "You declined the seller's counter."],
+      ['transition/decline-counter-1', 'provider', 'The buyer declined your counter.'],
+      // The buyer withdrew
+      ['transition/withdraw-offer-1', 'customer', 'You withdrew this offer.'],
+      ['transition/withdraw-offer-1', 'provider', 'The buyer withdrew this offer.'],
+      // The item sold or the listing closed: only the buyer is thanked for the offer
+      [
+        'transition/close-offer-1',
+        'provider',
+        'This offer ended because the item sold or the listing closed.',
+      ],
+      [
+        'transition/close-offer-1',
+        'customer',
+        'This offer ended because the item sold or the listing closed. Thank you for the offer.',
+      ],
+    ];
+    cases.forEach(([lastTransition, role, words]) => {
+      const { unmount } = row(txOf(lastTransition, FIRST), role);
+      expect(screen.getByText(words)).toBeVisible();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      unmount();
+    });
+  });
+
+  it('puts the focus on the new status once the own answer went through', async () => {
+    serverAnswers({ answer: { ok: true } });
+    const user = userEvent.setup();
+    const view = row(txOf('transition/make-offer-1', FIRST), 'provider', () =>
+      // The list loads again and the row shows the declined offer
+      view.rerender(
+        <ul>
+          <OfferRow
+            tx={txOf('transition/decline-offer-1', FIRST)}
+            role="provider"
+            now={NOW}
+            onChanged={noop}
+          />
+        </ul>
+      )
+    );
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    await waitFor(() =>
+      expect(screen.getByText('You declined this offer.').closest('p')).toHaveFocus()
+    );
   });
 });

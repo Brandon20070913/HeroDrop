@@ -49,6 +49,12 @@ const callLoadData = props => {
         }
       })
       .catch(e => {
+        // CapeSwap (A6 "Errors"): a 404 means the item, profile or Console page is gone, or the
+        // address was mistyped. The page shows "page not found" and the server already answered
+        // 404, so it is not an error of the site and stays out of the console.
+        if (e?.status === 404) {
+          return;
+        }
         log.error(e, 'load-data-failed', { routeName: name });
       });
   }

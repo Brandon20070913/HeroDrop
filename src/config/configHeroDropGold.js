@@ -12,6 +12,12 @@
 // (The file ends with "module.exports" on purpose: that is the form the server can read.
 // Keep it a plain list of settings.)
 const money = require('./configMoney');
+const { pickPaymentLink } = require('./capeswapPaymentLinks');
+
+// Stripe's TEST link for Gold. It is used only while the site has a TEST Stripe key (pk_test_),
+// as staging does, and only when the setting REACT_APP_GOLD_JOIN_URL is not set
+// (capeswapPaymentLinks.js). The live site never shows it.
+const TEST_JOIN_URL = 'https://buy.stripe.com/test_fZudR8eOF7GFdpl6V03VC02';
 
 const configHeroDropGold = {
   // The main switch. false: Gold does not exist. Nobody sees anything about it, the server
@@ -23,13 +29,23 @@ const configHeroDropGold = {
   // and the seller's money never changes. Read from config/configMoney.js: change it there.
   goldDiscountPercent: money.goldDiscountPercent,
 
-  // The two links, pasted from Stripe. A button whose link is empty is hidden.
-  // While testing, paste Stripe's TEST links here (they contain "test_").
+  // The two links, from Stripe. A button whose link is empty is hidden.
+  // They are build-time settings on Render (capeswapPaymentLinks.js has the rules):
   //
-  //   joinUrl     the payment link of the yearly Gold membership
-  //   manageUrl   the customer portal link, where a member changes or cancels
-  joinUrl: 'https://buy.stripe.com/test_fZudR8eOF7GFdpl6V03VC02',
-  manageUrl: '',
+  //   joinUrl     the payment link of the yearly Gold membership: REACT_APP_GOLD_JOIN_URL
+  //               (without it: the test link above, only while the Stripe key is a test key)
+  //   manageUrl   the customer portal link, where a member changes or cancels:
+  //               REACT_APP_MEMBERSHIP_MANAGE_URL (the same link as Premium's)
+  joinUrl: pickPaymentLink({
+    setting: process.env.REACT_APP_GOLD_JOIN_URL,
+    testFallback: TEST_JOIN_URL,
+    publishableKey: process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY,
+  }),
+  manageUrl: pickPaymentLink({
+    setting: process.env.REACT_APP_MEMBERSHIP_MANAGE_URL,
+    testFallback: '',
+    publishableKey: process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY,
+  }),
 
   // ---------------------------------------------------------------------------------------
   // The rest is what the site SHOWS and how it knows a member. You rarely change these.

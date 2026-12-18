@@ -41,6 +41,13 @@
 //                         default-purchase/klarna-1 (ext/klarna/); card orders are unchanged.
 //                         It needs the Integration API keys (the server finishes an order
 //                         whose buyer paid at Klarna and never came back).
+//   FOLLOW_SELLERS=true   Follow a seller (pre-launch fix 3). A Follow button on a seller's
+//                         page and next to the seller's name on a listing, the Following page
+//                         in the account, the home shelf "From sellers you follow", and the
+//                         seller's own follower count. Nobody ever sees who follows whom. It
+//                         needs the Integration API keys. It sends no email of its own: while
+//                         ALERTS=true too, a new listing from a followed seller joins the alert
+//                         emails, at most one such email a day.
 //
 // (The file ends with "module.exports" on purpose: the server reads it too.)
 const configCapeSwapBuying = {
@@ -55,6 +62,7 @@ const configCapeSwapBuying = {
     { id: 'offersAutopay', setting: 'OFFERS_AUTOPAY' },
     { id: 'alerts', setting: 'ALERTS' },
     { id: 'checkoutKlarna', setting: 'CHECKOUT_KLARNA' },
+    { id: 'followSellers', setting: 'FOLLOW_SELLERS' },
   ],
 
   // Build 1: the buyer's address book. It is kept in the buyer's own account, in the private
@@ -94,6 +102,10 @@ const configCapeSwapBuying = {
     // This browser remembers whether it had a wallet last time, so the button's place is kept
     // free while the page loads (its name in the browser's own storage)
     seenKey: 'capeswapWalletSeen',
+    // How long that place is kept free, in milliseconds, counted from when it is on the page.
+    // If Stripe has not said by then whether this browser has a wallet, the place is given
+    // back and the card form moves up. A button that arrives later still shows.
+    placeWaitMs: 8000,
     // CHECKOUT_WALLETS_EXPRESS: the same button on Stripe's Express Checkout Element
     express: {
       // When each wallet's button shows. 'auto': in a browser where that wallet is set up, as
@@ -201,6 +213,10 @@ const configCapeSwapBuying = {
     // One buyer: this many offers on one listing, and this many open offers at once
     maxPerListing: 3,
     maxOpen: 10,
+    // One buyer: this many new offers (on different listings) in 24 hours. Counted from the
+    // buyer's own orders on Sharetribe, so it holds across restarts, unlike the brake below.
+    // It keeps one buyer from sending low offers to many sellers in a day.
+    maxNewPerDay: 20,
     // One counter per side per round, and this many rounds (the process has 3)
     rounds: 3,
     // An offer or a counter lasts this long, and an accepted offer is held this long. These
@@ -270,6 +286,27 @@ const configCapeSwapBuying = {
     // How often one person may ask (a brake, kept in this server's memory)
     perMinute: 30,
     perDay: 400,
+  },
+
+  // Follow a seller (FOLLOW_SELLERS). Who a member follows is kept in the private part of
+  // their own account (privateData.capeswapFollowing); see src/util/capeswapFollowsCore.js.
+  follows: {
+    // The most sellers one member can follow
+    maxFollowing: 100,
+    // The Following page shows this many sellers, then "Show more"
+    pageSize: 12,
+    // The home shelf "From sellers you follow": the newest listings of the sellers the member
+    // followed last. How many sellers are asked for, how many listings from each, and how
+    // many cards the shelf shows at most.
+    shelfSellers: 6,
+    shelfPerSeller: 4,
+    shelfCount: 12,
+    // How often the server counts every seller's followers again, in minutes. A follow made
+    // on this site counts at once.
+    countEveryMinutes: 30,
+    // How often one person may ask (a brake, kept in this server's memory)
+    perMinute: 30,
+    perDay: 300,
   },
 
   // Klarna at checkout (CHECKOUT_KLARNA). The steps are in the purchase process on Sharetribe

@@ -69,7 +69,7 @@ const member = (id, { claims90 = 0, showName = false } = {}) => ({
 const inDecember = day => Date.parse(`2026-12-0${day}T15:00:00Z`);
 
 // This month: "goodseller" sold to three collectors (one of them twice), "claimseller" has a
-// claim against them, "shown" asked to be named, "hidden" did not, "nopay" failed to pay last
+// claim against them, "shown" asked to be named, "hidden" did not, "nopay" left an accepted offer unpaid last
 // summer (only seen in their own orders).
 const monthOrders = () => [
   order('goodseller', 'shown', inDecember(2)),
@@ -102,7 +102,7 @@ const fakeSharetribe = (orders = monthOrders()) => ({
       const own = orders.filter(tx => tx.relationships.customer.data.id.uuid === params.customerId);
       const failed =
         params.customerId === 'nopay'
-          ? [order('someone', 'nopay', NOW - 150 * DAY, 'transition/expire-payment')]
+          ? [order('someone', 'nopay', NOW - 150 * DAY, 'transition/expire-offer-hold')]
           : [];
       return { data: [...own, ...failed], meta: { totalPages: 1 } };
     }

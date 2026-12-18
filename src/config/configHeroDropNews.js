@@ -30,6 +30,18 @@ const configHeroDropNews = {
   // "offer: true" marks the grand opening slide. Its words, code, numbers and last day come from
   // src/config/heroDropPromo.js, so it always says what checkout really does, and it goes away
   // by itself when the offer is over.
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed (sellers_only), this slide comes
+  // first, before the Console or starter slides, and the grand opening offer slide waits until
+  // buying opens. Its date comes from LAUNCH_BUYING_OPENS (src/config/configCapeSwapLaunchMode.js).
+  buyingOpensSlide: {
+    id: 'buying-opens',
+    color: 'ink',
+    titleKey: 'HeroDrop.launchMode.news.title',
+    textKeys: ['HeroDrop.launchMode.news.text'],
+    buttonKey: 'HeroDrop.home.startSelling',
+    buttonLink: '/l/new',
+  },
+
   starterSlides: [
     { id: 'grand-opening', offer: true, color: 'ink' },
     {

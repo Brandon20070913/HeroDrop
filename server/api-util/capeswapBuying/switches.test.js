@@ -46,6 +46,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: false,
       checkoutKlarna: false,
+      followSellers: false,
     });
   });
 
@@ -73,6 +74,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: false,
       checkoutKlarna: false,
+      followSellers: false,
     });
     // The setting for the lowest offer is a number, never a switch
     expect(buyingSwitches({ OFFERS_MIN_PERCENT: 'true' }).offers).toBe(false);
@@ -94,6 +96,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: true,
       alerts: false,
       checkoutKlarna: false,
+      followSellers: false,
     });
   });
 
@@ -112,6 +115,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: true,
       checkoutKlarna: false,
+      followSellers: false,
     });
   });
 
@@ -134,6 +138,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: false,
       checkoutKlarna: true,
+      followSellers: false,
     });
   });
 
@@ -151,7 +156,19 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: false,
       checkoutKlarna: false,
+      followSellers: false,
     });
+  });
+
+  it('Follow a seller is off unless FOLLOW_SELLERS is the word true', () => {
+    expect(configBuying.flags.find(f => f.id === 'followSellers').setting).toBe('FOLLOW_SELLERS');
+    expect(isBuyingOn('followSellers', {})).toBe(false);
+    expect(isBuyingOn('followSellers', { FOLLOW_SELLERS: '1' })).toBe(false);
+    expect(isBuyingOn('followSellers', { FOLLOW_SELLERS: 'on' })).toBe(false);
+    expect(isBuyingOn('followSellers', { FOLLOW_SELLERS: ' True ' })).toBe(true);
+    // Alerts does not turn it on, and it does not turn Alerts on
+    expect(isBuyingOn('followSellers', { ALERTS: 'true' })).toBe(false);
+    expect(buyingSwitches({ FOLLOW_SELLERS: 'true' }).alerts).toBe(false);
   });
 
   it('keeps the builds apart: one switch never turns on another build', () => {
@@ -164,6 +181,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: false,
       checkoutKlarna: false,
+      followSellers: false,
     });
     expect(buyingSwitches({ PRICE_CHECK: 'true' })).toEqual({
       checkoutFast: false,
@@ -174,6 +192,7 @@ describe('best checkout, price check, offers, alerts: switches', () => {
       offersAutopay: false,
       alerts: false,
       checkoutKlarna: false,
+      followSellers: false,
     });
   });
 });

@@ -34,26 +34,37 @@ export const ShipsToField = props => {
       <legend className={css.groupTitle}>
         <FormattedMessage id="HeroDrop.shipsTo.form.legend" />
       </legend>
-      <p id={hintId} className={css.hint}>
-        <FormattedMessage id="HeroDrop.shipsTo.form.hint" />
-      </p>
-      {OPTIONS.map(option => (
-        <label key={option} className={css.choice}>
-          <Field
-            id={`${formId}.shipsTo.${option}`}
-            name={SHIPS_TO_FIELD}
-            component="input"
-            type="radio"
-            value={option}
-          />
-          <span>
-            <FormattedMessage id={`HeroDrop.shipsTo.option.${option}`} />
-          </span>
-        </label>
-      ))}
-      <p className={css.hint}>
-        <FormattedMessage id="HeroDrop.shipsTo.form.customsHint" />
-      </p>
+      {OPTIONS.length === 1 ? (
+        // One choice (the US-only launch rule): a plain line, not a question
+        <p id={hintId} className={css.hint}>
+          <FormattedMessage id={`HeroDrop.shipsTo.glance.${OPTIONS[0]}`} />
+        </p>
+      ) : (
+        <p id={hintId} className={css.hint}>
+          <FormattedMessage id="HeroDrop.shipsTo.form.hint" />
+        </p>
+      )}
+      {OPTIONS.length === 1
+        ? null
+        : OPTIONS.map(option => (
+            <label key={option} className={css.choice}>
+              <Field
+                id={`${formId}.shipsTo.${option}`}
+                name={SHIPS_TO_FIELD}
+                component="input"
+                type="radio"
+                value={option}
+              />
+              <span>
+                <FormattedMessage id={`HeroDrop.shipsTo.option.${option}`} />
+              </span>
+            </label>
+          ))}
+      {OPTIONS.length === 1 ? null : (
+        <p className={css.hint}>
+          <FormattedMessage id="HeroDrop.shipsTo.form.customsHint" />
+        </p>
+      )}
     </fieldset>
   );
 };

@@ -7,20 +7,42 @@
 // no payment code is on HeroDrop itself. The links are not secrets: anyone who clicks a join
 // button sees them. Never put a Stripe key (sk_..., rk_..., whsec_...) in this file.
 const money = require('./configMoney');
+const { pickPaymentLink } = require('./capeswapPaymentLinks');
+
+// Stripe's TEST links for Premium. They are used only while the site has a TEST Stripe key
+// (pk_test_), as staging does, and only when the settings below are not set
+// (capeswapPaymentLinks.js). The live site never shows them.
+const TEST_MONTHLY_JOIN_URL = 'https://buy.stripe.com/test_28E9ASfSJgdb5WT1AG3VC00';
+const TEST_YEARLY_JOIN_URL = 'https://buy.stripe.com/test_eVq6oG9ulbWV1GD2EK3VC01';
 
 const configHeroDropPremium = {
   // The main switch. false: nobody sees anything about Premium, anywhere on the site.
   premiumOn: true,
 
-  // The three links, pasted from Stripe. A button whose link is empty is hidden.
-  // While testing, paste Stripe's TEST links here (they contain "test_").
+  // The three links, from Stripe. A button whose link is empty is hidden.
+  // They are build-time settings on Render (capeswapPaymentLinks.js has the rules):
   //
-  //   monthlyJoinUrl   the payment link of the monthly membership
-  //   yearlyJoinUrl    the payment link of the yearly membership
-  //   manageUrl        the customer portal link, where a member changes or cancels
-  monthlyJoinUrl: 'https://buy.stripe.com/test_28E9ASfSJgdb5WT1AG3VC00',
-  yearlyJoinUrl: 'https://buy.stripe.com/test_eVq6oG9ulbWV1GD2EK3VC01',
-  manageUrl: '',
+  //   monthlyJoinUrl   the payment link of the monthly membership: REACT_APP_PREMIUM_MONTHLY_URL
+  //   yearlyJoinUrl    the payment link of the yearly membership: REACT_APP_PREMIUM_YEARLY_URL
+  //                    (without them: the test links above, only while the Stripe key is a
+  //                    test key)
+  //   manageUrl        the customer portal link, where a member changes or cancels:
+  //                    REACT_APP_MEMBERSHIP_MANAGE_URL (the same link as Gold's)
+  monthlyJoinUrl: pickPaymentLink({
+    setting: process.env.REACT_APP_PREMIUM_MONTHLY_URL,
+    testFallback: TEST_MONTHLY_JOIN_URL,
+    publishableKey: process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY,
+  }),
+  yearlyJoinUrl: pickPaymentLink({
+    setting: process.env.REACT_APP_PREMIUM_YEARLY_URL,
+    testFallback: TEST_YEARLY_JOIN_URL,
+    publishableKey: process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY,
+  }),
+  manageUrl: pickPaymentLink({
+    setting: process.env.REACT_APP_MEMBERSHIP_MANAGE_URL,
+    testFallback: '',
+    publishableKey: process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY,
+  }),
 
   // The prices the site SHOWS, in US dollars. What a member really pays is set in Stripe,
   // on the two payment links. Keep these the same as there.

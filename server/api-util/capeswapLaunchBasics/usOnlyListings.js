@@ -16,7 +16,7 @@ const {
   SHIPS_TO_US_ONLY,
   SHIPS_TO_US_CANADA,
   SHIPS_TO_WORLDWIDE,
-  shipsToOf,
+  storedShipsToOf,
 } = require('../../../src/util/capeswapShipsToCore');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
@@ -54,7 +54,7 @@ const planUsOnly = listings => {
       counts.collectionItems += 1;
       return;
     }
-    const current = shipsToOf(publicData);
+    const current = storedShipsToOf(publicData);
     const hasChoice = typeof publicData.shipsTo === 'string' && publicData.shipsTo !== '';
     if (current === SHIPS_TO_US_CANADA) {
       counts.usCanada += 1;

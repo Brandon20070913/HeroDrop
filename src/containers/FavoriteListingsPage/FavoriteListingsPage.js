@@ -64,9 +64,9 @@ export const FavoriteListingsPage = () => {
   const goneIds = askedIds.filter(id => !shownIds.includes(id) && favoriteIds.includes(id));
   const isEmpty = loaded && listings.length === 0;
 
-  const title = intl.formatMessage({ id: 'HeroDrop.favorites.page.title' });
+  const title = intl.formatMessage({ id: 'HeroDrop.hearts.page.title' });
   const schemaTitle = intl.formatMessage(
-    { id: 'HeroDrop.favorites.page.schemaTitle' },
+    { id: 'HeroDrop.hearts.page.schemaTitle' },
     { marketplaceName: config.marketplaceName }
   );
 
@@ -89,13 +89,13 @@ export const FavoriteListingsPage = () => {
 
           {queryInProgress && !queried ? (
             <p className={css.status} role="status">
-              <FormattedMessage id="HeroDrop.favorites.page.loading" />
+              <FormattedMessage id="HeroDrop.hearts.page.loading" />
             </p>
           ) : null}
 
           {queryError ? (
             <p className={css.error} role="alert">
-              <FormattedMessage id="HeroDrop.favorites.page.error" />
+              <FormattedMessage id="HeroDrop.hearts.page.error" />
             </p>
           ) : null}
 
@@ -123,7 +123,7 @@ export const FavoriteListingsPage = () => {
           {isEmpty ? (
             <div className={css.empty}>
               <h2 className={css.emptyTitle}>
-                <FormattedMessage id="HeroDrop.favorites.page.empty.title" />
+                <FormattedMessage id="HeroDrop.hearts.page.empty.title" />
               </h2>
               <p className={css.emptyText}>
                 <FormattedMessage id="HeroDrop.favorites.page.empty.text" />

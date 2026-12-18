@@ -18,13 +18,22 @@ var SHIPS_TO_WORLDWIDE = 'worldwide';
 var SHIPS_TO_OPTIONS = [SHIPS_TO_US_ONLY, SHIPS_TO_US_CANADA, SHIPS_TO_WORLDWIDE];
 var HOME_COUNTRY = 'US';
 
+// Launch rule (Dec 18, 2026): CapeSwap ships within the United States only. Sellers are not
+// offered "United States and Canada" or "Worldwide", and a listing that picked one of them
+// earlier ships within the United States only (the listing page, checkout and the server all
+// read it this way). To offer them again, add them back here AND to shipsToOptions in
+// src/config/configFeatures22.js (a test checks the two lists match).
+var SHIPS_TO_OFFERED = [SHIPS_TO_US_ONLY];
+
 /**
- * Where a listing ships.
+ * Where a listing ships, as it is stored (the seller's own choice, even one that is no longer
+ * offered). Only the one-time "US only" listing update reads this; everything else uses
+ * shipsToOf.
  *
  * @param {Object?} publicData the listing's public data
  * @returns {'us-only'|'us-canada'|'worldwide'}
  */
-function shipsToOf(publicData) {
+function storedShipsToOf(publicData) {
   var data = publicData || {};
   if (SHIPS_TO_OPTIONS.indexOf(data.shipsTo) !== -1) {
     return data.shipsTo;
@@ -34,6 +43,18 @@ function shipsToOf(publicData) {
     return SHIPS_TO_WORLDWIDE;
   }
   return SHIPS_TO_US_ONLY;
+}
+
+/**
+ * Where a listing ships: the seller's choice when it is still offered (SHIPS_TO_OFFERED),
+ * otherwise the United States only.
+ *
+ * @param {Object?} publicData the listing's public data
+ * @returns {'us-only'|'us-canada'|'worldwide'}
+ */
+function shipsToOf(publicData) {
+  var stored = storedShipsToOf(publicData);
+  return SHIPS_TO_OFFERED.indexOf(stored) !== -1 ? stored : SHIPS_TO_US_ONLY;
 }
 
 /**
@@ -186,7 +207,9 @@ module.exports = {
   SHIPS_TO_US_CANADA: SHIPS_TO_US_CANADA,
   SHIPS_TO_WORLDWIDE: SHIPS_TO_WORLDWIDE,
   SHIPS_TO_OPTIONS: SHIPS_TO_OPTIONS,
+  SHIPS_TO_OFFERED: SHIPS_TO_OFFERED,
   HOME_COUNTRY: HOME_COUNTRY,
   shipsToOf: shipsToOf,
+  storedShipsToOf: storedShipsToOf,
   countriesOf: countriesOf,
 };

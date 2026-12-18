@@ -29,6 +29,7 @@ const settingsBuying = require('../../src/config/configCapeSwapBuying');
 const offersCore = require('../../src/util/capeswapOffersCore');
 const capeswapOffers = require('../api-util/capeswapOffers');
 const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
+const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
 
 const { Money } = sharetribeSdk.types;
 
@@ -78,6 +79,17 @@ const getMetadata = (orderData, transition) => {
 
 module.exports = (req, res) => {
   const { isSpeculative, orderData, bodyParams: incomingBodyParams, queryParams } = req.body || {};
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, no order starts here. A price
+  // preview (speculative) still answers; it makes no order and takes no money.
+  if (
+    capeswapLaunchMode.isRefusedWhileClosed({
+      kind: 'initiate',
+      transition: incomingBodyParams?.transition,
+      isSpeculative: !!isSpeculative,
+    })
+  ) {
+    return capeswapLaunchMode.sendBuyingClosed(res);
+  }
   let bodyParams;
   try {
     // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order is refused while the switch is off.

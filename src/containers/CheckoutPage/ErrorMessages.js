@@ -16,6 +16,8 @@ import {
 } from '../../util/errors';
 
 import { isBlockedOrderError } from '../../util/capeswapSafety';
+// CapeSwap launch switch (LAUNCH_MODE): buying closed while this page was open
+import { isBuyingClosedError } from '../../util/capeswapLaunchMode';
 import { pauseOfError } from '../../util/capeswapBuyerPauseCore';
 import { NamedLink } from '../../components';
 
@@ -127,6 +129,9 @@ export const getErrorMessages = (
   // We want to show one error at a time for the real transition
   if (listingNotFound) {
     listingNotFoundErrorMessage = <FormattedMessage id="CheckoutPage.listingNotFoundError" />;
+  } else if (isBuyingClosedError(initiateOrderError)) {
+    // CapeSwap launch switch: the server refused because buying closed after the page opened
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.launchMode.checkoutError" />;
   } else if (fast && isSignedOutError(initiateOrderError)) {
     initiateOrderErrorTitle = 'HeroDrop.checkoutFast.problem.signedOut.title';
     initiateOrderErrorMessage = (
@@ -215,7 +220,9 @@ export const getErrorMessages = (
   }
 
   // We want to show one error at a time for speculateTransition
-  if (speculatePause) {
+  if (isBuyingClosedError(speculateTransactionError)) {
+    speculateErrorMessage = <FormattedMessage id="HeroDrop.launchMode.checkoutError" />;
+  } else if (speculatePause) {
     speculateErrorMessage = buyerPauseMessage(speculatePause);
   } else if (isBlockedOrderError(speculateTransactionError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer

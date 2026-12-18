@@ -65,6 +65,12 @@ const order = (n, options = {}) => {
       { transition: 'transition/request-payment', createdAt: iso(at) },
       { transition: 'transition/expire-payment', createdAt: iso(at + 60 * 60 * 1000) },
     ],
+    // CapeSwap offers: the seller accepted, and the buyer did not pay in the 24 hours
+    'offer-unpaid': [
+      { transition: 'transition/make-offer-1', createdAt: iso(at) },
+      { transition: 'transition/accept-offer-1', createdAt: iso(at + 60 * 60 * 1000) },
+      { transition: 'transition/expire-offer-hold', createdAt: iso(at + 25 * 60 * 60 * 1000) },
+    ],
   }[kind];
   return {
     id: `tx-${n}`,
@@ -152,7 +158,13 @@ describe('Buyer ranks, last 12 months', () => {
   });
 
   it('no Hero or Legend without a clean record (a failed deal in the last 12 months)', () => {
-    expect(buyerRankOf([...orders(50), order(50, { kind: 'expired' })], NOW)).toBe('rookie');
+    expect(buyerRankOf([...orders(50), order(50, { kind: 'offer-unpaid' })], NOW)).toBe('rookie');
+  });
+
+  // Pre-launch fix 1
+  it('an unfinished checkout (the payment expired) is not a failed deal', () => {
+    const tries = Array.from({ length: 6 }, (_, i) => order(50 + i, { kind: 'expired' }));
+    expect(buyerRankOf([...orders(50), ...tries], NOW)).toBe('legend');
   });
 
   it('orders over 12 months old do not count', () => {

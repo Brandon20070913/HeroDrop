@@ -14,11 +14,14 @@ const PER_PAGE = 100;
 const MAX_PAGES = 20;
 
 /**
- * Is the payout deduction switched on? (Only the word "true" turns it on.)
+ * Is the payout deduction switched on? (Only the word "true" turns it on, and never on the live
+ * site without CAPESWAP_LABELS_ALLOW_LIVE=true: see settings.js.)
  */
 const isDeductionOn = (env = process.env) => {
+  // Read here, not at the top, to keep this file's own requires as they were
+  const { isProductionLocked } = require('./settings');
   const raw = env[configLabels.payoutDeduction.switchSetting];
-  return `${raw == null ? '' : raw}`.trim().toLowerCase() === 'true';
+  return `${raw == null ? '' : raw}`.trim().toLowerCase() === 'true' && !isProductionLocked(env);
 };
 
 const owedUnknown = () => Object.assign(new Error('owed-unknown'), { code: 'owed-unknown' });

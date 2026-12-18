@@ -6,6 +6,8 @@
  *   - wishes: a new listing that fits a wish of the member's wishlist
  *   - hearts: a hearted listing's price goes down 5% or more, the seller sends a private price
  *     to the listing's hearts, or a hearted listing that was on hold can be bought again
+ *   - sellers a member follows (only while FOLLOW_SELLERS is on too): a new listing from one of
+ *     them. All followed sellers together get at most ONE email a day.
  *
  * How it finds things: the event watcher (capeswapEvents/) hands this file every listing that
  * was created or changed. The watcher remembers the last event it handled, and a find that is
@@ -31,6 +33,7 @@
  */
 const settings = require('../../../src/config/configCapeSwapBuying');
 const core = require('../../../src/util/capeswapAlertsCore');
+const followsCore = require('../../../src/util/capeswapFollowsCore');
 const offersCore = require('../../../src/util/capeswapOffersCore');
 const { getIntegrationClient } = require('../capeswapIntegration');
 const { isBuyingOn } = require('../capeswapBuying/switches');
@@ -59,6 +62,8 @@ const log = entry => {
 };
 
 const isAlertsOn = (env = process.env) => isBuyingOn('alerts', env);
+// Follow a seller: its finds join the alerts only while its own switch is on too
+const isFollowsOn = (env = process.env) => isBuyingOn('followSellers', env);
 
 // ================ Reading listings ================ //
 
@@ -185,16 +190,21 @@ const readEvents = events => {
  *
  * @param {Object} listing from readListing
  * @param {Map} members from members.js
- * @param {Object} options { mature, at }
+ * @param {Object} options { mature, at, follows: true while FOLLOW_SELLERS is on: a member who
+ *   follows the listing's seller is told too }
  * @returns {Map<string, Array<Object>>} member ID -> finds
  */
-const findsForNew = (listing, members, { mature = false, at }) => {
+const findsForNew = (listing, members, { mature = false, at, follows = false }) => {
   const found = new Map();
+  const sellerId = listing.authorId ? lower(listing.authorId) : null;
   members.forEach(member => {
     if (member.id === listing.authorId || (mature && member.familyMode)) {
       return;
     }
     const finds = [
+      ...(follows && sellerId && member.following?.has(sellerId)
+        ? [core.sourceKeyOf.follow(sellerId)]
+        : []),
       ...member.saved
         .filter(alert =>
           alert.kind === core.KIND_SEARCH
@@ -268,6 +278,7 @@ const createAlerts = options => {
     maxAgeMs: (rules().rereadMinutes || 10) * MINUTE_MS,
   });
   let haltedUntil = 0;
+  const followsOn = isFollowsOn(env);
 
   // One member's changes run one after another
   const turns = new Map();
@@ -344,6 +355,8 @@ const createAlerts = options => {
   const groupsFor = async (user, state, matches) => {
     const privateData = user.attributes?.profile?.privateData || {};
     const wishes = wishesOf(privateData);
+    // The sellers the member still follows, without anyone they have a block with
+    const following = followsOn ? followsCore.shownFollowingOf(privateData) : [];
     const familyMode = privateData.familyMode === true;
     const listings = new Map();
     for (const id of [...new Set(matches.map(m => m.l))]) {
@@ -376,6 +389,13 @@ const createAlerts = options => {
         const wish = wishes.find(w => core.sourceKeyOf.wish(w.id) === match.k);
         if (wish) {
           groupOf(match.k, 'wish', wish.title).finds.push({ match, listing });
+        }
+      } else if (core.followedSellerOf(match.k)) {
+        // Only while the member still follows the seller who listed it, and it is still
+        // that seller's listing
+        const sellerId = core.followedSellerOf(match.k);
+        if (following.includes(sellerId) && lower(listing.authorId || '') === sellerId) {
+          groupOf('follows', 'follows', '').finds.push({ match, listing });
         }
       } else {
         groupOf('hearts', 'hearts', '').finds.push({ match, listing });
@@ -528,7 +548,10 @@ const createAlerts = options => {
           const check = buyableNow(listing, now());
           if (check.ok) {
             const at = new Date(now()).toISOString();
-            merge(found, findsForNew(listing, known, { mature: check.mature, at }));
+            merge(
+              found,
+              findsForNew(listing, known, { mature: check.mature, at, follows: followsOn })
+            );
           }
         } catch (e) {
           failed += 1;

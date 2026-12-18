@@ -74,6 +74,30 @@ const purchase = (n, options = {}) => {
       requested,
       { transition: 'transition/expire-payment', createdAt: iso(paidAt + 60 * 60 * 1000) },
     ],
+    // Klarna at checkout: the buyer went to Klarna and nobody paid in time
+    'klarna-expired': [
+      { transition: 'transition/request-klarna-payment', createdAt: iso(paidAt) },
+      { transition: 'transition/expire-klarna-payment', createdAt: iso(paidAt + 30 * 60 * 1000) },
+    ],
+    // CapeSwap offers: the seller accepted, and the buyer did not pay in the 24 hours
+    'offer-unpaid': [
+      { transition: 'transition/make-offer-1', createdAt: iso(paidAt) },
+      { transition: 'transition/accept-offer-1', createdAt: iso(paidAt + 60 * 60 * 1000) },
+      { transition: 'transition/expire-offer-hold', createdAt: iso(paidAt + 25 * 60 * 60 * 1000) },
+    ],
+    // The same, when the buyer had started to pay
+    'offer-payment-unpaid': [
+      { transition: 'transition/make-offer-1', createdAt: iso(paidAt) },
+      { transition: 'transition/accept-offer-1', createdAt: iso(paidAt + 60 * 60 * 1000) },
+      {
+        transition: 'transition/request-offer-payment',
+        createdAt: iso(paidAt + 2 * 60 * 60 * 1000),
+      },
+      {
+        transition: 'transition/expire-offer-payment',
+        createdAt: iso(paidAt + 25 * 60 * 60 * 1000),
+      },
+    ],
     'claim-denied': [
       ...shipped,
       claim,
@@ -118,14 +142,30 @@ describe('Good Citizen (clean record): 10+ orders, no failed deal, no denied cla
     expect(badgesOf(nineAndARefund)['good-citizen']).toBe(false);
   });
 
-  it('lost with a failed deal (an order never paid for) in the last 12 months', () => {
-    const txs = [...purchases(10), purchase(10, { kind: 'expired', paidDaysAgo: 100 })];
+  it('lost with a failed deal (an accepted offer left unpaid) in the last 12 months', () => {
+    const txs = [...purchases(10), purchase(10, { kind: 'offer-unpaid', paidDaysAgo: 100 })];
     expect(badgesOf(txs)['good-citizen']).toBe(false);
+    const started = [
+      ...purchases(10),
+      purchase(10, { kind: 'offer-payment-unpaid', paidDaysAgo: 100 }),
+    ];
+    expect(badgesOf(started)['good-citizen']).toBe(false);
   });
 
   it('comes back once the failed deal is over 12 months old', () => {
-    const txs = [...purchases(10), purchase(10, { kind: 'expired', paidDaysAgo: 366 })];
+    const txs = [...purchases(10), purchase(10, { kind: 'offer-unpaid', paidDaysAgo: 367 })];
     expect(badgesOf(txs)['good-citizen']).toBe(true);
+  });
+
+  // Pre-launch fix 1: a declined card, a closed page or a wallet payment that did not go
+  // through leaves a "Payment expired" order. It is an unfinished checkout, never a failed deal.
+  it('kept with unfinished checkouts (payments that expired), however many', () => {
+    const tries = Array.from({ length: 6 }, (_, i) =>
+      purchase(10 + i, { kind: 'expired', paidDaysAgo: 1 })
+    );
+    const txs = [...purchases(10), ...tries, purchase(16, { kind: 'klarna-expired' })];
+    expect(badgesOf(txs)['good-citizen']).toBe(true);
+    expect(buyerNumbersOf(txs, { now: NOW }).failedDeals).toBe(0);
   });
 
   it('lost with a denied claim, but a claim that ended in a refund is not held against them', () => {
@@ -413,7 +453,7 @@ describe('Who is counted', () => {
     });
     const events = [
       event(1, 'transition/mark-received', 'buyer-a'),
-      event(2, 'transition/expire-payment', 'buyer-b'),
+      event(2, 'transition/expire-offer-hold', 'buyer-b'),
       event(3, 'transition/mark-received-from-disputed', 'buyer-c'),
       event(4, 'transition/review-1-by-customer', 'buyer-d'),
       event(5, 'transition/request-payment', 'buyer-e'),

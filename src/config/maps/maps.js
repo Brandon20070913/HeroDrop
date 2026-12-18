@@ -45,11 +45,15 @@ export const mergeMapsConfig = (hostedMapsConfig, defaultMapsConfig = {}) => {
   const mapboxAccessTokenPicked = hostedMapsConfig?.mapboxAccessToken || mapboxAccessToken;
   const googleMapsAPIKeyPicked = hostedMapsConfig?.googleMapsApiKey || googleMapsAPIKey;
 
+  // CapeSwap (A6 "Errors"): without a token or key the site simply has no map. The map scripts
+  // are left out (util/includeScripts.js), the map spots stay empty (components/Map/Map.js), and
+  // visitors' consoles get no error on every page. A developer running the site locally (yarn
+  // run dev) still gets a note.
   const hasApiAccess =
     mapProviderPicked === 'googleMaps' ? !!googleMapsAPIKeyPicked : !!mapboxAccessTokenPicked;
-  if (!hasApiAccess && !isTestEnvironment) {
-    console.error(
-      `The access tokens are not in place for the selected map provider (${mapProviderPicked})`
+  if (!hasApiAccess && !isTestEnvironment && process.env.NODE_ENV === 'development') {
+    console.warn(
+      `No map: the access token for the selected map provider (${mapProviderPicked}) is not set.`
     );
   }
 

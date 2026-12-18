@@ -23,11 +23,12 @@ const { screen, within } = testingLibrary;
 
 const config = getHostedConfiguration();
 
-const renderGuide = async (messages = en) => {
+const renderGuide = async (messages = en, initialState) => {
   await act(async () => {
-    render(<BadgeGuidePage />, { config, messages });
+    render(<BadgeGuidePage />, { config, messages, initialState });
   });
 };
+const OFFERS_ON = { capeswapBuying: { switches: { offers: true } } };
 
 const ON = {
   badgeGuide: true,
@@ -68,14 +69,28 @@ describe('Badge guide page', () => {
       'Eyewitness',
     ]);
     expect(items[0]).toHaveTextContent('Clean record');
-    // User friction Q2: "unpaid orders", since a "failed deal" in the Terms means something else
+    // Pre-launch fix 1: a checkout that was started and never paid does not count against a
+    // buyer, so the rule no longer names "unpaid orders"
     expect(items[0]).toHaveTextContent(
-      '10 or more orders, with no unpaid orders and no denied claims in the last 12 months.'
+      '10 or more orders, with no denied claims in the last 12 months.'
     );
+    expect(section).not.toHaveTextContent(/unpaid orders/i);
     expect(section).not.toHaveTextContent(/failed deal/i);
     expect(items[1]).toHaveTextContent('within 7 days of the seller shipping it');
     expect(items[3]).toHaveTextContent(
       '$2,000 or more spent in the last 90 days. The amount is never shown.'
+    );
+  });
+
+  it('names an accepted offer left unpaid in the clean record rule while offers are on', async () => {
+    await renderGuide(en, OFFERS_ON);
+    const badges = screen.getByRole('region', { name: 'Buyer badges' });
+    expect(within(badges).getAllByRole('listitem')[0]).toHaveTextContent(
+      '10 or more orders, with no accepted offers left unpaid and no denied claims in the last 12 months.'
+    );
+    const ranks = screen.getByRole('region', { name: 'Ranks' });
+    expect(ranks).toHaveTextContent(
+      'A clean record means no accepted offers left unpaid and no denied claims. A checkout you started and did not finish never counts against you.'
     );
   });
 
@@ -89,8 +104,9 @@ describe('Badge guide page', () => {
     );
     expect(section).toHaveTextContent('Buyers: 50 or more orders, clean record');
     expect(section).toHaveTextContent(
-      'A clean record means no unpaid orders (orders started but never paid for) and no denied claims.'
+      'A clean record means no denied claims. A checkout you started and did not finish never counts against you.'
     );
+    expect(section).not.toHaveTextContent(/unpaid orders/i);
     expect(section).not.toHaveTextContent(/failed deal/i);
     expect(section).toHaveTextContent(
       'Legend frame · Priority support · Your name in the Hall of Fame'

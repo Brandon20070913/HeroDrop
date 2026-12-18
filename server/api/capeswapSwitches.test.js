@@ -62,6 +62,7 @@ describe('the switches report', () => {
       'CHECKOUT_WALLETS_EXPRESS',
       'PRICE_CHECK',
       'ALERTS',
+      'FOLLOW_SELLERS',
       'OFFERS',
       'OFFERS_AUTOPAY',
       'CHECKOUT_KLARNA',
@@ -219,7 +220,7 @@ describe('GET /api/capeswap/admin/switches', () => {
     expect(requireUser).toHaveBeenCalledWith({}, res, { admin: true });
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.body.switches).toHaveLength(8);
+    expect(res.body.switches).toHaveLength(9);
     expect(res.body.switches.find(s => s.id === 'offers').on).toBe(true);
   });
 

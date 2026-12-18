@@ -37,6 +37,7 @@ const listingReports = require('../api-util/capeswapListingReports');
 const { getKeeper } = require('../api-util/capeswapSafety/keeper');
 const inbox = require('../api-util/capeswapSafety/inbox');
 const blocks = require('../api-util/capeswapSafety/blocks');
+const { endFollowsAfterBlock } = require('../api-util/capeswapFollows');
 const reports = require('../api-util/capeswapSafety/reports');
 const links = require('../api-util/capeswapSafety/links');
 const sellerLimits = require('../api-util/capeswapSafety/sellerLimits');
@@ -184,6 +185,11 @@ const block = on => async (req, res) => {
           : 'bad-request',
         { reason: result.error }
       );
+    }
+    if (on) {
+      // CapeSwap Follow a seller (FOLLOW_SELLERS): a block ends a follow between the two, both
+      // ways. In the background, and it can never fail the block.
+      endFollowsAfterBlock({ blockerId: who.userId, targetId: userId });
     }
     // The copy on the other person is saved in the background
     return sendOk(res, { blocked: result.blocked, names: result.names });

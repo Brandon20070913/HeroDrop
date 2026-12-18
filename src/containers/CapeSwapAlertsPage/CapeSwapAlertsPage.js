@@ -9,6 +9,7 @@ import { showCreateListingLinkForUser, showPaymentDetailsForUser } from '../../u
 import { useMounted } from '../../util/capeswapSafety';
 import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 import { wishlistOf } from '../../util/capeswapWishlist';
+import { followingOfUser, useFollowsOn } from '../../util/capeswapFollows';
 import {
   alertsCore,
   alertsOfUser,
@@ -51,6 +52,11 @@ const sourceOf = (match, alerts, wishes) => {
   if (match.k.startsWith('w:')) {
     const wish = wishes.find(w => alertsCore.sourceKeyOf.wish(w.id) === match.k);
     return wish ? { id: 'HeroDrop.alerts.page.for.wish', label: wish.title } : null;
+  }
+  // Follow a seller (FOLLOW_SELLERS): a new listing from a seller the member follows. The
+  // seller is not named here: the card under it shows the seller, like every card.
+  if (alertsCore.followedSellerOf(match.k)) {
+    return { id: 'HeroDrop.alerts.page.for.follow', label: '' };
   }
   return { id: 'HeroDrop.alerts.page.for.heart', label: '' };
 };
@@ -157,6 +163,10 @@ const CapeSwapAlertsPage = props => {
   const user = ensureCurrentUser(mounted ? currentUser : null);
   const alerts = useMemo(() => alertsOfUser(user), [user]);
   const wishes = useMemo(() => wishlistOf(user), [user]);
+  // Follow a seller: a find from a followed seller shows only while FOLLOW_SELLERS is on and
+  // the member still follows that seller (and has no block with them)
+  const followsOn = useFollowsOn();
+  const following = useMemo(() => (followsOn ? followingOfUser(user) : []), [followsOn, user]);
 
   if (!on) {
     return <NotFoundPage staticContext={staticContext} />;
@@ -166,6 +176,10 @@ const CapeSwapAlertsPage = props => {
   const listings = withoutFamilyHidden(loaded, familyMode);
   const finds = [...alerts.matches]
     .reverse()
+    .filter(match => {
+      const sellerId = alertsCore.followedSellerOf(match.k);
+      return !sellerId || following.includes(sellerId);
+    })
     .filter((match, i, all) => all.findIndex(other => other.l === match.l) === i)
     .map(match => ({
       match,

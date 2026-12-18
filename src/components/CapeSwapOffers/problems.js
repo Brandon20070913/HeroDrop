@@ -13,6 +13,7 @@ const KNOWN = [
   'already-open',
   'limit-listing',
   'limit-open',
+  'limit-new-day',
   'offers-off',
   'on-hold',
   'sold-out',
@@ -38,6 +39,7 @@ const KNOWN = [
   'autopay-card',
   'autopay-address',
   'autopay-ships-to',
+  'autopay-total-changed',
 ];
 
 // 'already-open' -> 'alreadyOpen' (the keys in the translation file have no dashes)

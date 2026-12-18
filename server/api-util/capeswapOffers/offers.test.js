@@ -279,6 +279,41 @@ describe('offers: a buyer makes a first offer', () => {
     expect(await problemOf(make())).toBe(null);
   });
 
+  it('holds a buyer to 20 new offers in 24 hours, from their own orders', async () => {
+    const HOUR = 60 * 60 * 1000;
+    const startedAt = hoursAgo => ({
+      ...ownOrder({
+        listing: `other-${hoursAgo}`,
+        last: 'decline-offer-1',
+        names: ['make-offer-1', 'decline-offer-1'],
+      }),
+      attributes: {
+        createdAt: new Date(NOW - hoursAgo * HOUR).toISOString(),
+        lastTransition: step('decline-offer-1'),
+        transitions: [
+          { transition: step('make-offer-1') },
+          { transition: step('decline-offer-1') },
+        ],
+        metadata: {},
+      },
+    });
+    const today = Array.from({ length: 20 }, (_, i) => startedAt(i + 0.5));
+    setUp({ orders: today });
+    expect(await problemOf(make())).toBe('limit-new-day');
+    expect(trustedSdk.transactions.initiate).not.toHaveBeenCalled();
+    // The sheet says so before the buyer types an amount
+    const checked = await offers.checkListing({
+      sdk,
+      user: userOf(),
+      listingId: LISTING,
+      now: NOW,
+    });
+    expect(checked).toMatchObject({ canOffer: false, problem: 'limit-new-day' });
+    // One of them started more than 24 hours ago: a new offer goes through
+    setUp({ orders: [...today.slice(1), startedAt(25)] });
+    expect(await problemOf(make())).toBe(null);
+  });
+
   it('accepts at once at or above the seller’s hidden accept amount, and holds the item', async () => {
     setUp({ privateData: { capeswapOfferAuto: { acceptInCents: 8000, declineInCents: 7000 } } });
     const made = await make();
@@ -522,6 +557,36 @@ describe('offers: one side answers', () => {
     expect(sdk.transactions.transition.mock.calls[0][0].transition).toBe(step('decline-counter-2'));
   });
 
+  it('refuses a paused buyer’s accept of the counter while the buyer rules are on', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const marked = [1, 2, 3].map(i =>
+      ownOrder({
+        listing: `other-${i}`,
+        last: 'cancel',
+        metadata: { capeswapBuyerFault: { markedAt: new Date(NOW - i * DAY).toISOString() } },
+      })
+    );
+    const countered = () =>
+      offerTx({
+        last: 'counter-offer-1',
+        metadata: noteOf(['customer', 7000], ['provider', 9000]),
+      });
+    const on = { NEW12_BUYER_PAUSE_ENABLED: 'true' };
+    setUp({ tx: countered(), orders: marked });
+    expect(await problemOf(answer({ action: 'accept', user: userOf(BUYER), env: on }))).toBe(
+      'paused'
+    );
+    expect(trustedSdk.transactions.transition).not.toHaveBeenCalled();
+    // Declining is still fine, and so is everything while the buyer rules are off
+    expect(await problemOf(answer({ action: 'decline', user: userOf(BUYER), env: on }))).toBe(null);
+    setUp({ tx: countered(), orders: marked });
+    expect(await problemOf(answer({ action: 'accept', user: userOf(BUYER) }))).toBe(null);
+    // The seller accepting a paused buyer's offer is not the buyer buying: not asked
+    setUp({ tx: offerTx({ last: 'make-offer-1', metadata: noteOf(['customer', 8000]) }) });
+    expect(await problemOf(answer({ action: 'accept', env: on }))).toBe(null);
+    expect(sdk.transactions.query).not.toHaveBeenCalled();
+  });
+
   it('refuses the wrong side, a stranger and an offer that moved on', async () => {
     setUp({ tx: pending() });
     expect(await problemOf(answer({ action: 'accept', user: userOf(BUYER) }))).toBe('moved-on');
@@ -604,13 +669,27 @@ describe('offers: paying an accepted offer', () => {
     });
 
   it('takes the accepted price from the order, as the server saved it', () => {
-    expect(offers.paymentOptionsOf(accepted())).toEqual({ offerPriceInCents: 8000 });
+    expect(offers.paymentOptionsOf(accepted(), { now: NOW })).toEqual({ offerPriceInCents: 8000 });
   });
 
   it('refuses when the note and the order’s own item line disagree, or there is no note', () => {
-    expect(() => offers.paymentOptionsOf(accepted(8000, 5000))).toThrow('capeswapOffers/moved-on');
-    expect(() => offers.paymentOptionsOf(accepted(5000, 8000))).toThrow('capeswapOffers/moved-on');
-    expect(() => offers.paymentOptionsOf(offerTx({ last: 'accept-offer-1' }))).toThrow(
+    expect(() => offers.paymentOptionsOf(accepted(8000, 5000), { now: NOW })).toThrow(
+      'capeswapOffers/moved-on'
+    );
+    expect(() => offers.paymentOptionsOf(accepted(5000, 8000), { now: NOW })).toThrow(
+      'capeswapOffers/moved-on'
+    );
+    expect(() =>
+      offers.paymentOptionsOf(offerTx({ last: 'accept-offer-1' }), { now: NOW })
+    ).toThrow('capeswapOffers/moved-on');
+  });
+
+  it('starts no payment once the hold’s time is up', () => {
+    const HOUR = 60 * 60 * 1000;
+    expect(offers.paymentOptionsOf(accepted(), { now: NOW + 23 * HOUR })).toEqual({
+      offerPriceInCents: 8000,
+    });
+    expect(() => offers.paymentOptionsOf(accepted(), { now: NOW + 24 * HOUR })).toThrow(
       'capeswapOffers/moved-on'
     );
   });

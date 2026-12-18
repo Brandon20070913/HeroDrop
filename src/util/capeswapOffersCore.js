@@ -473,10 +473,12 @@ const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) 
  * @param {Array<Object>} txs the buyer's own orders, each with relationships.listing (or
  *   listingId on it), attributes.lastTransition and attributes.transitions
  * @param {string} listingId
- * @returns {{ onListing: number, open: number, openOnListing: number }}
+ * @param {Object?} options
+ * @param {number?} options.now for "new offers in the last 24 hours"
+ * @returns {{ onListing: number, open: number, openOnListing: number, startedToday: number }}
  */
-const buyerCountsOf = (txs, listingId) => {
-  const counts = { onListing: 0, open: 0, openOnListing: 0 };
+const buyerCountsOf = (txs, listingId, { now = Date.now() } = {}) => {
+  const counts = { onListing: 0, open: 0, openOnListing: 0, startedToday: 0 };
   (Array.isArray(txs) ? txs : []).forEach(tx => {
     const attributes = tx?.attributes || {};
     const sameListing =
@@ -485,6 +487,12 @@ const buyerCountsOf = (txs, listingId) => {
     const named = steps.filter(s => BUYER_AMOUNT_STEPS.includes(s?.transition)).length;
     const isOpen = OPEN_STEPS.includes(attributes.lastTransition);
     counts.open += isOpen ? 1 : 0;
+    // An offer order starts with the buyer's first amount: the order's own start time
+    const isOffer = named > 0 || offerNoteOf(attributes.metadata).amounts.length > 0;
+    const startedAt = timeOf(attributes.createdAt);
+    if (isOffer && startedAt != null && now - startedAt < DAY_MS) {
+      counts.startedToday += 1;
+    }
     if (sameListing) {
       // Without the step list (a short answer), the note's own count is used
       counts.onListing +=
@@ -498,7 +506,7 @@ const buyerCountsOf = (txs, listingId) => {
 /**
  * Why a buyer can't make one more offer on this listing, or null.
  *
- * @returns {'already-open'|'limit-listing'|'limit-open'|null}
+ * @returns {'already-open'|'limit-listing'|'limit-open'|'limit-new-day'|null}
  */
 const buyerLimitProblem = (counts, { isNextRound = false } = {}) => {
   // The next offer of a thread that is already open: only the count on the listing matters
@@ -508,7 +516,12 @@ const buyerLimitProblem = (counts, { isNextRound = false } = {}) => {
   if (counts.onListing >= (rules().maxPerListing || 3)) {
     return 'limit-listing';
   }
-  return !isNextRound && counts.open >= (rules().maxOpen || 10) ? 'limit-open' : null;
+  if (!isNextRound && counts.open >= (rules().maxOpen || 10)) {
+    return 'limit-open';
+  }
+  return !isNextRound && (counts.startedToday || 0) >= (rules().maxNewPerDay || 20)
+    ? 'limit-new-day'
+    : null;
 };
 
 /**
@@ -540,6 +553,16 @@ const deadlineOf = tx => {
       : null);
   return since != null ? new Date(since + (rules().holdHours || 24) * HOUR_MS).toISOString() : null;
 };
+
+/**
+ * How long the clock that is running lasts in all, in milliseconds: an accepted offer's hold
+ * or an amount waiting for an answer. For the countdowns.
+ *
+ * @param {Object?} standing from standingOf
+ * @returns {number}
+ */
+const clockLengthOf = standing =>
+  (standing?.onHold ? rules().holdHours || 24 : rules().offerHours || 24) * HOUR_MS;
 
 const holdUntilOf = acceptedAt => {
   const since = timeOf(acceptedAt);
@@ -691,6 +714,7 @@ module.exports = {
   buyerCountsOf,
   buyerLimitProblem,
   deadlineOf,
+  clockLengthOf,
   holdUntilOf,
   holdOf,
   offersAllowed,

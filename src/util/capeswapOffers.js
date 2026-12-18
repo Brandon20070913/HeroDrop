@@ -158,14 +158,16 @@ export const useHoldUntil = listing => {
  *
  * @param {string|null} until ISO time
  * @param {number|null} now
+ * @param {number?} longestMs how long the clock runs in all (24 hours). A phone whose clock is
+ *   a little behind the server's would otherwise show "24 h 1 min left" right after a step.
  * @returns {{ over: boolean, hours: number, minutes: number }|null} null: not known (yet)
  */
-export const timeLeftOf = (until, now) => {
+export const timeLeftOf = (until, now, longestMs = null) => {
   const end = typeof until === 'string' ? Date.parse(until) : NaN;
   if (!Number.isFinite(end) || now == null) {
     return null;
   }
-  const left = end - now;
+  const left = longestMs > 0 ? Math.min(end - now, longestMs) : end - now;
   if (left <= 0) {
     return { over: true, hours: 0, minutes: 0 };
   }

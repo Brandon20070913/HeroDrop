@@ -11,6 +11,7 @@ const core = require('../../../src/util/capeswapPriceCheckCore');
 const {
   COMPLETED_TRANSITIONS,
   CANCEL_OR_REFUND_TRANSITIONS,
+  PAID_TRANSITIONS,
 } = require('../../../src/util/capeswapSellerStatsCore');
 const { setIntegrationClientForTests } = require('../capeswapIntegration');
 const { buyingSwitches } = require('../capeswapBuying/switches');
@@ -338,6 +339,8 @@ describe('Price Check: the list of sales', () => {
       txId: 'order-1',
       saved: false,
       valueKey: expect.any(String),
+      // The moment the buyer paid: the day the "Sold" list shows
+      paidAt: client.orders[0].attributes.transitions[0].createdAt,
     });
     expect(entries[1]).toMatchObject({
       key: COMIC_KEY,
@@ -458,7 +461,7 @@ describe('Price Check: the list of sales', () => {
     expect(entries[0]).toMatchObject({ txId: 'order-1', saved: true, priceCents: 4100 });
   });
 
-  it('lists a cancelled or refunded order only to have its record removed', async () => {
+  it('lists a cancelled or refunded order only to have its record removed, and a paid one to show', async () => {
     const kept = keptRecord(4100, 40);
     const client = fakeSharetribe({
       orders: [
@@ -483,6 +486,8 @@ describe('Price Check: the list of sales', () => {
     expect(entries).toEqual([
       expect.objectContaining({ txId: 'order-1', saved: false, priceCents: 5000 }),
       { txId: 'order-2', remove: true },
+      // Paid and not completed yet: only for the "Sold" list (pre-launch fix 2)
+      expect.objectContaining({ txId: 'order-5', paidOnly: true, key: null, priceCents: 5000 }),
       { txId: 'order-6', remove: true },
     ]);
   });
@@ -1047,6 +1052,162 @@ describe('Price Check: the order handler', () => {
     tx.attributes.lastTransition = 'transition/cancel';
     await createSoldHandler({ client }).handle([transitioned(tx)]);
     expect(core.salesOfKey(COMIC_KEY, await soldEntries(client))).toEqual([]);
+  });
+});
+
+// ================ Paid, not completed yet (pre-launch fix 2) ================ //
+
+describe('Price Check: an order that is paid and has not completed yet', () => {
+  // order-1 completed 10 days ago. order-2 was paid for and is on its way.
+  const world = () =>
+    fakeSharetribe({
+      orders: [
+        order('order-1', 'listing-1', 5000, 10),
+        order('order-2', 'listing-2', 4200, 0, { ending: [] }),
+      ],
+      included: [...withPhoto('listing-1', COMIC), ...withPhoto('listing-2', COMIC)],
+    });
+  const paidStep = tx => {
+    tx.attributes.transitions = [
+      { transition: 'transition/request-payment', createdAt: daysAgo(0.01) },
+      { transition: 'transition/confirm-payment', createdAt: new Date().toISOString() },
+    ];
+    tx.attributes.lastTransition = 'transition/confirm-payment';
+    return tx;
+  };
+
+  it('is in the list for the "Sold" page, with the price and the moment it was paid for', async () => {
+    const client = world();
+    const entries = await soldEntries(client);
+    expect(entries).toHaveLength(2);
+    expect(entries[1]).toEqual({
+      key: null,
+      title: 'Amazing Spider-Man #300 first Venom',
+      category: 'comics',
+      universe: 'marvel',
+      facts: { condition: 'very-good' },
+      priceCents: 4200,
+      soldAt: client.orders[1].attributes.transitions[0].createdAt,
+      paidAt: client.orders[1].attributes.transitions[0].createdAt,
+      photo: { id: 'image-of-listing-2', url: photoUrl('image-of-listing-2') },
+      txId: 'order-2',
+      paidOnly: true,
+    });
+    const shown = core.soldPageOf(entries, {});
+    expect(shown.total).toBe(2);
+    // Newest first by the day each was paid for: order-2 16 days ago, order-1 26 days ago
+    expect(shown.items.map(item => item.amount)).toEqual([4200, 5000]);
+  });
+
+  it('is never matched by Price Check or by the collection estimate', async () => {
+    const entries = await soldEntries(world());
+    expect(entries[1].key).toBeNull();
+    expect(entries[1]).not.toHaveProperty('valueKey');
+    expect(core.salesOfKey(COMIC_KEY, entries).map(sale => sale.txId)).toEqual(['order-1']);
+  });
+
+  it('holds nothing about who bought or sold', async () => {
+    const entries = await soldEntries(world());
+    const text = JSON.stringify(entries[1]);
+    PEOPLE.forEach(person => expect(text).not.toContain(person));
+  });
+
+  it('gets nothing written into the order: not by the backfill, not on its own', async () => {
+    const client = world();
+    const done = await tidySoldRecords(client, await soldEntries(client));
+    expect(done).toEqual({ saved: 1, removed: 0, failed: 0, waiting: 0 });
+    expect(writes(client).map(body => body.id)).toEqual(['order-1']);
+    expect(await saveForOrder(client, 'order-2')).toBe(false);
+    expect(writes(client)).toHaveLength(1);
+    expect(client.orders[1].attributes.metadata).toEqual({});
+  });
+
+  it('never writes the paid moment into a completed order either', async () => {
+    const client = world();
+    await tidySoldRecords(client, await soldEntries(client));
+    const record = client.orders[0].attributes.metadata[SOLD_KEY];
+    expect(Object.keys(record).sort()).toEqual(RECORD_FIELDS);
+  });
+
+  it('is counted apart in the log, in numbers only', async () => {
+    const logged = jest.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await refreshSoldRecords(world());
+      const lines = logged.mock.calls.map(([line]) => line).join('\n');
+      expect(lines).toContain('"sales":1');
+      expect(lines).toContain('"paidNotCompleted":1');
+      expect(lines).not.toMatch(/order-|Spider-Man|4200/);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('shows as soon as the buyer paid: the paid step has the list read again', async () => {
+    const client = fakeSharetribe({
+      orders: [order('order-1', 'listing-1', 5000, 10)],
+      included: [...withPhoto('listing-1', COMIC), ...withPhoto('listing-2', COMIC)],
+    });
+    expect(await soldEntries(client)).toHaveLength(1);
+    // A buyer pays for another item
+    const fresh = paidStep(order('order-2', 'listing-2', 4200, 0, { ending: [] }));
+    client.orders.push(fresh);
+    // Without the event the list in memory is still the old one
+    expect(await soldEntries(client)).toHaveLength(1);
+    const handler = createSoldHandler({ client });
+    expect(await handler.handle([transitioned(fresh)])).toEqual({});
+    const entries = await soldEntries(client);
+    expect(reads(client)).toHaveLength(2);
+    expect(entries.map(entry => entry.txId)).toEqual(['order-1', 'order-2']);
+    expect(entries[1]).toMatchObject({ paidOnly: true, priceCents: 4200 });
+    // Nothing was written anywhere
+    expect(client.post).not.toHaveBeenCalled();
+  });
+
+  it.each(PAID_TRANSITIONS)('reads the list again after %s', async step => {
+    const client = world();
+    await soldEntries(client);
+    const [, tx] = client.orders;
+    tx.attributes.transitions = [{ transition: step, createdAt: new Date().toISOString() }];
+    tx.attributes.lastTransition = step;
+    await createSoldHandler({ client }).handle([transitioned(tx)]);
+    await soldEntries(client);
+    expect(reads(client)).toHaveLength(2);
+    expect(client.post).not.toHaveBeenCalled();
+  });
+
+  it.each(['transition/cancel', 'transition/auto-cancel', 'transition/operator-refund'])(
+    'leaves the "Sold" list as soon as the order ends with %s',
+    async step => {
+      const client = world();
+      expect(core.soldPageOf(await soldEntries(client), {}).total).toBe(2);
+      const [, tx] = client.orders;
+      tx.attributes.transitions.push({ transition: step, createdAt: new Date().toISOString() });
+      tx.attributes.lastTransition = step;
+      await createSoldHandler({ client }).handle([transitioned(tx)]);
+      const entries = await soldEntries(client);
+      expect(entries.map(entry => entry.txId)).toEqual(['order-1']);
+      expect(core.soldPageOf(entries, {}).total).toBe(1);
+      expect(client.post).not.toHaveBeenCalled();
+    }
+  );
+
+  it('becomes a counted sale, with its record, once the order completes', async () => {
+    const client = world();
+    expect(core.salesOfKey(COMIC_KEY, await soldEntries(client))).toHaveLength(1);
+    const [, tx] = client.orders;
+    tx.attributes.transitions.push({
+      transition: 'transition/auto-complete',
+      createdAt: new Date().toISOString(),
+    });
+    tx.attributes.lastTransition = 'transition/auto-complete';
+    await createSoldHandler({ client }).handle([transitioned(tx)]);
+    const entries = await soldEntries(client);
+    expect(entries[1]).toMatchObject({ txId: 'order-2', saved: true, key: COMIC_KEY });
+    expect(entries[1]).not.toHaveProperty('paidOnly');
+    expect(core.salesOfKey(COMIC_KEY, entries)).toHaveLength(2);
+    // The "Sold" list still shows the day it was paid for
+    expect(entries[1].paidAt).toBe(tx.attributes.transitions[0].createdAt);
+    expect(core.soldPageOf(entries, {}).total).toBe(2);
   });
 });
 

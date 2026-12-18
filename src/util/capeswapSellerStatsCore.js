@@ -130,6 +130,32 @@ const isSuccessfulSale = tx => {
 };
 
 /**
+ * Has the buyer paid for this order, and was it never cancelled or refunded? In the purchase
+ * process the paid step is the one that takes (captures) the payment. True from that moment on,
+ * also once the order completed.
+ *
+ * @param {Object} tx an order as Sharetribe sends it, with attributes.transitions
+ * @returns {boolean}
+ */
+const isPaidOrder = tx => {
+  const names = transitionNames(tx);
+  return names.some(n => PAID_TRANSITIONS.includes(n)) && !names.some(looksLikeCancelOrRefund);
+};
+
+/**
+ * When the buyer paid: the time of the order's paid step.
+ *
+ * @param {Object} tx an order with attributes.transitions
+ * @returns {string|null} an ISO time, or null when the order has no paid step with a time
+ */
+const paidAtOf = tx => {
+  const steps = Array.isArray(tx?.attributes?.transitions) ? tx.attributes.transitions : [];
+  const step = steps.find(s => PAID_TRANSITIONS.includes(s?.transition));
+  const at = step?.createdAt ? new Date(step.createdAt).getTime() : NaN;
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
+};
+
+/**
  * How many of these orders are successful sales.
  *
  * @param {Array<Object>} txs orders where the user is the seller
@@ -378,6 +404,8 @@ module.exports = {
   PAID_TRANSITIONS,
   SHIPPED_TRANSITIONS,
   isSuccessfulSale,
+  isPaidOrder,
+  paidAtOf,
   countSuccessfulSales,
   earnsTrustedBadge,
   averageRating,

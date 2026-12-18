@@ -318,6 +318,88 @@ describe('StripePaymentForm with Apple Pay and Google Pay', () => {
       expect(buttonPlace(container)).toBeInTheDocument();
     });
 
+    it('shows a quiet bar in the place, marked as loading, until Stripe answers', async () => {
+      window.localStorage.setItem(SEEN_KEY, 'googlePay');
+      let answer;
+      useStripe(
+        new Promise(resolve => {
+          answer = resolve;
+        })
+      );
+      const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+      expect(container.querySelector('.walletSlot')).toHaveClass('walletSlotWaiting');
+      expect(container.querySelector('.walletSection')).toHaveAttribute('aria-busy', 'true');
+
+      await act(async () => answer(GOOGLE));
+      expect(container.querySelector('.walletSlot')).not.toHaveClass('walletSlotWaiting');
+      expect(container.querySelector('.walletSection')).not.toHaveAttribute('aria-busy');
+    });
+
+    describe('when Stripe takes too long to answer', () => {
+      const WAIT = configBuying.wallets.placeWaitMs;
+      const later = ms => act(() => jest.advanceTimersByTime(ms));
+      let answer;
+
+      beforeEach(() => {
+        jest.useFakeTimers();
+        window.localStorage.setItem(SEEN_KEY, 'googlePay');
+        useStripe(
+          new Promise(resolve => {
+            answer = resolve;
+          })
+        );
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('gives the place back, and the card form is all there is', async () => {
+        const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        const headingNow = () =>
+          screen.queryByRole('heading', { name: 'HeroDrop.checkoutWallets.heading' });
+        expect(headingNow()).toBeInTheDocument();
+        later(WAIT - 1);
+        expect(headingNow()).toBeInTheDocument();
+
+        later(1);
+        expect(headingNow()).not.toBeInTheDocument();
+        expect(screen.queryByText('HeroDrop.checkoutWallets.orCard')).not.toBeInTheDocument();
+        expect(container.querySelector('.walletSection')).not.toBeInTheDocument();
+        expect(container.querySelector('[data-card-field="number"]')).toBeInTheDocument();
+        // Stripe never said the wallet is gone, so the browser is not marked as without one
+        expect(window.localStorage.getItem(SEEN_KEY)).toBe('googlePay');
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it('still shows a button that arrives after that', async () => {
+        const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        later(WAIT);
+        expect(screen.queryByText('HeroDrop.checkoutWallets.heading')).not.toBeInTheDocument();
+
+        await act(async () => answer(GOOGLE));
+        expect(screen.getByText('HeroDrop.checkoutWallets.heading')).toBeInTheDocument();
+        expect(buttonPlace(container)).toBeInTheDocument();
+        expect(walletButton().mount).toHaveBeenCalledWith(buttonPlace(container));
+        expect(container.querySelector('.walletSlotWaiting')).not.toBeInTheDocument();
+      });
+
+      it('never takes away a button Stripe has drawn', async () => {
+        const { container } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        await act(async () => answer(GOOGLE));
+        later(WAIT * 3);
+        expect(buttonPlace(container)).toBeInTheDocument();
+        expect(screen.getByText('HeroDrop.checkoutWallets.orCard')).toBeInTheDocument();
+      });
+
+      it('leaves no timer behind when the form goes away', async () => {
+        const { unmount } = render(formOf({ ...walletProps(), initialValues: homeValues }));
+        expect(jest.getTimerCount()).toBeGreaterThan(0);
+        unmount();
+        expect(jest.getTimerCount()).toBe(0);
+      });
+    });
+
     it('gives the place back when the wallet is gone, and remembers that', async () => {
       window.localStorage.setItem(SEEN_KEY, 'googlePay');
       useStripe(null);

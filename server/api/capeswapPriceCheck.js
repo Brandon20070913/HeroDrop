@@ -17,9 +17,13 @@
  *       history    this listing's price changes, newest first: { on, from, to }
  *       hearts     how many collectors hearted it, from 3, else null
  *
- *   GET /api/capeswap/price-check/sold?category=&universe=&condition=&keywords=&page=
+ *   GET /api/capeswap/price-check/sold?category=&universe=&condition=&keywords=&page=&limit=
  *     { ok, available, days, items: [{ title, category, universe, facts, amount, soldOn,
  *       photoUrl }], page, pages, total }
+ *       An item is in this list from the moment its buyer paid, and leaves it when the order is
+ *       cancelled or refunded (pre-launch fix 2). soldOn is the day it was paid for. The numbers
+ *       of the first route still count completed orders only.
+ *       limit      a smaller page (the home shelf and the empty search ask for a few)
  *
  * Anyone may ask about a live or closed listing; a draft only its seller (the sell form's
  * "Price it right"). Amounts are US cents of the item itself, without shipping. Nothing about
@@ -203,6 +207,7 @@ const sold = async (req, res) => {
         condition: textOf(query.condition, 200),
         keywords: textOf(query.keywords, 120),
         page: textOf(query.page, 6),
+        limit: textOf(query.limit, 3),
       },
       Date.now()
     );

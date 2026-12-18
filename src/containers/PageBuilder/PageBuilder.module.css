@@ -12,6 +12,11 @@
 
 .main {
   display: grid;
+  /* One column that is never wider than the page. A grid column is otherwise at least as wide as
+     the narrowest its content can get, and a shelf that scrolls sideways counts all its tiles side
+     by side: with four "Be the first to list one" tiles that was 522px, so on a phone the whole
+     page (top bar, slider, every section) was laid out wider than the screen. */
+  grid-template-columns: minmax(0, 1fr);
   /* HeroDrop: sections keep their own height, and the last one stays 64px above the footer */
   align-content: start;
   padding-bottom: 64px;

@@ -32,6 +32,10 @@ const configHomeSections = {
     // the hero under the news slider: headline, trust points, "Shop now" and "Start selling"
     hero: true,
     freshDrops: true,
+    // "From sellers you follow": only for a signed-in member who follows a seller, and only
+    // while the server setting FOLLOW_SELLERS is on. Its numbers are in
+    // config/configCapeSwapBuying.js (follows).
+    followedSellers: true,
     // the "Picked for you" tab of Fresh Drops
     pickedForYou: true,
     collectForLess: true,
@@ -190,7 +194,9 @@ const configHomeSections = {
   crew: {
     // The Discord invite link, for example 'https://discord.gg/abc123'.
     // While it is empty, the "JOIN OUR DISCORD" button is hidden.
-    discordLink: '',
+    // It is the same setting as the footer's Discord icon, REACT_APP_SOCIAL_DISCORD_URL
+    // (see .env-template), so the invite is set in one place.
+    discordLink: process.env.REACT_APP_SOCIAL_DISCORD_URL || '',
 
     // How many events show at most
     maxEvents: 3,
@@ -203,7 +209,10 @@ const configHomeSections = {
     //   name   the event's name, as you want it shown
     //   start  the first day, as 'YYYY-MM-DD'
     //   end    the last day, as 'YYYY-MM-DD'. Leave it out for a one-day event.
-    events: [{ name: 'CapeSwap Grand Opening', start: '2027-01-20' }],
+    //   startsWhenBuyingOpens  optional: true takes the day from the server setting
+    //          LAUNCH_BUYING_OPENS (src/config/configCapeSwapLaunchMode.js), so it always
+    //          matches "Buying opens ..." on the site. "start" is used without that answer.
+    events: [{ name: 'CapeSwap Grand Opening', start: '2027-01-20', startsWhenBuyingOpens: true }],
 
     // The news cards: the newest 2 are shown. Add a new one by copying an item.
     //
@@ -217,6 +226,11 @@ const configHomeSections = {
     news: [
       {
         id: 'opening-day',
+        // CapeSwap launch switch (LAUNCH_MODE): this card's words follow the switch. While
+        // buying is closed it says when buying opens (the day from LAUNCH_BUYING_OPENS); once
+        // buying is open it says so. The title and preview below are used only when the page
+        // has no launch answer (the style guide).
+        launchAware: true,
         title: 'CapeSwap opens on January 20, 2027',
         date: '2026-12-07',
         preview:

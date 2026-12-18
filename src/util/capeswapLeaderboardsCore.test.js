@@ -140,8 +140,10 @@ describe('monthly leaderboards (6-4)', () => {
           order('s2', 'b2', NOW - 5 * DAY, 'transition/mark-received-from-disputed', [
             ['transition/dispute', NOW - 10 * DAY],
           ]),
-          // b3 never paid
-          order('s3', 'b3', NOW - 40 * DAY, 'transition/expire-payment'),
+          // b3 did not pay an accepted offer in its 24 hours
+          order('s3', 'b3', NOW - 40 * DAY, 'transition/expire-offer-hold'),
+          // b5 only left a checkout unfinished: the payment expired (pre-launch fix 1)
+          order('s5', 'b5', NOW - 40 * DAY, 'transition/expire-payment'),
           // A claim against s4 long ago
           order('s4', 'b4', NOW - 200 * DAY, 'transition/cancel-from-disputed', [
             ['transition/dispute', NOW - 200 * DAY],

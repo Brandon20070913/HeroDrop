@@ -198,6 +198,7 @@ describe('CustomerServicePage', () => {
         '/p/returns-and-refunds',
         '/help/sellers',
         '/prohibited-items',
+        '/help/rights-owners',
         '/repair',
       ]);
     } finally {
@@ -215,6 +216,7 @@ describe('CustomerServicePage', () => {
       const card = section('HeroDrop.customerService.options.title');
       expect(hrefsIn(card)).not.toContain('/repair');
       expect(hrefsIn(card)).toContain('/prohibited-items');
+      expect(hrefsIn(card)).toContain('/help/rights-owners');
     } finally {
       configRepairPartners.partners = listed;
     }
@@ -532,6 +534,7 @@ describe('the questions and answers file', () => {
       'options.returnsRules',
       'options.sellerHelp',
       'options.prohibitedItems',
+      'options.rightsOwners',
       'topics.title',
     ].map(key => `HeroDrop.customerService.${key}`);
     const idsOnPage = [

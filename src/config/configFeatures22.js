@@ -111,8 +111,11 @@ const configFeatures22 = {
   giftMessageMax: 250,
 
   // Ships to my country (12): the choices a seller has, in the order shown. The first one is
-  // what a listing gets when the seller picks nothing.
-  shipsToOptions: ['us-only', 'us-canada', 'worldwide'],
+  // what a listing gets when the seller picks nothing. Launch rule (Dec 18, 2026): United
+  // States only. With one choice the sell form shows a plain "Ships within the United States
+  // only." line instead of a question. To offer 'us-canada' and 'worldwide' again, add them
+  // here AND to SHIPS_TO_OFFERED in src/util/capeswapShipsToCore.js.
+  shipsToOptions: ['us-only'],
 
   // Shop makeover (16): the longest shop notice, in characters, and how many listings a
   // seller can pin to the top of their shop.

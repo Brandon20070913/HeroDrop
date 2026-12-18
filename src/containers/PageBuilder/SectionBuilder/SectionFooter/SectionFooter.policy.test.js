@@ -31,7 +31,7 @@ const renderFooter = () =>
       socialMediaLinks={[]}
       blocks={[]}
       newsletterUrl=""
-      redditUrl=""
+      socialUrls={{}}
     />
   );
 

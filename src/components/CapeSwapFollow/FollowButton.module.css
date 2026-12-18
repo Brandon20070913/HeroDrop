@@ -1,0 +1,116 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap Follow a seller (switch FOLLOW_SELLERS): the Follow button and the seller's own
+   follower count. */
+
+.root {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* "Follow": a dark pill, the same height as the other pills on the seller's page */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 20px;
+
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-white);
+  white-space: nowrap;
+
+  background-color: var(--hd-ink);
+  border: 1.5px solid var(--hd-ink);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+
+  &:hover {
+    background-color: var(--hd-text-2);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-blue);
+    outline-offset: 2px;
+  }
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+/* "Following": white with a dark outline */
+.following {
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+}
+
+/* Next to a seller's name: a smaller pill. Its tap area is still 44px high. */
+.small {
+  min-height: 32px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 18px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -6px;
+    bottom: -6px;
+  }
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Why it did not work, right under the button */
+.problem {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--colorFail);
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* "12 followers. Only you see this number." */
+.count {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+}
+
+.countNumber {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.countNote {
+  color: var(--hd-text-3);
+}

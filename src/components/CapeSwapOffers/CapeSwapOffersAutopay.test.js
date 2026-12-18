@@ -132,15 +132,48 @@ describe('the offer sheet (Build 6B)', () => {
     await user.click(box);
     await user.click(screen.getByRole('button', { name: 'Send offer of $80.00' }));
     await screen.findByRole('heading', { name: 'Offer sent' });
+    // The total the buyer was shown goes along: the charge is never more than that
     expect(bodyOfCall('make')).toEqual({
       listingId: LISTING_ID,
       amountInCents: 8000,
       autopay: true,
+      seenTotalInCents: 8599,
     });
     expect(
       screen.getByText('If the seller accepts, we charge your saved card right away.')
     ).toBeVisible();
     expect(document.body.textContent).not.toMatch(BANNED);
+  });
+
+  it('shows the new total when the shipping went up after the sheet opened', async () => {
+    const user = userEvent.setup();
+    let checks = 0;
+    window.fetch = jest.fn(url => {
+      const isCheck = `${url}`.includes('/offers/check');
+      checks += isCheck ? 1 : 0;
+      const body = isCheck
+        ? { ...CAN_OFFER, shippingInCents: checks > 1 ? 1500 : 599 }
+        : { ok: false, error: 'autopay-total-changed' };
+      const ok = body.ok !== false;
+      return Promise.resolve({ ok, status: ok ? 200 : 409, json: () => Promise.resolve(body) });
+    });
+    const input = await openSheet(user);
+    await user.type(input, '80');
+    await user.click(screen.getByRole('checkbox', { name: BOX }));
+    await user.click(screen.getByRole('button', { name: 'Send offer of $80.00' }));
+    expect(
+      await screen.findByText(
+        'The total changed since you opened this. Check the new total and send again.'
+      )
+    ).toBeVisible();
+    // The sheet asked again: the box shows the new total, and the typed amount stayed
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: BOX })).toHaveAccessibleDescription(
+        /we charge \$95\.00 to your Visa card/
+      )
+    );
+    expect(screen.getByLabelText('Your offer')).toHaveValue('80');
+    expect(screen.queryByRole('heading', { name: 'Offer sent' })).not.toBeInTheDocument();
   });
 
   it('says what to save first instead of a box, with the way to the card page', async () => {
@@ -331,6 +364,7 @@ describe('one offer on the Offers tab (Build 6B)', () => {
         transactionId: TX_ID,
         amountInCents: 8500,
         autopay: true,
+        seenTotalInCents: 9099,
       })
     );
   });

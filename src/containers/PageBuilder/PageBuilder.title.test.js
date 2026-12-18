@@ -41,4 +41,27 @@ describe('tab titles', () => {
     expect(titleOf({ pub_categoryLevel1: 'lego-sets' })).toEqual('LEGO sets | CapeSwap');
     expect(titleOf({})).toEqual('Shop all | CapeSwap');
   });
+
+  // Pre-launch fix 4: the "Deals" menu item opens Shop all with the lowest price first
+  it('calls Shop all with the lowest price first "Deals"', () => {
+    const config = {
+      marketplaceName: 'CapeSwap',
+      marketplaceRootURL: 'http://localhost',
+      categoryConfiguration: {
+        key: 'categoryLevel',
+        scope: 'public',
+        categories: [{ id: 'lego-sets', name: 'LEGO sets' }],
+      },
+    };
+    const titleOf = params => createSearchResultSchema([], params, intl, [], config, '').title;
+    expect(titleOf({ sort: '-price' })).toEqual('Deals | CapeSwap');
+    expect(titleOf({ sort: '-price', pub_universe: 'marvel' })).toEqual('Deals | CapeSwap');
+    // Every other page keeps the name it had
+    expect(titleOf({ sort: 'price' })).toEqual('Shop all | CapeSwap');
+    expect(titleOf({ sort: '-price', sold: '1' })).toEqual('Shop all | CapeSwap');
+    expect(titleOf({ sort: '-price', pub_categoryLevel1: 'lego-sets' })).toEqual(
+      'LEGO sets | CapeSwap'
+    );
+    expect(titleOf({ sort: '-price', keywords: 'batman' })).toEqual('Search: "batman" | CapeSwap');
+  });
 });

@@ -113,7 +113,8 @@ describe('Shipping and returns at a glance', () => {
     };
     render(<AtAGlance listing={shipsToCanada} />);
     await waitFor(() => expect(postJson).toHaveBeenCalled());
-    expect(screen.getByText('HeroDrop.shipsTo.glance.us-canada')).toBeInTheDocument();
+    // US-only launch rule: a listing that picked Canada earlier ships within the US only
+    expect(screen.getByText('HeroDrop.shipsTo.glance.us-only')).toBeInTheDocument();
     expect(screen.queryByText(/with a smile/)).toBe(null);
   });
 

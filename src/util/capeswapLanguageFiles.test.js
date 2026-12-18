@@ -45,6 +45,7 @@ const namesIn = message => {
 const RULE_PREFIXES = [
   'HeroDrop.grandOpeningTerms.',
   'HeroDrop.prohibitedItems.',
+  'HeroDrop.rightsOwners.',
   'HeroDrop.reliability.',
   'HeroDrop.promo.',
   'HeroDrop.guaranteeBadge.',

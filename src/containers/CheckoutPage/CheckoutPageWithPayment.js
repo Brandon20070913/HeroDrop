@@ -132,6 +132,8 @@ import {
   shipsToAddress,
 } from '../../util/capeswapAddressBookCore';
 import { changeAddressBook, checkShippingAddress } from '../../util/capeswapAddressBook';
+// Page moves happen at once for a buyer whose device is set to reduce motion
+import { scrollBehaviorNow } from '../../util/capeswapMotion';
 import CheckoutReview, { isSavedCardExpired } from './CheckoutReview';
 
 import css from './CheckoutPage.module.css';
@@ -1640,7 +1642,7 @@ export const CheckoutPageWithPayment = props => {
   const pageProblemShown = fastOn && (!!initiateOrderError || !!isPaymentExpired);
   useEffect(() => {
     if (pageProblemShown && pageProblemRef.current && pageProblemRef.current.scrollIntoView) {
-      pageProblemRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      pageProblemRef.current.scrollIntoView({ block: 'center', behavior: scrollBehaviorNow() });
     }
   }, [pageProblemShown]);
 

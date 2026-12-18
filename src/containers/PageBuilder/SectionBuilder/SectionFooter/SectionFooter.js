@@ -123,9 +123,10 @@ const LinkGroup = props => {
  *   Row 1 is the owner's footer content blocks from Console, one group per block. Until Console
  *   has blocks that begin with a heading, the starter groups from configHeroDropFooter.js show.
  *   Row 2 is built from the listing settings in Console: Universes, Categories, Condition.
- * - Right: the HERODROP sticker, the Console slogan, one icon per social link from Console (and
- *   Reddit, when configHeroDrop.redditUrl is set), and the newsletter button. The newsletter
- *   part shows only when configHeroDrop.newsletterUrl is set.
+ * - Right: the CAPESWAP sticker, the Console slogan, the social icons (Instagram from Console;
+ *   TikTok, YouTube, Reddit and Discord only when their settings in configHeroDrop.socialUrls are
+ *   set, see getSocialLinks), and the newsletter button. The newsletter part shows only when
+ *   configHeroDrop.newsletterUrl is set.
  * - Bottom: a thin line, then the Console copyright line (its year is always this year),
  *   Privacy Policy, Terms of Service and the non-affiliation sentence.
  *
@@ -147,7 +148,7 @@ const LinkGroup = props => {
  * @param {Object} props.options extra options for the section component (e.g. custom fieldComponents)
  * @param {Object<string,FieldComponentConfig>?} props.options.fieldComponents custom fields
  * @param {string?} props.newsletterUrl address of the newsletter sign-up page. Defaults to configHeroDrop.newsletterUrl
- * @param {string?} props.redditUrl address of the Reddit page. Defaults to configHeroDrop.redditUrl
+ * @param {Object?} props.socialUrls { tiktok, youtube, reddit, discord } addresses. Defaults to configHeroDrop.socialUrls
  * @param {Array<Object>?} props.starterGroups row 1 until Console has its own. Defaults to configHeroDropFooter.starterGroups
  * @returns {JSX.Element} the site footer
  */
@@ -170,7 +171,7 @@ const SectionFooter = props => {
     blocks = [],
     linkLogoToExternalSite,
     newsletterUrl = configHeroDrop.newsletterUrl,
-    redditUrl = configHeroDrop.redditUrl,
+    socialUrls = configHeroDrop.socialUrls,
     starterGroups = configHeroDropFooter.starterGroups,
   } = props;
 
@@ -209,7 +210,7 @@ const SectionFooter = props => {
   const filterGroups = getFilterGroups(config);
   const canBrowse = hasPage('SearchPage');
 
-  const socialLinks = getSocialLinks(socialMediaLinks, redditUrl);
+  const socialLinks = getSocialLinks(socialMediaLinks, socialUrls);
   const newsletterHref = getOutsideUrl(newsletterUrl);
   const hasCopyright =
     typeof copyright?.content === 'string' && copyright.content.trim().length > 0;

@@ -1,20 +1,28 @@
 // CapeSwap: the "What you can't sell" page, at /prohibited-items (fix #39 of the "50 fixes" job).
 //
-// The words are placeholders until the lawyer's final wording comes in. The headings (and a
-// short text under each, when there is one) are in src/translations/en.json:
+// A product rule list (Brandon, Dec 18 2026): one group per kind of item, each with a heading
+// and one or two plain sentences with examples. The words are in src/translations/en.json:
 //   HeroDrop.prohibitedItems.section.<id>.title   the heading
-//   HeroDrop.prohibitedItems.section.<id>.text    the text under it (leave it out for none)
+//   HeroDrop.prohibitedItems.section.<id>.text    the sentences under it (leave it out for none)
 //
 // HOW TO EDIT
-// - Change the order, or take a section out: edit the list below.
-// - Add a section: add an id here (small letters, no spaces) and its title in en.json.
-// - Once the final wording is in, set draftNote to false to take away the line
-//   "Final wording coming from our lawyer."
+// - Change the order, or take a group out: edit the list below.
+// - Add a group: add an id here (small letters, no spaces) and its title and text in en.json.
+// - The Seller help answer "What can't I sell?" (configCapeSwapSellerHelp.js) names some of
+//   these groups. Change it too when a group is added or taken out.
 //
 // (The file ends with "module.exports" on purpose: that is the form the server can read.)
 const configCapeSwapProhibited = {
-  draftNote: true,
-  sections: ['bootlegs', 'recasts', 'weapons', 'adult', 'stolen', 'notInHand'],
+  sections: [
+    'bootlegs',
+    'recasts',
+    'unlicensed',
+    'digital',
+    'stolen',
+    'notInHand',
+    'weapons',
+    'adult',
+  ],
 };
 
 module.exports = configCapeSwapProhibited;

@@ -20,7 +20,7 @@ import {
   stringifyDateToISO8601,
 } from '../../util/dates';
 import { isFieldForCategory, isFieldForListingType } from '../../util/fieldHelpers';
-import { getCategoryPath } from './BrowseHeader/BrowseHeader';
+import { getCategoryPath, isDealsSearch } from './BrowseHeader/BrowseHeader';
 
 const validURLParamForCategoryData = (prefix, categories, level, params) => {
   const levelKey = constructQueryParamName(`${prefix}${level}`, 'public');
@@ -520,6 +520,13 @@ export const createSearchResultSchema = (
   const categoryPath = getCategoryPath(config?.categoryConfiguration, mainSearchData);
   const categoryName = categoryPath.length > 0 ? categoryPath[categoryPath.length - 1].name : null;
   const searchedWords = keywords || address;
+  // Pre-launch fix 4: the "Deals" menu item opens Shop all with the lowest price first, and
+  // that page's tab says "Deals | CapeSwap". (With "sold" in the address it stays "Shop all".)
+  const isDeals = isDealsSearch(mainSearchData, {
+    hasCategory: categoryPath.length > 0,
+    soldView: mainSearchData?.sold != null,
+  });
+  const pageNameId = isDeals ? 'HeroDrop.browse.deals' : 'HeroDrop.browse.shopAll';
   const schemaTitle = searchedWords
     ? intl.formatMessage(
         { id: 'HeroDrop.search.tabTitleWords' },
@@ -528,7 +535,7 @@ export const createSearchResultSchema = (
     : intl.formatMessage(
         { id: 'HeroDrop.search.tabTitle' },
         {
-          what: categoryName || intl.formatMessage({ id: 'HeroDrop.browse.shopAll' }),
+          what: categoryName || intl.formatMessage({ id: pageNameId }),
           marketplaceName,
         }
       );

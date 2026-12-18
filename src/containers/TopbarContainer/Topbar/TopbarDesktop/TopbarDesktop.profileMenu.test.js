@@ -189,22 +189,22 @@ describe('TopbarDesktop avatar menu (opens on hover)', () => {
     const items = screen.getAllByRole('menuitem');
     expect(items[0]).toHaveTextContent(VIEW_PROFILE);
     expect(screen.getByText(VIEW_PROFILE).closest('a')).toHaveAttribute('href', '/u/member-1');
-    expect(items[1]).toHaveTextContent('HeroDrop.favorites.link');
+    expect(items[1]).toHaveTextContent('HeroDrop.hearts.link');
   });
 
   it('closes when a menu item is clicked, also the item of the page already open', () => {
     renderTopbar();
     hover(avatarLink());
     wait(OPEN_DELAY + 10);
-    fireEvent.click(screen.getByText('HeroDrop.favorites.link'));
+    fireEvent.click(screen.getByText('HeroDrop.hearts.link'));
     expect(menuIsOpen()).toBe(false);
     expect(address()).toBe('/favorites');
 
-    // On /favorites, "Favorites" again: the address does not change, the menu still closes
+    // On /favorites, "Hearts" again: the address does not change, the menu still closes
     hover(avatarLink());
     wait(OPEN_DELAY + 10);
     expect(menuIsOpen()).toBe(true);
-    fireEvent.click(screen.getByText('HeroDrop.favorites.link'));
+    fireEvent.click(screen.getByText('HeroDrop.hearts.link'));
     expect(menuIsOpen()).toBe(false);
   });
 

@@ -1,8 +1,7 @@
 import { useLocation } from 'react-router-dom';
 
 import { createResourceLocatorString } from '../../../util/routes';
-import { useFamilyMode } from '../../../util/capeswapFamilyMode';
-import { usePriceCheckOn } from '../../../util/capeswapPriceCheck';
+import { useSoldOffered } from '../../../util/capeswapPriceCheck';
 import { getSearchPageResourceLocatorStringParams } from '../SearchPage.shared';
 import { isSoldChosen } from './soldParam';
 
@@ -16,16 +15,9 @@ import { isSoldChosen } from './soldParam';
  * ignored and the items for sale show as usual.
  */
 
-/**
- * Hook: can this visitor use the "Sold" switch right now?
- *
- * @returns {boolean}
- */
-export const useSoldOffered = () => {
-  const isOn = usePriceCheckOn();
-  const familyMode = useFamilyMode();
-  return isOn && !familyMode;
-};
+// Hook: can this visitor use the "Sold" switch right now? The rule moved to
+// util/capeswapPriceCheck.js, so the home page can ask it too (pre-launch fix 2).
+export { useSoldOffered };
 
 /**
  * Hook: does the page show sold items now, in place of the items for sale?

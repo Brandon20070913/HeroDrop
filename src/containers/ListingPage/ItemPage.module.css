@@ -86,7 +86,8 @@
 }
 
 /* The "/" between two steps */
-.crumb + .crumb::before {
+/* (after the step, not before the next one: a line that wraps never starts with a lone "/") */
+.crumb:not(:last-child)::after {
   content: '/';
   color: var(--hd-text-3);
 }
@@ -786,6 +787,12 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+}
+
+/* Follow a seller: the small "Follow" pill after the seller's name. On a narrow card it
+   drops under the name instead of squeezing it. */
+.sellerFollow {
+  flex: none;
 }
 
 /* "View shop": a white pill on the gray card */
