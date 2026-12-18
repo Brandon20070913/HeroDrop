@@ -127,6 +127,15 @@
   border-radius: 16px;
 }
 
+/* The "No image" tile of a listing without a photo, on the home shelves (round 2, fix 3): its
+   icon and words in the middle */
+.noPhoto {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+}
+
 /* The yellow NEW sticker, on listings posted in the last 7 days */
 .newTag {
   position: absolute;

@@ -99,7 +99,7 @@ const FreshDropTile = props => {
             ResponsiveImage draws that tile when it gets no photo. */}
         <span className={classNames(css.photo, tints[getPlaceholderTintIndex(id)])}>
           <ResponsiveImage
-            rootClassName={css.image}
+            rootClassName={variants.length > 0 ? css.image : css.noPhoto}
             alt={image ? altTextFor(listing, image) : title}
             image={variants.length > 0 ? image : null}
             variants={variants}
@@ -148,7 +148,12 @@ const SoldTile = ({ item, intl }) => {
             onError={() => setBrokenUrl(photoUrl)}
           />
         ) : (
-          <ResponsiveImage rootClassName={css.image} alt={title || ''} image={null} variants={[]} />
+          <ResponsiveImage
+            rootClassName={css.noPhoto}
+            alt={title || ''}
+            image={null}
+            variants={[]}
+          />
         )}
       </span>
       <span className={css.soldTag}>

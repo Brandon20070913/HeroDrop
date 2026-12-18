@@ -102,7 +102,7 @@ const ListingCardImage = props => {
           sizes={renderSizes}
         />
       ) : showNoImage ? (
-        <ResponsiveImage rootClassName={css.rootForImage} alt={title} image={null} variants={[]} />
+        <ResponsiveImage rootClassName={css.noPhoto} alt={title} image={null} variants={[]} />
       ) : null}
     </AspectRatioWrapper>
   );
