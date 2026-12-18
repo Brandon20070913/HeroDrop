@@ -684,6 +684,35 @@ describe('SearchPage', () => {
       expect(queryByText('Sell bicycles')).not.toBeInTheDocument();
     });
   });
+
+  it.each(['grid', 'map'])(
+    'shows a Try again button when search failed (%s variant)',
+    async variant => {
+      const config = getConfig(variant);
+      const routeConfiguration = getRouteConfiguration(config.layout);
+      const SearchPage = getConnectedSearchPageForTests(config.layout);
+      const failedState = {
+        ...initialState,
+        SearchPage: {
+          ...initialState.SearchPage,
+          searchListingsError: { status: 500, statusText: 'Internal server error' },
+        },
+      };
+
+      render(<SearchPage {...commonProps} />, {
+        initialState: failedState,
+        config,
+        routeConfiguration,
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('SearchPage.searchError')).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: 'SearchPage.searchErrorTryAgain' })
+        ).toBeInTheDocument();
+      });
+    }
+  );
 });
 
 describe('Duck', () => {
