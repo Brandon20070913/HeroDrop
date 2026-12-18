@@ -196,7 +196,9 @@ const fetchPageAssetsPayloadCreator = (arg, thunkAPI) => {
     .catch(e => {
       // If there's a fallback UI, something went wrong when fetching the "known asset" like landing-page.json.
       // If there's no fallback UI created, we assume that the page URL was mistyped for 404 errors.
-      if (hasFallback || (!hasFallback && e.status === 404)) {
+      // CapeSwap (A6 "Errors"): so a 404 without a fallback (a mistyped /p/ address, which
+      // shows "page not found") is not logged; the template's check logged exactly that case.
+      if (hasFallback || e.status !== 404) {
         log.error(e, 'page-asset-fetch-failed', { assets, version });
       }
       return rejectWithValue(storableError(e));
