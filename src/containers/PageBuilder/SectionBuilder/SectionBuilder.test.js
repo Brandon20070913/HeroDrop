@@ -441,13 +441,35 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(seeAll).toHaveAttribute('href', '/s');
     expect(seeAll).toHaveClass('seeAllLink');
 
-    // 2 cards, then "Be the first to list one" (fix #3): one read out, one copy for the eye
+    // 2 cards, then ONE "Be the first to list one" card (fix #3, round 2 fix 3): no copies
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(document.querySelectorAll('ul[role="list"] > li')).toHaveLength(3);
     expect(screen.getByText('listing1 title')).toBeInTheDocument();
     const first = screen.getByRole('link', { name: /HeroDrop.emptyStates.firstToList/ });
     expect(first).toHaveAttribute('href', '/l/new');
-    const copies = document.querySelectorAll('li[aria-hidden="true"] a[tabindex="-1"]');
-    expect(copies).toHaveLength(1);
+    expect(screen.getAllByText('HeroDrop.emptyStates.firstToList')).toHaveLength(1);
+    expect(document.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(0);
+  });
+
+  // Round 2, fix 3: at most one card on every home shelf, and only with fewer than 4 listings
+  it('gives a shelf at most one "Be the first to list one" card, and none from 4 listings', () => {
+    const shelfOf = count =>
+      Array.from({ length: count }, (_, i) =>
+        createListing(`listing${i + 1}`, {}, { author: createUser(`user${i + 1}`) })
+      );
+    [[1, 1], [3, 1], [4, 0], [6, 0]].forEach(([count, cards]) => {
+      const view = render(
+        <SectionBuilder sections={[listingsSection]} options={shelfOptions(shelfOf(count))} />
+      );
+      expect(document.querySelectorAll('ul[role="list"] > li')).toHaveLength(count + cards);
+      expect(screen.queryAllByText('HeroDrop.emptyStates.firstToList')).toHaveLength(cards);
+      // The card is last
+      if (cards) {
+        const items = document.querySelectorAll('ul[role="list"] > li');
+        expect(items[items.length - 1]).toHaveTextContent('HeroDrop.emptyStates.firstToList');
+      }
+      view.unmount();
+    });
   });
 
   // Round 2, fix 3: a new listing shows within about a minute

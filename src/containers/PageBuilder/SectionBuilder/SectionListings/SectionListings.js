@@ -36,20 +36,15 @@ const ROW_PADDING = 8;
 // The page column at desktop width. Used for a first guess before the row has been measured.
 const DEFAULT_ROW_WIDTH = 1240;
 const RESPONSIVE_IMAGE_SIZES = '(max-width: 767px) 45vw, (max-width: 1239px) 180px, 200px';
-// CapeSwap (fix #3): a shelf with fewer listings than this fills the rest with
-// "Be the first to list one" cards
+// CapeSwap (fix #3, round 2 fix 3): a shelf with fewer listings than this ends with ONE
+// "Be the first to list one" card
 const MIN_CARDS = 4;
 
-// One "Be the first to list one" card. Only the first of a shelf is read out and reached with
-// Tab; the others repeat it for the eye.
-const FirstToListCard = ({ isCopy = false }) => {
+// The "Be the first to list one" card: at most one on a shelf (round 2, fix 3)
+const FirstToListCard = () => {
   const routeConfiguration = useRouteConfiguration();
   return (
-    <Link
-      to={pathByRouteName('NewListingPage', routeConfiguration)}
-      className={css.firstToList}
-      {...(isCopy ? { 'aria-hidden': true, tabIndex: -1 } : {})}
-    >
+    <Link to={pathByRouteName('NewListingPage', routeConfiguration)} className={css.firstToList}>
       <span className={css.firstToListTitle}>
         <FormattedMessage id="HeroDrop.emptyStates.firstToList" />
       </span>
@@ -164,7 +159,9 @@ const ListingCarouselComponent = props => {
     return null;
   }
 
-  const emptySpots = Math.max(0, MIN_CARDS - listings.length);
+  // Round 2, fix 3: one card at most, and only on a shelf with fewer than 4 listings. These
+  // shelves show no sold items.
+  const showsFirstToList = listings.length < MIN_CARDS;
   return (
     <ul className={css.carousel} ref={sliderRef} role="list">
       {listings.map(listing => (
@@ -178,18 +175,11 @@ const ListingCarouselComponent = props => {
           />
         </li>
       ))}
-      {Array.from({ length: emptySpots }, (_, i) =>
-        i === 0 ? (
-          <li key="first-to-list" className={css.listItem}>
-            <FirstToListCard />
-          </li>
-        ) : (
-          // Copies: hidden from screen readers, and the link can't be reached with Tab
-          <li key={`first-to-list-${i}`} className={css.listItem} aria-hidden="true">
-            <FirstToListCard isCopy />
-          </li>
-        )
-      )}
+      {showsFirstToList ? (
+        <li key="first-to-list" className={css.listItem}>
+          <FirstToListCard />
+        </li>
+      ) : null}
     </ul>
   );
 };
@@ -203,8 +193,8 @@ const LazyListingCarouselComponent = lazyLoadWithDimensions(ListingCarouselCompo
  * as one two-tone line, and the section button as a blue "See all ›" link at the right.
  * The cards are six across at desktop width, in one row that scrolls sideways.
  * (The "number of columns" picked in Console is not used here.)
- * A shelf that has no listings is not shown at all. A shelf with 1 to 3 fills the rest of the
- * first four places with "Be the first to list one" cards that open the sell flow (fix #3).
+ * A shelf that has no listings is not shown at all. A shelf with 1 to 3 ends with ONE "Be the
+ * first to list one" card that opens the sell flow (fix #3; one card since round 2, fix 3).
  *
  * @param {Object} props - Component properties
  * @param {string} props.sectionId - Unique identifier for this section

@@ -147,7 +147,7 @@
 }
 
 /**
- * CapeSwap (fix #3): "Be the first to list one", filling the empty places of a short shelf.
+ * CapeSwap (fix #3): "Be the first to list one", once at the end of a short shelf.
  * The same size as a card's photo, in the dotted yellow of the home page's sell card.
  */
 .firstToList {
