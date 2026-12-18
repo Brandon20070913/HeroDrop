@@ -6,7 +6,10 @@
  * Every rule and number is in src/config/configCapeSwapTrust.js (sellerBadges, sellerNumbers).
  *
  * The records each rule reads, all from Sharetribe's orders:
- * - Sales: completed orders never cancelled or refunded (capeswapSellerStatsCore.js).
+ * - Sales: CapeSwap's one rule (isSale in capeswapSellerStatsCore.js): delivered orders
+ *   ("Waiting for review" or "Completed") never cancelled or refunded. The sales number, the
+ *   "New seller" label, On Patrol, Team-Up and the "needs 5 sales" part of Truth Teller and
+ *   Speedster all read it.
  * - % positive: the last 20 public reviews buyers wrote about the seller, 4 stars or more.
  * - Days to ship: business days from "confirm-payment" to "mark-delivered" (which the site
  *   calls "marked shipped"). There is no carrier tracking.
@@ -19,11 +22,10 @@
  */
 const settings = require('../config/configCapeSwapTrust');
 const {
-  COMPLETED_TRANSITIONS,
-  CANCEL_OR_REFUND_TRANSITIONS,
   PAID_TRANSITIONS,
   SHIPPED_TRANSITIONS,
-  isSuccessfulSale,
+  isSale,
+  saleCountedAt,
 } = require('./capeswapSellerStatsCore');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -53,14 +55,6 @@ const timeOf = step => {
   return Number.isFinite(time) ? time : null;
 };
 const firstStep = (tx, names) => stepsOf(tx).find(s => names.includes(s?.transition)) || null;
-
-const isCancelledOrRefunded = tx =>
-  stepsOf(tx).some(
-    s =>
-      typeof s?.transition === 'string' &&
-      !COMPLETED_TRANSITIONS.includes(s.transition) &&
-      (CANCEL_OR_REFUND_TRANSITIONS.includes(s.transition) || /cancel|refund/.test(s.transition))
-  );
 
 // ================ Business days ================ //
 
@@ -178,7 +172,7 @@ const sellerNumbersOf = (txs, reviews, options) => {
   const badges = settings.sellerBadges;
   const all = Array.isArray(txs) ? txs : [];
 
-  const successful = all.filter(isSuccessfulSale);
+  const successful = all.filter(isSale);
   const paid = paidOrdersOf(all);
 
   // % positive, of the last 20 public reviews
@@ -212,19 +206,21 @@ const sellerNumbersOf = (txs, reviews, options) => {
     return opened != null && opened >= claimsSince && opened <= now;
   }).length;
 
-  // Truth Teller: "not as described" claims on the last 20 sales (paid orders, including the
-  // ones a claim later refunded)
+  // Truth Teller: "not as described" claims on the last 20 paid orders (including the ones a
+  // claim later refunded, so a refund never hides a claim)
   const notAsDescribed = paid
     .slice(0, badges.truthTellerLastSales)
     .filter(o => isNotAsDescribedClaim(o.tx)).length;
 
-  // On Patrol: orders paid in the last 30 days, not cancelled or refunded
+  // On Patrol: sales (isSale) counted in the last 30 days, from the day each order was delivered.
+  // (Before fix round 2 it counted paid orders, so a seller could show "0 sales" and On Patrol.)
   const patrolSince = now - badges.onPatrolDays * DAY_MS;
-  const paidRecently = paid.filter(
-    o => o.paidAt >= patrolSince && o.paidAt <= now && !isCancelledOrRefunded(o.tx)
-  ).length;
+  const recentSales = successful.filter(tx => {
+    const at = saleCountedAt(tx);
+    return at != null && at >= patrolSince && at <= now;
+  }).length;
 
-  // Team-Up: buyers with 2 or more completed orders from this seller
+  // Team-Up: buyers with 2 or more sales from this seller
   const ordersByBuyer = successful.reduce((acc, tx) => {
     const buyer = idOf(tx?.relationships?.customer?.data?.id);
     return buyer ? { ...acc, [buyer]: (acc[buyer] || 0) + 1 } : acc;
@@ -241,7 +237,7 @@ const sellerNumbersOf = (txs, reviews, options) => {
     shipOrders: shipped.length,
     claims90,
     notAsDescribed,
-    paidRecently,
+    recentSales,
     repeatBuyers,
   };
 };
@@ -283,9 +279,9 @@ const badgesOf = (n, idVerified) => {
       ? missing(n.shipDays, b.speedsterMaxBusinessDays, 'slow')
       : earned(),
     'on-patrol':
-      n.paidRecently >= b.onPatrolSales
+      n.recentSales >= b.onPatrolSales
         ? earned()
-        : missing(n.paidRecently, b.onPatrolSales, 'recent-sales'),
+        : missing(n.recentSales, b.onPatrolSales, 'recent-sales'),
     'fan-favorite':
       n.reviewCount < b.fanFavoriteMinReviews
         ? missing(n.reviewCount, b.fanFavoriteMinReviews, 'reviews')

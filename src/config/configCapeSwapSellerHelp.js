@@ -63,14 +63,14 @@ const sellerBadgeQuestion =
         answer: [
           "Badges come from your real orders. CapeSwap checks them again every day, and a badge drops off when its rule is no longer met. They can't be bought.",
           [
-            `Truth Teller (accurate descriptions): no "not as described" claims in your last ${badges.truthTellerLastSales} sales.`,
+            `Truth Teller (accurate descriptions): no "not as described" claims in your last ${badges.truthTellerLastSales} paid orders.`,
             ID_BADGE_LINE,
             `Speedster (fast shipper): you ship within ${days(
               badges.speedsterMaxBusinessDays
             ).replace('day', 'business day')} of payment on average, over your last ${
               badges.speedsterLastSales
-            } sales.`,
-            `On Patrol (active seller): ${badges.onPatrolSales} or more sales in the last ${badges.onPatrolDays} days.`,
+            } shipped orders.`,
+            `On Patrol (active seller): ${badges.onPatrolSales} or more completed sales in the last ${badges.onPatrolDays} days.`,
             `Fan Favorite (top rated): ${badges.fanFavoriteMinPositivePercent}% positive or better across at least ${badges.fanFavoriteMinReviews} reviews.`,
             `Team-Up (repeat buyers): ${badges.teamUpRepeatBuyers} or more buyers have ordered from you again.`,
           ],

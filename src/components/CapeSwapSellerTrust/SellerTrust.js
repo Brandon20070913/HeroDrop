@@ -46,6 +46,19 @@ export const ID_BADGE = 'id-verified';
 export const ID_CHECKED_NAME_ID = 'HeroDrop.launch.idChecked.name';
 export const ID_CHECKED_SENTENCE_ID = 'HeroDrop.launch.idChecked.sentence';
 
+// Fix round 2, fix 4: "sale" has one meaning (a delivered order, never refunded), so the rules
+// that read paid or shipped orders say so. New keys, so words saved in the Console under the old
+// keys can't bring the old sentences back.
+const RULE_IDS = {
+  'truth-teller': 'HeroDrop.sellerBadges.saleRule.truth-teller',
+  speedster: 'HeroDrop.sellerBadges.saleRule.speedster',
+  'on-patrol': 'HeroDrop.sellerBadges.saleRule.on-patrol',
+};
+const PROGRESS_IDS = {
+  claim: 'HeroDrop.sellerBadges.progress.claimInPaidOrders',
+  'no-shipped': 'HeroDrop.sellerBadges.progress.noShippedOrders',
+};
+
 /**
  * The words for each seller badge: its name, its plain meaning (null: none, the name says it)
  * and its rule. While Build 3 is on, the ID badge has its own name and its one sentence.
@@ -59,7 +72,8 @@ export const useBadgeWords = () => {
     idChecked,
     nameId: id => (isIdChecked(id) ? ID_CHECKED_NAME_ID : badgeNameId(id)),
     meaningId: id => (isIdChecked(id) ? null : badgeMeaningId(id)),
-    ruleId: id => (isIdChecked(id) ? ID_CHECKED_SENTENCE_ID : `HeroDrop.sellerBadges.rule.${id}`),
+    ruleId: id =>
+      isIdChecked(id) ? ID_CHECKED_SENTENCE_ID : RULE_IDS[id] || `HeroDrop.sellerBadges.rule.${id}`,
   };
 };
 
@@ -251,7 +265,7 @@ export const SellerNumbers = props => {
       {trust.shipDays != null ? (
         <NumberTile value={msg('shipValue', { days: trust.shipDays })} label={msg('ship')} />
       ) : (
-        <NumberTile value="–" label={msg('noShipped')} />
+        <NumberTile value="–" label={msg('noShippedOrders')} />
       )}
       <NumberTile
         value={trust.claims90}
@@ -272,7 +286,7 @@ export const SellerNumbers = props => {
  */
 const progressText = (intl, badge) => {
   const { note, have, need } = badge;
-  const id = `HeroDrop.sellerBadges.progress.${note}`;
+  const id = PROGRESS_IDS[note] || `HeroDrop.sellerBadges.progress.${note}`;
   const last = configCapeSwapTrust.sellerBadges?.truthTellerLastSales;
   return note && intl.messages?.[id] ? intl.formatMessage({ id }, { have, need, last }) : null;
 };

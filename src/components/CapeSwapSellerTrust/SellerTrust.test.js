@@ -122,7 +122,7 @@ describe('Four numbers', () => {
     expect(tiles).toEqual([
       '1sale',
       '–no reviews yet',
-      '–no shipped sales yet',
+      '–no shipped orders yet',
       '0claims in 90 days',
     ]);
   });
@@ -144,7 +144,7 @@ describe('3-4 How this seller earned their badges', () => {
     expect(within(rows[0]).getByText('Earned')).toBeInTheDocument();
     expect(
       within(rows[0]).getByText(
-        'No "not as described" claims in the last 20 sales. Needs at least 5 completed sales.'
+        'No "not as described" claims in the last 20 paid orders. Needs at least 5 completed sales.'
       )
     ).toBeInTheDocument();
     // Fan Favorite: "19 of 20" from the job's own numbers
@@ -158,7 +158,9 @@ describe('3-4 How this seller earned their badges', () => {
     configCapeSwapTrust.sellerBadges.onPatrolSales = 7;
     try {
       renderEn(<SellerBadgeRules user={sellerWith(busySeller)} />);
-      expect(screen.getByText('7 or more sales in the last 30 days.')).toBeInTheDocument();
+      expect(
+        screen.getByText('7 or more completed sales in the last 30 days.')
+      ).toBeInTheDocument();
     } finally {
       configCapeSwapTrust.sellerBadges.onPatrolSales = before;
     }

@@ -17,7 +17,7 @@
  */
 const configFeatures22 = require('../../../src/config/configFeatures22');
 const core = require('../../../src/util/capeswapDealsCore');
-const { isSuccessfulSale } = require('../../../src/util/capeswapSellerStatsCore');
+const { isCompletedOrder } = require('../../../src/util/capeswapSellerStatsCore');
 const { fetchSellerOrders } = require('../capeswapSellerStats/recountSeller');
 const { isUuid } = require('./creatorStore');
 
@@ -154,8 +154,9 @@ const onSaleCompleted = async params => {
   }
 
   const { txs } = await fetchSellerOrders(client, sellerId);
+  // Money rule: the invite reward counts completed orders, as before (fix round 2 left it as it was)
   const sales = txs.filter(
-    tx => isSuccessfulSale(tx) && idOf(tx?.relationships?.customer?.data?.id) !== invite.by
+    tx => isCompletedOrder(tx) && idOf(tx?.relationships?.customer?.data?.id) !== invite.by
   ).length;
   const earned = sales >= settings.inviteSalesNeeded;
   const at = now.toISOString();

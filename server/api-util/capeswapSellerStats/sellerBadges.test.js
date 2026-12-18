@@ -39,8 +39,9 @@ const iso = ms => new Date(ms).toISOString();
 
 // ================ Stand-ins for Sharetribe ================ //
 
-// One sale. paidDaysAgo: when the buyer paid. kind: completed, shipped (not finished),
-// refunded (cancelled before shipping), claim-refunded, claim-paid (claim, seller paid anyway)
+// One sale. paidDaysAgo: when the buyer paid. kind: completed, received ("Waiting for review",
+// not completed yet), paid (not shipped), shipped (not delivered), refunded (cancelled before
+// shipping), claim-refunded, claim-paid (claim, seller paid anyway)
 const sale = (n, options = {}) => {
   const {
     paidDaysAgo = 40 + n,
@@ -65,6 +66,11 @@ const sale = (n, options = {}) => {
       { transition: 'transition/mark-received', createdAt: iso(shippedAt + 2 * DAY) },
       { transition: 'transition/auto-complete', createdAt: iso(shippedAt + 3 * DAY) },
     ],
+    received: [
+      ...shipped,
+      { transition: 'transition/mark-received', createdAt: iso(shippedAt + 2 * DAY) },
+    ],
+    paid,
     shipped,
     refunded: [...paid, { transition: 'transition/cancel', createdAt: iso(paidAt + DAY) }],
     'claim-refunded': [
@@ -164,9 +170,11 @@ describe('Business days from payment to marked shipped (New York time)', () => {
 // ================ The four numbers ================ //
 
 describe('The four numbers', () => {
-  it('sales: completed and never cancelled or refunded', () => {
+  it('sales: delivered ("Waiting for review" or "Completed") and never cancelled or refunded', () => {
     const txs = [
-      ...sales(3),
+      ...sales(2),
+      sale(5, { kind: 'received' }),
+      sale(9, { kind: 'paid' }),
       sale(10, { kind: 'shipped' }),
       sale(11, { kind: 'refunded' }),
       sale(12, { kind: 'claim-refunded' }),
@@ -227,6 +235,32 @@ describe('The four numbers', () => {
       newSeller: true,
     });
     Object.values(t.badges).forEach(b => expect(b.earned).toBe(false));
+  });
+});
+
+// ================ Fix round 2, fix 4: one rule for a sale ================ //
+
+describe('Fix round 2: one rule for a sale feeds the number and every badge', () => {
+  it('a seller with 5 paid orders that are not delivered shows 0 sales and no On Patrol badge', () => {
+    const txs = [
+      ...sales(3, { kind: 'paid', paidDaysAgo: 2 }),
+      ...sales(2, { kind: 'shipped', paidDaysAgo: 3 }, 3),
+    ];
+    const t = trustOf(txs);
+    expect(t.sales).toBe(0);
+    expect(t.newSeller).toBe(true);
+    expect(t.badges['on-patrol']).toMatchObject({ earned: false, have: 0, need: 5 });
+    // The progress lines read the same number: "0 of 5 sales needed"
+    expect(t.badges['truth-teller']).toMatchObject({ earned: false, have: 0, need: 5 });
+    expect(t.badges.speedster).toMatchObject({ earned: false, have: 0, need: 5 });
+  });
+
+  it('the same 5 orders count once they are delivered', () => {
+    const txs = sales(5, { kind: 'received', paidDaysAgo: 5 });
+    const t = trustOf(txs);
+    expect(t.sales).toBe(5);
+    expect(t.newSeller).toBe(false);
+    expect(t.badges['on-patrol'].earned).toBe(true);
   });
 });
 
@@ -326,20 +360,30 @@ describe('Speedster: ships within 1 business day on average, last 20 sales, 5+ s
   });
 });
 
-describe('On Patrol: 5 or more sales in the last 30 days', () => {
-  it('earned with 5 paid in 30 days, refunds left out', () => {
+describe('On Patrol: 5 or more completed sales in the last 30 days', () => {
+  it('earned with 5 sales delivered in 30 days, refunds left out', () => {
     const txs = [...sales(5, { paidDaysAgo: 10 }), sale(20, { kind: 'refunded', paidDaysAgo: 5 })];
     expect(trustOf(txs).badges['on-patrol'].earned).toBe(true);
   });
-  it('counts a sale paid but not finished yet', () => {
+  it('fix round 2: a paid order still waiting for delivery does not count yet', () => {
     const txs = [...sales(4, { paidDaysAgo: 10 }), sale(9, { kind: 'shipped', paidDaysAgo: 1 })];
-    expect(trustOf(txs).badges['on-patrol'].earned).toBe(true);
+    expect(trustOf(txs).badges['on-patrol']).toMatchObject({
+      earned: false,
+      have: 4,
+      need: 5,
+      note: 'recent-sales',
+    });
+  });
+  it('counts from the day the order was delivered, not the day it was paid', () => {
+    // Paid 31 days ago, delivered 2 days after shipping: 29 days ago
+    expect(trustOf(sales(5, { paidDaysAgo: 31 })).badges['on-patrol'].earned).toBe(true);
   });
   it('drops off by itself when the 30 days pass', () => {
+    // Delivered about 23 days ago
     const txs = sales(5, { paidDaysAgo: 25 });
     expect(trustOf(txs).badges['on-patrol'].earned).toBe(true);
-    const sixDaysLater = trustOf(txs, [], null, NOW + 6 * DAY);
-    expect(sixDaysLater.badges['on-patrol']).toMatchObject({
+    const nineDaysLater = trustOf(txs, [], null, NOW + 9 * DAY);
+    expect(nineDaysLater.badges['on-patrol']).toMatchObject({
       earned: false,
       have: 0,
       need: 5,
@@ -638,7 +682,7 @@ describe('Asking Stripe', () => {
 
 describe('Counted numbers for the page', () => {
   it('sellerNumbersOf gives the counts the progress uses', () => {
-    const n = sellerNumbersOf(sales(3, { paidDaysAgo: 2 }), [], { sellerId: SELLER, now: NOW });
-    expect(n).toMatchObject({ sales: 3, paidRecently: 3, repeatBuyers: 0, notAsDescribed: 0 });
+    const n = sellerNumbersOf(sales(3, { paidDaysAgo: 5 }), [], { sellerId: SELLER, now: NOW });
+    expect(n).toMatchObject({ sales: 3, recentSales: 3, repeatBuyers: 0, notAsDescribed: 0 });
   });
 });

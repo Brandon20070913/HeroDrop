@@ -49,7 +49,9 @@ describe('Badge guide page', () => {
     expect(items).toHaveLength(7);
     expect(items[0]).toHaveTextContent('Truth Teller');
     expect(items[0]).toHaveTextContent('Accurate descriptions');
-    expect(items[0]).toHaveTextContent('No "not as described" claims in the last 20 sales.');
+    expect(items[0]).toHaveTextContent('No "not as described" claims in the last 20 paid orders.');
+    // Fix round 2, fix 4: On Patrol counts completed sales, not paid orders
+    expect(items[3]).toHaveTextContent('5 or more completed sales in the last 30 days.');
     expect(items[6]).toHaveTextContent('Until the first 5 sales. A label, not a trust badge.');
   });
 

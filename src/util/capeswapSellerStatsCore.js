@@ -83,6 +83,20 @@ const CANCEL_OR_REFUND_TRANSITIONS = [
   'transition/expire',
 ];
 
+// The steps into "received": the buyer got the item. The buyer pressed "received", or CapeSwap
+// did it for them (after the wait, after the carrier's tracking showed it delivered, or after a
+// claim was closed). The site shows the order as "Waiting for review" from here on, and no step
+// cancels or refunds an order after this (capeswapSellerStatsCore.test.js reads the processes to
+// make sure).
+const DELIVERED_TRANSITIONS = [
+  'transition/mark-received',
+  'transition/auto-mark-received',
+  'transition/mark-received-from-purchased',
+  'transition/mark-received-after-carrier-delivered',
+  'transition/auto-mark-received-after-carrier-delivered',
+  'transition/mark-received-from-disputed',
+];
+
 // The buyer paid
 // (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
 // so is the same payment made with the buyer's saved card)
@@ -113,13 +127,67 @@ const transitionNames = tx => {
   return names;
 };
 
+// Every step that shows the order was delivered: into "received" ("Waiting for review"), into
+// "completed", or a later review step
+const SALE_TRANSITIONS = [
+  ...DELIVERED_TRANSITIONS,
+  ...COMPLETED_TRANSITIONS,
+  ...AFTER_COMPLETED_TRANSITIONS,
+];
+
 /**
- * Is this order a successful sale? It completed and was never cancelled or refunded.
+ * CapeSwap's one rule for a sale (fix round 2, fix 4). Everything that counts a seller's sales
+ * reads it: the sales number, every badge and its progress line, the seller card on listings
+ * and the shop page.
+ *
+ * A sale counts once the order is delivered (the states the site shows as "Waiting for review"
+ * and "Completed") and was never cancelled or refunded. Paid orders still waiting for delivery
+ * do not count yet. Unpaid, expired, cancelled and refunded orders never count.
+ *
+ * The search page's Sold filter has its own rule (sold once the payment is taken), on purpose.
  *
  * @param {Object} tx an order (transaction) as Sharetribe sends it, with attributes.transitions
  * @returns {boolean}
  */
-const isSuccessfulSale = tx => {
+const isSale = tx => {
+  const names = transitionNames(tx);
+  if (names.length === 0 || names.some(looksLikeCancelOrRefund)) {
+    return false;
+  }
+  return names.some(n => SALE_TRANSITIONS.includes(n));
+};
+
+/**
+ * When an order became a sale: the time of its first delivered, completed or review step.
+ *
+ * @param {Object} tx an order with attributes.transitions
+ * @returns {number|null} milliseconds, or null when it is not a sale or has no step with a time
+ */
+const saleCountedAt = tx => {
+  if (!isSale(tx)) {
+    return null;
+  }
+  const steps = Array.isArray(tx?.attributes?.transitions) ? tx.attributes.transitions : [];
+  const times = steps
+    .filter(s => SALE_TRANSITIONS.includes(s?.transition))
+    .map(s => new Date(s?.createdAt).getTime())
+    .filter(Number.isFinite);
+  return times.length > 0 ? Math.min(...times) : null;
+};
+
+// The older name of the same rule, kept so every place that counts sales follows it
+const isSuccessfulSale = isSale;
+
+/**
+ * Did this order reach "completed" (or a review step), and was it never cancelled or refunded?
+ * Only for the money rules that were written for "completed" (rewards earned after completion,
+ * the seller-invite lower fee), so their timing stays exactly as it was. In the purchase process
+ * "completed" follows "received" right away, so the two rules differ only for a moment.
+ *
+ * @param {Object} tx an order with attributes.transitions
+ * @returns {boolean}
+ */
+const isCompletedOrder = tx => {
   const names = transitionNames(tx);
   if (names.length === 0 || names.some(looksLikeCancelOrRefund)) {
     return false;
@@ -156,7 +224,7 @@ const paidAtOf = tx => {
 };
 
 /**
- * How many of these orders are successful sales.
+ * How many of these orders are sales (isSale).
  *
  * @param {Array<Object>} txs orders where the user is the seller
  * @returns {number}
@@ -400,10 +468,16 @@ module.exports = {
   NEW_SELLER_STATUS,
   METADATA_KEYS,
   COMPLETED_TRANSITIONS,
+  AFTER_COMPLETED_TRANSITIONS,
+  DELIVERED_TRANSITIONS,
+  SALE_TRANSITIONS,
   CANCEL_OR_REFUND_TRANSITIONS,
   PAID_TRANSITIONS,
   SHIPPED_TRANSITIONS,
+  isSale,
+  saleCountedAt,
   isSuccessfulSale,
+  isCompletedOrder,
   isPaidOrder,
   paidAtOf,
   countSuccessfulSales,

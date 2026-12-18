@@ -30,7 +30,7 @@ const goldCore = require('./heroDropGoldCore');
 const {
   COMPLETED_TRANSITIONS,
   CANCEL_OR_REFUND_TRANSITIONS,
-  isSuccessfulSale,
+  isCompletedOrder,
 } = require('./capeswapSellerStatsCore');
 
 // The buyer's "CapeSwap Rewards -$3.10" line. It lowers what the buyer pays only.
@@ -138,7 +138,8 @@ const isUndone = tx => {
  * @param {Object} tx
  * @returns {boolean}
  */
-const isCompletedSale = tx => isSuccessfulSale(tx) && !isUndone(tx);
+// Money rule: rewards are earned once the order completed (fix round 2 keeps this as it was)
+const isCompletedSale = tx => isCompletedOrder(tx) && !isUndone(tx);
 
 const recordOf = metadata => {
   const record = metadata && typeof metadata === 'object' ? metadata[METADATA_KEY] : null;
