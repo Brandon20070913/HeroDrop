@@ -237,6 +237,20 @@
   composes: listings;
 }
 
+/* CapeSwap pre-launch fix 2: a search that found nothing. On a phone the bar above the results
+   holds the whole "couldn't find" box, and it used to stay at the top while the page scrolled.
+   Now that sold items can follow it, it scrolls away with the page, so it never covers them.
+   (Two class names, so this wins over the bar's own "stay at the top" rule.) */
+.searchFiltersMobileList.searchFiltersMobileNoResults {
+  position: relative;
+}
+
+/* CapeSwap pre-launch fix 2: a search that found nothing. The empty results don't stretch, so
+   "Recently sold on CapeSwap" comes right under the message. */
+.listingsNoResults {
+  flex-grow: 0;
+}
+
 .listingsForMapVariant {
   composes: listings;
   padding: 0 24px;

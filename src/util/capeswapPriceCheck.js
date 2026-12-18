@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { apiBaseUrl } from './api';
 import { useBuying } from './capeswapBuying';
+import { useFamilyMode } from './capeswapFamilyMode';
 import { FLAG_ID, priceLabelOf } from './capeswapPriceCheckCore';
 
 /**
@@ -10,6 +11,7 @@ import { FLAG_ID, priceLabelOf } from './capeswapPriceCheckCore';
  *   usePriceCheckOn()       is the build on? (the server setting PRICE_CHECK)
  *   usePriceCheck(id)       one listing's Price Check, from the server
  *   useSoldItems(filters)   one page of sold items, for the "Sold" switch on search
+ *   useSoldOffered()        may this visitor be shown sold items right now?
  *
  * Everything is asked only in the browser, after the page is drawn (the server draws the page
  * without it), and only while the build is on. The rules are in capeswapPriceCheckCore.js.
@@ -91,12 +93,29 @@ export const usePriceCheck = listingId => {
 export const priceCheckLabelOf = (data, priceCents) =>
   data?.compare ? priceLabelOf(priceCents, data.compare.middle) : null;
 
-const SOLD_FILTERS = ['category', 'universe', 'condition', 'keywords', 'page'];
+/**
+ * Hook: may this visitor be shown sold items right now? Only while the build is on, and not
+ * while the visitor has Family Mode on: a sold record doesn't carry what Family Mode checks
+ * (whether the item was marked mature), so sold items can't be filtered for it.
+ *
+ * The "Sold" switch on search, the sold items that fill a short home shelf and the sold matches
+ * under an empty search (pre-launch fix 2) all ask this.
+ *
+ * @returns {boolean}
+ */
+export const useSoldOffered = () => {
+  const isOn = usePriceCheckOn();
+  const familyMode = useFamilyMode();
+  return isOn && !familyMode;
+};
+
+const SOLD_FILTERS = ['category', 'universe', 'condition', 'keywords', 'page', 'limit'];
 
 /**
  * Hook: one page of sold items for the "Sold" switch.
  *
- * @param {Object?} filters { category, universe, condition, keywords, page }; null: don't ask
+ * @param {Object?} filters { category, universe, condition, keywords, page, limit }; null:
+ *   don't ask. limit: only the newest few (the home shelf and the empty search)
  * @returns {{ loading: boolean, failed: boolean, items: Array<Object>, page: number,
  *   pages: number, total: number }} items: { title, category, universe, facts, amount (US
  *   cents), soldOn ('YYYY-MM-DD'), photoUrl }

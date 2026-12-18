@@ -28,7 +28,8 @@ export const PICKS_FROM_HEROES = 'heroes';
 const MAX_HERO_SEARCHES = 4;
 export const PICKS_TRENDING = 'trending';
 
-const listingFields = [
+// (Also read by the shelf "From sellers you follow", which draws the same cards.)
+export const listingFields = [
   'title',
   'price',
   'createdAt',

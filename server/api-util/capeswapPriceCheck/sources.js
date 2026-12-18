@@ -162,7 +162,7 @@ const createEstimateSource = ({ entries }) => ({
     const end = new Date(now).getTime();
     const start = end - CAPESWAP_VALUE_RULES.windowDays * DAY_MS;
     const amounts = all
-      .filter(e => e && !e.remove && e.valueKey === key)
+      .filter(e => e && !e.remove && !e.paidOnly && e.valueKey === key)
       .filter(e => Date.parse(e.soldAt) >= start && Date.parse(e.soldAt) <= end)
       .map(e => e.priceCents);
     return amounts.length >= CAPESWAP_VALUE_RULES.minSales

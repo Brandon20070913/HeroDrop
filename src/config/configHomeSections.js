@@ -32,6 +32,10 @@ const configHomeSections = {
     // the hero under the news slider: headline, trust points, "Shop now" and "Start selling"
     hero: true,
     freshDrops: true,
+    // "From sellers you follow": only for a signed-in member who follows a seller, and only
+    // while the server setting FOLLOW_SELLERS is on. Its numbers are in
+    // config/configCapeSwapBuying.js (follows).
+    followedSellers: true,
     // the "Picked for you" tab of Fresh Drops
     pickedForYou: true,
     collectForLess: true,

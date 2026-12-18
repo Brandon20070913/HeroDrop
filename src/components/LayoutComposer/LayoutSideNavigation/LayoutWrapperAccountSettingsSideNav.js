@@ -76,6 +76,11 @@ const LayoutWrapperAccountSettingsSideNav = props => {
   const labelsOn = useCapeSwapLabels();
   // CapeSwap alerts, Build 7: "Alerts" while ALERTS is on
   const alertsOn = useBuying('alerts');
+  // CapeSwap Follow a seller: "Following" while FOLLOW_SELLERS is on
+  const followsOn = useBuying('followSellers');
+  // Pre-launch fix 4: "Addresses" while faster checkout (CHECKOUT_FAST) is on: it has the
+  // address book
+  const addressesOn = useBuying('checkoutFast');
 
   useEffect(() => {
     setMounted(true);
@@ -144,6 +149,18 @@ const LayoutWrapperAccountSettingsSideNav = props => {
     },
     ...payoutDetailsMaybe,
     ...paymentMethodsMaybe,
+    ...(addressesOn
+      ? [
+          {
+            text: <FormattedMessage id="HeroDrop.addresses.navTab" />,
+            selected: currentPage === 'CapeSwapAddressesPage',
+            id: 'CapeSwapAddressesPageTab',
+            linkProps: {
+              name: 'CapeSwapAddressesPage',
+            },
+          },
+        ]
+      : []),
     ...(labelsOn
       ? [
           {
@@ -164,6 +181,18 @@ const LayoutWrapperAccountSettingsSideNav = props => {
             id: 'CapeSwapAlertsPageTab',
             linkProps: {
               name: 'CapeSwapAlertsPage',
+            },
+          },
+        ]
+      : []),
+    ...(followsOn
+      ? [
+          {
+            text: <FormattedMessage id="HeroDrop.follow.navTab" />,
+            selected: currentPage === 'CapeSwapFollowingPage',
+            id: 'CapeSwapFollowingPageTab',
+            linkProps: {
+              name: 'CapeSwapFollowingPage',
             },
           },
         ]

@@ -5,6 +5,10 @@
  *     (the item's key, title, category, universe, condition, the item's price without shipping,
  *     the day and one photo). Nothing about who sold or bought. An order that is cancelled or
  *     refunded loses its record. Older completed orders get theirs on the next read (backfill).
+ *   - The "Sold" list also holds an order from the moment its buyer paid (pre-launch fix 2).
+ *     Such an order has no record in its metadata and is never counted by Price Check or by the
+ *     collection estimate; it only shows under "Sold" until it completes, or leaves when it is
+ *     cancelled or refunded. When an order is paid, the list is read again on the next visit.
  *   - The list of sales: every completed order of the last 12 months, read with the Integration
  *     API at most every few hours and kept in memory, like "Recent sales on CapeSwap" does.
  *   - Price changes. When a live listing's price changes, the day and both prices are added to
@@ -22,6 +26,7 @@ const {
 } = require('../../../src/util/capeswapValueCore');
 const {
   COMPLETED_TRANSITIONS,
+  PAID_TRANSITIONS,
   isSuccessfulSale,
 } = require('../../../src/util/capeswapSellerStatsCore');
 const { isBuyingOn } = require('../capeswapBuying/switches');
@@ -62,19 +67,21 @@ const photoOfListing = (listing, images) => {
 };
 
 // One order as the list keeps it. valueKey: what the collection estimator matches on
-// (sources.js); it is never shown.
+// (sources.js); it is never shown. An order that is paid but not completed gets none: only
+// completed sales are ever matched.
 const toEntry = (tx, listing, extra) => {
   const entry = core.soldEntryOf({ ...tx, id: idOf(tx?.id) }, listing, {
     photo: photoOfListing(listing, extra?.images),
   });
-  return entry && !entry.remove && listing
+  return entry && !entry.remove && !entry.paidOnly && listing
     ? { ...entry, valueKey: saleListingMatchKey(listing) }
     : entry;
 };
 
 // What goes into the order's metadata: the record only
 const recordOf = entry => {
-  const { txId, saved, valueKey, ...record } = entry; // eslint-disable-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  const { txId, saved, valueKey, paidAt, paidOnly, ...record } = entry;
   return record;
 };
 
@@ -137,7 +144,7 @@ const saveForOrder = async (client, txId) => {
   const entry = tx
     ? toEntry(tx, listing ? { ...listing, id: idOf(listing.id) } : null, { images })
     : null;
-  if (!entry || entry.remove || entry.saved !== false) {
+  if (!entry || entry.remove || entry.paidOnly || entry.saved !== false) {
     return false;
   }
   await saveSoldRecord(client, txId, recordOf(entry));
@@ -156,7 +163,8 @@ const saveForOrder = async (client, txId) => {
  */
 const tidySoldRecords = async (client, entries) => {
   const limit = rules().backfillPerPass || 40;
-  const todo = (entries || []).filter(e => e && (e.remove || e.saved === false));
+  // An order that is paid but not completed has nothing to write
+  const todo = (entries || []).filter(e => e && !e.paidOnly && (e.remove || e.saved === false));
   let saved = 0;
   let removed = 0;
   let failed = 0;
@@ -192,7 +200,12 @@ const refreshSoldRecords = async (client = getIntegrationClient()) => {
     if (done.removed > 0) {
       forgetSoldEntries();
     }
-    log({ event: 'read', sales: entries.filter(e => !e.remove).length, ...done });
+    log({
+      event: 'read',
+      sales: entries.filter(e => !e.remove && !e.paidOnly).length,
+      paidNotCompleted: entries.filter(e => e.paidOnly).length,
+      ...done,
+    });
     return done;
   } catch (e) {
     log({ event: 'read-failed', status: e?.status || null });
@@ -203,7 +216,9 @@ const refreshSoldRecords = async (client = getIntegrationClient()) => {
 // ================ The event watcher's two handlers ================ //
 
 /**
- * Orders: a completed order gets its sold record; a cancelled or refunded one loses it.
+ * Orders: a completed order gets its sold record; a cancelled or refunded one loses it. An
+ * order that was just paid for has the list read again, so it shows under "Sold" on the next
+ * visit (pre-launch fix 2).
  * Safe to run twice on the same event.
  *
  * @param {Object} options { client }
@@ -219,6 +234,7 @@ const createSoldHandler = ({ client }) => ({
     let failed = 0;
     let changed = 0;
     let undone = 0;
+    let paid = 0;
     for (const event of events) {
       const tx = event?.attributes?.resource;
       const txId = idOf(tx?.id) || idOf(event?.attributes?.resourceId);
@@ -229,6 +245,9 @@ const createSoldHandler = ({ client }) => ({
       try {
         if (COMPLETED_TRANSITIONS.includes(last)) {
           changed += (await saveForOrder(client, txId)) ? 1 : 0;
+        } else if (PAID_TRANSITIONS.includes(last)) {
+          // The buyer just paid: nothing is written, the list only has to be read again
+          paid += 1;
         } else if (!isSuccessfulSale(tx)) {
           if (core.hasSoldRecord(tx?.attributes?.metadata)) {
             await removeSoldRecord(client, txId);
@@ -244,9 +263,9 @@ const createSoldHandler = ({ client }) => ({
         log({ event: 'sold-step-failed', status: e?.status || null });
       }
     }
-    if (changed > 0 || undone > 0) {
+    if (changed > 0 || undone > 0 || paid > 0) {
       forgetSoldEntries();
-      log({ event: 'sold-records', changed, undone });
+      log({ event: 'sold-records', changed, undone, paid });
     }
     return failed > 0 ? { failed } : {};
   },

@@ -69,6 +69,7 @@ const capeswapOffers = require('./api/capeswapOffers');
 const capeswapLaunchMode = require('./api-util/capeswapLaunchMode');
 const capeswapKlarna = require('./api/capeswapKlarna');
 const capeswapAlerts = require('./api/capeswapAlerts');
+const capeswapFollows = require('./api/capeswapFollows');
 const capeswapSwitches = require('./api/capeswapSwitches');
 const { requireFeature22 } = require('./api-util/capeswapFeatures22/switches');
 const firstsPrivatePhotos = require('./api/capeswapFirsts/privatePhotos');
@@ -454,6 +455,13 @@ router.post('/capeswap/offers/hearts', smallJson, (req, res) =>
 router.post('/capeswap/alerts/save', smallJson, (req, res) => capeswapAlerts.save(req, res));
 router.post('/capeswap/alerts/remove', smallJson, (req, res) => capeswapAlerts.remove(req, res));
 router.post('/capeswap/alerts/pause', smallJson, (req, res) => capeswapAlerts.pause(req, res));
+// CapeSwap Follow a seller (server/api/capeswapFollows.js). All answer 404 while FOLLOW_SELLERS
+// is off.
+router.post('/capeswap/follows/follow', smallJson, (req, res) => capeswapFollows.follow(req, res));
+router.post('/capeswap/follows/unfollow', smallJson, (req, res) =>
+  capeswapFollows.unfollow(req, res)
+);
+router.get('/capeswap/follows/mine', (req, res) => capeswapFollows.mine(req, res));
 // CapeSwap Build 8: the owner's switches page (/admin/switches). Admins only; names and yes/no
 // only, never a setting's value.
 router.get('/capeswap/admin/switches', (req, res) => capeswapSwitches.adminSwitches(req, res));

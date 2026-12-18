@@ -6,8 +6,16 @@ import { createListing } from '../../../../util/testData';
 import { updatedEntities } from '../../../../util/data';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 
+import { useSoldItems } from '../../../../util/capeswapPriceCheck';
 import { loadPicks } from '../SectionPickedForYou/pickedForYou';
 import SectionFreshDrops from './SectionFreshDrops';
+
+// The sold items come from this site's server (tested in capeswapPriceCheck.test.js). Here
+// each test says what the server answered.
+jest.mock('../../../../util/capeswapPriceCheck', () => ({
+  ...jest.requireActual('../../../../util/capeswapPriceCheck'),
+  useSoldItems: jest.fn(),
+}));
 
 // The "Picked for you" search is tested in pickedForYou.test.js. Here it answers what each test
 // needs: by default the picks a new visitor gets (new listings, which would repeat this row).
@@ -17,7 +25,11 @@ jest.mock('../SectionPickedForYou/pickedForYou', () => ({
 }));
 
 const { UUID } = sdkTypes;
-const { screen, within, waitFor, userEvent } = testingLibrary;
+const { screen, within, waitFor, userEvent, fireEvent } = testingLibrary;
+
+const PRICE_CHECK_ON = { capeswapBuying: { switches: { buyerPriceCheck: true } } };
+// What the server answers when nothing has sold
+const SOLD_NONE = { loading: false, failed: false, items: [], page: 1, pages: 1, total: 0 };
 const answer = result => () => () => Promise.resolve(result);
 
 const NOW = Date.parse('2026-12-07T20:00:00Z');
@@ -68,10 +80,12 @@ describe('SectionFreshDrops', () => {
   beforeEach(() => {
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
     loadPicks.mockImplementation(answer({ kind: 'trending', ids: [] }));
+    useSoldItems.mockReturnValue(SOLD_NONE);
   });
   afterEach(() => {
     jest.restoreAllMocks();
     loadPicks.mockReset();
+    useSoldItems.mockReset();
   });
 
   it('shows a big tile for each listing, with its age, title, price and heart', () => {
@@ -103,31 +117,288 @@ describe('SectionFreshDrops', () => {
     ).toHaveAttribute('href', '/s?sort=createdAt');
   });
 
-  it('fills the empty spots of a short row with "Be the first to list one" cards (fix #3)', () => {
+  it('adds ONE "Be the first to list one" card to a short row, never more (pre-launch fix 2)', () => {
     const listings = [listingWithPhoto('a', 1), listingWithPhoto('b', 2)];
     const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
       initialState: stateWith(listings),
     });
 
-    // 2 listings and 2 cards; only the first card is read out and reached with Tab
-    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(4);
+    // 2 listings and 1 card. Price Check is off here, so no sold items are asked for.
+    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(3);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     const cards = screen.getAllByText('HeroDrop.homeSections.freshDrops.sellTitle', {
       ignore: false,
     });
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(1);
     expect(cards[0].closest('a')).toHaveAttribute('href', '/l/new');
     expect(cards[0].closest('a')).not.toHaveAttribute('tabindex');
-    expect(cards[1].closest('a')).toHaveAttribute('tabindex', '-1');
+    expect(cards[0].closest('a')).not.toHaveAttribute('aria-hidden');
     expect(screen.getAllByRole('link', { name: /sellTitle/ })).toHaveLength(1);
+    expect(useSoldItems).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByTestId('fresh-drops-sold-tile')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('fresh-drops-sold-waiting')).not.toBeInTheDocument();
   });
 
-  it('with no listings at all, still offers to list one', () => {
+  it('with no listings at all, still offers to list one, once', () => {
     const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
       initialState: stateWith([]),
     });
-    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(4);
+    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(1);
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /sellTitle/ })).toHaveLength(1);
+  });
+
+  it('a full row gets no card and asks for no sold items', () => {
+    const listings = ['a', 'b', 'c', 'd'].map((id, i) => listingWithPhoto(id, i + 1));
+    const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+      initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
+    });
+    expect(container.querySelectorAll('#fresh-drops-row > li')).toHaveLength(4);
+    expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
+    expect(useSoldItems).toHaveBeenLastCalledWith(null);
+  });
+
+  // Pre-launch fix 2: the other empty spots are recently sold items, marked SOLD
+  describe('recently sold items in the empty spots', () => {
+    const SOLD = [
+      {
+        title: 'LEGO Icons Toothless 10375',
+        category: 'lego-sets',
+        universe: 'other',
+        facts: { condition: 'new-sealed' },
+        amount: 5500,
+        soldOn: '2026-12-17',
+        photoUrl: 'https://sharetribe.imgix.net/made-up/toothless.jpg',
+      },
+      {
+        title: 'X-Men #1',
+        category: 'comics',
+        universe: 'marvel',
+        facts: {},
+        amount: 2000,
+        soldOn: '2026-12-14',
+        photoUrl: null,
+      },
+      {
+        title: 'Batman cowl',
+        category: 'cosplay',
+        universe: 'dc',
+        facts: {},
+        amount: 12050,
+        soldOn: '2026-12-10',
+        photoUrl: 'https://sharetribe.imgix.net/made-up/cowl.jpg',
+      },
+    ];
+    const answerSold = items =>
+      useSoldItems.mockReturnValue({ ...SOLD_NONE, items, total: items.length });
+    const rowOf = container => Array.from(container.querySelectorAll('#fresh-drops-row > li'));
+
+    it('an empty store shows three sold items and one card, in that order', () => {
+      answerSold(SOLD);
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      // Three spots are asked for: the fourth is the card's
+      expect(useSoldItems).toHaveBeenLastCalledWith({ limit: '3' });
+      const row = rowOf(container);
+      expect(row).toHaveLength(4);
+      const tiles = screen.getAllByTestId('fresh-drops-sold-tile');
+      expect(tiles).toHaveLength(3);
+      expect(within(row[0]).getByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
+      expect(within(row[1]).getByText('X-Men #1')).toBeInTheDocument();
+      expect(within(row[2]).getByText('Batman cowl')).toBeInTheDocument();
+      expect(within(row[3]).getByRole('link', { name: /sellTitle/ })).toBeInTheDocument();
+      expect(screen.getAllByText('HeroDrop.homeSections.freshDrops.sellTitle')).toHaveLength(1);
+    });
+
+    it('marks each one SOLD and says what it sold for', () => {
+      answerSold(SOLD);
+      render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      const [first] = screen.getAllByTestId('fresh-drops-sold-tile');
+      expect(within(first).getByText('HeroDrop.priceCheck.sold.tag')).toBeInTheDocument();
+      expect(within(first).getByText('HeroDrop.priceCheck.sold.cardPrice')).toBeInTheDocument();
+      expect(
+        within(first).getByRole('img', { name: 'LEGO Icons Toothless 10375' })
+      ).toHaveAttribute('src', 'https://sharetribe.imgix.net/made-up/toothless.jpg');
+    });
+
+    it('a sold item is not for sale: no link, no heart, nothing to press', () => {
+      answerSold(SOLD);
+      render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      screen.getAllByTestId('fresh-drops-sold-tile').forEach(tile => {
+        expect(within(tile).queryByRole('link')).toBeNull();
+        expect(within(tile).queryByRole('button')).toBeNull();
+      });
+    });
+
+    it('shows the plain tile for an item without a photo, or with one that does not load', () => {
+      answerSold(SOLD);
+      render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      const [first, second] = screen.getAllByTestId('fresh-drops-sold-tile');
+      expect(within(second).queryByRole('img')).toBeNull();
+      expect(within(second).getByText('X-Men #1')).toBeInTheDocument();
+      fireEvent.error(within(first).getByRole('img'));
+      expect(within(first).queryByRole('img')).toBeNull();
+      expect(within(first).getByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
+    });
+
+    it('comes after the listings and fills only the spots that are left', () => {
+      answerSold(SOLD.slice(0, 1));
+      const listings = [listingWithPhoto('a', 1), listingWithPhoto('b', 2)];
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
+      });
+      // 2 listings leave 2 spots: one sold item and the card
+      expect(useSoldItems).toHaveBeenLastCalledWith({ limit: '1' });
+      const row = rowOf(container);
+      expect(row).toHaveLength(4);
+      expect(within(row[0]).getByRole('link', { name: /Listing a/ })).toBeInTheDocument();
+      expect(within(row[1]).getByRole('link', { name: /Listing b/ })).toBeInTheDocument();
+      expect(within(row[2]).getByTestId('fresh-drops-sold-tile')).toBeInTheDocument();
+      expect(within(row[3]).getByRole('link', { name: /sellTitle/ })).toBeInTheDocument();
+    });
+
+    it('never shows more sold items than spots, whatever the server sends', () => {
+      answerSold(SOLD);
+      const listings = [listingWithPhoto('a', 1), listingWithPhoto('b', 2)];
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
+      });
+      expect(rowOf(container)).toHaveLength(4);
+      expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(1);
+    });
+
+    it('with three listings there is only room for the card', () => {
+      answerSold(SOLD);
+      const listings = ['a', 'b', 'c'].map((id, i) => listingWithPhoto(id, i + 1));
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
+      });
+      expect(useSoldItems).toHaveBeenLastCalledWith(null);
+      expect(rowOf(container)).toHaveLength(4);
+      expect(screen.queryByTestId('fresh-drops-sold-tile')).toBeNull();
+    });
+
+    it('with fewer sold items than spots the row is shorter, with still one card', () => {
+      answerSold(SOLD.slice(0, 2));
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      expect(rowOf(container)).toHaveLength(3);
+      expect(screen.getAllByText('HeroDrop.homeSections.freshDrops.sellTitle')).toHaveLength(1);
+    });
+
+    it('holds the spots with gray tiles while the sold items load, unseen by a screen reader', () => {
+      useSoldItems.mockReturnValue({ ...SOLD_NONE, loading: true });
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      const row = rowOf(container);
+      expect(row).toHaveLength(4);
+      const waiting = screen.getAllByTestId('fresh-drops-sold-waiting');
+      expect(waiting).toHaveLength(3);
+      waiting.forEach(spot => expect(spot).toHaveAttribute('aria-hidden', 'true'));
+      // The card is already there, in the last spot, so it does not move when they arrive
+      expect(within(row[3]).getByRole('link', { name: /sellTitle/ })).toBeInTheDocument();
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    it('shows just the card when no item has sold yet, or the sold items can not be read', () => {
+      answerSold([]);
+      const none = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      expect(rowOf(none.container)).toHaveLength(1);
+      none.unmount();
+
+      useSoldItems.mockReturnValue({ ...SOLD_NONE, failed: true, items: SOLD });
+      const failed = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
+      });
+      expect(rowOf(failed.container)).toHaveLength(1);
+      expect(screen.queryByTestId('fresh-drops-sold-tile')).toBeNull();
+      expect(screen.getAllByRole('link', { name: /sellTitle/ })).toHaveLength(1);
+    });
+
+    it('asks for no sold items while Price Check is off', () => {
+      answerSold(SOLD);
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: stateWith([]),
+      });
+      expect(useSoldItems).toHaveBeenLastCalledWith(null);
+      expect(rowOf(container)).toHaveLength(1);
+      expect(screen.queryByTestId('fresh-drops-sold-tile')).toBeNull();
+    });
+
+    it('asks for no sold items while the visitor has Family Mode on', () => {
+      answerSold(SOLD);
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: {
+          ...stateWith([]),
+          ...PRICE_CHECK_ON,
+          capeswapFirsts: { switches: { familyMode: true }, familyMode: true },
+        },
+      });
+      expect(useSoldItems).toHaveBeenLastCalledWith(null);
+      expect(rowOf(container)).toHaveLength(1);
+      expect(screen.queryByTestId('fresh-drops-sold-tile')).toBeNull();
+    });
+
+    it('asks this site’s server for just the spots it has, and fills them when they arrive', async () => {
+      const { useSoldItems: realUseSoldItems } = jest.requireActual(
+        '../../../../util/capeswapPriceCheck'
+      );
+      useSoldItems.mockImplementation(realUseSoldItems);
+      const realFetch = window.fetch;
+      window.fetch = jest.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              ok: true,
+              available: true,
+              items: SOLD,
+              page: 1,
+              pages: 1,
+              total: 3,
+            }),
+        })
+      );
+      try {
+        const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+          initialState: { ...stateWith([listingWithPhoto('a', 1)]), ...PRICE_CHECK_ON },
+        });
+        // One listing: two spots wait, and the card is last
+        expect(screen.getAllByTestId('fresh-drops-sold-waiting')).toHaveLength(2);
+        expect(await screen.findByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
+        expect(window.fetch).toHaveBeenCalledTimes(1);
+        const asked = window.fetch.mock.calls[0][0];
+        expect(asked).toContain('/api/capeswap/price-check/sold?limit=2');
+        expect(screen.queryByTestId('fresh-drops-sold-waiting')).toBeNull();
+        expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(2);
+        expect(rowOf(container)).toHaveLength(4);
+      } finally {
+        window.fetch = realFetch;
+      }
+    });
+
+    it('asks for nothing before the listings have loaded', () => {
+      answerSold(SOLD);
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: {
+          LandingPage: { freshDropIds: [], freshDropsFetched: false },
+          ...PRICE_CHECK_ON,
+        },
+      });
+      expect(useSoldItems).toHaveBeenLastCalledWith(null);
+      expect(container).toBeEmptyDOMElement();
+    });
   });
 
   it('draws nothing while the listings have not loaded', () => {

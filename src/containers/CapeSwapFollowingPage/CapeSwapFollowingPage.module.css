@@ -1,0 +1,302 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following. The same frame as
+   the Alerts page. Phone first: every button and link is 44px tall. */
+.content {
+  @media (--viewportMedium) {
+    margin: 32px auto 0 auto;
+    max-width: 720px;
+  }
+
+  @media (--viewportLarge) {
+    margin: 0;
+  }
+}
+
+.content > h1 {
+  margin: 0 0 16px 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.015em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0 0 20px 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+.desktopTopbar,
+.mobileTopbar {
+  box-shadow: none;
+}
+
+.intro,
+.text {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.section {
+  margin: 28px 0 0 0;
+  padding: 24px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.section:last-child {
+  margin-bottom: 48px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.count {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  white-space: nowrap;
+}
+
+/* The friendly box when there is nothing yet: a gray tile, like "no results" on browse */
+.empty {
+  margin: 0;
+  padding: 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+.emptyTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.emptyText {
+  margin: 0 0 6px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.emptyLink,
+.link,
+.shopLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* "You no longer follow @name. Follow again" */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0 0 12px 0;
+  padding: 4px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 12px;
+
+  &:empty {
+    display: none;
+  }
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ================ The sellers ================ */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  min-width: 0;
+  min-height: 72px;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+}
+
+.avatar,
+.noAvatar,
+.skeletonAvatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.noAvatar,
+.skeletonAvatar {
+  background-color: var(--hd-tile);
+}
+
+.skeletonLine {
+  width: 40%;
+  height: 14px;
+  background-color: var(--hd-tile);
+  border-radius: 7px;
+}
+
+.rowText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.name,
+.nameGone {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.name {
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.nameGone {
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-text-2);
+}
+
+/* "View shop" under the name: a short link, 44px tall on a phone for the thumb */
+.shopLink {
+  min-height: 32px;
+
+  @media (--viewportMedium) {
+    min-height: 24px;
+  }
+}
+
+.unfollow {
+  flex: none;
+}
+
+.more {
+  margin: 16px 0 0 0;
+  width: 100%;
+
+  @media (--viewportMedium) {
+    width: auto;
+  }
+}
+
+.retry {
+  margin: 12px 0 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.error {
+  min-height: 20px;
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--colorFail);
+}
+
+.followers {
+  margin: 4px 0 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

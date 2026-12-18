@@ -41,6 +41,13 @@
 //                         default-purchase/klarna-1 (ext/klarna/); card orders are unchanged.
 //                         It needs the Integration API keys (the server finishes an order
 //                         whose buyer paid at Klarna and never came back).
+//   FOLLOW_SELLERS=true   Follow a seller (pre-launch fix 3). A Follow button on a seller's
+//                         page and next to the seller's name on a listing, the Following page
+//                         in the account, the home shelf "From sellers you follow", and the
+//                         seller's own follower count. Nobody ever sees who follows whom. It
+//                         needs the Integration API keys. It sends no email of its own: while
+//                         ALERTS=true too, a new listing from a followed seller joins the alert
+//                         emails, at most one such email a day.
 //
 // (The file ends with "module.exports" on purpose: the server reads it too.)
 const configCapeSwapBuying = {
@@ -55,6 +62,7 @@ const configCapeSwapBuying = {
     { id: 'offersAutopay', setting: 'OFFERS_AUTOPAY' },
     { id: 'alerts', setting: 'ALERTS' },
     { id: 'checkoutKlarna', setting: 'CHECKOUT_KLARNA' },
+    { id: 'followSellers', setting: 'FOLLOW_SELLERS' },
   ],
 
   // Build 1: the buyer's address book. It is kept in the buyer's own account, in the private
@@ -278,6 +286,27 @@ const configCapeSwapBuying = {
     // How often one person may ask (a brake, kept in this server's memory)
     perMinute: 30,
     perDay: 400,
+  },
+
+  // Follow a seller (FOLLOW_SELLERS). Who a member follows is kept in the private part of
+  // their own account (privateData.capeswapFollowing); see src/util/capeswapFollowsCore.js.
+  follows: {
+    // The most sellers one member can follow
+    maxFollowing: 100,
+    // The Following page shows this many sellers, then "Show more"
+    pageSize: 12,
+    // The home shelf "From sellers you follow": the newest listings of the sellers the member
+    // followed last. How many sellers are asked for, how many listings from each, and how
+    // many cards the shelf shows at most.
+    shelfSellers: 6,
+    shelfPerSeller: 4,
+    shelfCount: 12,
+    // How often the server counts every seller's followers again, in minutes. A follow made
+    // on this site counts at once.
+    countEveryMinutes: 30,
+    // How often one person may ask (a brake, kept in this server's memory)
+    perMinute: 30,
+    perDay: 300,
   },
 
   // Klarna at checkout (CHECKOUT_KLARNA). The steps are in the purchase process on Sharetribe

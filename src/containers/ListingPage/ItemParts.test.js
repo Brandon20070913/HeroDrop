@@ -287,6 +287,32 @@ describe('ItemSellerCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  describe('Follow a seller (FOLLOW_SELLERS on)', () => {
+    const SELLER = '00000000-0000-4000-8000-0000000000c1';
+    const followsOn = { capeswapBuying: { switches: { followSellers: true } } };
+
+    it('puts a Follow button next to the seller name', () => {
+      const author = createUser(SELLER);
+      author.attributes.profile.displayName = 'brickbay';
+      render(<ItemSellerCard author={author} />, { initialState: followsOn, messages: en });
+
+      const button = screen.getByRole('button', { name: 'Follow @brickbay' });
+      // In the same row as the name
+      expect(button.closest('div').parentElement).toContainElement(
+        screen.getByRole('link', { name: '@brickbay' })
+      );
+      // Still no way to contact the seller
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      expect(screen.queryByText(/contact/i)).not.toBeInTheDocument();
+    });
+
+    it('has no Follow button for a banned or deleted seller', () => {
+      const author = { ...createUser(SELLER), attributes: { banned: true, deleted: false } };
+      render(<ItemSellerCard author={author} />, { initialState: followsOn, messages: en });
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+  });
+
   describe('before Stage 3 (switches off)', () => {
     withTrustSwitches(OLD_TRUST_LOOK);
 

@@ -15,11 +15,16 @@
  *
  * Only real completed CapeSwap sales are ever counted as sales. Nothing here estimates.
  *
+ * - The "Sold" list (pre-launch fix 2) also shows an item from the moment its buyer paid, with
+ *   the price and the day it was paid for. It leaves the list when the order is cancelled or
+ *   refunded. An order that is paid but not completed is only ever shown there: it has no key,
+ *   it is never written into the order's metadata, and Price Check never counts it.
+ *
  * This file is a plain CommonJS file, like capeswapRecentSalesCore.js, so the server can read it
  * without a build step. Money is always in whole US cents.
  */
 const settings = require('../config/configCapeSwapBuying');
-const { isSuccessfulSale } = require('./capeswapSellerStatsCore');
+const { isSuccessfulSale, isPaidOrder, paidAtOf } = require('./capeswapSellerStatsCore');
 const { gradedFactsOf, scoreNumberOf } = require('./capeswapGradesCore');
 const { soldPriceCentsOf } = require('./capeswapSaleRecordCore');
 const { priceRange } = require('./capeswapRecentSalesCore');
@@ -253,6 +258,44 @@ const soldRecordOf = (tx, listing, { photo = null, now = Date.now() } = {}) => {
 };
 
 /**
+ * What the "Sold" list shows for an order whose buyer paid and that has not completed yet
+ * (pre-launch fix 2): the title, the category, the universe, the condition, the item's own
+ * price and the moment it was paid for. Null when the order is not paid, was cancelled or
+ * refunded, has no item price in US dollars, or is a bundle.
+ *
+ * It has no key on purpose: Price Check compares completed sales only.
+ *
+ * @param {Object} tx the order, with its steps and price lines
+ * @param {Object} listing the listing it sold (title and publicData)
+ * @param {Object?} options { photo }
+ * @returns {Object|null} { key: null, title, category, universe, facts, priceCents, soldAt,
+ *   paidAt, photo }; soldAt and paidAt are both the moment the buyer paid
+ */
+const paidRecordOf = (tx, listing, { photo = null } = {}) => {
+  if (!isPaidOrder(tx)) {
+    return null;
+  }
+  const priceCents = soldPriceCentsOf(tx);
+  const paidAt = paidAtOf(tx);
+  const title = clean(listing?.attributes?.title, 120);
+  if (!isCents(priceCents) || !paidAt || !title) {
+    return null;
+  }
+  const pub = publicOf(listing);
+  return {
+    key: null,
+    title,
+    category: topCategoryOf(pub),
+    universe: isText(pub.universe) ? pub.universe.trim().slice(0, 40) : null,
+    facts: factsOf(pub),
+    priceCents,
+    soldAt: paidAt,
+    paidAt,
+    photo: photoOf(photo),
+  };
+};
+
+/**
  * The sold record kept in an order's metadata, checked, or null when there is none (or it is
  * not one this code wrote).
  *
@@ -294,7 +337,13 @@ const hasSoldRecord = metadata => (metadata || {})[rules().soldKey || 'capeswapS
  *   - a successful sale: its sold record, the kept one when the order has one (saved: true),
  *     otherwise one made from the listing as it is now (saved: false, to be written);
  *   - an order that is not a successful sale but still has a record: { remove: true };
+ *   - an order whose buyer paid and that has not completed yet (never cancelled or refunded):
+ *     what the "Sold" list shows for it, marked paidOnly: true. It is never written into the
+ *     order and never counted by Price Check (pre-launch fix 2);
  *   - anything else: null.
+ *
+ * A successful sale also carries paidAt, the moment its buyer paid, when the order's steps say
+ * it: the "Sold" list shows that day, so an item's day does not change when its order completes.
  *
  * @param {Object} tx the order, with metadata, steps and price lines
  * @param {Object?} listing the listing it sold
@@ -308,14 +357,20 @@ const soldEntryOf = (tx, listing, options = {}) => {
   }
   const metadata = tx?.attributes?.metadata;
   if (!isSuccessfulSale(tx)) {
-    return hasSoldRecord(metadata) ? { txId, remove: true } : null;
+    if (hasSoldRecord(metadata)) {
+      return { txId, remove: true };
+    }
+    const paid = listing ? paidRecordOf(tx, listing, options) : null;
+    return paid ? { ...paid, txId, paidOnly: true } : null;
   }
+  const paidAt = paidAtOf(tx);
+  const withPaidAt = entry => (paidAt ? { ...entry, paidAt } : entry);
   const kept = soldRecordIn(metadata);
   if (kept) {
-    return { ...kept, txId, saved: true };
+    return withPaidAt({ ...kept, txId, saved: true });
   }
   const made = listing ? soldRecordOf(tx, listing, options) : null;
-  return made ? { ...made, txId, saved: false } : null;
+  return made ? withPaidAt({ ...made, txId, saved: false }) : null;
 };
 
 // ================ Comparing ================ //
@@ -327,7 +382,8 @@ const inWindow = (entry, now) => {
 };
 
 /**
- * The completed sales of one item in the last 12 months, newest first.
+ * The completed sales of one item in the last 12 months, newest first. An order that is paid
+ * but not completed is never one of them.
  *
  * @param {string?} key from priceCheckKeyOf
  * @param {Array<Object>} entries sold records
@@ -337,7 +393,15 @@ const inWindow = (entry, now) => {
 const salesOfKey = (key, entries, now = Date.now()) =>
   isText(key)
     ? (entries || [])
-        .filter(e => e && !e.remove && e.key === key && isCents(e.priceCents) && inWindow(e, now))
+        .filter(
+          e =>
+            e &&
+            !e.remove &&
+            !e.paidOnly &&
+            e.key === key &&
+            isCents(e.priceCents) &&
+            inWindow(e, now)
+        )
         .sort((a, b) => timeOf(b.soldAt) - timeOf(a.soldAt))
     : [];
 
@@ -538,18 +602,37 @@ const wordsOf = text =>
     .filter(Boolean)
     .slice(0, 8);
 
+// The moment an item sold, as the "Sold" list shows it: when its buyer paid. A sale read
+// without its paid step falls back to the moment the order completed.
+const shownAtOf = entry => {
+  const paid = timeOf(entry?.paidAt);
+  return Number.isNaN(paid) ? timeOf(entry?.soldAt) : paid;
+};
+const shownInWindow = (entry, now) => {
+  const at = shownAtOf(entry);
+  const end = timeOf(now);
+  return at <= end && at >= end - windowDays() * DAY_MS;
+};
+
 /**
- * One page of sold items for the "Sold" switch on search: completed sales of the last 12
+ * One page of sold items for the "Sold" switch on search: the items bought in the last 12
  * months, newest first, with the search's own category, universe, condition and words.
  *
+ * An item is here from the moment its buyer paid (pre-launch fix 2), with the price and the day
+ * it was paid for, and it is gone once the order is cancelled or refunded (soldEntryOf).
+ *
  * @param {Array<Object>} entries sold records
- * @param {Object} filters { category, universe, condition, keywords, page }
+ * @param {Object} filters { category, universe, condition, keywords, page, limit }. limit: a
+ *   smaller page, for the home shelf and the empty search (1 up to priceCheck.soldPerPage)
  * @param {Date|number?} now
  * @returns {{ items: Array<Object>, page: number, pages: number, total: number }}
  *   items: { title, category, universe, facts, amount, soldOn, photoUrl }
  */
 const soldPageOf = (entries, filters = {}, now = Date.now()) => {
-  const perPage = rules().soldPerPage || 24;
+  const fullPage = rules().soldPerPage || 24;
+  const askedLimit = Number.parseInt(filters.limit, 10);
+  const perPage =
+    Number.isInteger(askedLimit) && askedLimit >= 1 ? Math.min(askedLimit, fullPage) : fullPage;
   const listOf = value =>
     clean(value, 200)
       .split(',')
@@ -560,7 +643,7 @@ const soldPageOf = (entries, filters = {}, now = Date.now()) => {
   const conditions = listOf(filters.condition);
   const words = wordsOf(filters.keywords);
   const matching = (entries || [])
-    .filter(e => e && !e.remove && isCents(e.priceCents) && inWindow(e, now))
+    .filter(e => e && !e.remove && isCents(e.priceCents) && shownInWindow(e, now))
     .filter(e => categories.length === 0 || categories.includes(e.category))
     .filter(e => universes.length === 0 || universes.includes(e.universe))
     .filter(e => conditions.length === 0 || conditions.includes(e.facts?.condition))
@@ -568,7 +651,7 @@ const soldPageOf = (entries, filters = {}, now = Date.now()) => {
       const title = normaliseText(e.title);
       return words.every(word => title.includes(word));
     })
-    .sort((a, b) => timeOf(b.soldAt) - timeOf(a.soldAt));
+    .sort((a, b) => shownAtOf(b) - shownAtOf(a));
   const pages = Math.max(1, Math.ceil(matching.length / perPage));
   const asked = Number.parseInt(filters.page, 10);
   const page = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, pages) : 1;
@@ -579,7 +662,7 @@ const soldPageOf = (entries, filters = {}, now = Date.now()) => {
       universe: e.universe,
       facts: e.facts || {},
       amount: e.priceCents,
-      soldOn: toDay(e.soldAt),
+      soldOn: toDay(shownAtOf(e)),
       photoUrl: e.photo?.url || null,
     })),
     page,
@@ -612,6 +695,7 @@ module.exports = {
   priceCheckKeyOf,
   isGradedKey,
   soldRecordOf,
+  paidRecordOf,
   soldRecordIn,
   hasSoldRecord,
   soldEntryOf,

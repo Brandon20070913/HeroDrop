@@ -789,6 +789,12 @@
   }
 }
 
+/* Follow a seller: the small "Follow" pill after the seller's name. On a narrow card it
+   drops under the name instead of squeezing it. */
+.sellerFollow {
+  flex: none;
+}
+
 /* "View shop": a white pill on the gray card */
 .viewShop {
   flex: none;

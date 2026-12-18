@@ -30,6 +30,7 @@ import SectionBuildYourCollection from './SectionBuildYourCollection';
 import SectionCrew from './SectionCrew';
 import SectionFoundingSellers from './SectionFoundingSellers';
 import SectionFreshOnShelves from './SectionFreshOnShelves';
+import SectionFollowedSellers from './SectionFollowedSellers';
 
 // Styles
 // Note: these contain
@@ -112,6 +113,8 @@ export const SECTION_ID_BUILD_YOUR_COLLECTION = 'build-your-collection';
 export const SECTION_ID_CREW = 'capeswap-crew';
 export const SECTION_ID_FOUNDING_SELLERS = 'founding-sellers';
 export const SECTION_ID_FRESH_ON_SHELVES = 'fresh-on-shelves';
+// CapeSwap Follow a seller (FOLLOW_SELLERS): "From sellers you follow"
+export const SECTION_ID_FOLLOWED_SELLERS = 'followed-sellers';
 
 // "isFor" is an extra check: when it says no, the section keeps the look of its section type.
 const sectionComponentsById = {
@@ -138,6 +141,7 @@ const sectionComponentsById = {
   [SECTION_ID_CREW]: { component: SectionCrew },
   [SECTION_ID_FOUNDING_SELLERS]: { component: SectionFoundingSellers },
   [SECTION_ID_FRESH_ON_SHELVES]: { component: SectionFreshOnShelves },
+  [SECTION_ID_FOLLOWED_SELLERS]: { component: SectionFollowedSellers },
   [SECTION_ID_POLICY]: {
     component: SectionPolicy,
     // Only an "Article" section: any other section type keeps its own look

@@ -22,7 +22,7 @@ import {
 } from './SearchPage.shared';
 
 import FilterComponent from './FilterComponent';
-import BrowseHeader, { getCategoryPath } from './BrowseHeader/BrowseHeader';
+import BrowseHeader, { getCategoryPath, isDealsSearch } from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
 import { getPickedFilters } from './SearchFiltersMobile/pickedFilters';
 import SortBy from './SortBy/SortBy';
@@ -40,6 +40,7 @@ import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
 import SoldToggle from './CapeSwapSold/SoldToggle';
 import SearchAlert from './CapeSwapAlerts/SearchAlert';
 import SoldResults from './CapeSwapSold/SoldResults';
+import SoldMatches from './CapeSwapSold/SoldMatches';
 import { useSoldView } from './CapeSwapSold/soldView';
 
 import css from './SearchPage.module.css';
@@ -269,6 +270,11 @@ export class SearchPageComponent extends Component {
           <BrowseHeader
             categoryPath={categoryPath}
             keywords={validQueryParams.keywords}
+            // Pre-launch fix 4: Shop all with the lowest price first is the "Deals" page
+            deals={isDealsSearch(validQueryParams, {
+              hasCategory: categoryPath.length > 0,
+              soldView,
+            })}
             resultsCount={totalItems}
             listingsAreLoaded={listingsAreLoaded && !soldView}
             searchInProgress={searchInProgress && !soldView}
@@ -343,7 +349,13 @@ export class SearchPageComponent extends Component {
                 routeConfiguration={routeConfiguration}
               />
               <SearchFiltersMobile
-                className={css.searchFiltersMobileList}
+                // Pre-launch fix 2: with nothing found, this bar holds the whole "couldn't
+                // find" box. It then scrolls away like the rest of the page, so the sold items
+                // below are not covered by it on a phone.
+                className={classNames(css.searchFiltersMobileList, {
+                  [css.searchFiltersMobileNoResults]:
+                    listingsAreLoaded && totalItems === 0 && !soldView,
+                })}
                 urlQueryParams={validQueryParams}
                 sortByComponent={soldView ? null : sortBy('mobile')}
                 listingsAreLoaded={listingsAreLoaded}
@@ -417,6 +429,9 @@ export class SearchPageComponent extends Component {
                   <div
                     className={classNames(css.listingsForGridVariant, {
                       [css.newSearchInProgress]: !(listingsAreLoaded || searchListingsError),
+                      // Pre-launch fix 2: with nothing found, the empty results take no room,
+                      // so the sold items below sit right under the message
+                      [css.listingsNoResults]: listingsAreLoaded && totalItems === 0,
                     })}
                   >
                     <SearchErrors
@@ -438,6 +453,14 @@ export class SearchPageComponent extends Component {
                       exactItemNumber={exactNumberOf(location.search, config)}
                     />
                   </div>
+                  {/* CapeSwap pre-launch fix 2: a search that found nothing for sale shows the
+                      newest sold items that fit it, under the "couldn't find" message */}
+                  <SoldMatches
+                    show={listingsAreLoaded && totalItems === 0 && !searchListingsError}
+                    location={location}
+                    routeConfiguration={routeConfiguration}
+                    config={config}
+                  />
                 </>
               )}
             </div>

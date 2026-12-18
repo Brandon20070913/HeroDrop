@@ -869,7 +869,9 @@ describe('Price Check route: a draft', () => {
 describe('Price Check route: sold items', () => {
   const world = () =>
     together(
-      salesOf([[5200, 3], [4000, 10], [5100, 364], [9900, 366]], COMIC, 'comic'),
+      // An order is paid 16 days before it completes. The "Sold" list counts its 12 months
+      // from the day it was paid for: 348 days back is paid 364 days back, 350 is 366.
+      salesOf([[5200, 3], [4000, 10], [5100, 348], [9900, 350]], COMIC, 'comic'),
       salesOf([[3500, 5]], HOODIE, 'hoodie'),
       salesOf(
         [[64900, 7]],
@@ -894,7 +896,7 @@ describe('Price Check route: sold items', () => {
     expect(res.body.items || []).toEqual([]);
   });
 
-  it('lists the completed sales of the last 12 months, newest first', async () => {
+  it('lists what sold in the last 12 months, newest first, by the day it was paid for', async () => {
     setIntegrationClientForTests(fakeSharetribe(world()));
     const res = await askSold();
     expect(res.statusCode).toBe(200);
@@ -913,7 +915,8 @@ describe('Price Check route: sold items', () => {
       universe: 'marvel',
       facts: { condition: 'very-good' },
       amount: 5200,
-      soldOn: dayOf(3),
+      // Completed 3 days ago, paid for 16 days before that
+      soldOn: dayOf(3 + 16),
       photoUrl: 'https://cdn.example.test/sold-listing-comic-1/card.jpg',
     });
   });
@@ -925,7 +928,7 @@ describe('Price Check route: sold items', () => {
     expect(res.body.items[0]).toMatchObject({ category: 'apparel', universe: 'dc', amount: 3500 });
   });
 
-  it('never lists a cancelled or refunded order, or one that has not completed', async () => {
+  it('never lists a cancelled or refunded order', async () => {
     const all = world();
     all.orders.push(
       order('order-cancelled', 'sold-listing-comic-1', 8888, 2, {
@@ -934,12 +937,64 @@ describe('Price Check route: sold items', () => {
       order('order-expired', 'sold-listing-comic-1', 7777, 2, {
         ending: ['transition/expire-payment'],
       }),
-      order('order-open', 'sold-listing-comic-1', 6666, 2, { ending: [] })
+      // Paid, then cancelled before it completed
+      order('order-paid-cancelled', 'sold-listing-comic-1', 6666, 2, {
+        ending: ['transition/cancel'],
+      })
     );
     setIntegrationClientForTests(fakeSharetribe(all));
     const res = await askSold();
     expect(res.body.total).toBe(5);
     expect(JSON.stringify(res.body)).not.toMatch(/8888|7777|6666/);
+  });
+
+  // Pre-launch fix 2: sold from the moment the buyer paid
+  it('lists an order that is paid and not completed yet, with its price and paid day', async () => {
+    const all = world();
+    all.orders.push(order('order-open', 'sold-listing-comic-1', 6666, -15, { ending: [] }));
+    setIntegrationClientForTests(fakeSharetribe(all));
+    const res = await askSold();
+    expect(res.body.total).toBe(6);
+    // Paid one day ago: the newest of them all
+    expect(res.body.items[0]).toEqual({
+      title: 'Sold copy sold-listing-comic-1',
+      category: 'comics',
+      universe: 'marvel',
+      facts: { condition: 'very-good' },
+      amount: 6666,
+      soldOn: dayOf(1),
+      photoUrl: 'https://cdn.example.test/sold-listing-comic-1/card.jpg',
+    });
+    const text = JSON.stringify(res.body);
+    expect(text).not.toMatch(/order-|image-of-|txId|valueKey|paidOnly|paidAt|"key"|"id"/);
+    SECRETS.forEach(secret => expect(text).not.toContain(secret));
+  });
+
+  it('keeps Price Check on completed orders only: a paid order is never counted', async () => {
+    // Two completed sales of the comic and one order that is only paid for: no label yet
+    const all = salesOf([[5200, 3], [4000, 10]], COMIC, 'comic');
+    all.orders.push(order('order-open', 'sold-listing-comic-1', 4600, -15, { ending: [] }));
+    setIntegrationClientForTests(fakeSharetribe(all));
+    const res = await askPriceCheck(fakeSdk({ listing: listingOf(COMIC) }));
+    expect(res.statusCode).toBe(200);
+    expect(res.body.compare).toBeNull();
+    expect(res.body.lastSold.map(sale => sale.amount)).toEqual([5200, 4000]);
+    expect(res.body.suggested).toBeNull();
+    // The same order shows under "Sold"
+    expect((await askSold()).body.items.map(item => item.amount)).toEqual([4600, 5200, 4000]);
+  });
+
+  it('gives a few items when asked for a few, and counts them all', async () => {
+    setIntegrationClientForTests(fakeSharetribe(world()));
+    const few = (await askSold({ limit: '3' })).body;
+    expect(few.items.map(item => item.amount)).toEqual([5200, 3500, 64900]);
+    expect(few.total).toBe(5);
+    expect((await askSold({ limit: '1', keywords: 'hoodie' })).body.items).toHaveLength(1);
+    // Anything that is not a small number is the full page
+    for (const limit of ['0', '-1', 'abc', '9999', ['2'], { $gt: 0 }]) {
+      const body = (await askSold({ limit })).body;
+      expect(body.items).toHaveLength(5);
+    }
   });
 
   it('filters on the category, the universe, the condition and the words', async () => {

@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
 import messages from '../../../translations/en.json';
 
-import BrowseHeader, { getCategoryPath } from './BrowseHeader';
+import BrowseHeader, { getCategoryPath, isDealsSearch } from './BrowseHeader';
 
 const { screen, within } = testingLibrary;
 
@@ -59,7 +59,53 @@ describe('getCategoryPath', () => {
   });
 });
 
+// Pre-launch fix 4: the "Deals" menu item opens Shop all with the lowest price first
+describe('isDealsSearch', () => {
+  it('is the page that would be "Shop all", sorted by the lowest price', () => {
+    expect(isDealsSearch({ sort: '-price' })).toBe(true);
+    // Other filters keep it "Deals": the page would say "Shop all" for them too
+    expect(isDealsSearch({ sort: '-price', pub_universe: 'marvel', price: '0,50' })).toBe(true);
+  });
+
+  it('is not any other sort, or no sort at all', () => {
+    expect(isDealsSearch({})).toBe(false);
+    expect(isDealsSearch(undefined)).toBe(false);
+    expect(isDealsSearch({ sort: 'price' })).toBe(false);
+    expect(isDealsSearch({ sort: 'createdAt' })).toBe(false);
+  });
+
+  it('gives way to searched words, a picked category and the list of sold items', () => {
+    expect(isDealsSearch({ sort: '-price', keywords: 'batman' })).toBe(false);
+    expect(isDealsSearch({ sort: '-price', keywords: '   ' })).toBe(true);
+    expect(isDealsSearch({ sort: '-price' }, { hasCategory: true })).toBe(false);
+    expect(isDealsSearch({ sort: '-price' }, { soldView: true })).toBe(false);
+  });
+});
+
 describe('BrowseHeader', () => {
+  it('is called "Deals" on the Deals page, with "Shop all" one step back', () => {
+    render(<BrowseHeader deals resultsCount={3} listingsAreLoaded />, { messages });
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Deals');
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    const steps = within(nav).getAllByRole('listitem');
+    expect(steps.map(step => step.textContent)).toEqual(['Home', 'Shop all', 'Deals']);
+    expect(within(nav).getByRole('link', { name: 'Shop all' })).toHaveAttribute('href', '/s');
+    expect(steps[2]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps the category or the searched words as the title on a lowest-price search', () => {
+    const categoryPath = getCategoryPath(categoryConfiguration, { pub_categoryLevel1: 'comics' });
+    const { unmount } = render(<BrowseHeader deals categoryPath={categoryPath} />, { messages });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Comics');
+    expect(screen.queryByText('Deals')).not.toBeInTheDocument();
+    unmount();
+
+    render(<BrowseHeader deals keywords="batman" />, { messages });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Results for “batman”');
+    expect(screen.queryByText('Deals')).not.toBeInTheDocument();
+  });
+
   it('shows "Shop all", the result count and the sort options', () => {
     render(
       <BrowseHeader

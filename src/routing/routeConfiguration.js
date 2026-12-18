@@ -31,6 +31,9 @@ const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" *
 const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
+// CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following
+const CapeSwapAddressesPage = loadable(() => import(/* webpackChunkName: "CapeSwapAddressesPage" */ '../containers/CapeSwapAddressesPage/CapeSwapAddressesPage'));
+const CapeSwapFollowingPage = loadable(() => import(/* webpackChunkName: "CapeSwapFollowingPage" */ '../containers/CapeSwapFollowingPage/CapeSwapFollowingPage'));
 const CapeSwapKlarnaReturnPage = loadable(() => import(/* webpackChunkName: "CapeSwapKlarnaReturnPage" */ '../containers/CapeSwapKlarnaReturnPage/CapeSwapKlarnaReturnPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
@@ -99,7 +102,9 @@ export const ACCOUNT_SETTINGS_PAGES = [
   'PaymentMethodsPage',
   'ManageAccountPage',
   'ShipFromPage',
-  'CapeSwapAlertsPage'
+  'CapeSwapAlertsPage',
+  'CapeSwapFollowingPage',
+  'CapeSwapAddressesPage',
 ];
 
 // https://en.wikipedia.org/wiki/Universally_unique_identifier#Nil_UUID
@@ -579,6 +584,24 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: CapeSwapAlertsPage,
       loadData: pageDataLoadingAPI.CapeSwapAlertsPage.loadData,
+    },
+    // CapeSwap Follow a seller: the sellers a member follows ("not found" while FOLLOW_SELLERS
+    // is off). Everything on it is read in the browser, from the member's own account.
+    {
+      path: '/account/following',
+      name: 'CapeSwapFollowingPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapFollowingPage,
+    },
+    // Pre-launch fix 4: the member's saved shipping addresses (the address book of faster
+    // checkout). "Not found" while CHECKOUT_FAST is off.
+    {
+      path: '/account/addresses',
+      name: 'CapeSwapAddressesPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapAddressesPage,
     },
     {
       path: '/account/change-password',

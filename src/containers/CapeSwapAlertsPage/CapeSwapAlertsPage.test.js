@@ -105,14 +105,19 @@ const makeSdk = ({ currentUser, listings }) => ({
 /**
  * Runs the page's own loader against the stand-in, then shows the page with what it loaded.
  */
-const renderPage = async ({ on = true, currentUser = member({}), listings = [] } = {}) => {
+const renderPage = async ({
+  on = true,
+  follows = false,
+  currentUser = member({}),
+  listings = [],
+} = {}) => {
   const sdk = makeSdk({ currentUser, listings });
   const base = configureStore({}).getState();
   const store = configureStore({
     initialState: {
       ...base,
       auth: { ...base.auth, isAuthenticated: true },
-      capeswapBuying: { switches: { alerts: on } },
+      capeswapBuying: { switches: { alerts: on, followSellers: follows } },
     },
     sdk,
   });
@@ -121,7 +126,10 @@ const renderPage = async ({ on = true, currentUser = member({}), listings = [] }
   const view = render(<CapeSwapAlertsPage />, {
     messages,
     routeConfiguration: getRouteConfiguration(),
-    initialState: { ...state, capeswapBuying: { switches: { alerts: on } } },
+    initialState: {
+      ...state,
+      capeswapBuying: { switches: { alerts: on, followSellers: follows } },
+    },
   });
   return { ...view, sdk, state };
 };
@@ -251,6 +259,56 @@ describe('Alerts page (Build 7)', () => {
     ).toBeInTheDocument();
     expect(within(cards[1]).getByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
     expect(screen.queryByText(/Jean Grey cover/)).not.toBeInTheDocument();
+  });
+
+  describe('a find from a seller the member follows (FOLLOW_SELLERS)', () => {
+    const SELLER = '00000000-0000-4000-8000-0000000000c1';
+    const alerts = { matches: [{ k: `f:${SELLER}`, l: L1, r: 'new', t: AT }] };
+    const listings = [listing(L1, 'LEGO Icons Toothless 10375')];
+    const cardsOf = () =>
+      screen.queryAllByRole('listitem').filter(li => within(li).queryByText('New listing'));
+
+    it('shows it with "From a seller you follow"', async () => {
+      const { container } = await renderPage({
+        follows: true,
+        currentUser: member(alerts, { capeswapFollowing: [SELLER] }),
+        listings,
+      });
+      await waitFor(() => expect(cardsOf()).toHaveLength(1));
+      expect(within(cardsOf()[0]).getByText('From a seller you follow')).toBeInTheDocument();
+      expect(within(cardsOf()[0]).getByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
+      expect(container.textContent).not.toMatch(BANNED);
+    });
+
+    it('leaves it out once the member no longer follows that seller', async () => {
+      await renderPage({ follows: true, currentUser: member(alerts), listings });
+      expect(
+        await screen.findByText('Nothing yet. When a listing fits, it shows here and we email you.')
+      ).toBeInTheDocument();
+      expect(cardsOf()).toHaveLength(0);
+    });
+
+    it('leaves it out when there is a block between the two', async () => {
+      await renderPage({
+        follows: true,
+        currentUser: member(alerts, { capeswapFollowing: [SELLER], capeswapBlockedBy: [SELLER] }),
+        listings,
+      });
+      expect(
+        await screen.findByText('Nothing yet. When a listing fits, it shows here and we email you.')
+      ).toBeInTheDocument();
+    });
+
+    it('leaves it out while FOLLOW_SELLERS is off', async () => {
+      await renderPage({
+        currentUser: member(alerts, { capeswapFollowing: [SELLER] }),
+        listings,
+      });
+      expect(
+        await screen.findByText('Nothing yet. When a listing fits, it shows here and we email you.')
+      ).toBeInTheDocument();
+      expect(screen.queryByText('From a seller you follow')).not.toBeInTheDocument();
+    });
   });
 
   it('knows which listings to load: each once, the newest find first', () => {
