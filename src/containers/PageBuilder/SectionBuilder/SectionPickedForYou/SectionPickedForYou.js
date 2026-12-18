@@ -31,7 +31,8 @@ import css from './SectionPickedForYou.module.css';
 const SKELETON_CARDS = 6;
 const CARD_IMAGE_SIZES = '(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 200px';
 
-const PickCard = props => {
+// (Also drawn by the shelf "From sellers you follow": SectionFollowedSellers.)
+export const PickCard = props => {
   const { listing, intl, config, formatEstimate } = props;
   const familyModeMark = useFamilyModeMark(listing);
   const id = listing.id.uuid;
@@ -91,7 +92,7 @@ const PickCard = props => {
   );
 };
 
-const SkeletonCard = () => (
+export const SkeletonCard = () => (
   <span className={css.skeletonCard} aria-hidden="true">
     <span className={classNames(homeSectionCss.skeleton, css.skeletonPhoto)} />
     <span className={classNames(homeSectionCss.skeleton, css.skeletonLine)} />
@@ -215,5 +216,7 @@ const SectionPickedForYou = props => {
     </section>
   );
 };
+
+export { css as pickedForYouCss };
 
 export default SectionPickedForYou;

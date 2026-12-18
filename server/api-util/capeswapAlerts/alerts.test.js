@@ -132,14 +132,14 @@ const fakeSender = (answer = { ok: true }, { dryRun = false } = {}) => ({
   send: jest.fn(async () => answer),
 });
 
-const setup = ({ users, listings, sender = fakeSender(), start = T0 } = {}) => {
+const setup = ({ users, listings, sender = fakeSender(), start = T0, env = {} } = {}) => {
   const w = world({ users, listings });
   const clock = { now: start };
   const logs = [];
   const alerts = createAlerts({
     client: w.client,
     sender,
-    env: {},
+    env,
     now: () => clock.now,
     rootUrl: ROOT,
     postalAddress: ADDRESS,
@@ -809,5 +809,214 @@ describe('the email', () => {
     expect(email.subject).toBe('11 new finds from your CapeSwap alerts');
     expect(email.text).toContain('And 3 more on your Alerts page.');
     expect(email.text).not.toContain('LEGO set 8');
+  });
+});
+
+describe('a new listing from a seller a member follows (FOLLOW_SELLERS)', () => {
+  const FOLLOWS_ON = { FOLLOW_SELLERS: 'true' };
+  const SELLER_2 = '00000000-0000-4000-8000-0000000000c2';
+  const follows = (...ids) => ({ capeswapFollowing: ids });
+  const shop = (more = {}) => ({
+    users: [member(ANN, follows(SELLER))],
+    listings: {
+      [L1]: item('LEGO Toothless'),
+      [L2]: item('LEGO Castle'),
+      [L3]: item('Batman figure', {}),
+    },
+    env: FOLLOWS_ON,
+    ...more,
+  });
+
+  it('is written down for the follower and emailed right away, without naming the seller', async () => {
+    const t = setup(shop());
+    await t.handler.handle([created(L1)]);
+    expect(t.alertsOf(ANN).matches).toEqual([
+      { k: `f:${SELLER}`, l: L1, r: 'new', t: at(T0), m: 1 },
+    ]);
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+    const email = t.sender.send.mock.calls[0][0];
+    expect(email.text).toContain('New from sellers you follow');
+    expect(email.text).toContain('LEGO Toothless, $60.00');
+    expect(email.text).toContain('at most one a day about the sellers you follow');
+    expect(email.text).not.toContain(SELLER);
+    expect(email.html).not.toContain(SELLER);
+  });
+
+  it('tells nobody while FOLLOW_SELLERS is off', async () => {
+    const t = setup(shop({ env: {} }));
+    await t.handler.handle([created(L1)]);
+    expect(t.alertsOf(ANN).matches).toEqual([]);
+    expect(t.sender.send).not.toHaveBeenCalled();
+  });
+
+  it('sends at most one email a day about followed sellers, however many they follow', async () => {
+    const t = setup(
+      shop({
+        users: [member(ANN, follows(SELLER, SELLER_2))],
+        listings: {
+          [L1]: item('LEGO Toothless'),
+          [L2]: { ...item('LEGO Castle'), authorId: SELLER_2 },
+          [L3]: item('Batman figure'),
+        },
+      })
+    );
+    await t.handler.handle([created(L1)]);
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+
+    // An hour later another followed seller lists something: it waits
+    t.clock.now = T0 + HOUR;
+    await t.handler.handle([created(L2)]);
+    // And the first seller lists again: it waits too
+    t.clock.now = T0 + 2 * HOUR;
+    await t.handler.handle([created(L3)]);
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+    expect(await t.alerts.sweep()).toEqual({ waiting: 1 });
+    t.clock.now = T0 + DAY - HOUR;
+    expect(await t.alerts.sweep()).toEqual({ waiting: 1 });
+
+    // A day after the first email, one email names both
+    t.clock.now = T0 + DAY;
+    expect(await t.alerts.sweep()).toEqual({ emailed: 1 });
+    expect(t.sender.send).toHaveBeenCalledTimes(2);
+    const email = t.sender.send.mock.calls[1][0];
+    expect(email.text).toContain('LEGO Castle');
+    expect(email.text).toContain('Batman figure');
+    expect(email.text.match(/New from sellers you follow/g)).toHaveLength(1);
+    expect(await t.alerts.sweep()).toEqual({});
+    // One "last email" note for all followed sellers
+    expect(Object.keys(t.alertsOf(ANN).mailed)).toEqual(['f']);
+  });
+
+  it('does not hold back the email of a saved alert, and is not sent early with it', async () => {
+    const t = setup(
+      shop({
+        users: [member(ANN, { ...follows(SELLER), ...saved(searchAlert('aaaaaaaa01', 'spider')) })],
+        listings: {
+          [L1]: item('LEGO Toothless'),
+          [L2]: item('LEGO Castle'),
+          [L3]: { ...item('Spider figure'), authorId: SELLER_2 },
+        },
+      })
+    );
+    await t.handler.handle([created(L1)]);
+    t.clock.now = T0 + HOUR;
+    await t.handler.handle([created(L2)]);
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+    // The saved alert's first find goes out at once, without the waiting follow find
+    await t.handler.handle([created(L3)]);
+    expect(t.sender.send).toHaveBeenCalledTimes(2);
+    const email = t.sender.send.mock.calls[1][0];
+    expect(email.text).toContain('Spider figure');
+    expect(email.text).not.toContain('LEGO Castle');
+    expect(email.text).not.toContain('New from sellers you follow');
+    // An email without a followed seller keeps the usual last line
+    expect(email.text).not.toContain('about the sellers you follow');
+  });
+
+  it('names a listing once when it fits a saved alert and comes from a followed seller', async () => {
+    const t = setup(
+      shop({
+        users: [member(ANN, { ...follows(SELLER), ...saved(searchAlert('aaaaaaaa01', 'lego')) })],
+      })
+    );
+    await t.handler.handle([created(L1)]);
+    expect(t.alertsOf(ANN).matches.map(m => m.k)).toEqual([`f:${SELLER}`, 'a:aaaaaaaa01']);
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells nobody with a block between the two, whichever way', async () => {
+    const t = setup(
+      shop({
+        users: [
+          member(ANN, { ...follows(SELLER), capeswapBlockedBy: [SELLER] }),
+          member(BEN, { ...follows(SELLER), capeswapBlocked: [SELLER] }),
+        ],
+      })
+    );
+    await t.handler.handle([created(L1)]);
+    expect(t.alertsOf(ANN).matches).toEqual([]);
+    expect(t.alertsOf(BEN).matches).toEqual([]);
+    expect(t.sender.send).not.toHaveBeenCalled();
+  });
+
+  it('does not tell the seller about their own listing', async () => {
+    const t = setup(shop({ users: [member(SELLER, follows(SELLER)), member(ANN)] }));
+    await t.handler.handle([created(L1)]);
+    expect(t.alertsOf(SELLER).matches).toEqual([]);
+    expect(t.sender.send).not.toHaveBeenCalled();
+  });
+
+  it('keeps a mature listing from a follower who uses Family Mode', async () => {
+    const t = setup(
+      shop({
+        users: [member(ANN, { ...follows(SELLER), familyMode: true })],
+        listings: { [L1]: item('LEGO Toothless', { publicData: { mature: true } }) },
+      })
+    );
+    await t.handler.handle([created(L1)]);
+    expect(t.alertsOf(ANN).matches).toEqual([]);
+  });
+
+  it('leaves a waiting find out of the email once the member unfollowed or a block came', async () => {
+    const t = setup(shop());
+    await t.handler.handle([created(L1)]);
+    t.clock.now = T0 + HOUR;
+    await t.handler.handle([created(L2)]);
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+    // The member unfollows before the waiting find's day has passed
+    t.people[ANN].attributes.profile.privateData.capeswapFollowing = [];
+    t.clock.now = T0 + DAY;
+    expect(await t.alerts.sweep()).toEqual({ stale: 1 });
+    expect(t.sender.send).toHaveBeenCalledTimes(1);
+
+    const blocked = setup(shop());
+    await blocked.handler.handle([created(L1)]);
+    blocked.clock.now = T0 + HOUR;
+    await blocked.handler.handle([created(L2)]);
+    blocked.people[ANN].attributes.profile.privateData.capeswapBlockedBy = [SELLER];
+    blocked.clock.now = T0 + DAY;
+    expect(await blocked.alerts.sweep()).toEqual({ stale: 1 });
+    expect(blocked.sender.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing to a follower who turned alert emails off', async () => {
+    const t = setup(
+      shop({
+        users: [member(ANN, follows(SELLER), { metadata: { [OFF_KEY]: { alerts: true } } })],
+      })
+    );
+    await t.handler.handle([created(L1)]);
+    expect(t.sender.send).not.toHaveBeenCalled();
+    // It still shows on the member's Alerts page
+    expect(t.alertsOf(ANN).matches).toHaveLength(1);
+  });
+
+  it('counts toward the 3 alert emails a day', async () => {
+    const words = ['batman', 'storm', 'beast'];
+    const t = setup({
+      users: [
+        member(ANN, {
+          ...follows(SELLER_2),
+          ...saved(...words.map((w, i) => searchAlert(`aaaaaaaa0${i}`, w))),
+        }),
+      ],
+      listings: {
+        ...words.reduce((all, w, i) => ({ ...all, [listingId(i)]: item(`${w} figure`) }), {}),
+        [L1]: { ...item('LEGO Toothless'), authorId: SELLER_2 },
+      },
+      env: FOLLOWS_ON,
+    });
+    for (let i = 0; i < words.length; i += 1) {
+      t.clock.now = T0 + i * HOUR;
+      await t.handler.handle([created(listingId(i))]);
+    }
+    expect(t.sender.send).toHaveBeenCalledTimes(3);
+    // A fourth email that day is not sent, also not for a followed seller
+    t.clock.now = T0 + 4 * HOUR;
+    await t.handler.handle([created(L1)]);
+    expect(t.sender.send).toHaveBeenCalledTimes(3);
+    t.clock.now = T0 + DAY;
+    expect(await t.alerts.sweep()).toEqual({ emailed: 1 });
+    expect(t.sender.send.mock.calls[3][0].text).toContain('LEGO Toothless');
   });
 });

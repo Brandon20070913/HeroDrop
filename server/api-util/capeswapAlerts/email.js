@@ -79,7 +79,7 @@ const itemOf = (match, listing, rootUrl, options) => {
  * @param {string} params.rootUrl the site's address, without a slash at the end
  * @param {string} params.userId the member's ID (for the unsubscribe link)
  * @param {string?} params.firstName
- * @param {Array<Object>} params.groups [{ kind: 'alert'|'wish'|'hearts', label, finds:
+ * @param {Array<Object>} params.groups [{ kind: 'alert'|'wish'|'hearts'|'follows', label, finds:
  *   [{ match, listing }] }] what was found, by what it was found for
  * @param {string} params.postalAddress
  * @param {Object?} params.env
@@ -103,6 +103,8 @@ const buildAlertsEmail = params => {
         heading:
           group.kind === 'hearts'
             ? text('groupHearts')
+            : group.kind === 'follows'
+            ? text('groupFollows')
             : text(group.kind === 'wish' ? 'groupWish' : 'groupAlert', { label }),
         items: finds.map(f => itemOf(f.match, f.listing, rootUrl, { env, now })),
       };
@@ -117,6 +119,8 @@ const buildAlertsEmail = params => {
   const hello = name ? text('helloName', { name }) : text('hello');
   const intro = text('intro', { count });
   const moreLine = more > 0 ? text('more', { count: more }) : null;
+  // Follow a seller: an email that names a followed seller's listing says so in its "why"
+  const why = text(groups.some(group => group.kind === 'follows') ? 'whyFollows' : 'why');
 
   const lines = [
     hello,
@@ -134,7 +138,7 @@ const buildAlertsEmail = params => {
     text('prices'),
     '',
     '--',
-    text('why'),
+    why,
     `${text('unsubscribe')}: ${unsubscribeUrl}`,
     text('signOff'),
     postalAddress,
@@ -164,7 +168,7 @@ const buildAlertsEmail = params => {
     `text-decoration:none;">${escapeHtml(text('button'))}</a></p>`,
     `<p style="${p}">${escapeHtml(text('prices'))}</p>`,
     '<hr style="border:0;border-top:1px solid #e6e3eb;margin:24px 0 16px 0;">',
-    `<p style="${small}">${escapeHtml(text('why'))}</p>`,
+    `<p style="${small}">${escapeHtml(why)}</p>`,
     `<p style="${small}"><a href="${escapeHtml(unsubscribeUrl)}" style="color:#3a3542;">`,
     `${escapeHtml(text('unsubscribe'))}</a></p>`,
     `<p style="${small}">${escapeHtml(text('signOff'))}<br>${escapeHtml(postalAddress || '')}</p>`,

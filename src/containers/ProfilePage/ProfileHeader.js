@@ -12,6 +12,7 @@ import { AvatarLarge, H2, NamedLink, ShareMenu, UserBadges } from '../../compone
 import { PackingBadge } from '../../components/CapeSwapFirsts/PackingScore';
 import { BuyerBadgeRow } from '../../components/CapeSwapSellerTrust/BuyerBadges';
 import RankFrame from '../../components/CapeSwapRank/RankFrame';
+import { FollowButton, FollowerCount } from '../../components/CapeSwapFollow/FollowButton';
 import {
   MemberSince,
   SellerBadgeRow,
@@ -71,8 +72,9 @@ export const AwayNote = props => {
 /**
  * CapeSwap: the top of the profile (reference/collection.html). A 120px round picture (or
  * initials on yellow), the @name with the Trusted Seller badge right after it, a one-line bio,
- * the stats line, and on the right the pills: "Edit shop" and "Share my collection" for the
- * owner, "Share profile" for everyone. No city, address or location, ever.
+ * the stats line, and on the right the pills: "Follow" for everyone but the owner (while
+ * FOLLOW_SELLERS is on), "Edit shop" and "Share my collection" for the owner, "Share profile"
+ * for everyone. No city, address or location, ever.
  *
  * @component
  * @param {Object} props
@@ -90,6 +92,7 @@ const ProfileHeader = props => {
   const intl = useIntl();
   const layoutOn = isSellerProfileLayoutOn();
   const { displayName, bio } = user?.attributes?.profile || {};
+  const { banned, deleted } = user?.attributes || {};
   // "@name" for a handle, a plain name when it has spaces (DESIGN.md 9)
   const name = formatSellerName(displayName);
   const bioWithLinks = bio
@@ -145,9 +148,15 @@ const ProfileHeader = props => {
         )}
         {/* Trust rebuild 6-2: the buyer badges this member holds (none: nothing shows) */}
         <BuyerBadgeRow user={user} withTitle className={css.buyerBadges} />
+        {/* Follow a seller (FOLLOW_SELLERS): the owner's own follower count, for their eyes only */}
+        <FollowerCount userId={userId} className={css.followers} />
       </div>
       {userId ? (
         <div className={css.actions}>
+          {/* Follow a seller (FOLLOW_SELLERS): shows for everyone but the owner */}
+          {banned || deleted ? null : (
+            <FollowButton className={css.action} sellerId={userId} sellerName={name} />
+          )}
           {view.showEditShop ? (
             <NamedLink className={css.editShop} name="ProfileSettingsPage">
               <FormattedMessage id="HeroDrop.profile.editShop" />

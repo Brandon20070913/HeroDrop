@@ -48,6 +48,14 @@ export const CAPESWAP_HOME_SECTIONS = [
     sectionType: 'capeswapFreshDrops',
     sectionName: 'Fresh Drops',
   },
+  // CapeSwap Follow a seller (FOLLOW_SELLERS): new listings from the sellers a signed-in
+  // member follows. It draws nothing for anyone else, and nothing while the switch is off.
+  {
+    key: 'followedSellers',
+    sectionId: 'followed-sellers',
+    sectionType: 'capeswapFollowedSellers',
+    sectionName: 'From sellers you follow',
+  },
   {
     key: 'collectForLess',
     sectionId: 'collect-for-less',

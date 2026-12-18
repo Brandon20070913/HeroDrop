@@ -19,6 +19,7 @@ import en from '../../translations/en.json';
 
 import trustConfig from '../../config/configCapeSwapTrust';
 
+import ProfileHeader from './ProfileHeader';
 import ProfilePage from './ProfilePage';
 
 const { screen, within } = testingLibrary;
@@ -801,6 +802,87 @@ describe('Trust rebuild 6-3: the rank frame on the profile', () => {
   it('a Rookie has no frame', async () => {
     await renderProfile(stateFor({ viewer: 'visitor', profile: { rank: { level: 'rookie' } } }));
     expect(screen.queryByText(/ rank$/)).toBeNull();
+  });
+});
+
+describe('Follow a seller (FOLLOW_SELLERS) on the seller page', () => {
+  // Real members have UUIDs; the Follow button shows for nothing else
+  const SELLER_UUID = '00000000-0000-4000-8000-0000000000c1';
+  const VISITOR_UUID = '00000000-0000-4000-8000-0000000000b1';
+  const seller = more =>
+    createUser(SELLER_UUID, {
+      profile: { displayName: 'vaultkid', abbreviatedName: 'V' },
+      ...more,
+    });
+  const header = ({ viewerId = null, on = true, user = seller() } = {}) =>
+    render(
+      <ProfileHeader
+        user={user}
+        view={{}}
+        reviews={[]}
+        forSaleCount={1}
+        collectionCount={0}
+        rootUrl="http://localhost:3000"
+        marketplaceName="CapeSwap"
+      />,
+      {
+        initialState: {
+          user: { currentUser: viewerId ? createCurrentUser(viewerId) : null },
+          capeswapBuying: { switches: { followSellers: on } },
+        },
+        config,
+        messages: en,
+      }
+    );
+  const followCalls = () =>
+    window.fetch.mock.calls.filter(call => `${call[0]}`.includes('/follows/'));
+  const answer = body =>
+    Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, ...body }) });
+  const realFetch = window.fetch;
+  beforeEach(() => {
+    window.fetch = jest.fn(() => answer({ followers: 4 }));
+  });
+  afterEach(() => {
+    window.fetch = realFetch;
+  });
+
+  it('shows a visitor the Follow button, and never a follower count', async () => {
+    header({ viewerId: VISITOR_UUID });
+    expect(await screen.findByRole('button', { name: 'Follow @vaultkid' })).toBeInTheDocument();
+    expect(screen.queryByTestId('follower-count')).not.toBeInTheDocument();
+    expect(screen.queryByText(/followers?\b/i)).not.toBeInTheDocument();
+    // Nobody else's number is ever asked for
+    expect(followCalls()).toEqual([]);
+  });
+
+  it('shows a signed-out visitor the Follow button too', async () => {
+    header();
+    expect(await screen.findByRole('button', { name: 'Follow @vaultkid' })).toBeInTheDocument();
+    expect(screen.queryByTestId('follower-count')).not.toBeInTheDocument();
+    expect(followCalls()).toEqual([]);
+  });
+
+  it('shows the seller their own follower count, and no Follow button', async () => {
+    header({ viewerId: SELLER_UUID });
+    expect(await screen.findByTestId('follower-count')).toHaveTextContent(
+      '4 followers. Only you see this number.'
+    );
+    expect(screen.queryByTestId('follow-button')).not.toBeInTheDocument();
+  });
+
+  it('has no Follow button on the page of a banned member', async () => {
+    header({ viewerId: VISITOR_UUID, user: seller({ banned: true }) });
+    await act(async () => {});
+    expect(screen.queryByTestId('follow-button')).not.toBeInTheDocument();
+  });
+
+  it('shows neither while the switch is off', async () => {
+    header({ viewerId: SELLER_UUID, on: false });
+    header({ viewerId: VISITOR_UUID, on: false });
+    await act(async () => {});
+    expect(screen.queryByTestId('follow-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('follower-count')).not.toBeInTheDocument();
+    expect(followCalls()).toEqual([]);
   });
 });
 

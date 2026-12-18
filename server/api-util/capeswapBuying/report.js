@@ -22,6 +22,7 @@ const ORDER = [
   'checkoutWalletsExpress',
   'buyerPriceCheck',
   'alerts',
+  'followSellers',
   'offers',
   'offersAutopay',
   'checkoutKlarna',
@@ -45,6 +46,9 @@ const NEEDS = {
   },
   buyerPriceCheck: { keys: true },
   alerts: { keys: true, optional: ['emailService', 'postalAddress'] },
+  // Follow a seller: the keys are for saving who a member follows and counting followers. It
+  // sends no email of its own (its finds join the alert emails while Alerts is on).
+  followSellers: { keys: true },
   offers: { keys: true, byHand: ['offersProcess'], money: true },
   offersAutopay: {
     switches: ['offers', 'checkoutFast'],
