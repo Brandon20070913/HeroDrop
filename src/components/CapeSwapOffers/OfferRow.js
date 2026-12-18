@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -33,9 +33,44 @@ const ENDED_KEYS = {
 const roleKey = role => (role === core.PROVIDER ? 'Seller' : 'Buyer');
 
 /**
+ * The words for an offer that ended, for the person looking: the seller is never thanked for
+ * the offer, and the one who declined or withdrew reads "You ...".
+ */
+const endedId = (lastTransition, state, role) => {
+  const isSeller = role === core.PROVIDER;
+  const ended = ENDED_KEYS[state] || 'closed';
+  const step = `${lastTransition || ''}`;
+  if (ended === 'holdExpired') {
+    return `HeroDrop.offers.ended.holdExpired${roleKey(role)}`;
+  }
+  if (ended === 'declined') {
+    // The buyer said no to the seller's counter
+    if (step.startsWith('transition/decline-counter-')) {
+      return isSeller
+        ? 'HeroDrop.offers.ended.declinedCounterSeller'
+        : 'HeroDrop.offers.ended.declinedCounterBuyer';
+    }
+    if (isSeller) {
+      // The seller's "Decline right away below" amount, or the seller's own tap
+      return step.endsWith('-auto-decline')
+        ? 'HeroDrop.offers.ended.declinedAutoSeller'
+        : 'HeroDrop.offers.ended.declinedSeller';
+    }
+    return 'HeroDrop.offers.ended.declined';
+  }
+  if (ended === 'withdrawn' && !isSeller) {
+    return 'HeroDrop.offers.ended.withdrawnBuyer';
+  }
+  if (ended === 'closed' && isSeller) {
+    return 'HeroDrop.offers.ended.closedSeller';
+  }
+  return `HeroDrop.offers.ended.${ended}`;
+};
+
+/**
  * The words for where an offer stands, for the person looking.
  */
-const statusId = (standing, role) => {
+const statusId = (standing, role, lastTransition) => {
   if (standing.onHold) {
     return `HeroDrop.offers.status.hold${roleKey(role)}`;
   }
@@ -43,10 +78,7 @@ const statusId = (standing, role) => {
     const whose = standing.turn === core.PROVIDER ? 'sellerTurn' : 'buyerTurn';
     return `HeroDrop.offers.status.${whose}${roleKey(role)}`;
   }
-  const ended = ENDED_KEYS[standing.state] || 'closed';
-  return ended === 'holdExpired'
-    ? `HeroDrop.offers.ended.holdExpired${roleKey(role)}`
-    : `HeroDrop.offers.ended.${ended}`;
+  return endedId(lastTransition, standing.state, role);
 };
 
 /**
@@ -82,8 +114,19 @@ export const OfferRow = props => {
   const autopayOn = useOffersAutopayOn();
   const [autopayInfo, setAutopayInfo] = useState(null);
   const [autopayTicked, setAutopayTicked] = useState(false);
+  // After this person's own answer went through, the new status line gets the focus, so a
+  // keyboard or screen reader user hears what happened instead of landing at the page's top
+  const statusRef = useRef(null);
+  const [answered, setAnswered] = useState(false);
 
   const attributes = tx?.attributes || {};
+  const lastStep = attributes.lastTransition;
+  useEffect(() => {
+    if (answered && statusRef.current) {
+      statusRef.current.focus();
+      setAnswered(false);
+    }
+  }, [answered, lastStep]);
   const standing = core.standingOf(attributes.lastTransition);
   const listing = tx?.listing;
   const listingId = listing?.id?.uuid || null;
@@ -142,6 +185,7 @@ export const OfferRow = props => {
       if (answer?.ok) {
         setCountering(false);
         setText('');
+        setAnswered(true);
         onChanged(answer);
       } else {
         setError({ code: answer?.error || 'failed', minInCents: answer?.minInCents });
@@ -242,9 +286,9 @@ export const OfferRow = props => {
         </div>
       </div>
 
-      <p className={css.rowStatus}>
+      <p className={css.rowStatus} ref={statusRef} tabIndex={-1}>
         <FormattedMessage
-          id={statusId(standing, role)}
+          id={statusId(standing, role, attributes.lastTransition)}
           values={{ amount: shownAmount ? money(shownAmount) : '' }}
         />
       </p>

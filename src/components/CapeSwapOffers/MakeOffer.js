@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
@@ -230,6 +230,24 @@ const OfferForm = props => {
 };
 
 /**
+ * The title of the screen after sending. It takes the focus when it shows, so a keyboard or
+ * screen reader user hears the answer instead of landing at the top of the page.
+ */
+const DoneTitle = props => {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.focus();
+    }
+  }, []);
+  return (
+    <h2 className={css.sheetTitle} ref={ref} tabIndex={-1}>
+      {props.children}
+    </h2>
+  );
+};
+
+/**
  * What the sheet says after an offer was sent: it waits, it was accepted at once (the seller's
  * hidden amount), or it was declined at once.
  */
@@ -240,9 +258,9 @@ const OfferDone = props => {
   if (done.auto === 'accept' && done.autopay === 'paid') {
     return (
       <div className={css.sheet}>
-        <h2 className={css.sheetTitle}>
+        <DoneTitle>
           <FormattedMessage id="HeroDrop.offers.done.paidTitle" />
-        </h2>
+        </DoneTitle>
         <p className={css.sheetText}>
           <FormattedMessage id="HeroDrop.offers.done.paidText" values={{ amount }} />
         </p>
@@ -259,9 +277,9 @@ const OfferDone = props => {
   if (done.auto === 'accept') {
     return (
       <div className={css.sheet}>
-        <h2 className={css.sheetTitle}>
+        <DoneTitle>
           <FormattedMessage id="HeroDrop.offers.done.acceptedTitle" />
-        </h2>
+        </DoneTitle>
         <p className={css.sheetText}>
           <FormattedMessage id="HeroDrop.offers.done.acceptedText" values={{ amount }} />
         </p>
@@ -283,9 +301,9 @@ const OfferDone = props => {
   if (done.auto === 'decline') {
     return (
       <div className={css.sheet}>
-        <h2 className={css.sheetTitle}>
+        <DoneTitle>
           <FormattedMessage id="HeroDrop.offers.done.declinedTitle" />
-        </h2>
+        </DoneTitle>
         <p className={css.sheetText}>
           <FormattedMessage
             id="HeroDrop.offers.done.declinedText"
@@ -306,9 +324,9 @@ const OfferDone = props => {
   }
   return (
     <div className={css.sheet}>
-      <h2 className={css.sheetTitle}>
+      <DoneTitle>
         <FormattedMessage id="HeroDrop.offers.done.sentTitle" />
-      </h2>
+      </DoneTitle>
       <p className={css.sheetText}>
         <FormattedMessage id="HeroDrop.offers.done.sentText" values={{ amount }} />
       </p>

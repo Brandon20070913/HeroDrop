@@ -269,7 +269,10 @@ describe('MakeOffer (offers, Build 6)', () => {
     await user.click(screen.getByRole('button', { name: 'Make offer' }));
     await user.type(await screen.findByLabelText('Your offer'), '95');
     await user.click(screen.getByRole('button', { name: 'Send offer of $95.00' }));
-    expect(await screen.findByRole('heading', { name: 'Offer accepted' })).toBeVisible();
+    const heading = await screen.findByRole('heading', { name: 'Offer accepted' });
+    expect(heading).toBeVisible();
+    // The answer takes the focus, so a keyboard user does not land at the top of the page
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Pay now' })).toHaveAttribute(
       'href',
       `/order/${TX_ID}`
@@ -541,5 +544,69 @@ describe('OfferRow (offers, Build 6)', () => {
   it('is not a row for an order that is not an unpaid offer', () => {
     row(txOf('transition/confirm-payment', FIRST), 'customer');
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('says how an offer ended in words for the person looking', () => {
+    const cases = [
+      // The seller declined: the seller reads "You", the buyer is thanked
+      ['transition/decline-offer-1', 'provider', 'You declined this offer.'],
+      ['transition/decline-offer-1', 'customer', 'This offer was declined. Thanks for trying.'],
+      // The seller's "Decline right away below" amount
+      [
+        'transition/make-offer-1-auto-decline',
+        'provider',
+        'Declined right away. It was below the amount you set.',
+      ],
+      [
+        'transition/make-offer-1-auto-decline',
+        'customer',
+        'This offer was declined. Thanks for trying.',
+      ],
+      // The buyer declined the seller's counter
+      ['transition/decline-counter-1', 'customer', "You declined the seller's counter."],
+      ['transition/decline-counter-1', 'provider', 'The buyer declined your counter.'],
+      // The buyer withdrew
+      ['transition/withdraw-offer-1', 'customer', 'You withdrew this offer.'],
+      ['transition/withdraw-offer-1', 'provider', 'The buyer withdrew this offer.'],
+      // The item sold or the listing closed: only the buyer is thanked for the offer
+      [
+        'transition/close-offer-1',
+        'provider',
+        'This offer ended because the item sold or the listing closed.',
+      ],
+      [
+        'transition/close-offer-1',
+        'customer',
+        'This offer ended because the item sold or the listing closed. Thank you for the offer.',
+      ],
+    ];
+    cases.forEach(([lastTransition, role, words]) => {
+      const { unmount } = row(txOf(lastTransition, FIRST), role);
+      expect(screen.getByText(words)).toBeVisible();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      unmount();
+    });
+  });
+
+  it('puts the focus on the new status once the own answer went through', async () => {
+    serverAnswers({ answer: { ok: true } });
+    const user = userEvent.setup();
+    const view = row(txOf('transition/make-offer-1', FIRST), 'provider', () =>
+      // The list loads again and the row shows the declined offer
+      view.rerender(
+        <ul>
+          <OfferRow
+            tx={txOf('transition/decline-offer-1', FIRST)}
+            role="provider"
+            now={NOW}
+            onChanged={noop}
+          />
+        </ul>
+      )
+    );
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    await waitFor(() =>
+      expect(screen.getByText('You declined this offer.').closest('p')).toHaveFocus()
+    );
   });
 });
