@@ -679,8 +679,8 @@ const handleSubmit = (
       // happen (it is told only once: this does nothing when it already knows)
       if (wallet) {
         wallet.ev.complete('fail');
-        // Stripe's newer button: a payment that stopped before Stripe was asked is explained
-        // next to the button (a declined card has its own message, as with a typed card)
+        // A payment that stopped before Stripe was asked to confirm is explained next to the
+        // button (a declined card has its own message, as with a typed card)
         if (err?.capeswapWalletProblem && firstsChoices.onWalletProblem) {
           firstsChoices.onWalletProblem(err.capeswapWalletProblem);
         }
@@ -1539,13 +1539,12 @@ export const CheckoutPageWithPayment = props => {
     if (payBusy || (fastOn && submitLockRef.current) || giftStopsPay()) {
       return false;
     }
-    // Stripe's newer button: an order that was started with a typed card and "Save this card"
-    // keeps its card for later. A wallet's card is never saved, so that order is finished with
-    // a card, and the buyer is told so before any wallet opens.
+    // An order that was started with a typed card and "Save this card" keeps its card for
+    // later. A wallet's card is never saved, so that order is finished with a card, and the
+    // buyer is told so before any wallet opens. (Both of Stripe's buttons.)
     if (
-      checkoutWalletsExpressOn &&
-      (keepsCardForLater(paymentIntent) ||
-        keepsCardForLater(confirmCardPaymentError?.payment_intent))
+      keepsCardForLater(paymentIntent) ||
+      keepsCardForLater(confirmCardPaymentError?.payment_intent)
     ) {
       setWalletProblem(EXPRESS_PROBLEM_CARD_ONLY);
       return false;

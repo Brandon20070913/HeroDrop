@@ -489,4 +489,105 @@ describe('CheckoutPage with Apple Pay and Google Pay', () => {
       expect(ev.complete).toHaveBeenCalledWith('success');
     });
   });
+
+  // "Save card details for future orders" was ticked when the order was started with a typed
+  // card. Stripe keeps the card of such a payment for later, and a wallet's card is never
+  // saved: the order is finished with a card.
+  describe('an order that was started with a card the buyer chose to save', () => {
+    const keepsCard = { status: 'requires_payment_method', setup_future_usage: 'off_session' };
+    const plain = { status: 'requires_payment_method', setup_future_usage: null };
+    const startedProps = (more = {}) => {
+      const before = propsOf(buyerOf({ book: [HOME] }));
+      return {
+        ...before,
+        pageData: { ...before.pageData, transaction: startedOrder() },
+        ...more,
+      };
+    };
+
+    it('keeps the wallet closed and says the order is finished with a card', async () => {
+      const props = startedProps({ paymentIntent: keepsCard });
+      const { container } = render(<CheckoutPageWithPayment {...props} />, BOTH_ON);
+      await buttonShown(container);
+      expect(press().preventDefault).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'HeroDrop.checkoutWallets.problem.cardOnly'
+      );
+      expect(props.onConfirmCardPayment).not.toHaveBeenCalled();
+    });
+
+    it('knows it from the declined card too', async () => {
+      const props = startedProps({
+        confirmCardPaymentError: { type: 'card_error', payment_intent: keepsCard },
+      });
+      const { container } = render(<CheckoutPageWithPayment {...props} />, BOTH_ON);
+      await buttonShown(container);
+      expect(press().preventDefault).toHaveBeenCalledTimes(1);
+      // (the declined card has a message of its own on the page)
+      expect(screen.getByText('HeroDrop.checkoutWallets.problem.cardOnly')).toBeInTheDocument();
+      expect(props.onConfirmCardPayment).not.toHaveBeenCalled();
+    });
+
+    it("is stopped before Stripe is asked to confirm, even when the page didn't know", async () => {
+      stripe.retrievePaymentIntent = jest.fn(() => Promise.resolve({ paymentIntent: keepsCard }));
+      const props = startedProps();
+      const { container } = render(<CheckoutPageWithPayment {...props} />, BOTH_ON);
+      await buttonShown(container);
+      expect(press().preventDefault).not.toHaveBeenCalled();
+      const ev = await approve();
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'HeroDrop.checkoutWallets.problem.cardOnly'
+        )
+      );
+      expect(stripe.retrievePaymentIntent).toHaveBeenCalledWith(SECRET);
+      // The wallet's sheet is told once that nothing was paid
+      expect(ev.complete).toHaveBeenCalledTimes(1);
+      expect(ev.complete).toHaveBeenCalledWith('fail');
+      expect(props.onConfirmCardPayment).not.toHaveBeenCalled();
+      expect(props.onConfirmPayment).not.toHaveBeenCalled();
+    });
+
+    it('pays as before when the started order does not keep its card', async () => {
+      stripe.retrievePaymentIntent = jest.fn(() => Promise.resolve({ paymentIntent: plain }));
+      const props = startedProps({ paymentIntent: plain });
+      const { container } = render(<CheckoutPageWithPayment {...props} />, BOTH_ON);
+      await buttonShown(container);
+      expect(press().preventDefault).not.toHaveBeenCalled();
+      const ev = await approve();
+      await waitFor(() => expect(props.onConfirmPayment).toHaveBeenCalledTimes(1));
+      expect(props.onConfirmCardPayment).toHaveBeenCalledWith(
+        expect.objectContaining({ paymentParams: { payment_method: 'pm_wallet' } })
+      );
+      expect(ev.complete).toHaveBeenCalledWith('success');
+      expect(
+        screen.queryByText('HeroDrop.checkoutWallets.problem.cardOnly')
+      ).not.toBeInTheDocument();
+    });
+
+    it('pays as before when Stripe does not answer the question', async () => {
+      stripe.retrievePaymentIntent = jest.fn(() => Promise.reject(new Error('no answer')));
+      const props = startedProps();
+      const { container } = render(<CheckoutPageWithPayment {...props} />, BOTH_ON);
+      await buttonShown(container);
+      press();
+      const ev = await approve();
+      await waitFor(() => expect(props.onConfirmPayment).toHaveBeenCalledTimes(1));
+      expect(props.onConfirmCardPayment).toHaveBeenCalledTimes(1);
+      expect(ev.complete).toHaveBeenCalledWith('success');
+    });
+
+    it('does not ask Stripe about an order that is started by the wallet itself', async () => {
+      stripe.retrievePaymentIntent = jest.fn(() => Promise.resolve({ paymentIntent: keepsCard }));
+      const props = propsOf(buyerOf({ book: [HOME] }));
+      const { container } = render(<CheckoutPageWithPayment {...props} />, BOTH_ON);
+      await buttonShown(container);
+      press();
+      const ev = await approve();
+      await waitFor(() => expect(props.onConfirmPayment).toHaveBeenCalledTimes(1));
+      expect(props.onInitiateOrder).toHaveBeenCalledTimes(1);
+      expect(stripe.retrievePaymentIntent).not.toHaveBeenCalled();
+      expect(ev.complete).toHaveBeenCalledWith('success');
+    });
+  });
 });
