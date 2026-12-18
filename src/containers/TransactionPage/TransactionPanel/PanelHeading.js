@@ -11,6 +11,7 @@ import { formatMoney } from '../../../util/currency';
 import { orderNumberOf } from '../../../util/capeswapInsurance';
 import { isCalendarDay } from '../../../util/capeswapFirstsCore';
 import { extraDaysOf } from '../../../util/capeswapShipByCore';
+import { shopOf } from '../../../util/capeswapShop';
 import configFirsts from '../../../config/configFirsts';
 
 const createListingLink = (listingId, label, listingDeleted, searchParams = {}, className = '') => {
@@ -83,6 +84,22 @@ export const shipWithinDaysOf = params => {
   return configFirsts.shipBusinessDays;
 };
 
+/**
+ * The seller's own promise from "Set up your shop" (the days the listing shows), when it is
+ * shorter than the rule. The buyer then reads both: the seller's promise and CapeSwap's rule.
+ * It is the seller's answer as it is now.
+ *
+ * @param {Object?} provider the seller, as the order page has them
+ * @param {number|null} shipWithinDays from shipWithinDaysOf
+ * @returns {number|null} 1 or 2, or null when the rule line shows alone
+ */
+export const shipPromiseDaysOf = (provider, shipWithinDays) => {
+  const promised = shopOf(provider)?.shipDays;
+  return shipWithinDays && Number.isInteger(promised) && promised >= 1 && promised < shipWithinDays
+    ? promised
+    : null;
+};
+
 // User friction #33: a paid order shows its number (the same short number as on the
 // collection report), so buyer, seller and support can name it
 const PAID_STATES = [
@@ -146,6 +163,7 @@ const PanelHeading = props => {
     isCustomerBanned,
     orderId,
     shipWithinDays,
+    shipPromiseDays,
   } = props;
   const orderNumber =
     processName === 'default-purchase' && PAID_STATES.includes(processState)
@@ -200,7 +218,14 @@ const PanelHeading = props => {
       ) : null}
       {!listingDeleted && showExtraInfo ? (
         <p className={css.transactionInfoMessage}>
-          {isCustomer && shipWithinDays ? (
+          {isCustomer && shipWithinDays && shipPromiseDays ? (
+            // The seller promised fewer days than the rule: the buyer reads both, the same
+            // number as on the listing and CapeSwap's rule
+            <FormattedMessage
+              id="HeroDrop.order.customer.shipPromise"
+              values={{ providerName, promise: shipPromiseDays, days: shipWithinDays }}
+            />
+          ) : isCustomer && shipWithinDays ? (
             // User friction Q4: the buyer is told the seller ships within 3 business days
             <FormattedMessage
               id="HeroDrop.order.customer.shipWithin"

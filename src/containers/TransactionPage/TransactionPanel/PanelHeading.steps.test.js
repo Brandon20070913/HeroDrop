@@ -3,8 +3,9 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
 import { fakeIntl } from '../../../util/testData';
+import en from '../../../translations/en.json';
 
-import PanelHeading, { orderStepOf, shipWithinDaysOf } from './PanelHeading';
+import PanelHeading, { orderStepOf, shipPromiseDaysOf, shipWithinDaysOf } from './PanelHeading';
 
 const { screen, within } = testingLibrary;
 
@@ -143,5 +144,83 @@ describe('ship-within line on the order page', () => {
       screen.getByText('TransactionPage.default-purchase.customer.purchased.extraInfo')
     ).toBeInTheDocument();
     expect(screen.queryByText('HeroDrop.order.customer.shipWithin')).toBeNull();
+  });
+});
+
+// The seller's own shorter promise from "Set up your shop", shown to the buyer next to the rule
+describe("the seller's ship promise on the buyer's order page", () => {
+  const seller = shop => ({
+    id: { uuid: 'seller-1' },
+    type: 'user',
+    attributes: {
+      profile: { displayName: 'Seller', publicData: shop ? { capeswapShop: shop } : {} },
+    },
+  });
+
+  it('is the promise when it is shorter than the rule, else nothing', () => {
+    expect(shipPromiseDaysOf(seller({ shipDays: 1 }), 3)).toBe(1);
+    expect(shipPromiseDaysOf(seller({ shipDays: 2 }), 3)).toBe(2);
+    // The same as the rule, no promise, or not a number the shop setup offers
+    expect(shipPromiseDaysOf(seller({ shipDays: 3 }), 3)).toBeNull();
+    expect(shipPromiseDaysOf(seller(null), 3)).toBeNull();
+    expect(shipPromiseDaysOf(seller({ shipDays: 0 }), 3)).toBeNull();
+    expect(shipPromiseDaysOf(seller({ shipDays: 5 }), 3)).toBeNull();
+    expect(shipPromiseDaysOf(seller({ shipDays: '1' }), 3)).toBeNull();
+    expect(shipPromiseDaysOf(null, 3)).toBeNull();
+    // No rule line (shipped, ship later, a day added): no promise line either
+    expect(shipPromiseDaysOf(seller({ shipDays: 1 }), null)).toBeNull();
+  });
+
+  const heading = (transactionRole, shipPromiseDays, options) =>
+    render(
+      <PanelHeading
+        processName="default-purchase"
+        processState="purchased"
+        transactionRole={transactionRole}
+        deliveryMethod="shipping"
+        intl={fakeIntl}
+        customerName="buyer"
+        providerName="Seller"
+        listingId="l1"
+        listingTitle="An item"
+        showExtraInfo
+        shipWithinDays={3}
+        shipPromiseDays={shipPromiseDays}
+      />,
+      options
+    );
+
+  it('tells the buyer the promise and the rule, in place of the rule line', () => {
+    heading('customer', 1);
+    expect(screen.getByText('HeroDrop.order.customer.shipPromise')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.order.customer.shipWithin')).toBeNull();
+  });
+
+  it('keeps the rule line for a seller with no shorter promise', () => {
+    heading('customer', null);
+    expect(screen.getByText('HeroDrop.order.customer.shipWithin')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.order.customer.shipPromise')).toBeNull();
+  });
+
+  it("leaves the seller's own page as it is", () => {
+    heading('provider', 1);
+    expect(screen.getByText('HeroDrop.order.provider.shipWithin')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.order.customer.shipPromise')).toBeNull();
+  });
+
+  it('says both numbers in plain words', () => {
+    const { unmount } = heading('customer', 1, { messages: en });
+    expect(
+      screen.getByText(
+        "Seller promises to ship within 1 business day of payment. CapeSwap's rule is 3 business days. You'll be notified when it ships."
+      )
+    ).toBeInTheDocument();
+    unmount();
+    heading('customer', 2, { messages: en });
+    expect(
+      screen.getByText(
+        "Seller promises to ship within 2 business days of payment. CapeSwap's rule is 3 business days. You'll be notified when it ships."
+      )
+    ).toBeInTheDocument();
   });
 });
