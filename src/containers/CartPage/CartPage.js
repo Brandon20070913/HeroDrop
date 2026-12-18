@@ -430,7 +430,10 @@ export const CartPage = () => {
             ) : null}
           </div>
 
-          {buyingClosed ? <BuyingClosedNote place="cart" className={css.buyingClosed} /> : null}
+          {/* (only with items in the cart, drawn when the count is, like the count above) */}
+          {buyingClosed && isReady && shownCount > 0 ? (
+            <BuyingClosedNote place="cart" className={css.buyingClosed} />
+          ) : null}
 
           <p className={css.note}>
             <svg

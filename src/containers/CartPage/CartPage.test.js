@@ -548,6 +548,50 @@ describe('CartPage: CapeSwap Bundle and save (22 features, 7)', () => {
   });
 });
 
+describe('CartPage: while buying is closed (LAUNCH_MODE sellers_only)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    removeFromCart.mockImplementation(() => ({ type: 'test/removeFromCart' }));
+  });
+  const closed = state => ({
+    ...state,
+    capeswapLaunchMode: { launch: { mode: 'sellers_only', buyingOpens: '2027-01-20' } },
+  });
+
+  it('says when buying opens and offers no "Buy now"', async () => {
+    const { state } = await loadPageState({ cart: [SHIELD], onSite });
+    await renderPage(closed(state));
+
+    expect(screen.getByRole('status')).toHaveTextContent('HeroDrop.launchMode.closed.title');
+    const row = rowOf('Blue shield');
+    expect(within(row).queryByRole('button', { name: /Buy now/ })).not.toBeInTheDocument();
+    // The item stays in the cart, and can still be taken out
+    expect(within(row).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
+  });
+
+  it('says nothing about opening day when the cart is empty', async () => {
+    const { state } = await loadPageState({ cart: [], onSite });
+    await renderPage(closed(state));
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Your cart is empty' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.launchMode.closed.title')).not.toBeInTheDocument();
+  });
+
+  it('offers no bundle checkout while buying is closed', async () => {
+    const { state } = await loadPageState({ cart: [RING, BOOK], onSite });
+    const withBundles = {
+      ...closed(state),
+      capeswapFeatures22: {
+        switches: { ...(state.capeswapFeatures22?.switches || {}), bundles: true },
+      },
+    };
+    await renderPage(withBundles);
+    expect(screen.queryByTestId('cart-bundle')).not.toBeInTheDocument();
+  });
+});
+
 describe('CartPage: CapeSwap Cart reminder email (22 features, 11)', () => {
   beforeEach(() => {
     window.localStorage.clear();
