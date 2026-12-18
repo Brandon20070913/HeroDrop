@@ -72,6 +72,18 @@ describe('maps config', () => {
       expect(merged.search).toEqual(defaults.search);
       expect(merged.fuzzy).toEqual(defaults.fuzzy);
     });
+
+    it('gives no map and no console error when the Mapbox token is missing', () => {
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const merged = mergeMapsConfig({}, { ...defaults, mapboxAccessToken: '' });
+      expect(merged.mapProvider).toBe('mapbox');
+      expect(merged.mapboxAccessToken).toBeFalsy();
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+    });
   });
 
   describe('mapsConfig contract', () => {
