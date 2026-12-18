@@ -7,6 +7,13 @@ import {
 } from '../../transactions/transaction';
 import { isBuyingOnInState } from '../../util/capeswapBuying';
 import { UNPAID_OFFER_STEPS } from '../../util/capeswapOffersCore';
+import {
+  UNFINISHED_CHECKOUT_STEPS,
+  UNFINISHED_MAX,
+  isShownUnfinishedCheckout,
+  isUnfinishedView,
+  withoutUnfinishedCheckoutSteps,
+} from '../../util/capeswapUnfinishedCheckouts';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 
 const INBOX_PAGE_SIZE = 10;
@@ -28,6 +35,9 @@ const inboxPageSlice = createSlice({
     fetchOrdersOrSalesError: null,
     pagination: null,
     transactionRefs: [],
+    // Pre-launch fix 1: how many unfinished checkouts (payments that expired in the last 24
+    // hours) the buyer has. They are not rows of Purchases; a small link leads to them.
+    unfinishedCount: 0,
   },
   reducers: {},
   extraReducers: builder => {
@@ -41,6 +51,7 @@ const inboxPageSlice = createSlice({
         state.fetchInProgress = false;
         state.transactionRefs = entityRefs(transactions);
         state.pagination = action.payload.data.meta;
+        state.unfinishedCount = action.payload.unfinishedCount || 0;
       })
       .addCase(loadDataThunk.rejected, (state, action) => {
         console.error(action.payload || action.error);
@@ -88,6 +99,93 @@ const loadOffers = ({ search }, { dispatch, rejectWithValue, extra: sdk }) => {
     .catch(e => rejectWithValue(storableError(e)));
 };
 
+// What every row of Purchases and Sales needs
+const ROW_INCLUDES = [
+  'listing',
+  // HeroDrop: the first photo of the listing, for the small picture on each inbox row
+  'listing.images',
+  'provider',
+  'provider.profileImage',
+  'customer',
+  'customer.profileImage',
+  'booking',
+];
+const ROW_FIELDS = {
+  'fields.transaction': [
+    'processName',
+    'lastTransition',
+    'lastTransitionedAt',
+    'transitions',
+    'payinTotal',
+    'payoutTotal',
+    'lineItems',
+  ],
+  'fields.listing': [
+    'title',
+    'availabilityPlan',
+    'publicData.listingType',
+    'publicData.transactionProcessAlias',
+    'publicData.unitType',
+  ],
+  'fields.user': [
+    'profile.displayName',
+    'profile.abbreviatedName',
+    'deleted',
+    'banned',
+    // HeroDrop: the Trusted Seller badge after a seller's name
+    'profile.metadata',
+    'profile.publicData.badgeStyle',
+  ],
+  'fields.image': ['variants.square-small', 'variants.square-small2x'],
+  'limit.images': 1,
+};
+
+// CapeSwap pre-launch fix 1: the buyer's unfinished checkouts. A checkout that was started and
+// never paid ends as "Payment expired". It is not a purchase, so Purchases leaves it out; it
+// shows here for 24 hours after it expired (src/util/capeswapUnfinishedCheckouts.js).
+// The newest are asked for and the 24 hours are checked here, on what Sharetribe answers.
+const queryUnfinishedCheckouts = (sdk, processNames, rowParams = {}) =>
+  sdk.transactions.query({
+    only: 'order',
+    processNames,
+    lastTransitions: UNFINISHED_CHECKOUT_STEPS,
+    ...rowParams,
+    sort: 'lastTransitionedAt',
+    page: 1,
+    perPage: UNFINISHED_MAX,
+  });
+
+// "Unfinished checkouts" (Purchases with ?view=unfinished): the rows themselves
+const loadUnfinishedCheckouts = (processNames, { dispatch, rejectWithValue, extra: sdk }) =>
+  queryUnfinishedCheckouts(sdk, processNames, { include: ROW_INCLUDES, ...ROW_FIELDS })
+    .then(response => {
+      const now = Date.now();
+      const shown = (response.data.data || []).filter(tx => isShownUnfinishedCheckout(tx, now));
+      dispatch(addMarketplaceEntities(response));
+      return {
+        ...response,
+        data: {
+          ...response.data,
+          data: shown,
+          meta: { ...response.data.meta, page: 1, totalItems: shown.length, totalPages: 1 },
+        },
+        unfinishedCount: shown.length,
+      };
+    })
+    .catch(e => rejectWithValue(storableError(e)));
+
+// How many there are, for the small link under Purchases. Purchases never waits on a failure
+// of this: without the number there is just no link.
+const countUnfinishedCheckouts = (sdk, processNames) =>
+  queryUnfinishedCheckouts(sdk, processNames, {
+    'fields.transaction': ['lastTransition', 'lastTransitionedAt'],
+  })
+    .then(response => {
+      const now = Date.now();
+      return (response.data.data || []).filter(tx => isShownUnfinishedCheckout(tx, now)).length;
+    })
+    .catch(() => 0);
+
 const loadDataPayloadCreator = ({ params, search }, thunkApi) => {
   const { dispatch, getState, rejectWithValue, extra: sdk } = thunkApi;
   const { tab } = params;
@@ -105,69 +203,49 @@ const loadDataPayloadCreator = ({ params, search }, thunkApi) => {
     return Promise.reject(new Error(`Invalid tab for InboxPage: ${tab}`));
   }
 
-  const { page = 1, sort } = parse(search);
+  const searchParams = parse(search);
+  const { page = 1, sort } = searchParams;
   const processNames = getSupportedProcessesInfo().map(p => p.name);
+  const isOrders = tab === 'orders';
+  if (isOrders && isUnfinishedView(searchParams)) {
+    return loadUnfinishedCheckouts(processNames, thunkApi);
+  }
+
   // CapeSwap offers (Build 6): while offers are on, an offer that was not paid is not an order
   // or a sale yet. It is on the Offers tab; these two tabs ask for everything else.
-  const withoutUnpaidOffers = isBuyingOnInState(getState(), 'offers')
+  const offersOn = isBuyingOnInState(getState(), 'offers');
+  // Pre-launch fix 1: an unfinished checkout is not a purchase. (A seller's Sales list is as
+  // it was.)
+  const everyStep = [...new Set(getAllTransitionsForEveryProcess())];
+  const withoutUnpaidOffers = steps => steps.filter(step => !UNPAID_OFFER_STEPS.includes(step));
+  const lastTransitionsMaybe = isOrders
     ? {
-        lastTransitions: [...new Set(getAllTransitionsForEveryProcess())].filter(
-          transition => !UNPAID_OFFER_STEPS.includes(transition)
+        lastTransitions: withoutUnfinishedCheckoutSteps(
+          offersOn ? withoutUnpaidOffers(everyStep) : everyStep
         ),
       }
+    : offersOn
+    ? { lastTransitions: withoutUnpaidOffers(everyStep) }
     : {};
 
   const apiQueryParams = {
     only: onlyFilter,
     processNames,
-    ...withoutUnpaidOffers,
-    include: [
-      'listing',
-      // HeroDrop: the first photo of the listing, for the small picture on each inbox row
-      'listing.images',
-      'provider',
-      'provider.profileImage',
-      'customer',
-      'customer.profileImage',
-      'booking',
-    ],
-    'fields.transaction': [
-      'processName',
-      'lastTransition',
-      'lastTransitionedAt',
-      'transitions',
-      'payinTotal',
-      'payoutTotal',
-      'lineItems',
-    ],
-    'fields.listing': [
-      'title',
-      'availabilityPlan',
-      'publicData.listingType',
-      'publicData.transactionProcessAlias',
-      'publicData.unitType',
-    ],
-    'fields.user': [
-      'profile.displayName',
-      'profile.abbreviatedName',
-      'deleted',
-      'banned',
-      // HeroDrop: the Trusted Seller badge after a seller's name
-      'profile.metadata',
-      'profile.publicData.badgeStyle',
-    ],
-    'fields.image': ['variants.square-small', 'variants.square-small2x'],
-    'limit.images': 1,
+    ...lastTransitionsMaybe,
+    include: ROW_INCLUDES,
+    ...ROW_FIELDS,
     page,
     perPage: INBOX_PAGE_SIZE,
     ...getValidInboxSort(sort),
   };
 
-  return sdk.transactions
-    .query(apiQueryParams)
-    .then(response => {
+  const rows = sdk.transactions.query(apiQueryParams);
+  const unfinished = isOrders ? countUnfinishedCheckouts(sdk, processNames) : Promise.resolve(0);
+
+  return Promise.all([rows, unfinished])
+    .then(([response, unfinishedCount]) => {
       dispatch(addMarketplaceEntities(response));
-      return response;
+      return { ...response, unfinishedCount };
     })
     .catch(e => {
       return rejectWithValue(storableError(e));

@@ -11,9 +11,12 @@
  *
  * The records each rule reads, all from Sharetribe's orders where the member is the buyer:
  * - Orders: completed orders never cancelled or refunded (the same rule as a seller's sale).
- * - Failed deal: an order with "expire-payment" (started, never paid for). The site calls these
- *   "unpaid orders" (user friction Q2): in the Terms (13.4) a "failed deal" is an order CapeSwap
- *   cancels because the buyer was at fault, which is what the buyer pause counts.
+ * - Failed deal: an accepted offer the buyer did not pay in its 24 hours ("expire-offer-hold",
+ *   "expire-offer-payment"), which the Buyer rules count as one failed deal.
+ *   A checkout that was started and never paid ("expire-payment": a declined card, a closed
+ *   page, a wallet payment that did not go through) is NOT one (pre-launch fix 1): it is an
+ *   unfinished checkout, and it costs the buyer nothing. The same for a Klarna payment nobody
+ *   finished ("expire-klarna-payment").
  * - Denied claim: a claim the buyer opened ("dispute") that ended with
  *   "mark-received-from-disputed" (CapeSwap paid the seller).
  * - Quick to confirm: the buyer's own "mark-received" (or "mark-received-from-purchased"),
@@ -36,15 +39,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // The metadata key the job writes
 const BUYER_BADGES_KEY = 'buyerBadges';
 
-const FAILED_DEAL_TRANSITIONS = [
-  'transition/expire-payment',
-  // CapeSwap offers (Build 6): an accepted offer that was not paid in its 24 hours
-  'transition/expire-offer-hold',
-  'transition/expire-offer-payment',
-  // Klarna at checkout (CHECKOUT_KLARNA): the buyer went to Klarna and nobody paid in time.
-  // (cancel-klarna-payment is not here: that buyer chose to pay another way.)
-  'transition/expire-klarna-payment',
-];
+// CapeSwap offers (Build 6): an accepted offer that was not paid in its 24 hours.
+// (Pre-launch fix 1: an unfinished checkout, "expire-payment" or "expire-klarna-payment", is
+// not here any more. See src/util/capeswapUnfinishedCheckouts.js.)
+const FAILED_DEAL_TRANSITIONS = ['transition/expire-offer-hold', 'transition/expire-offer-payment'];
 const BUYER_CLAIM_TRANSITION = 'transition/dispute';
 // Launch basics Build 5: a buyer's claim after the carrier's tracking showed it delivered
 const BUYER_CLAIM_TRANSITIONS = [
