@@ -61,17 +61,16 @@ export const PickCard = props => {
         name="ListingPage"
         params={{ id, slug: createSlug(title) }}
       >
+        {/* Without a photo: the "No image" tile, as on every home shelf (round 2, fix 3) */}
         <span className={classNames(css.photo, tints[getPlaceholderTintIndex(id)])}>
-          {image && variants.length > 0 ? (
-            <ResponsiveImage
-              rootClassName={css.image}
-              alt={altTextFor(listing, image)}
-              image={image}
-              variants={variants}
-              sizes={CARD_IMAGE_SIZES}
-              loading="lazy"
-            />
-          ) : null}
+          <ResponsiveImage
+            rootClassName={variants.length > 0 ? css.image : css.noPhoto}
+            alt={image ? altTextFor(listing, image) : title}
+            image={variants.length > 0 ? image : null}
+            variants={variants}
+            sizes={CARD_IMAGE_SIZES}
+            loading="lazy"
+          />
         </span>
         <span className={css.name}>{title}</span>
         {itemType ? <span className={css.itemType}>{itemType}</span> : null}

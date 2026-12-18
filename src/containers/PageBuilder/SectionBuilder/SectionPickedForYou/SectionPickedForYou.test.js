@@ -61,6 +61,8 @@ describe('SectionPickedForYou', () => {
 
     const card = within(section).getAllByRole('listitem')[0];
     expect(within(card).getByText('Pick 0')).toBeInTheDocument();
+    // A listing without a photo gets the "No image" tile (round 2, fix 3)
+    expect(within(card).getByText('ResponsiveImage.noImage')).toBeInTheDocument();
     expect(within(card).getByText('@vaultkid')).toBeInTheDocument();
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/l/pick-0/pick-0');
     expect(within(card).getByRole('button', { name: 'HeroDrop.hearts.save' })).toBeInTheDocument();
