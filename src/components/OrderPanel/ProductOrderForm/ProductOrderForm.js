@@ -23,6 +23,8 @@ import { useProtectorWords } from '../../CapeSwapFirsts/ProtectorChoice';
 import { PickupChoiceNote } from '../../CapeSwapPickup/PickupNotes';
 
 import FetchLineItemsError from '../FetchLineItemsError/FetchLineItemsError.js';
+import BuyingClosedNote from '../../CapeSwapLaunchMode/BuyingClosedNote';
+import { useBuyingClosed } from '../../../util/capeswapLaunchMode';
 
 import css from './ProductOrderForm.module.css';
 
@@ -291,6 +293,9 @@ const renderForm = formRenderProps => {
 
   const submitInProgress = fetchLineItemsInProgress;
   const submitDisabled = !hasStock;
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, the Buy button is a note
+  const buyingClosed = useBuyingClosed();
+  const showBuyingClosed = buyingClosed && hasStock && !isOwnListing;
 
   return (
     <Form onSubmit={handleFormSubmit}>
@@ -359,23 +364,29 @@ const renderForm = formRenderProps => {
       {/* CapeSwap launch basics, Build 1: where the item ships, right above the Buy button */}
       {shipsToLine && hasStock ? <p className={css.shipsToLine}>{shipsToLine}</p> : null}
 
-      <div className={css.submitButton}>
-        <PrimaryButton type="submit" inProgress={submitInProgress} disabled={submitDisabled}>
-          {hasStock ? (
-            <FormattedMessage id="ProductOrderForm.ctaButton" />
-          ) : onHold ? (
-            // CapeSwap offers (Build 6): held for a buyer whose offer was accepted
-            <FormattedMessage id="HeroDrop.offers.onHold" />
-          ) : (
-            // User friction #22: "Sold out" instead of "Out of stock"
-            <FormattedMessage id="HeroDrop.item.soldOutButton" />
-          )}
-        </PrimaryButton>
-      </div>
+      {showBuyingClosed ? (
+        <div className={css.submitButton}>
+          <BuyingClosedNote place="item" />
+        </div>
+      ) : (
+        <div className={css.submitButton}>
+          <PrimaryButton type="submit" inProgress={submitInProgress} disabled={submitDisabled}>
+            {hasStock ? (
+              <FormattedMessage id="ProductOrderForm.ctaButton" />
+            ) : onHold ? (
+              // CapeSwap offers (Build 6): held for a buyer whose offer was accepted
+              <FormattedMessage id="HeroDrop.offers.onHold" />
+            ) : (
+              // User friction #22: "Sold out" instead of "Out of stock"
+              <FormattedMessage id="HeroDrop.item.soldOutButton" />
+            )}
+          </PrimaryButton>
+        </div>
+      )}
       <p className={css.finePrint}>
         {payoutDetailsWarning ? (
           payoutDetailsWarning
-        ) : hasStock && isOwnListing ? (
+        ) : showBuyingClosed ? null : hasStock && isOwnListing ? (
           <FormattedMessage id="ProductOrderForm.ownListing" />
         ) : hasStock ? (
           <FormattedMessage id="ProductOrderForm.finePrint" />

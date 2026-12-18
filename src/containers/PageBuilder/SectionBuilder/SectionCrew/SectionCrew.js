@@ -15,6 +15,11 @@ import configHomeSections from '../../../../config/configHomeSections';
 import { NamedLink } from '../../../../components';
 
 import { HomeHeading, homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
+import {
+  formatBuyingOpens,
+  useBuyingClosed,
+  useBuyingOpens,
+} from '../../../../util/capeswapLaunchMode';
 import css from './SectionCrew.module.css';
 
 // A parsed day as a moment at noon UTC, so it is the same day in every time zone
@@ -195,6 +200,9 @@ const SectionCrew = props => {
   const { sectionId = 'capeswap-crew', className } = props;
   const intl = useIntl();
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
+  const hasLaunchAnswer = useSelector(state => !!state?.capeswapLaunchMode?.launch);
+  const buyingClosed = useBuyingClosed();
+  const buyingOpensDate = formatBuyingOpens(intl, useBuyingOpens());
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -208,7 +216,30 @@ const SectionCrew = props => {
     max: settings.maxEvents ?? 3,
     keepPastDays: settings.keepPastEventsDays ?? 60,
   });
-  const news = newsToShow(settings.news, { premiumOn: isPremiumOn() });
+  // CapeSwap launch switch (LAUNCH_MODE): the opening-day card says whether buying is open
+  const launchAwareWords = item => {
+    if (!item?.launchAware || !hasLaunchAnswer) {
+      return item;
+    }
+    return buyingClosed && buyingOpensDate
+      ? {
+          ...item,
+          title: intl.formatMessage(
+            { id: 'HeroDrop.launchMode.newsCard.closedTitle' },
+            { date: buyingOpensDate }
+          ),
+          preview: intl.formatMessage(
+            { id: 'HeroDrop.launchMode.newsCard.closedPreview' },
+            { date: buyingOpensDate }
+          ),
+        }
+      : {
+          ...item,
+          title: intl.formatMessage({ id: 'HeroDrop.launchMode.newsCard.openTitle' }),
+          preview: intl.formatMessage({ id: 'HeroDrop.launchMode.newsCard.openPreview' }),
+        };
+  };
+  const news = newsToShow(settings.news, { premiumOn: isPremiumOn() }).map(launchAwareWords);
   const titleId = `${sectionId}-title`;
 
   return (

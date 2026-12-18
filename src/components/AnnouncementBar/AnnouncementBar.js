@@ -18,6 +18,7 @@ import configHeroDrop from '../../config/configHeroDrop';
 import NamedLink from '../NamedLink/NamedLink';
 import GrandOpeningTermsLink from '../GrandOpeningTermsLink/GrandOpeningTermsLink';
 
+import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
 import css from './AnnouncementBar.module.css';
 
 const { Money } = sdkTypes;
@@ -31,8 +32,13 @@ const { Money } = sdkTypes;
  * @param {boolean} options.showGuarantee the Guarantee switch in configHeroDrop.js
  * @returns {Array<string>} the IDs of the messages to show: 'offer' and 'guarantee'
  */
-export const topBarMessageIds = ({ offerIsOn, showGuarantee }) =>
-  [offerIsOn ? 'offer' : null, showGuarantee ? 'guarantee' : null].filter(Boolean);
+export const topBarMessageIds = ({ offerIsOn, showGuarantee, buyingClosed = false }) =>
+  [
+    // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, "Buying opens ..." takes
+    // the grand opening offer's place; the offer comes back when buying opens.
+    buyingClosed ? 'buyingOpens' : offerIsOn ? 'offer' : null,
+    showGuarantee ? 'guarantee' : null,
+  ].filter(Boolean);
 
 // Does the visitor's device ask for reduced motion? (Browser only)
 const prefersReducedMotion = () =>
@@ -80,7 +86,13 @@ const AnnouncementBar = props => {
   // null until the browser has said whether the visitor wants reduced motion
   const [reducedMotion, setReducedMotion] = useState(null);
 
-  const messageIds = topBarMessageIds({ offerIsOn, showGuarantee });
+  const buyingClosed = useBuyingClosed();
+  const buyingOpensDate = formatBuyingOpens(intl, useBuyingOpens());
+  const messageIds = topBarMessageIds({
+    offerIsOn,
+    showGuarantee,
+    buyingClosed: buyingClosed && !!buyingOpensDate,
+  });
   const count = messageIds.length;
   const secondsPerMessage = Number(configHeroDrop.topBarSecondsPerMessage) || 5;
 
@@ -127,6 +139,14 @@ const AnnouncementBar = props => {
       </>
     ),
     guarantee: <FormattedMessage id="HeroDrop.topBar.guarantee" />,
+    buyingOpens: (
+      <>
+        <FormattedMessage id="HeroDrop.launchMode.topBar" values={{ date: buyingOpensDate }} />{' '}
+        <NamedLink name="NewListingPage" className={css.link}>
+          <FormattedMessage id="HeroDrop.launchMode.topBarLink" />
+        </NamedLink>
+      </>
+    ),
   };
   const shown = active % count;
 

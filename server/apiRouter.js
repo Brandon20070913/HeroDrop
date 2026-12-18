@@ -66,6 +66,7 @@ const capeswapCheckoutFast = require('./api/capeswapCheckoutFast');
 const capeswapCheckoutWallets = require('./api/capeswapCheckoutWallets');
 const capeswapPriceCheck = require('./api/capeswapPriceCheck');
 const capeswapOffers = require('./api/capeswapOffers');
+const capeswapLaunchMode = require('./api-util/capeswapLaunchMode');
 const capeswapKlarna = require('./api/capeswapKlarna');
 const capeswapAlerts = require('./api/capeswapAlerts');
 const capeswapSwitches = require('./api/capeswapSwitches');
@@ -435,6 +436,11 @@ router.get('/capeswap/price-check/sold', (req, res) => capeswapPriceCheck.sold(r
 // that waits for its Klarna payment ends the wait. It acts on such an order only.
 router.post('/capeswap/klarna/pay-another-way', smallJson, (req, res) =>
   capeswapKlarna.payAnotherWay(req, res)
+);
+// CapeSwap launch switch (LAUNCH_MODE): while buying is closed, every offer route is refused
+// (403 with the day buying opens), whatever OFFERS says.
+router.use('/capeswap/offers', (req, res, next) =>
+  capeswapLaunchMode.isBuyingClosed() ? capeswapLaunchMode.sendBuyingClosed(res) : next()
 );
 // CapeSwap offers, Build 6 (server/api/capeswapOffers.js). All answer 404 while OFFERS is off.
 router.get('/capeswap/offers/check', (req, res) => capeswapOffers.check(req, res));

@@ -217,6 +217,11 @@ const configHomeSections = {
     news: [
       {
         id: 'opening-day',
+        // CapeSwap launch switch (LAUNCH_MODE): this card's words follow the switch. While
+        // buying is closed it says when buying opens (the day from LAUNCH_BUYING_OPENS); once
+        // buying is open it says so. The title and preview below are used only when the page
+        // has no launch answer (the style guide).
+        launchAware: true,
         title: 'CapeSwap opens on January 20, 2027',
         date: '2026-12-07',
         preview:

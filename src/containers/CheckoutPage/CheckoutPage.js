@@ -4,7 +4,7 @@ import { useHistory } from 'react-router-dom';
 
 // Import util modules
 import { useConfiguration } from '../../context/configurationContext';
-import { useIntl } from '../../util/reactIntl';
+import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { userDisplayNameAsString } from '../../util/data';
 
@@ -29,7 +29,10 @@ import {
 import { savePaymentMethod } from '../../ducks/paymentMethods.duck';
 
 // Import shared components
-import { IconSpinner, NamedRedirect, Page, TopbarSimplified } from '../../components';
+import { IconSpinner, NamedLink, NamedRedirect, Page, TopbarSimplified } from '../../components';
+import BuyingClosedNote from '../../components/CapeSwapLaunchMode/BuyingClosedNote';
+import { useBuyingClosed } from '../../util/capeswapLaunchMode';
+import { createSlug } from '../../util/urlHelpers';
 
 // Session helpers file needs to be imported before CheckoutPageWithPayment and CheckoutPageWithInquiryProcess
 import { clearData, handlePageData } from './CheckoutPageSessionHelpers';
@@ -90,6 +93,7 @@ const CheckoutPageComponent = props => {
 
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
+  const buyingClosed = useBuyingClosed();
   const isInquiryProcess = processName === INQUIRY_PROCESS_NAME;
   const isReturnAfterRedirect = mode === CHECKOUT_MODE_RETURN_AFTER_REDIRECT;
   const hasSpeculatedTransactionForRender =
@@ -117,6 +121,34 @@ const CheckoutPageComponent = props => {
         { listingTitle, authorDisplayName }
       )
     : 'Checkout page is loading data';
+
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed there is no payment form. The
+  // server would refuse the order anyway (server/api-util/capeswapLaunchMode.js). A return from
+  // Klarna for an order that already started still finishes as before.
+  if (buyingClosed && !isInquiryProcess && !isReturnAfterRedirect) {
+    const listingId = listing?.id?.uuid;
+    return (
+      <Page title={title} scrollingDisabled={scrollingDisabled}>
+        <TopbarSimplified />
+        <div className={css.buyingClosedPage}>
+          <BuyingClosedNote place="checkout" />
+          {listingId ? (
+            <NamedLink
+              className={css.buyingClosedLink}
+              name="ListingPage"
+              params={{ id: listingId, slug: createSlug(listingTitle || '') }}
+            >
+              <FormattedMessage id="HeroDrop.launchMode.closed.backToItem" />
+            </NamedLink>
+          ) : (
+            <NamedLink className={css.buyingClosedLink} name="LandingPage">
+              <FormattedMessage id="HeroDrop.launchMode.closed.backHome" />
+            </NamedLink>
+          )}
+        </div>
+      </Page>
+    );
+  }
 
   return processName && isInquiryProcess ? (
     <CheckoutPageWithInquiryProcess

@@ -10,7 +10,8 @@ const {
 const { reliabilitySwitches } = require('./api-util/capeswapSellerReliability/switches');
 const { new12Switches } = require('./api-util/capeswapNew12/switches');
 const { isLabelsOn } = require('./api-util/capeswapLabels/setup');
-const { buyingSwitches } = require('./api-util/capeswapBuying/switches');
+const { browserBuyingSwitches } = require('./api-util/capeswapBuying/switches');
+const { launchMode } = require('./api-util/capeswapLaunchMode');
 const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
@@ -66,7 +67,11 @@ exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
   store.dispatch({ type: 'app/capeswapLabels/SET_ON', payload: isLabelsOn() });
   // CapeSwap best checkout, price check, offers, alerts: one switch per build, each off unless
   // its setting says "true" (src/ducks/capeswapBuying.duck.js)
-  store.dispatch({ type: 'app/capeswapBuying/SET_SWITCHES', payload: buyingSwitches() });
+  // (offers count as off while the launch switch keeps buying closed)
+  store.dispatch({ type: 'app/capeswapBuying/SET_SWITCHES', payload: browserBuyingSwitches() });
+  // CapeSwap launch switch (LAUNCH_MODE): sellers_only or open, and the day buying opens
+  // (src/ducks/capeswapLaunchMode.duck.js)
+  store.dispatch({ type: 'app/capeswapLaunchMode/SET', payload: launchMode() });
   // New 12 (1): the page is drawn in the picked language, when it is on offer
   store.dispatch({
     type: 'app/capeswapNew12/SET_LANGUAGE',

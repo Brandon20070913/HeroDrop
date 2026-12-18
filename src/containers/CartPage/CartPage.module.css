@@ -43,6 +43,11 @@
 }
 
 /* "Items are paid for one at a time and are not reserved until you buy them." */
+/* CapeSwap launch switch: "Buying opens ..." above the cart note */
+.buyingClosed {
+  margin: 0 0 12px 0;
+}
+
 .note {
   display: flex;
   align-items: flex-start;

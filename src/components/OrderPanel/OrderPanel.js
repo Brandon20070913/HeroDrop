@@ -49,6 +49,8 @@ import { shipsToLineOf, useShipsToLineOn } from '../../util/capeswapShipsTo';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import { useHoldUntil } from '../../util/capeswapOffers';
 import { types as sdkTypes } from '../../util/sdkLoader';
+import { useBuyingClosed } from '../../util/capeswapLaunchMode';
+import BuyingClosedNote from '../CapeSwapLaunchMode/BuyingClosedNote';
 
 import css from './OrderPanel.module.css';
 import { closePopupStep, openPopupStep } from '../../util/capeswapModalHistory';
@@ -408,6 +410,12 @@ const OrderPanel = props => {
   const shouldHavePurchase = isPurchase && lineItemUnitType === LINE_ITEM_ITEM;
   const currentStock = listing.currentStock?.attributes?.quantity;
   const isOutOfStock = shouldHavePurchase && !isClosed && currentStock === 0;
+  // CapeSwap launch switch (LAUNCH_MODE): the phone's bottom bar says when buying opens. The
+  // server draws it for everyone; the seller's own listing gets its usual button after mount
+  // (the server can't know who is looking).
+  const buyingClosed = useBuyingClosed();
+  const showBuyingClosedBar =
+    buyingClosed && shouldHavePurchase && !isClosed && !isOutOfStock && !(mounted && isOwnListing);
 
   // Show form only when stock is fully loaded. This avoids "Out of stock" UI by
   // default before all data has been downloaded.
@@ -663,6 +671,9 @@ const OrderPanel = props => {
           <div className={css.closedListingButton}>
             <FormattedMessage id="OrderPanel.closedListingButtonText" />
           </div>
+        ) : showBuyingClosedBar ? (
+          // CapeSwap launch switch (LAUNCH_MODE): no Buy button while buying is closed
+          <BuyingClosedNote place="bar" />
         ) : (
           <PrimaryButton
             id={ORDER_PANEL_SUBMIT_BUTTON_ID}

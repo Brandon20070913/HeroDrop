@@ -53,6 +53,9 @@ import { useMountedBeforePaint } from '../../util/capeswapSafety';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import { bundleBuyValues, bundleForGroup } from '../../util/capeswapBundles';
 
+import { useBuyingClosed } from '../../util/capeswapLaunchMode';
+import BuyingClosedNote from '../../components/CapeSwapLaunchMode/BuyingClosedNote';
+
 import css from './CartPage.module.css';
 
 const { UUID, Money } = sdkTypes;
@@ -141,6 +144,7 @@ const CartRow = props => {
   const {
     listing,
     isOwnListing,
+    buyingClosed,
     onBuyNow,
     onRemove,
     config,
@@ -247,7 +251,9 @@ const CartRow = props => {
           <span className={css.rowNote}>
             <FormattedMessage id="HeroDrop.cart.page.ownListing" />
           </span>
-        ) : buyValues ? (
+        ) : buyingClosed ? null : buyValues ? (
+          // (no Buy button while the launch switch keeps buying closed; the note at the top
+          // of the cart says when it opens)
           <button
             type="button"
             className={css.buyNow}
@@ -330,6 +336,8 @@ export const CartPage = () => {
   const shelfBudget = useShelfBudget();
 
   const scrollingDisabled = useSelector(isScrollingDisabled);
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed the cart is a list only
+  const buyingClosed = useBuyingClosed();
   const currentUserId = useSelector(state => state.user.currentUser?.id?.uuid);
   const isAuthenticated = useSelector(state => state.auth.isAuthenticated);
   const isGuest = !isAuthenticated && !currentUserId;
@@ -421,6 +429,8 @@ export const CartPage = () => {
               </p>
             ) : null}
           </div>
+
+          {buyingClosed ? <BuyingClosedNote place="cart" className={css.buyingClosed} /> : null}
 
           <p className={css.note}>
             <svg
@@ -522,6 +532,7 @@ export const CartPage = () => {
                           key={l.id.uuid}
                           listing={l}
                           isOwnListing={!!currentUserId && l.author?.id?.uuid === currentUserId}
+                          buyingClosed={buyingClosed}
                           onBuyNow={onBuyNow}
                           onRemove={onRemove}
                           config={config}
@@ -543,7 +554,7 @@ export const CartPage = () => {
                       )}
                     />
                     {/* CapeSwap Bundle and save (22 features, 7) */}
-                    {bundlesOn ? (
+                    {bundlesOn && !buyingClosed ? (
                       <BundleOffer
                         intl={intl}
                         offer={bundleForGroup(group, {

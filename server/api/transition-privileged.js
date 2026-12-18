@@ -34,6 +34,7 @@ const labelsPayout = require('../api-util/capeswapLabels/payoutLine');
 const offersCore = require('../../src/util/capeswapOffersCore');
 const capeswapOffers = require('../api-util/capeswapOffers');
 const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
+const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
 
 const { Money } = sharetribeSdk.types;
 
@@ -142,6 +143,18 @@ const getUpdatedMetadata = (orderData, transition, existingMetadata) => {
 
 module.exports = (req, res) => {
   const { isSpeculative, orderData, bodyParams: incomingBodyParams, queryParams } = req.body || {};
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, a step that starts or pays a
+  // purchase or an offer is refused. Steps after payment (shipping, received, disputes,
+  // refunds, reviews) and declining or withdrawing an offer still run.
+  if (
+    capeswapLaunchMode.isRefusedWhileClosed({
+      kind: 'transition',
+      transition: incomingBodyParams?.transition,
+      isSpeculative: !!isSpeculative,
+    })
+  ) {
+    return capeswapLaunchMode.sendBuyingClosed(res);
+  }
   let bodyParams;
   try {
     // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order only ever starts as a new order

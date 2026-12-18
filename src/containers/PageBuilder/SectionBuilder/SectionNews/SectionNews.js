@@ -23,6 +23,11 @@ import { Link } from '../../Primitives/Link';
 
 import css from './SectionNews.module.css';
 import { forwardSign } from '../../../../util/capeswapDirection';
+import {
+  formatBuyingOpens,
+  useBuyingClosed,
+  useBuyingOpens,
+} from '../../../../util/capeswapLaunchMode';
 
 const { Money } = sdkTypes;
 
@@ -198,9 +203,16 @@ const SectionNews = props => {
   const config = useConfiguration();
   const fieldOptions = pickFieldOptions(options);
 
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, "Buying opens ..." comes first
+  // and the grand opening offer slide waits for opening day.
+  const buyingClosed = useBuyingClosed();
+  const buyingOpens = useBuyingOpens();
+  const buyingOpensDate = formatBuyingOpens(intl, buyingOpens);
+  const offerShows = showOffer && !buyingClosed;
+
   // Slides from Console when it has any, else the starter slides.
   // The grand opening slide is only there while the offer is on.
-  const withoutEndedOffer = slides => slides.filter(slide => !slide.offer || showOffer);
+  const withoutEndedOffer = slides => slides.filter(slide => !slide.offer || offerShows);
   const fromConsole = withoutEndedOffer(getConsoleSlides(blocks, fieldOptions));
   // A starter slide shows only between its own start and end dates, if it has any. "Today" is
   // the day in the slider's time zone, so the server and every browser agree on it.
@@ -210,7 +222,17 @@ const SectionNews = props => {
       .filter(slide => isWithinSlideDates(slide, today))
       .map(slide => ({ ...slide, key: slide.id, starter: true }))
   );
-  const slides = fromConsole.length > 0 ? fromConsole : starters;
+  const shownSlides = fromConsole.length > 0 ? fromConsole : starters;
+  const launchSlide =
+    buyingClosed && buyingOpensDate && settings?.buyingOpensSlide
+      ? {
+          ...settings.buyingOpensSlide,
+          key: settings.buyingOpensSlide.id,
+          starter: true,
+          values: { date: buyingOpensDate },
+        }
+      : null;
+  const slides = launchSlide ? [launchSlide, ...shownSlides] : shownSlides;
   const count = slides.length;
   const seconds = Number(settings?.secondsPerSlide) > 0 ? Number(settings.secondsPerSlide) : null;
   const waitMs = (seconds || DEFAULT_SECONDS_PER_SLIDE) * 1000;
@@ -417,8 +439,10 @@ const SectionNews = props => {
   // CapeSwap money: a line may name the seller fee as {sellerFee}, from config/configMoney.js.
   const moneyValues = { sellerFee: getMoneyPercents().sellerFee };
   const starterParts = slide => ({
-    title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }) : '',
-    lines: (slide.textKeys || []).map(id => intl.formatMessage({ id }, moneyValues)),
+    title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }, slide.values) : '',
+    lines: (slide.textKeys || []).map(id =>
+      intl.formatMessage({ id }, { ...moneyValues, ...slide.values })
+    ),
     button:
       slide.buttonKey && slide.buttonLink ? (
         <Link rootClassName={css.button} href={slide.buttonLink}>
