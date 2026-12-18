@@ -21,6 +21,8 @@ import { useFormState } from 'react-final-form';
 
 import { FormattedMessage } from '../../../util/reactIntl';
 import { countriesOf } from '../../../util/capeswapShipsToCore';
+// Page moves happen at once for a buyer whose device is set to reduce motion
+import { scrollBehaviorNow } from '../../../util/capeswapMotion';
 import {
   ADDRESS_FORM_FIELDS,
   MAX_ADDRESSES,
@@ -323,7 +325,7 @@ const CheckoutAddress = props => {
         const box = suggestionRef.current;
         if (box) {
           if (box.scrollIntoView) {
-            box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            box.scrollIntoView({ block: 'center', behavior: scrollBehaviorNow() });
           }
           box.focus({ preventScroll: true });
         }
@@ -364,7 +366,7 @@ const CheckoutAddress = props => {
     nextFrame(() => {
       const root = rootRef.current;
       if (root && root.scrollIntoView) {
-        root.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        root.scrollIntoView({ block: 'start', behavior: scrollBehaviorNow() });
       }
       focusChosen();
     });
