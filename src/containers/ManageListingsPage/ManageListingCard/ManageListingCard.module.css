@@ -179,14 +179,22 @@
 .manageLinks {
   composes: marketplaceTinyFontStyles from global;
   line-height: 18px;
-  padding-top: 2px;
-  padding-bottom: 4px;
+
+  /* Phones: the actions are a row of 44px-tall tap areas that wraps. As plain 18px lines of text
+     they sat right under each other, so a thumb aiming at "Edit listing" could land on "Sold
+     somewhere else", which closes the listing. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
 
   /* Remove default margins from font */
   margin-top: 0;
   margin-bottom: 0;
 
   @media (--viewportMedium) {
+    display: block;
     line-height: 24px;
     padding-top: 0;
     padding-bottom: 0;
@@ -204,6 +212,16 @@
   font-weight: var(--fontWeightMedium);
   white-space: pre;
 
+  /* Phones: a 44px-tall tap area (see .manageLinks) */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+
+  @media (--viewportMedium) {
+    display: inline;
+    min-height: 0;
+  }
+
   &:hover {
     text-decoration: underline;
     color: var(--hd-blue);
@@ -218,6 +236,24 @@
 
 .manageLinksSeparator {
   margin: 0 3px 0 3px;
+  /* Phones: the row is a flex row there, which would drop the spaces around the dot */
+  white-space: pre;
+
+  @media (--viewportMedium) {
+    white-space: normal;
+  }
+}
+
+/* "Sell another one" is its own component: the same 44px-tall tap area on phones */
+.manageTapArea {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+
+  @media (--viewportMedium) {
+    display: inline-block;
+    min-height: 0;
+  }
 }
 
 /* CapeSwap Sold somewhere else (fix #32): "Closed. It's no longer for sale here. Undo" */

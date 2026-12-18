@@ -44,8 +44,16 @@ describe('Topbar: when the page wakes up in the browser', () => {
     },
   });
 
+  // The "who is signed in" request failed (a shaky connection, or Sharetribe answering "too many
+  // requests"): the browser knows a member is signed in, but has no account details, and the
+  // top bar is told to show its "check your network connection" message.
+  const signedInButAccountNotLoaded = {
+    ...defaults,
+    auth: { ...defaults.auth, isAuthenticated: true, authInfoLoaded: true },
+  };
+
   // The top bar with what TopbarContainer gives it from the state
-  const Bar = ({ state }) => {
+  const Bar = ({ state, networkError = false }) => {
     const history = useHistory();
     const location = useLocation();
     const { isAuthenticated, isLoggedInAs, authScopes } = state.auth;
@@ -73,16 +81,17 @@ describe('Topbar: when the page wakes up in the browser', () => {
         onResendVerificationEmail={() => {}}
         sendVerificationEmailInProgress={false}
         sendVerificationEmailError={null}
-        showGenericError={false}
+        showGenericError={networkError}
       />
     );
   };
-  const page = state => (
+  const page = (state, { networkError = false } = {}) => (
     <TestProvider initialState={state}>
-      <Bar state={state} />
+      <Bar state={state} networkError={networkError} />
     </TestProvider>
   );
-  const drawn = state => renderToString(page(state));
+  const drawn = (state, options) => renderToString(page(state, options));
+  const networkMessage = container => container.querySelector('[role="alert"]');
 
   // Here the server's draw is made where a browser window exists, so React warns that layout
   // effects do nothing on the server (the test set-up's own wrappers have some, and so has the
@@ -105,7 +114,7 @@ describe('Topbar: when the page wakes up in the browser', () => {
   });
 
   // The browser takes over the top bar the server drew
-  const wakeUp = async browserState => {
+  const wakeUp = async (browserState, options) => {
     const container = document.createElement('div');
     container.innerHTML = drawn(serverState);
     document.body.appendChild(container);
@@ -113,7 +122,7 @@ describe('Topbar: when the page wakes up in the browser', () => {
     const recoverableErrors = [];
     let root;
     await act(async () => {
-      root = hydrateRoot(container, page(browserState), {
+      root = hydrateRoot(container, page(browserState, options), {
         onRecoverableError: e => recoverableErrors.push(e),
       });
     });
@@ -156,6 +165,31 @@ describe('Topbar: when the page wakes up in the browser', () => {
     expect(complaints).toEqual([]);
     expect(view.container.querySelector(`#${MENU_BUTTON_ID}`)).toBe(view.serverButton);
     expect(redDotOn(view.container)).toBe(false);
+    view.close();
+  });
+
+  it('first draws the top bar as the server did when the account request has already failed', () => {
+    const onServer = drawn(serverState);
+    expect(drawn(signedInButAccountNotLoaded, { networkError: true })).toEqual(onServer);
+    expect(complaints).toEqual([]);
+  });
+
+  it('keeps the server’s top bar when the account request has failed, then shows the network message', async () => {
+    const view = await wakeUp(signedInButAccountNotLoaded, { networkError: true });
+    expect(view.recoverableErrors).toEqual([]);
+    expect(complaints).toEqual([]);
+    // The very button the server drew is still there: nothing was drawn again
+    expect(view.container.querySelector(`#${MENU_BUTTON_ID}`)).toBe(view.serverButton);
+    // The message came in on the next draw
+    expect(networkMessage(view.container)).not.toBeNull();
+    // (tests show a text's key in place of its words)
+    expect(networkMessage(view.container)).toHaveTextContent('Topbar.genericError');
+    view.close();
+  });
+
+  it('shows no network message when nothing failed', async () => {
+    const view = await wakeUp(signedIn());
+    expect(networkMessage(view.container)).toBeNull();
     view.close();
   });
 
