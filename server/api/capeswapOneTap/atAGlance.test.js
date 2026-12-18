@@ -191,19 +191,38 @@ describe('Shipping and returns at a glance (POST /api/ai/at-a-glance)', () => {
     expect(res.body.lines.signature).toBe(GOOD.signature);
   });
 
-  it('is off with the switch off, with no key, or with the budget used up', async () => {
+  it('is off with the switch off; with no key or the budget used up it keeps the plain lines', async () => {
     const claude = fakeClaude(GOOD);
     claudeClient.setTransportForTests(claude.transport);
     process.env.AI_AT_A_GLANCE_ENABLED = 'false';
-    expect((await call({ facts: SENT })).body.error).toBe('off');
+    const off = await call({ facts: SENT });
+    expect(off.statusCode).toBe(404);
+    expect(off.body.error).toBe('off');
     process.env.AI_AT_A_GLANCE_ENABLED = 'true';
+    // No key or no budget: no new wording, and no error status (the page asks on every listing,
+    // so a 404 would be a console error for every visitor)
     delete process.env.ANTHROPIC_API_KEY;
-    expect((await call({ facts: SENT })).body.error).toBe('off');
+    const noKey = await call({ facts: SENT });
+    expect(noKey.statusCode).toBe(200);
+    expect(noKey.body).toEqual({
+      ok: true,
+      key: atAGlance.factsKey(atAGlance.readFacts(SENT)),
+      lines: {},
+    });
     process.env.ANTHROPIC_API_KEY = 'fake-key';
     process.env.AI_DAILY_BUDGET_USD = '0.001';
     budget.addCost(0.01);
-    expect((await call({ facts: SENT })).body.error).toBe('off');
+    const noBudget = await call({ facts: SENT });
+    expect(noBudget.statusCode).toBe(200);
+    expect(noBudget.body.lines).toEqual({});
     expect(claude.calls).toHaveLength(0);
+  });
+
+  it('still answers a bad request as one, also with no key', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const res = await call({ facts: 'nonsense' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toBe('bad-request');
   });
 
   it('gives up after 30 new wordings a day for one visitor', async () => {

@@ -21,8 +21,7 @@ const limiter = createVisitorLimiter({
 const cache = createAnswerCache({ ttlMs: 30 * DAY_MS });
 
 const wording = async (req, res) => {
-  // The plain lines work with the switch alone; the wording also needs the AI and the budget
-  if (!settings.isFeatureOn('atAGlance') || !settings.canUseAi('atAGlance') || budget.isReached()) {
+  if (!settings.isFeatureOn('atAGlance')) {
     return sendError(res, 'off');
   }
   const facts = atAGlance.readFacts(req.body?.facts);
@@ -30,7 +29,12 @@ const wording = async (req, res) => {
     return sendError(res, 'bad-request');
   }
   const key = atAGlance.factsKey(facts);
-  if (atAGlance.wantedIds(facts).length === 0) {
+  // The plain lines work with the switch alone; the wording also needs the AI and the budget.
+  // Without them the answer is "no new wording" (the page keeps its plain lines), not an error:
+  // the page asks on every listing, and a 404 there was a console error for every visitor
+  // (A6 "Errors").
+  const aiReady = settings.canUseAi('atAGlance') && !budget.isReached();
+  if (!aiReady || atAGlance.wantedIds(facts).length === 0) {
     return sendOk(res, { key, lines: {} });
   }
   const userId = await userIdOrNull(getSdk(req, res));
