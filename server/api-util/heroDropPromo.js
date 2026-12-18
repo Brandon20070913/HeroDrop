@@ -53,6 +53,8 @@ const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment-after-inquiry',
   // CapeSwap offers (Build 6): paying an accepted offer
   'transition/request-payment-for-offer',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer asks to pay with Klarna
+  'transition/request-klarna-payment',
 ];
 const CONFIRM_PAYMENT_TRANSITIONS = [
   'transition/confirm-payment',
@@ -60,6 +62,10 @@ const CONFIRM_PAYMENT_TRANSITIONS = [
   'transition/confirm-offer-payment',
   // Build 6B: the same payment, made with the buyer's saved card
   'transition/autopay-offer',
+  // Klarna at checkout (CHECKOUT_KLARNA): a Klarna payment, by the buyer or finished by
+  // CapeSwap's server
+  'transition/confirm-klarna-payment',
+  'transition/operator-confirm-klarna-payment',
 ];
 // An order that ended here got its money back in full.
 const REFUNDED_TRANSITIONS = [

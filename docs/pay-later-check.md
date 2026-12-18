@@ -3,6 +3,29 @@
 Checked on December 16, 2026 (Build 3 of the checkout, price, offers and alerts job). This is a
 write-up only. No code, no process and no setting was changed.
 
+## Update, December 17, 2026: Klarna is built, behind a switch that is off
+
+Klarna at checkout is now in the code, behind the setting `CHECKOUT_KLARNA`. It is off unless that
+setting is `true`, and with it off checkout is exactly what it was. Affirm and Cash App Pay are not
+built.
+
+- The process steps are in `ext/klarna/`, with a note on how one order runs
+  (`ext/klarna/README.md`). They are on Sharetribe Dev since December 17 as version 7 of the
+  purchase process, under a new alias, `default-purchase/klarna-1`. No existing alias moved.
+- A test on December 17 answered part of the open point below. On Sharetribe's test marketplace a
+  Klarna order started, was approved on Klarna's test page and reached the paid state. An unpaid one
+  ended by itself after 30 minutes with nothing charged. So Sharetribe accepts Klarna today, even
+  though its list of allowed payment types still does not name it. Their answer is still needed
+  before this goes on at the live site, because a type that is not on their list could stop working
+  without notice. Ask them also whether sellers' Stripe accounts need a Klarna permission.
+- Instead of a new Stripe webhook, CapeSwap's server looks at waiting Klarna orders once a minute
+  and finishes the ones that are paid. A buyer who pays at Klarna and never comes back still gets
+  their order. An order that is not paid in 30 minutes is ended and nothing is kept.
+- The fee in section 3 is carried by CapeSwap as built. Buyers pay and sellers get the same as with
+  a card.
+
+Everything below is the check as it was written on December 16.
+
 ## Short answer
 
 - **Today it cannot be built.** Sharetribe's action for this kind of payment

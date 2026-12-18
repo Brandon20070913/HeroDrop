@@ -15,6 +15,9 @@ import {
   isNegotiationProcess,
 } from '../../transactions/transaction';
 import { requireListingImage } from '../../util/configHelpers';
+import { pathByRouteName } from '../../util/routes';
+// Klarna at checkout (CHECKOUT_KLARNA)
+import { isWaitingForKlarna } from '../../util/capeswapKlarna';
 
 // Import global thunk functions
 import { isScrollingDisabled } from '../../ducks/ui.duck';
@@ -172,9 +175,12 @@ const CheckoutPage = props => {
   const dispatch = useDispatch();
   const history = useHistory();
   const config = useConfiguration();
+  const routeConfiguration = useRouteConfiguration();
 
   const [pageData, setPageData] = useState({});
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  // Klarna at checkout: this page was opened with an order that waits for its Klarna payment
+  const [klarnaOrderWaits, setKlarnaOrderWaits] = useState(false);
 
   const processName = getProcessName(pageData);
   const isReturnAfterRedirect = mode === CHECKOUT_MODE_RETURN_AFTER_REDIRECT;
@@ -240,6 +246,21 @@ const CheckoutPage = props => {
   useEffect(() => {
     const initialData = { orderData, listing, transaction };
     const data = handlePageData(initialData, STORAGE_KEY, history);
+
+    // Klarna at checkout (CHECKOUT_KLARNA): the buyer came back from Klarna's page with the
+    // browser's Back button (or opened checkout again) while their order waits for Klarna.
+    // That order has its own page: it shows how the payment stands and offers to go on with
+    // Klarna or to pay with a card. Checkout itself only ever starts a new order.
+    if (data?.transaction?.id && isWaitingForKlarna(data.transaction) && !isReturnAfterRedirect) {
+      setKlarnaOrderWaits(true);
+      history.replace(
+        pathByRouteName('KlarnaReturnPage', routeConfiguration, {
+          id: data.transaction.id.uuid,
+        })
+      );
+      return;
+    }
+
     setPageData(data || {});
     setIsDataLoaded(true);
 
@@ -259,6 +280,10 @@ const CheckoutPage = props => {
       }
     }
   }, []);
+
+  if (klarnaOrderWaits) {
+    return null;
+  }
 
   return (
     <CheckoutPageAccessWrapper

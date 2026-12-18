@@ -31,6 +31,7 @@ const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" *
 const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
+const CapeSwapKlarnaReturnPage = loadable(() => import(/* webpackChunkName: "CapeSwapKlarnaReturnPage" */ '../containers/CapeSwapKlarnaReturnPage/CapeSwapKlarnaReturnPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
 const EmailVerificationPage = loadable(() => import(/* webpackChunkName: "EmailVerificationPage" */ '../containers/EmailVerificationPage/EmailVerificationPage'));
 const RepairPage = loadable(() => import(/* webpackChunkName: "RepairPage" */ '../containers/RepairPage/RepairPage'));
@@ -375,6 +376,19 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: props => <NamedRedirect name="OrderDetailsPage" params={{ id: props.params?.id }} />,
+    },
+    // Klarna at checkout (CHECKOUT_KLARNA): the page Klarna sends the buyer back to. It
+    // finishes the order, or offers to try again or to pay with a card. It works whether the
+    // switch is on or off, so an order that was started while it was on still ends properly.
+    {
+      path: '/order/:id/klarna-return',
+      name: 'KlarnaReturnPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapKlarnaReturnPage,
+      prioritizeLibraryLoading: {
+        stripe: true,
+      },
     },
     {
       path: '/sale/:id',

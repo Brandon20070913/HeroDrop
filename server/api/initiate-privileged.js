@@ -28,6 +28,7 @@ const labelsPayout = require('../api-util/capeswapLabels/payoutLine');
 const settingsBuying = require('../../src/config/configCapeSwapBuying');
 const offersCore = require('../../src/util/capeswapOffersCore');
 const capeswapOffers = require('../api-util/capeswapOffers');
+const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 
 const { Money } = sharetribeSdk.types;
 
@@ -79,8 +80,13 @@ module.exports = (req, res) => {
   const { isSpeculative, orderData, bodyParams: incomingBodyParams, queryParams } = req.body || {};
   let bodyParams;
   try {
-    // Push payments (redirect): an example how to validate push payment method types. Unused by default.
-    bodyParams = sanitizePushPaymentBodyParams(incomingBodyParams);
+    // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order is refused while the switch is off.
+    // While it is on, the server itself picks the process version with the Klarna steps and
+    // the payment type. Any other request comes back as it was.
+    // Push payments (redirect): then the payment types are checked against the allowed ones.
+    bodyParams = sanitizePushPaymentBodyParams(
+      capeswapKlarna.withKlarnaOrder(incomingBodyParams, { isSpeculative: !!isSpeculative })
+    );
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
   }
@@ -262,6 +268,9 @@ module.exports = (req, res) => {
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
       assertExpectedPayinTotal(lineItems, orderData?.expectedPayinTotal);
+      // Klarna at checkout (CHECKOUT_KLARNA): a Klarna order must fit Klarna's rules (US
+      // dollars, a US shipping address, a total in range). Checked with the server's own total.
+      capeswapKlarna.assertKlarnaFits({ bodyParams, lineItems, orderData });
 
       metadataMaybe = getMetadata(orderData, transitionName);
 
@@ -352,7 +361,8 @@ module.exports = (req, res) => {
           capeswapBlocks.isBlockedError(e) ||
           capeswapDeals.isBundleError(e) ||
           capeswapBuyerPause.isPausedError(e) ||
-          capeswapOffers.isOfferError(e),
+          capeswapOffers.isOfferError(e) ||
+          capeswapKlarna.isKlarnaError(e),
       });
     })
     .then(() => {

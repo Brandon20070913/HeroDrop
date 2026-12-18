@@ -331,6 +331,7 @@ describe('questions that show only while their switch is on (Build 8)', () => {
       ['buyerPriceCheck', 'buying', 'price-check'],
       ['checkoutFast', 'buying', 'saved-addresses'],
       ['checkoutWallets', 'fees', 'apple-google-pay'],
+      ['checkoutKlarna', 'fees', 'klarna'],
       ['offers', 'buying', 'make-offer'],
       ['offersAutopay', 'buying', 'offer-autopay'],
       ['offers', 'selling', 'offers-for-sellers'],

@@ -19,7 +19,7 @@ import { isStripeChargeDisabledMessage } from '../../../util/errors';
 import { getPropsForCustomTransactionFieldInputs } from '../../../util/fieldHelpers';
 import { STRIPE_JS_LOADED_EVENT } from '../../../util/includeScripts';
 import { createCardFields, noCardErrors, CARD_FIELD_KEYS } from '../../../util/stripeCardFields';
-import { PAYMENT_METHOD_CARD } from '../../../transactions/paymentMethods';
+import { PAYMENT_METHOD_CARD, PAYMENT_METHOD_KLARNA } from '../../../transactions/paymentMethods';
 import {
   isDownloadProcess,
   isBookingProcess,
@@ -45,6 +45,8 @@ import {
 import ShippingDetails from '../ShippingDetails/ShippingDetails';
 // CapeSwap faster checkout (CHECKOUT_FAST): the address picker around the same fields
 import CheckoutAddress, { LockedAddress } from '../ShippingDetails/CheckoutAddress';
+// Klarna at checkout (CHECKOUT_KLARNA): "Card" or "Klarna", above the card form
+import KlarnaChoice from './KlarnaChoice';
 import { errorFieldNames } from '../../../components/MissingFieldsNote/MissingFieldsNote';
 // CapeSwap Local pickup (22 features, 9)
 import { PickupCheckoutNote } from '../../../components/CapeSwapPickup/PickupNotes';
@@ -1417,7 +1419,8 @@ class StripePaymentForm extends Component {
       card: this.card,
       formId,
       formValues: fast ? this.withBillingFromShipping(values, selectedCardPaymentMode) : values,
-      cardPaymentMode: selectedCardPaymentMode,
+      // (Klarna at checkout: a payment that is not made with a card never uses the saved card)
+      cardPaymentMode: isStripePushPayment ? 'onetimeCardPayment' : selectedCardPaymentMode,
       checkoutPaymentMethod,
     });
   }
@@ -1464,6 +1467,9 @@ class StripePaymentForm extends Component {
       fast = null,
       // CapeSwap Apple Pay and Google Pay: null while CHECKOUT_WALLETS is off, the same way
       wallets = null,
+      // Klarna at checkout: null while CHECKOUT_KLARNA is off or the order does not fit, the
+      // same way
+      klarna = null,
       errors,
     } = formRenderProps;
 
@@ -1481,10 +1487,13 @@ class StripePaymentForm extends Component {
     const hasDefaultPaymentMethod = ensuredDefaultPaymentMethod.id;
     const selectedCardPaymentMode = getCardPaymentMode(cardPaymentMode, hasDefaultPaymentMethod);
     const isStripePushPayment = isStripePushPaymentForProcess(processName, checkoutPaymentMethod);
+    // Klarna at checkout: the buyer picked Klarna. Klarna asks for the billing details on its
+    // own page, so none are asked here.
+    const payingWithKlarna = !!klarna && checkoutPaymentMethod === PAYMENT_METHOD_KLARNA;
     // Push: no card element; still collect billing details for the PaymentIntent.
     // Card: validate Elements / saved-card mode via checkOnetimePaymentFields.
     const { onetimePaymentNeedsAttention, showOnetimePaymentFields } = isStripePushPayment
-      ? { onetimePaymentNeedsAttention: false, showOnetimePaymentFields: true }
+      ? { onetimePaymentNeedsAttention: false, showOnetimePaymentFields: !payingWithKlarna }
       : checkOnetimePaymentFields(
           cardValueValid,
           selectedCardPaymentMode,
@@ -1590,7 +1599,10 @@ class StripePaymentForm extends Component {
     };
 
     // CapeSwap faster checkout: the words on the button, "Pay $65.00"
-    const payLabel = !billingDetailsNeeded ? (
+    // (Klarna at checkout: "Continue to Klarna" while Klarna is picked)
+    const payLabel = payingWithKlarna ? (
+      <FormattedMessage id="HeroDrop.checkoutKlarna.continue" />
+    ) : !billingDetailsNeeded ? (
       <FormattedMessage
         id="StripePaymentForm.submitConfirmPaymentInfo"
         values={{
@@ -1793,7 +1805,16 @@ class StripePaymentForm extends Component {
         {billingDetailsNeeded && !loadingData && !reviewMode ? (
           <PaySection {...paySectionProps}>
             {walletSection}
-            {showUnifiedPaymentMethodSelector ? (
+            {/* Klarna at checkout: nothing is drawn while CHECKOUT_KLARNA is off */}
+            <KlarnaChoice
+              klarna={klarna}
+              formId={formId}
+              country={askShippingDetails ? values?.recipientCountry : null}
+              checkoutPaymentMethod={checkoutPaymentMethod}
+              onChange={onCheckoutPaymentMethodChange}
+              disabled={submitInProgress}
+            />
+            {payingWithKlarna ? null : showUnifiedPaymentMethodSelector ? (
               <PaymentMethodSelector
                 formId={formId}
                 defaultPaymentMethod={hasDefaultPaymentMethod ? ensuredDefaultPaymentMethod : null}
@@ -1929,7 +1950,7 @@ class StripePaymentForm extends Component {
             inProgress={submitInProgress}
             disabled={submitDisabled}
           >
-            {fast ? (
+            {fast || payingWithKlarna ? (
               payLabel
             ) : billingDetailsNeeded ? (
               <FormattedMessage

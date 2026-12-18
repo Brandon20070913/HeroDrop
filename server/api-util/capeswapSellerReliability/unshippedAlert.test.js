@@ -33,10 +33,17 @@ const user = (id, displayName) => ({
 const fakeClient = orders => ({
   get: jest.fn(async (path, query) => {
     expect(path).toBe('transactions/query');
-    // Paid and not shipped yet: a normal order, or an accepted offer that was paid (Build 6),
-    // by hand or automatically (Build 6B)
+    // Paid and not shipped yet: a normal order, an accepted offer that was paid (Build 6), by
+    // hand or automatically (Build 6B), or an order paid with Klarna (CHECKOUT_KLARNA), finished
+    // by the buyer or by CapeSwap's server
     expect(query.lastTransitions).toBe(
-      'transition/confirm-payment,transition/confirm-offer-payment,transition/autopay-offer'
+      [
+        'transition/confirm-payment',
+        'transition/confirm-offer-payment',
+        'transition/autopay-offer',
+        'transition/confirm-klarna-payment',
+        'transition/operator-confirm-klarna-payment',
+      ].join(',')
     );
     return {
       data: orders,

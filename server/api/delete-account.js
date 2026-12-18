@@ -14,6 +14,8 @@ const stripeRelatedStatesForBookings = [
 ];
 const stripeRelatedStatesForPurchases = [
   'state/pending-payment',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer is at Klarna and may still pay
+  'state/klarna-pending-payment',
   'state/purchased',
   'state/delivered',
   'state/disputed',

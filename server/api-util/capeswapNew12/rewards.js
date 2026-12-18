@@ -30,6 +30,8 @@ const REQUEST_PAYMENT_TRANSITIONS = [
   'transition/request-payment-after-inquiry',
   // CapeSwap offers (Build 6): paying an accepted offer
   'transition/request-payment-for-offer',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer asks to pay with Klarna
+  'transition/request-klarna-payment',
 ];
 // A member's orders are read 100 at a time, at most this many pages. More orders than that and
 // the balance can't be worked out safely: it counts as 0 (nothing is spent by mistake).

@@ -31,6 +31,9 @@ const PAID_TRANSITIONS = require('../../../src/util/capeswapOffersCore').PAID_ST
 // The steps after which an order's items go back to the seller
 const UNDONE_TRANSITIONS = [
   'transition/expire-payment',
+  // Klarna at checkout (CHECKOUT_KLARNA): nobody paid at Klarna, or the buyer paid another way
+  'transition/expire-klarna-payment',
+  'transition/cancel-klarna-payment',
   'transition/cancel',
   'transition/auto-cancel',
   'transition/cancel-from-disputed',

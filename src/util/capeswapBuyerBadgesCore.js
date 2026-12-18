@@ -41,6 +41,9 @@ const FAILED_DEAL_TRANSITIONS = [
   // CapeSwap offers (Build 6): an accepted offer that was not paid in its 24 hours
   'transition/expire-offer-hold',
   'transition/expire-offer-payment',
+  // Klarna at checkout (CHECKOUT_KLARNA): the buyer went to Klarna and nobody paid in time.
+  // (cancel-klarna-payment is not here: that buyer chose to pay another way.)
+  'transition/expire-klarna-payment',
 ];
 const BUYER_CLAIM_TRANSITION = 'transition/dispute';
 // Launch basics Build 5: a buyer's claim after the carrier's tracking showed it delivered

@@ -55,7 +55,20 @@ const UNPAID_TRANSITIONS = [
   'transition/request-payment',
   'transition/request-payment-after-inquiry',
   'transition/expire-payment',
+  // Klarna at checkout (CHECKOUT_KLARNA): waiting for Klarna, or ended without a payment
+  'transition/request-klarna-payment',
+  'transition/expire-klarna-payment',
+  'transition/cancel-klarna-payment',
 ];
+// User friction X5: an order that ended before it was paid says "Not charged", not "Refund"
+const NEVER_PAID_TRANSITIONS = [
+  'transition/expire-payment',
+  'transition/expire-klarna-payment',
+  'transition/cancel-klarna-payment',
+];
+// Klarna at checkout: the buyer's own order page of an order that waits for Klarna sends them
+// on to the "back from Klarna" page. It has its own test further down.
+const KLARNA_WAITING = 'transition/request-klarna-payment';
 const chatIsOpenAfter = tr => {
   if (!UNPAID_TRANSITIONS.includes(tr)) {
     return true;
@@ -65,10 +78,9 @@ const chatIsOpenAfter = tr => {
   ).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'SendMessageForm.sendMessage' })).toBeNull();
   expect(screen.queryByText('HeroDrop.chat.keepOnSite')).toBeNull();
-  const closedNote =
-    tr === 'transition/expire-payment'
-      ? 'HeroDrop.chat.closedNotPaid'
-      : 'HeroDrop.chat.closedUntilPaid';
+  const closedNote = NEVER_PAID_TRANSITIONS.includes(tr)
+    ? 'HeroDrop.chat.closedNotPaid'
+    : 'HeroDrop.chat.closedUntilPaid';
   expect(screen.getByText(closedNote)).toBeInTheDocument();
   return false;
 };
@@ -249,10 +261,9 @@ describe('TransactionPage', () => {
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
       // User friction X5: a payment that lapsed before it was paid says "Not charged"
-      const refundLabel =
-        tr === 'transition/expire-payment'
-          ? 'HeroDrop.money.breakdown.notCharged'
-          : 'OrderBreakdown.refund';
+      const refundLabel = NEVER_PAID_TRANSITIONS.includes(tr)
+        ? 'HeroDrop.money.breakdown.notCharged'
+        : 'OrderBreakdown.refund';
       expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
@@ -313,7 +324,7 @@ describe('TransactionPage', () => {
     const process = getProcess(processName);
 
     // { EXPIRE_PAYMENT: purchaseTransitions.EXPIRE_PAYMENT }
-    const purchases = Object.keys(purchaseTransitions).map(trKey => {
+    const everyPurchase = Object.keys(purchaseTransitions).map(trKey => {
       const isReversal = process.isRefunded(purchaseTransitions[trKey]);
       const isReceived = process.isCompleted(purchaseTransitions[trKey]);
       const lineItemsMaybe =
@@ -349,6 +360,8 @@ describe('TransactionPage', () => {
         isReceived,
       };
     });
+
+    const purchases = everyPurchase.filter(p => p.tr !== KLARNA_WAITING);
 
     test.each(purchases)('check purchase: $tr', async ({ tr, tx, isReversal, isReceived }) => {
       const transactionRole = TX_TRANSITION_ACTOR_CUSTOMER;
@@ -407,10 +420,9 @@ describe('TransactionPage', () => {
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
       // User friction X5: a payment that lapsed before it was paid says "Not charged"
-      const refundLabel =
-        tr === 'transition/expire-payment'
-          ? 'HeroDrop.money.breakdown.notCharged'
-          : 'OrderBreakdown.refund';
+      const refundLabel = NEVER_PAID_TRANSITIONS.includes(tr)
+        ? 'HeroDrop.money.breakdown.notCharged'
+        : 'OrderBreakdown.refund';
       expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
@@ -456,6 +468,46 @@ describe('TransactionPage', () => {
         // HeroDrop: the reminder under the composer
         expect(screen.getByText('HeroDrop.chat.keepOnSite')).toBeInTheDocument();
       }
+    });
+
+    // Klarna at checkout (CHECKOUT_KLARNA)
+    describe('an order that waits for its Klarna payment', () => {
+      const waiting = everyPurchase.find(p => p.tr === KLARNA_WAITING);
+      const propsFor = (role, userId, callSetInitialValues) => ({
+        ...panelBaseProps,
+        currentUser: createCurrentUser(userId),
+        transaction: waiting.tx,
+        transactionRole: role,
+        params: { id: waiting.tx.id.uuid },
+        callSetInitialValues,
+      });
+      const titleOf = role => `TransactionPage.${processName}.${role}.klarna-pending-payment.title`;
+
+      it('sends the buyer to the "back from Klarna" page, and never to the card checkout', async () => {
+        const callSetInitialValues = jest.fn();
+        await act(async () => {
+          render(
+            <TransactionPageComponent
+              {...propsFor(TX_TRANSITION_ACTOR_CUSTOMER, customerId, callSetInitialValues)}
+            />
+          );
+        });
+        expect(callSetInitialValues).not.toHaveBeenCalled();
+        expect(screen.queryByText(titleOf(TX_TRANSITION_ACTOR_CUSTOMER))).not.toBeInTheDocument();
+        expect(screen.queryByText('TransactionPage.listingTitleMobile')).not.toBeInTheDocument();
+      });
+
+      it('shows the seller the order, saying the payment is not finished, with no chat yet', async () => {
+        await act(async () => {
+          render(
+            <TransactionPageComponent {...propsFor(TX_TRANSITION_ACTOR_PROVIDER, providerId)} />
+          );
+        });
+        expect(screen.getByText(titleOf(TX_TRANSITION_ACTOR_PROVIDER))).toBeInTheDocument();
+        expect(
+          screen.queryByPlaceholderText('TransactionPanel.sendMessagePlaceholder')
+        ).not.toBeInTheDocument();
+      });
     });
 
     // HeroDrop: the soft note for a buyer who has not confirmed their email yet
@@ -683,10 +735,9 @@ describe('TransactionPage', () => {
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
       // User friction X5: a payment that lapsed before it was paid says "Not charged"
-      const refundLabel =
-        tr === 'transition/expire-payment'
-          ? 'HeroDrop.money.breakdown.notCharged'
-          : 'OrderBreakdown.refund';
+      const refundLabel = NEVER_PAID_TRANSITIONS.includes(tr)
+        ? 'HeroDrop.money.breakdown.notCharged'
+        : 'OrderBreakdown.refund';
       expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
@@ -865,10 +916,9 @@ describe('TransactionPage', () => {
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
       // User friction X5: a payment that lapsed before it was paid says "Not charged"
-      const refundLabel =
-        tr === 'transition/expire-payment'
-          ? 'HeroDrop.money.breakdown.notCharged'
-          : 'OrderBreakdown.refund';
+      const refundLabel = NEVER_PAID_TRANSITIONS.includes(tr)
+        ? 'HeroDrop.money.breakdown.notCharged'
+        : 'OrderBreakdown.refund';
       expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$10.00')).toHaveLength(expectedLengthReversal);
 
@@ -1038,10 +1088,9 @@ describe('TransactionPage', () => {
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
       // User friction X5: a payment that lapsed before it was paid says "Not charged"
-      const refundLabel =
-        tr === 'transition/expire-payment'
-          ? 'HeroDrop.money.breakdown.notCharged'
-          : 'OrderBreakdown.refund';
+      const refundLabel = NEVER_PAID_TRANSITIONS.includes(tr)
+        ? 'HeroDrop.money.breakdown.notCharged'
+        : 'OrderBreakdown.refund';
       expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$30.00')).toHaveLength(expectedLengthReversal);
 
@@ -1223,10 +1272,9 @@ describe('TransactionPage', () => {
       // Order breakdown: refund?
       const expectedLengthReversal = isReversal ? 2 : 0;
       // User friction X5: a payment that lapsed before it was paid says "Not charged"
-      const refundLabel =
-        tr === 'transition/expire-payment'
-          ? 'HeroDrop.money.breakdown.notCharged'
-          : 'OrderBreakdown.refund';
+      const refundLabel = NEVER_PAID_TRANSITIONS.includes(tr)
+        ? 'HeroDrop.money.breakdown.notCharged'
+        : 'OrderBreakdown.refund';
       expect(screen.queryAllByText(refundLabel)).toHaveLength(expectedLengthReversal);
       expect(screen.queryAllByText('-$30.00')).toHaveLength(expectedLengthReversal);
 

@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import * as log from '../util/log';
 import { storableError } from '../util/errors';
-import { getPaymentMethodConfig } from '../transactions/paymentMethods';
+import { PAYMENT_METHOD_KLARNA, getPaymentMethodConfig } from '../transactions/paymentMethods';
 
 // https://stripe.com/docs/api/payment_intents/object#payment_intent_object-status
 const STRIPE_PI_HAS_PASSED_CONFIRM = ['processing', 'requires_capture', 'canceled', 'succeeded'];
@@ -209,6 +209,15 @@ const confirmRedirectPaymentPayloadCreator = (params, { rejectWithValue }) => {
   // but docs say confirmParams accepts Payment Intents confirm params,
   // and the REST confirm API documents type / ideal / mobilepay exactly this way.
   const confirmRedirectPaymentWithStripe = () => {
+    // Klarna at checkout (CHECKOUT_KLARNA): Stripe's own call for Klarna. It sends the buyer to
+    // Klarna's page; Klarna sends them back to returnUrl. Klarna needs the buyer's email and
+    // country, and asks for everything else on its own page.
+    if (checkoutPaymentMethod === PAYMENT_METHOD_KLARNA) {
+      return stripe.confirmKlarnaPayment(stripePaymentIntentClientSecret, {
+        payment_method: { billing_details: billingDetails },
+        return_url: returnUrl,
+      });
+    }
     return stripe.confirmPayment({
       clientSecret: stripePaymentIntentClientSecret,
       confirmParams: {

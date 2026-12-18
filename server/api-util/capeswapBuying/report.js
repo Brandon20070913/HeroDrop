@@ -14,7 +14,8 @@ const { createSender, emailSettings } = require('../capeswapEmail/sender');
 const { keyStatus } = require('../capeswapLabels/settings');
 const { isBuyingOn } = require('./switches');
 
-// The order to switch the builds on. The two that change what a buyer pays come last.
+// The order to switch the builds on. The ones that touch payments come last: the two that
+// change what a buyer pays, then Klarna (a new way to pay the same total).
 const ORDER = [
   'checkoutFast',
   'checkoutWallets',
@@ -23,6 +24,7 @@ const ORDER = [
   'alerts',
   'offers',
   'offersAutopay',
+  'checkoutKlarna',
 ];
 
 // What a build needs, by the name the page has a sentence for.
@@ -30,7 +32,7 @@ const ORDER = [
 //   keys:       the Sharetribe Integration API keys
 //   optional:   the build works without it, with less
 //   byHand:     something this server cannot see (a setting at Stripe or on Sharetribe)
-//   money:      the build changes what a buyer pays or when
+//   money:      the build changes what a buyer pays or when, or how they can pay
 const NEEDS = {
   checkoutFast: { optional: ['addressCheckKey'] },
   checkoutWallets: { byHand: ['stripeDomain', 'applePayLiveTest'] },
@@ -48,6 +50,13 @@ const NEEDS = {
     switches: ['offers', 'checkoutFast'],
     keys: true,
     byHand: ['autopayProcess'],
+    money: true,
+  },
+  // Klarna at checkout: the keys are for the job that finishes a paid order when the buyer
+  // never comes back from Klarna's page
+  checkoutKlarna: {
+    keys: true,
+    byHand: ['klarnaProcess', 'klarnaStripe', 'klarnaSharetribe'],
     money: true,
   },
 };

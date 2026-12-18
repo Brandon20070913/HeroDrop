@@ -2,7 +2,7 @@
 import { findRouteByRouteName, pathByRouteName } from '../../util/routes';
 import { ensureStripeCustomer, ensureTransaction } from '../../util/data';
 import { formatMoney } from '../../util/currency';
-import { PAYMENT_METHOD_CARD } from '../../transactions/paymentMethods';
+import { PAYMENT_METHOD_CARD, PAYMENT_METHOD_KLARNA } from '../../transactions/paymentMethods';
 import { isStripePushPaymentMethod } from '../../transactions/transaction';
 import { storeData } from './CheckoutPageSessionHelpers';
 import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
@@ -159,9 +159,12 @@ export const hasDefaultPaymentMethod = (stripeCustomerFetched, currentUser) =>
 export const hasTransactionPassedPendingPayment = (tx, process) => {
   // CapeSwap offers (Build 6): the payment of an accepted offer waits in its own state
   const offerPayment = process.states.OFFER_PENDING_PAYMENT;
+  // Klarna at checkout (CHECKOUT_KLARNA): so does a Klarna payment
+  const klarnaPayment = process.states.KLARNA_PENDING_PAYMENT;
   return (
     process.hasPassedState(process.states.PENDING_PAYMENT, tx) ||
-    (!!offerPayment && process.hasPassedState(offerPayment, tx))
+    (!!offerPayment && process.hasPassedState(offerPayment, tx)) ||
+    (!!klarnaPayment && process.hasPassedState(klarnaPayment, tx))
   );
 };
 
@@ -249,7 +252,14 @@ export const processCheckoutWithPayment = (orderParams, extraPaymentParams) => {
     stripePaymentMethodId,
     checkoutPaymentMethod = PAYMENT_METHOD_CARD,
     checkoutPageReturnUrl,
+    // Klarna at checkout (CHECKOUT_KLARNA): where Klarna sends the buyer back to (a function of
+    // the new order's ID), what Klarna is told about the buyer, and a last thing to do before
+    // the buyer leaves for Klarna
+    klarnaReturnUrlFor,
+    klarnaBillingDetails,
+    beforeKlarnaRedirect,
   } = extraPaymentParams;
+  const isKlarnaPayment = checkoutPaymentMethod === PAYMENT_METHOD_KLARNA;
   const isStripePushPayment = isStripePushPaymentMethod(process, checkoutPaymentMethod);
   const storedTx = ensureTransaction(pageData.transaction);
   const { requestPaymentTransition, confirmPaymentTransition } = getCheckoutTransitions(
@@ -348,8 +358,12 @@ export const processCheckoutWithPayment = (orderParams, extraPaymentParams) => {
     // fnParams should be returned transaction entity
     const order = fnParams;
     const { stripe, billingDetails } = extraPaymentParams;
+    const returnUrl =
+      isKlarnaPayment && klarnaReturnUrlFor && order?.id?.uuid
+        ? klarnaReturnUrlFor(order.id.uuid)
+        : checkoutPageReturnUrl;
 
-    if (!checkoutPageReturnUrl) {
+    if (!returnUrl) {
       throw new Error('Return URL is required for redirect payment methods');
     }
 
@@ -358,12 +372,20 @@ export const processCheckoutWithPayment = (orderParams, extraPaymentParams) => {
       stripe,
       stripePaymentIntentClientSecret,
       orderId: order?.id,
-      billingDetails,
-      returnUrl: checkoutPageReturnUrl,
+      billingDetails:
+        isKlarnaPayment && klarnaBillingDetails ? klarnaBillingDetails : billingDetails,
+      returnUrl,
       checkoutPaymentMethod,
     };
 
-    return onConfirmRedirectPayment(params);
+    // (a failure here never stops the payment)
+    const before =
+      isKlarnaPayment && beforeKlarnaRedirect
+        ? Promise.resolve()
+            .then(() => beforeKlarnaRedirect(order))
+            .catch(() => {})
+        : Promise.resolve();
+    return before.then(() => onConfirmRedirectPayment(params));
   };
 
   ///////////////////////////////////////////////////

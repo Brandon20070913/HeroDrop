@@ -76,6 +76,9 @@ const CANCEL_OR_REFUND_TRANSITIONS = [
   'transition/cancel-from-disputed',
   'transition/auto-cancel-from-disputed',
   'transition/expire-payment',
+  // Klarna at checkout (CHECKOUT_KLARNA): nobody paid at Klarna, or the buyer paid another way
+  'transition/expire-klarna-payment',
+  'transition/cancel-klarna-payment',
   'transition/decline',
   'transition/expire',
 ];
@@ -83,10 +86,14 @@ const CANCEL_OR_REFUND_TRANSITIONS = [
 // The buyer paid
 // (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
 // so is the same payment made with the buyer's saved card)
+// (Klarna at checkout, CHECKOUT_KLARNA: a Klarna payment is a paid step too, whether the
+// buyer came back from Klarna or CapeSwap's server finished the order)
 const PAID_TRANSITIONS = [
   'transition/confirm-payment',
   'transition/confirm-offer-payment',
   'transition/autopay-offer',
+  'transition/confirm-klarna-payment',
+  'transition/operator-confirm-klarna-payment',
 ];
 // The seller marked the order shipped (the process calls it "delivered"), or the operator did
 const SHIPPED_TRANSITIONS = ['transition/mark-delivered', 'transition/operator-mark-delivered'];

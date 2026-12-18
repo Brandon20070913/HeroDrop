@@ -12,10 +12,14 @@
 
 // (CapeSwap offers, Build 6: the payment of an accepted offer is a paid step too; Build 6B:
 // so is the same payment made with the buyer's saved card)
+// (Klarna at checkout, CHECKOUT_KLARNA: a Klarna payment is a paid step too, whether the
+// buyer came back from Klarna or CapeSwap's server finished the order)
 const PAID = [
   'transition/confirm-payment',
   'transition/confirm-offer-payment',
   'transition/autopay-offer',
+  'transition/confirm-klarna-payment',
+  'transition/operator-confirm-klarna-payment',
 ];
 const REFUNDED = [
   'transition/cancel',
