@@ -541,6 +541,16 @@ const deadlineOf = tx => {
   return since != null ? new Date(since + (rules().holdHours || 24) * HOUR_MS).toISOString() : null;
 };
 
+/**
+ * How long the clock that is running lasts in all, in milliseconds: an accepted offer's hold
+ * or an amount waiting for an answer. For the countdowns.
+ *
+ * @param {Object?} standing from standingOf
+ * @returns {number}
+ */
+const clockLengthOf = standing =>
+  (standing?.onHold ? rules().holdHours || 24 : rules().offerHours || 24) * HOUR_MS;
+
 const holdUntilOf = acceptedAt => {
   const since = timeOf(acceptedAt);
   return since != null ? new Date(since + (rules().holdHours || 24) * HOUR_MS).toISOString() : null;
@@ -691,6 +701,7 @@ module.exports = {
   buyerCountsOf,
   buyerLimitProblem,
   deadlineOf,
+  clockLengthOf,
   holdUntilOf,
   holdOf,
   offersAllowed,

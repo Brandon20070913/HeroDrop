@@ -655,12 +655,20 @@ const answerOffer = async params => {
 /**
  * Paying an accepted offer (transition/request-payment-for-offer, through
  * /api/transition-privileged): the item's price is the accepted amount the server saved on the
- * order. It must match the order's own item line, which only the server could set.
+ * order. It must match the order's own item line, which only the server could set. Once the
+ * hold's time is up, no payment starts: Sharetribe ends the hold within a minute or so, and a
+ * payment started in that minute would be stopped and refunded at once.
  *
  * @param {Object} transaction the order, as Sharetribe gave it to the server
+ * @param {Object?} options
+ * @param {number?} options.now
  * @returns {{ offerPriceInCents: number }}
  */
-const paymentOptionsOf = transaction => {
+const paymentOptionsOf = (transaction, { now = Date.now() } = {}) => {
+  const until = Date.parse(core.deadlineOf(transaction) || '');
+  if (Number.isFinite(until) && now >= until) {
+    throw createOfferError('moved-on');
+  }
   const note = core.offerNoteOf(transaction?.attributes?.metadata);
   const itemLine = (transaction?.attributes?.lineItems || []).find(
     line => line?.code === 'line-item/item' && !line.reversal

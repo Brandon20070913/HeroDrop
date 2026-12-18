@@ -64,7 +64,9 @@ const user = (id, extra = {}) => ({
   type: 'currentUser',
   attributes: { emailVerified: true, profile: {}, ...extra },
 });
-const acceptedOffer = (acceptedInCents = 8000) => ({
+// An accepted offer's hold started an hour ago, so its 24 hours are not up
+const HELD_AT = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+const acceptedOffer = (acceptedInCents = 8000, acceptedAt = HELD_AT) => ({
   id: new UUID(TX),
   type: 'transaction',
   attributes: {
@@ -74,7 +76,7 @@ const acceptedOffer = (acceptedInCents = 8000) => ({
       capeswapOffer: {
         amounts: [{ by: 'customer', inCents: 8000, at: AT }],
         acceptedInCents,
-        acceptedAt: AT,
+        acceptedAt,
       },
     },
     lineItems: [{ code: 'line-item/item', unitPrice: new Money(8000, 'USD'), reversal: false }],
@@ -423,6 +425,13 @@ describe('offers: the payment endpoints', () => {
 
   it('refuses to pay when the saved price and the order’s own item line disagree', async () => {
     setUp({ tx: acceptedOffer(100) });
+    const { error } = await pay(transitionPrivileged, payBody(false));
+    expect(error.statusText).toBe('capeswapOffers/moved-on');
+    expect(trustedSdk.transactions.transition).not.toHaveBeenCalled();
+  });
+
+  it('starts no payment once the hold’s 24 hours are up', async () => {
+    setUp({ tx: acceptedOffer(8000, new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString()) });
     const { error } = await pay(transitionPrivileged, payBody(false));
     expect(error.statusText).toBe('capeswapOffers/moved-on');
     expect(trustedSdk.transactions.transition).not.toHaveBeenCalled();

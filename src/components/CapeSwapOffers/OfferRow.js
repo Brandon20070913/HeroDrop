@@ -168,8 +168,11 @@ export const OfferRow = props => {
   const autopayChoice = autopayOn && standing.turn === core.PROVIDER ? core.autopayOf(note) : null;
   const autopayFailed = standing.onHold ? note.autopayFailed : null;
   const money = cents => formatCents(intl, cents);
-  const actions = now == null ? [] : core.actionsFor(attributes.lastTransition, role);
-  const left = standing.open ? timeLeftOf(core.deadlineOf(tx), now) : null;
+  const left = standing.open
+    ? timeLeftOf(core.deadlineOf(tx), now, core.clockLengthOf(standing))
+    : null;
+  // Once the time is up, Sharetribe ends the offer within a minute or so: no buttons meanwhile
+  const actions = now == null || left?.over ? [] : core.actionsFor(attributes.lastTransition, role);
   const priceInCents =
     listing?.attributes?.price?.currency === 'USD' ? listing.attributes.price.amount : null;
   const image = listing?.images?.[0]?.attributes?.variants?.['square-small']?.url || null;

@@ -126,6 +126,24 @@ describe('capeswapOffers helpers', () => {
     expect(timeLeftOf('2026-12-17T11:05:00.000Z', null)).toBeNull();
   });
 
+  it('never shows more than the whole clock when the phone runs a little behind', () => {
+    const now = Date.parse('2026-12-16T12:00:00.000Z');
+    // The server says 24 hours from a moment 30 seconds "after" this phone's now
+    const until = '2026-12-17T12:00:30.000Z';
+    expect(timeLeftOf(until, now)).toEqual({ over: false, hours: 24, minutes: 1 });
+    expect(timeLeftOf(until, now, 24 * 60 * 60 * 1000)).toEqual({
+      over: false,
+      hours: 24,
+      minutes: 0,
+    });
+    // Within the clock nothing changes
+    expect(timeLeftOf('2026-12-17T11:05:00.000Z', now, 24 * 60 * 60 * 1000)).toEqual({
+      over: false,
+      hours: 23,
+      minutes: 5,
+    });
+  });
+
   it('takes offers on an item for sale unless the seller turned them off', () => {
     expect(canTakeOffers(listingOf())).toBe(true);
     expect(canTakeOffers(listingOf({ publicData: { capeswapOffersOff: true } }))).toBe(false);
@@ -515,6 +533,24 @@ describe('OfferRow (offers, Build 6)', () => {
       'href',
       `/order/${TX_ID}`
     );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('takes the buttons away once the time is up, before Sharetribe ends the offer', () => {
+    const late = { lastTransitionedAt: new Date('2026-12-15T11:59:00.000Z') };
+    const forSeller = row(txOf('transition/make-offer-1', FIRST, late), 'provider');
+    expect(screen.getByText('Time is up')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    forSeller.unmount();
+    // An accepted offer whose hold ran out: no Pay now
+    const held = {
+      ...FIRST,
+      acceptedInCents: 8000,
+      acceptedAt: '2026-12-15T11:59:00.000Z',
+    };
+    row(txOf('transition/accept-offer-1', held, late), 'customer');
+    expect(screen.getByText('Time is up')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 

@@ -804,7 +804,8 @@ describe('InboxPage', () => {
       customer,
       provider,
       listing,
-      lastTransitionedAt: new Date(Date.UTC(2023, 0, 15)),
+      // An hour ago: the offer's 24 hours are not up, so its buttons show
+      lastTransitionedAt: new Date(Date.now() - 60 * 60 * 1000),
       lineItems,
     });
     offer.attributes.metadata = { capeswapOffer: offerNote };

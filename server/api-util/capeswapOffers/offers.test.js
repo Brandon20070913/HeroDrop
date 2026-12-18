@@ -604,13 +604,27 @@ describe('offers: paying an accepted offer', () => {
     });
 
   it('takes the accepted price from the order, as the server saved it', () => {
-    expect(offers.paymentOptionsOf(accepted())).toEqual({ offerPriceInCents: 8000 });
+    expect(offers.paymentOptionsOf(accepted(), { now: NOW })).toEqual({ offerPriceInCents: 8000 });
   });
 
   it('refuses when the note and the order’s own item line disagree, or there is no note', () => {
-    expect(() => offers.paymentOptionsOf(accepted(8000, 5000))).toThrow('capeswapOffers/moved-on');
-    expect(() => offers.paymentOptionsOf(accepted(5000, 8000))).toThrow('capeswapOffers/moved-on');
-    expect(() => offers.paymentOptionsOf(offerTx({ last: 'accept-offer-1' }))).toThrow(
+    expect(() => offers.paymentOptionsOf(accepted(8000, 5000), { now: NOW })).toThrow(
+      'capeswapOffers/moved-on'
+    );
+    expect(() => offers.paymentOptionsOf(accepted(5000, 8000), { now: NOW })).toThrow(
+      'capeswapOffers/moved-on'
+    );
+    expect(() =>
+      offers.paymentOptionsOf(offerTx({ last: 'accept-offer-1' }), { now: NOW })
+    ).toThrow('capeswapOffers/moved-on');
+  });
+
+  it('starts no payment once the hold’s time is up', () => {
+    const HOUR = 60 * 60 * 1000;
+    expect(offers.paymentOptionsOf(accepted(), { now: NOW + 23 * HOUR })).toEqual({
+      offerPriceInCents: 8000,
+    });
+    expect(() => offers.paymentOptionsOf(accepted(), { now: NOW + 24 * HOUR })).toThrow(
       'capeswapOffers/moved-on'
     );
   });
