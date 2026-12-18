@@ -348,7 +348,7 @@ const checkListing = async ({ sdk, user, listingId, env = process.env, now = Dat
       return refuse('paused', { pausedUntil: pause.until });
     }
   }
-  const counts = core.buyerCountsOf(txs, listingId);
+  const counts = core.buyerCountsOf(txs, listingId, { now });
   const left = Math.max(0, (rules().maxPerListing || 3) - counts.onListing);
   const limit = core.buyerLimitProblem(counts);
   // Build 6B: also for a buyer whose offer is open, who may name their next amount
@@ -430,7 +430,9 @@ const makeOffer = async params => {
       throw createOfferError('paused', 403, { pausedUntil: pause.until });
     }
   }
-  const limit = core.buyerLimitProblem(core.buyerCountsOf(txs, listingId), { isNextRound: !!tx });
+  const limit = core.buyerLimitProblem(core.buyerCountsOf(txs, listingId, { now }), {
+    isNextRound: !!tx,
+  });
   if (limit) {
     throw createOfferError(limit);
   }
@@ -462,6 +464,7 @@ const makeOffer = async params => {
           amountInCents,
           orderCanRunIt: canAutopay,
           linesFor,
+          seenTotalInCents: params.seenTotalInCents,
           fail: createOfferError,
           env,
           now,
@@ -576,6 +579,16 @@ const answerOffer = async params => {
     if (listingProblem && listingProblem !== 'offers-off') {
       throw createOfferError(listingProblem);
     }
+    // The buyer accepting the seller's counter is buying: a paused buyer can't, the same as
+    // their next offer. (Paying for an offer accepted before the pause is still allowed.)
+    if (action === 'accept' && role === core.CUSTOMER && isNew12On('buyerPause', env)) {
+      const pause = pauseCore.pauseStateOf(pauseCore.notesOfOrders(await fetchOwnOrders(sdk)), {
+        now,
+      });
+      if (pause.paused) {
+        throw createOfferError('paused', 403, { pausedUntil: pause.until });
+      }
+    }
     if (action === 'accept') {
       const agreed = core.lastAmountOf(note)?.inCents;
       // The price went down below the amount since: nobody should pay more than the price
@@ -655,12 +668,20 @@ const answerOffer = async params => {
 /**
  * Paying an accepted offer (transition/request-payment-for-offer, through
  * /api/transition-privileged): the item's price is the accepted amount the server saved on the
- * order. It must match the order's own item line, which only the server could set.
+ * order. It must match the order's own item line, which only the server could set. Once the
+ * hold's time is up, no payment starts: Sharetribe ends the hold within a minute or so, and a
+ * payment started in that minute would be stopped and refunded at once.
  *
  * @param {Object} transaction the order, as Sharetribe gave it to the server
+ * @param {Object?} options
+ * @param {number?} options.now
  * @returns {{ offerPriceInCents: number }}
  */
-const paymentOptionsOf = transaction => {
+const paymentOptionsOf = (transaction, { now = Date.now() } = {}) => {
+  const until = Date.parse(core.deadlineOf(transaction) || '');
+  if (Number.isFinite(until) && now >= until) {
+    throw createOfferError('moved-on');
+  }
   const note = core.offerNoteOf(transaction?.attributes?.metadata);
   const itemLine = (transaction?.attributes?.lineItems || []).find(
     line => line?.code === 'line-item/item' && !line.reversal

@@ -14,7 +14,8 @@
  *     { ok, transactionId, state, auto, autopay }   auto: 'accept' or 'decline' when the
  *     seller's hidden amounts answered at once, else null
  *     Build 6B (OFFERS_AUTOPAY): the body may add autopay: true ("Pay automatically if the
- *     seller accepts"). The answer's autopay is 'paid' or 'failed' when a charge was tried.
+ *     seller accepts"), with seenTotalInCents, the total the buyer was shown. The charge is
+ *     never more than that total. The answer's autopay is 'paid' or 'failed' when a charge was tried.
  *
  *   POST /api/capeswap/offers/answer  { transactionId, action, amountInCents? }
  *     action: accept, decline, counter (the seller, with an amount), withdraw (the buyer)
@@ -150,13 +151,14 @@ const make = async (req, res) => {
   if (!offers.isOffersOn()) {
     return sendError(res, 'not-found');
   }
-  const { listingId, transactionId, amountInCents, autopay } = req.body || {};
+  const { listingId, transactionId, amountInCents, autopay, seenTotalInCents } = req.body || {};
   const hasListing = isUuid(listingId);
   const hasOffer = isUuid(transactionId);
   if (
     hasListing === hasOffer ||
     !isAmount(amountInCents) ||
-    (autopay != null && typeof autopay !== 'boolean')
+    (autopay != null && typeof autopay !== 'boolean') ||
+    (seenTotalInCents != null && !isAmount(seenTotalInCents))
   ) {
     return sendError(res, 'bad-request');
   }
@@ -176,6 +178,7 @@ const make = async (req, res) => {
       ...(hasOffer ? { transactionId } : { listingId }),
       amountInCents,
       autopay: autopay === true,
+      seenTotalInCents: isAmount(seenTotalInCents) ? seenTotalInCents : null,
     });
     return sendOk(res, made);
   } catch (e) {

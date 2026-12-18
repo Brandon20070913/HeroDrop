@@ -205,6 +205,10 @@ const configCapeSwapBuying = {
     // One buyer: this many offers on one listing, and this many open offers at once
     maxPerListing: 3,
     maxOpen: 10,
+    // One buyer: this many new offers (on different listings) in 24 hours. Counted from the
+    // buyer's own orders on Sharetribe, so it holds across restarts, unlike the brake below.
+    // It keeps one buyer from sending low offers to many sellers in a day.
+    maxNewPerDay: 20,
     // One counter per side per round, and this many rounds (the process has 3)
     rounds: 3,
     // An offer or a counter lasts this long, and an accepted offer is held this long. These

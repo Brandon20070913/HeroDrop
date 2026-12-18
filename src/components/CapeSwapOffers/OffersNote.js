@@ -2,6 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
+import * as core from '../../util/capeswapOffersCore';
 import {
   canTakeOffers,
   formatCents,
@@ -66,7 +67,12 @@ export const OffersNote = props => {
           <p className={css.noteText}>
             <FormattedMessage
               id="HeroDrop.offers.onHoldNote"
-              values={{ left: timeLeftText(intl, timeLeftOf(hold, now)) }}
+              values={{
+                left: timeLeftText(
+                  intl,
+                  timeLeftOf(hold, now, core.clockLengthOf({ onHold: true }))
+                ),
+              }}
             />
           </p>
         </>

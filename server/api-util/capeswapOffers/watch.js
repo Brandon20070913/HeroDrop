@@ -9,6 +9,9 @@
  *     the holds that still run on that listing, or taken away.
  *   - A hold ran out unpaid: the order gets one failed deal for the buyer, the same mark an
  *     admin makes on /admin/review (order metadata.capeswapBuyerFault). An admin can undo it.
+ *     Never when the seller closed or deleted the listing.
+ *   - The listing was closed or deleted: accepted offers still waiting for payment end too
+ *     (cancel-offer-hold), so no buyer is left holding an item they can't pay for.
  *   - An order was paid and the listing has no unit left, or the listing was closed or
  *     deleted: every other open offer on it ends (the process's close steps, which send the
  *     buyer a kind email).
@@ -70,13 +73,26 @@ const refreshHold = async ({ client, listingId, now = Date.now() }) => {
 };
 
 /**
- * A hold that ran out unpaid counts as one failed deal for the buyer, once.
+ * Did the seller close or delete the listing? (the order's listing, as Sharetribe gives it)
+ */
+const listingEndedOf = shown => {
+  const listing = (shown?.included || []).find(item => item?.type === 'listing');
+  const attributes = listing?.attributes || {};
+  return attributes.deleted === true || attributes.state === 'closed';
+};
+
+/**
+ * A hold that ran out unpaid counts as one failed deal for the buyer, once. Never when the
+ * seller closed or deleted the listing: the buyer could not pay for it then.
  */
 const markMissedHold = async ({ client, txId, at }) => {
-  const fresh = await client.get('transactions/show', { id: txId });
+  const fresh = await client.get('transactions/show', { id: txId, include: 'listing' });
   const metadata = fresh?.data?.attributes?.metadata || {};
   if (metadata[MISSED_KEY]) {
     return null;
+  }
+  if (listingEndedOf(fresh)) {
+    return { event: 'missed-hold-not-counted' };
   }
   const note = pauseCore.nextNote(pauseCore.faultNoteOf(metadata), 'mark', at);
   await client.post('transactions/update_metadata', {
@@ -124,6 +140,43 @@ const closeOpenOffers = async ({ client, listingId, exceptTxId = null }) => {
     throw error;
   }
   return closed > 0 ? { event: 'open-offers-closed', closed } : null;
+};
+
+/**
+ * The seller closed or deleted the listing: every accepted offer still waiting for the buyer's
+ * payment ends too (the process's cancel-offer-hold step, CapeSwap is the actor). Nothing is
+ * charged or refunded: no payment was started. The unit held for the buyer is let go. A hold
+ * whose payment is already under way is left to its own steps.
+ */
+const endHolds = async ({ client, listingId }) => {
+  const held = await ordersOfListing(client, listingId, core.ACCEPT_STEPS);
+  let ended = 0;
+  let failed = 0;
+  for (const tx of held) {
+    const txId = idOf(tx?.id);
+    if (!txId) {
+      continue;
+    }
+    try {
+      await client.post('transactions/transition', {
+        id: txId,
+        transition: 'transition/cancel-offer-hold',
+        params: {},
+      });
+      ended += 1;
+    } catch (e) {
+      // 409: it moved on by itself (the buyer paid, or the hold ran out)
+      if (e?.status !== 409) {
+        failed += 1;
+      }
+    }
+  }
+  if (failed > 0) {
+    const error = new Error('end-holds-failed');
+    error.status = 502;
+    throw error;
+  }
+  return ended > 0 ? { event: 'holds-ended', ended } : null;
 };
 
 /**
@@ -199,6 +252,7 @@ const createOffersHandler = ({ client, now = () => Date.now() }) => ({
             resource?.attributes?.state === 'closed');
         if (listingId && closedNow) {
           await attempt('closeOpenOffers', () => closeOpenOffers({ client, listingId }));
+          await attempt('endHolds', () => endHolds({ client, listingId }));
         }
         continue;
       }
@@ -230,6 +284,7 @@ module.exports = {
   refreshHold,
   markMissedHold,
   closeOpenOffers,
+  endHolds,
   closeOffersIfSold,
   endHeartsPrice,
   offersWatchWanted,
