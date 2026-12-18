@@ -44,6 +44,16 @@ const BUYER_CLAIM_TRANSITIONS = [
 // The metadata key the job writes
 const SELLER_TRUST_KEY = 'sellerTrust';
 
+// Fix round 2, fix 4: the rule sentences that name orders say which orders they read ("paid
+// orders", "shipped orders", "completed sales"). They moved to new keys, so words saved in the
+// Console under the old keys can't bring the old sentences back. The badge pages and Ask
+// CapeSwap both read the rule through this.
+const SALE_RULE_BADGES = ['truth-teller', 'speedster', 'on-patrol'];
+const sellerBadgeRuleKey = id =>
+  SALE_RULE_BADGES.includes(id)
+    ? `HeroDrop.sellerBadges.saleRule.${id}`
+    : `HeroDrop.sellerBadges.rule.${id}`;
+
 const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
 const attributesOf = tx => tx?.attributes || tx || {};
 const stepsOf = tx => {
@@ -372,6 +382,7 @@ const isPayoutSetupFinished = account => {
 
 module.exports = {
   SELLER_TRUST_KEY,
+  sellerBadgeRuleKey,
   CLAIM_TRANSITIONS,
   businessDaysBetween,
   isNotAsDescribedClaim,

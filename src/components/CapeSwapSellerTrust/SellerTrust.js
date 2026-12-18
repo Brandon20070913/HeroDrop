@@ -5,6 +5,7 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import configSellerReliability from '../../config/configSellerReliability';
 import { isBadgeGuideOn, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
+import { sellerBadgeRuleKey } from '../../util/capeswapSellerBadgesCore';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import NamedLink from '../NamedLink/NamedLink';
@@ -46,14 +47,9 @@ export const ID_BADGE = 'id-verified';
 export const ID_CHECKED_NAME_ID = 'HeroDrop.launch.idChecked.name';
 export const ID_CHECKED_SENTENCE_ID = 'HeroDrop.launch.idChecked.sentence';
 
-// Fix round 2, fix 4: "sale" has one meaning (a delivered order, never refunded), so the rules
-// that read paid or shipped orders say so. New keys, so words saved in the Console under the old
-// keys can't bring the old sentences back.
-const RULE_IDS = {
-  'truth-teller': 'HeroDrop.sellerBadges.saleRule.truth-teller',
-  speedster: 'HeroDrop.sellerBadges.saleRule.speedster',
-  'on-patrol': 'HeroDrop.sellerBadges.saleRule.on-patrol',
-};
+// Fix round 2, fix 4: "sale" has one meaning (a delivered order, never refunded), so the lines
+// that read paid or shipped orders say so (the rules: sellerBadgeRuleKey). New keys, so words
+// saved in the Console under the old keys can't bring the old sentences back.
 const PROGRESS_IDS = {
   claim: 'HeroDrop.sellerBadges.progress.claimInPaidOrders',
   'no-shipped': 'HeroDrop.sellerBadges.progress.noShippedOrders',
@@ -72,8 +68,7 @@ export const useBadgeWords = () => {
     idChecked,
     nameId: id => (isIdChecked(id) ? ID_CHECKED_NAME_ID : badgeNameId(id)),
     meaningId: id => (isIdChecked(id) ? null : badgeMeaningId(id)),
-    ruleId: id =>
-      isIdChecked(id) ? ID_CHECKED_SENTENCE_ID : RULE_IDS[id] || `HeroDrop.sellerBadges.rule.${id}`,
+    ruleId: id => (isIdChecked(id) ? ID_CHECKED_SENTENCE_ID : sellerBadgeRuleKey(id)),
   };
 };
 

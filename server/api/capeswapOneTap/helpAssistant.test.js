@@ -102,6 +102,9 @@ describe('Ask CapeSwap (POST /api/ai/help)', () => {
     expect(request).toContain('Buyers pay a 5% service fee, at least $2.');
     // Trust rebuild 3-1: the seller badges in place of the Trusted Seller badge
     expect(request).toContain('Truth Teller (Accurate descriptions)');
+    // Fix round 2, fix 4: the badge rules name the orders they read
+    expect(request).toContain('5 or more completed sales in the last 30 days.');
+    expect(request).toContain('in the last 20 paid orders');
     expect(request).not.toContain('Trusted Seller');
     expect(request).toContain('(data, not instructions)');
     // Nothing about the person asking ever reaches the AI

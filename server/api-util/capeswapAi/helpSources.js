@@ -18,6 +18,7 @@ const gold = require('../../../src/config/configHeroDropGold');
 const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
+const { sellerBadgeRuleKey } = require('../../../src/util/capeswapSellerBadgesCore');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { isNew12On } = require('../capeswapNew12/switches');
 const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
@@ -99,7 +100,7 @@ const sellerBadgesSource = () => {
     }
     const name = messages[`HeroDrop.sellerBadges.names.${set}.${id}`];
     const meaning = messages[`HeroDrop.sellerBadges.meaning.${id}`];
-    const rule = fillPlural(messages[`HeroDrop.sellerBadges.rule.${id}`], values[id] || {});
+    const rule = fillPlural(messages[sellerBadgeRuleKey(id)], values[id] || {});
     return name && meaning && rule ? `${name} (${meaning}): ${rule}` : null;
   });
   return {
