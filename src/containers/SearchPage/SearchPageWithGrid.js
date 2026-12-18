@@ -439,6 +439,8 @@ export class SearchPageComponent extends Component {
                     <SearchErrors
                       searchListingsError={searchListingsError}
                       isValidDatesFilter={isValidDatesFilter}
+                      params={currentPathParams}
+                      location={location}
                     />
                     {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
                     <FamilyModeSearchLine />
