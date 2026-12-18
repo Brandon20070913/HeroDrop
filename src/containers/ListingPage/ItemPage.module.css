@@ -86,7 +86,8 @@
 }
 
 /* The "/" between two steps */
-.crumb + .crumb::before {
+/* (after the step, not before the next one: a line that wraps never starts with a lone "/") */
+.crumb:not(:last-child)::after {
   content: '/';
   color: var(--hd-text-3);
 }
