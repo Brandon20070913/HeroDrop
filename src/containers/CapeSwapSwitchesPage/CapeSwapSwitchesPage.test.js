@@ -51,6 +51,10 @@ const REPORT = {
       working: true,
       byHand: ['stripeDomain', 'applePayLiveTest'],
     }),
+    entry('checkoutWalletsExpress', 'CHECKOUT_WALLETS_EXPRESS', {
+      needs: [{ id: 'checkoutWallets', kind: 'switch', met: true }],
+      byHand: ['stripeDomainExpress', 'applePayLiveTest'],
+    }),
     entry('buyerPriceCheck', 'PRICE_CHECK', { on: true, needs: [KEYS_MISSING] }),
     entry('alerts', 'ALERTS', {
       needs: [
@@ -103,6 +107,7 @@ describe('Switches page (Build 8)', () => {
     expect(names).toEqual([
       'Faster checkout',
       'Apple Pay and Google Pay',
+      "Apple Pay and Google Pay: Stripe's newer button",
       'Price Check',
       'Alerts',
       'Offers',
@@ -114,7 +119,8 @@ describe('Switches page (Build 8)', () => {
     expect(screen.getByTestId('switch-state-checkoutFast')).toHaveTextContent('On');
     expect(screen.getByTestId('switch-state-alerts')).toHaveTextContent('Off');
     expect(screen.getByTestId('switch-state-offersAutopay')).toHaveTextContent('Off');
-    expect(within(screen.getByTestId('switch-alerts')).getByText('Step 4')).toBeInTheDocument();
+    expect(within(screen.getByTestId('switch-alerts')).getByText('Step 5')).toBeInTheDocument();
+    expect(screen.getByTestId('switch-state-checkoutWalletsExpress')).toHaveTextContent('Off');
     expect(container.textContent).not.toMatch(BANNED);
   });
 
@@ -164,6 +170,17 @@ describe('Switches page (Build 8)', () => {
 
     const wallets = within(screen.getByTestId('switch-checkoutWallets'));
     expect(wallets.getByText(/Payment method domains/)).toBeInTheDocument();
+
+    // Stripe's newer button: it needs the wallet button's switch, and the site's address at
+    // Stripe for Google Pay too
+    const express = within(screen.getByTestId('switch-checkoutWalletsExpress'));
+    expect(express.getByText('Ready: CHECKOUT_WALLETS is on.')).toBeInTheDocument();
+    expect(
+      express.getByText(/Apple Pay and Google Pay both show only when the site's address is added/)
+    ).toBeInTheDocument();
+    expect(
+      express.getByText(/While this is off, Stripe's older button is used\./)
+    ).toBeInTheDocument();
   });
 
   it('says emails are in practice mode', async () => {

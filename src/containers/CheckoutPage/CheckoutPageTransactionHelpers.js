@@ -6,6 +6,12 @@ import { PAYMENT_METHOD_CARD } from '../../transactions/paymentMethods';
 import { isStripePushPaymentMethod } from '../../transactions/transaction';
 import { storeData } from './CheckoutPageSessionHelpers';
 import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
+import {
+  EXPRESS_PROBLEM_CARD_ONLY,
+  EXPRESS_PROBLEM_NOT_STARTED,
+  expressProblemError,
+  keepsCardForLater,
+} from '../../util/capeswapWalletsExpressCore';
 
 // Stripe PaymentIntent statuses where customer actions are already completed
 // https://stripe.com/docs/payments/payment-intents/status
@@ -567,6 +573,197 @@ export const processCheckoutWithPRBPayment = (orderParams, extraPaymentParams) =
   return composeAsync(fnRequestPayment, fnConfirmCardPaymentPRB, fnConfirmPayment, fnResult)(
     orderParams
   );
+};
+
+/**
+ * CapeSwap Apple Pay and Google Pay on Stripe's Express Checkout Element
+ * (CHECKOUT_WALLETS_EXPRESS). The same order steps as processCheckoutWithPRBPayment above; what
+ * differs is how Stripe is asked to confirm, which is the way Stripe's own guide gives for
+ * this button:
+ * https://docs.stripe.com/elements/express-checkout-element/migration
+ *
+ * 0. Stripe checks what the buyer approved in the wallet (elements.submit()). Nothing is
+ *    started when that fails.
+ * 1. The order is started: Sharetribe's own Stripe action makes the payment (the same as with
+ *    a card).
+ * 2. Stripe confirms that payment with the wallet's card:
+ *    stripe.confirmPayment({ elements, clientSecret }). No payment is made here. The bank's
+ *    extra check (3D Secure), when there is one, opens on top of the page.
+ * 3. The order is confirmed against the Marketplace API (the same as with a card).
+ *
+ * A wallet's card is never saved, so there is no step 4.
+ *
+ * @param {Object} orderParams contains params for the initial order itself
+ * @param {Object} extraPaymentParams the same as for a card, plus "ev" (the button's event, see
+ *   expressEventOf) and "elements" (the button's own Stripe Elements)
+ * @returns {Promise<{ orderId: Object, paymentMethodSaved: boolean }>}
+ */
+export const processCheckoutWithExpressPayment = (orderParams, extraPaymentParams) => {
+  const {
+    checkoutPageReturnUrl,
+    elements,
+    ev,
+    hasPaymentIntentUserActionsDone,
+    onConfirmCardPayment,
+    onConfirmPayment,
+    onInitiateOrder,
+    pageData,
+    paymentIntent,
+    process,
+    setPageData,
+    sessionStorageKey,
+    stripe,
+  } = extraPaymentParams;
+  const storedTx = ensureTransaction(pageData.transaction);
+  // A wallet pays with a card, so the card's transitions are used
+  const { requestPaymentTransition, confirmPaymentTransition } = getCheckoutTransitions(
+    process,
+    storedTx,
+    PAYMENT_METHOD_CARD
+  );
+  const processAlias = pageData?.listing?.attributes?.publicData?.transactionProcessAlias;
+  // The order was started by an earlier press (a card that was declined, say)
+  const startedEarlier = !!storedTx.attributes.protectedData?.stripePaymentIntents;
+
+  // Step 0: Stripe checks what the buyer approved in the wallet's sheet. Stripe's guide asks
+  // for this before any payment is made.
+  const fnSubmitWallet = fnParams => {
+    if (hasPaymentIntentUserActionsDone) {
+      return fnParams;
+    }
+    return Promise.resolve()
+      .then(() => elements.submit())
+      .then(
+        result => {
+          if (result?.error) {
+            // Stripe shows the reason in the wallet's sheet
+            ev.complete('closed');
+            throw expressProblemError(
+              EXPRESS_PROBLEM_NOT_STARTED,
+              result.error.message || 'The wallet payment could not be checked.'
+            );
+          }
+          return fnParams;
+        },
+        () => {
+          ev.complete('fail');
+          throw expressProblemError(
+            EXPRESS_PROBLEM_NOT_STARTED,
+            'The wallet payment could not be checked.'
+          );
+        }
+      );
+  };
+
+  // Step 1: initiate order by requesting payment from Marketplace API (the same as with a card)
+  const fnRequestPayment = fnParams => {
+    const isPrivileged = process.isPrivileged(requestPaymentTransition);
+
+    // If paymentIntent exists, order has been initiated previously.
+    const orderPromise = startedEarlier
+      ? Promise.resolve(storedTx)
+      : onInitiateOrder(
+          fnParams,
+          processAlias,
+          storedTx.id,
+          requestPaymentTransition,
+          isPrivileged
+        );
+
+    return orderPromise.then(order => {
+      persistTransaction(order, pageData, storeData, setPageData, sessionStorageKey);
+      return order;
+    });
+  };
+
+  // Step 2: Stripe confirms Sharetribe's payment with the wallet's card
+  const fnConfirmExpressPayment = fnParams => {
+    const order = fnParams;
+    const hasPaymentIntents = order?.attributes?.protectedData?.stripePaymentIntents;
+    if (!hasPaymentIntents) {
+      throw new Error(
+        `Missing StripePaymentIntents key in transaction's protectedData. Check that your transaction process is configured to use payment intents.`
+      );
+    }
+    const {
+      stripePaymentIntentClientSecret,
+    } = order.attributes.protectedData.stripePaymentIntents.default;
+
+    if (hasPaymentIntentUserActionsDone) {
+      ev.complete('success');
+      return Promise.resolve({ transactionId: order?.id, paymentIntent });
+    }
+
+    // An order that was started with a typed card and "Save this card" keeps its card for
+    // later. A wallet's card is never saved: that order is finished with a card.
+    const savesCard = startedEarlier
+      ? Promise.resolve()
+          .then(() => stripe.retrievePaymentIntent(stripePaymentIntentClientSecret))
+          .then(
+            response => keepsCardForLater(response?.paymentIntent),
+            // Stripe did not answer: the confirmation below asks it again
+            () => false
+          )
+      : Promise.resolve(false);
+
+    return savesCard.then(keepsCard => {
+      if (keepsCard) {
+        ev.complete('fail');
+        throw expressProblemError(
+          EXPRESS_PROBLEM_CARD_ONLY,
+          'This order keeps its card for later, so a wallet cannot pay it.'
+        );
+      }
+      return onConfirmCardPayment({
+        stripe,
+        elements,
+        stripePaymentIntentClientSecret,
+        // Card payments stay on this page. Stripe still wants a page to come back to: the one
+        // that finishes an order after a visit to a bank.
+        ...(checkoutPageReturnUrl ? { confirmParams: { return_url: checkoutPageReturnUrl } } : {}),
+        orderId: order?.id,
+      }).then(
+        result => {
+          ev.complete('success');
+          return result;
+        },
+        err => {
+          // Stripe refused, and has shown that in the wallet's sheet
+          ev.complete('closed');
+          throw err;
+        }
+      );
+    });
+  };
+
+  // Step 3: complete order by confirming payment against Marketplace API (the same as with a
+  // card)
+  const fnConfirmPayment = fnParams => {
+    const transactionId = fnParams.transactionId;
+    const isTransitionedAlready = storedTx?.attributes?.lastTransition === confirmPaymentTransition;
+    const orderPromise = isTransitionedAlready
+      ? Promise.resolve(storedTx)
+      : onConfirmPayment(transactionId, confirmPaymentTransition, {});
+
+    return orderPromise.then(order => {
+      persistTransaction(order, pageData, storeData, setPageData, sessionStorageKey);
+      return order;
+    });
+  };
+
+  // A wallet's card cannot be saved as the buyer's default card, so there is no step 4
+  const fnResult = order => ({ orderId: order?.id, paymentMethodSaved: true });
+
+  const applyAsync = (acc, val) => acc.then(val);
+  const composeAsync = (...funcs) => x => funcs.reduce(applyAsync, Promise.resolve(x));
+
+  return composeAsync(
+    fnSubmitWallet,
+    fnRequestPayment,
+    fnConfirmExpressPayment,
+    fnConfirmPayment,
+    fnResult
+  )(orderParams);
 };
 
 /**

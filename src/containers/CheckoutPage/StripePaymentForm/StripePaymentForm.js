@@ -57,6 +57,9 @@ import {
   walletTotalOf,
 } from '../../../util/capeswapWalletsCore';
 import { readWalletSeen, rememberWalletSeen } from '../../../util/capeswapWallets';
+// ... and the same button on Stripe's Express Checkout Element (CHECKOUT_WALLETS_EXPRESS)
+import { expressEventOf } from '../../../util/capeswapWalletsExpressCore';
+import { createExpressButton } from '../../../util/capeswapWalletsExpress';
 
 import css from './StripePaymentForm.module.css';
 
@@ -425,11 +428,14 @@ const initialState = {
   // ('applePay' or 'googlePay'), and which one this browser had at its last checkout.
   // walletBlock: what a tap on the button found missing ('address' or 'fields'), until it is
   // filled in.
+  // walletNudge (CHECKOUT_WALLETS_EXPRESS only): "Now tap Apple Pay to pay." shows, after
+  // "Buy anyway" on the budget note.
   prChecked: false,
   prCanMakePayment: false,
   prWallet: null,
   walletSeen: null,
   walletBlock: null,
+  walletNudge: false,
 };
 
 /**
@@ -519,6 +525,20 @@ class StripePaymentForm extends Component {
     this.prSheetOpen = false;
     this.prUsed = false;
     this.prFailed = false;
+    // The same button on Stripe's Express Checkout Element (only used while
+    // CHECKOUT_WALLETS_EXPRESS is on too): the button and the place it is drawn in
+    this.initializeExpressButton = this.initializeExpressButton.bind(this);
+    this.handleExpressRef = this.handleExpressRef.bind(this);
+    this.handleExpressWallets = this.handleExpressWallets.bind(this);
+    this.handleExpressPress = this.handleExpressPress.bind(this);
+    this.handleExpressConfirm = this.handleExpressConfirm.bind(this);
+    this.handleExpressCancel = this.handleExpressCancel.bind(this);
+    this.express = null;
+    this.expressMounted = false;
+    this.expressContainer = null;
+    this.expressFailed = false;
+    // From the buyer's approval in the wallet until that payment has ended
+    this.expressPaying = false;
     // HeroDrop: Stripe's three card fields, and the one of them that is handed on as "card"
     this.cardFields = null;
     this.card = null;
@@ -552,8 +572,10 @@ class StripePaymentForm extends Component {
       this.initializeStripeElement();
     }
 
-    // CapeSwap Apple Pay and Google Pay (it does nothing while CHECKOUT_WALLETS is off)
+    // CapeSwap Apple Pay and Google Pay (it does nothing while CHECKOUT_WALLETS is off). Only
+    // one of the two makes a button: the second one while CHECKOUT_WALLETS_EXPRESS is on too.
     this.initializePRButton();
+    this.initializeExpressButton();
   }
 
   componentDidMount() {
@@ -633,7 +655,14 @@ class StripePaymentForm extends Component {
 
     // CapeSwap Apple Pay and Google Pay
     if (this.props.wallets) {
-      if (!this.pr) {
+      if (this.props.wallets.express) {
+        // Stripe's Express Checkout Element: the same two steps
+        if (!this.express) {
+          this.initializeExpressButton();
+        } else {
+          this.syncExpressTotal();
+        }
+      } else if (!this.pr) {
         // The order total or the seller's account has arrived
         this.initializePRButton();
       } else {
@@ -654,6 +683,7 @@ class StripePaymentForm extends Component {
     window.removeEventListener(STRIPE_JS_LOADED_EVENT, this.handleStripeJsLoadedEvent);
     this.removeStripeElement();
     this.removePRButton();
+    this.removeExpressButton();
     this.clearWalletBlock({ gone: true });
   }
 
@@ -674,6 +704,8 @@ class StripePaymentForm extends Component {
     const total = walletTotalOf(payinTotal, marketplaceName);
     if (
       !wallets ||
+      // (with CHECKOUT_WALLETS_EXPRESS on, Stripe's other element draws the button)
+      wallets.express ||
       !total ||
       !this.stripe ||
       this.pr ||
@@ -901,6 +933,11 @@ class StripePaymentForm extends Component {
   // "Buy anyway" on the budget note opens the sheet the buyer had asked for
   openWallet() {
     const { inProgress, payinTotal, marketplaceName } = this.props;
+    if (this.props.wallets?.express) {
+      // Stripe's Express Checkout Element opens a wallet only on the buyer's own tap
+      this.pointAtWallet();
+      return;
+    }
     if (!this.pr || !this.state.prCanMakePayment || this.prSheetOpen || inProgress) {
       return;
     }
@@ -942,6 +979,190 @@ class StripePaymentForm extends Component {
     if (onPRBPaymentMethod) {
       // The amount the sheet showed goes along: the order has to be for exactly that
       onPRBPaymentMethod(event, this.stripe, formValues, this.prAmount);
+    } else {
+      event.complete('fail');
+    }
+  }
+
+  // ======== The same button on Stripe's Express Checkout Element ======== //
+  // Only while CHECKOUT_WALLETS_EXPRESS is on as well (the page then passes wallets.express).
+  // Stripe recommends this element in place of the Payment Request Button above:
+  // https://docs.stripe.com/elements/express-checkout-element/migration
+  // The rules are the ones above: Apple Pay and Google Pay only, on the page from the start, a
+  // tap blocked until the shipping address is complete, and the payment is the one Sharetribe
+  // makes for the order. What differs is who draws the button and how the payment is confirmed.
+
+  initializeExpressButton() {
+    const { payinTotal, providerStripeAccountId, marketplaceName, wallets } = this.props;
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    if (
+      !wallets?.express ||
+      !total ||
+      !this.stripe ||
+      this.express ||
+      this.expressFailed ||
+      !providerStripeAccountId
+    ) {
+      return;
+    }
+    const express = createExpressButton({
+      stripe: this.stripe,
+      total,
+      account: providerStripeAccountId,
+      marketplaceName,
+      onWallets: this.handleExpressWallets,
+      onPress: this.handleExpressPress,
+      onConfirm: this.handleExpressConfirm,
+      onCancel: this.handleExpressCancel,
+    });
+    if (!express) {
+      // Stripe would not make a wallet payment of this order. The card form is not touched by
+      // that: there is just no wallet button.
+      this.expressFailed = true;
+      this.setState({ prChecked: true });
+      return;
+    }
+    this.express = express;
+    this.mountExpressButton();
+  }
+
+  mountExpressButton() {
+    if (this.express && this.expressContainer && !this.expressMounted) {
+      this.expressMounted = this.express.mount(this.expressContainer);
+    }
+  }
+
+  // The button's place is on the page from the start: Stripe says which wallets this browser
+  // has only once its element is there. (It goes away with the payment part, on the faster
+  // checkout's short review screen.)
+  handleExpressRef(el) {
+    if (!el && this.express && this.expressMounted) {
+      this.express.unmount();
+      this.expressMounted = false;
+    }
+    this.expressContainer = el;
+    if (el) {
+      if (this.stripe && !this.express) {
+        this.initializeExpressButton();
+      }
+      this.mountExpressButton();
+    }
+  }
+
+  removeExpressButton() {
+    if (this.express) {
+      this.express.destroy();
+    }
+    this.express = null;
+    this.expressMounted = false;
+  }
+
+  // Keep the total in the wallet's sheet the same as the order total on the page (only while
+  // the sheet is closed: the sheet shows one amount from open to close)
+  syncExpressTotal() {
+    const { payinTotal, marketplaceName } = this.props;
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    if (!this.express || !total || this.prSheetOpen || this.expressPaying) {
+      return;
+    }
+    this.express.setTotal(total);
+  }
+
+  // Stripe says which wallet buttons it drew: none, one, or both
+  handleExpressWallets(found) {
+    const first = found[0] || null;
+    rememberWalletSeen(first);
+    this.setState(state => ({
+      prChecked: true,
+      prCanMakePayment: found.length > 0,
+      // (a message names the wallet that was tapped, for as long as its button is there)
+      prWallet: found.includes(state.prWallet) ? state.prWallet : first,
+    }));
+  }
+
+  // A press on a wallet's button. The answer decides whether the wallet's sheet opens, and
+  // Stripe waits only a second for it, so everything is decided at once from what the page
+  // already has: the same checks a press on Pay goes through. true: the sheet opens.
+  handleExpressPress(pressed) {
+    const { inProgress, payinTotal, marketplaceName, fast, wallets } = this.props;
+    if (inProgress || !this.express || this.expressPaying) {
+      return false;
+    }
+    // A new press: no sheet of an earlier press is open any more
+    this.prSheetOpen = false;
+    if ((pressed && pressed !== this.state.prWallet) || this.state.walletNudge) {
+      this.setState({ prWallet: pressed || this.state.prWallet, walletNudge: false });
+    }
+    // The shipping address first (and anything else the order cannot do without)
+    const block = this.walletBlockNow();
+    if (block) {
+      this.showWalletBlock(block);
+      return false;
+    }
+    const total = walletTotalOf(payinTotal, marketplaceName);
+    const staysClosed =
+      !total ||
+      // The sheet never opens with a total that is not the page's
+      !this.express.setTotal(total) ||
+      // CapeSwap faster checkout: "Did you mean this address?" is answered before paying
+      !!(fast && this.payGuard && this.payGuard()) ||
+      // The page's own checks (a gift message to fix, the budget note)
+      !!(wallets?.beforeOpen && !wallets.beforeOpen());
+    if (staysClosed) {
+      return false;
+    }
+    this.prSheetOpen = true;
+    return true;
+  }
+
+  // "Buy anyway" on the budget note. Stripe's newer button opens a wallet only on the buyer's
+  // own tap, so the button is brought into view and the buyer is asked to tap it once more.
+  pointAtWallet() {
+    if (!this.express || !this.state.prCanMakePayment || this.props.inProgress) {
+      return;
+    }
+    // The address was complete when the note came up. It still has to be.
+    const block = this.walletBlockNow();
+    if (block) {
+      this.showWalletBlock(block);
+      return;
+    }
+    this.setState({ walletNudge: true });
+    if (this.expressContainer && this.expressContainer.scrollIntoView) {
+      this.expressContainer.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    this.express.focus();
+  }
+
+  // The wallet's sheet was closed. (Stripe may say so after an approval too: the amount of a
+  // payment that is on its way is never touched.)
+  handleExpressCancel() {
+    this.prSheetOpen = false;
+    this.syncExpressTotal();
+  }
+
+  // The buyer approved the payment in the wallet's sheet
+  handleExpressConfirm(stripeEvent) {
+    const formValues = this.finalFormAPI ? this.finalFormAPI.getState().values : {};
+    const { onPRBPaymentMethod } = this.props;
+    this.prUsed = true;
+    this.expressPaying = true;
+    // The sheet is told once if nothing was paid. After that it is closed.
+    const event = expressEventOf(stripeEvent, () => {
+      this.expressPaying = false;
+      this.prSheetOpen = false;
+      this.syncExpressTotal();
+    });
+    if (onPRBPaymentMethod && this.express) {
+      // The amount the sheet showed goes along (the order has to be for exactly that), and
+      // what Stripe confirms the payment with: the button's own "elements"
+      onPRBPaymentMethod(
+        event,
+        this.stripe,
+        formValues,
+        this.express.amount(),
+        this.express.elements
+      );
     } else {
       event.complete('fail');
     }
@@ -1411,7 +1632,14 @@ class StripePaymentForm extends Component {
     // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
     // "Express checkout", the wallet button, "Or pay with card": first in the payment part,
     // above the card form. Drawn only in a browser that has Apple Pay or Google Pay.
-    const { prChecked, prCanMakePayment, prWallet, walletSeen, walletBlock } = this.state;
+    const {
+      prChecked,
+      prCanMakePayment,
+      prWallet,
+      walletSeen,
+      walletBlock,
+      walletNudge,
+    } = this.state;
     // While Stripe is asked whether this browser has a wallet, the button's place is kept free
     // in a browser that had one last time, so the card form does not jump when it arrives
     const walletWaiting =
@@ -1422,16 +1650,31 @@ class StripePaymentForm extends Component {
       walletBlock && prCanMakePayment
         ? walletBlockOf({ values, errors, askShippingDetails })?.reason || null
         : null;
+    const walletShown = !!wallets && (prCanMakePayment || walletWaiting);
+    // CHECKOUT_WALLETS_EXPRESS: Stripe's newer element says which wallets this browser has only
+    // once it is on the page. So its place is on the page from the start, and takes up no room
+    // until there is a wallet (or one is expected, as above).
+    const expressPlace = !!wallets?.express && this.props.providerStripeAccountId !== null;
     const walletSection =
-      wallets && (prCanMakePayment || walletWaiting) ? (
-        <div className={css.walletSection}>
-          <Heading as="h3" rootClassName={css.heading}>
-            <FormattedMessage id="HeroDrop.checkoutWallets.heading" />
-          </Heading>
+      walletShown || expressPlace ? (
+        <div className={walletShown ? css.walletSection : css.walletSectionIdle}>
+          {walletShown ? (
+            <Heading as="h3" rootClassName={css.heading}>
+              <FormattedMessage id="HeroDrop.checkoutWallets.heading" />
+            </Heading>
+          ) : null}
           {/* The button is here from the start, before any shipping address. Its place has the
               button's height while Stripe is asked, so nothing below moves when it arrives. */}
-          <div className={css.walletSlot}>
-            {prCanMakePayment ? (
+          <div className={walletShown ? css.walletSlot : undefined}>
+            {wallets.express ? (
+              <div
+                ref={this.handleExpressRef}
+                id={`${formId}-express`}
+                className={classNames(css.walletButton, {
+                  [css.walletButtonBusy]: submitInProgress,
+                })}
+              />
+            ) : prCanMakePayment ? (
               <div
                 ref={this.handlePRButtonRef}
                 id={`${formId}-prb`}
@@ -1445,32 +1688,46 @@ class StripePaymentForm extends Component {
           </div>
           {/* Under the button: "Add your shipping address first. Then tap Apple Pay.", or a
               payment that was stopped. A screen reader says either one when it appears. */}
-          <div role="alert">
-            {walletBlockShown ? (
-              <p className={css.walletProblem}>
-                <FormattedMessage
-                  id={
-                    walletBlockShown === 'address'
-                      ? 'HeroDrop.checkoutWallets.addressFirst'
-                      : 'HeroDrop.checkoutWallets.fieldsFirst'
-                  }
-                  values={{
-                    wallet: intl.formatMessage({ id: `HeroDrop.checkoutWallets.${walletName}` }),
-                  }}
-                />
-              </p>
-            ) : null}
-            {wallets.problem ? (
-              <p className={css.walletProblem}>
-                <FormattedMessage id={`HeroDrop.checkoutWallets.problem.${wallets.problem}`} />
-              </p>
-            ) : null}
-          </div>
-          <p className={css.walletDivider}>
-            <span>
-              <FormattedMessage id="HeroDrop.checkoutWallets.orCard" />
-            </span>
-          </p>
+          {walletShown ? (
+            <div role="alert">
+              {walletBlockShown ? (
+                <p className={css.walletProblem}>
+                  <FormattedMessage
+                    id={
+                      walletBlockShown === 'address'
+                        ? 'HeroDrop.checkoutWallets.addressFirst'
+                        : 'HeroDrop.checkoutWallets.fieldsFirst'
+                    }
+                    values={{
+                      wallet: intl.formatMessage({ id: `HeroDrop.checkoutWallets.${walletName}` }),
+                    }}
+                  />
+                </p>
+              ) : walletNudge && prCanMakePayment && walletName ? (
+                // After "Buy anyway" on the budget note (Stripe's newer button only)
+                <p className={css.walletNote}>
+                  <FormattedMessage
+                    id="HeroDrop.checkoutWallets.tapAgain"
+                    values={{
+                      wallet: intl.formatMessage({ id: `HeroDrop.checkoutWallets.${walletName}` }),
+                    }}
+                  />
+                </p>
+              ) : null}
+              {wallets.problem ? (
+                <p className={css.walletProblem}>
+                  <FormattedMessage id={`HeroDrop.checkoutWallets.problem.${wallets.problem}`} />
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {walletShown ? (
+            <p className={css.walletDivider}>
+              <span>
+                <FormattedMessage id="HeroDrop.checkoutWallets.orCard" />
+              </span>
+            </p>
+          ) : null}
         </div>
       ) : null;
 
