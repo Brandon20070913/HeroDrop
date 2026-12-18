@@ -32,6 +32,14 @@ const ENDED_KEYS = {
 
 const roleKey = role => (role === core.PROVIDER ? 'Seller' : 'Buyer');
 
+// Build 6B: why the automatic payment did not go through. The buyer hears when it was the saved
+// address (gone, needing a state or a 5-digit ZIP code, or a place the item doesn't ship to):
+// the card was never tried then.
+const autopayFailedKey = (failed, role) =>
+  role !== core.PROVIDER && failed.reason === 'address'
+    ? 'HeroDrop.offers.autopay.failedBuyerAddress'
+    : `HeroDrop.offers.autopay.failed${roleKey(role)}`;
+
 /**
  * The words for an offer that ended, for the person looking: the seller is never thanked for
  * the offer, and the one who declined or withdrew reads "You ...".
@@ -326,7 +334,7 @@ export const OfferRow = props => {
       ) : null}
       {autopayFailed ? (
         <p className={css.autopayFailed}>
-          <FormattedMessage id={`HeroDrop.offers.autopay.failed${roleKey(role)}`} />
+          <FormattedMessage id={autopayFailedKey(autopayFailed, role)} />
         </p>
       ) : null}
       {standing.open && total ? (

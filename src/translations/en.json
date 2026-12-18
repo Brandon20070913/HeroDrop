@@ -3326,6 +3326,7 @@
   "HeroDrop.offers.autopay.detailsNoTotal": "If the seller accepts, we charge your offer plus the listed shipping to your {brand, select, none {card} other {{brand} card}} ending in {last4} right away.",
   "HeroDrop.offers.autopay.detailsTotal": "If the seller accepts, we charge {total} to your {brand, select, none {card} other {{brand} card}} ending in {last4} right away.",
   "HeroDrop.offers.autopay.failedBuyer": "We could not charge your saved card. Nothing was paid. Pay now to keep the item.",
+  "HeroDrop.offers.autopay.failedBuyerAddress": "We could not use your saved address, so we did not charge your card. Nothing was paid. Pay now to keep the item, and check the address at checkout.",
   "HeroDrop.offers.autopay.failedSeller": "The buyer's card could not be charged. The buyer has until the time is up to pay.",
   "HeroDrop.offers.autopay.label": "Pay automatically if the seller accepts",
   "HeroDrop.offers.autopay.more": "No codes or rewards are used. If the charge fails, the item is held and you have 24 hours to pay.",

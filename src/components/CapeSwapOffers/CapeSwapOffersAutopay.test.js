@@ -383,6 +383,47 @@ describe('one offer on the Offers tab (Build 6B)', () => {
     ).toBeVisible();
   });
 
+  it('tells the buyer when the saved address was the reason, and the seller as before', () => {
+    const failed = {
+      amounts: CHOSEN.amounts,
+      acceptedInCents: 8000,
+      acceptedAt: AT,
+      autopayOk: true,
+      autopayFailed: { at: AT, reason: 'address' },
+    };
+    const forBuyer = row(txOf('transition/accept-offer-1', failed), 'customer');
+    expect(
+      screen.getByText(
+        'We could not use your saved address, so we did not charge your card. Nothing was paid. Pay now to keep the item, and check the address at checkout.'
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(/could not charge your saved card/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pay now' })).toBeVisible();
+    forBuyer.unmount();
+    row(txOf('transition/accept-offer-1', failed), 'provider');
+    expect(
+      screen.getByText(
+        "The buyer's card could not be charged. The buyer has until the time is up to pay."
+      )
+    ).toBeVisible();
+  });
+
+  it.each(['total', 'error'])('keeps the card line for the buyer when the reason is %s', reason => {
+    const failed = {
+      amounts: CHOSEN.amounts,
+      acceptedInCents: 8000,
+      acceptedAt: AT,
+      autopayOk: true,
+      autopayFailed: { at: AT, reason },
+    };
+    row(txOf('transition/accept-offer-1', failed), 'customer');
+    expect(
+      screen.getByText(
+        'We could not charge your saved card. Nothing was paid. Pay now to keep the item.'
+      )
+    ).toBeVisible();
+  });
+
   it('lets the buyer tick the box with their next offer', async () => {
     serverAnswers({
       check: { ...CAN_OFFER, canOffer: false, problem: 'already-open' },
