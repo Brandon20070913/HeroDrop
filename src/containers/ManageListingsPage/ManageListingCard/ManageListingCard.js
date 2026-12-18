@@ -309,7 +309,7 @@ export const ManageListingCard = props => {
           {aiFeatures.sellAnother && canSellAnother(currentListing) ? (
             <>
               <span className={css.manageLinksSeparator}>{' • '}</span>
-              <SellAnotherButton listing={currentListing} />
+              <SellAnotherButton listing={currentListing} className={css.manageTapArea} />
             </>
           ) : null}
 
