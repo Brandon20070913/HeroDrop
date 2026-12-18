@@ -177,8 +177,9 @@ export const PasswordRecoveryPageComponent = props => {
 
   return (
     <Page
+      // Fix round 2, fix 5: the tab is named after the heading, "Forgot your password? | CapeSwap"
       title={intl.formatMessage({
-        id: 'PasswordRecoveryPage.title',
+        id: 'PasswordRecoveryPage.forgotPasswordTitle',
       })}
       scrollingDisabled={scrollingDisabled}
     >

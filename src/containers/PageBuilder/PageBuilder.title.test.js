@@ -17,10 +17,25 @@ describe('tab titles', () => {
     expect(meta.schema.name).toEqual('Fees | CapeSwap');
   });
 
-  it('keeps a title set in Console, and has none without a heading', () => {
+  it('keeps a title set in Console as "Page name | CapeSwap", and has none without a heading', () => {
     expect(withHeadingTitle({ title: 'About us' }, policySections, 'CapeSwap').title).toEqual(
-      'About us'
+      'About us | CapeSwap'
     );
+    // Fix round 2, fix 5: a tagline after the page name gives way to the site name
+    const about = withHeadingTitle(
+      { title: 'About CapeSwap | Buy and sell superhero collectibles', schema: { name: 'x' } },
+      policySections,
+      'CapeSwap'
+    );
+    expect(about.title).toEqual('About CapeSwap | CapeSwap');
+    expect(about.schema.name).toEqual('x');
+    expect(
+      withHeadingTitle(
+        { title: 'CapeSwap | Buy and Sell Superhero Collectibles' },
+        policySections,
+        'CapeSwap'
+      ).title
+    ).toEqual('Buy and Sell Superhero Collectibles | CapeSwap');
     expect(withHeadingTitle({ title: undefined }, [{ title: null }], 'CapeSwap').title).toBe(
       undefined
     );
@@ -59,6 +74,12 @@ describe('tab titles', () => {
     // Every other page keeps the name it had
     expect(titleOf({ sort: 'price' })).toEqual('Shop all | CapeSwap');
     expect(titleOf({ sort: '-price', sold: '1' })).toEqual('Shop all | CapeSwap');
+    // Fix round 2, fix 5: while the "Sold" switch shows sold items, the page is "Sold items"
+    const soldTitleOf = params =>
+      createSearchResultSchema([], params, intl, [], config, '', { soldView: true }).title;
+    expect(soldTitleOf({ sold: '1' })).toEqual('Sold items | CapeSwap');
+    expect(soldTitleOf({ sort: '-price', sold: '1' })).toEqual('Sold items | CapeSwap');
+    expect(soldTitleOf({ sold: '1', keywords: 'batman' })).toEqual('Search: "batman" | CapeSwap');
     expect(titleOf({ sort: '-price', pub_categoryLevel1: 'lego-sets' })).toEqual(
       'LEGO sets | CapeSwap'
     );

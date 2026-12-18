@@ -1,5 +1,4 @@
 import React from 'react';
-import { Helmet } from 'react-helmet-async';
 
 // Import configs and util modules
 import {
@@ -139,7 +138,6 @@ const EditListingWizardTab = props => {
     tabSubmitButtonText,
     config,
     routeConfiguration,
-    titleId,
     intl,
     fileUploads,
     fileUploadsDisabled,
@@ -276,11 +274,9 @@ const EditListingWizardTab = props => {
         return onCompleteEditListingWizardTab(tab, values);
       },
       intl,
-      updatePageTitle: ({ panelHeading }) => (
-        <Helmet>
-          <title>{intl.formatMessage({ id: titleId }, { panelHeading })}</title>
-        </Helmet>
-      ),
+      // Fix round 2, fix 5: the tab title stays "Sell an item | CapeSwap" or "Edit listing |
+      // CapeSwap" (EditListingPage.js) on every step, so a step no longer renames it
+      updatePageTitle: () => null,
     };
   };
 

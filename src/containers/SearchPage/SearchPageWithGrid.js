@@ -202,6 +202,7 @@ export class SearchPageComponent extends Component {
       searchInProgress,
       currentPathParams,
       currentUser,
+      soldView,
     });
 
     // HeroDrop: from tablet width up the sort options are a row of pills in the page header.
@@ -275,6 +276,7 @@ export class SearchPageComponent extends Component {
               hasCategory: categoryPath.length > 0,
               soldView,
             })}
+            soldView={soldView}
             resultsCount={totalItems}
             listingsAreLoaded={listingsAreLoaded && !soldView}
             searchInProgress={searchInProgress && !soldView}

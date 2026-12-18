@@ -52,9 +52,32 @@ const getMetadata = (meta, schemaType, fieldOptions) => {
 };
 
 /**
+ * Fix round 2, fix 5: the tab title of a Console page is "Page name | CapeSwap". A title set in
+ * Console often carries a tagline ("About CapeSwap | Buy and sell superhero collectibles", or
+ * "CapeSwap | Buy and Sell Superhero Collectibles" on the home page). The tab keeps the page's
+ * name and ends with the site's name; search engines' page name (schema) keeps the whole title.
+ *
+ * @param {string} title the title set in Console
+ * @param {string?} marketplaceName
+ * @returns {string}
+ */
+export const consoleTabTitle = (title, marketplaceName) => {
+  const site = typeof marketplaceName === 'string' ? marketplaceName.trim() : '';
+  const parts = `${title || ''}`
+    .split(' | ')
+    .map(part => part.trim())
+    .filter(Boolean);
+  const pageName = parts.find(part => part.toLowerCase() !== site.toLowerCase());
+  if (!pageName) {
+    return site || `${title || ''}`.trim();
+  }
+  return site ? `${pageName} | ${site}` : pageName;
+};
+
+/**
  * User friction #25: a Console page with no page title in its SEO settings had "CapeSwap" as its
  * tab title. It now takes its first section's heading: "Fees | CapeSwap". A title set in
- * Console still wins.
+ * Console still wins (as "Page name | CapeSwap", see consoleTabTitle).
  *
  * @param {Object} pageMetaProps from getMetadata
  * @param {Array<Object>} sections the page's sections
@@ -63,7 +86,7 @@ const getMetadata = (meta, schemaType, fieldOptions) => {
  */
 export const withHeadingTitle = (pageMetaProps, sections, marketplaceName) => {
   if (pageMetaProps.title) {
-    return pageMetaProps;
+    return { ...pageMetaProps, title: consoleTabTitle(pageMetaProps.title, marketplaceName) };
   }
   const heading = (sections || [])
     .map(section => section?.title?.content)

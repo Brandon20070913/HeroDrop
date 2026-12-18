@@ -75,6 +75,7 @@ export const isDealsSearch = (queryParams, { hasCategory = false, soldView = fal
  * @param {Array<Object>?} props.categoryPath the picked category, from getCategoryPath()
  * @param {string?} props.keywords the words searched for, if any
  * @param {boolean?} props.deals this is the "Deals" page: see isDealsSearch()
+ * @param {boolean?} props.soldView the "Sold" switch is on: the page is "Sold items".
  * @param {number?} props.resultsCount how many listings the search found
  * @param {boolean?} props.listingsAreLoaded
  * @param {boolean?} props.searchInProgress
@@ -89,6 +90,7 @@ const BrowseHeader = props => {
     categoryPath = [],
     keywords,
     deals = false,
+    soldView = false,
     resultsCount,
     listingsAreLoaded,
     searchInProgress = false,
@@ -113,7 +115,12 @@ const BrowseHeader = props => {
     : null;
   // Pre-launch fix 4: "Deals" takes the place of "Shop all", never of words or a category
   const isDeals = deals && !hasWords && !hasCategory;
-  const pageName = isDeals ? intl.formatMessage({ id: 'HeroDrop.browse.deals' }) : shopAll;
+  // Fix round 2, fix 5: with the "Sold" switch on, the page is "Sold items" (its tab title too)
+  const pageName = soldView
+    ? intl.formatMessage({ id: 'HeroDrop.browse.soldItems' })
+    : isDeals
+    ? intl.formatMessage({ id: 'HeroDrop.browse.deals' })
+    : shopAll;
   const crumbTitle = hasWords
     ? intl.formatMessage({ id: 'HeroDrop.browse.resultsFor' }, { keywords: searchWords })
     : categoryName || pageName;

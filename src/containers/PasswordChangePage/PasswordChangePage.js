@@ -65,7 +65,8 @@ export const PasswordChangePageComponent = props => {
       />
     ) : null;
 
-  const title = intl.formatMessage({ id: 'PasswordChangePage.title' });
+  // Fix round 2, fix 5: the tab is named after the heading, "Password settings | CapeSwap"
+  const title = intl.formatMessage({ id: 'PasswordChangePage.heading' });
 
   const showManageListingsLink = showCreateListingLinkForUser(config, currentUser);
   const { showPayoutDetails, showPaymentMethods } = showPaymentDetailsForUser(config, currentUser);

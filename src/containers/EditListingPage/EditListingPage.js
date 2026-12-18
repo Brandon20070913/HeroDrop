@@ -287,8 +287,14 @@ export const EditListingPageComponent = props => {
       ? 'EditListingPage.titleCreateListing'
       : 'EditListingPage.titleEditListing';
 
+    // Fix round 2, fix 5: the tab says "Sell an item | CapeSwap" or "Edit listing | CapeSwap" on
+    // every step (each step's name used to replace it: "Post a new listing | Listing details")
+    const pageTitleId = isNewListingFlow
+      ? 'HeroDrop.pageTitle.sellAnItem'
+      : 'HeroDrop.pageTitle.editListing';
+
     return (
-      <Page title={intl.formatMessage({ id: titleId })} scrollingDisabled={scrollingDisabled}>
+      <Page title={intl.formatMessage({ id: pageTitleId })} scrollingDisabled={scrollingDisabled}>
         <TopbarContainer
           mobileRootClassName={css.mobileTopbar}
           desktopClassName={css.desktopTopbar}
@@ -349,11 +355,12 @@ export const EditListingPageComponent = props => {
   } else {
     // If user has come to this page through a direct link to edit existing listing,
     // we need to load it first.
-    const loadingPageMsg = {
-      id: 'EditListingPage.loadingListingData',
-    };
+    // (Fix round 2, fix 5: the tab already says "Edit listing | CapeSwap" while it loads)
     return (
-      <Page title={intl.formatMessage(loadingPageMsg)} scrollingDisabled={scrollingDisabled}>
+      <Page
+        title={intl.formatMessage({ id: 'HeroDrop.pageTitle.editListing' })}
+        scrollingDisabled={scrollingDisabled}
+      >
         <TopbarContainer
           mobileRootClassName={css.mobileTopbar}
           desktopClassName={css.desktopTopbar}

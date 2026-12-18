@@ -156,10 +156,12 @@ describe('the search page and the "Sold" switch (Price Check)', () => {
     expect(screen.queryByText('l1 title')).not.toBeInTheDocument();
     expect(screen.queryByText('l2 title')).not.toBeInTheDocument();
     expect(screen.queryByText('MainPanelHeader.foundResults')).not.toBeInTheDocument();
-    // The header and the filter column stay
+    // The header and the filter column stay. Fix round 2, fix 5: the page is "Sold items", in its
+    // heading and its tab title.
     expect(
-      screen.getByRole('heading', { level: 1, name: 'HeroDrop.browse.shopAll' })
+      screen.getByRole('heading', { level: 1, name: 'HeroDrop.browse.soldItems' })
     ).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toMatch(/^HeroDrop\.search\.tabTitle/));
     expect(screen.getByTestId('filterColumnAside')).toBeInTheDocument();
 
     // "Back to items for sale"

@@ -858,10 +858,11 @@ export const ProfilePageComponent = props => {
     ? currentUser != null || userShowError != null
     : user != null || userShowError != null;
 
-  // "@vaultkid on CapeSwap"
+  // Fix round 2, fix 5: the tab is named after the page's heading, "@vaultkid | CapeSwap".
+  // Link previews keep "@vaultkid on CapeSwap".
   const name = formatSellerName(displayName);
   const marketplaceName = config.marketplaceName;
-  const pageTitle = intl.formatMessage(
+  const sharingTitle = intl.formatMessage(
     { id: 'HeroDrop.profile.pageTitle' },
     { name, marketplaceName }
   );
@@ -924,10 +925,10 @@ export const ProfilePageComponent = props => {
   return (
     <Page
       scrollingDisabled={scrollingDisabled}
-      title={pageTitle}
+      title={name}
       description={description}
       socialSharing={{
-        title: pageTitle,
+        title: sharingTitle,
         description,
         ...(images ? { images1200: images, images600: images } : {}),
       }}
@@ -938,7 +939,7 @@ export const ProfilePageComponent = props => {
           '@type': 'Person',
           name: displayName,
         },
-        name: pageTitle,
+        name: sharingTitle,
       }}
     >
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>

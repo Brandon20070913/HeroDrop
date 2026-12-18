@@ -503,7 +503,8 @@ export const createSearchResultSchema = (
   intl,
   routeConfiguration,
   config,
-  pageHeading
+  pageHeading,
+  options = {}
 ) => {
   // Schema for search engines (helps them to understand what this page is about)
   // http://schema.org
@@ -526,7 +527,12 @@ export const createSearchResultSchema = (
     hasCategory: categoryPath.length > 0,
     soldView: mainSearchData?.sold != null,
   });
-  const pageNameId = isDeals ? 'HeroDrop.browse.deals' : 'HeroDrop.browse.shopAll';
+  // Fix round 2, fix 5: the "Sold" switch's page is "Sold items | CapeSwap", like its heading
+  const pageNameId = options.soldView
+    ? 'HeroDrop.browse.soldItems'
+    : isDeals
+    ? 'HeroDrop.browse.deals'
+    : 'HeroDrop.browse.shopAll';
   const schemaTitle = searchedWords
     ? intl.formatMessage(
         { id: 'HeroDrop.search.tabTitleWords' },
@@ -621,6 +627,7 @@ export const getDerivedRenderData = ({
   searchInProgress,
   currentPathParams = {},
   currentUser,
+  soldView = false,
 }) => {
   const { listingType: listingTypePathParam } = currentPathParams;
 
@@ -734,7 +741,8 @@ export const getDerivedRenderData = ({
     intl,
     routeConfiguration,
     config,
-    pageHeading
+    pageHeading,
+    { soldView }
   );
 
   return {

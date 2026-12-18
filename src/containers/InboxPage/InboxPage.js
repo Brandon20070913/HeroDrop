@@ -369,7 +369,8 @@ export const InboxPageComponent = props => {
   // are replaced by plain ones, under new keys so the Console's old texts don't win.
   const ordersTitle = intl.formatMessage({ id: 'HeroDrop.inbox.ordersTitle' });
   const salesTitle = intl.formatMessage({ id: 'HeroDrop.inbox.salesTitle' });
-  const offersTitle = intl.formatMessage({ id: 'HeroDrop.offers.inbox.title' });
+  // Fix round 2, fix 5: "Inbox: Offers | CapeSwap", like the other two tabs
+  const offersTitle = intl.formatMessage({ id: 'HeroDrop.routeTitle.inboxOffers' });
   const search = parse(location.search);
   // Pre-launch fix 1: a checkout that was started and never paid ("Payment expired") is not a
   // purchase. Purchases leaves these out; a small link under the list opens them

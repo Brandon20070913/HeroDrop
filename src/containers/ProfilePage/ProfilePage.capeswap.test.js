@@ -887,7 +887,7 @@ describe('Follow a seller (FOLLOW_SELLERS) on the seller page', () => {
 });
 
 describe('CapeSwap profile: link preview', () => {
-  it('titles the page "@vaultkid on CapeSwap"', async () => {
+  it('fix round 2: names the tab after the heading, and the link preview "@vaultkid on CapeSwap"', async () => {
     await renderProfile(
       stateFor({ viewer: 'loggedOut', profile: { sales: 42, rating: { average: 4.9, count: 38 } } })
     );
@@ -895,8 +895,11 @@ describe('CapeSwap profile: link preview', () => {
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
-    // (the test setup's site name is MarketplaceX, so the tab title also names it)
-    expect(document.title).toBe('@vaultkid on CapeSwap | MarketplaceX');
+    // (the test setup's site name is MarketplaceX)
+    expect(document.title).toBe('@vaultkid | MarketplaceX');
+    expect(document.querySelector('meta[property="og:title"]').getAttribute('content')).toBe(
+      '@vaultkid on CapeSwap'
+    );
   });
 });
 

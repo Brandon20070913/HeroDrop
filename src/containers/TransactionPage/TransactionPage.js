@@ -1194,27 +1194,17 @@ export const TransactionPageComponent = props => {
     (process?.transitions?.CUSTOMER_MAKE_COUNTER_OFFER ||
       process?.transitions?.PROVIDER_MAKE_COUNTER_OFFER);
 
-  const pageHeading = isDataAvailable
-    ? intl.formatMessage(
-        {
-          id: `TransactionPage.${processName}.${transactionRole}.${stateData.processState}.title`,
-        },
-        {
-          customerName: customer?.attributes.profile.displayName,
-          providerName: provider?.attributes.profile.displayName,
-        }
-      )
-    : null;
-
   // User friction X5: the stock title says "Sale details", which is right for the seller only.
   // The buyer's own order gets its own title.
+  // Fix round 2, fix 5: "Order details: X-Men #1 | CapeSwap". The state line ("Your payment was
+  // successful!") no longer sits between the item and the site's name.
   const schemaTitleId = isCustomerRole
-    ? 'HeroDrop.transactionPage.orderSchemaTitle'
-    : 'TransactionPage.schemaTitle';
+    ? 'HeroDrop.pageTitle.orderDetails'
+    : 'HeroDrop.pageTitle.saleDetails';
 
   return (
     <Page
-      title={intl.formatMessage({ id: schemaTitleId }, { title: listingTitle, h1: pageHeading })}
+      title={intl.formatMessage({ id: schemaTitleId }, { title: listingTitle })}
       scrollingDisabled={scrollingDisabled}
     >
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>

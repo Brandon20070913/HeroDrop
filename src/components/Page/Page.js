@@ -140,8 +140,10 @@ class PageComponent extends Component {
     const marketplaceName = config.marketplaceName;
     const schemaTitle = intl.formatMessage({ id: 'Page.schemaTitle' }, { marketplaceName });
     const schemaDescription = intl.formatMessage({ id: 'Page.schemaDescription' });
-    // (every tab title ends with the site's name: src/util/capeswapPageTitle.js)
-    const pageTitle = title ? withSiteName(title, marketplaceName) : schemaTitle;
+    // (every tab title is "Page name | CapeSwap": src/util/capeswapPageTitle.js)
+    // Fix round 2, fix 5: a page without a title of its own keeps its route's title
+    // (src/routing/routeTitles.js) instead of a bare "CapeSwap".
+    const pageTitle = title ? withSiteName(title, marketplaceName) : null;
     const pageDescription = description || schemaDescription;
     const {
       title: socialSharingTitle,
@@ -177,7 +179,7 @@ class PageComponent extends Component {
       {
         author,
         openGraphType,
-        socialSharingTitle: socialSharingTitle || pageTitle,
+        socialSharingTitle: socialSharingTitle || pageTitle || schemaTitle,
         socialSharingDescription: socialSharingDescription || pageDescription,
         description: pageDescription,
         facebookImages: facebookImgs,
@@ -260,14 +262,18 @@ class PageComponent extends Component {
         className={classNames(classes, { [css.withBottomBar]: hasBottomBar })}
         style={styles}
       >
+        {/* Fix round 2, fix 5: defer={false} sets the tab title at once, also in a tab that is in
+            the background (the deferred update waits for the next frame, which a background tab
+            never draws) */}
         <Helmet
+          defer={false}
           htmlAttributes={{
             lang: intl.locale,
             // CapeSwap new 12 (7): Arabic is laid out right to left (nothing changes otherwise)
             ...(directionOfLocale(intl.locale) === 'rtl' ? { dir: 'rtl' } : {}),
           }}
         >
-          <title>{pageTitle}</title>
+          {pageTitle ? <title>{pageTitle}</title> : null}
           {referrer ? <meta name="referrer" content={referrer} /> : null}
           <link rel="canonical" href={canonicalUrl} />
 

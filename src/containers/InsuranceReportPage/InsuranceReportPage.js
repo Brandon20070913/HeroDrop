@@ -172,7 +172,8 @@ export const InsuranceReportPageComponent = props => {
   const converted = !!display && display.code !== 'USD';
 
   return (
-    <Page title={t('pageTitle')} scrollingDisabled={false} noIndex>
+    // Fix round 2, fix 5: the tab is named after the heading, "Collection insurance report"
+    <Page title={t('title')} scrollingDisabled={false} noIndex>
       <main className={css.root}>
         <div className={css.toolbar}>
           {userId ? (

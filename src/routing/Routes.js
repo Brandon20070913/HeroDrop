@@ -2,12 +2,16 @@ import React, { Component } from 'react';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
 import { Switch, Route, withRouter } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 
 import { useRouteConfiguration } from '../context/routeConfigurationContext';
 import { propTypes } from '../util/types';
 import * as log from '../util/log';
 import { canonicalRoutePath } from '../util/routes';
 import { useConfiguration } from '../context/configurationContext';
+import { useIntl } from '../util/reactIntl';
+import { withSiteName } from '../util/capeswapPageTitle';
+import { routeTitleId } from './routeTitles';
 
 import { locationChanged } from '../ducks/routing.duck';
 
@@ -25,6 +29,26 @@ const isBanned = currentUser => {
   const isBrowser = typeof window !== 'undefined';
   // Future todo: currentUser?.attributes?.state === 'banned'
   return isBrowser && currentUser?.attributes?.banned === true;
+};
+
+/**
+ * Fix round 2, fix 5: the route's own tab title, "Page name | CapeSwap" (routeTitles.js). It is
+ * there before the page draws: in the server's page, while a page's code downloads, and on a
+ * members-only page the server sends empty. The page's own title replaces it once it draws.
+ * defer={false} sets it at once, also in a tab that is in the background.
+ */
+const RouteTitle = props => {
+  const { routeName, params, search } = props;
+  const intl = useIntl();
+  const config = useConfiguration();
+  const id = routeTitleId(routeName, { params, search });
+  const pageName = intl.messages?.[id] ? intl.formatMessage({ id }) : '';
+  const title = withSiteName(pageName, config?.marketplaceName);
+  return title ? (
+    <Helmet defer={false}>
+      <title>{title}</title>
+    </Helmet>
+  ) : null;
 };
 
 const canShowComponent = props => {
@@ -201,8 +225,12 @@ class RouteComponentRenderer extends Component {
       typeof RouteComponent?.preload === 'function' ? { fallback: <PageLoadingFallback /> } : {};
     // The loading line sits next to the page, so it is only in the server's HTML when the server
     // drew the page (members-only pages come from the server empty).
+    const routeTitle = (
+      <RouteTitle routeName={route.name} params={match.params} search={location.search} />
+    );
     return canShow ? (
       <>
+        {routeTitle}
         <FirstLoadBar />
         <LoadableComponentErrorBoundary resetKey={`${location.pathname}${location.search}`}>
           <RouteComponent
@@ -217,10 +245,13 @@ class RouteComponentRenderer extends Component {
     ) : isBannedFromAuthPages || accountMarkedDeleted ? (
       <NamedRedirect name="LandingPage" />
     ) : (
-      <NamedRedirect
-        name={authPage}
-        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
-      />
+      <>
+        {routeTitle}
+        <NamedRedirect
+          name={authPage}
+          state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+        />
+      </>
     );
   }
 }
