@@ -102,9 +102,7 @@ describe('SectionFreshDrops', () => {
       within(first).getByText('HeroDrop.homeSections.freshDrops.listedAgo')
     ).toBeInTheDocument();
     expect(within(first).getByRole('link')).toHaveAttribute('href', '/l/listing-a/a');
-    expect(
-      within(first).getByRole('button', { name: 'HeroDrop.hearts.save' })
-    ).toBeInTheDocument();
+    expect(within(first).getByRole('button', { name: 'HeroDrop.hearts.save' })).toBeInTheDocument();
 
     // No "Be the first to list one" card with 4 listings or more
     expect(
