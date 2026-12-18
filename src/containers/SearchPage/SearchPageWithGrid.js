@@ -22,7 +22,7 @@ import {
 } from './SearchPage.shared';
 
 import FilterComponent from './FilterComponent';
-import BrowseHeader, { getCategoryPath } from './BrowseHeader/BrowseHeader';
+import BrowseHeader, { getCategoryPath, isDealsSearch } from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
 import { getPickedFilters } from './SearchFiltersMobile/pickedFilters';
 import SortBy from './SortBy/SortBy';
@@ -270,6 +270,11 @@ export class SearchPageComponent extends Component {
           <BrowseHeader
             categoryPath={categoryPath}
             keywords={validQueryParams.keywords}
+            // Pre-launch fix 4: Shop all with the lowest price first is the "Deals" page
+            deals={isDealsSearch(validQueryParams, {
+              hasCategory: categoryPath.length > 0,
+              soldView,
+            })}
             resultsCount={totalItems}
             listingsAreLoaded={listingsAreLoaded && !soldView}
             searchInProgress={searchInProgress && !soldView}

@@ -32,6 +32,7 @@ const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwa
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
 // CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following
+const CapeSwapAddressesPage = loadable(() => import(/* webpackChunkName: "CapeSwapAddressesPage" */ '../containers/CapeSwapAddressesPage/CapeSwapAddressesPage'));
 const CapeSwapFollowingPage = loadable(() => import(/* webpackChunkName: "CapeSwapFollowingPage" */ '../containers/CapeSwapFollowingPage/CapeSwapFollowingPage'));
 const CapeSwapKlarnaReturnPage = loadable(() => import(/* webpackChunkName: "CapeSwapKlarnaReturnPage" */ '../containers/CapeSwapKlarnaReturnPage/CapeSwapKlarnaReturnPage'));
 const EditListingPage = loadable(() => import(/* webpackChunkName: "EditListingPage" */ '../containers/EditListingPage/EditListingPage'));
@@ -100,7 +101,8 @@ export const ACCOUNT_SETTINGS_PAGES = [
   'ManageAccountPage',
   'ShipFromPage',
   'CapeSwapAlertsPage',
-  'CapeSwapFollowingPage'
+  'CapeSwapFollowingPage',
+  'CapeSwapAddressesPage',
 ];
 
 // https://en.wikipedia.org/wiki/Universally_unique_identifier#Nil_UUID
@@ -589,6 +591,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapFollowingPage,
+    },
+    // Pre-launch fix 4: the member's saved shipping addresses (the address book of faster
+    // checkout). "Not found" while CHECKOUT_FAST is off.
+    {
+      path: '/account/addresses',
+      name: 'CapeSwapAddressesPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapAddressesPage,
     },
     {
       path: '/account/change-password',

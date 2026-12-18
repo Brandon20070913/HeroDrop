@@ -38,10 +38,35 @@ export const getCategoryPath = (categoryConfiguration, queryParams) => {
   return path;
 };
 
+// "Lowest price first", as the sort is written in the page address
+const DEALS_SORT = '-price';
+
+/**
+ * Pre-launch fix 4: is this the "Deals" page? The "Deals" menu item opens Shop all with the
+ * lowest price first (/s?sort=-price), and that page is called "Deals".
+ *
+ * It is "Deals" wherever the page would otherwise be called "Shop all": with searched words
+ * the page is named after the words, and with a picked category after the category, as before.
+ * The list of sold items is never "Deals": nothing there is for sale.
+ *
+ * @param {Object?} queryParams the search parameters in the page address
+ * @param {Object?} options
+ * @param {boolean?} options.hasCategory a category is picked
+ * @param {boolean?} options.soldView the "Sold" switch is on
+ * @returns {boolean}
+ */
+export const isDealsSearch = (queryParams, { hasCategory = false, soldView = false } = {}) => {
+  const { sort, keywords, address } = queryParams || {};
+  const hasWords = [keywords, address].some(w => typeof w === 'string' && w.trim().length > 0);
+  return sort === DEALS_SORT && !hasWords && !hasCategory && !soldView;
+};
+
 /**
  * HeroDrop: the top of the browse page.
  * A breadcrumb line ("Home / Shop all"), the page title ("Shop all", or the name of the picked
  * category) with the number of results under it, and the sort options at the right.
+ * Pre-launch fix 4: on the "Deals" page (Shop all, lowest price first) the title is "Deals"
+ * and the line reads "Home / Shop all / Deals".
  *
  * @component
  * @param {Object} props
@@ -49,6 +74,7 @@ export const getCategoryPath = (categoryConfiguration, queryParams) => {
  * @param {string?} props.rootClassName overwrite components own css.root
  * @param {Array<Object>?} props.categoryPath the picked category, from getCategoryPath()
  * @param {string?} props.keywords the words searched for, if any
+ * @param {boolean?} props.deals this is the "Deals" page: see isDealsSearch()
  * @param {number?} props.resultsCount how many listings the search found
  * @param {boolean?} props.listingsAreLoaded
  * @param {boolean?} props.searchInProgress
@@ -62,6 +88,7 @@ const BrowseHeader = props => {
     className,
     categoryPath = [],
     keywords,
+    deals = false,
     resultsCount,
     listingsAreLoaded,
     searchInProgress = false,
@@ -84,11 +111,14 @@ const BrowseHeader = props => {
         { keywords: searchWords, category: categoryName }
       )
     : null;
+  // Pre-launch fix 4: "Deals" takes the place of "Shop all", never of words or a category
+  const isDeals = deals && !hasWords && !hasCategory;
+  const pageName = isDeals ? intl.formatMessage({ id: 'HeroDrop.browse.deals' }) : shopAll;
   const crumbTitle = hasWords
     ? intl.formatMessage({ id: 'HeroDrop.browse.resultsFor' }, { keywords: searchWords })
-    : categoryName || shopAll;
-  const title = resultsTitle || categoryName || shopAll;
-  const showShopAllLink = hasCategory || hasWords;
+    : categoryName || pageName;
+  const title = resultsTitle || categoryName || pageName;
+  const showShopAllLink = hasCategory || hasWords || isDeals;
 
   return (
     <header className={classes}>

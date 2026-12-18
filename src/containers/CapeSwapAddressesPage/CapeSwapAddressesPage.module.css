@@ -1,0 +1,361 @@
+@import '../../styles/customMediaQueries.css';
+
+/* Pre-launch fix 4: Account settings > Addresses. The same frame as the Following and Alerts
+   pages. Phone first: every button is 44px tall. */
+.content {
+  @media (--viewportMedium) {
+    margin: 32px auto 0 auto;
+    max-width: 720px;
+  }
+
+  @media (--viewportLarge) {
+    margin: 0;
+  }
+}
+
+.content > h1 {
+  margin: 0 0 16px 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.015em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0 0 20px 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+.desktopTopbar,
+.mobileTopbar {
+  box-shadow: none;
+}
+
+.intro,
+.note {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.note {
+  margin: 12px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.section {
+  margin: 28px 0 0 0;
+  padding: 24px 0 0 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.section:last-child {
+  margin-bottom: 48px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px 0;
+}
+
+.sectionTitle {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+}
+
+.sectionHead .sectionTitle {
+  margin: 0;
+}
+
+.count {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+  white-space: nowrap;
+}
+
+/* The friendly box when there is nothing yet: a gray tile, like "no results" on browse */
+.empty {
+  margin: 0;
+  padding: 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+.emptyTitle {
+  margin: 0 0 4px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.emptyText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+/* "Address saved." */
+.notice {
+  margin: 0 0 12px 0;
+  padding: 10px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 12px;
+
+  &:empty {
+    display: none;
+  }
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.error {
+  min-height: 20px;
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--colorFail);
+}
+
+/* ================ The saved addresses ================ */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* On a phone the buttons sit under the address; from tablet width up, at its right */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  min-width: 0;
+
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.address {
+  display: block;
+  min-width: 0;
+}
+
+.addressName {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.addressLine {
+  display: block;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+.defaultPill {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-yellow);
+  border-radius: 999px;
+}
+
+.rowActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  @media (--viewportMedium) {
+    flex: none;
+    align-items: flex-end;
+  }
+}
+
+.rowButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rowButton {
+  flex: none;
+}
+
+.ask {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* ================ Add an address ================ */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  max-width: 480px;
+}
+
+.field {
+  margin: 0;
+  min-width: 0;
+}
+
+.twoFields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+  }
+}
+
+.twoFields > .field {
+  @media (--viewportMedium) {
+    flex: 1;
+  }
+}
+
+/* "Country United States": every address added here is in the United States */
+.country {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.countryLabel {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+/* "Did you mean this address?" */
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+
+  &[hidden] {
+    display: none;
+  }
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.checkTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.checkText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+}
+
+.checkButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.submit {
+  margin: 4px 0 0 0;
+
+  @media (--viewportMedium) {
+    width: auto;
+    min-width: 200px;
+    align-self: flex-start;
+    padding: 0 28px;
+  }
+}
