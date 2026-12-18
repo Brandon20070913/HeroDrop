@@ -131,7 +131,8 @@ export const expressEventOf = (ev, afterComplete) => {
 };
 
 // What the buyer is told next to the button when a wallet payment stops before Stripe is asked
-// (the names of HeroDrop.checkoutWallets.problem.* in en.json)
+// (the names of HeroDrop.checkoutWallets.problem.* in en.json). "cardOnly" is used for both of
+// Stripe's buttons: the older Payment Request Button stops on the same orders.
 export const EXPRESS_PROBLEM_NOT_STARTED = 'notStarted';
 export const EXPRESS_PROBLEM_CARD_ONLY = 'cardOnly';
 
@@ -152,7 +153,8 @@ export const expressProblemError = (problem, message) => {
  * A payment that was set up to keep its card for later ("Save this card" was ticked when the
  * order was started with a typed card). A wallet's card is never saved, and Stripe confirms a
  * payment with this button only when both say the same about saving, so such an order is
- * finished with a card.
+ * finished with a card. The older Payment Request Button stops on such an order as well:
+ * confirming it there would have Stripe keep the wallet's card.
  *
  * @param {Object?} paymentIntent Stripe's PaymentIntent, as the browser reads it
  * @returns {boolean}

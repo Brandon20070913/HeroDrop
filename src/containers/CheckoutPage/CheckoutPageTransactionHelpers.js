@@ -442,6 +442,25 @@ export const processCheckoutWithPayment = (orderParams, extraPaymentParams) => {
     : handlePaymentIntentCreationWithCard(orderParams);
 };
 
+// CapeSwap Apple Pay and Google Pay, both of Stripe's buttons: an order that was started with a
+// typed card and "Save this card" keeps its card for later at Stripe. A wallet's card is never
+// saved, so that order is finished with a card. This asks Stripe about an order that was
+// started earlier, and answers true when it keeps its card. (When Stripe does not answer, the
+// confirmation that follows asks it again.)
+const walletOrderKeepsCard = (startedEarlier, stripe, clientSecret) =>
+  startedEarlier
+    ? Promise.resolve()
+        .then(() => stripe.retrievePaymentIntent(clientSecret))
+        .then(response => keepsCardForLater(response?.paymentIntent), () => false)
+    : Promise.resolve(false);
+
+// What the page is told when such an order is stopped
+const cardOnlyError = () =>
+  expressProblemError(
+    EXPRESS_PROBLEM_CARD_ONLY,
+    'This order keeps its card for later, so a wallet cannot pay it.'
+  );
+
 /**
  * CapeSwap Apple Pay and Google Pay (Build 2): the checkout sequence for Stripe's Payment
  * Request Button, as in Sharetribe's guide:
@@ -479,6 +498,8 @@ export const processCheckoutWithPRBPayment = (orderParams, extraPaymentParams) =
     PAYMENT_METHOD_CARD
   );
   const processAlias = pageData?.listing?.attributes?.publicData?.transactionProcessAlias;
+  // The order was started by an earlier press (a card that was declined, say)
+  const startedEarlier = !!storedTx.attributes.protectedData?.stripePaymentIntents;
 
   // Step 1: initiate order by requesting payment from Marketplace API (the same as with a card)
   const fnRequestPayment = fnParams => {
@@ -520,31 +541,42 @@ export const processCheckoutWithPRBPayment = (orderParams, extraPaymentParams) =
       return Promise.resolve({ transactionId: order?.id, paymentIntent });
     }
 
-    // Phase 1: confirm with the wallet's payment method, without letting Stripe.js open
-    // anything on top of the wallet's sheet. Then the sheet is told how it went, right away.
-    return onConfirmCardPayment({
-      stripe,
-      stripePaymentIntentClientSecret,
-      paymentParams: { payment_method: ev.paymentMethod.id },
-      confirmOptions: { handleActions: false },
-      orderId: order?.id,
-    }).then(
-      firstResult => {
-        ev.complete('success');
-        // Phase 2: the bank wants one more step from the buyer (3D Secure). The sheet has
-        // closed, so Stripe.js can show it now.
-        if (firstResult?.paymentIntent?.status === 'requires_action') {
-          return onConfirmCardPayment({
-            stripe,
-            stripePaymentIntentClientSecret,
-            orderId: order?.id,
-          });
+    // An order that was started with a typed card and "Save this card" keeps its card for
+    // later. A wallet's card is never saved: that order is finished with a card.
+    return walletOrderKeepsCard(startedEarlier, stripe, stripePaymentIntentClientSecret).then(
+      keepsCard => {
+        if (keepsCard) {
+          ev.complete('fail');
+          throw cardOnlyError();
         }
-        return firstResult;
-      },
-      err => {
-        ev.complete('fail');
-        throw err;
+        // Phase 1: confirm with the wallet's payment method, without letting Stripe.js open
+        // anything on top of the wallet's sheet. Then the sheet is told how it went, right
+        // away.
+        return onConfirmCardPayment({
+          stripe,
+          stripePaymentIntentClientSecret,
+          paymentParams: { payment_method: ev.paymentMethod.id },
+          confirmOptions: { handleActions: false },
+          orderId: order?.id,
+        }).then(
+          firstResult => {
+            ev.complete('success');
+            // Phase 2: the bank wants one more step from the buyer (3D Secure). The sheet has
+            // closed, so Stripe.js can show it now.
+            if (firstResult?.paymentIntent?.status === 'requires_action') {
+              return onConfirmCardPayment({
+                stripe,
+                stripePaymentIntentClientSecret,
+                orderId: order?.id,
+              });
+            }
+            return firstResult;
+          },
+          err => {
+            ev.complete('fail');
+            throw err;
+          }
+        );
       }
     );
   };
@@ -696,23 +728,12 @@ export const processCheckoutWithExpressPayment = (orderParams, extraPaymentParam
 
     // An order that was started with a typed card and "Save this card" keeps its card for
     // later. A wallet's card is never saved: that order is finished with a card.
-    const savesCard = startedEarlier
-      ? Promise.resolve()
-          .then(() => stripe.retrievePaymentIntent(stripePaymentIntentClientSecret))
-          .then(
-            response => keepsCardForLater(response?.paymentIntent),
-            // Stripe did not answer: the confirmation below asks it again
-            () => false
-          )
-      : Promise.resolve(false);
+    const savesCard = walletOrderKeepsCard(startedEarlier, stripe, stripePaymentIntentClientSecret);
 
     return savesCard.then(keepsCard => {
       if (keepsCard) {
         ev.complete('fail');
-        throw expressProblemError(
-          EXPRESS_PROBLEM_CARD_ONLY,
-          'This order keeps its card for later, so a wallet cannot pay it.'
-        );
+        throw cardOnlyError();
       }
       return onConfirmCardPayment({
         stripe,

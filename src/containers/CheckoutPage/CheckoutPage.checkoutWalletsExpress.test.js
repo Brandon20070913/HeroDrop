@@ -665,7 +665,7 @@ describe("CheckoutPage with Stripe's newer wallet button", () => {
       );
     });
 
-    it('is not held up for the older button: that one pays as it did', async () => {
+    it('is stopped the same way with the older button', async () => {
       const before = propsOf(buyerOf({ book: [HOME] }));
       const props = {
         ...before,
@@ -679,10 +679,10 @@ describe("CheckoutPage with Stripe's newer wallet button", () => {
       const click = { preventDefault: jest.fn() };
       const oldButton = stripe.created.find(el => el.type === 'paymentRequestButton');
       act(() => oldButton.report('click', click));
-      expect(click.preventDefault).not.toHaveBeenCalled();
-      expect(
-        screen.queryByText('HeroDrop.checkoutWallets.problem.cardOnly')
-      ).not.toBeInTheDocument();
+      expect(click.preventDefault).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'HeroDrop.checkoutWallets.problem.cardOnly'
+      );
     });
   });
 });
