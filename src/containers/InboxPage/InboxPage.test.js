@@ -889,4 +889,103 @@ describe('InboxPage', () => {
       expect(screen.queryByRole('textbox')).toBeNull();
     });
   });
+
+  // CapeSwap pre-launch fix 1: a checkout that was started and never paid ("Payment expired")
+  // is not a purchase. It is off Purchases, and under a small link for 24 hours.
+  describe('CapeSwap unfinished checkouts', () => {
+    const { userEvent } = testingLibrary;
+    const me = createCurrentUser('customer');
+    const hoursAgo = hours => new Date(Date.now() - hours * 60 * 60 * 1000);
+    const txOf = (id, lastTransition, lastTransitionedAt) =>
+      createTransaction({
+        id,
+        lastTransition,
+        customer,
+        provider,
+        listing,
+        lastTransitionedAt,
+        lineItems,
+      });
+    const paid = txOf('paid1', purchaseTransitions.CONFIRM_PAYMENT, hoursAgo(30));
+    const fresh = txOf('expired-fresh', purchaseTransitions.EXPIRE_PAYMENT, hoursAgo(2));
+    const old = txOf('expired-old', purchaseTransitions.EXPIRE_PAYMENT, hoursAgo(25));
+    const klarna = txOf('klarna-fresh', purchaseTransitions.EXPIRE_KLARNA_PAYMENT, hoursAgo(3));
+    const all = [paid, fresh, old, klarna];
+    const stateOf = (unfinishedCount, txs = all) => ({
+      InboxPage: {
+        fetchInProgress: false,
+        fetchOrdersOrSalesError: null,
+        pagination: { page: 1, perPage: 10, totalItems: txs.length, totalPages: 1 },
+        transactionRefs: txs.map(tx => ({ id: tx.id, type: tx.type })),
+        unfinishedCount,
+      },
+      marketplaceData: {
+        entities: {
+          transaction: Object.fromEntries(txs.map(tx => [tx.id.uuid, tx])),
+          user: { customer, provider },
+          listing: { listing1: listing },
+        },
+      },
+      user: {
+        currentUser: me,
+        currentUserHasListings: false,
+        sendVerificationEmailInProgress: false,
+      },
+    });
+    const propsFor = tab => ({
+      params: { tab },
+      scrollingDisabled: false,
+      onManageDisableScrolling: noop,
+      sendVerificationEmailInProgress: false,
+      onResendVerificationEmail: noop,
+    });
+    const rowLinks = () =>
+      screen.queryAllByRole('link', { name: /listing1/i }).map(a => a.getAttribute('href'));
+
+    it('keeps a payment that expired off Purchases, and links to it in small print', async () => {
+      render(<InboxPage {...propsFor('orders')} />, { initialState: stateOf(2) });
+      await waitFor(() => {
+        expect(rowLinks()).toEqual(['/order/paid1']);
+      });
+      expect(screen.queryByText(/payment-expired\.status/)).toBeNull();
+      const link = screen.getByRole('link', { name: 'HeroDrop.inbox.unfinished.link' });
+      expect(link.getAttribute('href')).toBe('/inbox/orders?view=unfinished');
+    });
+
+    it('has no link when there is no unfinished checkout from the last 24 hours', async () => {
+      render(<InboxPage {...propsFor('orders')} />, { initialState: stateOf(0, [paid, old]) });
+      await waitFor(() => {
+        expect(rowLinks()).toEqual(['/order/paid1']);
+      });
+      expect(screen.queryByRole('link', { name: 'HeroDrop.inbox.unfinished.link' })).toBeNull();
+    });
+
+    it('lists them behind the link for 24 hours, with a way back and no sort box', async () => {
+      const user = userEvent.setup();
+      render(<InboxPage {...propsFor('orders')} />, { initialState: stateOf(2) });
+      await user.click(await screen.findByRole('link', { name: 'HeroDrop.inbox.unfinished.link' }));
+      await waitFor(() => {
+        expect(
+          screen.getByRole('heading', { name: 'HeroDrop.inbox.unfinished.title' })
+        ).toBeInTheDocument();
+      });
+      // The two from the last 24 hours. Not the paid order, not the one from 25 hours ago.
+      expect(rowLinks().sort()).toEqual(['/order/expired-fresh', '/order/klarna-fresh']);
+      expect(screen.getByText('HeroDrop.inbox.unfinished.note')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'HeroDrop.inbox.unfinished.link' })).toBeNull();
+      expect(
+        screen.getByRole('link', { name: 'HeroDrop.inbox.unfinished.back' }).getAttribute('href')
+      ).toBe('/inbox/orders');
+    });
+
+    it("leaves a seller's Sales list as it was", async () => {
+      const sellerState = stateOf(0, [paid, fresh]);
+      sellerState.user.currentUser = createCurrentUser('provider');
+      render(<InboxPage {...propsFor('sales')} />, { initialState: sellerState });
+      await waitFor(() => {
+        expect(rowLinks().sort()).toEqual(['/sale/expired-fresh', '/sale/paid1']);
+      });
+      expect(screen.queryByRole('link', { name: 'HeroDrop.inbox.unfinished.link' })).toBeNull();
+    });
+  });
 });

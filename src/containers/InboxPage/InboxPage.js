@@ -36,6 +36,12 @@ import {
 
 import { useNow, useOffersOn } from '../../util/capeswapOffers';
 import { isUnpaidOfferStep } from '../../util/capeswapOffersCore';
+import {
+  UNFINISHED_VIEW,
+  isShownUnfinishedCheckout,
+  isUnfinishedCheckout,
+  isUnfinishedView,
+} from '../../util/capeswapUnfinishedCheckouts';
 
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
@@ -312,6 +318,7 @@ export const InboxItem = props => {
  * @param {number} props.providerNotificationCount - The provider notification count
  * @param {number} props.customerNotificationCount - The customer notification count
  * @param {Object} props.unreadChatIds - { order, sale }: orders with a new message (user friction 46)
+ * @param {number} props.unfinishedCount - Pre-launch fix 1: the buyer's unfinished checkouts (payments that expired in the last 24 hours)
  * @param {boolean} props.scrollingDisabled - Whether scrolling is disabled
  * @param {Array<propTypes.transaction>} props.transactions - The transactions array
  * @param {Object} props.intl - The intl object
@@ -333,6 +340,7 @@ export const InboxPageComponent = props => {
     customerNotificationCount = 0,
     offerNotificationCount = 0,
     unreadChatIds = null,
+    unfinishedCount = 0,
     scrollingDisabled,
     transactions,
   } = props;
@@ -361,8 +369,18 @@ export const InboxPageComponent = props => {
   const ordersTitle = intl.formatMessage({ id: 'HeroDrop.inbox.ordersTitle' });
   const salesTitle = intl.formatMessage({ id: 'HeroDrop.inbox.salesTitle' });
   const offersTitle = intl.formatMessage({ id: 'HeroDrop.offers.inbox.title' });
-  const title = isOffers ? offersTitle : isOrders ? ordersTitle : salesTitle;
   const search = parse(location.search);
+  // Pre-launch fix 1: a checkout that was started and never paid ("Payment expired") is not a
+  // purchase. Purchases leaves these out; a small link under the list opens them
+  // (?view=unfinished), for 24 hours after they expired.
+  const isUnfinished = isOrders && isUnfinishedView(search);
+  const title = isOffers
+    ? offersTitle
+    : isUnfinished
+    ? intl.formatMessage({ id: 'HeroDrop.inbox.unfinished.pageTitle' })
+    : isOrders
+    ? ordersTitle
+    : salesTitle;
 
   const pickType = lt => conf => conf.listingType === lt;
   const findListingTypeConfig = publicData => {
@@ -378,6 +396,11 @@ export const InboxPageComponent = props => {
     // CapeSwap offers (Build 6): an offer that was not paid is not an order or a sale. It is
     // on the Offers tab (also if OFFERS was on once and is off now).
     if (isUnpaidOfferStep(tx?.attributes?.lastTransition)) {
+      return null;
+    }
+    // Pre-launch fix 1: unfinished checkouts are rows of their own small list only, and only
+    // for 24 hours
+    if (isOrders && (isUnfinished ? !isShownUnfinishedCheckout(tx) : isUnfinishedCheckout(tx))) {
       return null;
     }
     const transactionRole = isOrders ? TX_TRANSITION_ACTOR_CUSTOMER : TX_TRANSITION_ACTOR_PROVIDER;
@@ -522,7 +545,20 @@ export const InboxPageComponent = props => {
         }
         footer={<FooterContainer />}
       >
-        {isOffers ? null : (
+        {isUnfinished ? (
+          <div className={css.unfinishedIntro}>
+            <h2 className={css.unfinishedTitle}>
+              <FormattedMessage id="HeroDrop.inbox.unfinished.title" />
+            </h2>
+            <p className={css.unfinishedNote}>
+              <FormattedMessage id="HeroDrop.inbox.unfinished.note" />
+            </p>
+            <NamedLink className={css.unfinishedLink} name="InboxPage" params={{ tab: 'orders' }}>
+              <FormattedMessage id="HeroDrop.inbox.unfinished.back" />
+            </NamedLink>
+          </div>
+        ) : null}
+        {isOffers || isUnfinished ? null : (
           <InboxSearchForm
             onSubmit={() => {}}
             onSelect={handleSortSelect(tab, routeConfiguration, history)}
@@ -603,7 +639,13 @@ export const InboxPageComponent = props => {
             {hasNoResults ? (
               <li key="noResults" className={css.noResults}>
                 <FormattedMessage
-                  id={isOrders ? 'InboxPage.noOrdersFound' : 'InboxPage.noSalesFound'}
+                  id={
+                    isUnfinished
+                      ? 'HeroDrop.inbox.unfinished.none'
+                      : isOrders
+                      ? 'InboxPage.noOrdersFound'
+                      : 'InboxPage.noSalesFound'
+                  }
                 />
               </li>
             ) : null}
@@ -620,13 +662,34 @@ export const InboxPageComponent = props => {
             pagination={pagination}
           />
         ) : null}
+        {isOrders && !isUnfinished && !fetchInProgress && unfinishedCount > 0 ? (
+          <p className={css.unfinishedLinkRow}>
+            <NamedLink
+              className={css.unfinishedLink}
+              name="InboxPage"
+              params={{ tab: 'orders' }}
+              to={{ search: `?view=${UNFINISHED_VIEW}` }}
+            >
+              <FormattedMessage
+                id="HeroDrop.inbox.unfinished.link"
+                values={{ count: unfinishedCount }}
+              />
+            </NamedLink>
+          </p>
+        ) : null}
       </LayoutSideNavigation>
     </Page>
   );
 };
 
 const mapStateToProps = state => {
-  const { fetchInProgress, fetchOrdersOrSalesError, pagination, transactionRefs } = state.InboxPage;
+  const {
+    fetchInProgress,
+    fetchOrdersOrSalesError,
+    pagination,
+    transactionRefs,
+    unfinishedCount,
+  } = state.InboxPage;
   const {
     currentUser,
     currentUserSaleNotificationCount,
@@ -643,6 +706,7 @@ const mapStateToProps = state => {
     customerNotificationCount: currentUserOrderNotificationCount,
     offerNotificationCount: currentUserOfferNotificationCount,
     unreadChatIds,
+    unfinishedCount,
     scrollingDisabled: isScrollingDisabled(state),
     transactions: getMarketplaceEntities(state, transactionRefs),
   };

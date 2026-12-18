@@ -10,6 +10,7 @@ import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { isBadgeGuideOn, isSellerBadgesOn } from '../../util/capeswapSellerTrust';
 import { isBuyerBadgesOn } from '../../util/capeswapBuyerTrust';
 import { isLeaderboardsOn, isRanksOn, HERO, LEGEND, ROOKIE } from '../../util/capeswapRanks';
+import { useOffersOn } from '../../util/capeswapOffers';
 
 import { LayoutSingleColumn, NamedLink, Page } from '../../components';
 import {
@@ -78,12 +79,22 @@ const rankRuleValues = () => {
 /**
  * One badge: its sign, fun name, plain meaning and rule
  */
-// User friction Q2: in the Terms (13.4) a "failed deal" is an order CapeSwap cancels because the
-// buyer was at fault, and that is what the buyer pause counts. The Good Citizen badge counts unpaid
-// orders, so its words say "unpaid orders". The rule itself is unchanged. New keys, because texts
-// set in Console win over en.json.
-const BUYER_RULE_IDS = { 'good-citizen': 'HeroDrop.buyerBadges.rule.goodCitizenUnpaid' };
-const buyerRuleIdOf = id => BUYER_RULE_IDS[id] || `HeroDrop.buyerBadges.rule.${id}`;
+// Pre-launch fix 1: a checkout that was started and never paid (the payment expired) does not
+// count against a buyer any more, so the words no longer say "unpaid orders". What still breaks
+// a clean record: a denied claim and, while offers are on, an accepted offer left unpaid. New
+// keys, because texts set in Console win over en.json.
+const GOOD_CITIZEN_RULE_IDS = {
+  offers: 'HeroDrop.buyerBadges.rule.goodCitizenOffers',
+  plain: 'HeroDrop.buyerBadges.rule.goodCitizenClaims',
+};
+const RANKS_SMALL_PRINT_IDS = {
+  offers: 'HeroDrop.badgeGuide.ranksSmallPrintOffers',
+  plain: 'HeroDrop.badgeGuide.ranksSmallPrintClaims',
+};
+const buyerRuleIdOf = (id, offersOn) =>
+  id === 'good-citizen'
+    ? GOOD_CITIZEN_RULE_IDS[offersOn ? 'offers' : 'plain']
+    : `HeroDrop.buyerBadges.rule.${id}`;
 
 const BadgeRow = ({ sign, nameId, meaningId, rule, label }) => (
   <li className={classNames(css.badge, { [css.badgeLabel]: label })}>
@@ -149,6 +160,7 @@ const BuyerBadges = () => {
   const formatPrice = useFirstsPrice(intl);
   const values = buyerRuleValues(formatPrice);
   const order = configCapeSwapTrust.buyerBadges?.order || [];
+  const offersOn = useOffersOn();
   return (
     <section className={css.section} aria-labelledby="guide-buyer-title">
       <h2 id="guide-buyer-title" className={css.sectionTitle}>
@@ -164,7 +176,7 @@ const BuyerBadges = () => {
             sign={<BuyerBadgeSign id={id} />}
             nameId={buyerBadgeNameId(id)}
             meaningId={buyerBadgeMeaningId(id)}
-            rule={<FormattedMessage id={buyerRuleIdOf(id)} values={values[id]} />}
+            rule={<FormattedMessage id={buyerRuleIdOf(id, offersOn)} values={values[id]} />}
           />
         ))}
       </ul>
@@ -183,6 +195,7 @@ const Ranks = () => {
   const values = rankRuleValues();
   const order = configCapeSwapTrust.ranks?.order || [ROOKIE, HERO, LEGEND];
   const months = monthsOf(configCapeSwapTrust.ranks?.days || 365);
+  const offersOn = useOffersOn();
   return (
     <section className={css.section} aria-labelledby="guide-ranks-title">
       <h2 id="guide-ranks-title" className={css.sectionTitle}>
@@ -235,7 +248,10 @@ const Ranks = () => {
         ))}
       </ul>
       <p className={css.smallPrint}>
-        <FormattedMessage id="HeroDrop.badgeGuide.ranksSmallPrintUnpaid" values={{ months }} />
+        <FormattedMessage
+          id={RANKS_SMALL_PRINT_IDS[offersOn ? 'offers' : 'plain']}
+          values={{ months }}
+        />
       </p>
       {/* 6-4 This month's leaderboards, on the Hall of Fame page */}
       {isLeaderboardsOn() ? (

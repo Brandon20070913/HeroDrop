@@ -141,6 +141,59 @@
   padding: 0;
 }
 
+/* CapeSwap pre-launch fix 1: the small "Unfinished checkouts" link under Purchases, and the
+   few lines above that list */
+.unfinishedLinkRow {
+  margin: 20px 24px 0 24px;
+  padding: 0;
+
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.unfinishedLink {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-blue);
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.unfinishedIntro {
+  margin: 0 24px 16px 24px;
+
+  @media (--viewportLarge) {
+    margin-top: 18px;
+  }
+}
+
+.unfinishedTitle {
+  margin: 0 0 6px 0;
+  padding: 0;
+
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.unfinishedNote {
+  margin: 0 0 8px 0;
+  padding: 0;
+  max-width: 620px;
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightMedium);
+  color: var(--hd-ink);
+}
+
 @keyframes loadingSpinnerFadeIn {
   0% {
     opacity: 0;
