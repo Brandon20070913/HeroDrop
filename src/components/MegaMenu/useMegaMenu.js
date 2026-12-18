@@ -43,6 +43,8 @@ export const isHeadingDown = moves => {
  *   tap follows it.
  * - Keyboard: the Down arrow on a bar item opens its menu and moves to its first link. Esc
  *   closes it and goes back to the bar item. Tabbing out of the item and its panel closes it.
+ *   The shop bar adds a button after each item with a menu (toggleProps), so Tab alone reaches
+ *   the links: Enter on the button opens the menu, the next Tab is its first link.
  *   With openOnFocus, tabbing onto the item opens its menu too (the top bar's avatar menu).
  * - A click or tap outside the bar, Esc, and going to another page close it.
  * - With stayClosedAfterClick, a mouse click that follows the item's link keeps its menu closed
@@ -76,6 +78,10 @@ export const useMegaMenu = ({
   const navRef = useRef(null);
   const panelRef = useRef(null);
   const itemElements = useRef({});
+  // The shop bar's keyboard buttons (toggleProps), and the item whose menu one of them opened:
+  // Esc then gives the focus back to that button
+  const toggleElements = useRef({});
+  const openedByToggle = useRef(null);
 
   const location = useLocation();
   const routeKey = `${location?.pathname || ''}${location?.search || ''}`;
@@ -107,11 +113,13 @@ export const useMegaMenu = ({
     if (key === null) {
       return;
     }
+    const byToggle = openedByToggle.current === key && !!toggleElements.current[key];
+    openedByToggle.current = null;
     setOpen(null);
     if (returnFocus) {
       // The browser sends the focus event while focus() runs
       returningFocus.current = true;
-      itemElements.current[key]?.focus();
+      (byToggle ? toggleElements.current[key] : itemElements.current[key])?.focus();
       returningFocus.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -330,6 +338,28 @@ export const useMegaMenu = ({
       onClick: onItemClick(key, hasMenu),
       onKeyDown: onItemKeyDown(key, hasMenu),
       ...(openOnFocus && hasMenu ? { onFocus: onItemFocus(key) } : {}),
+    }),
+    // For a keyboard button right after the bar item's link (the shop bar): Enter or Space opens
+    // the menu or closes it, and Tab then goes on into the panel's links. Down opens it and moves
+    // to the first link, as on the link.
+    toggleProps: key => ({
+      ref: el => {
+        toggleElements.current[key] = el;
+      },
+      onClick: () => {
+        if (openKeyRef.current === key) {
+          close();
+        } else {
+          open(key);
+          openedByToggle.current = key;
+        }
+      },
+      onKeyDown: e => {
+        onItemKeyDown(key, true)(e);
+        if (e.key === 'ArrowDown') {
+          openedByToggle.current = key;
+        }
+      },
     }),
     panelProps: {
       ref: panelRef,

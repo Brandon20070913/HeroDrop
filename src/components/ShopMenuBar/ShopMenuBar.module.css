@@ -89,6 +89,56 @@
   border-radius: 3px 3px 0 0;
 }
 
+/**
+ * The keyboard button after an item with a menu (MenuToggle). Hidden until Tab reaches it, so
+ * the row looks the same with a mouse or a finger. With the focus it shows a small arrow in the
+ * 20px gap after the words, taking no room, so nothing in the row moves.
+ */
+.menuToggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+
+  background: none;
+  color: var(--hd-ink);
+
+  &:focus {
+    position: static;
+    align-self: center;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 24px;
+    margin: 0 -14px 0 0;
+    overflow: visible;
+    clip: auto;
+    cursor: pointer;
+
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 0;
+    border-radius: 4px;
+  }
+}
+
+.menuToggleIcon {
+  display: block;
+  width: 10px;
+  height: 6px;
+}
+
+.menuToggle[aria-expanded='true'] .menuToggleIcon {
+  transform: rotate(180deg);
+}
+
 /* "Deals" stands out in red */
 .dealsLink {
   color: var(--hd-red);
