@@ -128,6 +128,13 @@ app.use(
 // It asks Sharetribe nothing and is never cached.
 app.get(capeswapSite.HEALTH_PATH, capeswapSite.healthCheck);
 
+// CapeSwap search engines: on every site but production (or with CAPESWAP_SEARCH_ENGINES=block)
+// every answer says "X-Robots-Tag: noindex, nofollow", and robots.txt disallows everything.
+const noIndexHeader = capeswapSite.noIndexHeader();
+if (noIndexHeader) {
+  app.use(noIndexHeader);
+}
+
 // CapeSwap main address: with CAPESWAP_REDIRECT_TO_ROOT_HOST=true, a visitor on another host
 // (for example capeswap.com) goes to the same page on the main address's host
 // (www.capeswap.com) with a 301. Never the health check, /.well-known/ or localhost.
