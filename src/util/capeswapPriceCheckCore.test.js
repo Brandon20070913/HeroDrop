@@ -1961,6 +1961,55 @@ describe('Price Check: sold items on search', () => {
     });
   });
 
+  // Round 2, fix 3: the home shelf leaves out its live listings and shows each listing once
+  describe('the listings the home shelf shows for sale', () => {
+    const LIVE_A = '6b24ec1e-cb92-49ec-abae-48020d0d8592';
+    const LIVE_B = '6b24ec22-6d2c-4d5b-be1b-1be1d8880978';
+    const SOLD_OUT = '6b1f0000-0000-4000-8000-000000000001';
+    const list = [
+      entryOf(1, 3600, { title: 'TEST comic A', listingId: LIVE_A, paidOnly: true }),
+      entryOf(2, 2600, { title: 'TEST figure', listingId: SOLD_OUT }),
+      entryOf(3, 2500, { title: 'TEST figure, sold before', listingId: SOLD_OUT }),
+      entryOf(4, 4000, { title: 'TEST comic B', listingId: LIVE_B }),
+      entryOf(5, 1000, { title: 'Older sale, no listing known' }),
+    ];
+    const titlesOf = filters => soldPageOf(list, filters, NOW).items.map(i => i.title);
+
+    it('leaves out the sales of the listings it names, in any letters, and counts the rest', () => {
+      const page = soldPageOf(list, { skipListings: `${LIVE_A},${LIVE_B.toUpperCase()}` }, NOW);
+      expect(page.items.map(i => i.title)).toEqual([
+        'TEST figure',
+        'TEST figure, sold before',
+        'Older sale, no listing known',
+      ]);
+      expect(page.total).toBe(3);
+    });
+
+    it('keeps only the newest sale of each listing when asked', () => {
+      expect(titlesOf({ skipListings: LIVE_A, onePerListing: '1', limit: '3' })).toEqual([
+        'TEST figure',
+        'TEST comic B',
+        'Older sale, no listing known',
+      ]);
+      // Without it, every sale shows, as on search
+      expect(titlesOf({})).toHaveLength(5);
+    });
+
+    it('ignores what is not a listing ID, and takes at most 12', () => {
+      expect(titlesOf({ skipListings: 'abc,,not-an-id' })).toHaveLength(5);
+      expect(titlesOf({ skipListings: [LIVE_A] })).toHaveLength(5);
+      const thirteen = [...Array.from({ length: 12 }, () => SOLD_OUT.replace('1', '2')), LIVE_A];
+      expect(titlesOf({ skipListings: thirteen.join(',') })).toHaveLength(5);
+    });
+
+    it('never sends a listing ID out', () => {
+      soldPageOf(list, { onePerListing: '1' }, NOW).items.forEach(item => {
+        expect(item).not.toHaveProperty('listingId');
+        expect(JSON.stringify(item)).not.toContain(SOLD_OUT);
+      });
+    });
+  });
+
   describe('pages', () => {
     const perPage = settings.priceCheck.soldPerPage;
     const many = Array.from({ length: perPage * 2 + 2 }, (_, i) =>

@@ -18,12 +18,16 @@
  *       hearts     how many collectors hearted it, from 3, else null
  *
  *   GET /api/capeswap/price-check/sold?category=&universe=&condition=&keywords=&page=&limit=
+ *       &skipListings=&onePerListing=
  *     { ok, available, days, items: [{ title, category, universe, facts, amount, soldOn,
  *       photoUrl }], page, pages, total }
  *       An item is in this list from the moment its buyer paid, and leaves it when the order is
  *       cancelled or refunded (pre-launch fix 2). soldOn is the day it was paid for. The numbers
  *       of the first route still count completed orders only.
- *       limit      a smaller page (the home shelf and the empty search ask for a few)
+ *       limit         a smaller page (the home shelf and the empty search ask for a few)
+ *       skipListings  listing IDs joined by commas, at most 12: their sales are left out (the
+ *                     home shelf's live listings, round 2, fix 3)
+ *       onePerListing 1: only the newest sale of each listing
  *
  * Anyone may ask about a live or closed listing; a draft only its seller (the sell form's
  * "Price it right"). Amounts are US cents of the item itself, without shipping. Nothing about
@@ -208,6 +212,9 @@ const sold = async (req, res) => {
         keywords: textOf(query.keywords, 120),
         page: textOf(query.page, 6),
         limit: textOf(query.limit, 3),
+        // 12 IDs of 36 letters, with commas
+        skipListings: textOf(query.skipListings, 12 * 37),
+        onePerListing: textOf(query.onePerListing, 5),
       },
       Date.now()
     );

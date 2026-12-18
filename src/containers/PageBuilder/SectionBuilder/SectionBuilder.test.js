@@ -450,6 +450,47 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(copies).toHaveLength(1);
   });
 
+  // Round 2, fix 3: a new listing shows within about a minute
+  it('asks again for listings loaded more than a minute ago, and keeps the cards meanwhile', () => {
+    const NOW = Date.parse('2026-12-18T12:00:00Z');
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    try {
+      const listings = [createListing('listing1', {}, { author: createUser('user1') })];
+      const shelfAt = (fetchedAt, extra = {}) => {
+        const options = shelfOptions(listings);
+        Object.assign(options.featuredListings.featuredListingData['new-listings'], {
+          fetchedAt,
+          ...extra,
+        });
+        return options;
+      };
+
+      const fresh = shelfAt(NOW - 30 * 1000);
+      const first = render(<SectionBuilder sections={[listingsSection]} options={fresh} />);
+      expect(fresh.featuredListings.onFetchFeaturedListings).not.toHaveBeenCalled();
+      first.unmount();
+
+      const old = shelfAt(NOW - 61 * 1000);
+      const second = render(<SectionBuilder sections={[listingsSection]} options={old} />);
+      expect(old.featuredListings.onFetchFeaturedListings).toHaveBeenCalledTimes(1);
+      expect(old.featuredListings.onFetchFeaturedListings.mock.calls[0][0]).toBe('new-listings');
+      second.unmount();
+
+      // While it asks again, and when asking again fails, the cards stay
+      [{ fetched: false, inProgress: true }, { fetched: false, error: { status: 500 } }].forEach(
+        extra => {
+          const asking = shelfAt(NOW - 61 * 1000, extra);
+          const view = render(<SectionBuilder sections={[listingsSection]} options={asking} />);
+          expect(screen.getByText('listing1 title')).toBeInTheDocument();
+          expect(screen.queryByRole('alert')).toBeNull();
+          view.unmount();
+        }
+      );
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
   it('leaves a listings section out of the page when it has no listings', () => {
     const { container } = render(
       <SectionBuilder sections={[listingsSection]} options={shelfOptions([])} />

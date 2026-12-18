@@ -614,6 +614,17 @@ const shownInWindow = (entry, now) => {
   return at <= end && at >= end - windowDays() * DAY_MS;
 };
 
+// The most listing IDs one ask may leave out (the home shelf has fewer than 4 for sale when it
+// asks)
+const MAX_SKIPPED_LISTINGS = 12;
+const LISTING_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const listingIdsOf = value =>
+  (typeof value === 'string' ? value.split(',') : [])
+    .map(v => v.trim().toLowerCase())
+    .filter(v => LISTING_ID_PATTERN.test(v))
+    .slice(0, MAX_SKIPPED_LISTINGS);
+const isYes = value => value === true || value === '1' || value === 'true';
+
 /**
  * One page of sold items for the "Sold" switch on search: the items bought in the last 12
  * months, newest first, with the search's own category, universe, condition and words.
@@ -621,9 +632,15 @@ const shownInWindow = (entry, now) => {
  * An item is here from the moment its buyer paid (pre-launch fix 2), with the price and the day
  * it was paid for, and it is gone once the order is cancelled or refunded (soldEntryOf).
  *
+ * The home shelf (round 2, fix 3) also leaves out the listings it shows as for sale
+ * (skipListings), so a live listing is never also a SOLD tile, and shows each listing once
+ * (onePerListing). The listing IDs only come in; none is ever sent out.
+ *
  * @param {Array<Object>} entries sold records
- * @param {Object} filters { category, universe, condition, keywords, page, limit }. limit: a
- *   smaller page, for the home shelf and the empty search (1 up to priceCheck.soldPerPage)
+ * @param {Object} filters { category, universe, condition, keywords, page, limit,
+ *   skipListings, onePerListing }. limit: a smaller page, for the home shelf and the empty
+ *   search (1 up to priceCheck.soldPerPage). skipListings: listing IDs joined by commas, at
+ *   most 12. onePerListing: '1' keeps only the newest sale of each listing.
  * @param {Date|number?} now
  * @returns {{ items: Array<Object>, page: number, pages: number, total: number }}
  *   items: { title, category, universe, facts, amount, soldOn, photoUrl }
@@ -642,8 +659,10 @@ const soldPageOf = (entries, filters = {}, now = Date.now()) => {
   const universes = listOf(filters.universe);
   const conditions = listOf(filters.condition);
   const words = wordsOf(filters.keywords);
-  const matching = (entries || [])
+  const skipped = listingIdsOf(filters.skipListings);
+  const sorted = (entries || [])
     .filter(e => e && !e.remove && isCents(e.priceCents) && shownInWindow(e, now))
+    .filter(e => !(e.listingId && skipped.includes(e.listingId)))
     .filter(e => categories.length === 0 || categories.includes(e.category))
     .filter(e => universes.length === 0 || universes.includes(e.universe))
     .filter(e => conditions.length === 0 || conditions.includes(e.facts?.condition))
@@ -652,6 +671,12 @@ const soldPageOf = (entries, filters = {}, now = Date.now()) => {
       return words.every(word => title.includes(word));
     })
     .sort((a, b) => shownAtOf(b) - shownAtOf(a));
+  // Newest first, so the sale kept for a listing is its newest one
+  const matching = isYes(filters.onePerListing)
+    ? sorted.filter(
+        (e, i) => !e.listingId || sorted.findIndex(o => o.listingId === e.listingId) === i
+      )
+    : sorted;
   const pages = Math.max(1, Math.ceil(matching.length / perPage));
   const asked = Number.parseInt(filters.page, 10);
   const page = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, pages) : 1;

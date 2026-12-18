@@ -109,13 +109,24 @@ export const useSoldOffered = () => {
   return isOn && !familyMode;
 };
 
-const SOLD_FILTERS = ['category', 'universe', 'condition', 'keywords', 'page', 'limit'];
+const SOLD_FILTERS = [
+  'category',
+  'universe',
+  'condition',
+  'keywords',
+  'page',
+  'limit',
+  'skipListings',
+  'onePerListing',
+];
 
 /**
  * Hook: one page of sold items for the "Sold" switch.
  *
- * @param {Object?} filters { category, universe, condition, keywords, page, limit }; null:
- *   don't ask. limit: only the newest few (the home shelf and the empty search)
+ * @param {Object?} filters { category, universe, condition, keywords, page, limit,
+ *   skipListings, onePerListing }; null: don't ask. limit: only the newest few (the home shelf
+ *   and the empty search). skipListings: listing IDs joined by commas whose sales are left out,
+ *   and onePerListing '1': each listing once (the home shelf, round 2, fix 3)
  * @returns {{ loading: boolean, failed: boolean, items: Array<Object>, page: number,
  *   pages: number, total: number }} items: { title, category, universe, facts, amount (US
  *   cents), soldOn ('YYYY-MM-DD'), photoUrl }

@@ -13,6 +13,7 @@ import { useRouteConfiguration } from '../../../../context/routeConfigurationCon
 import { pathByRouteName } from '../../../../util/routes';
 import { ListingCard, IconSpinner, ErrorMessage } from '../../../../components';
 import { useFamilyMode, withoutFamilyHidden } from '../../../../util/capeswapFamilyMode';
+import { featuredListingsNeedFetch } from '../../../../ducks/featuredListings.duck';
 
 import SectionContainer from '../SectionContainer';
 import SectionHeader from '../SectionHeader';
@@ -104,6 +105,7 @@ const ListingCarouselComponent = props => {
     darkMode,
     onFetchFeaturedListings,
     fetched,
+    fetchedAt,
     inProgress,
     parentPage,
     sectionId,
@@ -133,13 +135,16 @@ const ListingCarouselComponent = props => {
     return () => resizeObserver.disconnect();
   }, [hasListings, listings.length]);
 
+  // CapeSwap round 2, fix 3: also when the listings were loaded more than a minute ago (the
+  // shelf shown again later in the same visit), so a new listing shows within about a minute
   useEffect(() => {
-    if (!fetched && inProgress !== true && !error) {
+    if (featuredListingsNeedFetch({ fetched, fetchedAt, inProgress, error })) {
       onFetchFeaturedListings(sectionId, parentPage, listingImageConfig, allSections);
     }
   }, []);
 
-  if (inProgress == true) {
+  // While a shelf that has listings asks again, its cards stay
+  if (inProgress == true && !hasListings) {
     return <IconSpinner className={css.centeredContent} />;
   }
 
@@ -242,11 +247,14 @@ const SectionListings = props => {
   );
 
   const fetched = featuredListingData?.[sectionId]?.fetched || false;
+  const fetchedAt = featuredListingData?.[sectionId]?.fetchedAt;
   const inProgress = featuredListingData?.[sectionId]?.inProgress;
 
-  const error = featuredListingData?.[sectionId]?.error;
+  // CapeSwap round 2, fix 3: when asking again fails, a shelf that has listings keeps them
+  const fetchError = featuredListingData?.[sectionId]?.error;
 
   const numberOfListings = listingEntities?.length || 0;
+  const error = numberOfListings > 0 ? null : fetchError;
 
   // The width of the row of cards (the page column), once it is on the page
   const [rowWidth, setRowWidth] = useState(null);
@@ -370,6 +378,7 @@ const SectionListings = props => {
               darkMode={darkMode}
               onFetchFeaturedListings={onFetchFeaturedListings}
               fetched={fetched}
+              fetchedAt={fetchedAt}
               inProgress={inProgress}
               parentPage={parentPage}
               sectionId={sectionId}
@@ -386,6 +395,7 @@ const SectionListings = props => {
               darkMode={darkMode}
               onFetchFeaturedListings={onFetchFeaturedListings}
               fetched={fetched}
+              fetchedAt={fetchedAt}
               inProgress={inProgress}
               parentPage={parentPage}
               sectionId={sectionId}

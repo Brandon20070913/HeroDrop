@@ -997,6 +997,48 @@ describe('Price Check route: sold items', () => {
     }
   });
 
+  // Round 2, fix 3: the home shelf's live listings are never also SOLD tiles
+  it('leaves out the listings the home shelf shows for sale, and shows each listing once', async () => {
+    const LIVE = '6b24ec1e-cb92-49ec-abae-48020d0d8592';
+    const SOLD_OUT = '6b1f0000-0000-4000-8000-000000000001';
+    setIntegrationClientForTests(
+      fakeSharetribe({
+        orders: [
+          order('order-live', LIVE, 3600, 1),
+          order('order-sold-out-1', SOLD_OUT, 2600, 2),
+          order('order-sold-out-2', SOLD_OUT, 2500, 4),
+        ],
+        included: [
+          soldListing(LIVE, COMIC, 'TEST comic A'),
+          soldListing(SOLD_OUT, COMIC, 'TEST figure'),
+          image(LIVE),
+          image(SOLD_OUT),
+        ],
+      })
+    );
+    expect((await askSold({})).body.items.map(i => i.amount)).toEqual([3600, 2600, 2500]);
+    const shelf = (await askSold({
+      limit: '3',
+      skipListings: `${LIVE.toUpperCase()},not-an-id`,
+      onePerListing: '1',
+    })).body;
+    expect(shelf.items.map(i => i.amount)).toEqual([2600]);
+    expect(shelf.total).toBe(1);
+    // The listing IDs only come in: none goes out
+    expect(Object.keys(shelf.items[0]).sort()).toEqual([
+      'amount',
+      'category',
+      'facts',
+      'photoUrl',
+      'soldOn',
+      'title',
+      'universe',
+    ]);
+    // Not text: nothing is left out
+    const odd = (await askSold({ skipListings: [LIVE], onePerListing: { $ne: 0 } })).body;
+    expect(odd.items).toHaveLength(3);
+  });
+
   it('filters on the category, the universe, the condition and the words', async () => {
     setIntegrationClientForTests(fakeSharetribe(world()));
     const amounts = async query => (await askSold(query)).body.items.map(item => item.amount);

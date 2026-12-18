@@ -341,6 +341,8 @@ describe('Price Check: the list of sales', () => {
       valueKey: expect.any(String),
       // The moment the buyer paid: the day the "Sold" list shows
       paidAt: client.orders[0].attributes.transitions[0].createdAt,
+      // Round 2, fix 3: so the home shelf can leave out a listing it shows for sale
+      listingId: 'listing-1',
     });
     expect(entries[1]).toMatchObject({
       key: COMIC_KEY,
@@ -396,6 +398,7 @@ describe('Price Check: the list of sales', () => {
       priceCents: 5000,
       photo: { id: 'image-of-listing-1', url: photoUrl('image-of-listing-1') },
       saved: false,
+      listingId: 'listing-1',
     });
   });
 
@@ -459,6 +462,8 @@ describe('Price Check: the list of sales', () => {
     const entries = await soldEntries(client);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ txId: 'order-1', saved: true, priceCents: 4100 });
+    // Round 2, fix 3: the order still names its listing, in small letters
+    expect(entries[0].listingId).toBe('listing-gone');
   });
 
   it('lists a cancelled or refunded order only to have its record removed, and a paid one to show', async () => {
@@ -609,7 +614,7 @@ describe('Price Check: writing the sold records (backfill)', () => {
       photo: { id: 'image-of-listing-1', url: photoUrl('image-of-listing-1') },
       savedAt: expect.any(String),
     });
-    ['txId', 'saved', 'valueKey', 'remove'].forEach(field => {
+    ['txId', 'saved', 'valueKey', 'remove', 'listingId'].forEach(field => {
       expect(first.metadata[SOLD_KEY]).not.toHaveProperty(field);
     });
   });
@@ -1092,6 +1097,7 @@ describe('Price Check: an order that is paid and has not completed yet', () => {
       photo: { id: 'image-of-listing-2', url: photoUrl('image-of-listing-2') },
       txId: 'order-2',
       paidOnly: true,
+      listingId: 'listing-2',
     });
     const shown = core.soldPageOf(entries, {});
     expect(shown.total).toBe(2);

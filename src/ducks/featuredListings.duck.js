@@ -6,6 +6,25 @@ import { createImageVariantConfig } from '../util/sdkLoader';
 import { isCollectionItem } from '../util/capeswapCollection';
 
 const MAX_LISTING_COUNT = 10;
+// CapeSwap round 2, fix 3: a shelf's listings are kept this long. A shelf shown again later in
+// the same visit asks again, so a new listing shows within about a minute.
+export const FEATURED_LISTINGS_KEEP_MS = 60 * 1000;
+
+/**
+ * CapeSwap: should a shelf ask for its listings (again)? Yes when it has none yet, or when they
+ * were loaded more than a minute ago. Never while it is asking, or after an error.
+ *
+ * @param {Object?} sectionData { fetched, fetchedAt, inProgress, error }
+ * @param {number?} now
+ * @returns {boolean}
+ */
+export const featuredListingsNeedFetch = (sectionData, now = Date.now()) => {
+  const { fetched, fetchedAt, inProgress, error } = sectionData || {};
+  if (inProgress === true || error) {
+    return false;
+  }
+  return !fetched || !Number.isFinite(fetchedAt) || now - fetchedAt > FEATURED_LISTINGS_KEEP_MS;
+};
 // CapeSwap: collection items are listings too, with no stock, so "minStock 1, match-undefined"
 // lets them through. A few extra are asked for and the collection items are dropped.
 const EXTRA_FOR_COLLECTION_ITEMS = 10;
@@ -122,7 +141,7 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
     .then(fullResponse => {
       const response = withoutCollectionItems(fullResponse);
       dispatch(addMarketplaceEntities(response));
-      return { apiResponse: response };
+      return { apiResponse: response, fetchedAt: Date.now() };
     })
     .catch(error => {
       // Private marketplace / pending-approval users get 403 on listings.query;
@@ -213,7 +232,7 @@ const featuredListingsSlice = createSlice({
         });
       })
       .addCase(fetchFeaturedListings.fulfilled, (state, action) => {
-        const { apiResponse } = action.payload;
+        const { apiResponse, fetchedAt } = action.payload;
         const { parentPage, sectionId, allSections } = action.meta.arg;
         const currentSection = getSectionBySectionId(allSections, sectionId);
         const selectionType = currentSection?.listingSelection;
@@ -226,7 +245,9 @@ const featuredListingsSlice = createSlice({
         affectedSections.forEach(sectionKey => {
           updateSectionState(state, parentPage, sectionKey, selectionType, {
             fetched: true,
+            fetchedAt: fetchedAt || null,
             inProgress: false,
+            error: null,
             listingIds,
           });
         });

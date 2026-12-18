@@ -7,6 +7,9 @@ import { updatedEntities } from '../../../../util/data';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 
 import { useSoldItems } from '../../../../util/capeswapPriceCheck';
+import { soldPageOf } from '../../../../util/capeswapPriceCheckCore';
+import { freshDropsOf } from '../../../LandingPage/LandingPage.duck';
+import { getPlaceholderTintIndex } from '../../../../util/heroDropListing';
 import { loadPicks } from '../SectionPickedForYou/pickedForYou';
 import SectionFreshDrops from './SectionFreshDrops';
 
@@ -57,6 +60,14 @@ const listingWithPhoto = (id, hoursAgo) => ({
     createdAt: new Date(NOW - hoursAgo * HOUR),
   }),
   relationships: { images: { data: [{ id: new UUID(`img-${id}`), type: 'image' }] } },
+});
+// A live listing made without a photo (as through the Integration API)
+const listingWithoutPhoto = (id, hoursAgo) => ({
+  ...createListing(id, {
+    title: `Listing ${id}`,
+    createdAt: new Date(NOW - hoursAgo * HOUR),
+  }),
+  relationships: { images: { data: [] } },
 });
 
 // The store as the page has it once the Fresh Drops listings are loaded
@@ -191,13 +202,17 @@ describe('SectionFreshDrops', () => {
       useSoldItems.mockReturnValue({ ...SOLD_NONE, items, total: items.length });
     const rowOf = container => Array.from(container.querySelectorAll('#fresh-drops-row > li'));
 
-    it('an empty store shows three sold items and one card, in that order', () => {
+    it('an empty store shows the three sold items there are, then one card, in that order', () => {
       answerSold(SOLD);
       const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
         initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
       });
-      // Three spots are asked for: the fourth is the card's
-      expect(useSoldItems).toHaveBeenLastCalledWith({ limit: '3' });
+      // All four spots are asked for (round 2, fix 3); three sold items leave the row short
+      expect(useSoldItems).toHaveBeenLastCalledWith({
+        limit: '4',
+        skipListings: '',
+        onePerListing: '1',
+      });
       const row = rowOf(container);
       expect(row).toHaveLength(4);
       const tiles = screen.getAllByTestId('fresh-drops-sold-tile');
@@ -252,8 +267,13 @@ describe('SectionFreshDrops', () => {
       const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
         initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
       });
-      // 2 listings leave 2 spots: one sold item and the card
-      expect(useSoldItems).toHaveBeenLastCalledWith({ limit: '1' });
+      // 2 listings leave 2 spots: the server has one sold item, so the card takes the other.
+      // The listings on the row are never sent back as sold items.
+      expect(useSoldItems).toHaveBeenLastCalledWith({
+        limit: '2',
+        skipListings: 'a,b',
+        onePerListing: '1',
+      });
       const row = rowOf(container);
       expect(row).toHaveLength(4);
       expect(within(row[0]).getByRole('link', { name: /Listing a/ })).toBeInTheDocument();
@@ -268,19 +288,20 @@ describe('SectionFreshDrops', () => {
       const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
         initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
       });
+      // A full row: two sold items, and no card
       expect(rowOf(container)).toHaveLength(4);
-      expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(1);
+      expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(2);
+      expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
     });
 
-    it('with three listings there is only room for the card', () => {
-      answerSold(SOLD);
-      const listings = ['a', 'b', 'c'].map((id, i) => listingWithPhoto(id, i + 1));
+    it('with four sold items an empty store is full, and gets no card', () => {
+      answerSold([...SOLD, { ...SOLD[0], title: 'Fourth sold item' }]);
       const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
-        initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
+        initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
       });
-      expect(useSoldItems).toHaveBeenLastCalledWith(null);
       expect(rowOf(container)).toHaveLength(4);
-      expect(screen.queryByTestId('fresh-drops-sold-tile')).toBeNull();
+      expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(4);
+      expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
     });
 
     it('with fewer sold items than spots the row is shorter, with still one card', () => {
@@ -300,11 +321,11 @@ describe('SectionFreshDrops', () => {
       const row = rowOf(container);
       expect(row).toHaveLength(4);
       const waiting = screen.getAllByTestId('fresh-drops-sold-waiting');
-      expect(waiting).toHaveLength(3);
+      expect(waiting).toHaveLength(4);
       waiting.forEach(spot => expect(spot).toHaveAttribute('aria-hidden', 'true'));
-      // The card is already there, in the last spot, so it does not move when they arrive
-      expect(within(row[3]).getByRole('link', { name: /sellTitle/ })).toBeInTheDocument();
-      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+      // Whether the card is needed is known once they arrive (round 2, fix 3)
+      expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
+      expect(screen.queryAllByRole('listitem')).toHaveLength(0);
     });
 
     it('shows just the card when no item has sold yet, or the sold items can not be read', () => {
@@ -372,15 +393,18 @@ describe('SectionFreshDrops', () => {
         const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
           initialState: { ...stateWith([listingWithPhoto('a', 1)]), ...PRICE_CHECK_ON },
         });
-        // One listing: two spots wait, and the card is last
-        expect(screen.getAllByTestId('fresh-drops-sold-waiting')).toHaveLength(2);
+        // One listing: three spots wait
+        expect(screen.getAllByTestId('fresh-drops-sold-waiting')).toHaveLength(3);
         expect(await screen.findByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
         expect(window.fetch).toHaveBeenCalledTimes(1);
         const asked = window.fetch.mock.calls[0][0];
-        expect(asked).toContain('/api/capeswap/price-check/sold?limit=2');
+        expect(asked).toContain(
+          '/api/capeswap/price-check/sold?limit=3&skipListings=a&onePerListing=1'
+        );
         expect(screen.queryByTestId('fresh-drops-sold-waiting')).toBeNull();
-        expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(2);
+        expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(3);
         expect(rowOf(container)).toHaveLength(4);
+        expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
       } finally {
         window.fetch = realFetch;
       }
@@ -396,6 +420,183 @@ describe('SectionFreshDrops', () => {
       });
       expect(useSoldItems).toHaveBeenLastCalledWith(null);
       expect(container).toBeEmptyDOMElement();
+    });
+  });
+
+  // Round 2, fix 3: every live listing shows first, also one without a photo; sold items only
+  // fill a short row, never repeat a live listing, and the card comes last when still short
+  describe('every live listing first (round 2, fix 3)', () => {
+    // The owner's store on Dec 18: X-Men #1 with photos, two TEST comics made without one
+    const XMEN = '6b17c842-2751-4ba1-bb8b-290b0a5f5a96';
+    const COMIC_A = '6b24ec1e-cb92-49ec-abae-48020d0d8592';
+    const COMIC_B = '6b24ec22-6d2c-4d5b-be1b-1be1d8880978';
+    const FIGURE = '6b1f0000-0000-4000-8000-000000000001';
+    const SOLD_FIGURE = {
+      title: 'TEST OVERNIGHT FIGURE',
+      category: 'figures',
+      universe: 'marvel',
+      facts: {},
+      amount: 2600,
+      soldOn: '2026-12-06',
+      photoUrl: null,
+    };
+    const rowOf = container => Array.from(container.querySelectorAll('#fresh-drops-row > li'));
+    const titled = (listing, title) => ({
+      ...listing,
+      attributes: { ...listing.attributes, title },
+    });
+    // The search answer, newest first, with the photos joined as LandingPage.duck.js gets it
+    const searchAnswer = () => [
+      titled(listingWithoutPhoto(COMIC_B, 1), 'TEST Offer check comic B'),
+      titled(listingWithoutPhoto(COMIC_A, 2), 'TEST Offer check comic A'),
+      titled(listingWithPhoto(XMEN, 72), 'X-Men #1'),
+    ];
+    // What the page keeps: the IDs freshDropsOf picks from the search answer
+    const shelfOf = listings => {
+      const joined = listings.map(l => ({ ...l, images: l.relationships.images.data }));
+      const kept = freshDropsOf(joined, 12).map(l => l.id.uuid);
+      return kept.map(id => listings.find(l => l.id.uuid === id));
+    };
+
+    it('keeps listings without a photo, and leaves out collection items only', () => {
+      const collectionItem = createListing('collection-1', {
+        publicData: { listingType: 'capeswap-collection' },
+      });
+      const joined = [...searchAnswer(), collectionItem].map(l => ({
+        ...l,
+        images: l.relationships?.images?.data || [],
+      }));
+      expect(freshDropsOf(joined, 12).map(l => l.id.uuid)).toEqual([COMIC_B, COMIC_A, XMEN]);
+    });
+
+    it('3 live listings, 2 without a photo, come first, newest first, then 1 sold item and no card', () => {
+      useSoldItems.mockReturnValue({ ...SOLD_NONE, items: [SOLD_FIGURE, SOLD_FIGURE], total: 2 });
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith(shelfOf(searchAnswer())), ...PRICE_CHECK_ON },
+      });
+      const row = rowOf(container);
+      expect(row).toHaveLength(4);
+      expect(within(row[0]).getByRole('link')).toHaveTextContent('TEST Offer check comic B');
+      expect(within(row[1]).getByRole('link')).toHaveTextContent('TEST Offer check comic A');
+      expect(within(row[2]).getByRole('link')).toHaveTextContent('X-Men #1');
+      expect(within(row[3]).getByTestId('fresh-drops-sold-tile')).toBeInTheDocument();
+      expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(1);
+      expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
+      // One spot is asked for, and the three live listings are left out of the answer
+      expect(useSoldItems).toHaveBeenLastCalledWith({
+        limit: '1',
+        skipListings: `${COMIC_B},${COMIC_A},${XMEN}`,
+        onePerListing: '1',
+      });
+    });
+
+    it('1 live listing and 1 sold item: the listing, the sold item, then one card', () => {
+      useSoldItems.mockReturnValue({ ...SOLD_NONE, items: [SOLD_FIGURE], total: 1 });
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith([listingWithPhoto('a', 1)]), ...PRICE_CHECK_ON },
+      });
+      const row = rowOf(container);
+      expect(row).toHaveLength(3);
+      expect(within(row[0]).getByRole('link', { name: /Listing a/ })).toBeInTheDocument();
+      expect(within(row[1]).getByTestId('fresh-drops-sold-tile')).toBeInTheDocument();
+      expect(within(row[2]).getByRole('link', { name: /sellTitle/ })).toBeInTheDocument();
+      expect(screen.getAllByText('HeroDrop.homeSections.freshDrops.sellTitle')).toHaveLength(1);
+    });
+
+    it('5 live listings: no sold item is asked for, and there is no card', () => {
+      useSoldItems.mockReturnValue({ ...SOLD_NONE, items: [SOLD_FIGURE], total: 1 });
+      const listings = ['a', 'b', 'c', 'd', 'e'].map((id, i) => listingWithoutPhoto(id, i + 1));
+      const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+        initialState: { ...stateWith(listings), ...PRICE_CHECK_ON },
+      });
+      expect(useSoldItems).toHaveBeenLastCalledWith(null);
+      expect(rowOf(container)).toHaveLength(5);
+      expect(screen.queryByTestId('fresh-drops-sold-tile')).toBeNull();
+      expect(screen.queryByText('HeroDrop.homeSections.freshDrops.sellTitle')).toBeNull();
+    });
+
+    it('a live listing that also sold once shows once, as the live listing', async () => {
+      const { useSoldItems: realUseSoldItems } = jest.requireActual(
+        '../../../../util/capeswapPriceCheck'
+      );
+      useSoldItems.mockImplementation(realUseSoldItems);
+      // What this site's server holds: comic A was paid for once and still has 2 in stock
+      const day = 24 * HOUR;
+      const entry = (listingId, title, cents, daysAgo) => ({
+        title,
+        category: 'comics',
+        universe: 'marvel',
+        facts: {},
+        priceCents: cents,
+        soldAt: new Date(NOW - daysAgo * day).toISOString(),
+        paidAt: new Date(NOW - daysAgo * day).toISOString(),
+        photo: null,
+        listingId,
+      });
+      const entries = [
+        entry(COMIC_A, 'TEST OFFER CHECK COMIC A', 3600, 1),
+        entry(FIGURE, 'TEST OVERNIGHT FIGURE', 2600, 2),
+        entry(FIGURE, 'TEST OVERNIGHT FIGURE, sold before', 2500, 3),
+      ];
+      const realFetch = window.fetch;
+      window.fetch = jest.fn(url => {
+        const filters = Object.fromEntries(new URL(url, 'http://localhost').searchParams);
+        const page = soldPageOf(entries, filters, NOW);
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, available: true, ...page }),
+        });
+      });
+      try {
+        const live = [
+          titled(listingWithoutPhoto(COMIC_A, 2), 'TEST Offer check comic A'),
+          titled(listingWithPhoto(XMEN, 72), 'X-Men #1'),
+        ];
+        const { container } = render(<SectionFreshDrops sectionId="fresh-drops" />, {
+          initialState: { ...stateWith(live), ...PRICE_CHECK_ON },
+        });
+        expect(await screen.findByText('TEST OVERNIGHT FIGURE')).toBeInTheDocument();
+        const row = rowOf(container);
+        // Comic A once, as a link to buy it; the figure once, though it sold twice; the card
+        expect(row).toHaveLength(4);
+        expect(within(row[0]).getByRole('link')).toHaveTextContent('TEST Offer check comic A');
+        expect(within(row[1]).getByRole('link')).toHaveTextContent('X-Men #1');
+        expect(within(row[2]).getByTestId('fresh-drops-sold-tile')).toHaveTextContent(
+          'TEST OVERNIGHT FIGURE'
+        );
+        expect(within(row[3]).getByRole('link', { name: /sellTitle/ })).toBeInTheDocument();
+        expect(screen.queryByText('TEST OFFER CHECK COMIC A')).toBeNull();
+        expect(screen.queryByText('TEST OVERNIGHT FIGURE, sold before')).toBeNull();
+        expect(screen.getAllByTestId('fresh-drops-sold-tile')).toHaveLength(1);
+      } finally {
+        window.fetch = realFetch;
+      }
+    });
+
+    it('a listing without a photo shows the pastel "no image" tile of the search page', () => {
+      const listings = [
+        listingWithoutPhoto(COMIC_A, 1),
+        ...['b', 'c', 'd'].map((id, i) => listingWithPhoto(id, i + 2)),
+      ];
+      render(<SectionFreshDrops sectionId="fresh-drops" />, { initialState: stateWith(listings) });
+      const link = screen.getByRole('link', { name: new RegExp(`Listing ${COMIC_A}`) });
+      expect(link).toHaveAttribute('href', `/l/listing-${COMIC_A}/${COMIC_A}`);
+      expect(link.querySelector('img')).toBeNull();
+      // The same tint the search page's card picks for this listing, on the dotted tile
+      const tints = ['tintBlue', 'tintRed', 'tintYellow', 'tintPurple'];
+      const photo = link.querySelector('.photo');
+      expect(photo).toHaveClass(tints[getPlaceholderTintIndex(COMIC_A)]);
+      expect(photo).toBeEmptyDOMElement();
+      // Its age, price and heart are there as on any tile
+      expect(
+        within(link).getByText('HeroDrop.homeSections.freshDrops.listedAgo')
+      ).toBeInTheDocument();
+      expect(link.parentElement.querySelector('button')).toBeInTheDocument();
+      // A listing with a photo still shows it
+      expect(screen.getByRole('link', { name: /Listing b/ }).querySelector('img')).toHaveAttribute(
+        'srcset',
+        expect.stringContaining('https://x/img-b')
+      );
     });
   });
 

@@ -9,8 +9,8 @@ import configHomeSections from '../../config/configHomeSections';
 
 export const ASSET_NAME = 'landing-page';
 
-// CapeSwap Fresh Drops: a few more listings are asked for than are shown, because listings
-// without a photo are skipped
+// CapeSwap Fresh Drops: a few more listings are asked for than are shown, because collection
+// items (never for sale) are skipped
 const FRESH_DROPS_EXTRA = 12;
 
 // ================ Action types ================ //
@@ -53,18 +53,18 @@ export default function landingPageReducer(state = initialState, action = {}) {
 
 // ================ Helpers ================ //
 
-const hasPhoto = listing => Array.isArray(listing?.images) && listing.images.length > 0;
-
 /**
- * CapeSwap Fresh Drops: the newest published listings that have at least one photo, newest
- * first, at most `count`. Collection items (never for sale) are left out.
+ * CapeSwap Fresh Drops: the newest published listings, newest first, at most `count`.
+ * Collection items (never for sale) are left out. A listing without a photo is kept: it shows
+ * the same pastel dotted tile as on the search page (round 2, fix 3). Leaving it out hid live
+ * listings and filled their spots with sold items.
  *
  * @param {Array<Object>} listings the search results, newest first, with their images joined
  * @param {number} count the most to keep
  * @returns {Array<Object>} the listings to show
  */
 export const freshDropsOf = (listings, count) =>
-  (listings || []).filter(l => hasPhoto(l) && !isCollectionItem(l)).slice(0, count);
+  (listings || []).filter(l => !isCollectionItem(l)).slice(0, count);
 
 // ================ Thunks ================ //
 

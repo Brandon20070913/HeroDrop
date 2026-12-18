@@ -40,8 +40,8 @@ import css from './SectionFreshDrops.module.css';
 
 const { Money } = sdkTypes;
 
-// With fewer listings than this, the row is filled up: recently sold items marked SOLD, and one
-// "Be the first to list one" card (pre-launch fix 2)
+// With fewer listings than this, the row is filled up: recently sold items marked SOLD, and
+// when still short, one "Be the first to list one" card (pre-launch fix 2, round 2 fix 3)
 const MIN_TILES = 4;
 const NO_IDS = [];
 // The two tabs: the newest listings, and the ones picked for this visitor
@@ -95,6 +95,8 @@ const FreshDropTile = props => {
         name="ListingPage"
         params={{ id, slug: createSlug(title) }}
       >
+        {/* Without a photo: the pastel dotted tile, tinted by the listing's ID, that the search
+            page's listing card shows (ListingCard), so the listing still shows (round 2, fix 3) */}
         <span className={classNames(css.photo, tints[getPlaceholderTintIndex(id)])}>
           {image && variants.length > 0 ? (
             <ResponsiveImage
@@ -165,8 +167,9 @@ const SoldTile = ({ item, intl }) => {
   );
 };
 
-// CapeSwap (fix #3): a short row gets this card. Since pre-launch fix 2 there is at most one;
-// the other empty spots are recently sold items.
+// CapeSwap (fix #3): a short row gets this card. Since pre-launch fix 2 there is at most one.
+// Since round 2, fix 3 the empty spots go to recently sold items first; the card only shows
+// when the row is still short after them.
 const SellTile = ({ link }) => (
   <Link className={css.sellTile} to={link}>
     <span className={css.sellTitle}>
@@ -193,14 +196,16 @@ const SellTile = ({ link }) => (
  * Each tile: the listing's photo, "Listed 2h ago" at the top left, a dark see-through band at
  * the bottom with the title and the price, and the heart at the bottom right.
  *
- * The listings are loaded with the page (LandingPage.duck.js), also on the server, so the tiles
- * are in the page as it arrives. With fewer than four listings the row is filled up (fix #3,
- * pre-launch fix 2): after the listings come recently sold items marked SOLD, and last ONE "Be
- * the first to list one" card that opens the sell flow, never more. So an empty store shows
- * three sold items and the card. The sold items are asked from this site's server once the page
- * runs in the browser (only while Price Check is on, and never in Family Mode); gray tiles hold
- * their spots until they arrive, so the card does not jump. With fewer sold items than spots
- * the row is shorter. The settings are in config/configHomeSections.js.
+ * The listings are loaded with the page (LandingPage.duck.js), also on the server and again on
+ * every visit, so the tiles are in the page as it arrives. Every live listing shows, newest
+ * first, also one without a photo (the pastel dotted tile, as on the search page). With fewer
+ * than four listings the row is filled up (fix #3, pre-launch fix 2, round 2 fix 3): after the
+ * listings come recently sold items marked SOLD, and only when the row is still short ONE "Be
+ * the first to list one" card that opens the sell flow, never more. A listing on the row is
+ * never also a sold item, and no sold listing shows twice. The sold items are asked from this
+ * site's server once the page runs in the browser (only while Price Check is on, and never in
+ * Family Mode); gray tiles hold the empty spots until they arrive. With fewer sold items than
+ * spots the row is shorter. The settings are in config/configHomeSections.js.
  *
  * @component
  * @param {Object} props
@@ -241,19 +246,23 @@ const SectionFreshDrops = props => {
 
   const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : '/l/new';
   const seeAllLink = isSiteLink(settings.seeAllLink) ? settings.seeAllLink : '/s?sort=createdAt';
-  // A short row: one "Be the first to list one" card, and recently sold items in the spots
-  // that are still empty (pre-launch fix 2)
+  // A short row (round 2, fix 3): recently sold items in the empty spots, and one "Be the
+  // first to list one" card only when the row is still short after them. Every listing for
+  // sale is on the row then, so their sales are left out: a live listing is never also SOLD.
   const emptySpots = landing.freshDropsFetched ? Math.max(0, MIN_TILES - listings.length) : 0;
-  const sellTiles = emptySpots > 0 ? 1 : 0;
-  const soldSpots = Math.max(0, emptySpots - sellTiles);
   const soldOffered = useSoldOffered();
-  const sold = useSoldItems(soldOffered && soldSpots > 0 ? { limit: `${soldSpots}` } : null);
-  const asksSold = soldOffered && soldSpots > 0;
-  const soldItems = asksSold && !sold.failed ? (sold.items || []).slice(0, soldSpots) : [];
-  // Until the sold items arrive, gray tiles hold their spots
-  const soldWaiting = asksSold && sold.loading && soldItems.length === 0 ? soldSpots : 0;
+  const asksSold = soldOffered && emptySpots > 0;
+  const liveIds = listings.map(l => l.id.uuid).join(',');
+  const sold = useSoldItems(
+    asksSold ? { limit: `${emptySpots}`, skipListings: liveIds, onePerListing: '1' } : null
+  );
+  const soldItems = asksSold && !sold.failed ? (sold.items || []).slice(0, emptySpots) : [];
+  // Until the sold items arrive, gray tiles hold the empty spots
+  const soldWaiting = asksSold && sold.loading && soldItems.length === 0 ? emptySpots : 0;
+  const sellTiles =
+    emptySpots > 0 && soldWaiting === 0 && listings.length + soldItems.length < MIN_TILES ? 1 : 0;
 
-  const freshCount = listings.length + sellTiles;
+  const freshCount = listings.length + emptySpots;
   const rowListings = showing === TAB_PICKED ? picked.listings : listings;
   const rowSellTiles = showing === TAB_FRESH ? sellTiles : 0;
   const rowSoldItems = showing === TAB_FRESH ? soldItems : [];

@@ -66,22 +66,33 @@ const photoOfListing = (listing, images) => {
   return typeof url === 'string' && url ? { id: idOf(image.id), url } : null;
 };
 
+// The ID of the listing an order is for, in small letters, or null
+const listingIdOf = (tx, listing) => {
+  const id = idOf(listing?.id) || idOf(tx?.relationships?.listing?.data?.id);
+  return typeof id === 'string' && id ? id.toLowerCase() : null;
+};
+
 // One order as the list keeps it. valueKey: what the collection estimator matches on
 // (sources.js); it is never shown. An order that is paid but not completed gets none: only
-// completed sales are ever matched.
+// completed sales are ever matched. listingId: so the home shelf can leave out a listing it
+// shows as for sale (round 2, fix 3); it is never sent out and never written into the order.
 const toEntry = (tx, listing, extra) => {
   const entry = core.soldEntryOf({ ...tx, id: idOf(tx?.id) }, listing, {
     photo: photoOfListing(listing, extra?.images),
   });
-  return entry && !entry.remove && !entry.paidOnly && listing
-    ? { ...entry, valueKey: saleListingMatchKey(listing) }
-    : entry;
+  if (!entry || entry.remove) {
+    return entry;
+  }
+  const withListing = { ...entry, listingId: listingIdOf(tx, listing) };
+  return !entry.paidOnly && listing
+    ? { ...withListing, valueKey: saleListingMatchKey(listing) }
+    : withListing;
 };
 
 // What goes into the order's metadata: the record only
 const recordOf = entry => {
   // eslint-disable-next-line no-unused-vars
-  const { txId, saved, valueKey, paidAt, paidOnly, ...record } = entry;
+  const { txId, saved, valueKey, paidAt, paidOnly, listingId, ...record } = entry;
   return record;
 };
 
