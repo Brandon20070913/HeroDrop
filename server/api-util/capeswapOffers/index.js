@@ -579,6 +579,16 @@ const answerOffer = async params => {
     if (listingProblem && listingProblem !== 'offers-off') {
       throw createOfferError(listingProblem);
     }
+    // The buyer accepting the seller's counter is buying: a paused buyer can't, the same as
+    // their next offer. (Paying for an offer accepted before the pause is still allowed.)
+    if (action === 'accept' && role === core.CUSTOMER && isNew12On('buyerPause', env)) {
+      const pause = pauseCore.pauseStateOf(pauseCore.notesOfOrders(await fetchOwnOrders(sdk)), {
+        now,
+      });
+      if (pause.paused) {
+        throw createOfferError('paused', 403, { pausedUntil: pause.until });
+      }
+    }
     if (action === 'accept') {
       const agreed = core.lastAmountOf(note)?.inCents;
       // The price went down below the amount since: nobody should pay more than the price

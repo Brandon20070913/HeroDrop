@@ -557,6 +557,36 @@ describe('offers: one side answers', () => {
     expect(sdk.transactions.transition.mock.calls[0][0].transition).toBe(step('decline-counter-2'));
   });
 
+  it('refuses a paused buyer’s accept of the counter while the buyer rules are on', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const marked = [1, 2, 3].map(i =>
+      ownOrder({
+        listing: `other-${i}`,
+        last: 'cancel',
+        metadata: { capeswapBuyerFault: { markedAt: new Date(NOW - i * DAY).toISOString() } },
+      })
+    );
+    const countered = () =>
+      offerTx({
+        last: 'counter-offer-1',
+        metadata: noteOf(['customer', 7000], ['provider', 9000]),
+      });
+    const on = { NEW12_BUYER_PAUSE_ENABLED: 'true' };
+    setUp({ tx: countered(), orders: marked });
+    expect(await problemOf(answer({ action: 'accept', user: userOf(BUYER), env: on }))).toBe(
+      'paused'
+    );
+    expect(trustedSdk.transactions.transition).not.toHaveBeenCalled();
+    // Declining is still fine, and so is everything while the buyer rules are off
+    expect(await problemOf(answer({ action: 'decline', user: userOf(BUYER), env: on }))).toBe(null);
+    setUp({ tx: countered(), orders: marked });
+    expect(await problemOf(answer({ action: 'accept', user: userOf(BUYER) }))).toBe(null);
+    // The seller accepting a paused buyer's offer is not the buyer buying: not asked
+    setUp({ tx: offerTx({ last: 'make-offer-1', metadata: noteOf(['customer', 8000]) }) });
+    expect(await problemOf(answer({ action: 'accept', env: on }))).toBe(null);
+    expect(sdk.transactions.query).not.toHaveBeenCalled();
+  });
+
   it('refuses the wrong side, a stranger and an offer that moved on', async () => {
     setUp({ tx: pending() });
     expect(await problemOf(answer({ action: 'accept', user: userOf(BUYER) }))).toBe('moved-on');
