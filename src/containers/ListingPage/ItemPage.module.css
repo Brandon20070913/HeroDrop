@@ -662,6 +662,22 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+
+  /* Touch screens: an unseen 44px-tall tap area around the small link (it never wraps). The
+     text keeps its size. */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+  }
 }
 
 .infoTile {
@@ -710,6 +726,14 @@
     outline: 2px solid var(--hd-ink);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  /* Touch screens: a 44px-tall tap area. The link sits in a sentence and can wrap, so it gets
+     padding above and below: on a line of text that moves nothing. "position: relative" keeps
+     the padding over the rest of the sentence on the next line. */
+  @media (pointer: coarse) {
+    position: relative;
+    padding: 13px 0;
   }
 }
 
@@ -786,6 +810,22 @@
     outline: 2px solid var(--hd-ink);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  /* Touch screens: an unseen 44px-tall tap area around the name. It reaches up more than down,
+     so it stops where the "Follow" pill's own tap area starts when the pill drops under the
+     name. */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: -23px;
+      height: 44px;
+    }
   }
 }
 

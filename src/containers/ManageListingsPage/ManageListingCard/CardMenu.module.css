@@ -35,6 +35,21 @@
 
 .menuLabel {
   padding: 0px 9px 0 8px;
+
+  /* Touch screens: the "…" button is as tall as the 42px bar over the photo. An unseen tap area
+     reaches 2px further down, to 44px. The bar keeps its look. */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 44px;
+    }
+  }
 }
 
 .menuIcon {
