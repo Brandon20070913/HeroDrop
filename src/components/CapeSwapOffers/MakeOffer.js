@@ -25,7 +25,7 @@ const textOfCents = cents => (cents / 100).toFixed(2);
  * The sheet's body: the amount, the quick picks, the buyer's total and what an offer means.
  */
 const OfferForm = props => {
-  const { intl, listingId, check, onDone } = props;
+  const { intl, listingId, check, onDone, onRefresh } = props;
   const { priceInCents, minInCents, minPercent, shippingInCents, picks = [], left } = check;
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -51,21 +51,25 @@ const OfferForm = props => {
     }
     setSending(true);
     setError(null);
-    makeOffer({ listingId, amountInCents, ...(wantsAutopay ? { autopay: true } : {}) }).then(
-      answer => {
-        setSending(false);
-        if (answer?.ok) {
-          onDone({
-            ...answer,
-            amountInCents,
-            left: Math.max(0, (left || 1) - 1),
-            autopayChosen: wantsAutopay,
-          });
-        } else {
-          setError(answer?.error || 'failed');
+    // Build 6B: the total shown in the box is sent too; the charge is never more than that
+    const autopayMaybe = wantsAutopay ? { autopay: true, seenTotalInCents: totalInCents } : {};
+    makeOffer({ listingId, amountInCents, ...autopayMaybe }).then(answer => {
+      setSending(false);
+      if (answer?.ok) {
+        onDone({
+          ...answer,
+          amountInCents,
+          left: Math.max(0, (left || 1) - 1),
+          autopayChosen: wantsAutopay,
+        });
+      } else {
+        setError(answer?.error || 'failed');
+        // The shipping (so the total) changed since the sheet opened: show the new numbers
+        if (answer?.error === 'autopay-total-changed' && onRefresh) {
+          onRefresh();
         }
       }
-    );
+    });
   };
 
   const inputId = `CapeSwapOffer.amount.${listingId}`;
@@ -429,6 +433,14 @@ export const MakeOffer = props => {
       setCheck(answer?.ok ? answer : { canOffer: false, problem: answer?.error || 'failed' });
     });
   };
+  // New numbers without closing the form (the typed amount and the message stay)
+  const refresh = () => {
+    checkOffer(listingId).then(answer => {
+      if (answer?.ok) {
+        setCheck(answer);
+      }
+    });
+  };
   const buttonId = `CapeSwapMakeOfferButton.${listingId}`;
   const open = () => {
     setDone(null);
@@ -470,7 +482,13 @@ export const MakeOffer = props => {
             </p>
           </div>
         ) : check.canOffer ? (
-          <OfferForm intl={intl} listingId={listingId} check={check} onDone={setDone} />
+          <OfferForm
+            intl={intl}
+            listingId={listingId}
+            check={check}
+            onDone={setDone}
+            onRefresh={refresh}
+          />
         ) : (
           <OfferStopped intl={intl} check={check} />
         )}

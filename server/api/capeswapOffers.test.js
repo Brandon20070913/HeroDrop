@@ -220,6 +220,9 @@ describe('offers: the addresses the pages call', () => {
         body: { listingId: LISTING, transactionId: TX, amountInCents: 8000 },
       }),
       call(offersApi.make, { body: { amountInCents: 8000 } }),
+      call(offersApi.make, {
+        body: { listingId: LISTING, amountInCents: 8000, autopay: true, seenTotalInCents: '85' },
+      }),
       call(offersApi.answer, { body: { transactionId: TX, action: 'pay' } }),
       call(offersApi.answer, { body: { transactionId: TX, action: 'counter' } }),
       call(offersApi.answer, { body: { transactionId: 'nope', action: 'accept' } }),

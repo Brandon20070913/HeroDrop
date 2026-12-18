@@ -464,6 +464,7 @@ const makeOffer = async params => {
           amountInCents,
           orderCanRunIt: canAutopay,
           linesFor,
+          seenTotalInCents: params.seenTotalInCents,
           fail: createOfferError,
           env,
           now,

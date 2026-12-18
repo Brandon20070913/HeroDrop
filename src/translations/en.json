@@ -3258,6 +3258,7 @@
   "HeroDrop.offers.problem.autopayCard": "Save a card first to pay automatically. Or untick the box and send again.",
   "HeroDrop.offers.problem.autopayOff": "Automatic payment isn't available for this offer. Untick the box and send again.",
   "HeroDrop.offers.problem.autopayShipsTo": "This item doesn't ship to your saved address. Untick the box and send again.",
+  "HeroDrop.offers.problem.autopayTotalChanged": "The total changed since you opened this. Check the new total and send again.",
   "HeroDrop.offers.problem.blocked": "You can't make an offer on this item.",
   "HeroDrop.offers.problem.closed": "This listing is closed.",
   "HeroDrop.offers.problem.email": "Confirm your email address to make an offer.",

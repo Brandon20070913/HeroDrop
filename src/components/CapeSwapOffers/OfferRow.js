@@ -220,6 +220,11 @@ export const OfferRow = props => {
       });
   const canCounter = typed && !counterProblem && !busy;
   const wantsAutopay = autopayTicked && autopayInfo?.info?.ready === true;
+  // Build 6B: the total shown in the box; the charge is never more than that
+  const autopayTotalInCents =
+    counterInCents && !counterProblem && Number.isInteger(autopayInfo?.shippingInCents)
+      ? counterInCents + autopayInfo.shippingInCents
+      : null;
   const sendCounter = e => {
     e.preventDefault();
     if (!canCounter) {
@@ -232,7 +237,12 @@ export const OfferRow = props => {
         : makeOffer({
             transactionId: txId,
             amountInCents: counterInCents,
-            ...(wantsAutopay ? { autopay: true } : {}),
+            ...(wantsAutopay
+              ? {
+                  autopay: true,
+                  ...(autopayTotalInCents ? { seenTotalInCents: autopayTotalInCents } : {}),
+                }
+              : {}),
           })
     );
   };
@@ -417,11 +427,7 @@ export const OfferRow = props => {
             <AutopayChoice
               id={`CapeSwapOfferRow.autopay.${txId}`}
               info={autopayInfo.info}
-              totalInCents={
-                counterInCents && !counterProblem && Number.isInteger(autopayInfo.shippingInCents)
-                  ? counterInCents + autopayInfo.shippingInCents
-                  : null
-              }
+              totalInCents={autopayTotalInCents}
               checked={autopayTicked}
               disabled={!!busy}
               onChange={setAutopayTicked}

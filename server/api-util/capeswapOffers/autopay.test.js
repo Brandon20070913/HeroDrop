@@ -172,6 +172,8 @@ const make = (extra = {}) =>
     listingId: LISTING,
     amountInCents: 8000,
     autopay: true,
+    // The sheet showed $80.00 and the listing's $5.00 shipping
+    seenTotalInCents: 8500,
     env: ON,
     now: NOW,
     ...extra,
@@ -326,6 +328,23 @@ describe('autopay: the buyer ticks the box', () => {
     } = trustedSdk.transactions.initiate.mock.calls[0][0].params.metadata.capeswapOffer;
     expect(choice.maxTotalInCents).toBeLessThan(8500);
     expect(choice.maxTotalInCents).toBeGreaterThan(8000);
+  });
+
+  it('never saves more than the total the buyer was shown', async () => {
+    // The seller raised the shipping after the sheet opened: $80.00 + $5.00 was shown
+    setUp();
+    expect(await problemOf(make({ seenTotalInCents: 8400 }))).toBe('autopay-total-changed');
+    // No total sent with the box ticked (an old page): refused too
+    setUp();
+    expect(await problemOf(make({ seenTotalInCents: undefined }))).toBe('autopay-total-changed');
+    expect(trustedSdk.transactions.initiate).not.toHaveBeenCalled();
+    // A total that went down (a Gold member's savings) is fine: the lower one is saved
+    setUp({ account: accountOf({ metadata: { gold: true } }) });
+    await make({ seenTotalInCents: 8500 });
+    const {
+      autopay: choice,
+    } = trustedSdk.transactions.initiate.mock.calls[0][0].params.metadata.capeswapOffer;
+    expect(choice.maxTotalInCents).toBeLessThan(8500);
   });
 
   it('refuses without a saved card, without a saved address, or while the build is off', async () => {

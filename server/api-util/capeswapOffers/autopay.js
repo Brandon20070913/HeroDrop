@@ -155,11 +155,14 @@ const sheetInfoFor = async ({ sdk, listing, env = process.env }) => {
  * @param {boolean} params.orderCanRunIt the order is (or will be) on the process version with
  *   the autopay step
  * @param {Function} params.linesFor ({ goldBuyer }) => Promise of the price lines at the amount
+ * @param {number?} params.seenTotalInCents the total the buyer was shown when they ticked the
+ *   box. The saved cap is never above it: if the shipping went up meanwhile, the offer is
+ *   refused with 'autopay-total-changed' and the buyer sees the new total.
  * @param {Function} params.fail (problem, status) => the error to throw
  * @returns {Promise<{ forInCents, maxTotalInCents, addressId, at }>}
  */
 const choiceFor = async params => {
-  const { sdk, listing, amountInCents, orderCanRunIt, linesFor, fail } = params;
+  const { sdk, listing, amountInCents, orderCanRunIt, linesFor, seenTotalInCents, fail } = params;
   const { env = process.env, now = Date.now() } = params;
   if (!isAutopayOn(env) || !orderCanRunIt || !ships(listing)) {
     throw fail('autopay-off');
@@ -178,6 +181,10 @@ const choiceFor = async params => {
   const total = calculateTotalForCustomer(lineItems);
   if (total?.currency !== 'USD' || !Number.isInteger(total.amount) || total.amount <= 0) {
     throw fail('autopay-off');
+  }
+  // The buyer agreed to the total they were shown, and to nothing more
+  if (!Number.isInteger(seenTotalInCents) || total.amount > seenTotalInCents) {
+    throw fail('autopay-total-changed');
   }
   return {
     forInCents: amountInCents,
