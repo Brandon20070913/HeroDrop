@@ -1228,6 +1228,7 @@
   "HeroDrop.checkoutWallets.googlePay": "Google Pay",
   "HeroDrop.checkoutWallets.heading": "Express checkout",
   "HeroDrop.checkoutWallets.orCard": "Or pay with card",
+  "HeroDrop.checkoutWallets.orOther": "Or pay another way",
   "HeroDrop.checkoutWallets.problem.cardOnly": "This order was started with a card you chose to save, so it can't be paid with Apple Pay or Google Pay. Pay with a card below. You haven't been charged.",
   "HeroDrop.checkoutWallets.problem.notStarted": "The payment didn't start. You haven't been charged. Try again, or pay with a card below.",
   "HeroDrop.checkoutWallets.problem.totalChanged": "The total changed, so the payment was stopped. You haven't been charged. Check the new total and try again.",

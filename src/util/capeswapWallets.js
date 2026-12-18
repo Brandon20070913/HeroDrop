@@ -41,6 +41,21 @@ export const fetchWalletAccount = listingId =>
  *
  * @returns {'applePay'|'googlePay'|null}
  */
+/**
+ * How the page moves to the wallet button or to a wallet's message: smoothly, or at once for
+ * a buyer who has asked their device for less motion.
+ *
+ * @returns {'smooth'|'auto'}
+ */
+export const walletScrollBehavior = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  } catch (e) {
+    // A browser without that question: as before
+    return 'smooth';
+  }
+};
+
 export const readWalletSeen = () => {
   let seen = null;
   try {

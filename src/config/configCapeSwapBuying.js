@@ -94,6 +94,10 @@ const configCapeSwapBuying = {
     // This browser remembers whether it had a wallet last time, so the button's place is kept
     // free while the page loads (its name in the browser's own storage)
     seenKey: 'capeswapWalletSeen',
+    // How long that place is kept free, in milliseconds, counted from when it is on the page.
+    // If Stripe has not said by then whether this browser has a wallet, the place is given
+    // back and the card form moves up. A button that arrives later still shows.
+    placeWaitMs: 8000,
     // CHECKOUT_WALLETS_EXPRESS: the same button on Stripe's Express Checkout Element
     express: {
       // When each wallet's button shows. 'auto': in a browser where that wallet is set up, as

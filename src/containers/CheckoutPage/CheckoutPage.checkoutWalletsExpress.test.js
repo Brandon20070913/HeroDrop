@@ -685,4 +685,65 @@ describe("CheckoutPage with Stripe's newer wallet button", () => {
       );
     });
   });
+
+  // Klarna at checkout (CHECKOUT_KLARNA) puts "Card" or "Klarna" right under the wallet button
+  describe('with Klarna at checkout on as well', () => {
+    const WITH_KLARNA = {
+      initialState: {
+        capeswapBuying: {
+          switches: {
+            checkoutFast: true,
+            checkoutWallets: true,
+            checkoutWalletsExpress: true,
+            checkoutKlarna: true,
+          },
+        },
+      },
+    };
+    const klarnaRadio = () =>
+      screen.getByRole('radio', { name: /HeroDrop\.checkoutKlarna\.klarna/ });
+
+    it('says "Or pay another way" between the button and "Card" or "Klarna"', async () => {
+      const props = propsOf(buyerOf({ book: [HOME] }));
+      const { container } = render(<CheckoutPageWithPayment {...props} />, WITH_KLARNA);
+      await buttonShown(container);
+      expect(klarnaRadio()).toBeInTheDocument();
+      expect(screen.getByText('HeroDrop.checkoutWallets.orOther')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.checkoutWallets.orCard')).not.toBeInTheDocument();
+    });
+
+    it('pays a wallet order as a card order, even while Klarna is the picked choice', async () => {
+      const props = orderedProps(buyerOf({ book: [HOME] }), {
+        onConfirmRedirectPayment: jest.fn(),
+      });
+      const { container } = render(<CheckoutPageWithPayment {...props} />, WITH_KLARNA);
+      await buttonShown(container);
+      await act(async () => {
+        await userEvent.click(klarnaRadio());
+      });
+      expect(klarnaRadio()).toBeChecked();
+      // The button is still there, with the same words under it
+      expect(screen.getByText('HeroDrop.checkoutWallets.orOther')).toBeInTheDocument();
+
+      const click = press();
+      expect(click.resolve).toHaveBeenCalledTimes(1);
+      const ev = await approve();
+      await waitFor(() => expect(props.history.push).toHaveBeenCalled());
+
+      // The card's step, and nothing on the order says Klarna
+      expect(props.onInitiateOrder).toHaveBeenCalledTimes(1);
+      const [orderParams, , , transition] = props.onInitiateOrder.mock.calls[0];
+      expect(transition).toBe('transition/request-payment');
+      expect(orderParams.protectedData.checkoutPaymentMethod).toBeUndefined();
+      expect(orderParams.paymentMethodTypes).toBeUndefined();
+      expect(orderParams.expectedPayinTotal).toEqual({ amount: 6500, currency: 'USD' });
+      // Stripe confirms with the wallet, and nobody is sent to Klarna's page
+      expect(props.onConfirmCardPayment).toHaveBeenCalledTimes(1);
+      expect(props.onConfirmRedirectPayment).not.toHaveBeenCalled();
+      expect(props.onConfirmPayment.mock.calls[0][1]).toBe('transition/confirm-payment');
+      expect(ev.paymentFailed).not.toHaveBeenCalled();
+      expect(props.history.push).toHaveBeenCalledWith('/order/tx-started');
+      expect(props.history.replace).not.toHaveBeenCalled();
+    });
+  });
 });

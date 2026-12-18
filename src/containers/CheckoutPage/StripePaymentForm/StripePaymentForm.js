@@ -47,6 +47,7 @@ import ShippingDetails from '../ShippingDetails/ShippingDetails';
 import CheckoutAddress, { LockedAddress } from '../ShippingDetails/CheckoutAddress';
 // Klarna at checkout (CHECKOUT_KLARNA): "Card" or "Klarna", above the card form
 import KlarnaChoice from './KlarnaChoice';
+import { klarnaShipsTo } from '../../../util/capeswapKlarna';
 import { errorFieldNames } from '../../../components/MissingFieldsNote/MissingFieldsNote';
 // CapeSwap Local pickup (22 features, 9)
 import { PickupCheckoutNote } from '../../../components/CapeSwapPickup/PickupNotes';
@@ -58,7 +59,11 @@ import {
   walletOf,
   walletTotalOf,
 } from '../../../util/capeswapWalletsCore';
-import { readWalletSeen, rememberWalletSeen } from '../../../util/capeswapWallets';
+import {
+  readWalletSeen,
+  rememberWalletSeen,
+  walletScrollBehavior,
+} from '../../../util/capeswapWallets';
 // ... and the same button on Stripe's Express Checkout Element (CHECKOUT_WALLETS_EXPRESS)
 import { expressEventOf } from '../../../util/capeswapWalletsExpressCore';
 import { createExpressButton } from '../../../util/capeswapWalletsExpress';
@@ -432,10 +437,13 @@ const initialState = {
   // filled in.
   // walletNudge (CHECKOUT_WALLETS_EXPRESS only): "Now tap Apple Pay to pay." shows, after
   // "Buy anyway" on the budget note.
+  // walletWaitOver: Stripe took too long to say whether this browser has a wallet, so the
+  // place that was kept free for the button has been given back.
   prChecked: false,
   prCanMakePayment: false,
   prWallet: null,
   walletSeen: null,
+  walletWaitOver: false,
   walletBlock: null,
   walletNudge: false,
 };
@@ -531,6 +539,9 @@ class StripePaymentForm extends Component {
     // CHECKOUT_WALLETS_EXPRESS is on too): the button and the place it is drawn in
     this.initializeExpressButton = this.initializeExpressButton.bind(this);
     this.handleExpressRef = this.handleExpressRef.bind(this);
+    // How long the button's place is kept free while Stripe is asked
+    this.handleWalletPlaceRef = this.handleWalletPlaceRef.bind(this);
+    this.walletWaitTimer = null;
     this.handleExpressWallets = this.handleExpressWallets.bind(this);
     this.handleExpressPress = this.handleExpressPress.bind(this);
     this.handleExpressConfirm = this.handleExpressConfirm.bind(this);
@@ -676,7 +687,7 @@ class StripePaymentForm extends Component {
       const error = confirmCardPaymentError || confirmPaymentError;
       const prevError = prevProps.confirmCardPaymentError || prevProps.confirmPaymentError;
       if (!fast && this.prUsed && error && error !== prevError && this.errorEl?.scrollIntoView) {
-        this.errorEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        this.errorEl.scrollIntoView({ block: 'center', behavior: walletScrollBehavior() });
       }
     }
   }
@@ -687,6 +698,7 @@ class StripePaymentForm extends Component {
     this.removePRButton();
     this.removeExpressButton();
     this.clearWalletBlock({ gone: true });
+    this.clearWalletWait();
   }
 
   // ================ CapeSwap Apple Pay and Google Pay (Build 2) ================ //
@@ -827,6 +839,33 @@ class StripePaymentForm extends Component {
     this.prButtonMounted = false;
   }
 
+  // The button's place is kept free while Stripe is asked whether this browser has a wallet.
+  // That wait has an end: counted from when the place is on the page, so that a buyer whose
+  // connection or browser never lets Stripe answer is not left with a heading and a gap.
+  // (A button that arrives after that still shows.)
+  handleWalletPlaceRef(el) {
+    if (!el) {
+      this.clearWalletWait();
+      return;
+    }
+    if (this.walletWaitTimer || this.state.prChecked || this.state.walletWaitOver) {
+      return;
+    }
+    this.walletWaitTimer = window.setTimeout(() => {
+      this.walletWaitTimer = null;
+      if (!this.state.prChecked) {
+        this.setState({ walletWaitOver: true });
+      }
+    }, configBuying.wallets.placeWaitMs);
+  }
+
+  clearWalletWait() {
+    if (this.walletWaitTimer) {
+      window.clearTimeout(this.walletWaitTimer);
+      this.walletWaitTimer = null;
+    }
+  }
+
   // Keep the total in the wallet's sheet the same as the order total on the page. Stripe takes
   // a new total only while its sheet is closed.
   syncPRTotal() {
@@ -884,7 +923,7 @@ class StripePaymentForm extends Component {
     this.setState({ walletBlock: block.reason });
     if (!this.focusFirstError(missing) && this.formEl && this.formEl.scrollIntoView) {
       // No field to put the cursor in: the address part is the first thing in the form
-      this.formEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      this.formEl.scrollIntoView({ block: 'start', behavior: walletScrollBehavior() });
     }
   }
 
@@ -1131,7 +1170,7 @@ class StripePaymentForm extends Component {
     }
     this.setState({ walletNudge: true });
     if (this.expressContainer && this.expressContainer.scrollIntoView) {
-      this.expressContainer.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      this.expressContainer.scrollIntoView({ block: 'center', behavior: walletScrollBehavior() });
     }
     this.express.focus();
   }
@@ -1651,11 +1690,17 @@ class StripePaymentForm extends Component {
       walletSeen,
       walletBlock,
       walletNudge,
+      walletWaitOver,
     } = this.state;
     // While Stripe is asked whether this browser has a wallet, the button's place is kept free
-    // in a browser that had one last time, so the card form does not jump when it arrives
+    // in a browser that had one last time, so the card form does not jump when it arrives.
+    // (Not for ever: see handleWalletPlaceRef.)
     const walletWaiting =
-      !!wallets && !prChecked && !!walletSeen && this.props.providerStripeAccountId !== null;
+      !!wallets &&
+      !prChecked &&
+      !walletWaitOver &&
+      !!walletSeen &&
+      this.props.providerStripeAccountId !== null;
     const walletName = prWallet || walletSeen;
     // What a tap on the button found missing, for as long as it is still missing
     const walletBlockShown =
@@ -1667,9 +1712,17 @@ class StripePaymentForm extends Component {
     // once it is on the page. So its place is on the page from the start, and takes up no room
     // until there is a wallet (or one is expected, as above).
     const expressPlace = !!wallets?.express && this.props.providerStripeAccountId !== null;
+    // Under the button: "Or pay with card". With "Card" or "Klarna" right below (Klarna at
+    // checkout, the same rule KlarnaChoice draws by), a card is not the only other way.
+    const otherWaysBelow =
+      !!klarna && klarnaShipsTo(askShippingDetails ? values?.recipientCountry : null);
     const walletSection =
       walletShown || expressPlace ? (
-        <div className={walletShown ? css.walletSection : css.walletSectionIdle}>
+        <div
+          ref={this.handleWalletPlaceRef}
+          className={walletShown ? css.walletSection : css.walletSectionIdle}
+          aria-busy={walletWaiting ? 'true' : undefined}
+        >
           {walletShown ? (
             <Heading as="h3" rootClassName={css.heading}>
               <FormattedMessage id="HeroDrop.checkoutWallets.heading" />
@@ -1677,7 +1730,13 @@ class StripePaymentForm extends Component {
           ) : null}
           {/* The button is here from the start, before any shipping address. Its place has the
               button's height while Stripe is asked, so nothing below moves when it arrives. */}
-          <div className={walletShown ? css.walletSlot : undefined}>
+          <div
+            className={
+              walletShown
+                ? classNames(css.walletSlot, { [css.walletSlotWaiting]: walletWaiting })
+                : undefined
+            }
+          >
             {wallets.express ? (
               <div
                 ref={this.handleExpressRef}
@@ -1736,7 +1795,13 @@ class StripePaymentForm extends Component {
           {walletShown ? (
             <p className={css.walletDivider}>
               <span>
-                <FormattedMessage id="HeroDrop.checkoutWallets.orCard" />
+                <FormattedMessage
+                  id={
+                    otherWaysBelow
+                      ? 'HeroDrop.checkoutWallets.orOther'
+                      : 'HeroDrop.checkoutWallets.orCard'
+                  }
+                />
               </span>
             </p>
           ) : null}

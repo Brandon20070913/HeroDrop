@@ -306,6 +306,13 @@
   min-height: 48px;
 }
 
+/* While Stripe is asked whether this browser has a wallet: a quiet bar with the button's shape,
+   so the place reads as "loading" and not as a gap. Nothing moves in it. */
+.walletSlotWaiting {
+  border-radius: 12px;
+  background-color: var(--hd-line);
+}
+
 /* The place of Stripe's button. It has the button's height before the button arrives.
    (The height is also in configCapeSwapBuying.js.) */
 .walletButton {
