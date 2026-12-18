@@ -5,7 +5,7 @@ import { FormattedMessage, intlShape } from '../../../util/reactIntl';
 import * as validators from '../../../util/validators';
 import getCountryCodes from '../../../translations/countryCodes';
 import { countriesOf, isInternational } from '../../../util/capeswapShipsToCore';
-import { usesUsStates } from '../../../util/capeswapUsStates';
+import { usesUsStates, usZipOk } from '../../../util/capeswapUsStates';
 import shipsToCss from '../../../components/CapeSwapShipsTo/CapeSwapShipsTo.module.css';
 
 import { FieldSelect, FieldTextInput, Heading } from '../../../components';
@@ -158,11 +158,18 @@ const ShippingDetails = props => {
               : intl.formatMessage({ id: 'ShippingDetails.postalCodeLabel' })
           }
           placeholder={intl.formatMessage({ id: 'HeroDrop.address.postalCodePlaceholder' })}
-          validate={validators.required(
-            usAddress
-              ? addressText('zipRequired')
-              : intl.formatMessage({ id: 'ShippingDetails.postalCodeRequired' })
-          )}
+          // A US address needs a 5-digit ZIP code (or ZIP+4). Another country only needs one.
+          // The country is read from the form as it is now, so a change of country is checked
+          // with the right rule at once.
+          validate={(value, allValues) =>
+            usesUsStates(allValues?.recipientCountry)
+              ? usZipOk(value)
+                ? undefined
+                : addressText('zipRequired')
+              : validators.required(
+                  intl.formatMessage({ id: 'ShippingDetails.postalCodeRequired' })
+                )(value)
+          }
           onUnmount={() => formApi.change('recipientPostal', undefined)}
         />
 

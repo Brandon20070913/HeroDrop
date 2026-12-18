@@ -5,11 +5,12 @@
  * Pay or Google Pay. It is on the page from the start; a tap opens the wallet only once the
  * order has what a press on Pay needs too (a complete shipping address first of all).
  */
-import { usStateCodeOf, usesUsStates } from './capeswapUsStates';
+import { usStateCodeOf, usesUsStates, usZipOk } from './capeswapUsStates';
 
 // What an order that is shipped cannot do without. These are the fields the address form itself
 // asks for (ShippingDetails.js): a test keeps this list and the form the same. The state is
-// one of them for a US address (picked from the list in capeswapUsStates.js).
+// one of them for a US address (picked from the list in capeswapUsStates.js), and a US ZIP code
+// needs 5 digits.
 export const NEEDED_ADDRESS_FIELDS = [
   'recipientName',
   'recipientAddressLine1',
@@ -33,11 +34,18 @@ const CARD_ONLY_FIELDS = [
 
 const filled = value => typeof value === 'string' && value.trim().length > 0;
 // A needed field that has what it needs: a US address has a state from the list ("CA" or
-// "California"); an address in another country may leave its state empty
-const hasNeeded = (values, field) =>
-  field === 'recipientState'
-    ? !usesUsStates(values?.recipientCountry) || !!usStateCodeOf(values?.recipientState)
-    : filled(values?.[field]);
+// "California") and a 5-digit ZIP code; an address in another country may leave its state
+// empty and has any postal code
+const hasNeeded = (values, field) => {
+  const us = usesUsStates(values?.recipientCountry);
+  if (field === 'recipientState') {
+    return !us || !!usStateCodeOf(values?.recipientState);
+  }
+  if (field === 'recipientPostal' && us) {
+    return usZipOk(values?.recipientPostal);
+  }
+  return filled(values?.[field]);
+};
 const withMessage = errors => Object.keys(errors || {}).filter(field => !!errors[field]);
 const isAddressField = field => field.startsWith('recipient');
 
@@ -45,7 +53,7 @@ const isAddressField = field => field.startsWith('recipient');
  * The shipping address fields that are still empty or wrong. The rules are the address form's
  * own: a field counts when the form has a message for it, which is what a press on Pay goes
  * by. (A needed field with nothing in it counts even before the form has looked at it. So does
- * a US address without a state: a missing state is a missing address.)
+ * a US address without a state or with a ZIP code that is not 5 digits.)
  *
  * @param {Object?} values the form's values
  * @param {Object?} errors the form's messages by field name

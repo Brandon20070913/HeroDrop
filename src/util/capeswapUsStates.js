@@ -1,5 +1,6 @@
 /**
- * CapeSwap: the one list of US states, for every address form on the site.
+ * CapeSwap: the one list of US states, and the one US ZIP code rule, for every address form on
+ * the site.
  *
  * Checkout (the shipping address and the billing address) and Account settings > Addresses
  * pick a state from this same list, with the same dropdown (components/FieldUsState). The
@@ -121,10 +122,44 @@ const usesUsStates = country => !country || country === US_COUNTRY;
 const usStateMissing = address =>
   !!address && usesUsStates(address.country) && !usStateCodeOf(address.state);
 
+// A US ZIP code: 5 digits, or ZIP+4 ("12345-6789")
+const US_ZIP_PATTERN = /^\d{5}(-\d{4})?$/;
+
+/**
+ * Is this a US ZIP code? Spaces before and after are left out.
+ *
+ * @param {string?} value e.g. "94103", " 94103 ", "94103-1234"
+ * @returns {boolean}
+ */
+const usZipOk = value => typeof value === 'string' && US_ZIP_PATTERN.test(value.trim());
+
+/**
+ * Is the ZIP code of this address wrong? Only a US address needs a 5-digit ZIP code. An
+ * address in another country keeps its own postal code, which is only needed.
+ *
+ * @param {Object?} address { postal, country }
+ * @returns {boolean}
+ */
+const usZipWrong = address =>
+  !!address && usesUsStates(address.country) && !usZipOk(address.postal);
+
+/**
+ * Does a saved address need a fix before an order can use it? A US address needs a state from
+ * the list and a 5-digit ZIP code. Checkout then shows its fields, filled in, to fix them.
+ *
+ * @param {Object?} address { state, postal, country }
+ * @returns {boolean}
+ */
+const usAddressNeedsFix = address => usStateMissing(address) || usZipWrong(address);
+
 module.exports = {
   US_COUNTRY,
   US_STATES,
+  US_ZIP_PATTERN,
   usStateCodeOf,
   usesUsStates,
   usStateMissing,
+  usZipOk,
+  usZipWrong,
+  usAddressNeedsFix,
 };

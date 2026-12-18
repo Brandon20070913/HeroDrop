@@ -44,8 +44,9 @@ const text = (value, max = 120) =>
 /**
  * An address in the book's own shape, or null when a part the carrier needs is missing
  * (the name, the street address, the postal code, the city or the country).
- * (A US address saved before the state was asked for may have no state: it is still kept,
- * and checkout asks for the state before the order is placed. See usStateMissing.)
+ * (A US address saved before the state was asked for may have no state, or a ZIP code that is
+ * not 5 digits: it is still kept, and checkout asks for a fix before the order is placed. See
+ * usAddressNeedsFix.)
  *
  * @param {Object?} raw { name, phone, line1, line2, postal, city, state, country }
  * @returns {Object|null}

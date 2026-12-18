@@ -132,7 +132,7 @@ import {
   shipsToAddress,
 } from '../../util/capeswapAddressBookCore';
 import { changeAddressBook, checkShippingAddress } from '../../util/capeswapAddressBook';
-import { usStateMissing } from '../../util/capeswapUsStates';
+import { usAddressNeedsFix } from '../../util/capeswapUsStates';
 // Page moves happen at once for a buyer whose device is set to reduce motion
 import { scrollBehaviorNow } from '../../util/capeswapMotion';
 import CheckoutReview, { isSavedCardExpired } from './CheckoutReview';
@@ -1620,8 +1620,8 @@ export const CheckoutPageWithPayment = props => {
     reviewOpen &&
     !reviewChanged &&
     !!reviewAddress &&
-    // (a saved address without its state shows the address form, to pick the state)
-    !usStateMissing(reviewAddress) &&
+    // (a saved address without its state or a 5-digit ZIP code shows the address form, to fix it)
+    !usAddressNeedsFix(reviewAddress) &&
     !!savedCard &&
     !isSavedCardExpired(savedCard.attributes?.card);
 

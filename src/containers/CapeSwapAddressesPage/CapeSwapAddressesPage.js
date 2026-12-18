@@ -10,6 +10,8 @@ import { showCreateListingLinkForUser, showPaymentDetailsForUser } from '../../u
 import { useMounted } from '../../util/capeswapSafety';
 import { useBuying } from '../../util/capeswapBuying';
 import { changeAddressBook, checkShippingAddress } from '../../util/capeswapAddressBook';
+// The one US ZIP code rule, the same as checkout's
+import { usZipOk } from '../../util/capeswapUsStates';
 import {
   MAX_ADDRESSES,
   addAddress,
@@ -44,7 +46,6 @@ import css from './CapeSwapAddressesPage.module.css';
 const FLAG_ID = 'checkoutFast';
 // Every address added here is in the United States: CapeSwap ships within the US
 const COUNTRY = 'US';
-const ZIP_PATTERN = /^\d{5}(-\d{4})?$/;
 const NO_BOOK = [];
 
 const trimmed = value => (typeof value === 'string' ? value.trim() : '');
@@ -201,7 +202,7 @@ const AddAddressForm = ({ initialValues, onSave }) => {
 
   const text = id => intl.formatMessage({ id: `HeroDrop.addresses.${id}` });
   const required = id => value => (trimmed(value) ? undefined : text(id));
-  const zipCheck = value => (ZIP_PATTERN.test(trimmed(value)) ? undefined : text('zipRequired'));
+  const zipCheck = value => (usZipOk(value) ? undefined : text('zipRequired'));
 
   const save = (address, form) =>
     onSave(address).then(saved => {

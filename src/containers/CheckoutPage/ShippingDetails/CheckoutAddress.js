@@ -24,7 +24,7 @@ import { useFormState } from 'react-final-form';
 
 import { FormattedMessage } from '../../../util/reactIntl';
 import { countriesOf } from '../../../util/capeswapShipsToCore';
-import { usStateMissing } from '../../../util/capeswapUsStates';
+import { usAddressNeedsFix, usStateMissing, usZipWrong } from '../../../util/capeswapUsStates';
 // Page moves happen at once for a buyer whose device is set to reduce motion
 import { scrollBehaviorNow } from '../../../util/capeswapMotion';
 import {
@@ -177,13 +177,22 @@ const CheckoutAddress = props => {
   const countries = shipsTo ? countriesOf(shipsTo) : null;
   const selected = choice === NEW_ADDRESS ? null : addressBook.find(a => a.id === choice) || null;
   const typed = addressFromFormValues(values);
-  // A saved US address without a state can't be used as it is: its fields show, filled in
-  const selectedNeedsState = usStateMissing(selected);
-  const cardAddress = !expanded && !selectedNeedsState ? selected : null;
+  // A saved US address without a state, or without a 5-digit ZIP code, can't be used as it is:
+  // its fields show, filled in, to fix it
+  const selectedNeedsFix = usAddressNeedsFix(selected);
+  const cardAddress = !expanded && !selectedNeedsFix ? selected : null;
   const showCard = !reviewMode && !!cardAddress;
   const showChoices =
-    !reviewMode && addressBook.length > 0 && (expanded || !selected || selectedNeedsState);
-  const showFields = !reviewMode && (!selected || selectedNeedsState);
+    !reviewMode && addressBook.length > 0 && (expanded || !selected || selectedNeedsFix);
+  const showFields = !reviewMode && (!selected || selectedNeedsFix);
+  // What the note above the fields asks for
+  const fixNoteId = !selectedNeedsFix
+    ? null
+    : usStateMissing(selected) && usZipWrong(selected)
+    ? 'HeroDrop.checkout.address.fixStateAndZip'
+    : usStateMissing(selected)
+    ? 'HeroDrop.checkout.address.pickState'
+    : 'HeroDrop.checkout.address.fixZip';
 
   const signature = showFields ? signatureOf(typed) : '';
   // An answer is shown only for the address it was made for
@@ -521,9 +530,9 @@ const CheckoutAddress = props => {
         </fieldset>
       ) : null}
 
-      {showFields && selectedNeedsState ? (
+      {showFields && fixNoteId ? (
         <p className={css.fastNote} role="status">
-          <FormattedMessage id="HeroDrop.checkout.address.pickState" />
+          <FormattedMessage id={fixNoteId} />
         </p>
       ) : null}
 

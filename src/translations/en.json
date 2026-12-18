@@ -1155,6 +1155,8 @@
   "HeroDrop.chat.closedUntilPaid": "The chat opens once the order is paid.",
   "HeroDrop.chat.keepOnSite": "Keep the deal on CapeSwap. Don't share phone numbers or pay outside the site.",
   "HeroDrop.checkout.address.pickState": "This saved address has no state. Choose one below.",
+  "HeroDrop.checkout.address.fixZip": "This saved address needs a 5-digit ZIP code. Fix it below.",
+  "HeroDrop.checkout.address.fixStateAndZip": "This saved address needs a state and a 5-digit ZIP code. Fix them below.",
   "HeroDrop.checkout.bankCheckFailed": "Your bank couldn't confirm this payment, so you haven't been charged. Try again and finish your bank's check, or use another card.",
   "HeroDrop.checkout.cardDeclinedNext": "You haven't been charged. Check the card details, try another card, or ask your bank why the payment was stopped.",
   "HeroDrop.checkout.cardNeeded": "Add your card details above to pay.",

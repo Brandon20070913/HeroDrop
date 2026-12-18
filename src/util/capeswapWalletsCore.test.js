@@ -59,6 +59,18 @@ describe('the shipping address the wallet button waits for', () => {
     );
   });
 
+  it('needs a 5-digit ZIP code (or ZIP+4) for a US address', () => {
+    expect(shippingAddressReady({ ...HOME, recipientPostal: '94117-1234' }, {})).toBe(true);
+    expect(shippingAddressReady({ ...HOME, recipientPostal: ' 94117 ' }, {})).toBe(true);
+    expect(missingAddressFields({ ...HOME, recipientPostal: '9411' }, {})).toEqual([
+      'recipientPostal',
+    ]);
+    expect(shippingAddressReady({ ...HOME, recipientPostal: '941170' }, {})).toBe(false);
+    // ... an address in another country keeps its own postal code
+    const toronto = { ...HOME, recipientPostal: 'M5H 1A1', recipientCountry: 'CA' };
+    expect(shippingAddressReady(toronto, {})).toBe(true);
+  });
+
   it('is not complete while a field of the address has a message under it', () => {
     expect(shippingAddressReady(HOME, { recipientState: 'Pick a state' })).toBe(false);
     expect(shippingAddressReady(HOME, { recipientPhoneNumber: 'Not a phone number' })).toBe(false);
@@ -109,6 +121,12 @@ describe('what stands between a tap on the wallet button and the wallet', () => 
         errors: { recipientState: 'Choose a state.' },
       })
     ).toEqual({ reason: 'address', fields: ['recipientState'] });
+  });
+
+  it('is the address while the ZIP code is not 5 digits', () => {
+    expect(
+      walletBlockOf({ ...shipped, values: { ...HOME, recipientPostal: '941' }, errors: {} })
+    ).toEqual({ reason: 'address', fields: ['recipientPostal'] });
   });
 
   it('is nothing for an order that is ready', () => {

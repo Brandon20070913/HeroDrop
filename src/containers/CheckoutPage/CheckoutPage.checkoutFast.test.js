@@ -252,6 +252,25 @@ describe('CheckoutPage with faster checkout', () => {
     expect(container.querySelector('select[name="recipientState"]')).toHaveValue('');
   });
 
+  // CapeSwap: a US ZIP code needs 5 digits. A saved address from before that, with a shorter one
+  it('gives the address form, not the review screen, for a saved address without a 5-digit ZIP', () => {
+    const { container } = renderPage(
+      buyerOf({ book: [{ ...HOME, postal: '9411' }], card: true }),
+      ON
+    );
+    expect(screen.queryByText('HeroDrop.checkoutFast.review.title')).not.toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.checkout.address.fixZip')).toBeInTheDocument();
+    expect(container.querySelector('input[name="recipientPostal"]')).toHaveValue('9411');
+    expect(container.querySelector('select[name="recipientState"]')).toHaveValue('CA');
+  });
+
+  it('shows the review screen for a saved address with a ZIP+4 code', () => {
+    renderPage(buyerOf({ book: [{ ...HOME, postal: '94117-1234' }], card: true }), ON);
+    expect(
+      screen.getByRole('heading', { name: 'HeroDrop.checkoutFast.review.title' })
+    ).toBeInTheDocument();
+  });
+
   it('shows the review screen for an older saved address with the full state name', () => {
     const { container } = renderPage(
       buyerOf({ book: [{ ...HOME, state: 'California' }], card: true }),

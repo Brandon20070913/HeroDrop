@@ -4,7 +4,7 @@ import { useField } from 'react-final-form';
 import { intlShape } from '../../util/reactIntl';
 import * as validators from '../../util/validators';
 import getCountryCodes from '../../translations/countryCodes';
-import { usesUsStates } from '../../util/capeswapUsStates';
+import { usesUsStates, usZipOk } from '../../util/capeswapUsStates';
 import { FieldTextInput, FieldSelect } from '../../components';
 // CapeSwap: the same state dropdown and list of states as the shipping address
 import FieldUsState from '../FieldUsState/FieldUsState';
@@ -27,8 +27,8 @@ import css from './StripePaymentAddress.module.css';
  *
  * CapeSwap: a card can come from any country, so the billing address keeps every country. A US
  * billing address (or one with no country picked yet) picks its state from the dropdown of the
- * shipping address, and the state is required. Another country keeps the free text state box,
- * which may stay empty. The labels are the ones of Account settings > Addresses.
+ * shipping address, and the state is required. Its ZIP code needs 5 digits. Another country keeps
+ * the free text state box, which may stay empty, and any postal code. The labels are the ones of Account settings > Addresses.
  */
 const StripePaymentAddress = props => {
   const { className, intl, disabled, form, fieldId, card, locale } = props;
@@ -59,13 +59,20 @@ const StripePaymentAddress = props => {
   const postalCodePlaceholder = intl.formatMessage({
     id: 'HeroDrop.address.postalCodePlaceholder',
   });
-  const postalCodeRequired = validators.required(
-    usAddress
-      ? addressText('zipRequired')
-      : intl.formatMessage({
-          id: 'StripePaymentAddress.postalCodeRequired',
-        })
+  // A US billing address needs a 5-digit ZIP code (or ZIP+4), like the shipping address.
+  // Another country only needs a postal code. The country is read from the form as it is now,
+  // so a change of country is checked with the right rule at once.
+  const otherPostalRequired = validators.required(
+    intl.formatMessage({
+      id: 'StripePaymentAddress.postalCodeRequired',
+    })
   );
+  const postalCodeRequired = (value, allValues) =>
+    usesUsStates(allValues?.country)
+      ? usZipOk(value)
+        ? undefined
+        : addressText('zipRequired')
+      : otherPostalRequired(value);
 
   const cityLabel = addressText('cityLabel');
   const cityPlaceholder = intl.formatMessage({ id: 'HeroDrop.address.cityPlaceholder' });
