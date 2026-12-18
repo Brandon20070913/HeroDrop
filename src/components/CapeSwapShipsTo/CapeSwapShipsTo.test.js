@@ -76,7 +76,8 @@ describe('Ships to my country (22 features, 12): the rules', () => {
   it('hides a listing that does not ship to the visitor, never their own', () => {
     expect(isHiddenForCountry(listingThatShips('us-only'), 'CA', null)).toBe(true);
     expect(isHiddenForCountry(listingThatShips(null), 'CA', null)).toBe(true);
-    expect(isHiddenForCountry(listingThatShips('us-canada'), 'CA', null)).toBe(false);
+    // US-only launch rule: a listing that picked Canada earlier ships within the US only
+    expect(isHiddenForCountry(listingThatShips('us-canada'), 'CA', null)).toBe(true);
     expect(isHiddenForCountry(listingThatShips('us-only'), 'US', null)).toBe(false);
     expect(isHiddenForCountry(listingThatShips('us-only'), null, null)).toBe(false);
     expect(isHiddenForCountry(listingThatShips('us-only', 'me'), 'CA', 'me')).toBe(false);
@@ -128,31 +129,32 @@ describe('Ships to my country (12) in the listing form', () => {
       { messages, ...options }
     );
 
-  it('offers three choices, with United States only picked first', async () => {
-    const user = userEvent.setup();
+  it('says the item ships within the United States only, with no question (US-only launch rule)', () => {
     renderField(shipsToInitialValues({}));
     const group = screen.getByRole('group', { name: 'Ships to' });
-    expect(within(group).getByRole('radio', { name: 'United States only' })).toBeChecked();
-    const canada = within(group).getByRole('radio', { name: 'United States and Canada' });
-    expect(canada).not.toBeChecked();
-    expect(within(group).getByRole('radio', { name: 'Worldwide' })).toBeInTheDocument();
-    await user.click(canada);
-    expect(canada).toBeChecked();
+    expect(group).toHaveTextContent('Ships within the United States only.');
+    expect(within(group).queryAllByRole('radio')).toHaveLength(0);
+    expect(group).not.toHaveTextContent('customs');
   });
 
   it('starts from what the listing says, also the older yes or no answer', () => {
+    expect(shipsToInitialValues({ shipsTo: 'us-only' })).toEqual({
+      capeswapShipsTo: 'us-only',
+    });
+    // A choice no longer offered starts as United States only
     expect(shipsToInitialValues({ shipsTo: 'worldwide' })).toEqual({
-      capeswapShipsTo: 'worldwide',
+      capeswapShipsTo: 'us-only',
     });
     expect(shipsToInitialValues({ shipsInternationally: 'yes' })).toEqual({
-      capeswapShipsTo: 'worldwide',
+      capeswapShipsTo: 'us-only',
     });
   });
 
   it('saves the choice and keeps the older answer in step', () => {
+    // A choice no longer offered is saved as United States only
     expect(shipsToUpdate({ capeswapShipsTo: 'us-canada' }, true, true)).toEqual({
-      shipsTo: 'us-canada',
-      shipsInternationally: 'yes',
+      shipsTo: 'us-only',
+      shipsInternationally: 'no',
     });
     expect(shipsToUpdate({}, true, true)).toEqual({
       shipsTo: 'us-only',
@@ -210,14 +212,12 @@ describe('Ships to my country (12) for a visitor outside the United States', () 
     ).toBeEmptyDOMElement();
   });
 
-  it('says by the Buy button that the item ships to them, with the customs line', () => {
+  it('says by the Buy button that a listing that picked Canada earlier no longer ships there', () => {
     render(<ShipsToNote listing={listingThatShips('us-canada')} />, {
       messages,
       initialState: buyerIn('CA'),
     });
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Ships to Canada. Customs fees may apply.'
-    );
+    expect(screen.getByRole('status')).toHaveTextContent("This item doesn't ship to Canada.");
   });
 
   it('says by the Buy button when the item does not ship to them', () => {
@@ -245,9 +245,16 @@ describe('Ships to my country (12) for a visitor outside the United States', () 
     expect(hidden.container.querySelector('a')).toBeNull();
     hidden.unmount();
 
-    const shown = render(<ListingCard listing={listingThatShips('us-canada')} />, {
+    // US-only launch rule: a listing that picked Canada earlier is out of the list too
+    const alsoHidden = render(<ListingCard listing={listingThatShips('us-canada')} />, {
       messages,
       initialState: buyerIn('CA'),
+    });
+    expect(alsoHidden.container.querySelector('a')).toBeNull();
+    alsoHidden.unmount();
+    const shown = render(<ListingCard listing={listingThatShips('us-only')} />, {
+      messages,
+      initialState: buyerIn('US'),
     });
     expect(shown.container.querySelector('a')).not.toBeNull();
     shown.unmount();

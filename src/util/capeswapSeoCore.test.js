@@ -5,7 +5,7 @@ import {
   productShipping,
   schemaCondition,
 } from './capeswapSeoCore';
-import { countriesOf, shipsToOf } from './capeswapShipsToCore';
+import { countriesOf, shipsToOf, storedShipsToOf } from './capeswapShipsToCore';
 
 describe('Google search snippets (22 features, 27): the product data of a listing', () => {
   const full = {
@@ -101,18 +101,21 @@ describe('Google search snippets (22 features, 27): the product data of a listin
 });
 
 describe('Ships to (22 features, 12): where a listing ships', () => {
-  it('reads the choice, and falls back to United States only', () => {
-    expect(shipsToOf({ shipsTo: 'us-canada' })).toBe('us-canada');
-    expect(shipsToOf({ shipsTo: 'worldwide' })).toBe('worldwide');
-    expect(shipsToOf({ shipsTo: 'mars' })).toBe('us-only');
-    expect(shipsToOf({})).toBe('us-only');
-    expect(shipsToOf(null)).toBe('us-only');
+  it('reads the stored choice, and falls back to United States only', () => {
+    expect(storedShipsToOf({ shipsTo: 'us-canada' })).toBe('us-canada');
+    expect(storedShipsToOf({ shipsTo: 'worldwide' })).toBe('worldwide');
+    expect(storedShipsToOf({ shipsTo: 'mars' })).toBe('us-only');
+    expect(storedShipsToOf({})).toBe('us-only');
+    expect(storedShipsToOf(null)).toBe('us-only');
+    // US-only launch rule: a choice no longer offered ships within the United States only
+    expect(shipsToOf({ shipsTo: 'us-canada' })).toBe('us-only');
+    expect(shipsToOf({ shipsTo: 'worldwide' })).toBe('us-only');
   });
 
   it('counts an older "ships internationally: yes" as worldwide until the seller picks', () => {
-    expect(shipsToOf({ shipsInternationally: 'yes' })).toBe('worldwide');
-    expect(shipsToOf({ shipsInternationally: 'no' })).toBe('us-only');
-    expect(shipsToOf({ shipsInternationally: 'yes', shipsTo: 'us-only' })).toBe('us-only');
+    expect(storedShipsToOf({ shipsInternationally: 'yes' })).toBe('worldwide');
+    expect(storedShipsToOf({ shipsInternationally: 'no' })).toBe('us-only');
+    expect(storedShipsToOf({ shipsInternationally: 'yes', shipsTo: 'us-only' })).toBe('us-only');
   });
 
   it('names the countries of each choice', () => {

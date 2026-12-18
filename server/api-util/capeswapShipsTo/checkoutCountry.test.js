@@ -8,18 +8,25 @@ const to = (country, deliveryMethod = 'shipping') => ({
 const ON = {};
 
 describe('Ships to my country (22 features, 12): the country of an order', () => {
-  it('lets an order go to a country the listing ships to', () => {
+  it('lets an order go to the United States', () => {
     expect(() => assertShipsToAddress(listing({}), to('US'), { env: ON })).not.toThrow();
-    expect(() =>
-      assertShipsToAddress(listing({ shipsTo: 'us-canada' }), to('CA'), { env: ON })
-    ).not.toThrow();
-    expect(() =>
-      assertShipsToAddress(listing({ shipsTo: 'worldwide' }), to('DE'), { env: ON })
-    ).not.toThrow();
     // Lower case from a hand-made request is the same country
-    expect(() =>
-      assertShipsToAddress(listing({ shipsTo: 'us-canada' }), to('ca'), { env: ON })
-    ).not.toThrow();
+    expect(() => assertShipsToAddress(listing({}), to('us'), { env: ON })).not.toThrow();
+  });
+
+  it('refuses Canada and other countries, even for a listing that picked them earlier (US-only launch rule)', () => {
+    const refused = (publicData, country) => {
+      try {
+        assertShipsToAddress(listing(publicData), to(country), { env: ON });
+        return false;
+      } catch (e) {
+        return e.status === 400;
+      }
+    };
+    expect(refused({ shipsTo: 'us-canada' }, 'CA')).toBe(true);
+    expect(refused({ shipsTo: 'us-canada' }, 'ca')).toBe(true);
+    expect(refused({ shipsTo: 'worldwide' }, 'DE')).toBe(true);
+    expect(refused({ shipsTo: 'worldwide' }, 'US')).toBe(false);
   });
 
   it('refuses a country the listing does not ship to', () => {
@@ -42,9 +49,12 @@ describe('Ships to my country (22 features, 12): the country of an order', () =>
     expect(refuse({ shipsTo: 'worldwide' }, 'not-a-country')).not.toBeNull();
   });
 
-  it('counts an older "ships internationally: yes" as worldwide', () => {
+  it('counts an older "ships internationally: yes" as the United States only too', () => {
     expect(() =>
       assertShipsToAddress(listing({ shipsInternationally: 'yes' }), to('JP'), { env: ON })
+    ).toThrow();
+    expect(() =>
+      assertShipsToAddress(listing({ shipsInternationally: 'yes' }), to('US'), { env: ON })
     ).not.toThrow();
   });
 

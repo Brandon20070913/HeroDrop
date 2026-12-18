@@ -37,12 +37,12 @@ describe('ListingCard, Ships to line (launch basics, Build 1)', () => {
     );
   });
 
-  it("shows the seller's choice", () => {
+  it('shows United States only for a listing that picked Canada earlier (US-only launch rule)', () => {
     const { getByText } = render(
       <ListingCard listing={cardOf({ shippingEnabled: true, shipsTo: 'us-canada' })} />,
       { messages, initialState: withSwitches({ usOnly: true }) }
     );
-    expect(getByText('Ships to: United States and Canada')).toBeInTheDocument();
+    expect(getByText('Ships to: United States only')).toBeInTheDocument();
   });
 
   it('sits above the price, with the shipping cost under the price (user friction #24)', () => {
