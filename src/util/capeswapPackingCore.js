@@ -48,9 +48,14 @@ function packingKind(publicData, title) {
  * The steps, in order. Each is { id, rule } where id is the text key's last part and rule says
  * it comes from CapeSwap's shipping rules.
  *
+ * The last step is the days to ship within. The rule is 3 business days. A seller who told
+ * buyers fewer days in "Set up your shop" gets the step 'shipPromise' in its place: their own
+ * number, worded as their own promise and never marked as a CapeSwap rule.
+ *
  * @param {string} kind from packingKind
  * @param {Object} options
  * @param {boolean} options.signatureAndInsurance the item is over $500
+ * @param {number} [options.promisedShipDays] the seller's own answer in "Set up your shop"
  * @returns {Array<{ id: string, rule: boolean }>}
  */
 function packingSteps(kind, options) {
@@ -81,7 +86,11 @@ function packingSteps(kind, options) {
     steps.push({ id: 'signature', rule: true });
   }
   steps.push({ id: 'tracking', rule: true });
-  steps.push({ id: 'shipDays', rule: true });
+  steps.push(
+    options && shipDaysFor(options.promisedShipDays) < MAX_SHIP_DAYS
+      ? { id: 'shipPromise', rule: false }
+      : { id: 'shipDays', rule: true }
+  );
   return steps;
 }
 
