@@ -65,6 +65,11 @@ const renderBar = () =>
     { config }
   );
 const barLink = name => screen.getByRole('link', { name });
+// The keyboard button right after a bar item's link (its name is a text key in tests)
+const barToggle = name => {
+  const next = barLink(name).nextElementSibling;
+  return next?.tagName === 'BUTTON' ? next : null;
+};
 
 describe('ShopMenuBar menus', () => {
   beforeEach(() => {
@@ -78,12 +83,15 @@ describe('ShopMenuBar menus', () => {
 
   it('draws no panel and asks for nothing until a menu opens', () => {
     renderBar();
-    expect(barLink('Comics')).toHaveAttribute('aria-expanded', 'false');
-    expect(barLink('Comics')).not.toHaveAttribute('aria-controls');
+    expect(barToggle('Comics')).toHaveAttribute('aria-expanded', 'false');
+    expect(barToggle('Comics')).not.toHaveAttribute('aria-controls');
+    // Enter on the link goes to the page, so the link does not claim to open anything
+    expect(barLink('Comics')).not.toHaveAttribute('aria-expanded');
     expect(screen.queryByText(COMICS_PANEL_LINK)).not.toBeInTheDocument();
     expect(loadMegaMenuPhoto).not.toHaveBeenCalled();
-    // A link without a menu stays as it was
+    // A link without a menu stays as it was, with no button after it
     expect(barLink('About')).not.toHaveAttribute('aria-expanded');
+    expect(barToggle('About')).toBeNull();
   });
 
   it('opens after the mouse rests on an item, and closes after it leaves', () => {
@@ -95,8 +103,9 @@ describe('ShopMenuBar menus', () => {
     act(() => jest.advanceTimersByTime(30));
     expect(screen.getByText(COMICS_PANEL_LINK)).toBeInTheDocument();
     const link = barLink('Comics');
-    expect(link).toHaveAttribute('aria-expanded', 'true');
-    expect(document.getElementById(link.getAttribute('aria-controls'))).toContainElement(
+    const toggle = barToggle('Comics');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(toggle.getAttribute('aria-controls'))).toContainElement(
       screen.getByText(COMICS_PANEL_LINK)
     );
     expect(link).toHaveClass('linkOpen');
@@ -139,8 +148,8 @@ describe('ShopMenuBar menus', () => {
     fireEvent.pointerOver(barLink('Statues'), { ...mouse, relatedTarget: barLink('Comics') });
     expect(screen.queryByText(COMICS_PANEL_LINK)).not.toBeInTheDocument();
     expect(screen.getByText(STATUES_PANEL_LINK)).toBeInTheDocument();
-    expect(barLink('Comics')).toHaveAttribute('aria-expanded', 'false');
-    expect(barLink('Statues')).toHaveAttribute('aria-expanded', 'true');
+    expect(barToggle('Comics')).toHaveAttribute('aria-expanded', 'false');
+    expect(barToggle('Statues')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('keyboard: Down opens and moves to the first link, Esc closes and goes back', () => {
@@ -162,6 +171,65 @@ describe('ShopMenuBar menus', () => {
     fireEvent.keyDown(link, { key: 'ArrowDown' });
     const panelLink = screen.getByText(COMICS_PANEL_LINK);
     fireEvent.blur(panelLink, { relatedTarget: barLink('Statues') });
+    expect(screen.queryByText(COMICS_PANEL_LINK)).not.toBeInTheDocument();
+  });
+
+  it('keyboard: Tab alone reaches the links, through the button after the item', () => {
+    renderBar();
+    const toggle = barToggle('Comics');
+    // Tab order: the link, then its button, then (once open) the menu's links
+    expect(barLink('Comics').compareDocumentPosition(toggle)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    toggle.focus();
+    fireEvent.click(toggle);
+    const panelLink = screen.getByText(COMICS_PANEL_LINK);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveFocus();
+    expect(toggle.compareDocumentPosition(panelLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    // Moving into the menu keeps it open
+    fireEvent.blur(toggle, { relatedTarget: panelLink });
+    panelLink.focus();
+    expect(screen.getByText(COMICS_PANEL_LINK)).toBeInTheDocument();
+
+    // The button closes it again
+    fireEvent.click(toggle);
+    expect(screen.queryByText(COMICS_PANEL_LINK)).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keyboard: Esc in a menu opened with the button goes back to the button', () => {
+    renderBar();
+    const toggle = barToggle('Comics');
+    toggle.focus();
+    fireEvent.click(toggle);
+    screen.getByText(COMICS_PANEL_LINK).focus();
+
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByText(COMICS_PANEL_LINK)).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+  });
+
+  it('keyboard: Down on the button opens the menu and moves to its first link', () => {
+    renderBar();
+    const toggle = barToggle('Statues');
+    toggle.focus();
+    fireEvent.keyDown(toggle, { key: 'ArrowDown' });
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    expect(panel).toContainElement(screen.getByText(STATUES_PANEL_LINK));
+    expect(panel.querySelector('a[href]')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(toggle).toHaveFocus();
+  });
+
+  it('keyboard: tabbing on from the button to the next item closes the menu', () => {
+    renderBar();
+    const toggle = barToggle('Comics');
+    toggle.focus();
+    fireEvent.click(toggle);
+    fireEvent.blur(toggle, { relatedTarget: barLink('Statues') });
     expect(screen.queryByText(COMICS_PANEL_LINK)).not.toBeInTheDocument();
   });
 
@@ -240,7 +308,7 @@ describe('ShopMenuBar menus with the live shop bar', () => {
       const link = barLink(text);
       link.focus();
       fireEvent.keyDown(link, { key: 'ArrowDown' });
-      const panel = document.getElementById(link.getAttribute('aria-controls'));
+      const panel = document.getElementById(barToggle(text).getAttribute('aria-controls'));
       // The links under the headings and the universe tiles; not "Shop all", the promo button
       // or "All universes"
       const count = panel

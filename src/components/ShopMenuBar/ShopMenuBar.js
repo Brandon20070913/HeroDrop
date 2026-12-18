@@ -22,19 +22,16 @@ import css from './ShopMenuBar.module.css';
 const DEALS_TEXT = 'Deals';
 
 /**
- * A bar item that opens a menu. It is the same link as the others (same address, same look),
- * and says whether its menu is open (aria-expanded) and which panel that is (aria-controls).
+ * A bar item that opens a menu. It is the same link as the others (same address, same look).
+ * Whether its menu is open is said by the keyboard button after it (MenuToggle): Enter on this
+ * link goes to the page, so it does not claim to open anything.
  */
 const MenuBarLink = props => {
-  const { linkConfig, className, isOpen, panelId, linkProps } = props;
+  const { linkConfig, className, linkProps } = props;
   const routeConfiguration = useRouteConfiguration();
   // New 12 (1): in the picked language
   const text = useShopBarName()(linkConfig);
   const { type, href, route } = linkConfig;
-  const ariaProps = {
-    'aria-expanded': isOpen,
-    ...(isOpen ? { 'aria-controls': panelId } : {}),
-  };
 
   if (type === 'internal' && route) {
     const { name, params, to } = route;
@@ -52,7 +49,6 @@ const MenuBarLink = props => {
         className={className}
         onMouseOver={preload}
         onTouchStart={preload}
-        {...ariaProps}
         {...linkProps}
       >
         {text}
@@ -61,16 +57,49 @@ const MenuBarLink = props => {
   }
   // A link to another site, as ExternalLink makes it (a new tab), with the menu's attributes
   return (
-    <a
-      href={href}
-      className={className}
-      target="_blank"
-      rel="noopener noreferrer"
-      {...ariaProps}
-      {...linkProps}
-    >
+    <a href={href} className={className} target="_blank" rel="noopener noreferrer" {...linkProps}>
       {text}
     </a>
+  );
+};
+
+/**
+ * The keyboard way into a menu: a small button right after the bar item's link. It is hidden
+ * until Tab reaches it, so the bar looks the same to the mouse and on touch screens. Enter or
+ * Space opens the menu (or closes it), and the next Tab is the menu's first link. It says
+ * whether the menu is open (aria-expanded) and which panel that is (aria-controls).
+ */
+const MenuToggle = props => {
+  const { linkConfig, isOpen, panelId, toggleProps } = props;
+  const intl = useIntl();
+  const name = useShopBarName()(linkConfig);
+  return (
+    <button
+      type="button"
+      className={css.menuToggle}
+      aria-label={intl.formatMessage({ id: 'HeroDrop.shopMenu.toggle' }, { name })}
+      aria-expanded={isOpen}
+      {...(isOpen ? { 'aria-controls': panelId } : {})}
+      {...toggleProps}
+    >
+      <svg
+        className={css.menuToggleIcon}
+        viewBox="0 0 10 6"
+        width="10"
+        height="6"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M1 1l4 4 4-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 };
 
@@ -184,6 +213,14 @@ const ShopMenuBar = props => {
                   {...megaMenu.itemWrapperProps(key, !!menu)}
                 >
                   <ShopMenuLink linkConfig={linkConfig} menuProps={menuProps} />
+                  {menu ? (
+                    <MenuToggle
+                      linkConfig={linkConfig}
+                      isOpen={isOpen}
+                      panelId={panelId}
+                      toggleProps={megaMenu.toggleProps(key)}
+                    />
+                  ) : null}
                   {isOpen ? (
                     <MegaMenuPanel
                       id={panelId}
