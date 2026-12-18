@@ -1,0 +1,355 @@
+# CapeSwap PRODUCTION (www.capeswap.com) Render Blueprint.
+#
+# NOT the staging file: staging (herodrop-staging-55jfd) uses render.yaml. This file is only
+# read when someone creates a NEW Blueprint in Render and types "render-production.yaml" as
+# the Blueprint file path. How to use it, step by step: docs/capeswap-production.md.
+#
+# Rules in this file:
+# - No key, password or private value is written here. Every one is "sync: false": Render
+#   asks for it once, when the Blueprint is created, and keeps it only in Render.
+# - A switch that is not listed here is at its default (see the readiness report, section 5).
+# - "Build-time" settings (all REACT_APP_...) are baked into the pages when Render builds the
+#   site: changing one starts a new build by itself.
+services:
+  - type: web
+    name: capeswap-production
+    runtime: node
+    buildCommand: yarn install --production=false; yarn build
+    startCommand: yarn start
+    # A paid, always-on server. The free plan sleeps after 15 quiet minutes, which shows
+    # visitors a wake-up screen and stops every timed job (delivery checks, Klarna finishing,
+    # alerts, seller stats). 1 CPU and 2 GB: the cheapest always-on choice is 0.5c-512mb
+    # (what staging's free plan has in memory), if cost matters more than speed.
+    plan: 1c-2g
+    # Exactly ONE server. The timed jobs and the "keeper" notes are built for one copy: two
+    # would send alert emails twice. Never turn on autoscaling for this service.
+    numInstances: 1
+    # Render asks this address every few seconds; a new deploy only gets visitors once it
+    # answers. It answers { "ok": true } before the host and https redirects and needs no
+    # password (server/api-util/capeswapSite.js).
+    healthCheckPath: /healthz
+    # Deploys only when you press "Manual Deploy" in Render, after checking the change on
+    # staging. (Staging deploys by itself from main; production must not follow every merge.)
+    autoDeployTrigger: 'off'
+    # Its custom domains (www.capeswap.com, and capeswap.com sending to www) are added in
+    # Render's dashboard on launch day, not here: today capeswap.com belongs to the coming
+    # soon service, and Render refuses a domain that another service holds.
+    envVars:
+      # ---------------------------------------------------------------- the basics
+      # Must satisfy the "engines" range in package.json (the same as staging).
+      - key: NODE_VERSION
+        value: 26.13.1
+      # Production mode for the server and the pages.
+      - key: NODE_ENV
+        value: production
+      - key: REACT_APP_ENV
+        value: production
+      # The site's main address: links, emails, the sitemap, Stripe's return addresses.
+      # Build-time. It also makes this server "production": search engines allowed, CapeSwap
+      # labels locked off.
+      - key: REACT_APP_MARKETPLACE_ROOT_URL
+        value: https://www.capeswap.com
+      # The name in page titles and emails.
+      - key: REACT_APP_MARKETPLACE_NAME
+        value: CapeSwap
+      # The site runs on https (links are written with https://).
+      - key: REACT_APP_SHARETRIBE_USING_SSL
+        value: 'true'
+      # Sends a plain http visitor to the same page on https (a GET with a 301, anything else
+      # gets a 403). Render does this at its edge too; this is the second lock.
+      - key: SERVER_SHARETRIBE_REDIRECT_SSL
+        value: 'true'
+      # Render's proxy sits in front of the server: trust its X-Forwarded-Proto header, so the
+      # server knows a request came in on https.
+      - key: SERVER_SHARETRIBE_TRUST_PROXY
+        value: 'true'
+      # A visitor on another host (capeswap.com, or this service's onrender.com address) goes
+      # to the same page on www.capeswap.com with a 301. Never the health check. To try the
+      # service on its onrender.com address before the domains point here, set "false" for
+      # that time (Render restarts the server, no new build).
+      - key: CAPESWAP_REDIRECT_TO_ROOT_HOST
+        value: 'true'
+      # The browser security policy blocks anything not on the list in server/csp.js (Stripe
+      # card fields, wallets, 3-D Secure, Klarna's return, maps and analytics are on it).
+      - key: REACT_APP_CSP
+        value: block
+      # Template settings, the same as staging.
+      - key: REACT_APP_AVAILABILITY_ENABLED
+        value: 'true'
+      - key: REACT_APP_DEFAULT_SEARCHES_ENABLED
+        value: 'true'
+      - key: REACT_APP_BUILT_WITH
+        value: sharetribe/skills
+      # Search engines: production allows them by its address. Leave CAPESWAP_SEARCH_ENGINES
+      # unset ("block" would hide the whole site from Google).
+      # Staging's password: BASIC_AUTH_USERNAME and BASIC_AUTH_PASSWORD are deliberately NOT
+      # here. Never add them to production (the server log warns if they are set).
+      # SITEMAP_DISABLED: leave unset, so /sitemap-index.xml works.
+
+      # ---------------------------------------------------------------- Sharetribe (Live)
+      # Console > Live > Build > Advanced > Applications > the Marketplace API app. Build-time.
+      - key: REACT_APP_SHARETRIBE_SDK_CLIENT_ID
+        sync: false
+      # The same app's secret. SECRET.
+      - key: SHARETRIBE_SDK_CLIENT_SECRET
+        sync: false
+      # The server's own Integration API app (admin, safety checks, stats, alerts, Price Check).
+      - key: SHARETRIBE_INTEGRATION_CLIENT_ID
+        sync: false
+      # Its secret. SECRET.
+      - key: SHARETRIBE_INTEGRATION_CLIENT_SECRET
+        sync: false
+      # Your own user ID on Live (sign up on the live site first): opens /admin, and is the
+      # "keeper" account where the server keeps its notes.
+      - key: ADMIN_USER_IDS
+        sync: false
+      # Live's version number of the payout-after-delivery process (known after the processes
+      # are pushed to Live; staging's 3 is Dev's number and is wrong on Live).
+      - key: LAUNCH_PAYOUT_FROM_PROCESS_VERSION
+        sync: false
+
+      # ---------------------------------------------------------------- Stripe (live mode)
+      # The live publishable key (pk_live_...). Build-time. Not secret, but typed by you.
+      # (The secret key sk_live_... goes into Sharetribe Console Live > Payments, not here.)
+      - key: REACT_APP_STRIPE_PUBLISHABLE_KEY
+        sync: false
+      # Restricted key "Connected accounts: Read" (rk_live_...): seller badges. SECRET.
+      - key: CAPESWAP_STRIPE_READ_KEY
+        sync: false
+      # Restricted key with Customers, Subscriptions, Invoices, Products: Read (rk_live_...):
+      # a member's Premium/Gold bills. SECRET.
+      - key: CAPESWAP_STRIPE_BILLING_KEY
+        sync: false
+      # Signing secret (whsec_...) of the webhook
+      # https://www.capeswap.com/api/capeswap/stripe-account-webhook. SECRET.
+      - key: STRIPE_ACCOUNT_WEBHOOK_SECRET
+        sync: false
+      # Premium and Gold payment links from Stripe LIVE mode (https://buy.stripe.com/...), and
+      # the customer portal link (https://billing.stripe.com/...). Build-time. Not secret.
+      # Without them the Join buttons are hidden on the live site (never a test link).
+      - key: REACT_APP_PREMIUM_MONTHLY_URL
+        sync: false
+      - key: REACT_APP_PREMIUM_YEARLY_URL
+        sync: false
+      - key: REACT_APP_GOLD_JOIN_URL
+        sync: false
+      - key: REACT_APP_MEMBERSHIP_MANAGE_URL
+        sync: false
+
+      # ---------------------------------------------------------------- AI (Anthropic)
+      # The key for every AI feature. SECRET. Also set a MONTHLY SPEND LIMIT in the Anthropic
+      # console: that is the real cap. The two limits below live in the server's memory and
+      # start again at every deploy or restart.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Daily AI spending stop, in US dollars (an estimate from Anthropic's prices). At it,
+      # every AI feature falls back to its plain way until midnight Pacific. Raise it only
+      # after watching the "[capeswap-ai]" lines in the log for a week.
+      - key: AI_DAILY_BUDGET_USD
+        value: '5'
+      # Most AI calls per day for the whole site, all features together.
+      - key: AI_SITE_DAILY_LIMIT
+        value: '1000'
+      # AI_MODEL is left unset: the default is claude-opus-5-5 (most capable, most expensive).
+
+      # ---------------------------------------------------------------- email, storage, shipping
+      # The site's own emails go through Resend.
+      - key: CAPESWAP_EMAIL_PROVIDER
+        value: resend
+      # Resend's key, after Resend has checked capeswap.com. SECRET.
+      - key: RESEND_API_KEY
+        sync: false
+      # The sender, for example "CapeSwap <hello@send.capeswap.com>".
+      - key: CAPESWAP_EMAIL_FROM
+        sync: false
+      # The business mailing address the law asks for under marketing emails. Private.
+      - key: CAPESWAP_EMAIL_POSTAL_ADDRESS
+        sync: false
+      # Where the daily "unshipped orders" email goes. Private.
+      - key: CAPESWAP_OWNER_EMAIL
+        sync: false
+      # Private photo storage (Cloudflare R2): a NEW bucket only for live.
+      - key: PRIVATE_STORAGE_ENDPOINT
+        sync: false
+      - key: PRIVATE_STORAGE_BUCKET
+        sync: false
+      - key: PRIVATE_STORAGE_REGION
+        sync: false
+      # The R2 API token for that bucket. SECRET (both).
+      - key: PRIVATE_STORAGE_KEY_ID
+        sync: false
+      - key: PRIVATE_STORAGE_SECRET
+        sync: false
+      # A LIVE Shippo token, for delivery tracking only (payout after delivery). SECRET.
+      - key: SHIPPO_API_KEY
+        sync: false
+      # SHIPPO_API_TOKEN (CapeSwap labels) is deliberately NOT here: labels stay off.
+
+      # ---------------------------------------------------------------- launch switches
+      # Sellers can list; buying opens on opening day.
+      - key: LAUNCH_MODE
+        value: sellers_only
+      # Launch basics: US only, certificate check, "ID checked", Seller Protection page,
+      # payout after delivery.
+      - key: LAUNCH_US_ONLY_ENABLED
+        value: 'true'
+      - key: LAUNCH_CERT_CHECK_ENABLED
+        value: 'true'
+      - key: LAUNCH_ID_CHECKED_ENABLED
+        value: 'true'
+      - key: LAUNCH_SELLER_PROTECTION_ENABLED
+        value: 'true'
+      - key: LAUNCH_PAYOUT_AFTER_DELIVERY_ENABLED
+        value: 'true'
+      # The new 12 features that are on at launch (guest checkout and rewards stay off below).
+      - key: NEW12_LANGUAGES_ENABLED
+        value: 'true'
+      - key: NEW12_CURRENCY_EVERY_DEVICE_ENABLED
+        value: 'true'
+      - key: NEW12_SHIPS_FROM_ENABLED
+        value: 'true'
+      - key: NEW12_SPELLING_HELP_ENABLED
+        value: 'true'
+      - key: NEW12_PHOTO_TOOLS_ENABLED
+        value: 'true'
+      - key: NEW12_RIGHT_TO_LEFT_ENABLED
+        value: 'true'
+      - key: NEW12_DISPUTE_PHOTOS_ENABLED
+        value: 'true'
+      - key: NEW12_BUYER_PAUSE_ENABLED
+        value: 'true'
+      - key: NEW12_SEARCH_SUGGESTIONS_ENABLED
+        value: 'true'
+      # Shows members their bills; needs CAPESWAP_STRIPE_BILLING_KEY.
+      - key: NEW12_MEMBERSHIP_BILLING_ENABLED
+        value: 'true'
+      # Seller reliability (all six). Account and late emails need email set up.
+      - key: RELIABILITY_LATE_SHIPPING_ENABLED
+        value: 'true'
+      - key: RELIABILITY_ONE_MORE_DAY_ENABLED
+        value: 'true'
+      - key: RELIABILITY_SHIP_PHOTO_PROOF_ENABLED
+        value: 'true'
+      - key: RELIABILITY_ACCOUNT_EMAILS_ENABLED
+        value: 'true'
+      - key: RELIABILITY_SALE_RECORDS_ENABLED
+        value: 'true'
+      - key: RELIABILITY_UNSHIPPED_ALERT_ENABLED
+        value: 'true'
+      # The first day orders count for late shipping, for example 2027-01-20.
+      - key: RELIABILITY_LATE_COUNT_FROM
+        sync: false
+      # Buying tools that are on at launch: the faster checkout, Price Check, alerts (alert
+      # emails go out only once email is set up).
+      - key: CHECKOUT_FAST
+        value: 'true'
+      - key: PRICE_CHECK
+        value: 'true'
+      - key: ALERTS
+        value: 'true'
+      # Apple Pay / Google Pay: "true" only after capeswap.com and www.capeswap.com are
+      # registered under Payment method domains in LIVE Stripe.
+      - key: CHECKOUT_WALLETS
+        value: 'false'
+      # Seller numbers, listing stats, away mode.
+      - key: CAPESWAP_SELLER_STATS_ENABLED
+        value: 'true'
+      - key: CAPESWAP_LISTING_STATS_ENABLED
+        value: 'true'
+      - key: CAPESWAP_AWAY_MODE_ENABLED
+        value: 'true'
+      # The AI features (26). Only with the Anthropic spend limit set.
+      - key: AI_SNAP_ENABLED
+        value: 'true'
+      - key: AI_IMPORT_ENABLED
+        value: 'true'
+      - key: AI_ASK_ENABLED
+        value: 'true'
+      - key: AI_PHOTO_MATCH_ENABLED
+        value: 'true'
+      - key: AI_SAY_IT_SEARCH_ENABLED
+        value: 'true'
+      - key: EXACT_ITEM_ENABLED
+        value: 'true'
+      - key: AI_CATEGORY_PICKER_ENABLED
+        value: 'true'
+      - key: AI_LISTING_BETTER_ENABLED
+        value: 'true'
+      - key: AI_CONDITION_ENABLED
+        value: 'true'
+      - key: AI_BOX_CONTENTS_ENABLED
+        value: 'true'
+      - key: AI_PHOTO_PROOF_ENABLED
+        value: 'true'
+      - key: PHOTO_REUSE_CHECK_ENABLED
+        value: 'true'
+      - key: KNOCKOFF_CHECK_ENABLED
+        value: 'true'
+      - key: AI_SHIPPING_HELPER_ENABLED
+        value: 'true'
+      - key: AI_PACKING_GUIDE_ENABLED
+        value: 'true'
+      - key: SELL_ANOTHER_ENABLED
+        value: 'true'
+      - key: AI_BULK_EDIT_ENABLED
+        value: 'true'
+      - key: AI_AT_A_GLANCE_ENABLED
+        value: 'true'
+      - key: AI_TRANSLATE_ENABLED
+        value: 'true'
+      - key: AI_HELP_ASSISTANT_ENABLED
+        value: 'true'
+      - key: AI_SHOP_SETUP_ENABLED
+        value: 'true'
+      - key: AI_ALT_TEXT_ENABLED
+        value: 'true'
+      - key: AI_SEO_ENABLED
+        value: 'true'
+      - key: CLOSEST_MATCHES_ENABLED
+        value: 'true'
+      - key: AI_PRICE_ESTIMATE_ENABLED
+        value: 'true'
+      - key: AI_FACT_TAGS_ENABLED
+        value: 'true'
+
+      # ---------------------------------------------------------------- kept OFF at launch
+      # Money and checkout changes wait for developer review (and the lawyer's wording for
+      # offers). Written as "false" so nobody turns them on by copying staging's settings.
+      - key: OFFERS
+        value: 'false'
+      - key: OFFERS_AUTOPAY
+        value: 'false'
+      # Klarna: waiting for Sharetribe's answer and developer review.
+      - key: CHECKOUT_KLARNA
+        value: 'false'
+      # Stripe's newer wallet button: your real-wallet tests are still open.
+      - key: CHECKOUT_WALLETS_EXPRESS
+        value: 'false'
+      # CapeSwap labels: off until you say (planned for February). The code also keeps them
+      # off on the live site unless CAPESWAP_LABELS_ALLOW_LIVE=true, which is NOT set here.
+      - key: CAPESWAP_LABELS_ENABLED
+        value: 'false'
+      - key: CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED
+        value: 'false'
+      - key: NEW12_REWARDS_ENABLED
+        value: 'false'
+      - key: NEW12_GUEST_CHECKOUT_ENABLED
+        value: 'false'
+      # The new-listings Discord feed: only with a live channel.
+      - key: FEATURE_DISCORD_FEED_ENABLED
+        value: 'false'
+      # YOUR CALL (readiness report, section 5): these change what people pay and are ON on a
+      # new service unless set to "false". Off until your developer confirms them. While
+      # buying is closed (sellers_only) they can't charge anyone anyway.
+      - key: FEATURE_BUNDLES_ENABLED
+        value: 'false'
+      - key: FEATURE_SHOP_SALES_ENABLED
+        value: 'false'
+      - key: FEATURE_CREATOR_CODES_ENABLED
+        value: 'false'
+      - key: FEATURE_SELLER_INVITES_ENABLED
+        value: 'false'
+      - key: FEATURE_LOCAL_PICKUP_ENABLED
+        value: 'false'
+      - key: FIRSTS_PROTECTOR_ENABLED
+        value: 'false'

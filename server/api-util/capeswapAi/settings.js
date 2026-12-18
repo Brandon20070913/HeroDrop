@@ -132,6 +132,10 @@ const LIMITS = {
   // Price help (fix #37): AI price ranges per seller per day. The same item and condition
   // again is answered from memory for a week and does not count.
   priceEstimatePerSellerPerDay: 30,
+  // The listing checks a seller asks for right after saving (POST /api/ai/check-listing),
+  // which may ask the AI for a knockoff second opinion: asks per seller per day. The listing
+  // watcher checks every listing anyway, so a refused ask loses nothing.
+  checkListingPerSellerPerDay: 300,
   // A short burst limit for every one-tap feature: uses per person in any 60 seconds
   perMinute: 10,
   visitorAddressFactor: 3,

@@ -159,6 +159,17 @@ const EXPRESS_HOSTS = {
   scriptSrc: ['*.js.stripe.com'],
 };
 
+// Stripe's published list for Stripe.js (https://docs.stripe.com/security/guide#content-security-policy,
+// checked December 18, 2026) has one address the lists above miss: script-src *.js.stripe.com
+// (Stripe.js may start its parts from other names under js.stripe.com). The rest of that list is
+// already allowed: frame-src *.stripe.com covers js.stripe.com, *.js.stripe.com and
+// hooks.stripe.com (3-D Secure), connect-src *.stripe.com covers api.stripe.com (and q.stripe.com,
+// r.stripe.com), and maps.googleapis.com is in both. Stripe payment links, the customer portal and
+// Klarna's page are whole-page visits (links and redirects), which the policy doesn't limit.
+const STRIPE_JS_HOSTS = {
+  scriptSrc: ['*.js.stripe.com'],
+};
+
 // The hosts a list gains, each one once
 const withHosts = (directives, changed, hosts) =>
   Object.keys(hosts).reduce((all, name) => {
@@ -211,12 +222,17 @@ exports.csp = (reportUri, reportOnly) => {
   // private photo storage (PRIVATE_STORAGE_ENDPOINT), so pages may show pictures from there.
   const privateStorage = privateStorageOrigin();
 
+  // CapeSwap: the one address of Stripe's own list that the template's lists miss
+  const stripeDirectives = withHosts(defaultDirectives, {}, STRIPE_JS_HOSTS);
+  const withStripe = { ...defaultDirectives, ...stripeDirectives };
+
   const customDirectives = {
     // Example: Add custom directive override
     // imgSrc: exampleImgSrc,
     ...(privateStorage ? { imgSrc: defaultDirectives.imgSrc.concat(privateStorage) } : {}),
+    ...stripeDirectives,
     // CapeSwap Apple Pay and Google Pay (nothing while CHECKOUT_WALLETS is off)
-    ...walletDirectives(defaultDirectives),
+    ...walletDirectives(withStripe),
   };
 
   // ================ END CUSTOM CSP URLs ================ //

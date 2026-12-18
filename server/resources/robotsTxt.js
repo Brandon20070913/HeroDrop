@@ -4,6 +4,7 @@ const log = require('../log.js');
 const { createTTLCache } = require('../api-util/cache.js');
 const { getRootURL } = require('../api-util/rootURL.js');
 const sdkUtils = require('../api-util/sdk.js');
+const { searchEnginesAllowed, BLOCKED_ROBOTS_TXT } = require('../api-util/capeswapSite.js');
 
 const dev = process.env.REACT_APP_ENV === 'development';
 
@@ -23,7 +24,7 @@ const streamToPromise = stream => {
       .on('error', reject)
       .on('finish', () => {
         if (!drain.length) {
-          reject(new EmptyStream());
+          reject(new Error('Empty stream'));
         } else {
           resolve(Buffer.concat(drain));
         }
@@ -101,6 +102,13 @@ module.exports = (req, res) => {
     'Content-Type': 'text/plain',
     'Cache-Control': `public, max-age=${ttl}`,
   });
+
+  // CapeSwap: on every site but production (or with CAPESWAP_SEARCH_ENGINES=block) search
+  // engines are told to skip everything, with no sitemap (server/api-util/capeswapSite.js).
+  if (!searchEnginesAllowed()) {
+    res.send(BLOCKED_ROBOTS_TXT);
+    return;
+  }
 
   // If we have a cached content send it
   const { data, timestamp } = cache.robotsTxt;

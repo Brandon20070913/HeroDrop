@@ -72,7 +72,7 @@ exports.deserialize = str => {
 
 exports.handleError = (res, error, options = {}) => {
   if (!options?.skipErrorLogging) {
-    log.error(error, 'local-api-request-failed', error.data);
+    log.error(error, 'local-api-request-failed', error.data, { route: log.routeOf(res?.req) });
   }
 
   if (error.status && error.statusText && error.data) {
