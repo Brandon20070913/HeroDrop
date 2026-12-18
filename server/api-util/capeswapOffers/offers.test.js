@@ -279,6 +279,41 @@ describe('offers: a buyer makes a first offer', () => {
     expect(await problemOf(make())).toBe(null);
   });
 
+  it('holds a buyer to 20 new offers in 24 hours, from their own orders', async () => {
+    const HOUR = 60 * 60 * 1000;
+    const startedAt = hoursAgo => ({
+      ...ownOrder({
+        listing: `other-${hoursAgo}`,
+        last: 'decline-offer-1',
+        names: ['make-offer-1', 'decline-offer-1'],
+      }),
+      attributes: {
+        createdAt: new Date(NOW - hoursAgo * HOUR).toISOString(),
+        lastTransition: step('decline-offer-1'),
+        transitions: [
+          { transition: step('make-offer-1') },
+          { transition: step('decline-offer-1') },
+        ],
+        metadata: {},
+      },
+    });
+    const today = Array.from({ length: 20 }, (_, i) => startedAt(i + 0.5));
+    setUp({ orders: today });
+    expect(await problemOf(make())).toBe('limit-new-day');
+    expect(trustedSdk.transactions.initiate).not.toHaveBeenCalled();
+    // The sheet says so before the buyer types an amount
+    const checked = await offers.checkListing({
+      sdk,
+      user: userOf(),
+      listingId: LISTING,
+      now: NOW,
+    });
+    expect(checked).toMatchObject({ canOffer: false, problem: 'limit-new-day' });
+    // One of them started more than 24 hours ago: a new offer goes through
+    setUp({ orders: [...today.slice(1), startedAt(25)] });
+    expect(await problemOf(make())).toBe(null);
+  });
+
   it('accepts at once at or above the seller’s hidden accept amount, and holds the item', async () => {
     setUp({ privateData: { capeswapOfferAuto: { acceptInCents: 8000, declineInCents: 7000 } } });
     const made = await make();

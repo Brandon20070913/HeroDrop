@@ -336,15 +336,76 @@ describe('offers: what an order keeps', () => {
       order('b', step('accept-offer-1'), ['make-offer-1', 'accept-offer-1']),
       order('c', step('confirm-payment'), ['request-payment', 'confirm-payment']),
     ];
-    expect(core.buyerCountsOf(txs, 'a')).toEqual({ onListing: 3, open: 2, openOnListing: 1 });
-    expect(core.buyerCountsOf(txs, 'b')).toEqual({ onListing: 1, open: 2, openOnListing: 1 });
-    expect(core.buyerCountsOf(txs, 'z')).toEqual({ onListing: 0, open: 2, openOnListing: 0 });
-    expect(core.buyerCountsOf(null, 'a')).toEqual({ onListing: 0, open: 0, openOnListing: 0 });
+    expect(core.buyerCountsOf(txs, 'a')).toEqual({
+      onListing: 3,
+      open: 2,
+      openOnListing: 1,
+      startedToday: 0,
+    });
+    expect(core.buyerCountsOf(txs, 'b')).toEqual({
+      onListing: 1,
+      open: 2,
+      openOnListing: 1,
+      startedToday: 0,
+    });
+    expect(core.buyerCountsOf(txs, 'z')).toEqual({
+      onListing: 0,
+      open: 2,
+      openOnListing: 0,
+      startedToday: 0,
+    });
+    expect(core.buyerCountsOf(null, 'a')).toEqual({
+      onListing: 0,
+      open: 0,
+      openOnListing: 0,
+      startedToday: 0,
+    });
   });
 
   it('counts an offer the hidden amounts declined at once', () => {
     const txs = [order('a', step('make-offer-1-auto-decline'), ['make-offer-1-auto-decline'])];
-    expect(core.buyerCountsOf(txs, 'a')).toEqual({ onListing: 1, open: 0, openOnListing: 0 });
+    expect(core.buyerCountsOf(txs, 'a')).toEqual({
+      onListing: 1,
+      open: 0,
+      openOnListing: 0,
+      startedToday: 0,
+    });
+  });
+
+  it('counts the offers a buyer started in the last 24 hours, on any listing', () => {
+    const NOW = Date.parse('2026-12-18T12:00:00.000Z');
+    const started = (listing, createdAt, names = ['make-offer-1', 'decline-offer-1']) => ({
+      relationships: { listing: { data: { id: { uuid: listing } } } },
+      attributes: {
+        createdAt,
+        lastTransition: step(names[names.length - 1]),
+        transitions: names.map(n => ({ transition: step(n) })),
+      },
+    });
+    const txs = [
+      started('a', '2026-12-18T11:00:00.000Z'),
+      started('b', new Date('2026-12-17T13:00:00.000Z')),
+      // More than 24 hours ago
+      started('c', '2026-12-17T11:59:00.000Z'),
+      // An order bought at the listed price is not an offer
+      started('d', '2026-12-18T11:00:00.000Z', ['request-payment', 'confirm-payment']),
+      // No time known
+      started('e', null),
+    ];
+    expect(core.buyerCountsOf(txs, 'a', { now: NOW }).startedToday).toBe(2);
+  });
+
+  it('holds a buyer to 20 new offers in 24 hours, but not the next offer of a thread', () => {
+    const none = { onListing: 0, open: 0, openOnListing: 0, startedToday: 0 };
+    expect(core.buyerLimitProblem({ ...none, startedToday: 19 })).toBe(null);
+    expect(core.buyerLimitProblem({ ...none, startedToday: 20 })).toBe('limit-new-day');
+    // The next offer after the seller's counter is part of an offer already started
+    expect(
+      core.buyerLimitProblem(
+        { ...none, onListing: 1, openOnListing: 1, startedToday: 20 },
+        { isNextRound: true }
+      )
+    ).toBe(null);
   });
 
   it('holds a buyer to 3 offers on a listing and 10 open offers', () => {

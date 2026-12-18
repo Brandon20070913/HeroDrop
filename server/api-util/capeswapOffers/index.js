@@ -348,7 +348,7 @@ const checkListing = async ({ sdk, user, listingId, env = process.env, now = Dat
       return refuse('paused', { pausedUntil: pause.until });
     }
   }
-  const counts = core.buyerCountsOf(txs, listingId);
+  const counts = core.buyerCountsOf(txs, listingId, { now });
   const left = Math.max(0, (rules().maxPerListing || 3) - counts.onListing);
   const limit = core.buyerLimitProblem(counts);
   // Build 6B: also for a buyer whose offer is open, who may name their next amount
@@ -430,7 +430,9 @@ const makeOffer = async params => {
       throw createOfferError('paused', 403, { pausedUntil: pause.until });
     }
   }
-  const limit = core.buyerLimitProblem(core.buyerCountsOf(txs, listingId), { isNextRound: !!tx });
+  const limit = core.buyerLimitProblem(core.buyerCountsOf(txs, listingId, { now }), {
+    isNextRound: !!tx,
+  });
   if (limit) {
     throw createOfferError(limit);
   }

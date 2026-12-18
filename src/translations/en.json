@@ -3265,6 +3265,7 @@
   "HeroDrop.offers.problem.limitDay": "Too many tries today. Try again tomorrow.",
   "HeroDrop.offers.problem.limitListing": "You have used all your offers on this item.",
   "HeroDrop.offers.problem.limitMinute": "Too many tries. Wait a minute and try again.",
+  "HeroDrop.offers.problem.limitNewDay": "You've reached today's limit for new offers. Try again tomorrow.",
   "HeroDrop.offers.problem.limitOpen": "You have too many open offers. Wait for an answer or withdraw one first.",
   "HeroDrop.offers.problem.login": "Log in to make an offer.",
   "HeroDrop.offers.problem.movedOn": "This offer just changed. Here is where it stands now.",

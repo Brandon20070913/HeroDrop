@@ -13,6 +13,7 @@ const KNOWN = [
   'already-open',
   'limit-listing',
   'limit-open',
+  'limit-new-day',
   'offers-off',
   'on-hold',
   'sold-out',
