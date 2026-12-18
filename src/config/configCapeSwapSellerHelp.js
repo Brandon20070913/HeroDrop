@@ -51,10 +51,10 @@ const presets = (shipping.presets || [])
 // Seller badge is retired (configCapeSwapTrust.js, retireTrustedSeller), the answer is about the
 // six seller badges, with the numbers from configCapeSwapTrust.js.
 const badges = trust.sellerBadges || {};
-// The ID badge's line. While launch basics Build 3 is on, the page shows "ID checked" and its one
-// sentence (en.json "HeroDrop.launch.idChecked.sentence") in its place (SellerHelpPage.js).
-const ID_BADGE_LINE =
-  'Secret Identity: Verified (ID verified): your identity is confirmed on your Stripe payout account.';
+// The ID badge's line. The badge is "ID checked" in every case (owner's choice, Dec 18 2026).
+// While launch basics Build 3 is on, the page shows its one sentence (en.json
+// "HeroDrop.launch.idChecked.sentence") in place of this line (SellerHelpPage.js).
+const ID_BADGE_LINE = 'ID checked: your identity is confirmed on your Stripe payout account.';
 const sellerBadgeQuestion =
   trust.switches?.retireTrustedSeller === true
     ? {

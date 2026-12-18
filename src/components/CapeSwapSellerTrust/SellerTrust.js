@@ -5,7 +5,11 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import configSellerReliability from '../../config/configSellerReliability';
 import { isBadgeGuideOn, savedSellerTrustOf } from '../../util/capeswapSellerTrust';
-import { sellerBadgeRuleKey } from '../../util/capeswapSellerBadgesCore';
+import {
+  sellerBadgeMeaningKey,
+  sellerBadgeNameKey,
+  sellerBadgeRuleKey,
+} from '../../util/capeswapSellerBadgesCore';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import NamedLink from '../NamedLink/NamedLink';
@@ -19,6 +23,7 @@ import css from './SellerTrust.module.css';
  *
  * Badge names: "HeroDrop.sellerBadges.names.<set>.<badge>" in en.json, with the set picked in
  * configCapeSwapTrust.js (badgeNameSet). The plain meaning is "HeroDrop.sellerBadges.meaning.".
+ * The ID badge is the one exception: it is always "ID checked", with no meaning line.
  * Trust badges are drawn with a green mark, so they never look like the paid Premium sticker.
  */
 
@@ -37,12 +42,13 @@ export const BADGE_SIGNS = {
 
 const nameSet = () => configCapeSwapTrust.badgeNameSet || 'original';
 
-export const badgeNameId = id => `HeroDrop.sellerBadges.names.${nameSet()}.${id}`;
-export const badgeMeaningId = id => `HeroDrop.sellerBadges.meaning.${id}`;
+// The ID badge is "ID checked" in every case, with no meaning line (null)
+export const badgeNameId = id => sellerBadgeNameKey(id, nameSet());
+export const badgeMeaningId = id => sellerBadgeMeaningKey(id);
 
-// CapeSwap launch basics, Build 3: the ID badge is called "ID checked", and its one sentence
-// ("This seller confirmed their identity with our payment partner.") lives only in en.json under
-// ID_CHECKED_SENTENCE_ID. Every place that explains the badge uses that key.
+// CapeSwap launch basics, Build 3: the ID badge ("ID checked" in every case) is explained by one
+// sentence ("This seller confirmed their identity with our payment partner.") that lives only in
+// en.json under ID_CHECKED_SENTENCE_ID. Every place that explains the badge uses that key.
 export const ID_BADGE = 'id-verified';
 export const ID_CHECKED_NAME_ID = 'HeroDrop.launch.idChecked.name';
 export const ID_CHECKED_SENTENCE_ID = 'HeroDrop.launch.idChecked.sentence';
@@ -50,14 +56,16 @@ export const ID_CHECKED_SENTENCE_ID = 'HeroDrop.launch.idChecked.sentence';
 // Fix round 2, fix 4: "sale" has one meaning (a delivered order, never refunded), so the lines
 // that read paid or shipped orders say so (the rules: sellerBadgeRuleKey). New keys, so words
 // saved in the Console under the old keys can't bring the old sentences back.
+// The ID badge's line says "confirmed", as its rule does (owner's choice, Dec 18 2026).
 const PROGRESS_IDS = {
   claim: 'HeroDrop.sellerBadges.progress.claimInPaidOrders',
   'no-shipped': 'HeroDrop.sellerBadges.progress.noShippedOrders',
+  'not-verified': 'HeroDrop.sellerBadges.progress.idNotConfirmed',
 };
 
 /**
  * The words for each seller badge: its name, its plain meaning (null: none, the name says it)
- * and its rule. While Build 3 is on, the ID badge has its own name and its one sentence.
+ * and its rule. While Build 3 is on, the ID badge's rule is its one sentence.
  *
  * @returns {{ idChecked: boolean, nameId: Function, meaningId: Function, ruleId: Function }}
  */
@@ -66,8 +74,8 @@ export const useBadgeWords = () => {
   const isIdChecked = id => idChecked && id === ID_BADGE;
   return {
     idChecked,
-    nameId: id => (isIdChecked(id) ? ID_CHECKED_NAME_ID : badgeNameId(id)),
-    meaningId: id => (isIdChecked(id) ? null : badgeMeaningId(id)),
+    nameId: badgeNameId,
+    meaningId: badgeMeaningId,
     ruleId: id => (isIdChecked(id) ? ID_CHECKED_SENTENCE_ID : sellerBadgeRuleKey(id)),
   };
 };
@@ -195,9 +203,11 @@ export const SellerBadgeRow = props => {
                   <span className={css.badgeName}>
                     <FormattedMessage id={badgeNameId(badge.id)} />
                   </span>
-                  <span className={css.badgeMeaning}>
-                    <FormattedMessage id={badgeMeaningId(badge.id)} />
-                  </span>
+                  {badgeMeaningId(badge.id) ? (
+                    <span className={css.badgeMeaning}>
+                      <FormattedMessage id={badgeMeaningId(badge.id)} />
+                    </span>
+                  ) : null}
                 </span>
               </li>
             )

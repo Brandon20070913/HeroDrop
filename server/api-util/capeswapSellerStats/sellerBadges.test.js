@@ -301,7 +301,7 @@ describe('Truth Teller: no "not as described" claim in the last 20 sales, 5+ sal
   });
 });
 
-describe('Secret Identity: Verified, from Stripe', () => {
+describe('ID checked, from Stripe', () => {
   it('earned only when Stripe says verified', () => {
     expect(trustOf([], [], true).badges['id-verified'].earned).toBe(true);
     expect(trustOf([], [], false).badges['id-verified']).toMatchObject({

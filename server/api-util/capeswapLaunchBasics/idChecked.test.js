@@ -78,7 +78,11 @@ describe('Launch basics, Build 3: finished payout setup', () => {
       expect(badgeText()).not.toMatch(/Secret Identity|ID verified|Stripe/);
     });
     await withEnv(undefined, async () => {
-      expect(badgeText()).toContain('Secret Identity: Verified (ID verified)');
+      // Still "ID checked" while Build 3 is off, with the longer rule and no meaning line
+      expect(badgeText()).toContain(
+        'ID checked: Identity confirmed through Stripe, the payment company that pays sellers.'
+      );
+      expect(badgeText()).not.toMatch(/Secret Identity|verified/i);
     });
   });
 });

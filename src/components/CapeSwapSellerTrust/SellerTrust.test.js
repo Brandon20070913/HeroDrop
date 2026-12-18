@@ -9,6 +9,7 @@ import { createUser } from '../../util/testData';
 import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
 import en from '../../translations/en.json';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
+import configCapeSwapSellerHelp from '../../config/configCapeSwapSellerHelp';
 
 import { MemberSince, SellerBadgeRow, SellerBadgeRules, SellerNumbers } from './SellerTrust';
 
@@ -71,7 +72,8 @@ describe('Badge row', () => {
     // Each starts with its small sign (hidden from screen readers)
     expect(names).toEqual([
       '✓Truth TellerAccurate descriptions',
-      'IDSecret Identity: VerifiedID verified',
+      // The ID badge is "ID checked" in every case, with no meaning line
+      'IDID checked',
       '⚡SpeedsterFast shipper',
       '◎On PatrolActive seller',
     ]);
@@ -101,6 +103,15 @@ describe('Badge row', () => {
       'Groot',
     ];
     marvel.forEach(name => expect(badgeWords).not.toContain(name));
+  });
+
+  it('never says "verified" about a seller, in any badge words', () => {
+    const sellerBadgeWords = Object.entries(en)
+      .filter(([key]) => key.startsWith('HeroDrop.sellerBadges.') || key.includes('idChecked'))
+      .map(([, value]) => value)
+      .join(' ');
+    expect(sellerBadgeWords).not.toMatch(/verified/i);
+    expect(configCapeSwapSellerHelp.idBadgeLine).not.toMatch(/verified/i);
   });
 });
 
@@ -171,6 +182,22 @@ describe('3-4 How this seller earned their badges', () => {
     expect(screen.queryByText('Earned')).not.toBeInTheDocument();
     expect(screen.getByText(/Not checked yet/)).toBeInTheDocument();
     expect(screen.getAllByText(/1 of 5 sales needed/)).toHaveLength(2);
+  });
+
+  it('names the ID badge "ID checked" and says "ID not confirmed yet" until Stripe confirms it', () => {
+    const notConfirmed = {
+      ...newSeller,
+      badges: { ...newSeller.badges, 'id-verified': notEarned(null, null, 'not-verified') },
+    };
+    renderEn(<SellerBadgeRules user={sellerWith(notConfirmed)} />);
+    const idRow = screen.getByText('ID checked').closest('li');
+    expect(within(idRow).getByText(/ID not confirmed yet/)).toBeInTheDocument();
+    expect(
+      within(idRow).getByText(
+        'Identity confirmed through Stripe, the payment company that pays sellers.'
+      )
+    ).toBeInTheDocument();
+    expect(idRow.textContent).not.toMatch(/verified|Secret Identity/i);
   });
 
   it('draws nothing while the badges switch is off', () => {

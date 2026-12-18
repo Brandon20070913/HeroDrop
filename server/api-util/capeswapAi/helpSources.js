@@ -18,7 +18,11 @@ const gold = require('../../../src/config/configHeroDropGold');
 const money = require('../../../src/config/configMoney');
 const messages = require('../../../src/translations/en.json');
 const trust = require('../../../src/config/configCapeSwapTrust');
-const { sellerBadgeRuleKey } = require('../../../src/util/capeswapSellerBadgesCore');
+const {
+  sellerBadgeMeaningKey,
+  sellerBadgeNameKey,
+  sellerBadgeRuleKey,
+} = require('../../../src/util/capeswapSellerBadgesCore');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { isNew12On } = require('../capeswapNew12/switches');
 const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
@@ -98,10 +102,15 @@ const sellerBadgesSource = () => {
       const sentence = messages['HeroDrop.launch.idChecked.sentence'];
       return name && sentence ? `${name}: ${sentence}` : null;
     }
-    const name = messages[`HeroDrop.sellerBadges.names.${set}.${id}`];
-    const meaning = messages[`HeroDrop.sellerBadges.meaning.${id}`];
+    // The ID badge is "ID checked" in every case, with no meaning line
+    const name = messages[sellerBadgeNameKey(id, set)];
+    const meaningKey = sellerBadgeMeaningKey(id);
+    const meaning = meaningKey ? messages[meaningKey] : null;
     const rule = fillPlural(messages[sellerBadgeRuleKey(id)], values[id] || {});
-    return name && meaning && rule ? `${name} (${meaning}): ${rule}` : null;
+    if (!name || !rule || (meaningKey && !meaning)) {
+      return null;
+    }
+    return meaning ? `${name} (${meaning}): ${rule}` : `${name}: ${rule}`;
   });
   return {
     id: 'seller-badges',
