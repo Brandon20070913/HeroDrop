@@ -678,3 +678,42 @@ describe('Cart reminder: sending through Resend', () => {
     expect(lines).not.toContain('Hi Sam');
   });
 });
+
+describe('Cart reminder while buying is closed (CapeSwap launch switch, LAUNCH_MODE)', () => {
+  const { startCartReminder } = require('./job');
+  const { setIntegrationClientForTests } = require('../capeswapIntegration');
+  const ready = { FEATURE_CART_REMINDER_ENABLED: 'true', CAPESWAP_EMAIL_PROVIDER: 'log' };
+  let client;
+  let handle;
+
+  beforeEach(() => {
+    client = { get: jest.fn(async () => ({ data: [], meta: { totalPages: 1 } })), post: jest.fn() };
+    setIntegrationClientForTests(client);
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    if (handle) {
+      handle.stop();
+      handle = null;
+    }
+    setIntegrationClientForTests(null);
+    console.log.mockRestore();
+  });
+
+  it('looks at no cart and sends nothing while buying is closed (also with no setting)', async () => {
+    handle = startCartReminder({ ...ready, LAUNCH_MODE: 'sellers_only' });
+    expect(await handle.runNow()).toBe(null);
+    handle.stop();
+    handle = startCartReminder({ ...ready });
+    expect(await handle.runNow()).toBe(null);
+    expect(client.get).not.toHaveBeenCalled();
+    const lines = console.log.mock.calls.map(([line]) => `${line}`);
+    expect(lines.some(line => line.includes('"reason":"buying-closed"'))).toBe(true);
+  });
+
+  it('looks at the carts as before once buying is open', async () => {
+    handle = startCartReminder({ ...ready, LAUNCH_MODE: 'open' });
+    await handle.runNow();
+    expect(client.get).toHaveBeenCalled();
+  });
+});

@@ -26,6 +26,8 @@ import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { login, signup } from '../../ducks/auth.duck';
 
 import { NamedLink, Page, TopbarSimplified } from '../../components';
+import BuyingClosedNote from '../../components/CapeSwapLaunchMode/BuyingClosedNote';
+import { useBuyingClosed } from '../../util/capeswapLaunchMode';
 
 // The checkout's own way of keeping the chosen item in the browser tab
 import { storedData } from '../CheckoutPage/CheckoutPageSessionHelpers';
@@ -80,6 +82,7 @@ export const CheckoutDetailsPage = () => {
   const config = useConfiguration();
   const routes = useRouteConfiguration();
   const intl = useIntl();
+  const buyingClosed = useBuyingClosed();
   const dispatch = useDispatch();
   const location = useLocation();
 
@@ -431,6 +434,28 @@ export const CheckoutDetailsPage = () => {
       <CheckoutSummaryCard listing={order.listing} orderData={order.orderData} config={config} />
     </>
   );
+
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed there is no checkout to start,
+  // so no details are asked and no account is made here. The same panel as the checkout page's.
+  if (buyingClosed) {
+    return (
+      <Page title={schemaTitle} scrollingDisabled={scrollingDisabled}>
+        <TopbarSimplified />
+        <div className={css.buyingClosedPage}>
+          <BuyingClosedNote place="checkout" />
+          {itemPath ? (
+            <Link className={css.buyingClosedLink} to={itemPath}>
+              <FormattedMessage id="HeroDrop.launchMode.closed.backToItem" />
+            </Link>
+          ) : (
+            <NamedLink className={css.buyingClosedLink} name="LandingPage">
+              <FormattedMessage id="HeroDrop.launchMode.closed.backHome" />
+            </NamedLink>
+          )}
+        </div>
+      </Page>
+    );
+  }
 
   return (
     <Page title={schemaTitle} scrollingDisabled={scrollingDisabled}>

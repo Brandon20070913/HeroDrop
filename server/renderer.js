@@ -5,6 +5,8 @@ const { types } = require('sharetribe-flex-sdk');
 
 const heroDropPromoSettings = require('../src/config/heroDropPromo');
 const heroDropPromoCore = require('../src/util/heroDropPromoCore');
+const { promoBarKeyOf } = require('../src/util/capeswapLaunchModeCore');
+const { isBuyingClosed } = require('./api-util/capeswapLaunchMode');
 const { isFirstOn } = require('./api-util/capeswapFirsts/switches');
 const displayCurrencySettings = require('../src/config/configDisplayCurrency');
 
@@ -15,14 +17,16 @@ const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 
 // own note that the bar was closed and puts a class on <html>, which the bar's style file
 // hides the bar by. The names must stay the same as in src/util/heroDropPromo.js
 // (PROMO_BAR_STORAGE_KEY and PROMO_BAR_CLOSED_CLASS).
+// CapeSwap launch switch (LAUNCH_MODE): while buying is closed the bar says "Buying opens ..."
+// whether or not the offer is on, and a closed bar has its own note per mode
+// (capeswapLaunchModeCore.promoBarKeyOf), so the bar comes back on the day buying opens.
 const heroDropPromoBarScript = nonceMaybe => {
-  if (!heroDropPromoCore.isPromoOn(heroDropPromoSettings, new Date())) {
+  const buyingClosed = isBuyingClosed();
+  if (!buyingClosed && !heroDropPromoCore.isPromoOn(heroDropPromoSettings, new Date())) {
     return '';
   }
-  const key = JSON.stringify(heroDropPromoCore.promoKey(heroDropPromoSettings)).replace(
-    /</g,
-    '\\u003c'
-  );
+  const barKey = promoBarKeyOf(heroDropPromoCore.promoKey(heroDropPromoSettings), buyingClosed);
+  const key = JSON.stringify(barKey).replace(/</g, '\\u003c');
   return `<script ${nonceMaybe}>try{if(window.localStorage.getItem('heroDropPromoBarClosed')===${key}){document.documentElement.classList.add('hdPromoBarClosed')}}catch(e){}</script>`;
 };
 
@@ -177,6 +181,8 @@ const titleOrSiteName = title => {
   return title ? title.replace(/(<title[^>]*>)\s*(<\/title>)/, `$1${safeName}$2`) : title;
 };
 exports.titleOrSiteName = titleOrSiteName;
+// For tests: the top bar's early script
+exports.heroDropPromoBarScript = heroDropPromoBarScript;
 
 exports.render = function(requestUrl, context, data, renderApp, webExtractor, nonce) {
   const { preloadedState, translations, hostedConfig } = data;

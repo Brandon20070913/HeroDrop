@@ -375,3 +375,34 @@
   line-height: 18px;
   color: var(--hd-text-3);
 }
+
+/* CapeSwap launch switch: this step while buying is closed. The same panel as the checkout
+   page's (CheckoutPage.module.css, .buyingClosedPage and .buyingClosedLink). */
+.buyingClosedPage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  margin: 32px auto 64px auto;
+  padding: 0 24px;
+
+  @media (--viewportMedium) {
+    margin-top: 64px;
+  }
+}
+
+.buyingClosedLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hd-purple);
+  }
+}

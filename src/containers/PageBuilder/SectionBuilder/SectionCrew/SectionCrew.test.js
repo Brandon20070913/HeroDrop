@@ -93,6 +93,28 @@ describe('SectionCrew', () => {
     expect(cards[0].querySelector('img')).toHaveAttribute('loading', 'lazy');
   });
 
+  // CapeSwap launch switch: the launch event's day follows LAUNCH_BUYING_OPENS
+  it('the launch event takes its day from the server, and keeps its own without an answer', () => {
+    settings.events = [
+      { name: 'CapeSwap Grand Opening', start: '2027-01-20', startsWhenBuyingOpens: true },
+    ];
+    const launch = { mode: 'sellers_only', buyingOpens: '2027-02-14' };
+    const { unmount } = render(<SectionCrew sectionId="capeswap-crew" />, {
+      initialState: { capeswapLaunchMode: { launch } },
+    });
+    const moved = screen.getByText('CapeSwap Grand Opening').closest('li');
+    expect(moved.querySelector('time')?.getAttribute('dateTime') || moved.textContent).toMatch(
+      /2027-02-14|Feb(ruary)? 14/
+    );
+    unmount();
+
+    render(<SectionCrew sectionId="capeswap-crew" />);
+    const kept = screen.getByText('CapeSwap Grand Opening').closest('li');
+    expect(kept.querySelector('time')?.getAttribute('dateTime') || kept.textContent).toMatch(
+      /2027-01-20|Jan(uary)? 20/
+    );
+  });
+
   it('signed in, no Discord link yet: "on the list" and no button', () => {
     render(<SectionCrew />, { initialState: { auth: { isAuthenticated: true } } });
     expect(screen.getByText(`${KEY}.events.signedInText`)).toBeInTheDocument();

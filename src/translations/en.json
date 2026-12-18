@@ -2710,6 +2710,7 @@
   "HeroDrop.launch.tracking.carrier.other": "Another carrier",
   "HeroDrop.launch.tracking.carrier.shippo": "Shippo test",
   "HeroDrop.launch.tracking.line": "Tracking: {carrier} {number}",
+  "HeroDrop.launchMode.checkoutError": "Buying isn't open yet, so this order didn't go through. Nothing was charged.",
   "HeroDrop.launchMode.closed.backHome": "Back to the home page",
   "HeroDrop.launchMode.closed.backToItem": "Back to the item",
   "HeroDrop.launchMode.closed.cartText": "Your items stay in your cart. You can buy them once buying opens.",

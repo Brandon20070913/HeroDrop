@@ -88,10 +88,12 @@ const AnnouncementBar = props => {
 
   const buyingClosed = useBuyingClosed();
   const buyingOpensDate = formatBuyingOpens(intl, useBuyingOpens());
+  // The bar's close note is kept per mode (capeswapLaunchModeCore.promoBarKeyOf)
+  const barIsClosedMode = buyingClosed && !!buyingOpensDate;
   const messageIds = topBarMessageIds({
     offerIsOn,
     showGuarantee,
-    buyingClosed: buyingClosed && !!buyingOpensDate,
+    buyingClosed: barIsClosedMode,
   });
   const count = messageIds.length;
   const secondsPerMessage = Number(configHeroDrop.topBarSecondsPerMessage) || 5;
@@ -99,10 +101,11 @@ const AnnouncementBar = props => {
   // Pages that the server did not draw (and browsers that block the early script) hide a
   // closed bar here, right after the page appears.
   useEffect(() => {
-    if (isPromoBarClosed()) {
+    if (isPromoBarClosed(undefined, barIsClosedMode)) {
       hidePromoBar();
     }
     setReducedMotion(prefersReducedMotion());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const stands = hovered || focused || reducedMotion !== false || count < 2;
@@ -173,7 +176,7 @@ const AnnouncementBar = props => {
       <button
         type="button"
         className={css.close}
-        onClick={() => closePromoBar()}
+        onClick={() => closePromoBar(undefined, barIsClosedMode)}
         aria-label={intl.formatMessage({ id: 'HeroDrop.topBar.close' })}
       >
         <svg

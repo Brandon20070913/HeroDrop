@@ -202,7 +202,8 @@ const SectionCrew = props => {
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
   const hasLaunchAnswer = useSelector(state => !!state?.capeswapLaunchMode?.launch);
   const buyingClosed = useBuyingClosed();
-  const buyingOpensDate = formatBuyingOpens(intl, useBuyingOpens());
+  const buyingOpens = useBuyingOpens();
+  const buyingOpensDate = formatBuyingOpens(intl, buyingOpens);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -211,7 +212,14 @@ const SectionCrew = props => {
   }
 
   const settings = configHomeSections.crew || {};
-  const events = eventsToShow(settings.events, {
+  // CapeSwap launch switch (LAUNCH_MODE): the launch event takes its day from
+  // LAUNCH_BUYING_OPENS, so the home page never names another day than "Buying opens ..."
+  const launchDayEvents = (settings.events || []).map(event =>
+    event?.startsWhenBuyingOpens && hasLaunchAnswer && buyingOpens
+      ? { ...event, start: buyingOpens }
+      : event
+  );
+  const events = eventsToShow(launchDayEvents, {
     today: todayInHomeTimeZone(),
     max: settings.maxEvents ?? 3,
     keepPastDays: settings.keepPastEventsDays ?? 60,

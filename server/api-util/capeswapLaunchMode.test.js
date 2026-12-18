@@ -208,3 +208,35 @@ describe('the order endpoints', () => {
     expect(sdkUtil.getSdk).toHaveBeenCalled();
   });
 });
+
+describe('the top bar close note per mode', () => {
+  it('has its own note while buying is closed, and the plain offer key once open', () => {
+    expect(core.promoBarKeyOf('GRANDOPENING|2027-07-31', true)).toBe(
+      'GRANDOPENING|2027-07-31|buying-closed'
+    );
+    expect(core.promoBarKeyOf('GRANDOPENING|2027-07-31', false)).toBe('GRANDOPENING|2027-07-31');
+  });
+
+  it("the server's early script reads the closed-mode note while buying is closed", () => {
+    const { heroDropPromoBarScript } = require('../renderer');
+    const promoSettings = require('../../src/config/heroDropPromo');
+    const promoCore = require('../../src/util/heroDropPromoCore');
+    const offerKey = promoCore.promoKey(promoSettings);
+    const saved = process.env.LAUNCH_MODE;
+    try {
+      process.env.LAUNCH_MODE = 'sellers_only';
+      const closedScript = heroDropPromoBarScript('');
+      expect(closedScript).toContain(JSON.stringify(`${offerKey}|buying-closed`));
+
+      process.env.LAUNCH_MODE = 'open';
+      const openScript = heroDropPromoBarScript('');
+      // Once open, the script is there only while the grand opening offer runs
+      if (openScript) {
+        expect(openScript).toContain(JSON.stringify(`${offerKey}`));
+        expect(openScript).not.toContain('buying-closed');
+      }
+    } finally {
+      process.env.LAUNCH_MODE = saved;
+    }
+  });
+});
