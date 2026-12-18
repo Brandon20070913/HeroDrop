@@ -3342,6 +3342,7 @@
   "HeroDrop.oneTap.error.resting": "This AI helper is resting for now. You can carry on by hand.",
   "HeroDrop.oneTap.error.timeout": "That took too long. Please try again, or carry on by hand.",
   "HeroDrop.oneTap.working": "Working on it…",
+  "HeroDrop.order.customer.shipPromise": "{providerName} promises to ship within {promise, plural, one {# business day} other {# business days}} of payment. CapeSwap's rule is {days, plural, one {# business day} other {# business days}}. You'll be notified when it ships.",
   "HeroDrop.order.customer.shipWithin": "{providerName} ships within {days, plural, one {# business day} other {# business days}} of payment. You'll be notified when it ships.",
   "HeroDrop.order.number": "Order number: {number}",
   "HeroDrop.order.provider.shipWithin": "Ship it within {days, plural, one {# business day} other {# business days}} of payment, then mark it shipped.",
