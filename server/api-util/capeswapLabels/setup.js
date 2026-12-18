@@ -16,7 +16,7 @@
  */
 const configLabels = require('../../../src/config/configCapeSwapLabels');
 const { createShippo } = require('./shippo');
-const { isSwitchOn, keyStatus, offReason } = require('./settings');
+const { isSwitchSet, keyStatus, offReason } = require('./settings');
 
 // What each problem means, in plain words, for the log and the admin status page
 const FIXES = {
@@ -27,6 +27,8 @@ const FIXES = {
     'SHIPPO_API_TOKEN does not look like a test key. It should start with shippo_test_.',
   'key-rejected':
     'The label company refused the key in SHIPPO_API_TOKEN. Copy the test key again from its API page and restart.',
+  'production-locked':
+    'This is the live site: CapeSwap labels and the seller-pays deduction stay off here even with their switches on. Set CAPESWAP_LABELS_ALLOW_LIVE=true only once live labels are approved.',
   'no-integration-keys':
     'Set SHARETRIBE_INTEGRATION_CLIENT_ID and SHARETRIBE_INTEGRATION_CLIENT_SECRET: labels are saved on orders with them.',
 };
@@ -72,7 +74,8 @@ const labelsShippo = ({ env = process.env, transport, accountId = null } = {}) =
  * @returns {Promise<string>} what it logged: 'on', 'off' or 'check-failed'
  */
 const checkLabelsSetup = async ({ env = process.env, transport, log = defaultLog } = {}) => {
-  if (!isSwitchOn(env)) {
+  // The switch itself: with it on, the live-site lock is reported below as 'production-locked'
+  if (!isSwitchSet(env)) {
     if (keyStatus(env) === 'live') {
       log({ event: 'warning', reason: 'live-key-refused', fix: FIXES['live-key-refused'] });
     }
