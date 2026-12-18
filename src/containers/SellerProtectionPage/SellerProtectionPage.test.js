@@ -157,7 +157,7 @@ describe('Launch basics, Build 4: links to Seller Protection', () => {
         socialMediaLinks={[]}
         blocks={[]}
         newsletterUrl=""
-        redditUrl=""
+        socialUrls={{}}
       />,
       { messages: en, initialState: stateWith(on) }
     );

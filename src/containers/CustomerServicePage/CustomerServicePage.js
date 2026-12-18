@@ -363,6 +363,12 @@ const CustomerServicePage = () => {
                     <FormattedMessage id="HeroDrop.customerService.options.prohibitedItems" />
                   </ArrowLink>
                 </li>
+                {/* CapeSwap: how a brand or copyright owner reports a listing */}
+                <li>
+                  <ArrowLink name="RightsOwnersPage">
+                    <FormattedMessage id="HeroDrop.customerService.options.rightsOwners" />
+                  </ArrowLink>
+                </li>
                 {/* CapeSwap Repair Desk (20) */}
                 {repairOn ? (
                   <li>

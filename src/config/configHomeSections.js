@@ -190,7 +190,9 @@ const configHomeSections = {
   crew: {
     // The Discord invite link, for example 'https://discord.gg/abc123'.
     // While it is empty, the "JOIN OUR DISCORD" button is hidden.
-    discordLink: '',
+    // It is the same setting as the footer's Discord icon, REACT_APP_SOCIAL_DISCORD_URL
+    // (see .env-template), so the invite is set in one place.
+    discordLink: process.env.REACT_APP_SOCIAL_DISCORD_URL || '',
 
     // How many events show at most
     maxEvents: 3,

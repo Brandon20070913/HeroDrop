@@ -39,7 +39,7 @@ describe('SectionFooter with Premium switched on', () => {
         socialMediaLinks={[]}
         blocks={[]}
         newsletterUrl=""
-        redditUrl=""
+        socialUrls={{}}
       />
     );
 

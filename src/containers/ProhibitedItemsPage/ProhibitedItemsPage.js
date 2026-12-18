@@ -26,9 +26,9 @@ export const prohibitedSections = (intl, config = configCapeSwapProhibited) =>
 /**
  * CapeSwap: "What you can't sell", at /prohibited-items (fix #39 of the "50 fixes" job).
  *
- * Built from config/configCapeSwapProhibited.js: one heading per section, in that order, with
- * the line "Final wording coming from our lawyer." while draftNote is true. The listing
- * editor's first step links here.
+ * Built from config/configCapeSwapProhibited.js: one heading per group, in that order, each
+ * with its short text. The listing editor's first step, the Customer Service page and Seller
+ * help link here; it links on to the rights-owner help page (RightsOwnersPage).
  *
  * @component
  * @returns {JSX.Element}
@@ -57,11 +57,6 @@ const ProhibitedItemsPage = () => {
             <p className={css.lead}>
               <FormattedMessage id="HeroDrop.prohibitedItems.lead" />
             </p>
-            {configCapeSwapProhibited.draftNote ? (
-              <p className={css.draftNote} role="note">
-                <FormattedMessage id="HeroDrop.prohibitedItems.draftNote" />
-              </p>
-            ) : null}
           </header>
           <div className={css.card}>
             {sections.map(id => {
@@ -80,18 +75,33 @@ const ProhibitedItemsPage = () => {
               );
             })}
           </div>
-          <p className={css.help}>
-            <FormattedMessage
-              id="HeroDrop.prohibitedItems.questions"
-              values={{
-                link: (
-                  <NamedLink name="CustomerServicePage" className={css.link}>
-                    <FormattedMessage id="HeroDrop.prohibitedItems.questionsLink" />
-                  </NamedLink>
-                ),
-              }}
-            />
-          </p>
+          <div className={css.helpLines}>
+            <p className={css.help}>
+              <FormattedMessage
+                id="HeroDrop.prohibitedItems.questions"
+                values={{
+                  link: (
+                    <NamedLink name="CustomerServicePage" className={css.link}>
+                      <FormattedMessage id="HeroDrop.prohibitedItems.questionsLink" />
+                    </NamedLink>
+                  ),
+                }}
+              />
+            </p>
+            {/* Brand and copyright owners: how to report a listing */}
+            <p className={css.help}>
+              <FormattedMessage
+                id="HeroDrop.prohibitedItems.rightsOwners"
+                values={{
+                  link: (
+                    <NamedLink name="RightsOwnersPage" className={css.link}>
+                      <FormattedMessage id="HeroDrop.prohibitedItems.rightsOwnersLink" />
+                    </NamedLink>
+                  ),
+                }}
+              />
+            </p>
+          </div>
         </div>
       </LayoutSingleColumn>
     </Page>

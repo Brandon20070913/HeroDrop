@@ -13,6 +13,7 @@ const { isLabelsOn } = require('./api-util/capeswapLabels/setup');
 const { browserBuyingSwitches } = require('./api-util/capeswapBuying/switches');
 const { launchMode } = require('./api-util/capeswapLaunchMode');
 const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
+const { copyrightAgentFromEnv } = require('../src/util/capeswapCopyrightAgentCore');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
 
 const PREVENT_DATA_LOADING_IN_SSR = process.env.PREVENT_DATA_LOADING_IN_SSR === 'true';
@@ -72,6 +73,12 @@ exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
   // CapeSwap launch switch (LAUNCH_MODE): sellers_only or open, and the day buying opens
   // (src/ducks/capeswapLaunchMode.duck.js)
   store.dispatch({ type: 'app/capeswapLaunchMode/SET', payload: launchMode() });
+  // CapeSwap rights-owner help page: the copyright agent's details from the server's settings
+  // (src/ducks/capeswapCopyrightAgent.duck.js). An empty setting hides its line.
+  store.dispatch({
+    type: 'app/capeswapCopyrightAgent/SET_AGENT',
+    payload: copyrightAgentFromEnv(),
+  });
   // New 12 (1): the page is drawn in the picked language, when it is on offer
   store.dispatch({
     type: 'app/capeswapNew12/SET_LANGUAGE',

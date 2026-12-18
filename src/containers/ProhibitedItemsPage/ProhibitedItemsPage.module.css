@@ -45,18 +45,6 @@
   color: var(--hd-text-2);
 }
 
-/* "Final wording coming from our lawyer.": ink on the soft yellow tint */
-.draftNote {
-  align-self: center;
-  margin: 4px 0 0;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background-color: var(--hd-tint-yellow);
-  color: var(--hd-ink);
-  font-size: 15px;
-  font-weight: var(--fontWeightSemiBold);
-}
-
 .card {
   width: 100%;
   padding: 8px 20px;
@@ -94,6 +82,16 @@
   color: var(--hd-text-2);
 }
 
+/*
+ "Not sure about an item? Ask us first" and the line for rights owners under it. The gap keeps
+ the two links' 44px tap areas apart.
+*/
+.helpLines {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .help {
   margin: 0;
   padding: 0;
@@ -104,7 +102,25 @@
 }
 
 .link {
+  position: relative;
   color: var(--hd-ink);
   font-weight: var(--fontWeightSemiBold);
   text-decoration: underline;
+
+  /* A 44px tall tap area around the words, without moving the text */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
