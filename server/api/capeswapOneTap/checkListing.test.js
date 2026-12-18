@@ -87,6 +87,8 @@ beforeEach(() => {
   listingChecks.clearForTests();
   claudeClient.resetSiteCounterForTests();
   budget.resetForTests();
+  // Each seller's daily and per-minute count is tested on its own below
+  jest.spyOn(endpoint.limiter, 'take').mockReturnValue({ ok: true });
 });
 afterEach(() => {
   process.env = env;
@@ -225,6 +227,32 @@ describe('POST /api/ai/check-listing', () => {
     expect((await check(KO)).body.ok).toBe(true);
     process.env.FEATURE_REVIEW_GATE_ENABLED = 'false';
     expect((await check(KO)).body.error).toBe('off');
+  });
+});
+
+describe('POST /api/ai/check-listing: how often a seller may ask', () => {
+  it('answers 429 after the per-minute count, before asking Sharetribe or the AI', async () => {
+    endpoint.limiter.take.mockRestore();
+    const fake = fakeClaude({ verdict: 'knockoff', reason: 'Calls itself a KO.' });
+    claudeClient.setTransportForTests(fake.transport);
+    const { LIMITS } = require('../../api-util/capeswapAi/settings');
+    const statuses = [];
+    for (let i = 0; i < LIMITS.perMinute + 1; i += 1) {
+      statuses.push((await check(PLAIN)).statusCode);
+    }
+    // seller-1 asks about seller-2's listing: 404 until the count runs out
+    expect(statuses.slice(0, LIMITS.perMinute)).toEqual(Array(LIMITS.perMinute).fill(404));
+    const refused = await check(KO);
+    expect(refused.statusCode).toBe(429);
+    expect(refused.body).toMatchObject({ ok: false, error: 'limit-minute' });
+    expect(refused.body.retryAfterSeconds).toBeGreaterThan(0);
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('has a daily count per seller', () => {
+    const { LIMITS } = require('../../api-util/capeswapAi/settings');
+    expect(LIMITS.checkListingPerSellerPerDay).toBeGreaterThan(0);
+    expect(LIMITS.checkListingPerSellerPerDay).toBeLessThanOrEqual(500);
   });
 });
 

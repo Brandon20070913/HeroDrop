@@ -6,6 +6,10 @@
  * listing, right after they save it, so they see at once when it is under review. The listing
  * watcher runs the same checks from Sharetribe's events; a listing checked once is not checked
  * again for the same text.
+ *
+ * Each seller may ask LIMITS.checkListingPerSellerPerDay times a day (and LIMITS.perMinute in
+ * any minute): one of these checks may ask the AI (the knockoff second opinion). A refused ask
+ * loses nothing: the listing watcher still checks the listing from Sharetribe's events.
  */
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { runListingChecks } = require('../../api-util/capeswapReview/listingChecks');
@@ -15,7 +19,13 @@ const {
 } = require('../../api-util/capeswapReview/listingWatcher');
 const { isLaunchBasicOn } = require('../../api-util/capeswapLaunchBasics/switches');
 const { anySafetyRuleOn } = require('../../api-util/capeswapSafety/listingRules');
+const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, UUID_PATTERN } = require('./common');
+
+const limiter = createVisitorLimiter({
+  perDay: settings.LIMITS.checkListingPerSellerPerDay,
+  perMinute: settings.LIMITS.perMinute,
+});
 
 const checkListing = async (req, res) => {
   const client = getIntegrationClient();
@@ -35,6 +45,12 @@ const checkListing = async (req, res) => {
   const userId = await userIdOrNull(getSdk(req, res));
   if (!userId) {
     return sendError(res, 'login');
+  }
+  const allowed = limiter.take(req, res, userId);
+  if (!allowed.ok) {
+    return sendError(res, `limit-${allowed.reason}`, {
+      retryAfterSeconds: allowed.retryAfterSeconds,
+    });
   }
   try {
     const shown = await client.get('listings/show', { id: listingId });
@@ -56,4 +72,4 @@ const checkListing = async (req, res) => {
   }
 };
 
-module.exports = { checkListing };
+module.exports = { checkListing, limiter };
