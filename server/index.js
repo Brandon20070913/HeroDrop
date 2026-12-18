@@ -30,7 +30,6 @@ const helmet = require('helmet');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const bodyParser = require('body-parser');
-const enforceSsl = require('express-enforces-ssl');
 const path = require('path');
 const passport = require('passport');
 
@@ -62,6 +61,7 @@ const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
 const { startPriceCheck } = require('./api-util/capeswapPriceCheck');
 const { startAlerts } = require('./api-util/capeswapAlerts');
 const { checkLabelsSetup } = require('./api-util/capeswapLabels/setup');
+const capeswapSite = require('./api-util/capeswapSite');
 
 const buildPath = path.resolve(__dirname, '..', 'build');
 const dev = process.env.REACT_APP_ENV === 'development';
@@ -123,6 +123,19 @@ app.use(
   })
 );
 
+// CapeSwap health check (GET /healthz): answers { ok: true } before every other check below
+// (the host redirect, https, staging's password), so Render's health check always reaches it.
+// It asks Sharetribe nothing and is never cached.
+app.get(capeswapSite.HEALTH_PATH, capeswapSite.healthCheck);
+
+// CapeSwap main address: with CAPESWAP_REDIRECT_TO_ROOT_HOST=true, a visitor on another host
+// (for example capeswap.com) goes to the same page on the main address's host
+// (www.capeswap.com) with a 301. Never the health check, /.well-known/ or localhost.
+const rootHostRedirect = capeswapSite.rootHostRedirect();
+if (rootHostRedirect) {
+  app.use(rootHostRedirect);
+}
+
 if (cspEnabled) {
   app.use(generateCSPNonce);
 
@@ -160,10 +173,13 @@ if (cspEnabled) {
 // This also works behind reverse proxies (load balancers) as they are for example used by Heroku.
 // In such cases, however, the TRUST_PROXY parameter has to be set (see below)
 //
-// Read more: https://github.com/aredo/express-enforces-ssl
+// CapeSwap: the same rule as express-enforces-ssl (a GET or HEAD goes to https with a 301), in
+// server/api-util/capeswapSite.js. That package's answer to a POST over http no longer works
+// on Express 5 (it answered 200 with the body "403"); this one answers a real 403. The health
+// check is never redirected.
 //
 if (REDIRECT_SSL) {
-  app.use(enforceSsl());
+  app.use(capeswapSite.httpsRedirect());
 }
 
 // Set the TRUST_PROXY when running the app behind a reverse proxy.
@@ -400,6 +416,11 @@ if (cspEnabled) {
 const server = app.listen(PORT, () => {
   const mode = dev ? 'development' : 'production';
   console.log(`Listening to port ${PORT} in ${mode} mode`); // eslint-disable-line no-console
+  // CapeSwap: plain-words warnings about settings that don't fit this site (for example
+  // staging's password on the production address). Never a setting's value.
+  capeswapSite.startupWarnings().forEach(warning => {
+    console.warn(`[capeswap-site] WARNING: ${warning}`); // eslint-disable-line no-console
+  });
   if (dev) {
     console.log(`Open http://localhost:${PORT}/ and start hacking!\n`); // eslint-disable-line no-console
   }
