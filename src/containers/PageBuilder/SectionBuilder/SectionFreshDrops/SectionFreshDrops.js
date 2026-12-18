@@ -95,19 +95,17 @@ const FreshDropTile = props => {
         name="ListingPage"
         params={{ id, slug: createSlug(title) }}
       >
-        {/* Without a photo: the pastel dotted tile, tinted by the listing's ID, that the search
-            page's listing card shows (ListingCard), so the listing still shows (round 2, fix 3) */}
+        {/* Without a photo the listing still shows, on the "No image" tile (round 2, fix 3).
+            ResponsiveImage draws that tile when it gets no photo. */}
         <span className={classNames(css.photo, tints[getPlaceholderTintIndex(id)])}>
-          {image && variants.length > 0 ? (
-            <ResponsiveImage
-              rootClassName={css.image}
-              alt={altTextFor(listing, image)}
-              image={image}
-              variants={variants}
-              sizes={TILE_IMAGE_SIZES}
-              loading="lazy"
-            />
-          ) : null}
+          <ResponsiveImage
+            rootClassName={css.image}
+            alt={image ? altTextFor(listing, image) : title}
+            image={variants.length > 0 ? image : null}
+            variants={variants}
+            sizes={TILE_IMAGE_SIZES}
+            loading="lazy"
+          />
         </span>
         {ageText ? <span className={css.ageTag}>{ageText}</span> : null}
         <span className={css.band}>
@@ -128,7 +126,7 @@ const FreshDropTile = props => {
  * CapeSwap pre-launch fix 2: a recently sold item in a spot that would be empty. It looks like
  * a Fresh Drops tile with a dark "Sold" sticker where the age is, and "Sold for $55" where the
  * price is. It is not for sale, so it is not a link and has no heart. Without a photo, or when
- * the photo doesn't load, the pastel dotted tile shows.
+ * the photo doesn't load, the "No image" tile shows (round 2, fix 3).
  */
 const SoldTile = ({ item, intl }) => {
   const { title, amount, photoUrl } = item;
@@ -149,7 +147,9 @@ const SoldTile = ({ item, intl }) => {
             decoding="async"
             onError={() => setBrokenUrl(photoUrl)}
           />
-        ) : null}
+        ) : (
+          <ResponsiveImage rootClassName={css.image} alt={title || ''} image={null} variants={[]} />
+        )}
       </span>
       <span className={css.soldTag}>
         <FormattedMessage id="HeroDrop.priceCheck.sold.tag" />

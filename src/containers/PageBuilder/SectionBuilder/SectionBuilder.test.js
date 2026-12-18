@@ -445,6 +445,8 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(document.querySelectorAll('ul[role="list"] > li')).toHaveLength(3);
     expect(screen.getByText('listing1 title')).toBeInTheDocument();
+    // Listings without a photo get the "No image" tile (round 2, fix 3)
+    expect(screen.getAllByText('ResponsiveImage.noImage')).toHaveLength(2);
     const first = screen.getByRole('link', { name: /HeroDrop.emptyStates.firstToList/ });
     expect(first).toHaveAttribute('href', '/l/new');
     expect(screen.getAllByText('HeroDrop.emptyStates.firstToList')).toHaveLength(1);

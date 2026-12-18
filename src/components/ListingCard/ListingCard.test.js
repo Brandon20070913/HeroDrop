@@ -208,6 +208,22 @@ describe('ListingCard', () => {
     );
   });
 
+  // Round 2, fix 3: the home shelves ask for the "No image" tile; the search page keeps the
+  // plain tinted tile
+  it('shows the "No image" tile for a listing without a photo only when asked', () => {
+    const listing = createListing('listing3', {}, { author: createUser('user1') });
+    const plain = render(<ListingCard listing={listing} intl={fakeIntl} />, {
+      config: getHeroDropConfig(),
+    });
+    expect(plain.queryByText('ResponsiveImage.noImage')).toBeNull();
+    plain.unmount();
+
+    const asked = render(<ListingCard listing={listing} intl={fakeIntl} showNoImage />, {
+      config: getHeroDropConfig(),
+    });
+    expect(asked.getByText('ResponsiveImage.noImage')).toBeInTheDocument();
+  });
+
   it('CapeSwap: draws nothing for a collection item, which is never for sale', () => {
     const listing = createListing(
       'item1',

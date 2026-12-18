@@ -59,6 +59,7 @@ const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 
  * @param {string} props.variantPrefix image variant prefix (e.g. "listing-card")
  * @param {boolean} props.showListingImage whether to show actual listing image or not
  * @param {Object?} props.style the background color for the listing card with no image
+ * @param {boolean?} props.showNoImage without a photo: the "No image" tile, not the plain one
  * @returns {JSX.Element} listing image with fixed aspect ratio or fallback preview
  */
 const ListingCardImage = props => {
@@ -72,6 +73,7 @@ const ListingCardImage = props => {
     variantPrefix,
     aspectRatioClassName,
     lazyLoadImage,
+    showNoImage,
   } = props;
 
   const firstImage = listing?.images?.[0] || null;
@@ -99,6 +101,8 @@ const ListingCardImage = props => {
           variants={variants}
           sizes={renderSizes}
         />
+      ) : showNoImage ? (
+        <ResponsiveImage rootClassName={css.rootForImage} alt={title} image={null} variants={[]} />
       ) : null}
     </AspectRatioWrapper>
   );
@@ -120,6 +124,8 @@ const ListingCardImage = props => {
  * @param {('profile')?} props.variant CapeSwap: 'profile' draws the bigger card of the profile page
  * @param {boolean?} props.isExactMatch CapeSwap Exactly this item: an "Exact match" sticker
  * @param {boolean?} props.isPinned CapeSwap Shop makeover (22 features, 16): a "Pinned" sticker
+ * @param {boolean?} props.showNoImage CapeSwap round 2, fix 3: a listing without a photo gets the
+ *   "No image" tile in place of the plain tinted one (the home shelves)
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -141,6 +147,7 @@ export const ListingCard = props => {
     isExactMatch = false,
     isPinned = false,
     keepWhenNotShipped = false,
+    showNoImage = false,
   } = props;
 
   // HeroDrop display currency: gives an estimate when the visitor picked another currency
@@ -272,6 +279,7 @@ export const ListingCard = props => {
               variantPrefix={variantPrefix}
               aspectRatioClassName={aspectRatioClassName}
               lazyLoadImage={lazyLoadImage}
+              showNoImage={showNoImage}
             />
           ) : (
             <ListingCardThumbnail

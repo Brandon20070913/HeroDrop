@@ -248,16 +248,18 @@ describe('SectionFreshDrops', () => {
       });
     });
 
-    it('shows the plain tile for an item without a photo, or with one that does not load', () => {
+    it('shows the "No image" tile for an item without a photo, or with one that does not load', () => {
       answerSold(SOLD);
       render(<SectionFreshDrops sectionId="fresh-drops" />, {
         initialState: { ...stateWith([]), ...PRICE_CHECK_ON },
       });
       const [first, second] = screen.getAllByTestId('fresh-drops-sold-tile');
       expect(within(second).queryByRole('img')).toBeNull();
+      expect(within(second).getByText('ResponsiveImage.noImage')).toBeInTheDocument();
       expect(within(second).getByText('X-Men #1')).toBeInTheDocument();
       fireEvent.error(within(first).getByRole('img'));
       expect(within(first).queryByRole('img')).toBeNull();
+      expect(within(first).getByText('ResponsiveImage.noImage')).toBeInTheDocument();
       expect(within(first).getByText('LEGO Icons Toothless 10375')).toBeInTheDocument();
     });
 
@@ -573,7 +575,7 @@ describe('SectionFreshDrops', () => {
       }
     });
 
-    it('a listing without a photo shows the pastel "no image" tile of the search page', () => {
+    it('a listing without a photo shows the "No image" tile', () => {
       const listings = [
         listingWithoutPhoto(COMIC_A, 1),
         ...['b', 'c', 'd'].map((id, i) => listingWithPhoto(id, i + 2)),
@@ -582,11 +584,11 @@ describe('SectionFreshDrops', () => {
       const link = screen.getByRole('link', { name: new RegExp(`Listing ${COMIC_A}`) });
       expect(link).toHaveAttribute('href', `/l/listing-${COMIC_A}/${COMIC_A}`);
       expect(link.querySelector('img')).toBeNull();
-      // The same tint the search page's card picks for this listing, on the dotted tile
+      // The "No image" tile, over the tint the search page's card picks for this listing
       const tints = ['tintBlue', 'tintRed', 'tintYellow', 'tintPurple'];
       const photo = link.querySelector('.photo');
       expect(photo).toHaveClass(tints[getPlaceholderTintIndex(COMIC_A)]);
-      expect(photo).toBeEmptyDOMElement();
+      expect(within(photo).getByText('ResponsiveImage.noImage')).toBeInTheDocument();
       // Its age, price and heart are there as on any tile
       expect(
         within(link).getByText('HeroDrop.homeSections.freshDrops.listedAgo')

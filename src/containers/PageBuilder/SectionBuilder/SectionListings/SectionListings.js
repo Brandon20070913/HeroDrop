@@ -172,6 +172,7 @@ const ListingCarouselComponent = props => {
             darkMode={darkMode}
             renderSizes={RESPONSIVE_IMAGE_SIZES}
             lazyLoadImage={!isInsideContainer}
+            showNoImage
           />
         </li>
       ))}
