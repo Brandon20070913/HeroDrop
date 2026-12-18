@@ -59,11 +59,9 @@ import {
   walletOf,
   walletTotalOf,
 } from '../../../util/capeswapWalletsCore';
-import {
-  readWalletSeen,
-  rememberWalletSeen,
-  walletScrollBehavior,
-} from '../../../util/capeswapWallets';
+import { readWalletSeen, rememberWalletSeen } from '../../../util/capeswapWallets';
+// Page moves happen at once for a buyer whose device is set to reduce motion
+import { scrollBehaviorNow } from '../../../util/capeswapMotion';
 // ... and the same button on Stripe's Express Checkout Element (CHECKOUT_WALLETS_EXPRESS)
 import { expressEventOf } from '../../../util/capeswapWalletsExpressCore';
 import { createExpressButton } from '../../../util/capeswapWalletsExpress';
@@ -655,12 +653,12 @@ class StripePaymentForm extends Component {
         this.errorEl &&
         this.errorEl.scrollIntoView
       ) {
-        this.errorEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        this.errorEl.scrollIntoView({ block: 'center', behavior: scrollBehaviorNow() });
       }
       // "Change" next to the card on the review screen: go to the card part
       if (fast.cardSignal !== prevProps.fast?.cardSignal && this.paySectionEl) {
         if (this.paySectionEl.scrollIntoView) {
-          this.paySectionEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          this.paySectionEl.scrollIntoView({ block: 'start', behavior: scrollBehaviorNow() });
         }
         this.paySectionEl.focus({ preventScroll: true });
       }
@@ -687,7 +685,7 @@ class StripePaymentForm extends Component {
       const error = confirmCardPaymentError || confirmPaymentError;
       const prevError = prevProps.confirmCardPaymentError || prevProps.confirmPaymentError;
       if (!fast && this.prUsed && error && error !== prevError && this.errorEl?.scrollIntoView) {
-        this.errorEl.scrollIntoView({ block: 'center', behavior: walletScrollBehavior() });
+        this.errorEl.scrollIntoView({ block: 'center', behavior: scrollBehaviorNow() });
       }
     }
   }
@@ -923,7 +921,7 @@ class StripePaymentForm extends Component {
     this.setState({ walletBlock: block.reason });
     if (!this.focusFirstError(missing) && this.formEl && this.formEl.scrollIntoView) {
       // No field to put the cursor in: the address part is the first thing in the form
-      this.formEl.scrollIntoView({ block: 'start', behavior: walletScrollBehavior() });
+      this.formEl.scrollIntoView({ block: 'start', behavior: scrollBehaviorNow() });
     }
   }
 
@@ -1170,7 +1168,7 @@ class StripePaymentForm extends Component {
     }
     this.setState({ walletNudge: true });
     if (this.expressContainer && this.expressContainer.scrollIntoView) {
-      this.expressContainer.scrollIntoView({ block: 'center', behavior: walletScrollBehavior() });
+      this.expressContainer.scrollIntoView({ block: 'center', behavior: scrollBehaviorNow() });
     }
     this.express.focus();
   }
@@ -1359,7 +1357,7 @@ class StripePaymentForm extends Component {
     }
     const go = () => {
       if (target.scrollIntoView) {
-        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        target.scrollIntoView({ block: 'center', behavior: scrollBehaviorNow() });
       }
       target.focus({ preventScroll: true });
     };
