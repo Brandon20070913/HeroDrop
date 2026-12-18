@@ -813,7 +813,8 @@ describe('CapeSwap profile: link preview', () => {
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
-    expect(document.title).toBe('@vaultkid on CapeSwap');
+    // (the test setup's site name is MarketplaceX, so the tab title also names it)
+    expect(document.title).toBe('@vaultkid on CapeSwap | MarketplaceX');
   });
 });
 

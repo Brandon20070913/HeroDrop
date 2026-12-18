@@ -18,6 +18,7 @@ import AnnouncementBar from '../AnnouncementBar/AnnouncementBar';
 import BottomBar, { showsBottomBar } from '../BottomBar/BottomBar';
 
 import css from './Page.module.css';
+import { withSiteName } from '../../util/capeswapPageTitle';
 
 const preventDefault = e => {
   e.preventDefault();
@@ -139,7 +140,8 @@ class PageComponent extends Component {
     const marketplaceName = config.marketplaceName;
     const schemaTitle = intl.formatMessage({ id: 'Page.schemaTitle' }, { marketplaceName });
     const schemaDescription = intl.formatMessage({ id: 'Page.schemaDescription' });
-    const pageTitle = title || schemaTitle;
+    // (every tab title ends with the site's name: src/util/capeswapPageTitle.js)
+    const pageTitle = title ? withSiteName(title, marketplaceName) : schemaTitle;
     const pageDescription = description || schemaDescription;
     const {
       title: socialSharingTitle,
