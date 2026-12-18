@@ -28,6 +28,14 @@ const isShipsToOrderError = error =>
     error.message === 'capeswap-ships-to-country' ||
     error.data?.capeswapShipsToError === 'country');
 
+// CapeSwap US address: the server refused a US shipping address with no state or no 5-digit
+// ZIP code (the page asks for both, so this is for a page that was open before that rule)
+const isUsAddressOrderError = error =>
+  !!error &&
+  (error.statusText === 'capeswap-us-address' ||
+    error.message === 'capeswap-us-address' ||
+    Array.isArray(error.data?.capeswapAddressError));
+
 // CapeSwap Bundle and save (22 features, 7): the server refused the bundle as asked (an item
 // sold in the meantime, or the seller stopped offering bundles)
 const isBundleOrderError = error =>
@@ -153,6 +161,8 @@ export const getErrorMessages = (
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
   } else if (isShipsToOrderError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.shipsTo.checkout.error" />;
+  } else if (isUsAddressOrderError(initiateOrderError)) {
+    initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.checkout.address.serverRefused" />;
   } else if (isBundleOrderError(initiateOrderError)) {
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.bundle.checkout.error" />;
   } else if (isAmountTooLowError) {

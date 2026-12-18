@@ -28,6 +28,8 @@ const settings = require('../../../src/config/configCapeSwapBuying');
 const goldSettings = require('../../../src/config/configHeroDropGold');
 const core = require('../../../src/util/capeswapOffersCore');
 const bookCore = require('../../../src/util/capeswapAddressBookCore');
+// A saved US address with no state or no 5-digit ZIP code is not used until the buyer fixes it
+const { usAddressNeedsFix } = require('../../../src/util/capeswapUsStates');
 const goldCore = require('../../../src/util/heroDropGoldCore');
 const { isBuyingOn } = require('../capeswapBuying/switches');
 const { calculateTotalForCustomer } = require('../lineItemHelpers');
@@ -129,6 +131,7 @@ const sheetInfoFor = async ({ sdk, listing, env = process.env }) => {
     const needs = [
       ...(card ? [] : ['card']),
       ...(address ? [] : ['address']),
+      ...(address && usAddressNeedsFix(address) ? ['address-fix'] : []),
       ...(address && !shipsThere ? ['ships-to'] : []),
     ];
     return {
@@ -173,6 +176,9 @@ const choiceFor = async params => {
   }
   if (!address) {
     throw fail('autopay-address');
+  }
+  if (usAddressNeedsFix(address)) {
+    throw fail('autopay-address-fix');
   }
   if (!shipsToAddress(listing, address, env)) {
     throw fail('autopay-ships-to');
@@ -242,7 +248,14 @@ const payAccepted = async params => {
     const buyer = shown?.data || null;
     const book = bookCore.addressBookOf(buyer?.attributes?.profile?.privateData);
     const address = book.find(a => a.id === choice.addressId) || null;
-    if (!address || !ships(listing) || !shipsToAddress(listing, address, env)) {
+    // (an address the buyer has to fix first, with no state or no 5-digit ZIP code, is not used:
+    // the buyer pays by hand and fixes it at checkout)
+    if (
+      !address ||
+      usAddressNeedsFix(address) ||
+      !ships(listing) ||
+      !shipsToAddress(listing, address, env)
+    ) {
       reason = 'address';
       throw new Error('autopay-address');
     }

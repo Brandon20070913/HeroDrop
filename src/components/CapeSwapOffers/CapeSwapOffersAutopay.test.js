@@ -195,6 +195,30 @@ describe('the offer sheet (Build 6B)', () => {
     );
   });
 
+  // CapeSwap US address: a saved address with no state or no 5-digit ZIP code is fixed first
+  it('says the saved address needs a fix, with the way to the Addresses page', async () => {
+    serverAnswers({
+      check: {
+        ...CAN_OFFER,
+        autopay: {
+          ready: false,
+          needs: ['address-fix'],
+          card: { brand: 'visa', last4: '4242' },
+          addressLines: ['Sam Sample', '1 Sample St', 'Los Angeles, CA 9000'],
+        },
+      },
+    });
+    await openSheet(userEvent.setup());
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByText(/Not available yet/)).toHaveTextContent(
+      'Not available yet: your saved address needs a state and a 5-digit ZIP code. Fix it in Addresses.'
+    );
+    expect(screen.getByRole('link', { name: 'Addresses' })).toHaveAttribute(
+      'href',
+      '/account/addresses'
+    );
+  });
+
   it('says so when the offer was accepted at once and the card was charged', async () => {
     serverAnswers({
       check: CAN_OFFER,
@@ -241,6 +265,20 @@ describe('the offer sheet (Build 6B)', () => {
     expect(
       await screen.findByText(
         'Save a card first to pay automatically. Or untick the box and send again.'
+      )
+    ).toBeVisible();
+  });
+
+  it('says when the server refused the box because the saved address needs a fix', async () => {
+    serverAnswers({ check: CAN_OFFER, make: { ok: false, error: 'autopay-address-fix' } });
+    const user = userEvent.setup();
+    const input = await openSheet(user);
+    await user.type(input, '80');
+    await user.click(screen.getByRole('checkbox', { name: BOX }));
+    await user.click(screen.getByRole('button', { name: 'Send offer of $80.00' }));
+    expect(
+      await screen.findByText(
+        'Your saved address needs a state and a 5-digit ZIP code. Fix it, or untick the box and send again.'
       )
     ).toBeVisible();
   });

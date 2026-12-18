@@ -50,10 +50,19 @@ export const AutopayChoice = props => {
       <FormattedMessage id="HeroDrop.offers.autopay.needCardLink" />
     </NamedLink>
   );
+  // CapeSwap US address: a saved address with no state or no 5-digit ZIP code is fixed on the
+  // Addresses page first
+  const addressesLink = (
+    <NamedLink name="CapeSwapAddressesPage" className={css.link}>
+      <FormattedMessage id="HeroDrop.offers.autopay.addressesLink" />
+    </NamedLink>
+  );
   if (!info.ready) {
     const needs = Array.isArray(info.needs) ? info.needs : [];
     const key = needs.includes('ships-to')
       ? 'needShipsTo'
+      : needs.includes('address-fix')
+      ? 'needAddressFix'
       : needs.includes('card') && needs.includes('address')
       ? 'needBoth'
       : needs.includes('card')
@@ -67,7 +76,7 @@ export const AutopayChoice = props => {
         <p className={css.hint}>
           <FormattedMessage
             id={`HeroDrop.offers.autopay.${key}`}
-            values={{ link: paymentMethodsLink }}
+            values={{ link: paymentMethodsLink, addressesLink }}
           />
         </p>
       </div>

@@ -16,6 +16,7 @@ const heroDropGold = require('../api-util/heroDropGold');
 const firstsCheckout = require('../api-util/capeswapFirsts/checkoutChoices');
 const { withCheckedGift } = require('../api-util/capeswapGift/checkoutGift');
 const { assertShipsToAddress } = require('../api-util/capeswapShipsTo/checkoutCountry');
+const { assertUsShippingAddress } = require('../api-util/capeswapAddress/usAddress');
 const { assertDeliveryMethod } = require('../api-util/capeswapPickup/pickup');
 const capeswapBlocks = require('../api-util/capeswapSafety/blocks');
 const { isFeature22On } = require('../api-util/capeswapFeatures22/switches');
@@ -113,6 +114,14 @@ module.exports = (req, res) => {
     return handleError(res, capeswapOffers.createOfferError('not-allowed', 400), {
       skipErrorLogging: true,
     });
+  }
+  // CapeSwap US address: a US shipping address needs a state from the list and a 5-digit ZIP
+  // code. The checkout page asks for both; this refuses a request that skipped the page, before
+  // anything is sent to Sharetribe. A price preview (speculative) is never refused.
+  try {
+    assertUsShippingAddress(bodyParams?.params?.protectedData, { isSpeculative: !!isSpeculative });
+  } catch (e) {
+    return handleError(res, e, { skipErrorLogging: true });
   }
   // Send offer to Hearts (Build 6): did the order ask for the seller's private price? The
   // server reads the price and who may have it, further down. A note a browser sent by itself

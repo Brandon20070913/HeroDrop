@@ -270,6 +270,20 @@ describe('autopay: what the offer sheet is told', () => {
     });
   });
 
+  // CapeSwap US address: a saved US address with no state or no 5-digit ZIP code is fixed first
+  it('says the saved address needs a fix when it has no state or a short ZIP code', async () => {
+    setUp({ account: accountOf({ book: [{ ...ADDRESS, postal: '9000' }] }) });
+    expect(await autopay.sheetInfoFor({ sdk, listing: listingOf(), env: ON })).toMatchObject({
+      ready: false,
+      needs: ['address-fix'],
+    });
+    setUp({ account: accountOf({ book: [{ ...ADDRESS, state: '' }] }) });
+    expect(await autopay.sheetInfoFor({ sdk, listing: listingOf(), env: ON })).toMatchObject({
+      ready: false,
+      needs: ['address-fix'],
+    });
+  });
+
   it('is part of the sheet’s first answer', async () => {
     setUp();
     const check = await offers.checkListing({
@@ -354,6 +368,14 @@ describe('autopay: the buyer ticks the box', () => {
     expect(await problemOf(make())).toBe('autopay-address');
     setUp();
     expect(await problemOf(make({ env: { OFFERS: 'true' } }))).toBe('autopay-off');
+    expect(trustedSdk.transactions.initiate).not.toHaveBeenCalled();
+  });
+
+  it('refuses a saved address with no state or a ZIP code that is not 5 digits', async () => {
+    setUp({ account: accountOf({ book: [{ ...ADDRESS, postal: '900' }] }) });
+    expect(await problemOf(make())).toBe('autopay-address-fix');
+    setUp({ account: accountOf({ book: [{ ...ADDRESS, state: undefined }] }) });
+    expect(await problemOf(make())).toBe('autopay-address-fix');
     expect(trustedSdk.transactions.initiate).not.toHaveBeenCalled();
   });
 
@@ -492,6 +514,19 @@ describe('autopay: the seller accepts', () => {
     setUp({
       tx: offerTx({ last: 'make-offer-1', note: pendingNote() }),
       buyerProfile: { privateData: { capeswapAddressBook: [{ ...ADDRESS, id: 'other9' }] } },
+    });
+    const done = await accept();
+    expect(done.autopay).toBe('failed');
+    expect(postsTo('transactions/transition')).toHaveLength(0);
+    expect(
+      postsTo('transactions/update_metadata')[0][1].metadata.capeswapOffer.autopayFailed.reason
+    ).toBe('address');
+  });
+
+  it('charges nothing when the saved address now has no 5-digit ZIP code', async () => {
+    setUp({
+      tx: offerTx({ last: 'make-offer-1', note: pendingNote() }),
+      buyerProfile: { privateData: { capeswapAddressBook: [{ ...ADDRESS, postal: '9000' }] } },
     });
     const done = await accept();
     expect(done.autopay).toBe('failed');

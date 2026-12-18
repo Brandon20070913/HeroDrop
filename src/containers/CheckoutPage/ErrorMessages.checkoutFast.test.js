@@ -89,3 +89,19 @@ describe('checkout messages with faster checkout', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+// CapeSwap US address: the server refused a US shipping address with no state or no 5-digit ZIP
+// code (a page that was open before the checkout asked for both)
+describe('checkout message when the server refuses the address', () => {
+  const addressError = {
+    type: 'error',
+    status: 400,
+    statusText: 'capeswap-us-address',
+    data: { capeswapAddressError: ['zip'] },
+  };
+
+  it.each([undefined, true, false])('says to check the address (faster checkout %s)', fast => {
+    show({ initiateOrderError: addressError, fast });
+    expect(screen.getByText('HeroDrop.checkout.address.serverRefused')).toBeInTheDocument();
+  });
+});
