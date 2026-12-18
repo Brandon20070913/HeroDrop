@@ -82,13 +82,15 @@ const TransitionMessage = props => {
   const { processName, processState, showReviewAsFirstLink, showReviewAsSecondLink } = stateData;
   const stateStatus = nextState === processState ? 'current' : 'past';
   const transitionName = transition.transition;
+  // Whose step it is: the one who ran it, unless the process says it was run in someone's name
+  const by = props.by || transition.by;
 
   // actor: 'you', 'system', 'operator', or display name of the other party
   const actor =
-    transition.by === ownRole
+    by === ownRole
       ? 'you'
-      : [TX_TRANSITION_ACTOR_SYSTEM, TX_TRANSITION_ACTOR_OPERATOR].includes(transition.by)
-      ? transition.by
+      : [TX_TRANSITION_ACTOR_SYSTEM, TX_TRANSITION_ACTOR_OPERATOR].includes(by)
+      ? by
       : otherUsersName;
 
   const reviewLink = showReviewAsFirstLink ? (
@@ -349,6 +351,7 @@ export const ActivityFeed = props => {
           transitionMessageComponent={
             <TransitionMessage
               transition={transition}
+              by={process.actorOfPastTransition?.(transitionName) || transition.by}
               nextState={nextState}
               stateData={stateData}
               deliveryMethod={transaction.attributes?.protectedData?.deliveryMethod || 'none'}

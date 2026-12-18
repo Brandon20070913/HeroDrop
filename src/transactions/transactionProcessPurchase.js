@@ -278,6 +278,13 @@ export const graph = {
   },
 };
 
+// Whose step a past step is in the wording of the transition history (e.g. ActivityFeed), when
+// that is not the one who ran it. Build 6B: CapeSwap's server pays an accepted offer with the
+// buyer's saved card because the buyer asked for that, so it reads as the buyer's own order
+// ("You placed an order"), the same as a payment made by hand. Null: go by who ran the step.
+export const actorOfPastTransition = transition =>
+  transition === transitions.AUTOPAY_OFFER ? offersCore.CUSTOMER : null;
+
 // Check if a transition is the kind that should be rendered
 // when showing transition history (e.g. ActivityFeed)
 // The first transition and most of the expiration transitions made by system are not relevant

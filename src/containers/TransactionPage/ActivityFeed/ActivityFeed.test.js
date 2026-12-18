@@ -12,7 +12,12 @@ import {
   createTransaction,
 } from '../../../util/testData';
 
-import { TX_TRANSITION_ACTOR_CUSTOMER, getProcess } from '../../../transactions/transaction';
+import {
+  TX_TRANSITION_ACTOR_CUSTOMER,
+  TX_TRANSITION_ACTOR_PROVIDER,
+  TX_TRANSITION_ACTOR_OPERATOR,
+  getProcess,
+} from '../../../transactions/transaction';
 
 import { ActivityFeed } from './ActivityFeed';
 
@@ -143,6 +148,75 @@ describe('ActivityFeed', () => {
     const secondMsg = within(items[2]);
     expect(secondMsg.getByText('message 2')).toBeInTheDocument();
     expect(secondMsg.getByText('2023-11-10')).toBeInTheDocument();
+  });
+
+  // CapeSwap offers (Build 6B): the server pays an accepted offer with the buyer's saved card.
+  // The step is run by the operator, but it is the buyer's order.
+  describe('an offer paid automatically', () => {
+    const feedFor = viewer => {
+      const customer = createUser('user1');
+      const provider = createUser('user2');
+      const formatMessage = jest.fn(message => message.id);
+      render(
+        <ActivityFeed
+          messages={[]}
+          transaction={createTransaction({
+            id: 'tx-autopaid',
+            customer,
+            provider,
+            listing: createListing('listing'),
+            lastTransitionedAt: new Date(Date.UTC(2023, 4, 1)),
+            transitions: [
+              createTxTransition({
+                createdAt: new Date(Date.UTC(2023, 4, 1)),
+                by: TX_TRANSITION_ACTOR_CUSTOMER,
+                transition: processTransitions.MAKE_OFFER_1,
+              }),
+              createTxTransition({
+                createdAt: new Date(Date.UTC(2023, 4, 1, 0, 0, 1)),
+                by: TX_TRANSITION_ACTOR_PROVIDER,
+                transition: processTransitions.ACCEPT_OFFER_1,
+              }),
+              createTxTransition({
+                createdAt: new Date(Date.UTC(2023, 4, 1, 0, 0, 2)),
+                by: TX_TRANSITION_ACTOR_OPERATOR,
+                transition: processTransitions.AUTOPAY_OFFER,
+              }),
+            ],
+          })}
+          stateData={{ processName: 'default-purchase', processState: 'purchased' }}
+          currentUser={createCurrentUser(viewer)}
+          hasOlderMessages={false}
+          fetchMessagesInProgress={false}
+          onOpenReviewModal={noop}
+          onShowOlderMessages={noop}
+          intl={{ ...fakeIntl, formatMessage }}
+        />
+      );
+      const placed = formatMessage.mock.calls.filter(
+        ([message]) => message.id === 'TransactionPage.ActivityFeed.default-purchase.purchased'
+      );
+      return { placed, items: within(screen.getByRole('list')).getAllByRole('listitem') };
+    };
+
+    it('tells the buyer that they placed the order', () => {
+      const { placed, items } = feedFor('user1');
+      // Only the payment shows, as for any order
+      expect(items.length).toBe(1);
+      expect(placed.length).toBe(1);
+      expect(placed[0][1].actor).toBe('you');
+    });
+
+    it('tells the seller that the buyer placed the order', () => {
+      const { placed, items } = feedFor('user2');
+      expect(items.length).toBe(1);
+      expect(placed.length).toBe(1);
+      const { actor, otherUsersName } = placed[0][1];
+      // The buyer's name, never "you" and never "operator"
+      expect(typeof actor).not.toBe('string');
+      expect(actor).toBe(otherUsersName);
+      expect(otherUsersName.props.user.id.uuid).toBe('user1');
+    });
   });
 
   it('hide message if the sender is banned', () => {
