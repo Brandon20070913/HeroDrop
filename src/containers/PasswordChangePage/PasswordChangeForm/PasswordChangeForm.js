@@ -6,6 +6,7 @@ import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { propTypes } from '../../../util/types';
 import * as validators from '../../../util/validators';
 import { ensureCurrentUser } from '../../../util/data';
+import { activateOnEnterOrSpace } from '../../../util/keyboardActivate';
 import { isChangePasswordWrongPassword } from '../../../util/errors';
 
 import { Form, PrimaryButton, FieldTextInput, H4 } from '../../../components';
@@ -153,14 +154,30 @@ class PasswordChangeForm extends Component {
           const classes = classNames(rootClassName || css.root, className);
           const submitDisabled = invalid || inProgress;
 
+          // Spans that act as buttons: tabIndex and onKeyDown let the keyboard reach and use them.
+          // They sit in the confirm section, which stays invisible (and aria-hidden) until a new
+          // password is typed, so Tab skips them until then, like the disabled password field.
+          const resetLinkTabIndex = pristine ? -1 : 0;
           const sendPasswordLink = (
-            <span className={css.helperLink} onClick={this.handleResetPassword} role="button">
+            <span
+              className={css.helperLink}
+              onClick={this.handleResetPassword}
+              onKeyDown={activateOnEnterOrSpace(this.handleResetPassword)}
+              role="button"
+              tabIndex={resetLinkTabIndex}
+            >
               <FormattedMessage id="PasswordChangeForm.resetPasswordLinkText" />
             </span>
           );
 
           const resendPasswordLink = (
-            <span className={css.helperLink} onClick={this.handleResetPassword} role="button">
+            <span
+              className={css.helperLink}
+              onClick={this.handleResetPassword}
+              onKeyDown={activateOnEnterOrSpace(this.handleResetPassword)}
+              role="button"
+              tabIndex={resetLinkTabIndex}
+            >
               <FormattedMessage id="PasswordChangeForm.resendPasswordLinkText" />
             </span>
           );

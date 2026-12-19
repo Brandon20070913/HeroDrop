@@ -3,6 +3,7 @@ import { Form as FinalForm } from 'react-final-form';
 import classNames from 'classnames';
 
 import { FormattedMessage } from '../../../util/reactIntl';
+import { activateOnEnterOrSpace } from '../../../util/keyboardActivate';
 import * as validators from '../../../util/validators';
 import {
   isChangeEmailWrongPassword,
@@ -116,6 +117,11 @@ const DeleteAccountForm = props => {
           ? passwordFailedMessage
           : null;
 
+        // The reset links are spans that act as buttons: tabIndex and onKeyDown let the keyboard
+        // reach and use them. They sit in the confirm section, which stays invisible (and
+        // aria-hidden) until the delete box is ticked, so Tab skips them until then, like the
+        // disabled password field.
+        const resetLinkTabIndex = deleteAccountConfirmed ? 0 : -1;
         const resetPasswordLink =
           showResetPasswordMessage || resetPasswordInProgress ? (
             <FormattedMessage
@@ -123,14 +129,26 @@ const DeleteAccountForm = props => {
               values={{
                 email: <span className={css.emailStyle}>{currentUser.attributes.email}</span>,
                 resendPasswordLink: (
-                  <span className={css.helperLink} onClick={handleResetPassword} role="button">
+                  <span
+                    className={css.helperLink}
+                    onClick={handleResetPassword}
+                    onKeyDown={activateOnEnterOrSpace(handleResetPassword)}
+                    role="button"
+                    tabIndex={resetLinkTabIndex}
+                  >
                     <FormattedMessage id="DeleteAccountForm.resendPasswordLinkText" />
                   </span>
                 ),
               }}
             />
           ) : (
-            <span className={css.helperLink} onClick={handleResetPassword} role="button">
+            <span
+              className={css.helperLink}
+              onClick={handleResetPassword}
+              onKeyDown={activateOnEnterOrSpace(handleResetPassword)}
+              role="button"
+              tabIndex={resetLinkTabIndex}
+            >
               <FormattedMessage id="DeleteAccountForm.resetPasswordLinkText" />
             </span>
           );

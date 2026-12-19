@@ -8,6 +8,7 @@ import { FormattedMessage, injectIntl, intlShape } from '../../../util/reactIntl
 import { propTypes } from '../../../util/types';
 import * as validators from '../../../util/validators';
 import { ensureCurrentUser } from '../../../util/data';
+import { activateOnEnterOrSpace } from '../../../util/keyboardActivate';
 import {
   isChangeEmailTakenError,
   isChangeEmailWrongPassword,
@@ -196,7 +197,9 @@ class ContactDetailsFormComponent extends Component {
               <span
                 className={css.helperLink}
                 onClick={this.handleResendVerificationEmail}
+                onKeyDown={activateOnEnterOrSpace(this.handleResendVerificationEmail)}
                 role="button"
+                tabIndex={0}
               >
                 <FormattedMessage id="ContactDetailsForm.resendEmailVerificationText" />
               </span>
@@ -324,14 +327,30 @@ class ContactDetailsFormComponent extends Component {
             );
           }
 
+          // Spans that act as buttons: tabIndex and onKeyDown let the keyboard reach and use them.
+          // They sit in the confirm section, which stays invisible (and aria-hidden) until the
+          // email changes, so Tab skips them until then, like the disabled password field.
+          const resetLinkTabIndex = emailChanged ? 0 : -1;
           const sendPasswordLink = (
-            <span className={css.helperLink} onClick={this.handleResetPassword} role="button">
+            <span
+              className={css.helperLink}
+              onClick={this.handleResetPassword}
+              onKeyDown={activateOnEnterOrSpace(this.handleResetPassword)}
+              role="button"
+              tabIndex={resetLinkTabIndex}
+            >
               <FormattedMessage id="ContactDetailsForm.resetPasswordLinkText" />
             </span>
           );
 
           const resendPasswordLink = (
-            <span className={css.helperLink} onClick={this.handleResetPassword} role="button">
+            <span
+              className={css.helperLink}
+              onClick={this.handleResetPassword}
+              onKeyDown={activateOnEnterOrSpace(this.handleResetPassword)}
+              role="button"
+              tabIndex={resetLinkTabIndex}
+            >
               <FormattedMessage id="ContactDetailsForm.resendPasswordLinkText" />
             </span>
           );
