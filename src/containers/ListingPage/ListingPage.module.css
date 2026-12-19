@@ -186,6 +186,9 @@
 
 .ownListingText {
   composes: h5 from global;
+  /* The site-wide paragraph colour is the same dark grey as this bar, which hid the text.
+     Take the bar's light text colour instead. */
+  color: inherit;
   margin: 14px 24px 0 0;
 
   @media (--viewportMedium) {
@@ -212,6 +215,8 @@
 
 .closedListingText {
   composes: h4 from global;
+  /* Same as .ownListingText: the bar's light text colour, not the dark paragraph colour */
+  color: inherit;
   margin: 14px 12px 11px 24px;
   text-align: center;
   width: 100%;
