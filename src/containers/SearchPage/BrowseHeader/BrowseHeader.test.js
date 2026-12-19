@@ -3,8 +3,14 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../../util/testHelpers';
 import messages from '../../../translations/en.json';
+import configMegaMenu from '../../../config/configMegaMenu';
+import { parse } from '../../../util/urlHelpers';
 
-import BrowseHeader, { getCategoryPath, isDealsSearch, isKeyIssuesSearch } from './BrowseHeader';
+import BrowseHeader, {
+  getCategoryPath,
+  isDealsSearch,
+  comicFeaturePageNameId,
+} from './BrowseHeader';
 
 const { screen, within } = testingLibrary;
 
@@ -82,31 +88,68 @@ describe('isDealsSearch', () => {
   });
 });
 
-// The "Key issues" menu item's page was headed "Comics"
-describe('isKeyIssuesSearch', () => {
+// The "Key issues", "Variant covers", "First appearances" and "Signed comics" menu items'
+// pages were headed "Comics"
+describe('comicFeaturePageNameId', () => {
+  const KEY_ISSUES_ID = 'HeroDrop.megaMenu.comics.top.keyIssues';
   const KEY_ISSUES = { pub_categoryLevel1: 'comics', pub_comicFeatures: 'has_any:key-issue' };
 
-  it('is the page the "Key issues" menu links open', () => {
-    expect(isKeyIssuesSearch(KEY_ISSUES)).toBe(true);
-    // "Marvel key issues", "Graded key issues", and other filters picked on the page
-    expect(isKeyIssuesSearch({ ...KEY_ISSUES, pub_universe: 'marvel' })).toBe(true);
-    expect(isKeyIssuesSearch({ ...KEY_ISSUES, pub_grading: 'graded', price: '0,50' })).toBe(true);
-    // Written the other ways the filter writes it
-    expect(isKeyIssuesSearch({ pub_comicFeatures: 'has_all:key-issue' })).toBe(true);
-    expect(isKeyIssuesSearch({ pub_comicFeatures: 'key-issue' })).toBe(true);
+  it('names each page after the menu link that opens it', () => {
+    const comics = configMegaMenu.menus.find(menu => menu.id === 'comics');
+    const linkOf = (columnId, linkId) =>
+      comics.columns.find(column => column.id === columnId).links.find(l => l.id === linkId).link;
+    const pageNameOf = (columnId, linkId) =>
+      comicFeaturePageNameId(parse(linkOf(columnId, linkId).split('?')[1]));
+
+    expect(pageNameOf('top', 'keyIssues')).toBe(KEY_ISSUES_ID);
+    expect(pageNameOf('top', 'variants')).toBe('HeroDrop.megaMenu.comics.top.variants');
+    expect(pageNameOf('hot', 'firstAppearances')).toBe(
+      'HeroDrop.megaMenu.comics.hot.firstAppearances'
+    );
+    expect(pageNameOf('hot', 'signedComics')).toBe('HeroDrop.megaMenu.comics.hot.signedComics');
+    // "Marvel key issues" and "Graded key issues" are the Key issues page with a filter picked
+    expect(pageNameOf('hot', 'marvelKeyIssues')).toBe(KEY_ISSUES_ID);
+    expect(pageNameOf('hot', 'gradedKeyIssues')).toBe(KEY_ISSUES_ID);
+    // Every name is a text the site has
+    ['keyIssues', 'variants'].forEach(id =>
+      expect(messages[`HeroDrop.megaMenu.comics.top.${id}`]).toBeTruthy()
+    );
+    ['firstAppearances', 'signedComics'].forEach(id =>
+      expect(messages[`HeroDrop.megaMenu.comics.hot.${id}`]).toBeTruthy()
+    );
   });
 
-  it('is not any other comic feature, or more than one', () => {
-    expect(isKeyIssuesSearch(undefined)).toBe(false);
-    expect(isKeyIssuesSearch({ pub_categoryLevel1: 'comics' })).toBe(false);
-    expect(isKeyIssuesSearch({ pub_comicFeatures: 'has_any:signed' })).toBe(false);
-    expect(isKeyIssuesSearch({ pub_comicFeatures: 'has_any:key-issue,signed' })).toBe(false);
-    expect(isKeyIssuesSearch({ pub_comicFeatures: 'has_any:' })).toBe(false);
+  it('keeps the name with other filters picked on the page', () => {
+    expect(comicFeaturePageNameId({ ...KEY_ISSUES, pub_universe: 'marvel' })).toBe(KEY_ISSUES_ID);
+    expect(comicFeaturePageNameId({ ...KEY_ISSUES, pub_grading: 'graded', price: '0,50' })).toBe(
+      KEY_ISSUES_ID
+    );
+    // Written the other ways the filter writes it
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_all:key-issue' })).toBe(KEY_ISSUES_ID);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'key-issue' })).toBe(KEY_ISSUES_ID);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_all:signed' })).toBe(
+      'HeroDrop.megaMenu.comics.hot.signedComics'
+    );
+  });
+
+  it('is nothing for no feature, two features or a feature without a menu link', () => {
+    expect(comicFeaturePageNameId(undefined)).toBe(null);
+    expect(comicFeaturePageNameId({ pub_categoryLevel1: 'comics' })).toBe(null);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_any:key-issue,signed' })).toBe(null);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_any:variant-cover,signed' })).toBe(
+      null
+    );
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_any:' })).toBe(null);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_any:cgc-graded' })).toBe(null);
+    // Not a name taken from the code's own object
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_any:constructor' })).toBe(null);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'has_any:toString' })).toBe(null);
   });
 
   it('gives way to searched words', () => {
-    expect(isKeyIssuesSearch({ ...KEY_ISSUES, keywords: 'batman' })).toBe(false);
-    expect(isKeyIssuesSearch({ ...KEY_ISSUES, keywords: '   ' })).toBe(true);
+    expect(comicFeaturePageNameId({ ...KEY_ISSUES, keywords: 'batman' })).toBe(null);
+    expect(comicFeaturePageNameId({ pub_comicFeatures: 'signed', address: 'Boston' })).toBe(null);
+    expect(comicFeaturePageNameId({ ...KEY_ISSUES, keywords: '   ' })).toBe(KEY_ISSUES_ID);
   });
 });
 
@@ -114,7 +157,12 @@ describe('BrowseHeader', () => {
   it('is called "Key issues" on the Key issues page, with "Comics" one step back', () => {
     const categoryPath = getCategoryPath(categoryConfiguration, { pub_categoryLevel1: 'comics' });
     render(
-      <BrowseHeader keyIssues categoryPath={categoryPath} resultsCount={3} listingsAreLoaded />,
+      <BrowseHeader
+        featurePageNameId="HeroDrop.megaMenu.comics.top.keyIssues"
+        categoryPath={categoryPath}
+        resultsCount={3}
+        listingsAreLoaded
+      />,
       {
         messages,
       }
@@ -138,11 +186,40 @@ describe('BrowseHeader', () => {
 
   it('keeps the searched words as the title on the Key issues page', () => {
     const categoryPath = getCategoryPath(categoryConfiguration, { pub_categoryLevel1: 'comics' });
-    render(<BrowseHeader keyIssues categoryPath={categoryPath} keywords="batman" />, { messages });
+    render(
+      <BrowseHeader
+        featurePageNameId="HeroDrop.megaMenu.comics.top.keyIssues"
+        categoryPath={categoryPath}
+        keywords="batman"
+      />,
+      { messages }
+    );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Results for “batman” in Comics'
     );
     expect(screen.queryByText('Key issues')).not.toBeInTheDocument();
+  });
+
+  it('is called after the menu link on the other Comics menu pages too', () => {
+    const categoryPath = getCategoryPath(categoryConfiguration, { pub_categoryLevel1: 'comics' });
+    [
+      ['HeroDrop.megaMenu.comics.top.variants', 'Variant covers'],
+      ['HeroDrop.megaMenu.comics.hot.firstAppearances', 'First appearances'],
+      ['HeroDrop.megaMenu.comics.hot.signedComics', 'Signed comics'],
+    ].forEach(([id, name]) => {
+      const { unmount } = render(
+        <BrowseHeader featurePageNameId={id} categoryPath={categoryPath} resultsCount={3} />,
+        { messages }
+      );
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(name);
+      const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+      expect(
+        within(nav)
+          .getAllByRole('listitem')
+          .map(step => step.textContent)
+      ).toEqual(['Home', 'Shop all', 'Comics', name]);
+      unmount();
+    });
   });
 
   it('is called "Deals" on the Deals page, with "Shop all" one step back', () => {

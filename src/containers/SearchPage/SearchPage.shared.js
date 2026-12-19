@@ -23,8 +23,7 @@ import { isFieldForCategory, isFieldForListingType } from '../../util/fieldHelpe
 import {
   getCategoryPath,
   isDealsSearch,
-  isKeyIssuesSearch,
-  KEY_ISSUES_PAGE_NAME_ID,
+  comicFeaturePageNameId,
 } from './BrowseHeader/BrowseHeader';
 import { filterPageName } from '../../util/capeswapSearchTabTitle';
 import { PRICE_TOP } from '../../config/configMegaMenu';
@@ -545,10 +544,10 @@ export const createSearchResultSchema = (
   const filterName = options.soldView
     ? null
     : filterPageName(intl, mainSearchData, config, { priceTop: PRICE_TOP });
-  // The "Key issues" menu item's page is "Key issues | CapeSwap", like its heading
-  const keyIssuesName = isKeyIssuesSearch(mainSearchData)
-    ? intl.formatMessage({ id: KEY_ISSUES_PAGE_NAME_ID })
-    : null;
+  // The "Key issues" menu item's page is "Key issues | CapeSwap", like its heading. So are
+  // "Variant covers", "First appearances" and "Signed comics".
+  const featurePageNameId = comicFeaturePageNameId(mainSearchData);
+  const featureName = featurePageNameId ? intl.formatMessage({ id: featurePageNameId }) : null;
   const schemaTitle = searchedWords
     ? intl.formatMessage(
         { id: 'HeroDrop.search.tabTitleWords' },
@@ -557,8 +556,7 @@ export const createSearchResultSchema = (
     : intl.formatMessage(
         { id: 'HeroDrop.search.tabTitle' },
         {
-          what:
-            keyIssuesName || categoryName || filterName || intl.formatMessage({ id: pageNameId }),
+          what: featureName || categoryName || filterName || intl.formatMessage({ id: pageNameId }),
           marketplaceName,
         }
       );
