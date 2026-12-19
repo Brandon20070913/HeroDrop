@@ -22,7 +22,11 @@ import {
 } from './SearchPage.shared';
 
 import FilterComponent from './FilterComponent';
-import BrowseHeader, { getCategoryPath, isDealsSearch } from './BrowseHeader/BrowseHeader';
+import BrowseHeader, {
+  getCategoryPath,
+  isDealsSearch,
+  isKeyIssuesSearch,
+} from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
 import { getPickedFilters } from './SearchFiltersMobile/pickedFilters';
 import SortBy from './SortBy/SortBy';
@@ -276,6 +280,8 @@ export class SearchPageComponent extends Component {
               hasCategory: categoryPath.length > 0,
               soldView,
             })}
+            // The "Key issues" menu item's page is called "Key issues", not "Comics"
+            keyIssues={isKeyIssuesSearch(validQueryParams)}
             soldView={soldView}
             resultsCount={totalItems}
             listingsAreLoaded={listingsAreLoaded && !soldView}

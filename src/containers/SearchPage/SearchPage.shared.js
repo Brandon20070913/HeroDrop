@@ -20,7 +20,12 @@ import {
   stringifyDateToISO8601,
 } from '../../util/dates';
 import { isFieldForCategory, isFieldForListingType } from '../../util/fieldHelpers';
-import { getCategoryPath, isDealsSearch } from './BrowseHeader/BrowseHeader';
+import {
+  getCategoryPath,
+  isDealsSearch,
+  isKeyIssuesSearch,
+  KEY_ISSUES_PAGE_NAME_ID,
+} from './BrowseHeader/BrowseHeader';
 import { filterPageName } from '../../util/capeswapSearchTabTitle';
 import { PRICE_TOP } from '../../config/configMegaMenu';
 
@@ -540,6 +545,10 @@ export const createSearchResultSchema = (
   const filterName = options.soldView
     ? null
     : filterPageName(intl, mainSearchData, config, { priceTop: PRICE_TOP });
+  // The "Key issues" menu item's page is "Key issues | CapeSwap", like its heading
+  const keyIssuesName = isKeyIssuesSearch(mainSearchData)
+    ? intl.formatMessage({ id: KEY_ISSUES_PAGE_NAME_ID })
+    : null;
   const schemaTitle = searchedWords
     ? intl.formatMessage(
         { id: 'HeroDrop.search.tabTitleWords' },
@@ -548,7 +557,8 @@ export const createSearchResultSchema = (
     : intl.formatMessage(
         { id: 'HeroDrop.search.tabTitle' },
         {
-          what: categoryName || filterName || intl.formatMessage({ id: pageNameId }),
+          what:
+            keyIssuesName || categoryName || filterName || intl.formatMessage({ id: pageNameId }),
           marketplaceName,
         }
       );

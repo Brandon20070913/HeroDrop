@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
-import { constructQueryParamName } from '../../../util/search';
+import { constructQueryParamName, parseSelectFilterOptions } from '../../../util/search';
 import { stringify } from '../../../util/urlHelpers';
 
 import { NamedLink } from '../../../components';
@@ -61,12 +61,44 @@ export const isDealsSearch = (queryParams, { hasCategory = false, soldView = fal
   return sort === DEALS_SORT && !hasWords && !hasCategory && !soldView;
 };
 
+// The "Key issues" menu item opens comics with only the "Key issue" feature picked:
+// /s?pub_categoryLevel1=comics&pub_comicFeatures=has_any:key-issue
+const COMIC_FEATURES_PARAM = 'pub_comicFeatures';
+const KEY_ISSUE = 'key-issue';
+// The page takes the name of the menu link that opens it, in every language
+export const KEY_ISSUES_PAGE_NAME_ID = 'HeroDrop.megaMenu.comics.top.keyIssues';
+
+/**
+ * Is this the "Key issues" page? Its heading said "Comics", the name of the category.
+ *
+ * Only "Key issue" is picked among the comic features. The universe ("Marvel key issues") and
+ * other filters keep it "Key issues". With searched words the page is named after the words,
+ * as before, and with another feature picked as well it is the category's page again.
+ *
+ * @param {Object?} queryParams the search parameters in the page address
+ * @returns {boolean}
+ */
+export const isKeyIssuesSearch = queryParams => {
+  const { keywords, address } = queryParams || {};
+  const hasWords = [keywords, address].some(w => typeof w === 'string' && w.trim().length > 0);
+  const features = queryParams?.[COMIC_FEATURES_PARAM];
+  if (hasWords || typeof features !== 'string') {
+    return false;
+  }
+  const picked = parseSelectFilterOptions(features)
+    .map(feature => feature.trim())
+    .filter(Boolean);
+  return picked.length === 1 && picked[0] === KEY_ISSUE;
+};
+
 /**
  * HeroDrop: the top of the browse page.
  * A breadcrumb line ("Home / Shop all"), the page title ("Shop all", or the name of the picked
  * category) with the number of results under it, and the sort options at the right.
  * Pre-launch fix 4: on the "Deals" page (Shop all, lowest price first) the title is "Deals"
  * and the line reads "Home / Shop all / Deals".
+ * The "Key issues" page is called "Key issues", one step below its category:
+ * "Home / Shop all / Comics / Key issues".
  *
  * @component
  * @param {Object} props
@@ -75,6 +107,7 @@ export const isDealsSearch = (queryParams, { hasCategory = false, soldView = fal
  * @param {Array<Object>?} props.categoryPath the picked category, from getCategoryPath()
  * @param {string?} props.keywords the words searched for, if any
  * @param {boolean?} props.deals this is the "Deals" page: see isDealsSearch()
+ * @param {boolean?} props.keyIssues this is the "Key issues" page: see isKeyIssuesSearch()
  * @param {boolean?} props.soldView the "Sold" switch is on: the page is "Sold items".
  * @param {number?} props.resultsCount how many listings the search found
  * @param {boolean?} props.listingsAreLoaded
@@ -90,6 +123,7 @@ const BrowseHeader = props => {
     categoryPath = [],
     keywords,
     deals = false,
+    keyIssues = false,
     soldView = false,
     resultsCount,
     listingsAreLoaded,
@@ -106,7 +140,10 @@ const BrowseHeader = props => {
   // The picked category, if any, stays in the title and becomes the last link of the path.
   const searchWords = typeof keywords === 'string' ? keywords.trim() : '';
   const hasWords = searchWords.length > 0;
-  const parents = hasWords ? categoryPath : categoryPath.slice(0, -1);
+  // "Key issues" is named like a step below the category, so the category becomes a link
+  const keyIssuesName =
+    keyIssues && !hasWords ? intl.formatMessage({ id: KEY_ISSUES_PAGE_NAME_ID }) : null;
+  const parents = hasWords || keyIssuesName ? categoryPath : categoryPath.slice(0, -1);
   const resultsTitle = hasWords
     ? intl.formatMessage(
         { id: hasCategory ? 'HeroDrop.browse.resultsForIn' : 'HeroDrop.browse.resultsFor' },
@@ -123,9 +160,9 @@ const BrowseHeader = props => {
     : shopAll;
   const crumbTitle = hasWords
     ? intl.formatMessage({ id: 'HeroDrop.browse.resultsFor' }, { keywords: searchWords })
-    : categoryName || pageName;
-  const title = resultsTitle || categoryName || pageName;
-  const showShopAllLink = hasCategory || hasWords || isDeals;
+    : keyIssuesName || categoryName || pageName;
+  const title = resultsTitle || keyIssuesName || categoryName || pageName;
+  const showShopAllLink = hasCategory || hasWords || isDeals || !!keyIssuesName;
 
   return (
     <header className={classes}>

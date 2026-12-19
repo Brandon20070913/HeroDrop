@@ -143,4 +143,26 @@ describe('tab titles', () => {
     expect(titleOf({ pub_universe: 'nobody' })).toEqual('Shop all | CapeSwap');
     expect(titleOf({ price: '0,10000' })).toEqual('Shop all | CapeSwap');
   });
+
+  // The "Key issues" menu item's page was "Comics | CapeSwap"
+  it('calls comics with only "Key issue" picked "Key issues"', () => {
+    const config = {
+      marketplaceName: 'CapeSwap',
+      marketplaceRootURL: 'http://localhost',
+      categoryConfiguration: {
+        key: 'categoryLevel',
+        scope: 'public',
+        categories: [{ id: 'comics', name: 'Comics' }],
+      },
+    };
+    const titleOf = params => createSearchResultSchema([], params, intl, [], config, '').title;
+    const keyIssues = { pub_categoryLevel1: 'comics', pub_comicFeatures: 'has_any:key-issue' };
+    expect(titleOf(keyIssues)).toEqual('Key issues | CapeSwap');
+    expect(titleOf({ ...keyIssues, pub_universe: 'marvel' })).toEqual('Key issues | CapeSwap');
+    // Every other page keeps the name it had
+    expect(titleOf({ ...keyIssues, pub_comicFeatures: 'has_any:key-issue,signed' })).toEqual(
+      'Comics | CapeSwap'
+    );
+    expect(titleOf({ ...keyIssues, keywords: 'batman' })).toEqual('Search: "batman" | CapeSwap');
+  });
 });
