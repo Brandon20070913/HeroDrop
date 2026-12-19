@@ -26,6 +26,15 @@ var HOME_COUNTRY = 'US';
 var SHIPS_TO_OFFERED = [SHIPS_TO_US_ONLY];
 
 /**
+ * Does CapeSwap ship within the United States only (the launch rule above)?
+ *
+ * @returns {boolean}
+ */
+function isUsOnly() {
+  return SHIPS_TO_OFFERED.length === 1 && SHIPS_TO_OFFERED[0] === SHIPS_TO_US_ONLY;
+}
+
+/**
  * Where a listing ships, as it is stored (the seller's own choice, even one that is no longer
  * offered). Only the one-time "US only" listing update reads this; everything else uses
  * shipsToOf.
@@ -91,7 +100,7 @@ function shipsToCountry(shipsTo, country) {
 }
 
 /**
- * Is this an order that crosses a border (so customs fees may apply)?
+ * Is this an order that crosses a border?
  */
 function isInternational(country) {
   return isCountryCode(country) && country !== HOME_COUNTRY;
@@ -208,6 +217,7 @@ module.exports = {
   SHIPS_TO_WORLDWIDE: SHIPS_TO_WORLDWIDE,
   SHIPS_TO_OPTIONS: SHIPS_TO_OPTIONS,
   SHIPS_TO_OFFERED: SHIPS_TO_OFFERED,
+  isUsOnly: isUsOnly,
   HOME_COUNTRY: HOME_COUNTRY,
   shipsToOf: shipsToOf,
   storedShipsToOf: storedShipsToOf,

@@ -8,7 +8,7 @@ import { useAiFeatures } from '../../../util/capeswapAi';
 import { shippingSettings } from '../../../util/capeswapShipping';
 import { glanceFacts, glanceLineIds, wordingFacts } from '../../../util/capeswapAtAGlanceCore';
 import { useFeature22 } from '../../../util/capeswapFeatures22';
-import { SHIPS_TO_US_ONLY, shipsToOf } from '../../../util/capeswapShipsToCore';
+import { SHIPS_TO_US_ONLY, isUsOnly, shipsToOf } from '../../../util/capeswapShipsToCore';
 import { useNew12 } from '../../../util/capeswapNew12';
 import { shipsFromNames, shipsFromOf } from '../../../util/capeswapShipsFrom';
 import { useConfiguration } from '../../../context/configurationContext';
@@ -111,9 +111,13 @@ const AtAGlance = ({ listing }) => {
     : null;
   const plainFacts = factsOf(listing);
   const shipsTo = shipsToOn && plainFacts.ship ? shipsToOf(listing?.attributes?.publicData) : null;
+  // While CapeSwap ships within the United States only, the older Console answer "Ships
+  // internationally" never says otherwise, also with "Ships to my country" switched off
+  const usOnlyFacts =
+    plainFacts.ship && isUsOnly() ? { ...plainFacts, international: false } : plainFacts;
   const facts = shipsTo
     ? { ...plainFacts, international: shipsTo !== SHIPS_TO_US_ONLY }
-    : plainFacts;
+    : usOnlyFacts;
   const sentKey = JSON.stringify(wordingFacts(facts));
   const [wording, setWording] = useState(null);
 

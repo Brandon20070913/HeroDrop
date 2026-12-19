@@ -60,11 +60,6 @@ export const ShipsToField = props => {
               </span>
             </label>
           ))}
-      {OPTIONS.length === 1 ? null : (
-        <p className={css.hint}>
-          <FormattedMessage id="HeroDrop.shipsTo.form.customsHint" />
-        </p>
-      )}
     </fieldset>
   );
 };

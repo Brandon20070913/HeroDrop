@@ -1,10 +1,11 @@
 /**
  * CapeSwap new 12 (4): "Ships from" (user friction 24). Switch: NEW12_SHIPS_FROM_ENABLED.
  *
- * In the listing form's delivery step the seller says where the item ships from: a US state, or
- * another country. Buyers see it on listing cards ("from TX") and in the item page's "Good to
- * know" box ("Ships from Texas, United States."). Only the state or country is ever shown,
- * never an address. It is kept on the listing (publicData.shipsFrom) and, as the seller's
+ * In the listing form's delivery step the seller says where the item ships from: a US state.
+ * CapeSwap ships within the United States only (Dec 18, 2026), so a place in another country,
+ * saved before that rule, counts as not given. Buyers see it on listing cards ("from TX") and in
+ * the item page's "Good to know" box ("Ships from Texas, United States."). Only the state is
+ * ever shown, never an address. It is kept on the listing (publicData.shipsFrom) and, as the seller's
  * starting value for their next listing, in their account (privateData.capeswapShipsFrom).
  */
 import getCountryCodes from '../translations/countryCodes';
@@ -25,21 +26,13 @@ const regionOf = code => US_REGIONS.find(r => r.code === code) || null;
 const countryOf = (code, locale) => getCountryCodes(locale).find(c => c.code === code) || null;
 
 /**
- * A usable "ships from", or null: { country: 'US', region: 'TX' } or { country: 'CA' }.
+ * A usable "ships from", or null: { country: 'US', region: 'TX' }. Only a US state counts.
  *
  * @param {Object?} value as saved
  * @returns {Object|null}
  */
-export const cleanShipsFrom = value => {
-  const country = typeof value?.country === 'string' ? value.country : null;
-  if (!country || !countryOf(country)) {
-    return null;
-  }
-  if (country === US) {
-    return regionOf(value?.region) ? { country, region: value.region } : null;
-  }
-  return { country };
-};
+export const cleanShipsFrom = value =>
+  value?.country === US && regionOf(value?.region) ? { country: US, region: value.region } : null;
 
 /**
  * Where the listing ships from, or null.
@@ -51,7 +44,7 @@ export const shipsFromOf = publicData =>
   publicData?.shippingEnabled ? cleanShipsFrom(publicData?.[SHIPS_FROM_KEY]) : null;
 
 /**
- * The words for it: long "Texas, United States" or "Canada", short "TX" or "Canada".
+ * The words for it: long "Texas, United States", short "TX".
  *
  * @param {Object?} shipsFrom from shipsFromOf
  * @param {string?} locale
@@ -63,11 +56,8 @@ export const shipsFromNames = (shipsFrom, locale) => {
     return null;
   }
   const country = countryOf(clean.country, locale);
-  if (clean.country === US) {
-    const region = regionOf(clean.region);
-    return { long: `${region.name}, ${country.name}`, short: region.code };
-  }
-  return { long: country.name, short: country.name };
+  const region = regionOf(clean.region);
+  return { long: `${region.name}, ${country.name}`, short: region.code };
 };
 
 /**
@@ -89,10 +79,11 @@ export const shipsFromInitialValues = (publicData, currentUser) => {
 };
 
 /**
- * The form values only (to keep them when the form starts again).
+ * The form values only (to keep them when the form starts again). The country is always the
+ * United States.
  */
 export const pickShipsFromValues = values => ({
-  [COUNTRY_FIELD]: values?.[COUNTRY_FIELD] || US,
+  [COUNTRY_FIELD]: US,
   [REGION_FIELD]: values?.[REGION_FIELD] || '',
 });
 

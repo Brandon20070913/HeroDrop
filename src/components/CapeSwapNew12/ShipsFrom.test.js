@@ -12,6 +12,7 @@ import {
 import { getListingCardTranslations } from '../ListingCard/ListingCard.helpers';
 
 import ShipsFromField from './ShipsFromField';
+import { shipsFromUpdate } from '../../util/capeswapShipsFrom';
 
 const { screen, fireEvent } = testingLibrary;
 const { Money } = sdkTypes;
@@ -31,15 +32,31 @@ const FormWith = ({ initialValues }) => (
 );
 
 describe('CapeSwap new 12 (4): the Ships from field', () => {
-  it('asks for a state in the United States, and not for another country', () => {
-    render(<FormWith initialValues={{ capeswapShipsFromCountry: 'US' }} />, {
+  it('asks only for a US state: there is no country to pick (US-only launch rule)', () => {
+    render(<FormWith initialValues={{ capeswapShipsFromCountry: 'CA' }} />, {
       initialState: { capeswapNew12: { switches: { shipsFrom: true } } },
     });
-    expect(screen.getByLabelText('HeroDrop.new12.shipsFrom.state')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('HeroDrop.new12.shipsFrom.country'), {
-      target: { value: 'CA' },
+    const state = screen.getByLabelText('HeroDrop.new12.shipsFrom.state');
+    expect(state).toBeInTheDocument();
+    expect(screen.queryByLabelText('HeroDrop.new12.shipsFrom.country')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
+    // "Pick a state", then the 50 states, DC and Puerto Rico
+    expect(state.querySelectorAll('option')).toHaveLength(53);
+    fireEvent.change(state, { target: { value: 'TX' } });
+    expect(state).toHaveValue('TX');
+  });
+
+  it('saves a US state and never another country', () => {
+    expect(
+      shipsFromUpdate(
+        { capeswapShipsFromCountry: 'CA', capeswapShipsFromRegion: 'TX' },
+        true,
+        true
+      )
+    ).toEqual({ shipsFrom: { country: 'US', region: 'TX' } });
+    expect(shipsFromUpdate({ capeswapShipsFromCountry: 'CA' }, true, true)).toEqual({
+      shipsFrom: null,
     });
-    expect(screen.queryByLabelText('HeroDrop.new12.shipsFrom.state')).not.toBeInTheDocument();
   });
 
   it('shows nothing while the switch is off', () => {
