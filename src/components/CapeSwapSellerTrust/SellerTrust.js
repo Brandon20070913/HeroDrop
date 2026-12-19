@@ -235,6 +235,14 @@ const NumberTile = props => {
 };
 
 /**
+ * Fix round 3: "avg. to ship" needs at least one sale and one shipped order behind it. A seller
+ * with no sales yet (for example one whose only shipped order was refunded) shows a dash and
+ * "no shipped sales yet", never "0 days".
+ */
+const hasShippedSales = trust =>
+  trust.shipDays != null && trust.sales > 0 && trust.shipOrders !== 0;
+
+/**
  * The four numbers: sales, % positive (last 20 reviews), average days to ship, claims in the
  * last 90 days. A number with nothing behind it yet shows a dash and says why.
  *
@@ -267,7 +275,7 @@ export const SellerNumbers = props => {
       ) : (
         <NumberTile value="–" label={msg('noReviews')} />
       )}
-      {trust.shipDays != null ? (
+      {hasShippedSales(trust) ? (
         <NumberTile value={msg('shipValue', { days: trust.shipDays })} label={msg('ship')} />
       ) : (
         <NumberTile value="–" label={msg('noShippedOrders')} />

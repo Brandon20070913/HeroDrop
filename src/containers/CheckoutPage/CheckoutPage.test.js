@@ -177,7 +177,7 @@ describe('CheckoutPage', () => {
     const billingDetails = 'StripePaymentForm.billingDetails';
     expect(screen.getByRole('heading', { name: billingDetails })).toBeInTheDocument();
     expect(getTextbox('StripePaymentForm.billingDetailsNameLabel')).toBeInTheDocument();
-    expect(getTextbox('StripePaymentForm.messageLabel')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.checkout.messageLabel')).toBeInTheDocument();
 
     expect(
       screen.getByRole('button', { name: 'StripePaymentForm.submitPaymentInfo' })
@@ -235,7 +235,7 @@ describe('CheckoutPage', () => {
     expect(
       screen.getByRole('combobox', { name: 'HeroDrop.addresses.stateLabel' })
     ).toBeInTheDocument();
-    expect(getTextbox('StripePaymentForm.messageLabel')).toBeInTheDocument();
+    expect(getTextbox('HeroDrop.checkout.messageLabel')).toBeInTheDocument();
 
     expect(
       screen.getByRole('button', { name: 'StripePaymentForm.submitPaymentInfo' })

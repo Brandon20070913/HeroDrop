@@ -68,7 +68,7 @@ import trust from './configCapeSwapTrust';
 import launchBasics from './configLaunchBasics';
 
 // The search page's price filter goes up to this many dollars (Console > Listings > Listing search)
-const PRICE_TOP = 10000;
+export const PRICE_TOP = 10000;
 
 const categoryLink = id => `/s?pub_categoryLevel1=${id}`;
 

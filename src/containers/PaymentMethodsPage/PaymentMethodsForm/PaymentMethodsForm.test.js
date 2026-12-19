@@ -69,7 +69,7 @@ describe('PaymentMethodsForm with the HeroDrop card fields', () => {
       screen.getByRole('heading', { name: 'HeroDrop.payment.creditCard', level: 2 })
     ).toBeInTheDocument();
     expect(screen.getByText('HeroDrop.payment.secureNote')).toBeInTheDocument();
-    expect(screen.getByText('PaymentMethodsForm.infoText')).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.payment.cardAuthorization')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'PaymentMethodsForm.billingDetails' })
     ).toBeInTheDocument();

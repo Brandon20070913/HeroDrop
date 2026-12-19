@@ -126,6 +126,22 @@ describe('Shipping and returns at a glance', () => {
     expect(screen.getByText('HeroDrop.atAGlance.international.no')).toBeInTheDocument();
   });
 
+  it('never says it ships outside the US, even when the older answer says yes (US-only launch rule)', () => {
+    useAiFeatures.mockReturnValue({ atAGlance: false });
+    const older = {
+      ...listing,
+      attributes: {
+        ...listing.attributes,
+        publicData: { ...listing.attributes.publicData, shipsInternationally: 'yes' },
+      },
+    };
+    render(<AtAGlance listing={older} />, {
+      initialState: { capeswapFeatures22: { switches: { shipsTo: false } } },
+    });
+    expect(screen.getByText('HeroDrop.atAGlance.international.no')).toBeInTheDocument();
+    expect(screen.queryByText('HeroDrop.atAGlance.international.yes')).toBe(null);
+  });
+
   it('still shows the box with its plain lines while the switch is off (fix #15)', () => {
     useAiFeatures.mockReturnValue({ atAGlance: false });
     render(<AtAGlance listing={listing} />);

@@ -21,6 +21,8 @@ import {
 } from '../../util/dates';
 import { isFieldForCategory, isFieldForListingType } from '../../util/fieldHelpers';
 import { getCategoryPath, isDealsSearch } from './BrowseHeader/BrowseHeader';
+import { filterPageName } from '../../util/capeswapSearchTabTitle';
+import { PRICE_TOP } from '../../config/configMegaMenu';
 
 const validURLParamForCategoryData = (prefix, categories, level, params) => {
   const levelKey = constructQueryParamName(`${prefix}${level}`, 'public');
@@ -533,6 +535,11 @@ export const createSearchResultSchema = (
     : isDeals
     ? 'HeroDrop.browse.deals'
     : 'HeroDrop.browse.shopAll';
+  // Fix round 3: a universe, condition or price page is named after it ("Marvel | CapeSwap"),
+  // not "Shop all". A category's name and the "Sold items" page keep theirs.
+  const filterName = options.soldView
+    ? null
+    : filterPageName(intl, mainSearchData, config, { priceTop: PRICE_TOP });
   const schemaTitle = searchedWords
     ? intl.formatMessage(
         { id: 'HeroDrop.search.tabTitleWords' },
@@ -541,7 +548,7 @@ export const createSearchResultSchema = (
     : intl.formatMessage(
         { id: 'HeroDrop.search.tabTitle' },
         {
-          what: categoryName || intl.formatMessage({ id: pageNameId }),
+          what: categoryName || filterName || intl.formatMessage({ id: pageNameId }),
           marketplaceName,
         }
       );

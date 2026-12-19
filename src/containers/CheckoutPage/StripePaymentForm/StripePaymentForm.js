@@ -175,10 +175,8 @@ const OneTimePaymentWithCardElement = props => {
           useSuccessColor
         />
         <span className={css.saveForLaterUseLegalInfo}>
-          <FormattedMessage
-            id="StripePaymentForm.saveforLaterUseLegalInfo"
-            values={{ marketplaceName }}
-          />
+          {/* Fix round 3: US spelling ("authorize"). A new key: Console's text wins over en.json */}
+          <FormattedMessage id="HeroDrop.payment.cardAuthorization" values={{ marketplaceName }} />
         </span>
       </div>
     </React.Fragment>
@@ -1602,8 +1600,9 @@ class StripePaymentForm extends Component {
       id: 'StripePaymentForm.messageOptionalText',
     });
 
+    // Fix round 3: "seller", not "listing owner". A new key: Console's text wins over en.json
     const initialMessageLabel = intl.formatMessage(
-      { id: 'StripePaymentForm.messageLabel' },
+      { id: 'HeroDrop.checkout.messageLabel' },
       { messageOptionalText: messageOptionalText }
     );
 

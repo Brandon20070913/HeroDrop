@@ -30,7 +30,9 @@ describe('CapeSwap new 12 (4): Ships from', () => {
     });
     expect(cleanShipsFrom({ country: 'US' })).toBe(null);
     expect(cleanShipsFrom({ country: 'US', region: 'XX' })).toBe(null);
-    expect(cleanShipsFrom({ country: 'CA', region: 'TX' })).toEqual({ country: 'CA' });
+    // US-only launch rule: a place in another country, saved before it, counts as not given
+    expect(cleanShipsFrom({ country: 'CA', region: 'TX' })).toBe(null);
+    expect(cleanShipsFrom({ country: 'CA' })).toBe(null);
     expect(cleanShipsFrom({ country: 'ZZ' })).toBe(null);
     expect(cleanShipsFrom(null)).toBe(null);
   });
@@ -46,7 +48,7 @@ describe('CapeSwap new 12 (4): Ships from', () => {
       long: 'Texas, United States',
       short: 'TX',
     });
-    expect(shipsFromNames({ country: 'CA' }, 'en')).toEqual({ long: 'Canada', short: 'Canada' });
+    expect(shipsFromNames({ country: 'CA' }, 'en')).toBe(null);
   });
 
   it("starts from the listing's place, else the seller's last one, else the US", () => {

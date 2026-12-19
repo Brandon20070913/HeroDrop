@@ -325,7 +325,7 @@ const configHeroDropHelp = {
           id: 'international',
           question: 'Do sellers ship outside the United States?',
           answer: [
-            "That is each seller's choice, and they say so on the listing. On international orders, the buyer pays any customs fees.",
+            'No. CapeSwap ships within the United States only. You need a US shipping address to buy.',
           ],
         },
         {

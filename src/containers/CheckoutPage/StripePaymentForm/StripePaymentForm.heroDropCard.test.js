@@ -116,7 +116,7 @@ describe('StripePaymentForm with the HeroDrop card fields', () => {
     expect(
       screen.getByRole('checkbox', { name: 'StripePaymentForm.saveAfterOnetimePayment' })
     ).toBeInTheDocument();
-    expect(screen.getByText('StripePaymentForm.saveforLaterUseLegalInfo')).toBeInTheDocument();
+    expect(screen.getByText('HeroDrop.payment.cardAuthorization')).toBeInTheDocument();
     expect(screen.getByText('StripePaymentForm.submitConfirmPaymentFinePrint')).toBeInTheDocument();
   });
 

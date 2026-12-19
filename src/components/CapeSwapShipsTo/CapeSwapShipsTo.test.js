@@ -177,14 +177,17 @@ describe('Ships to my country (12) in the listing form', () => {
 });
 
 describe('Ships to my country (12) for a visitor outside the United States', () => {
-  it('says which country the list is for, and lets them change it', async () => {
+  it('says CapeSwap ships within the US only (US-only launch rule), and lets them change the country', async () => {
     const user = userEvent.setup();
     render(<ShipsToSearchLine />, { messages, initialState: buyerIn('CA') });
-    expect(screen.getByRole('status')).toHaveTextContent('Showing items that ship to Canada.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'CapeSwap ships within the United States only.'
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent('Canada');
     await user.click(screen.getByRole('button', { name: 'Change country' }));
     await user.selectOptions(screen.getByLabelText('Shipping to'), 'GB');
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Showing items that ship to United Kingdom.'
+      'CapeSwap ships within the United States only.'
     );
     expect(window.localStorage.getItem(SHIP_COUNTRY_STORAGE_KEY)).toBe('GB');
     // Back to the United States: the picker stays, so the choice can be undone

@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import { FormattedMessage, intlShape } from '../../../util/reactIntl';
 import * as validators from '../../../util/validators';
 import getCountryCodes from '../../../translations/countryCodes';
-import { countriesOf, isInternational } from '../../../util/capeswapShipsToCore';
+import { countriesOf } from '../../../util/capeswapShipsToCore';
 import { usesUsStates, usZipOk } from '../../../util/capeswapUsStates';
 import shipsToCss from '../../../components/CapeSwapShipsTo/CapeSwapShipsTo.module.css';
 
@@ -243,11 +243,6 @@ const ShippingDetails = props => {
         {shipsToCountries ? (
           <p className={shipsToCss.checkoutNote}>
             <FormattedMessage id={`HeroDrop.shipsTo.checkout.only.${shipsTo}`} />
-          </p>
-        ) : null}
-        {shipsTo && isInternational(country) ? (
-          <p className={shipsToCss.checkoutNote} role="status">
-            <FormattedMessage id="HeroDrop.shipsTo.checkout.customs" />
           </p>
         ) : null}
       </div>

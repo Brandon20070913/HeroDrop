@@ -20,7 +20,7 @@ const SHIPPING_RULES = `CapeSwap shipping rules:
 - Sellers ship within 3 business days of the order being paid, with tracking on every order. The buyer gets the tracking number when the order ships.
 - Any order with an item price over $500 ships with signature confirmation and insurance for the full price.
 - Packing: comics in a bag and board between two pieces of cardboard; graded slabs in bubble wrap inside a box; statues double boxed.
-- Shipping outside the United States is the seller's choice, and the listing says so. On international orders the buyer pays any customs fees.
+- CapeSwap ships within the United States only. The buyer needs a US shipping address.
 - If an order has not shipped after 3 business days, the buyer can ask CapeSwap support to cancel it for a full refund.
 - If tracking shows no delivery 10 days after it shipped, the buyer reports it from the order page.`;
 

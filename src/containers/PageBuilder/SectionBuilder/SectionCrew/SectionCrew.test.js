@@ -157,3 +157,57 @@ describe('dayRangeText()', () => {
     expect(text).toMatch(/Jan 20\s*–\s*22, 2027/);
   });
 });
+
+// Fix round 3 (Fix 5): the opening-day news card follows LAUNCH_MODE
+describe('SectionCrew: the opening-day news card and LAUNCH_MODE', () => {
+  const en = require('../../../../translations/en.json');
+  const launchState = mode => ({
+    capeswapLaunchMode: { launch: { mode, buyingOpens: '2027-01-20' } },
+  });
+
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-18T20:00:00Z'));
+    settings.events = [
+      { name: 'CapeSwap Grand Opening', start: '2027-01-20', startsWhenBuyingOpens: true },
+    ];
+    settings.news = [
+      {
+        id: 'opening-day',
+        launchAware: true,
+        title: 'CapeSwap opens on January 20, 2027',
+        date: '2026-12-07',
+        preview: 'Style guide words',
+        image: '/static/home/news-opening-day.jpg',
+        link: '/p/about',
+      },
+    ];
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('sellers_only: selling is open, and buying opens on January 20', () => {
+    render(<SectionCrew sectionId="capeswap-crew" />, {
+      messages: en,
+      initialState: launchState('sellers_only'),
+    });
+    expect(screen.getByText('Buying opens January 20')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Selling is open now. Buying opens to every collector on January 20. Make your free account to be ready.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('CapeSwap is open')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Buying and selling are open/)).not.toBeInTheDocument();
+  });
+
+  it('open: CapeSwap is open', () => {
+    render(<SectionCrew sectionId="capeswap-crew" />, {
+      messages: en,
+      initialState: launchState('open'),
+    });
+    expect(screen.getByText('CapeSwap is open')).toBeInTheDocument();
+    expect(screen.queryByText('Buying opens January 20')).not.toBeInTheDocument();
+  });
+});

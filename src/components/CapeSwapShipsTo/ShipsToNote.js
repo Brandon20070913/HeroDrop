@@ -12,7 +12,7 @@ import css from './CapeSwapShipsTo.module.css';
 /**
  * CapeSwap Ships to my country (12) by the Buy button, for a visitor outside the United
  * States:
- * - the listing ships to them: "Ships to Canada. Customs fees may apply."
+ * - the listing ships to them: "Ships to Canada."
  * - it doesn't: "This item doesn't ship to Canada."
  * Both come with a way to change the country. Visitors in the United States, and the seller,
  * see nothing here ("Good to know" says where it ships).
