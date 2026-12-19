@@ -133,9 +133,32 @@ describe('Four numbers', () => {
     expect(tiles).toEqual([
       '1sale',
       '–no reviews yet',
-      '–no shipped orders yet',
+      '–no shipped sales yet',
       '0claims in 90 days',
     ]);
+  });
+
+  it('shows a dash, never "0 days", for a seller with no sales yet (fix round 3)', () => {
+    // As saved on Dev for Test123: one shipped order that never became a sale
+    const noSales = { ...newSeller, sales: 0, shipDays: 0, shipOrders: 1 };
+    renderEn(<SellerNumbers user={sellerWith(noSales)} />);
+    const tiles = screen.getAllByRole('listitem').map(li => li.textContent);
+    expect(tiles).toContain('–no shipped sales yet');
+    expect(tiles.filter(tile => /avg\. to ship/.test(tile))).toEqual([]);
+  });
+
+  it('shows a dash when no shipped order is counted, and the days once there is one', () => {
+    const none = { ...busySeller, shipDays: 0, shipOrders: 0 };
+    renderEn(<SellerNumbers user={sellerWith(none)} />);
+    expect(screen.getByText('no shipped sales yet')).toBeInTheDocument();
+  });
+
+  it('keeps the days for a seller with sales and shipped orders, also from older saved data', () => {
+    const older = { ...busySeller };
+    delete older.shipOrders;
+    renderEn(<SellerNumbers user={sellerWith(older)} />);
+    expect(screen.getByText('avg. to ship')).toBeInTheDocument();
+    expect(screen.getByText('1 day')).toBeInTheDocument();
   });
 
   it('draws nothing while nothing is saved', () => {

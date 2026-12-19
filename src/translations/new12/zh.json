@@ -3421,7 +3421,6 @@
     "HeroDrop.salesReport.failed": "没有成功。请重试。",
     "HeroDrop.salesReport.intro": "你已完成销售的清单，供你记账和报税使用。",
     "HeroDrop.salesReport.noTitle": "商品已移除",
-    "HeroDrop.salesReport.none": "{year} 年还没有已完成的销售。",
     "HeroDrop.salesReport.taxLink": "关于税务表格",
     "HeroDrop.salesReport.title": "年度销售报告",
     "HeroDrop.salesReport.total": "合计",

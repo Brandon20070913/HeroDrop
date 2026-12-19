@@ -3421,7 +3421,6 @@
     "HeroDrop.salesReport.failed": "처리되지 않았어요. 다시 시도해 주세요.",
     "HeroDrop.salesReport.intro": "기록과 세금 신고에 쓸 수 있는 완료된 판매 목록이에요.",
     "HeroDrop.salesReport.noTitle": "삭제된 판매글",
-    "HeroDrop.salesReport.none": "{year}년에는 아직 완료된 판매가 없어요.",
     "HeroDrop.salesReport.taxLink": "세금 양식 안내",
     "HeroDrop.salesReport.title": "연간 판매 내역",
     "HeroDrop.salesReport.total": "합계",

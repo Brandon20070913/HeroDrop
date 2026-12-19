@@ -3421,7 +3421,6 @@
     "HeroDrop.salesReport.failed": "لم تنجح العملية. يرجى المحاولة مرة أخرى.",
     "HeroDrop.salesReport.intro": "قائمة بمبيعاتك المكتملة، لسجلاتك ولأغراض الضرائب.",
     "HeroDrop.salesReport.noTitle": "تمت إزالة الإعلان",
-    "HeroDrop.salesReport.none": "لا مبيعات مكتملة في {year} بعد.",
     "HeroDrop.salesReport.taxLink": "حول النماذج الضريبية",
     "HeroDrop.salesReport.title": "تقرير المبيعات السنوي",
     "HeroDrop.salesReport.total": "الإجمالي",

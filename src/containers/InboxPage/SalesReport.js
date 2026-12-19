@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
-import { saleRowsOf, salesCsv } from '../../util/capeswapSalesReport';
+import { saleRowsOf, saleYearsOf, salesCsv } from '../../util/capeswapSalesReport';
 
 import { NamedLink } from '../../components';
 
@@ -53,8 +53,11 @@ const download = (text, filename) => {
 };
 
 /**
- * CapeSwap yearly sales report (fix #35) on the Sales tab: "Download 2026 sales (CSV)", and the
- * year before, for taxes. The file is made in the browser from the seller's own orders.
+ * CapeSwap yearly sales report (fix #35) on the Sales tab: "Download 2026 sales (CSV)", for
+ * taxes. The file is made in the browser from the seller's own orders.
+ *
+ * Fix round 3: the seller's sales are read when the tab opens, and only the years that have a
+ * completed sale get a button. With none yet it says so, and offers no download.
  *
  * @component
  * @returns {JSX.Element}
@@ -64,40 +67,57 @@ const SalesReport = () => {
   const dispatch = useDispatch();
   const [busyYear, setBusyYear] = useState(null);
   const [status, setStatus] = useState(null);
-  // The year comes from the seller's own clock, so the buttons wait until the page has loaded
-  const [thisYear, setThisYear] = useState(null);
-  useEffect(() => setThisYear(new Date().getFullYear()), []);
-  const years = thisYear ? [thisYear, thisYear - 1] : [];
+  // { txs, titles } once read; 'loading' and 'failed' while there is nothing to offer. The read
+  // starts after the page has loaded (the server sends the page without it).
+  const [sales, setSales] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setSales('loading');
+    dispatch(fetchAllSales())
+      .then(result => active && setSales(result))
+      .catch(() => active && setSales('failed'));
+    return () => {
+      active = false;
+    };
+  }, [dispatch, attempt]);
+  const loaded = sales && typeof sales === 'object';
+  const years = loaded ? saleYearsOf(sales.txs) : [];
 
   const run = year => {
-    if (busyYear) {
+    if (busyYear || !loaded) {
       return;
     }
     setBusyYear(year);
     setStatus(null);
-    dispatch(fetchAllSales())
-      .then(({ txs, titles }) => {
-        const rows = saleRowsOf(txs, titles, year);
-        if (rows.length === 0) {
-          setStatus({ id: 'HeroDrop.salesReport.none', values: { year: `${year}` } });
-          return;
-        }
-        const words = {
-          headers: ['date', 'item', 'salePrice', 'shipping', 'fee', 'payout', 'currency'].map(key =>
-            intl.formatMessage({ id: `HeroDrop.salesReport.column.${key}` })
-          ),
-          total: intl.formatMessage({ id: 'HeroDrop.salesReport.total' }),
-          noTitle: intl.formatMessage({ id: 'HeroDrop.salesReport.noTitle' }),
-        };
-        download(salesCsv(rows, words), `capeswap-sales-${year}.csv`);
-        setStatus({
-          id: 'HeroDrop.salesReport.done',
-          values: { count: rows.length, year: `${year}` },
-        });
-      })
-      .catch(() => setStatus({ id: 'HeroDrop.salesReport.failed', values: {} }))
-      .then(() => setBusyYear(null));
+    try {
+      const rows = saleRowsOf(sales.txs, sales.titles, year);
+      const words = {
+        headers: ['date', 'item', 'salePrice', 'shipping', 'fee', 'payout', 'currency'].map(key =>
+          intl.formatMessage({ id: `HeroDrop.salesReport.column.${key}` })
+        ),
+        total: intl.formatMessage({ id: 'HeroDrop.salesReport.total' }),
+        noTitle: intl.formatMessage({ id: 'HeroDrop.salesReport.noTitle' }),
+      };
+      download(salesCsv(rows, words), `capeswap-sales-${year}.csv`);
+      setStatus({
+        id: 'HeroDrop.salesReport.done',
+        values: { count: rows.length, year: `${year}` },
+      });
+    } catch (e) {
+      setStatus({ id: 'HeroDrop.salesReport.failed', values: {} });
+    }
+    setBusyYear(null);
   };
+
+  const readingLine =
+    sales === 'loading'
+      ? intl.formatMessage({ id: 'HeroDrop.salesReport.working' })
+      : sales === 'failed'
+      ? intl.formatMessage({ id: 'HeroDrop.salesReport.failed' })
+      : loaded && years.length === 0
+      ? intl.formatMessage({ id: 'HeroDrop.salesReport.noneYet' })
+      : null;
 
   return (
     <section className={css.salesReport} aria-labelledby="sales-report-title">
@@ -115,6 +135,15 @@ const SalesReport = () => {
         </NamedLink>
       </p>
       <div className={css.salesReportButtons}>
+        {sales === 'failed' ? (
+          <button
+            type="button"
+            className={css.salesReportButton}
+            onClick={() => setAttempt(n => n + 1)}
+          >
+            <FormattedMessage id="HeroDrop.salesReport.retry" />
+          </button>
+        ) : null}
         {years.map(year => (
           <button
             key={year}
@@ -128,8 +157,10 @@ const SalesReport = () => {
         ))}
       </div>
       <p className={css.salesReportStatus} role="status">
-        {busyYear ? intl.formatMessage({ id: 'HeroDrop.salesReport.working' }) : null}
-        {!busyYear && status ? intl.formatMessage({ id: status.id }, status.values) : null}
+        {readingLine}
+        {!readingLine && !busyYear && status
+          ? intl.formatMessage({ id: status.id }, status.values)
+          : null}
       </p>
     </section>
   );

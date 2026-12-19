@@ -2924,7 +2924,6 @@
     "HeroDrop.salesReport.failed": "Se ei onnistunut. Yritä uudelleen.",
     "HeroDrop.salesReport.intro": "Luettelo valmiista myynneistäsi omiin tietoihisi ja verotusta varten.",
     "HeroDrop.salesReport.noTitle": "Ilmoitus poistettu",
-    "HeroDrop.salesReport.none": "Ei vielä valmiita myyntejä vuodelta {year}.",
     "HeroDrop.salesReport.taxLink": "Tietoa veroilmoituslomakkeista",
     "HeroDrop.salesReport.title": "Vuosittainen myyntiraportti",
     "HeroDrop.salesReport.total": "Yhteensä",

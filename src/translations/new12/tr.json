@@ -3421,7 +3421,6 @@
     "HeroDrop.salesReport.failed": "Olmadı. Lütfen tekrar deneyin.",
     "HeroDrop.salesReport.intro": "Kayıtlarınız ve vergileriniz için tamamlanmış satışlarınızın listesi.",
     "HeroDrop.salesReport.noTitle": "İlan kaldırıldı",
-    "HeroDrop.salesReport.none": "{year} yılında henüz tamamlanmış satış yok.",
     "HeroDrop.salesReport.taxLink": "Vergi formları hakkında",
     "HeroDrop.salesReport.title": "Yıllık satış raporu",
     "HeroDrop.salesReport.total": "Toplam",

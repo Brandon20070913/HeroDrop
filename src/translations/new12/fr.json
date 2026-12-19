@@ -2924,7 +2924,6 @@
     "HeroDrop.salesReport.failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
     "HeroDrop.salesReport.intro": "La liste de vos ventes terminées, pour vos archives et vos impôts.",
     "HeroDrop.salesReport.noTitle": "Annonce supprimée",
-    "HeroDrop.salesReport.none": "Aucune vente terminée en {year} pour le moment.",
     "HeroDrop.salesReport.taxLink": "À propos des formulaires fiscaux",
     "HeroDrop.salesReport.title": "Rapport annuel des ventes",
     "HeroDrop.salesReport.total": "Total",

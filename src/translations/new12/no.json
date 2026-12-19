@@ -2924,7 +2924,6 @@
     "HeroDrop.salesReport.failed": "Det fungerte ikke. Prøv igjen.",
     "HeroDrop.salesReport.intro": "En liste over de fullførte salgene dine, til egne oversikter og skatt.",
     "HeroDrop.salesReport.noTitle": "Annonse fjernet",
-    "HeroDrop.salesReport.none": "Ingen fullførte salg i {year} ennå.",
     "HeroDrop.salesReport.taxLink": "Om skjemaer for skatt",
     "HeroDrop.salesReport.title": "Årlig salgsrapport",
     "HeroDrop.salesReport.total": "Totalt",

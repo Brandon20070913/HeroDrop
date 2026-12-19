@@ -1,4 +1,4 @@
-import { csvCell, saleRowsOf, salesCsv } from './capeswapSalesReport';
+import { csvCell, saleRowsOf, saleYearsOf, salesCsv } from './capeswapSalesReport';
 
 const money = amount => ({ amount, currency: 'USD' });
 const line = (code, amount, includeFor = ['customer', 'provider']) => ({
@@ -47,6 +47,15 @@ describe('yearly sales report (fix #35)', () => {
     // Last year: left out
     sale('d', '2025-12-30T10:00:00', COMPLETED, [line('line-item/item', 2000)], 1800),
   ];
+
+  // Fix round 3: only years that have a completed sale are offered
+  it('lists the years that have a completed sale, newest first', () => {
+    expect(saleYearsOf(txs)).toEqual([2026, 2025]);
+    // A refunded or unfinished order makes no year
+    expect(saleYearsOf([txs[1], txs[2]])).toEqual([]);
+    expect(saleYearsOf([])).toEqual([]);
+    expect(saleYearsOf(null)).toEqual([]);
+  });
 
   it('lists completed sales of the year with the seller side of each order', () => {
     const rows = saleRowsOf(txs, { 'listing-a': 'Storm figure' }, 2026);

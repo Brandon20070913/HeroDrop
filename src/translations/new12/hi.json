@@ -3421,7 +3421,6 @@
     "HeroDrop.salesReport.failed": "यह काम नहीं हुआ। कृपया फिर कोशिश करें।",
     "HeroDrop.salesReport.intro": "आपकी पूरी हुई बिक्री की सूची, आपके रिकॉर्ड और टैक्स के लिए।",
     "HeroDrop.salesReport.noTitle": "लिस्टिंग हटाई गई",
-    "HeroDrop.salesReport.none": "{year} में अभी कोई बिक्री पूरी नहीं हुई।",
     "HeroDrop.salesReport.taxLink": "टैक्स फ़ॉर्म के बारे में",
     "HeroDrop.salesReport.title": "सालाना बिक्री रिपोर्ट",
     "HeroDrop.salesReport.total": "कुल",

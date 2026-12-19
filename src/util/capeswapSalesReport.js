@@ -63,6 +63,23 @@ export const saleRowsOf = (txs, titles, year) =>
     })
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
+/**
+ * Fix round 3: the years that have at least one completed sale, newest first. The report offers
+ * only these years.
+ *
+ * @param {Array<Object>} txs the seller's sales (transactions), with attributes.transitions
+ * @returns {Array<number>} e.g. [2026, 2025]
+ */
+export const saleYearsOf = txs =>
+  [
+    ...new Set(
+      (txs || [])
+        .filter(tx => tx?.attributes?.createdAt && isSuccessfulSale(tx))
+        .map(tx => new Date(tx.attributes.createdAt).getFullYear())
+        .filter(year => Number.isFinite(year))
+    ),
+  ].sort((a, b) => b - a);
+
 // "105.00"
 const amountText = cents => {
   const sign = cents < 0 ? '-' : '';

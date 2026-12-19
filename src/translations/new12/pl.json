@@ -2924,7 +2924,6 @@
     "HeroDrop.salesReport.failed": "To nie zadziałało. Spróbuj ponownie.",
     "HeroDrop.salesReport.intro": "Lista Twoich zrealizowanych sprzedaży, do Twoich zapisów i podatków.",
     "HeroDrop.salesReport.noTitle": "Oferta usunięta",
-    "HeroDrop.salesReport.none": "W {year} nie ma jeszcze zrealizowanych sprzedaży.",
     "HeroDrop.salesReport.taxLink": "Informacje o formularzach podatkowych",
     "HeroDrop.salesReport.title": "Roczny raport sprzedaży",
     "HeroDrop.salesReport.total": "Razem",

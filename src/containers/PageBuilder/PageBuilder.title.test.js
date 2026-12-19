@@ -85,4 +85,62 @@ describe('tab titles', () => {
     );
     expect(titleOf({ sort: '-price', keywords: 'batman' })).toEqual('Search: "batman" | CapeSwap');
   });
+
+  // Fix round 3: universe, condition and price pages are named after what they show
+  it('names a universe, condition or price page instead of "Shop all"', () => {
+    const config = {
+      marketplaceName: 'CapeSwap',
+      marketplaceRootURL: 'http://localhost',
+      currency: 'USD',
+      categoryConfiguration: {
+        key: 'categoryLevel',
+        scope: 'public',
+        categories: [{ id: 'comics', name: 'Comics' }],
+      },
+      listing: {
+        listingFields: [
+          {
+            key: 'universe',
+            scope: 'public',
+            enumOptions: [{ option: 'marvel', label: 'Marvel' }, { option: 'dc', label: 'DC' }],
+          },
+          {
+            key: 'condition',
+            scope: 'public',
+            enumOptions: [
+              { option: 'graded', label: 'Graded' },
+              { option: 'like-new', label: 'Like new' },
+            ],
+          },
+        ],
+      },
+      search: { defaultFilters: [{ key: 'price', schemaType: 'price', min: 0, max: 10000 }] },
+    };
+    const titleOf = (params, options) =>
+      createSearchResultSchema([], params, intl, [], config, '', options).title;
+    expect(titleOf({ pub_universe: 'marvel' })).toEqual('Marvel | CapeSwap');
+    expect(titleOf({ pub_universe: 'marvel,dc' })).toEqual('Marvel or DC | CapeSwap');
+    expect(titleOf({ pub_condition: 'graded' })).toEqual('Graded | CapeSwap');
+    expect(titleOf({ price: '0,25' })).toEqual('Under $25 | CapeSwap');
+    expect(titleOf({ price: '0,50', sort: 'createdAt' })).toEqual('Under $50 | CapeSwap');
+    expect(titleOf({ price: '500,10000' })).toEqual('$500 and up | CapeSwap');
+    expect(titleOf({ price: '25,100' })).toEqual('$25 to $100 | CapeSwap');
+    expect(titleOf({ pub_universe: 'dc', price: '0,25' })).toEqual('DC, Under $25 | CapeSwap');
+    // Filters on a sale price page beat "Deals"; "Deals" stays when nothing else names it
+    expect(titleOf({ sort: '-price', price: '0,25' })).toEqual('Under $25 | CapeSwap');
+    expect(titleOf({ sort: '-price' })).toEqual('Deals | CapeSwap');
+    // A category, words and the "Sold items" page keep their own names
+    expect(titleOf({ pub_categoryLevel1: 'comics', pub_universe: 'marvel' })).toEqual(
+      'Comics | CapeSwap'
+    );
+    expect(titleOf({ keywords: 'batman', pub_universe: 'marvel' })).toEqual(
+      'Search: "batman" | CapeSwap'
+    );
+    expect(titleOf({ sold: '1', pub_universe: 'marvel' }, { soldView: true })).toEqual(
+      'Sold items | CapeSwap'
+    );
+    // Unknown options and the full price range name nothing
+    expect(titleOf({ pub_universe: 'nobody' })).toEqual('Shop all | CapeSwap');
+    expect(titleOf({ price: '0,10000' })).toEqual('Shop all | CapeSwap');
+  });
 });

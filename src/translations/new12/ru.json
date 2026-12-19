@@ -2924,7 +2924,6 @@
     "HeroDrop.salesReport.failed": "Не получилось. Пожалуйста, попробуйте ещё раз.",
     "HeroDrop.salesReport.intro": "Список ваших завершённых продаж для ваших записей и налогов.",
     "HeroDrop.salesReport.noTitle": "Объявление удалено",
-    "HeroDrop.salesReport.none": "В {year} году завершённых продаж пока нет.",
     "HeroDrop.salesReport.taxLink": "О налоговых формах",
     "HeroDrop.salesReport.title": "Годовой отчёт о продажах",
     "HeroDrop.salesReport.total": "Итого",

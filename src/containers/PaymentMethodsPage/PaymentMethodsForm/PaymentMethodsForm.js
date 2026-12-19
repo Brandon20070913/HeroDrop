@@ -214,9 +214,10 @@ class PaymentMethodsForm extends Component {
       id: 'PaymentMethodsForm.billingDetailsNamePlaceholder',
     });
 
+    // Fix round 3: US spelling ("authorize"), the same words as at checkout
     const infoText = intl.formatMessage(
       {
-        id: 'PaymentMethodsForm.infoText',
+        id: 'HeroDrop.payment.cardAuthorization',
       },
       { marketplaceName: config.marketplaceName }
     );

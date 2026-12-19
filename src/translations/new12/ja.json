@@ -3421,7 +3421,6 @@
     "HeroDrop.salesReport.failed": "うまくいきませんでした。もう一度お試しください。",
     "HeroDrop.salesReport.intro": "完了した販売の一覧です。記録や税金の手続きにお使いください。",
     "HeroDrop.salesReport.noTitle": "出品は削除されました",
-    "HeroDrop.salesReport.none": "{year}年の完了した販売はまだありません。",
     "HeroDrop.salesReport.taxLink": "税務書類について",
     "HeroDrop.salesReport.title": "年間の販売レポート",
     "HeroDrop.salesReport.total": "合計",

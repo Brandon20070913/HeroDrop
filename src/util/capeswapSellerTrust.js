@@ -38,7 +38,7 @@ const badgeOf = saved => ({
  * The seller's saved numbers and badges, in the config's badge order.
  *
  * @param {Object?} user a user (or current user) with attributes.profile.metadata
- * @returns {Object|null} { sales, positivePercent, positiveOf, reviewCount, shipDays, claims90,
+ * @returns {Object|null} { sales, positivePercent, positiveOf, reviewCount, shipDays, shipOrders, claims90,
  *   late90, newSeller, badges: [{ id, earned, have, need, note }], earnedCount } or null when nothing is
  *   saved yet (or the switch is off)
  */
@@ -56,6 +56,10 @@ export const savedSellerTrustOf = user => {
     positiveOf: countOf(saved.positiveOf),
     reviewCount: countOf(saved.reviewCount),
     shipDays: numberOrNull(saved.shipDays),
+    // How many shipped orders the days to ship come from (null in data saved before it existed)
+    shipOrders: Number.isFinite(saved.shipOrders)
+      ? Math.max(0, Math.floor(saved.shipOrders))
+      : null,
     claims90: countOf(saved.claims90),
     // Seller reliability, Build 1: late orders in the last 90 days (null until counted)
     late90: Number.isFinite(saved.late90) && saved.late90 >= 0 ? Math.floor(saved.late90) : null,

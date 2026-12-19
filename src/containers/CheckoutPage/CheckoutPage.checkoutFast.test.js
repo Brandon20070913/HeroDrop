@@ -373,7 +373,7 @@ describe('CheckoutPage with faster checkout', () => {
       '215 Clayton St'
     );
     await user.type(
-      screen.getByRole('textbox', { name: 'StripePaymentForm.messageLabel' }),
+      screen.getByRole('textbox', { name: 'HeroDrop.checkout.messageLabel' }),
       'Please pack it well'
     );
 
@@ -388,7 +388,7 @@ describe('CheckoutPage with faster checkout', () => {
 
     expect(screen.getByText('HeroDrop.checkoutFast.problem.declined.title')).toBeInTheDocument();
     // The note to the seller is still there: the form did not start over
-    expect(screen.getByRole('textbox', { name: 'StripePaymentForm.messageLabel' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'HeroDrop.checkout.messageLabel' })).toHaveValue(
       'Please pack it well'
     );
     // The address can only be read now

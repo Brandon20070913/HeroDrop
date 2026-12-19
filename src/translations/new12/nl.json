@@ -2924,7 +2924,6 @@
     "HeroDrop.salesReport.failed": "Dat is niet gelukt. Probeer het opnieuw.",
     "HeroDrop.salesReport.intro": "Een lijst van je afgeronde verkopen, voor je administratie en belastingen.",
     "HeroDrop.salesReport.noTitle": "Advertentie verwijderd",
-    "HeroDrop.salesReport.none": "Nog geen afgeronde verkopen in {year}.",
     "HeroDrop.salesReport.taxLink": "Over belastingformulieren",
     "HeroDrop.salesReport.title": "Jaarlijks verkooprapport",
     "HeroDrop.salesReport.total": "Totaal",
