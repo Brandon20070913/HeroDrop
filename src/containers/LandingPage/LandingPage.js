@@ -1,7 +1,7 @@
 import React from 'react';
 import loadable from '@loadable/component';
 
-import { bool, object } from 'prop-types';
+import { bool, object, string } from 'prop-types';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
 
@@ -16,6 +16,10 @@ import { getFeaturedListingsProps } from '../../util/data';
 import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
 import { isPremiumOn } from '../../util/heroDropPremium';
 import configHomeSections from '../../config/configHomeSections';
+import { useConfiguration } from '../../context/configurationContext';
+import { useIntl } from '../../util/reactIntl';
+import { buyingOpensInState, isBuyingClosedInState } from '../../util/capeswapLaunchMode';
+import { homeSharing } from '../../util/capeswapSharePreview';
 
 const PageBuilder = loadable(() =>
   import(/* webpackChunkName: "PageBuilder" */ '../PageBuilder/PageBuilder')
@@ -397,7 +401,16 @@ export const withHomeSections = (
   );
 
 export const LandingPageComponent = props => {
-  const { pageAssetsData, inProgress, error } = props;
+  const { pageAssetsData, inProgress, error, buyingClosed, buyingOpens } = props;
+  const intl = useIntl();
+  const config = useConfiguration();
+  // CapeSwap link preview: the title and description a shared home page link shows follow
+  // LAUNCH_MODE, with the CapeSwap logo picture (src/util/capeswapSharePreview.js). They win over
+  // Console's "SEO and social sharing" fields. The tab title and the SEO description stay Console's.
+  const socialSharing = homeSharing(intl, config?.marketplaceRootURL, {
+    buyingClosed,
+    buyingOpens,
+  });
 
   return (
     <PageBuilder
@@ -406,6 +419,7 @@ export const LandingPageComponent = props => {
         isGrandOpeningPromoOn(),
         isPremiumOn()
       )}
+      socialSharing={socialSharing}
       inProgress={inProgress}
       error={error}
       fallbackPage={<FallbackPage error={error} />}
@@ -418,6 +432,8 @@ LandingPageComponent.propTypes = {
   pageAssetsData: object,
   inProgress: bool,
   error: propTypes.error,
+  buyingClosed: bool,
+  buyingOpens: string,
 };
 
 const mapStateToProps = state => {
@@ -426,7 +442,15 @@ const mapStateToProps = state => {
 
   const getListingEntitiesById = listingIds => getListingsById(state, listingIds);
 
-  return { pageAssetsData, featuredListingData, getListingEntitiesById, inProgress, error };
+  return {
+    pageAssetsData,
+    featuredListingData,
+    getListingEntitiesById,
+    inProgress,
+    error,
+    buyingClosed: isBuyingClosedInState(state),
+    buyingOpens: buyingOpensInState(state),
+  };
 };
 
 const mapDispatchToProps = dispatch => ({
