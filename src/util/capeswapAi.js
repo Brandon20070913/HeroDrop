@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { apiBaseUrl } from './api';
+import { isPrinted, numbersNotPrinted } from './capeswapPrintedNumberCore';
 
 // Every AI feature the server may switch on (server/api-util/capeswapAi/settings.js). The 20
 // one-tap features of AI-20-SPEC.md come after the first four.
@@ -204,7 +205,9 @@ const isKnownCategoryPath = (categories, path) => {
  * Turns the AI's suggestion into values for the listing details form, and notes on which
  * fields the AI filled (with how sure it was). Pure, so it can be tested.
  *
- * Only empty fields are filled: anything the seller already chose stays.
+ * Only empty fields are filled: anything the seller already chose stays. One exception: when
+ * the photos show the item or set number printed, a different number already in the title,
+ * the description or the number field is replaced by the suggestion's.
  *
  * @param {Object} params
  * @param {Object} params.suggestion from the server (see server/api-util/capeswapAi/snap.js)
@@ -232,6 +235,32 @@ export const buildAiFormValues = params => {
     values[name] = value;
     notes[name] = { value, confidence };
   };
+
+  // The item or set number printed in the photos wins over a different number already in the
+  // form, for example an earlier guess kept from before a refresh (CapeSwap, Dec 2026: a box
+  // printed "76348" stayed listed as set 76131). The seller sees the AI mark on what changed.
+  const printedNumber = suggestion.printedNumber;
+  const printed = Array.isArray(suggestion.printedNumbers) ? suggestion.printedNumbers : [];
+  if (printedNumber) {
+    const replace = (name, value, confidence) => {
+      values[name] = value;
+      notes[name] = { value, confidence };
+    };
+    ['title', 'description'].forEach(name => {
+      const better = suggestion[name];
+      const current = values[name];
+      if (better && !isEmpty(current) && numbersNotPrinted(current, printed).length > 0) {
+        replace(name, better.value, better.confidence);
+      }
+    });
+    const numberField = listingFields.find(f => f.key === 'itemNumber');
+    const numberName = numberField
+      ? `${numberField.scope === 'private' ? 'priv' : 'pub'}_itemNumber`
+      : null;
+    if (numberName && !isEmpty(values[numberName]) && !isPrinted(values[numberName], printed)) {
+      replace(numberName, printedNumber, 'high');
+    }
+  }
 
   if (suggestion.title) {
     fill('title', suggestion.title.value, suggestion.title.confidence);
