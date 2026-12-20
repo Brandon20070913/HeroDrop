@@ -144,9 +144,13 @@ describe('PremiumPage', () => {
       // User friction Q8: the members' email isn't sent yet, so it isn't named
       expect(screen.queryByText('HeroDrop.premium.page.perk.firstLook.text')).toBeNull();
 
-      ['price', 'renewal', 'cancel', 'payment', 'badge'].forEach(term => {
+      ['price', 'renewal', 'cancelOnline', 'payment', 'badgeSoon'].forEach(term => {
         expect(screen.getByText(`HeroDrop.premium.page.terms.${term}`)).toBeInTheDocument();
       });
+      // The older sentence named the "Manage or cancel membership" link, which is gone
+      expect(screen.queryByText('HeroDrop.premium.page.terms.cancel')).toBeNull();
+      // With the manage link set, the webhook marks the account: minutes, not "24 hours"
+      expect(screen.queryByText('HeroDrop.premium.page.terms.badge')).toBeNull();
     });
 
     it('says nothing about rewards while the Rewards switch is off', async () => {
@@ -224,11 +228,12 @@ describe('PremiumPage', () => {
       ).toHaveAttribute('href', '/login');
     });
 
-    it("shows the manage link without anybody's email in it", async () => {
+    it("shows the Manage membership button without anybody's email in it", async () => {
       await renderPage(settings());
 
-      const manage = screen.getByRole('link', { name: /HeroDrop\.premium\.page\.manage/ });
+      const manage = screen.getByRole('link', { name: 'HeroDrop.premium.manageMembership' });
       expect(manage.getAttribute('href')).toBe(MANAGE);
+      expect(screen.queryByText('HeroDrop.premium.page.manage')).toBeNull();
     });
   });
 
@@ -310,9 +315,9 @@ describe('PremiumPage', () => {
       expect(within(yearly).queryByRole('link')).toBeNull();
     });
 
-    it('puts the email into the manage link, and hides the link and its note when it is empty', async () => {
+    it('puts the email into the Manage membership button', async () => {
       await renderPage(settings(), signedIn());
-      const manage = screen.getByRole('link', { name: /HeroDrop\.premium\.page\.manage/ });
+      const manage = screen.getByRole('link', { name: 'HeroDrop.premium.manageMembership' });
       const url = new URL(manage.getAttribute('href'));
       expect(url.origin + url.pathname).toBe(MANAGE);
       expect(url.searchParams.get('prefilled_email')).toBe(USER_EMAIL);
@@ -323,8 +328,13 @@ describe('PremiumPage', () => {
       await renderPage(settings({ manageUrl: '' }), signedIn());
 
       expect(screen.queryByText('HeroDrop.premium.page.manage')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.manageMembership')).toBeNull();
       expect(screen.queryByText('HeroDrop.premium.page.manageNote')).toBeNull();
       expect(screen.queryByText('HeroDrop.premium.page.terms.cancel')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.terms.cancelOnline')).toBeNull();
+      // Without the manage link the owner marks accounts by hand, so "within 24 hours" stays
+      expect(screen.getByText('HeroDrop.premium.page.terms.badge')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.premium.page.terms.badgeSoon')).toBeNull();
     });
   });
 
@@ -352,6 +362,159 @@ describe('PremiumPage', () => {
 
       expect(screen.queryByText('HeroDrop.premium.panel.member')).toBeNull();
       expect(linkTo('https://buy.stripe.com')).toHaveLength(2);
+    });
+  });
+
+  describe('Manage membership', () => {
+    const memberState = () => signedIn({ metadata: { premium: true } });
+
+    it("is a button in the member's box and under Good to know, with the email line", async () => {
+      await renderPage(settings(), memberState());
+
+      const buttons = screen.getAllByRole('link', { name: 'HeroDrop.premium.manageMembership' });
+      expect(buttons).toHaveLength(2);
+      buttons.forEach(button => {
+        const url = new URL(button.getAttribute('href'));
+        expect(url.origin + url.pathname).toBe(MANAGE);
+        expect(url.searchParams.get('prefilled_email')).toBe(USER_EMAIL);
+        expect(button).toHaveAttribute('target', '_blank');
+      });
+      // The support email stays as a second way, next to each button
+      expect(screen.getAllByText('HeroDrop.premium.manageByEmail')).toHaveLength(2);
+      expect(screen.queryByText('HeroDrop.premium.cancelByEmail')).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.page.manage')).toBeNull();
+      // "Opens Stripe's page for your membership." stays under Good to know
+      expect(screen.getByText('HeroDrop.premium.page.manageNote')).toBeInTheDocument();
+    });
+
+    it('says to email support in the words of the site, with a ready email link', async () => {
+      const messages = {
+        'HeroDrop.premium.manageByEmail': 'You can also email {email} to change or cancel.',
+      };
+      await act(async () => {
+        render(<PremiumPageComponent premiumConfig={settings()} />, { messages });
+      });
+
+      expect(
+        screen.getAllByText(
+          (_, element) =>
+            element?.tagName === 'P' &&
+            element.textContent === 'You can also email support@capeswap.com to change or cancel.'
+        ).length
+      ).toBeGreaterThan(0);
+      screen.getAllByRole('link', { name: 'support@capeswap.com' }).forEach(link => {
+        expect(link).toHaveAttribute(
+          'href',
+          'mailto:support@capeswap.com?subject=Change%20or%20cancel%20my%20membership'
+        );
+      });
+    });
+
+    it('keeps the email line from before while the manage link is empty', async () => {
+      await renderPage(settings({ manageUrl: '' }), memberState());
+
+      expect(screen.queryByRole('link', { name: 'HeroDrop.premium.manageMembership' })).toBeNull();
+      expect(screen.queryByText('HeroDrop.premium.manageByEmail')).toBeNull();
+      expect(screen.getByText('HeroDrop.premium.cancelByEmail')).toBeInTheDocument();
+    });
+
+    it('keeps the email line under the plans for everyone else while the link is empty', async () => {
+      await renderPage(settings({ manageUrl: '' }), signedIn());
+
+      expect(screen.getByText('HeroDrop.premium.cancelByEmail')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.premium.manageByEmail')).toBeNull();
+    });
+  });
+
+  describe('"Cancel anytime online" under the join buttons', () => {
+    it('shows under each join button while the manage link is set', async () => {
+      await renderPage(settings(), signedIn());
+
+      getPlans().forEach(plan => {
+        expect(within(plan).getByText('HeroDrop.premium.page.cancelOnline')).toBeVisible();
+      });
+    });
+
+    it('shows under the create account buttons too', async () => {
+      await renderPage(settings());
+
+      getPlans().forEach(plan => {
+        expect(within(plan).getByText('HeroDrop.premium.page.cancelOnline')).toBeVisible();
+      });
+    });
+
+    it('is not there without a manage link', async () => {
+      await renderPage(settings({ manageUrl: '' }), signedIn());
+
+      expect(screen.queryByText('HeroDrop.premium.page.cancelOnline')).toBeNull();
+      // The renewal line stays
+      expect(screen.getByText('HeroDrop.premium.page.plan.monthly.terms')).toBeInTheDocument();
+    });
+
+    it('is only next to a join button', async () => {
+      await renderPage(settings({ yearlyJoinUrl: '' }), signedIn());
+      const [monthly, yearly] = getPlans();
+      expect(within(monthly).getByText('HeroDrop.premium.page.cancelOnline')).toBeVisible();
+      expect(within(yearly).queryByText('HeroDrop.premium.page.cancelOnline')).toBeNull();
+    });
+
+    it('is not shown to a member, who has no join button', async () => {
+      await renderPage(settings(), signedIn({ metadata: { premium: true } }));
+
+      expect(screen.queryByText('HeroDrop.premium.page.cancelOnline')).toBeNull();
+    });
+  });
+
+  describe('when the rewards start', () => {
+    const CLOSED = { mode: 'sellers_only', buyingOpens: '2027-01-20' };
+    const stateWith = (launch, rewards = true) => ({
+      capeswapLaunchMode: { launch },
+      capeswapNew12: { switches: { rewards } },
+    });
+    const messages = {
+      'HeroDrop.premium.page.rewardsStart': '{percent}% back starts {date}, when buying opens.',
+      'HeroDrop.premium.page.rewardsStartNoDate': '{percent}% back starts when buying opens.',
+    };
+    const renderWith = async initialState => {
+      await act(async () => {
+        render(<PremiumPageComponent premiumConfig={settings()} />, { initialState, messages });
+      });
+    };
+
+    it('says the day under the plans while buying is closed and Rewards is on', async () => {
+      await renderWith(stateWith(CLOSED));
+
+      expect(screen.getByText('5% back starts January 20, when buying opens.')).toBeInTheDocument();
+    });
+
+    it('leaves the day out when it is not known', async () => {
+      await renderWith(stateWith({ mode: 'sellers_only', buyingOpens: null }));
+
+      expect(screen.getByText('5% back starts when buying opens.')).toBeInTheDocument();
+    });
+
+    it('says nothing once buying is open', async () => {
+      const { container } = await renderPage(
+        settings(),
+        stateWith({ mode: 'open', buyingOpens: '2027-01-20' })
+      );
+
+      expect(container.textContent).not.toMatch(/rewardsStart/);
+    });
+
+    it("says nothing without the server's answer (buying counts as open)", async () => {
+      const { container } = await renderPage(settings(), {
+        capeswapNew12: { switches: { rewards: true } },
+      });
+
+      expect(container.textContent).not.toMatch(/rewardsStart/);
+    });
+
+    it('says nothing while the Rewards switch is off', async () => {
+      const { container } = await renderPage(settings(), stateWith(CLOSED, false));
+
+      expect(container.textContent).not.toMatch(/rewardsStart/);
+      expect(container.textContent).not.toMatch(/rewards/i);
     });
   });
 

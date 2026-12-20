@@ -220,12 +220,15 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(card.querySelector(`a[href^="${JOIN}"]`)).toBeNull();
     });
 
-    it('shows the manage link as the owner pasted it', async () => {
+    it('shows the Manage membership button as the owner pasted it, with the email line', async () => {
       const { container } = await renderPage(gold());
-      const link = within(goldCard(container)).getByRole('link', {
-        name: 'HeroDrop.gold.page.manage',
+      const card = goldCard(container);
+      const link = within(card).getByRole('link', {
+        name: 'HeroDrop.premium.manageMembership',
       });
       expect(link).toHaveAttribute('href', MANAGE);
+      expect(within(card).getByText('HeroDrop.premium.manageByEmail')).toBeInTheDocument();
+      expect(within(card).queryByText('HeroDrop.gold.page.manage')).toBeNull();
     });
   });
 
@@ -261,10 +264,10 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(within(card).queryByText('HeroDrop.gold.page.notOpen')).toBeNull();
     });
 
-    it('fills their email in on the manage link', async () => {
+    it('fills their email in on the Manage membership button', async () => {
       const { container } = await renderPage(gold(), signedIn({ metadata: { gold: true } }));
       const link = within(goldCard(container)).getByRole('link', {
-        name: 'HeroDrop.gold.page.manage',
+        name: 'HeroDrop.premium.manageMembership',
       });
       const url = new URL(link.getAttribute('href'));
       expect(url.origin + url.pathname).toBe(MANAGE);
@@ -284,6 +287,8 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(within(card).queryByRole('link')).toBeNull();
       expect(within(card).getByText('HeroDrop.gold.page.notOpen')).toBeInTheDocument();
       expect(within(card).queryByText('HeroDrop.gold.page.note.cancel')).toBeNull();
+      expect(within(card).queryByText('HeroDrop.gold.page.note.cancelOnline')).toBeNull();
+      expect(within(card).queryByText('HeroDrop.premium.page.cancelOnline')).toBeNull();
     });
 
     it('hides the same for a signed-in user', async () => {
@@ -302,7 +307,139 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(
         within(card).queryByRole('link', { name: 'HeroDrop.gold.page.joinSignedOut' })
       ).toBeNull();
-      expect(within(card).getByRole('link', { name: 'HeroDrop.gold.page.manage' })).toBeVisible();
+      expect(
+        within(card).getByRole('link', { name: 'HeroDrop.premium.manageMembership' })
+      ).toBeVisible();
+    });
+  });
+
+  describe('Manage membership on the Gold card', () => {
+    it('keeps the email line for a Gold member while the manage link is empty', async () => {
+      const { container } = await renderPage(
+        gold({ manageUrl: '' }),
+        signedIn({ metadata: { gold: true } })
+      );
+      const card = goldCard(container);
+      expect(within(card).getByText('HeroDrop.premium.cancelByEmail')).toBeInTheDocument();
+      expect(
+        within(card).queryByRole('link', { name: 'HeroDrop.premium.manageMembership' })
+      ).toBeNull();
+    });
+
+    it('says "Cancel anytime online" under the join button while the manage link is set', async () => {
+      const { container } = await renderPage(gold(), signedIn({ metadata: {} }));
+      expect(
+        within(goldCard(container)).getByText('HeroDrop.premium.page.cancelOnline')
+      ).toBeVisible();
+    });
+
+    it('says it under the create account button too', async () => {
+      const { container } = await renderPage(gold());
+      expect(
+        within(goldCard(container)).getByText('HeroDrop.premium.page.cancelOnline')
+      ).toBeVisible();
+    });
+
+    it('leaves it out without a manage link, and for a member', async () => {
+      const noLink = await renderPage(gold({ manageUrl: '' }), signedIn({ metadata: {} }));
+      expect(
+        within(goldCard(noLink.container)).queryByText('HeroDrop.premium.page.cancelOnline')
+      ).toBeNull();
+      // Without the manage link the owner marks accounts by hand, so "within 24 hours" stays
+      expect(
+        within(goldCard(noLink.container)).getByText('HeroDrop.gold.page.note.start')
+      ).toBeInTheDocument();
+      noLink.unmount();
+
+      const member = await renderPage(gold(), signedIn({ metadata: { gold: true } }));
+      expect(
+        within(goldCard(member.container)).queryByText('HeroDrop.premium.page.cancelOnline')
+      ).toBeNull();
+    });
+  });
+
+  describe('while buying is closed (LAUNCH_MODE)', () => {
+    const launch = (mode, buyingOpens = '2027-01-20') => ({
+      capeswapLaunchMode: { launch: { mode, buyingOpens } },
+    });
+    const opensMessages = {
+      ...messages,
+      'HeroDrop.gold.page.opensWithBuying': 'Joining Gold opens {date}, when buying opens.',
+      'HeroDrop.gold.page.opensWithBuyingNoDate': 'Joining Gold opens when buying opens.',
+    };
+    const renderClosed = async (initialState, goldConfig = gold()) => {
+      let result;
+      await act(async () => {
+        result = render(
+          <PremiumPageComponent premiumConfig={premium()} goldConfig={goldConfig} />,
+          { initialState, messages: opensMessages }
+        );
+      });
+      return result;
+    };
+
+    it('hides the join button and says joining opens the day buying opens', async () => {
+      const { container } = await renderClosed({
+        ...signedIn({ metadata: {} }),
+        ...launch('sellers_only'),
+      });
+      const card = goldCard(container);
+      expect(within(card).queryByRole('link', { name: 'HeroDrop.gold.page.join' })).toBeNull();
+      expect(card.querySelector(`a[href^="${JOIN}"]`)).toBeNull();
+      expect(
+        within(card).getByText('Joining Gold opens January 20, when buying opens.')
+      ).toBeInTheDocument();
+      expect(within(card).queryByText('HeroDrop.gold.page.notOpen')).toBeNull();
+      expect(within(card).queryByText('HeroDrop.premium.page.cancelOnline')).toBeNull();
+    });
+
+    it('hides the create account button too', async () => {
+      const { container } = await renderClosed(launch('sellers_only'));
+      const card = goldCard(container);
+      expect(
+        within(card).queryByRole('link', { name: 'HeroDrop.gold.page.joinSignedOut' })
+      ).toBeNull();
+      expect(
+        within(card).getByText('Joining Gold opens January 20, when buying opens.')
+      ).toBeInTheDocument();
+    });
+
+    it('leaves the day out when it is not known', async () => {
+      const { container } = await renderClosed(launch('sellers_only', null));
+      expect(
+        within(goldCard(container)).getByText('Joining Gold opens when buying opens.')
+      ).toBeInTheDocument();
+    });
+
+    it('still tells a Gold member they are a member, and offers Manage membership', async () => {
+      const { container } = await renderClosed({
+        ...signedIn({ metadata: { gold: true } }),
+        ...launch('sellers_only'),
+      });
+      const card = goldCard(container);
+      expect(within(card).getByText('HeroDrop.gold.page.member')).toBeInTheDocument();
+      expect(within(card).queryByText(/Joining Gold opens/)).toBeNull();
+      expect(
+        within(card).getByRole('link', { name: 'HeroDrop.premium.manageMembership' })
+      ).toBeVisible();
+    });
+
+    it('shows the join button again once buying is open', async () => {
+      const { container } = await renderClosed({
+        ...signedIn({ metadata: {} }),
+        ...launch('open'),
+      });
+      const card = goldCard(container);
+      const button = within(card).getByRole('link', { name: 'HeroDrop.gold.page.join' });
+      expect(button.getAttribute('href').startsWith(JOIN)).toBe(true);
+      expect(within(card).queryByText(/Joining Gold opens/)).toBeNull();
+    });
+
+    it('keeps "not open yet" once buying is open and the join link is empty', async () => {
+      const { container } = await renderClosed(launch('open'), gold({ joinUrl: '' }));
+      const card = goldCard(container);
+      expect(within(card).getByText('HeroDrop.gold.page.notOpen')).toBeInTheDocument();
+      expect(within(card).queryByText(/Joining Gold opens/)).toBeNull();
     });
   });
 
@@ -314,8 +451,12 @@ describe('The membership page and HeroDrop Gold', () => {
       // User friction Q6: the note names every kind of discount
       expect(within(card).getByText('HeroDrop.gold.page.note.oneDiscountAny')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.sellerFee')).toBeInTheDocument();
-      expect(within(card).getByText('HeroDrop.gold.page.note.start')).toBeInTheDocument();
-      expect(within(card).getByText('HeroDrop.gold.page.note.cancel')).toBeInTheDocument();
+      // With the manage link set, the webhook marks the account: minutes, not "24 hours"
+      expect(within(card).getByText('HeroDrop.gold.page.note.startSoon')).toBeInTheDocument();
+      expect(within(card).queryByText('HeroDrop.gold.page.note.start')).toBeNull();
+      // It names the "Manage membership" button; the older note named the old link
+      expect(within(card).getByText('HeroDrop.gold.page.note.cancelOnline')).toBeInTheDocument();
+      expect(within(card).queryByText('HeroDrop.gold.page.note.cancel')).toBeNull();
     });
 
     it('says Gold members earn no Rewards once Rewards is switched on', async () => {

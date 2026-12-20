@@ -36,6 +36,7 @@ const passport = require('passport');
 const auth = require('./auth');
 const apiRouter = require('./apiRouter');
 const stripeAccountWebhook = require('./api/capeswapStripeAccountWebhook');
+const stripeMembershipWebhook = require('./api/capeswapMembershipWebhook');
 const capeswapLabelsWebhook = require('./api/capeswapLabelsWebhook');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
@@ -154,12 +155,15 @@ if (cspEnabled) {
   // this parser's 100 KB limit, and they have their own parser with its own limit
   // (server/api/capeswap-ai.js). Every other request is parsed exactly as before.
   // CapeSwap seller reliability, Build 4: Stripe's notice is skipped too, its signature is
-  // checked on the body exactly as sent (server/api/capeswapStripeAccountWebhook.js).
+  // checked on the body exactly as sent (server/api/capeswapStripeAccountWebhook.js). The same for
+  // Stripe's membership notices (server/api/capeswapMembershipWebhook.js).
   const cspReportBodyParser = bodyParser.json({
     type: ['json', 'application/csp-report'],
   });
   app.use((req, res, next) =>
-    req.path.startsWith('/api/ai/') || req.path === stripeAccountWebhook.PATH
+    req.path.startsWith('/api/ai/') ||
+    req.path === stripeAccountWebhook.PATH ||
+    req.path === stripeMembershipWebhook.PATH
       ? next()
       : cspReportBodyParser(req, res, next)
   );
@@ -271,6 +275,15 @@ app.post(
   stripeAccountWebhook.PATH,
   express.raw({ type: 'application/json', limit: '256kb' }),
   (req, res) => stripeAccountWebhook.webhook(req, res)
+);
+
+// CapeSwap memberships: Stripe's notices about Premium and Gold (joined, changed, cancelled,
+// refunded, renewing). Before staging's password check below, read as sent (Stripe's signature
+// is checked on the exact bytes). 503 until STRIPE_MEMBERSHIP_WEBHOOK_SECRET is set.
+app.post(
+  stripeMembershipWebhook.PATH,
+  express.raw({ type: 'application/json', limit: '256kb' }),
+  (req, res) => stripeMembershipWebhook.webhook(req, res)
 );
 
 // CapeSwap labels, Build 5: the label company's tracking updates. Before staging's password

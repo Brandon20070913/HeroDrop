@@ -56,6 +56,8 @@ const CapeSwapShopToolsPage = loadable(() => import(/* webpackChunkName: "CapeSw
 const CapeSwapShopSetupPage = loadable(() => import(/* webpackChunkName: "CapeSwapShopSetupPage" */ '../containers/CapeSwapShopSetupPage/CapeSwapShopSetupPage'));
 const CapeSwapEbayImportPage = loadable(() => import(/* webpackChunkName: "CapeSwapEbayImportPage" */ '../containers/CapeSwapEbayImportPage/CapeSwapEbayImportPage'));
 const ManageAccountPage = loadable(() => import(/* webpackChunkName: "ManageAccountPage" */ '../containers/ManageAccountPage/ManageAccountPage'));
+// CapeSwap Premium and Gold: Account settings > Membership
+const MembershipPage = loadable(() => import(/* webpackChunkName: "MembershipPage" */ '../containers/MembershipPage/MembershipPage'));
 const PasswordChangePage = loadable(() => import(/* webpackChunkName: "PasswordChangePage" */ '../containers/PasswordChangePage/PasswordChangePage'));
 const PasswordRecoveryPage = loadable(() => import(/* webpackChunkName: "PasswordRecoveryPage" */ '../containers/PasswordRecoveryPage/PasswordRecoveryPage'));
 const PasswordResetPage = loadable(() => import(/* webpackChunkName: "PasswordResetPage" */ '../containers/PasswordResetPage/PasswordResetPage'));
@@ -105,6 +107,7 @@ export const ACCOUNT_SETTINGS_PAGES = [
   'CapeSwapAlertsPage',
   'CapeSwapFollowingPage',
   'CapeSwapAddressesPage',
+  'MembershipPage',
 ];
 
 // https://en.wikipedia.org/wiki/Universally_unique_identifier#Nil_UUID
@@ -602,6 +605,16 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapAddressesPage,
+    },
+    // CapeSwap Premium and Gold: the member's membership, when it renews, what was charged, and
+    // "Manage membership" (Stripe's own page). "Not found" while Premium and Gold are both off.
+    // Stripe can send a new member here with ?joined=premium-monthly, premium-yearly or gold.
+    {
+      path: '/account/membership',
+      name: 'MembershipPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: MembershipPage,
     },
     {
       path: '/account/change-password',

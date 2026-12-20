@@ -22,11 +22,13 @@ import {
   loadGoldOrders,
 } from '../../util/heroDropGold';
 import { isGrandOpeningPromoOn } from '../../util/heroDropPromo';
+import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
 
-import { ExternalLink, NamedLink, StickerTag } from '../../components';
+import { NamedLink, StickerTag } from '../../components';
 import GrandOpeningTermsLink from '../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import CancelByEmail from './CancelByEmail';
+import ManageMembership from './ManageMembership';
 import css from './GoldSection.module.css';
 
 const { Money } = sdkTypes;
@@ -47,6 +49,10 @@ const { Money } = sdkTypes;
  * - A button whose link is empty is not shown.
  * - A visitor who is signed out is asked to create an account first, and comes back here.
  * - A member sees "You're a Gold member" in place of the join button.
+ * - While buying is closed (LAUNCH_MODE), there is no join button: the card says joining Gold
+ *   opens when buying opens. Once buying is open the button is back.
+ * - While Stripe's customer portal link (manageUrl) is set, "Manage membership" opens it, with
+ *   the support email as a second way (ManageMembership.js).
  * - No card field, no payment code and no Stripe key is on this page.
  * - The card only SHOWS the savings. What a buyer pays is worked out by the server at checkout.
  */
@@ -91,6 +97,10 @@ const GoldSection = props => {
   } = props;
   const intl = useIntl();
   const dispatch = useDispatch();
+  // CapeSwap launch switch (LAUNCH_MODE): Gold saves on orders, so joining waits for buying.
+  // Without the server's answer (tests, the style guide) buying counts as open.
+  const buyingClosed = useBuyingClosed();
+  const buyingOpens = useBuyingOpens();
 
   // Fix #27 of the "50 fixes" job: what Gold would have saved a signed-in buyer who isn't a
   // member, from their own paid orders of the last 12 months. Nothing shows until it is known.
@@ -159,7 +169,7 @@ const GoldSection = props => {
         </p>
       );
     }
-    if (!canJoin) {
+    if (buyingClosed || !canJoin) {
       return null;
     }
     if (!isAuthenticated) {
@@ -183,17 +193,27 @@ const GoldSection = props => {
     ) : null;
   };
   const actionElement = action();
+  // A join button is on the card (not the member line, nor its empty place while the page
+  // wakes up)
+  const showsJoin = !isWaitingForUser && !isMember && !buyingClosed && !!actionElement;
+  // "Joining Gold opens January 20, when buying opens." in place of the join button
+  const showsOpensWithBuying = !isMember && !isWaitingForUser && showJoin && buyingClosed;
+  const buyingOpensDate = showsOpensWithBuying ? formatBuyingOpens(intl, buyingOpens) : null;
 
   // The small print under the card, in order
   // User friction Q6: "oneDiscountAny" names every kind of discount, as the server's rule is
   const notes = [
     'oneDiscountAny',
     'sellerFee',
-    'start',
+    // With the manage link set, Stripe's membership webhook marks the account within minutes
+    // ("startSoon"). Without it the owner marks accounts by hand ("start": within 24 hours).
+    hasManageLink ? 'startSoon' : 'start',
     'separate',
     ...(rewardsOn ? ['rewards'] : []),
     'payment',
-    ...(hasManageLink ? ['cancel'] : []),
+    // "cancelOnline" names the "Manage membership" button. The older note ("cancel") named the
+    // "Manage or cancel Gold membership" link, and Console may still hold its old words.
+    ...(hasManageLink ? ['cancelOnline'] : []),
   ];
 
   return (
@@ -239,17 +259,30 @@ const GoldSection = props => {
           <p className={css.terms}>
             <FormattedMessage id="HeroDrop.gold.page.terms" />
           </p>
-          {!isMember && !isWaitingForUser && showJoin && !canJoin ? (
+          {showsJoin && hasManageLink ? (
+            <p className={css.terms}>
+              <FormattedMessage id="HeroDrop.premium.page.cancelOnline" />
+            </p>
+          ) : null}
+          {showsOpensWithBuying ? (
+            <p className={css.notOpen}>
+              <FormattedMessage
+                id={
+                  buyingOpensDate
+                    ? 'HeroDrop.gold.page.opensWithBuying'
+                    : 'HeroDrop.gold.page.opensWithBuyingNoDate'
+                }
+                values={{ date: buyingOpensDate }}
+              />
+            </p>
+          ) : null}
+          {!isMember && !isWaitingForUser && showJoin && !canJoin && !buyingClosed ? (
             <p className={css.notOpen}>
               <FormattedMessage id="HeroDrop.gold.page.notOpen" />
             </p>
           ) : null}
           {manageUrl ? (
-            <p className={css.manage}>
-              <ExternalLink className={css.textLink} href={manageUrl}>
-                <FormattedMessage id="HeroDrop.gold.page.manage" />
-              </ExternalLink>
-            </p>
+            <ManageMembership className={css.manage} manageUrl={manageUrl} />
           ) : isMember ? (
             // User friction #36: no portal link yet, so who to write to (others see it under
             // the Premium plans)

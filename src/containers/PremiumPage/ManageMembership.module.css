@@ -1,0 +1,72 @@
+@import '../../styles/customMediaQueries.css';
+
+/* "Manage membership": an outlined ink pill, 44px tall, that reads on cream, gray and the
+   yellow tint. The email line sits under it in small gray text. */
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  text-align: center;
+  text-decoration: none;
+
+  background-color: transparent;
+  border: 2px solid var(--hd-ink);
+  border-radius: 999px;
+  color: var(--hd-ink);
+
+  &:hover {
+    background-color: var(--hd-ink);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-blue);
+    outline-offset: 2px;
+  }
+}
+
+.note,
+.byEmail {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-3);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.link {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

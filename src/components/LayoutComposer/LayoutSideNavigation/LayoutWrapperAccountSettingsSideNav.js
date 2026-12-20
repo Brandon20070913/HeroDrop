@@ -7,6 +7,8 @@ import React, { useEffect, useState } from 'react';
 import { FormattedMessage } from '../../../util/reactIntl';
 import { useCapeSwapLabels } from '../../../util/capeswapLabels';
 import { useBuying } from '../../../util/capeswapBuying';
+import { isPremiumOn } from '../../../util/heroDropPremium';
+import { isGoldOn } from '../../../util/heroDropGold';
 
 import { TabNav } from '../../../components';
 
@@ -81,6 +83,9 @@ const LayoutWrapperAccountSettingsSideNav = props => {
   // Pre-launch fix 4: "Addresses" while faster checkout (CHECKOUT_FAST) is on: it has the
   // address book
   const addressesOn = useBuying('checkoutFast');
+  // CapeSwap Premium and Gold: "Membership" while either is switched on (a build setting, so
+  // the server and the browser agree)
+  const membershipOn = isPremiumOn() || isGoldOn();
 
   useEffect(() => {
     setMounted(true);
@@ -193,6 +198,18 @@ const LayoutWrapperAccountSettingsSideNav = props => {
             id: 'CapeSwapFollowingPageTab',
             linkProps: {
               name: 'CapeSwapFollowingPage',
+            },
+          },
+        ]
+      : []),
+    ...(membershipOn
+      ? [
+          {
+            text: <FormattedMessage id="LayoutWrapperAccountSettingsSideNav.membershipTabTitle" />,
+            selected: currentPage === 'MembershipPage',
+            id: 'MembershipPageTab',
+            linkProps: {
+              name: 'MembershipPage',
             },
           },
         ]
