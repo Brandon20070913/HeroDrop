@@ -35,6 +35,68 @@
     U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* ================ CapeSwap poster font ================ */
+
+/**
+ * Anton (SIL Open Font License), in its one weight (400). Use it through --hd-font-poster.
+ * Like Bangers above, the files come from the @fontsource/anton package and are built into this
+ * site, so a browser never fetches them from another domain. Only the home page's launch
+ * announcement uses it, so other pages never download it; that slide also asks for the Latin
+ * file early (a preload link), so it is usually there before the first paint.
+ *
+ * While Anton is still on its way (font-display: swap), the headline is drawn in a font the
+ * device already has: "Anton fallback Arial" (Mac, Windows, iPhone) or "Anton fallback Roboto"
+ * (Android). They are sized (size-adjust) so their letters take about as much room across as
+ * Anton's, so the headline wraps the same way and nothing below it moves when Anton arrives.
+ */
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../node_modules/@fontsource/anton/files/anton-latin-ext-400-normal.woff2')
+      format('woff2'),
+    url('../../node_modules/@fontsource/anton/files/anton-latin-ext-400-normal.woff') format('woff');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2')
+      format('woff2'),
+    url('../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff') format('woff');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Anton fallback Arial';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  /* Measured: the headline in Arial Bold is 1.42 times as wide as in Anton. The line metrics are
+     Anton's (ascent 1.18em, descent 0.33em, divided by the size-adjust), so each line sits where
+     Anton's will. */
+  size-adjust: 70.5%;
+  ascent-override: 167.4%;
+  descent-override: 46.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Anton fallback Roboto';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  /* Roboto Bold capitals are about 7% narrower than Arial Bold's */
+  size-adjust: 75%;
+  ascent-override: 157.3%;
+  descent-override: 44%;
+  line-gap-override: 0%;
+}
+
 /* ================ Custom Properties aka CSS variables ================ */
 
 /**
@@ -80,6 +142,9 @@
 
   /* Comic lettering. Only for the logo, sticker tags and colored tiles. */
   --hd-font-comic: 'Bangers', Impact, 'Arial Narrow', sans-serif;
+
+  /* Poster lettering (Anton). Only for the launch announcement's headline on the home page. */
+  --hd-font-poster: 'Anton', 'Anton fallback Arial', 'Anton fallback Roboto', Impact, sans-serif;
 
   /**
    * Page width. Content is centered in a column that is at most --hd-page-width wide,

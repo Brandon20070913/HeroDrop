@@ -246,6 +246,209 @@
   }
 }
 
+/* ================ The launch announcement ================ */
+
+/**
+ * "FINALLY, CAPESWAP IS HERE!": near black (#0a0a0d), the headline in yellow Anton with a solid
+ * red shadow like the CapeSwap logo, a short red bar under it, then four paragraphs and the
+ * button. Wide screens (1024px and up): the headline on the left, the words on the right.
+ * Narrower: one column, as in the reference picture.
+ *
+ * Like every slide, it lies in the slider's one grid cell, so the slider is as tall as its
+ * tallest slide: where the words need more room than the other slides have (phones and narrow
+ * tablets), the slider grows. Its height is fixed from the first paint, so nothing moves.
+ * The sides keep clear of the arrow buttons (8px + 44px on phones, 24px + 44px from 768px).
+ */
+.announcement {
+  --hdAnnounceInk: #0a0a0d;
+  --hdAnnounceYellow: #ffd33f;
+  --hdAnnounceRed: #d22f1c;
+  --hdAnnounceText: #eeeef3;
+
+  justify-content: center;
+  background-color: var(--hdAnnounceInk);
+
+  /* In one column (narrower than 1024px) the words decide the slider's height. That height is
+     reserved here, so the slider is as tall at the first paint as after the site's font (Inter)
+     arrives, and nothing below it moves. Measured every 1px from 320px to 1023px, with Inter and
+     with the device's own font; each value is the tallest in its range plus a little room. */
+  min-height: 760px;
+  @media (min-width: 340px) {
+    min-height: 710px;
+  }
+  @media (min-width: 390px) {
+    min-height: 694px;
+  }
+  @media (min-width: 430px) {
+    min-height: 656px;
+  }
+  @media (--viewportSmall) {
+    min-height: 608px;
+  }
+  @media (--viewportMedium) {
+    min-height: 612px;
+  }
+  /* Side by side the words fit in the other slides' height */
+  @media (--viewportLarge) {
+    min-height: clamp(360px, 36vw, 560px);
+  }
+}
+
+.announcementWords {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 60px 36px;
+
+  color: var(--hdAnnounceText);
+  text-align: start;
+
+  @media (--viewportMedium) {
+    padding: 40px 84px 44px;
+  }
+
+  @media (--viewportLarge) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    column-gap: clamp(40px, 5vw, 88px);
+    max-width: 1288px;
+    padding: 36px 84px;
+  }
+}
+
+.announcementHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.announcementTitle {
+  /* Three lines, as in the reference: FINALLY, / CAPESWAP / IS HERE! ("CAPESWAP IS" is about
+     5em wide in Anton, "CAPESWAP" about 4em) */
+  max-width: 4.8em;
+  margin: 0;
+  /* Room for the shadow, which reaches past the last letter and the last line */
+  padding: 0 0.06em 0.06em 0;
+
+  font-family: var(--hd-font-poster);
+  font-size: clamp(44px, 13.4vw, 64px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  /* Anton has one weight. 700 picks a bold face of the device's own font for letters Anton
+     doesn't have (Japanese, Korean, Chinese, Hindi, Arabic), and font-synthesis: none keeps the
+     browser from thickening Anton itself. */
+  font-weight: var(--fontWeightBold);
+  font-synthesis: none;
+  text-transform: uppercase;
+  color: var(--hdAnnounceYellow);
+  text-shadow: 0.05em 0.05em 0 var(--hdAnnounceRed);
+  overflow-wrap: break-word;
+
+  @media (--viewportMedium) {
+    font-size: 64px;
+  }
+
+  @media (--viewportLarge) {
+    /* At most 100px, so "CAPESWAP" always fits its column */
+    font-size: clamp(64px, 6.6vw, 100px);
+    line-height: 1.02;
+  }
+}
+
+/* The short red bar under the headline */
+.announcementBar {
+  display: block;
+  width: 64px;
+  height: 6px;
+  margin-top: 14px;
+  background-color: var(--hdAnnounceRed);
+
+  @media (--viewportLarge) {
+    width: 88px;
+    height: 8px;
+    margin-top: 22px;
+  }
+}
+
+.announcementText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 20px;
+
+  font-size: 16px;
+  line-height: 24px;
+
+  @media (--viewportMedium) {
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  @media (--viewportLarge) {
+    gap: 12px;
+    margin-top: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  @media (min-width: 1280px) {
+    gap: 16px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  & p {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+
+    font-size: inherit;
+    line-height: inherit;
+    font-weight: var(--fontWeightRegular);
+    color: inherit;
+    text-align: start;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+}
+
+/* Korean breaks lines only between words (at spaces), never inside one, such as "CapeSwap이".
+   That word is wider than "CAPESWAP", so the Korean headline is a little smaller and has no
+   three-line width. */
+.announcementTitle:lang(ko),
+.announcementText:lang(ko) p {
+  word-break: keep-all;
+}
+.announcementTitle:lang(ko) {
+  max-width: none;
+  font-size: clamp(40px, 12vw, 56px);
+
+  @media (--viewportMedium) {
+    font-size: 56px;
+  }
+  @media (--viewportLarge) {
+    font-size: clamp(56px, 5.8vw, 84px);
+  }
+}
+
+/* "January 20th, 2027." and "capeswap.com!" */
+.highlight {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hdAnnounceYellow);
+}
+
+/* The same red pill as the other slides' buttons, at the start of the line */
+.announcementButton {
+  margin-top: 8px;
+}
+
 /* ================ Arrow buttons ================ */
 
 .arrow {
