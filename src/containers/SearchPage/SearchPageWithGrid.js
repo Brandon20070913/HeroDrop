@@ -25,7 +25,7 @@ import FilterComponent from './FilterComponent';
 import BrowseHeader, {
   getCategoryPath,
   isDealsSearch,
-  isKeyIssuesSearch,
+  comicFeaturePageNameId,
 } from './BrowseHeader/BrowseHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
 import { getPickedFilters } from './SearchFiltersMobile/pickedFilters';
@@ -280,8 +280,9 @@ export class SearchPageComponent extends Component {
               hasCategory: categoryPath.length > 0,
               soldView,
             })}
-            // The "Key issues" menu item's page is called "Key issues", not "Comics"
-            keyIssues={isKeyIssuesSearch(validQueryParams)}
+            // The "Key issues" menu item's page is called "Key issues", not "Comics". So are
+            // "Variant covers", "First appearances" and "Signed comics".
+            featurePageNameId={comicFeaturePageNameId(validQueryParams)}
             soldView={soldView}
             resultsCount={totalItems}
             listingsAreLoaded={listingsAreLoaded && !soldView}

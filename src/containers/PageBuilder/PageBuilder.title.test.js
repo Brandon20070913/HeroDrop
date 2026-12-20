@@ -165,4 +165,34 @@ describe('tab titles', () => {
     );
     expect(titleOf({ ...keyIssues, keywords: 'batman' })).toEqual('Search: "batman" | CapeSwap');
   });
+
+  // The "Variant covers", "First appearances" and "Signed comics" menu items' pages were
+  // "Comics | CapeSwap" too
+  it('calls the other Comics menu pages after their menu link', () => {
+    const config = {
+      marketplaceName: 'CapeSwap',
+      marketplaceRootURL: 'http://localhost',
+      categoryConfiguration: {
+        key: 'categoryLevel',
+        scope: 'public',
+        categories: [{ id: 'comics', name: 'Comics' }],
+      },
+    };
+    const titleOf = params => createSearchResultSchema([], params, intl, [], config, '').title;
+    const comicsWith = feature => ({
+      pub_categoryLevel1: 'comics',
+      pub_comicFeatures: `has_any:${feature}`,
+    });
+    expect(titleOf(comicsWith('variant-cover'))).toEqual('Variant covers | CapeSwap');
+    expect(titleOf(comicsWith('first-appearance'))).toEqual('First appearances | CapeSwap');
+    expect(titleOf(comicsWith('signed'))).toEqual('Signed comics | CapeSwap');
+    expect(titleOf({ ...comicsWith('signed'), pub_universe: 'dc' })).toEqual(
+      'Signed comics | CapeSwap'
+    );
+    // Every other page keeps the name it had
+    expect(titleOf(comicsWith('variant-cover,signed'))).toEqual('Comics | CapeSwap');
+    expect(titleOf({ ...comicsWith('signed'), keywords: 'batman' })).toEqual(
+      'Search: "batman" | CapeSwap'
+    );
+  });
 });
