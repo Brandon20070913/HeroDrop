@@ -119,6 +119,65 @@ describe('ContactDetailsPageComponent', () => {
     expect(onResetPassword).toHaveBeenCalledTimes(2);
   });
 
+  // A failed "Send reset instructions" said "sent" anyway, left an uncaught error in the browser
+  // console, and screen readers heard nothing either way
+  it('says when the reset instructions could not be sent, and reads the line out', async () => {
+    const user = userEvent.setup();
+    const unhandled = [];
+    const onUnhandled = reason => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    const onResetPassword = jest.fn(() => Promise.reject(new Error('Request failed')));
+    const messages = {
+      'ContactDetailsForm.resetPasswordInfo': 'Forgot your password? {resetPasswordLink}',
+      'ContactDetailsForm.resetPasswordLinkSent': 'Instructions sent to {email}.',
+      'HeroDrop.resetPassword.failed': "We couldn't send the instructions just now. {tryAgainLink}",
+    };
+    const { rerender } = renderPage({ onResetPassword }, { messages });
+
+    const emailInput = screen.getByLabelText('ContactDetailsForm.emailLabel');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'new@example.com');
+    await user.click(
+      screen.getByRole('button', { name: 'ContactDetailsForm.resetPasswordLinkText' })
+    );
+    const line = screen.getByText(/Instructions sent to/).closest('[aria-live]');
+    expect(line).toHaveAttribute('aria-live', 'polite');
+
+    // The page's data has the error once the request fails
+    rerender(
+      <ContactDetailsPageComponent
+        params={{ displayName: 'my-shop' }}
+        history={{ push: noop }}
+        location={{ search: '' }}
+        scrollingDisabled={false}
+        authInProgress={false}
+        currentUser={createCurrentUser('user1')}
+        isAuthenticated={false}
+        onChange={noop}
+        onLogout={noop}
+        onManageDisableScrolling={noop}
+        sendVerificationEmailInProgress={false}
+        onResendVerificationEmail={noop}
+        onSubmitContactDetails={noop}
+        onResetPassword={onResetPassword}
+        resetPasswordError={{ status: 500 }}
+        saveContactDetailsInProgress={false}
+        contactDetailsChanged={false}
+        intl={fakeIntl}
+      />
+    );
+    expect(line).toHaveTextContent("We couldn't send the instructions just now.");
+    expect(line).not.toHaveTextContent('Instructions sent to');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    process.off('unhandledRejection', onUnhandled);
+    expect(unhandled).toEqual([]);
+
+    // "Try again" sends once more
+    await user.click(screen.getByRole('button', { name: 'HeroDrop.resetPassword.tryAgain' }));
+    expect(onResetPassword).toHaveBeenCalledTimes(2);
+    expect(onResetPassword).toHaveBeenLastCalledWith('user1@example.com');
+  });
+
   it('"Resend verification email" can be used with the keyboard', async () => {
     const user = userEvent.setup();
     const onResendVerificationEmail = jest.fn(() => Promise.resolve());
