@@ -4301,6 +4301,8 @@
   "HeroDrop.reportWindow.left": "You have {time} left to report a problem.",
   "HeroDrop.reportWindow.title": "{days, plural, one {# day} other {# days}} to report a problem",
   "HeroDrop.reportWindow.waiting": "Tap “It arrived” the day your order comes. You then have {days, plural, one {# day} other {# days}} to check it and report a problem. All good? Tap “I've received my order” so the seller gets paid.",
+  "HeroDrop.resetPassword.failed": "We couldn't send the instructions just now. {tryAgainLink}",
+  "HeroDrop.resetPassword.tryAgain": "Try again.",
   "HeroDrop.review.actionFailed": "That didn't save. Please try again.",
   "HeroDrop.review.aiToday": "AI today: {spent} of {budget} ({calls} calls). The budget starts again at midnight Pacific.",
   "HeroDrop.review.approve": "Approve",

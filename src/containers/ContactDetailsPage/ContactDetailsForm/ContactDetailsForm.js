@@ -112,7 +112,9 @@ class ContactDetailsFormComponent extends Component {
   handleResetPassword() {
     this.setState({ showResetPasswordMessage: true });
     const email = this.props.currentUser.attributes.email;
-    this.props.onResetPassword(email);
+    // A failed request is kept in the page's data and shown next to the link. Catching it here
+    // keeps it out of the browser console as an "uncaught" error.
+    Promise.resolve(this.props.onResetPassword(email)).catch(() => {});
   }
 
   render() {
@@ -134,6 +136,7 @@ class ContactDetailsFormComponent extends Component {
             sendVerificationEmailError,
             sendVerificationEmailInProgress = false,
             resetPasswordInProgress = false,
+            resetPasswordError,
             values,
             userTypeConfig,
           } = fieldRenderProps;
@@ -355,20 +358,41 @@ class ContactDetailsFormComponent extends Component {
             </span>
           );
 
-          const resetPasswordLink =
-            this.state.showResetPasswordMessage || resetPasswordInProgress ? (
-              <>
-                <FormattedMessage
-                  id="ContactDetailsForm.resetPasswordLinkSent"
-                  values={{
-                    email: <span className={css.emailStyle}>{currentUser.attributes.email}</span>,
-                  }}
-                />{' '}
-                {resendPasswordLink}
-              </>
-            ) : (
-              sendPasswordLink
-            );
+          const tryAgainLink = (
+            <span
+              className={css.helperLink}
+              onClick={this.handleResetPassword}
+              onKeyDown={activateOnEnterOrSpace(this.handleResetPassword)}
+              role="button"
+              tabIndex={resetLinkTabIndex}
+            >
+              <FormattedMessage id="HeroDrop.resetPassword.tryAgain" />
+            </span>
+          );
+
+          // It used to say "sent" even when the instructions could not be sent
+          const resetFailed =
+            this.state.showResetPasswordMessage && !resetPasswordInProgress && !!resetPasswordError;
+          // aria-live: screen readers read the line out when it changes to "sent" or "couldn't send"
+          const resetPasswordLink = (
+            <span aria-live="polite">
+              {resetFailed ? (
+                <FormattedMessage id="HeroDrop.resetPassword.failed" values={{ tryAgainLink }} />
+              ) : this.state.showResetPasswordMessage || resetPasswordInProgress ? (
+                <>
+                  <FormattedMessage
+                    id="ContactDetailsForm.resetPasswordLinkSent"
+                    values={{
+                      email: <span className={css.emailStyle}>{currentUser.attributes.email}</span>,
+                    }}
+                  />{' '}
+                  {resendPasswordLink}
+                </>
+              ) : (
+                sendPasswordLink
+              )}
+            </span>
+          );
 
           const classes = classNames(rootClassName || css.root, className);
           const submittedOnce = Object.keys(this.submittedValues).length > 0;

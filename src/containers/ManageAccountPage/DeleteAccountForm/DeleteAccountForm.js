@@ -58,7 +58,9 @@ const DeleteAccountForm = props => {
 
   const handleResetPassword = () => {
     setShowResetPasswordMessage(true);
-    onResetPassword(props.currentUser.attributes.email);
+    // A failed request is kept in the page's data and shown next to the link. Catching it here
+    // keeps it out of the browser console as an "uncaught" error.
+    Promise.resolve(onResetPassword(props.currentUser.attributes.email)).catch(() => {});
   };
 
   return (
@@ -78,6 +80,7 @@ const DeleteAccountForm = props => {
           invalid,
           values,
           resetPasswordInProgress = false,
+          resetPasswordError,
         } = fieldRenderProps;
         const { confirmDeleteAccount, currentPassword } = values;
         const { email } = currentUser.attributes;
@@ -122,36 +125,41 @@ const DeleteAccountForm = props => {
         // aria-hidden) until the delete box is ticked, so Tab skips them until then, like the
         // disabled password field.
         const resetLinkTabIndex = deleteAccountConfirmed ? 0 : -1;
-        const resetPasswordLink =
-          showResetPasswordMessage || resetPasswordInProgress ? (
-            <FormattedMessage
-              id="DeleteAccountForm.resetPasswordLinkSent"
-              values={{
-                email: <span className={css.emailStyle}>{currentUser.attributes.email}</span>,
-                resendPasswordLink: (
-                  <span
-                    className={css.helperLink}
-                    onClick={handleResetPassword}
-                    onKeyDown={activateOnEnterOrSpace(handleResetPassword)}
-                    role="button"
-                    tabIndex={resetLinkTabIndex}
-                  >
-                    <FormattedMessage id="DeleteAccountForm.resendPasswordLinkText" />
-                  </span>
-                ),
-              }}
-            />
-          ) : (
-            <span
-              className={css.helperLink}
-              onClick={handleResetPassword}
-              onKeyDown={activateOnEnterOrSpace(handleResetPassword)}
-              role="button"
-              tabIndex={resetLinkTabIndex}
-            >
-              <FormattedMessage id="DeleteAccountForm.resetPasswordLinkText" />
-            </span>
-          );
+        const resetLink = textId => (
+          <span
+            className={css.helperLink}
+            onClick={handleResetPassword}
+            onKeyDown={activateOnEnterOrSpace(handleResetPassword)}
+            role="button"
+            tabIndex={resetLinkTabIndex}
+          >
+            <FormattedMessage id={textId} />
+          </span>
+        );
+        // It used to say "sent" even when the instructions could not be sent
+        const resetFailed =
+          showResetPasswordMessage && !resetPasswordInProgress && !!resetPasswordError;
+        // aria-live: screen readers read the line out when it changes to "sent" or "couldn't send"
+        const resetPasswordLink = (
+          <span aria-live="polite">
+            {resetFailed ? (
+              <FormattedMessage
+                id="HeroDrop.resetPassword.failed"
+                values={{ tryAgainLink: resetLink('HeroDrop.resetPassword.tryAgain') }}
+              />
+            ) : showResetPasswordMessage || resetPasswordInProgress ? (
+              <FormattedMessage
+                id="DeleteAccountForm.resetPasswordLinkSent"
+                values={{
+                  email: <span className={css.emailStyle}>{currentUser.attributes.email}</span>,
+                  resendPasswordLink: resetLink('DeleteAccountForm.resendPasswordLinkText'),
+                }}
+              />
+            ) : (
+              resetLink('DeleteAccountForm.resetPasswordLinkText')
+            )}
+          </span>
+        );
 
         const confirmClasses = classNames(css.confirmChangesSection, {
           [css.confirmChangesSectionVisible]: deleteAccountConfirmed,

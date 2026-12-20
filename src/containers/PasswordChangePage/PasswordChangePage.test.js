@@ -125,4 +125,59 @@ describe('PasswordChangePageComponent', () => {
     await user.keyboard(' ');
     expect(onResetPassword).toHaveBeenCalledTimes(2);
   });
+
+  // A failed "Send reset instructions" said "sent" anyway, left an uncaught error in the browser
+  // console, and screen readers heard nothing either way
+  it('says when the reset instructions could not be sent, and reads the line out', async () => {
+    const user = userEvent.setup();
+    const unhandled = [];
+    const onUnhandled = reason => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    const onResetPassword = jest.fn(() => Promise.reject(new Error('Request failed')));
+    const props = {
+      params: { displayName: 'my-shop' },
+      history: { push: noop },
+      location: { search: '' },
+      scrollingDisabled: false,
+      authInProgress: false,
+      currentUser: createCurrentUser('user1'),
+      isAuthenticated: false,
+      onChange: noop,
+      onLogout: noop,
+      onManageDisableScrolling: noop,
+      sendVerificationEmailInProgress: false,
+      onResendVerificationEmail: noop,
+      onSubmitChangePassword: noop,
+      onResetPassword,
+      changePasswordInProgress: false,
+      passwordChanged: false,
+      intl: fakeIntl,
+    };
+    const messages = {
+      'PasswordChangeForm.resetPasswordInfo': 'Forgot your password? {resetPasswordLink}',
+      'PasswordChangeForm.resetPasswordLinkSent': 'Instructions sent to {email}.',
+      'HeroDrop.resetPassword.failed': "We couldn't send the instructions just now. {tryAgainLink}",
+    };
+    const { rerender } = render(<PasswordChangePageComponent {...props} />, { messages });
+
+    await user.type(screen.getByLabelText('PasswordChangeForm.newPasswordLabel'), 'newpassword1');
+    await user.click(
+      screen.getByRole('button', { name: 'PasswordChangeForm.resetPasswordLinkText' })
+    );
+    const line = screen.getByText(/Instructions sent to/).closest('[aria-live]');
+    expect(line).toHaveAttribute('aria-live', 'polite');
+
+    // The page's data has the error once the request fails
+    rerender(<PasswordChangePageComponent {...props} resetPasswordError={{ status: 500 }} />);
+    expect(line).toHaveTextContent("We couldn't send the instructions just now.");
+    expect(line).not.toHaveTextContent('Instructions sent to');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    process.off('unhandledRejection', onUnhandled);
+    expect(unhandled).toEqual([]);
+
+    // "Try again" sends once more
+    await user.click(screen.getByRole('button', { name: 'HeroDrop.resetPassword.tryAgain' }));
+    expect(onResetPassword).toHaveBeenCalledTimes(2);
+    expect(onResetPassword).toHaveBeenLastCalledWith('user1@example.com');
+  });
 });
