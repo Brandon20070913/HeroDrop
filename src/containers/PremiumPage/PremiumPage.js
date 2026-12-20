@@ -72,10 +72,18 @@ const TERMS = ['price', 'renewal', 'cancel', 'payment', 'badge'];
 // "cancel" names the "Manage membership" button. The older sentence (terms.cancel) named the
 // "Manage or cancel membership" link, and Console may still hold its old words, so the new
 // sentence has a key of its own.
-const termId = name =>
-  name === 'cancel'
-    ? 'HeroDrop.premium.page.terms.cancelOnline'
-    : `HeroDrop.premium.page.terms.${name}`;
+// "badge": with the manage link set, Stripe's membership webhook marks the account, so the badge
+// shows within minutes (terms.badgeSoon). Without it the owner marks accounts by hand, and the
+// older sentence ("within 24 hours") stays. A new key, because Console may hold the old words.
+const termId = (name, hasManageLink) => {
+  if (name === 'cancel') {
+    return 'HeroDrop.premium.page.terms.cancelOnline';
+  }
+  if (name === 'badge' && hasManageLink) {
+    return 'HeroDrop.premium.page.terms.badgeSoon';
+  }
+  return `HeroDrop.premium.page.terms.${name}`;
+};
 
 const IconMember = () => (
   <svg
@@ -371,7 +379,7 @@ export const PremiumPageComponent = props => {
             <ul className={css.terms}>
               {terms.map(name => (
                 <li key={name} className={css.term}>
-                  <FormattedMessage id={termId(name)} values={values} />
+                  <FormattedMessage id={termId(name, hasManageLink)} values={values} />
                 </li>
               ))}
             </ul>

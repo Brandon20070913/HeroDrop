@@ -144,11 +144,13 @@ describe('PremiumPage', () => {
       // User friction Q8: the members' email isn't sent yet, so it isn't named
       expect(screen.queryByText('HeroDrop.premium.page.perk.firstLook.text')).toBeNull();
 
-      ['price', 'renewal', 'cancelOnline', 'payment', 'badge'].forEach(term => {
+      ['price', 'renewal', 'cancelOnline', 'payment', 'badgeSoon'].forEach(term => {
         expect(screen.getByText(`HeroDrop.premium.page.terms.${term}`)).toBeInTheDocument();
       });
       // The older sentence named the "Manage or cancel membership" link, which is gone
       expect(screen.queryByText('HeroDrop.premium.page.terms.cancel')).toBeNull();
+      // With the manage link set, the webhook marks the account: minutes, not "24 hours"
+      expect(screen.queryByText('HeroDrop.premium.page.terms.badge')).toBeNull();
     });
 
     it('says nothing about rewards while the Rewards switch is off', async () => {
@@ -330,6 +332,9 @@ describe('PremiumPage', () => {
       expect(screen.queryByText('HeroDrop.premium.page.manageNote')).toBeNull();
       expect(screen.queryByText('HeroDrop.premium.page.terms.cancel')).toBeNull();
       expect(screen.queryByText('HeroDrop.premium.page.terms.cancelOnline')).toBeNull();
+      // Without the manage link the owner marks accounts by hand, so "within 24 hours" stays
+      expect(screen.getByText('HeroDrop.premium.page.terms.badge')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.premium.page.terms.badgeSoon')).toBeNull();
     });
   });
 

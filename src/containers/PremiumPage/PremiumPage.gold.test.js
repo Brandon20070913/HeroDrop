@@ -345,6 +345,10 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(
         within(goldCard(noLink.container)).queryByText('HeroDrop.premium.page.cancelOnline')
       ).toBeNull();
+      // Without the manage link the owner marks accounts by hand, so "within 24 hours" stays
+      expect(
+        within(goldCard(noLink.container)).getByText('HeroDrop.gold.page.note.start')
+      ).toBeInTheDocument();
       noLink.unmount();
 
       const member = await renderPage(gold(), signedIn({ metadata: { gold: true } }));
@@ -447,7 +451,9 @@ describe('The membership page and HeroDrop Gold', () => {
       // User friction Q6: the note names every kind of discount
       expect(within(card).getByText('HeroDrop.gold.page.note.oneDiscountAny')).toBeInTheDocument();
       expect(within(card).getByText('HeroDrop.gold.page.note.sellerFee')).toBeInTheDocument();
-      expect(within(card).getByText('HeroDrop.gold.page.note.start')).toBeInTheDocument();
+      // With the manage link set, the webhook marks the account: minutes, not "24 hours"
+      expect(within(card).getByText('HeroDrop.gold.page.note.startSoon')).toBeInTheDocument();
+      expect(within(card).queryByText('HeroDrop.gold.page.note.start')).toBeNull();
       // It names the "Manage membership" button; the older note named the old link
       expect(within(card).getByText('HeroDrop.gold.page.note.cancelOnline')).toBeInTheDocument();
       expect(within(card).queryByText('HeroDrop.gold.page.note.cancel')).toBeNull();
