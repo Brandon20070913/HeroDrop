@@ -170,6 +170,29 @@ const STRIPE_JS_HOSTS = {
   scriptSrc: ['*.js.stripe.com'],
 };
 
+// CapeSwap: a setting that isn't set must not be written into the header. Without this,
+// REACT_APP_SHARETRIBE_SDK_ASSET_CDN_BASE_URL (only needed when Sharetribe's asset address goes
+// through a proxy, which CapeSwap doesn't use) came out as "undefined" in connect-src.
+const isSource = value =>
+  typeof value === 'function' ||
+  (typeof value === 'string' &&
+    value.trim() !== '' &&
+    !['undefined', 'null'].includes(value.trim()));
+
+/**
+ * Every directive with its empty values left out. A directive that is meant to be empty, such as
+ * upgrade-insecure-requests, stays empty.
+ *
+ * @param {Object} directives { name: [sources] }
+ * @returns {Object} the same names, only real sources
+ */
+const withoutEmptyValues = directives =>
+  Object.keys(directives).reduce(
+    (all, name) => ({ ...all, [name]: (directives[name] || []).filter(isSource) }),
+    {}
+  );
+exports.withoutEmptyValues = withoutEmptyValues;
+
 // The hosts a list gains, each one once
 const withHosts = (directives, changed, hosts) =>
   Object.keys(hosts).reduce((all, name) => {
@@ -207,7 +230,7 @@ exports.walletDirectives = walletDirectives;
  * @param {Boolean} reportOnly In the report mode, requests are only
  * reported to the report URL instead of blocked
  */
-exports.csp = (reportUri, reportOnly) => {
+const cspDirectives = (reportUri, reportOnly) => {
   // ================ START CUSTOM CSP URLs ================ //
 
   // Add custom CSP whitelisted URLs here. See commented example
@@ -242,10 +265,18 @@ exports.csp = (reportUri, reportOnly) => {
   // See Helmet's default directives:
   // https://github.com/helmetjs/helmet/blob/bdb09348c17c78698b0c94f0f6cc6b3968cd43f9/middlewares/content-security-policy/index.ts#L51
 
-  const directives = Object.assign({ reportUri: [reportUri] }, defaultDirectives, customDirectives);
+  const directives = withoutEmptyValues(
+    Object.assign({ reportUri: [reportUri] }, defaultDirectives, customDirectives)
+  );
   if (!reportOnly && !dev) {
     directives.upgradeInsecureRequests = [];
   }
+  return directives;
+};
+exports.cspDirectives = cspDirectives;
+
+exports.csp = (reportUri, reportOnly) => {
+  const directives = cspDirectives(reportUri, reportOnly);
 
   // See: https://helmetjs.github.io/docs/csp/
   return helmet.contentSecurityPolicy({
