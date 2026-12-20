@@ -4,6 +4,7 @@
  * src/ducks/capeswapSealed.duck.js.
  */
 import * as claimsCore from './capeswapClaimsCore';
+import configSealedProtection from '../config/configSealedProtection';
 import { apiBaseUrl } from './api';
 import { firstsFetch } from './capeswapFirsts';
 
@@ -117,6 +118,17 @@ export const claimsRefusalOf = error => {
   return typeof error?.reason === 'string' ? error.reason : null;
 };
 
+// The claims the server refuses to file: shown in the claim form, never under the order buttons
+export const CLAIM_FORM_REFUSALS = ['video-needed', 'tracking-delivered'];
+
+/**
+ * Was this error a refused claim (no unboxing video, or "never arrived" with tracking delivered)?
+ *
+ * @param {Object?} error the error the order page got
+ * @returns {boolean}
+ */
+export const isClaimFormRefusal = error => CLAIM_FORM_REFUSALS.includes(claimsRefusalOf(error));
+
 /**
  * A refusal at checkout: { kind: 'trusted', purchasesNeeded, hasLostClaim } or
  * { kind: 'sealed' }, from the error's statusText (server/api-util/capeswapClaims/checkout.js),
@@ -136,4 +148,31 @@ export const checkoutRefusalOf = error => {
     };
   }
   return text.indexOf(SEALED_PREFIX) === 0 ? { kind: 'sealed' } : null;
+};
+
+// The results the order page explains by name; any other decision is CapeSwap's own
+const NAMED_RESULTS = {
+  won: ['return-matches', 'timer'],
+  lost: ['return-not-shipped', 'deny-swap'],
+};
+
+/**
+ * How a claim ended, for the order page: 'return-matches' or 'timer' (the buyer was refunded
+ * after the return), 'refunded' (CapeSwap refunded the buyer), 'return-not-shipped' (the buyer
+ * didn't ship the return), 'deny-swap' (the return didn't match), 'denied' (CapeSwap decided
+ * for the seller), or null while there is no result.
+ *
+ * @param {Object?} metadata the order's metadata
+ * @returns {string|null}
+ */
+export const claimResultOf = metadata => {
+  const claim = metadata?.[configSealedProtection.keys.claim];
+  const named = NAMED_RESULTS[(claim?.outcome)];
+  if (!named) {
+    return null;
+  }
+  if (named.includes(claim.why)) {
+    return claim.why;
+  }
+  return claim.outcome === 'won' ? 'refunded' : 'denied';
 };

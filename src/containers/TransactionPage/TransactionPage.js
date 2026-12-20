@@ -107,7 +107,7 @@ import SealedOrderPanel, {
   showBoxPhotos,
 } from '../../components/CapeSwapSealed/SealedOrderPanel';
 import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
-import { isClaimsTx } from '../../util/capeswapSealed';
+import { isClaimsTx, isClaimFormRefusal } from '../../util/capeswapSealed';
 import configSealedProtection from '../../config/configSealedProtection';
 import { isFactorySealed } from '../../util/capeswapSealedCore';
 
@@ -915,7 +915,9 @@ export const TransactionPageComponent = props => {
           transactionRole,
           nextTransitions,
           transitionInProgress,
-          transitionError,
+          // Sealed item protection: a refused claim shows in the claim form only, not as a
+          // failed "I've received my order"
+          transitionError: isClaimFormRefusal(transitionError) ? null : transitionError,
           sendReviewInProgress,
           sendReviewError,
           onTransition,

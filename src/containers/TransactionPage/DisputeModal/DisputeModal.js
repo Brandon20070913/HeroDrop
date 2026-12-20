@@ -11,7 +11,7 @@ import { useNew12 } from '../../../util/capeswapNew12';
 import configCapeSwapTrust from '../../../config/configCapeSwapTrust';
 import configSealedProtection from '../../../config/configSealedProtection';
 import { videoLinkOf, claimNeedsVideo } from '../../../util/capeswapSealedCore';
-import { claimsRefusalOf } from '../../../util/capeswapSealed';
+import { claimsRefusalOf, CLAIM_FORM_REFUSALS } from '../../../util/capeswapSealed';
 import {
   FieldRadioButton,
   FieldTextInput,
@@ -128,9 +128,6 @@ const VideoLinkMaybe = ({ formId, intl, show, values, errors, touched }) => {
   );
 };
 
-// The claims CapeSwap's server refuses to file (sealed item protection)
-const REFUSALS = ['video-needed', 'tracking-delivered'];
-
 const DisputeForm = props => (
   <FinalForm
     {...props}
@@ -155,7 +152,7 @@ const DisputeForm = props => (
       } = fieldRenderProps;
 
       const refusal = claimsOrder ? claimsRefusalOf(disputeError) : null;
-      const errorMessageMaybe = !disputeError ? null : REFUSALS.includes(refusal) ? (
+      const errorMessageMaybe = !disputeError ? null : CLAIM_FORM_REFUSALS.includes(refusal) ? (
         <FormattedMessage id={`CapeSwapSealed.claim.refused.${refusal}`} />
       ) : (
         <FormattedMessage id="DisputeModal.disputeSubmitFailed" />
