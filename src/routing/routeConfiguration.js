@@ -29,6 +29,7 @@ const ContactDetailsPage = loadable(() => import(/* webpackChunkName: "ContactDe
 const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" */ '../containers/ShipFromPage/ShipFromPage'));
 // CapeSwap Build 8: the owner's switches page (/admin/switches)
 const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
+const CapeSwapClaimsAdminPage = loadable(() => import(/* webpackChunkName: "CapeSwapClaimsAdminPage" */ '../containers/CapeSwapClaimsAdminPage/CapeSwapClaimsAdminPage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
 // CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following
@@ -516,6 +517,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapSwitchesPage,
+    },
+    // CapeSwap sealed item protection (Fix 3): every open claim and return with its evidence.
+    // Admins only: the server checks ADMIN_USER_IDS for every request.
+    {
+      path: '/admin/claims',
+      name: 'CapeSwapClaimsAdminPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapClaimsAdminPage,
     },
     // CapeSwap Insurance Report (18): the signed-in owner's collection, ready to print. Shows
     // "not found" while the feature is switched off.

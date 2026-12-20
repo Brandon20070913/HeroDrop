@@ -59,7 +59,10 @@ export const AutopayChoice = props => {
   );
   if (!info.ready) {
     const needs = Array.isArray(info.needs) ? info.needs : [];
-    const key = needs.includes('ships-to')
+    // Sealed item protection: a factory sealed item is paid at checkout
+    const key = needs.includes('sealed')
+      ? 'needSealed'
+      : needs.includes('ships-to')
       ? 'needShipsTo'
       : needs.includes('address-fix')
       ? 'needAddressFix'

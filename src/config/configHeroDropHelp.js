@@ -64,7 +64,31 @@ const SHIP_STEP_LINE_AFTER_DELIVERY =
   'Click "I\'ve shipped this order" on the sale page and add the carrier and tracking number.';
 const GET_PAID_LINE_AFTER_DELIVERY = `CapeSwap holds the buyer's payment until the order is complete. ${ORDER_COMPLETES_AFTER_DELIVERY} The payout is then sent to your bank account: the item price minus CapeSwap's ${sellerFee}% fee, plus the shipping you charged.`;
 
+// Sealed item protection (SEALED_PROTECTION): while it is on, these lines show in place of the
+// ones they follow, like afterDeliveryLines. The lawyer reviews them before launch.
+const sealed = require('./configSealedProtection');
+const FINAL_SALE_LINE = 'Every other sale is final, unless the seller accepts returns.';
+const REPORT_PHOTOS_LINE =
+  'Then [email us](email) the photos: the item, the box and the shipping label. For a fake, add what shows it is fake. For an item that is not as described, add photos of it next to the listing photos.';
+const SEND_BACK_LINE = `You send the item back within ${days(
+  guarantee.sendBackDays
+)} of the decision, with tracking, in the condition it arrived. When the seller pays the return shipping, they send you a prepaid return label. Nothing is sent back when an item never arrived.`;
+const REFUND_LINE =
+  'When tracking shows the return is on its way, CapeSwap cancels the order and your refund is sent.';
+
 const configHeroDropHelp = {
+  sealedLines: {
+    [FINAL_SALE_LINE]: `${FINAL_SALE_LINE} Claims need proof. Sealed items need an unboxing video. Swapped returns are denied.`,
+    [REPORT_PHOTOS_LINE]: `${REPORT_PHOTOS_LINE} For a factory sealed item, add the link to your unboxing video in the claim form. It must be one unbroken video that starts with the shipping box still closed. Without it, a claim for missing parts, damage, a wrong item, a fake or an item not as described is denied.`,
+    [SEND_BACK_LINE]: `If CapeSwap approves a return, the seller sends you a prepaid return label within ${days(
+      sealed.days.returnLabel
+    )}. Send the item back within ${days(
+      sealed.days.returnShip
+    )}, with tracking, in the condition it arrived. If you don't, the claim closes and the seller is paid. Nothing is sent back when an item never arrived.`,
+    [REFUND_LINE]: `When the return arrives, the seller has ${days(
+      sealed.days.returnCheck
+    )} to check it. If it matches what they sent, or they don't answer, your refund is sent. A swapped or damaged return is denied, and the buyer's account is banned.`,
+  },
   // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place
   // of the ones they follow (the Customer Service page, its search and Ask CapeSwap)
   afterDeliveryLines: {
@@ -239,7 +263,7 @@ const configHeroDropHelp = {
               'the item is not what the listing said (wrong item, damage that was not shown, or missing parts), or',
               'the item arrived broken.',
             ],
-            'Every other sale is final, unless the seller accepts returns.',
+            FINAL_SALE_LINE,
           ],
         },
         {
@@ -249,7 +273,7 @@ const configHeroDropHelp = {
             `Report it within ${days(
               guarantee.reportDays
             )} of delivery, and always before you mark the order received. On your order page, click "Dispute order", explain what is wrong and send it.`,
-            'Then [email us](email) the photos: the item, the box and the shipping label. For a fake, add what shows it is fake. For an item that is not as described, add photos of it next to the listing photos.',
+            REPORT_PHOTOS_LINE,
             'See [How does a claim work?](#claim-steps)',
           ],
         },
@@ -267,10 +291,8 @@ const configHeroDropHelp = {
               `CapeSwap decides within ${days(
                 guarantee.decideDays
               )} by comparing the photos with the listing.`,
-              `You send the item back within ${days(
-                guarantee.sendBackDays
-              )} of the decision, with tracking, in the condition it arrived. When the seller pays the return shipping, they send you a prepaid return label. Nothing is sent back when an item never arrived.`,
-              'When tracking shows the return is on its way, CapeSwap cancels the order and your refund is sent.',
+              SEND_BACK_LINE,
+              REFUND_LINE,
             ],
             'If CapeSwap decides for the seller, the order is marked received and the seller is paid.',
           ],

@@ -9,6 +9,10 @@ import { isValidCurrencyForTransactionProcess } from '../../../../util/fieldHelp
 import { useFirst } from '../../../../util/capeswapFirsts';
 import { useOffersOn } from '../../../../util/capeswapOffers';
 import { offerInitialValues, offerUpdate } from '../CapeSwapOffers/OfferFields';
+// CapeSwap sealed item protection (Fix 5): "Only sell to trusted buyers"
+import { trustedOnlyInitialValues, trustedOnlyUpdate } from '../CapeSwapOffers/TrustedOnlyField';
+import { useSelector } from 'react-redux';
+import { sealedSettingsOf } from '../../../../ducks/capeswapSealed.duck';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -66,7 +70,15 @@ const getInitialValues = props => {
   // CapeSwap offers (Build 6): "Allow offers" and the seller's two hidden amounts
   const offerValues = offerInitialValues(listing, price?.currency || 'USD');
 
-  return { price, stock, stockTypeInfinity, ...firstsValues, ...gradedValues, ...offerValues };
+  return {
+    price,
+    stock,
+    stockTypeInfinity,
+    ...firstsValues,
+    ...gradedValues,
+    ...offerValues,
+    ...trustedOnlyInitialValues(publicData),
+  };
 };
 
 /**
@@ -119,6 +131,7 @@ const EditListingPricingAndStockPanel = props => {
   const isProtectorOn = useFirst('protector');
   // CapeSwap offers (Build 6): on only while the server setting OFFERS is "true"
   const offersOn = useOffersOn();
+  const sealedOn = useSelector(sealedSettingsOf).on;
   // Quick list (fix #28): the retail price and the protector are "Boost trust", after the
   // listing is live, and only for the item types they fit
   const itemTypeData = { categoryLevel1: listing?.attributes?.publicData?.categoryLevel1 };
@@ -236,6 +249,8 @@ const EditListingPricingAndStockPanel = props => {
               ...firstsPublicData,
               ...gradedPublicData,
               ...offers.publicData,
+              // Sealed item protection (Fix 5): nothing while it is off
+              ...(sealedOn ? trustedOnlyUpdate(values) : {}),
             };
             const firstsPublicDataMaybe =
               Object.keys(pricePublicData).length > 0 ? { publicData: pricePublicData } : {};
@@ -274,6 +289,7 @@ const EditListingPricingAndStockPanel = props => {
                   ? values.firstsProtectorPrice || null
                   : null,
                 capeswapOffersAllowed: values.capeswapOffersAllowed !== false,
+                capeswapTrustedOnly: values.capeswapTrustedOnly === true,
                 capeswapOfferAccept: values.capeswapOfferAccept || null,
                 capeswapOfferDecline: values.capeswapOfferDecline || null,
                 ...(sellFormOrder

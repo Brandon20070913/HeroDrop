@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Claims.InReviewProvider.Subject" "CapeSwap is reviewing the claim on {listingTitle}" listingTitle=transaction.listing.title}}

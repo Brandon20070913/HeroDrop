@@ -26,6 +26,11 @@ const REFUNDED = [
   'transition/auto-cancel',
   'transition/cancel-from-disputed',
   'transition/auto-cancel-from-disputed',
+  // Sealed item protection (ext/sealed-protection): refunded after the return check
+  'transition/refund-after-return-check',
+  'transition/auto-refund-after-return-check',
+  'transition/operator-refund-after-return',
+  'transition/auto-refund-from-return-review',
 ];
 // The most a budget can be: $100,000
 const MAX_BUDGET_CENTS = 10000000;

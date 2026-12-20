@@ -31,6 +31,7 @@ import { ShelfBudgetSetting } from '../../components/CapeSwapFirsts/ShelfBudget'
 import HeroesSetting from '../../components/CapeSwapHeroes/HeroesSetting';
 import { useShelfBudget } from '../../util/capeswapShelfBudget';
 import PrivateDetailsForm from './PrivateDetailsForm/PrivateDetailsForm';
+import MyBuyerRecord from '../../components/CapeSwapSealed/MyBuyerRecord';
 
 /**
  * @param {Object} props
@@ -149,6 +150,8 @@ export const ManageAccountPageComponent = props => {
           {user.id ? <ShelfBudgetSetting budget={shelfBudget} idPrefix="account" /> : null}
           {/* CapeSwap Pick your heroes (22 features, 24): the member's favorites */}
           <HeroesSetting />
+          {/* CapeSwap sealed item protection (Fix 4): the member's own record as a buyer */}
+          {user.id ? <MyBuyerRecord /> : null}
           {hasUserTypeFields ? (
             <>
               <PrivateDetailsForm

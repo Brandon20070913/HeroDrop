@@ -81,6 +81,11 @@ const CANCEL_OR_REFUND_TRANSITIONS = [
   'transition/cancel-klarna-payment',
   'transition/decline',
   'transition/expire',
+  // Sealed item protection (ext/sealed-protection): refunded after the return check
+  'transition/refund-after-return-check',
+  'transition/auto-refund-after-return-check',
+  'transition/operator-refund-after-return',
+  'transition/auto-refund-from-return-review',
 ];
 
 // The steps into "received": the buyer got the item. The buyer pressed "received", or CapeSwap
@@ -95,6 +100,10 @@ const DELIVERED_TRANSITIONS = [
   'transition/mark-received-after-carrier-delivered',
   'transition/auto-mark-received-after-carrier-delivered',
   'transition/mark-received-from-disputed',
+  // Sealed item protection (ext/sealed-protection): the claim closed for the seller (the return
+  // was not sent in time, or CapeSwap denied it after the return)
+  'transition/expire-return-shipping',
+  'transition/operator-deny-after-return',
 ];
 
 // The buyer paid

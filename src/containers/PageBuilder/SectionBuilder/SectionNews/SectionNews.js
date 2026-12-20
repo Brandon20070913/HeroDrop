@@ -9,6 +9,8 @@ import antonLatinUrl from '../../../../../node_modules/@fontsource/anton/files/a
 
 import { useConfiguration } from '../../../../context/configurationContext';
 import newsSettings from '../../../../config/configHeroDropNews';
+import { useSelector } from 'react-redux';
+import { sealedSettingsOf } from '../../../../ducks/capeswapSealed.duck';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { formatMoneyShort } from '../../../../util/currency';
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
@@ -228,6 +230,8 @@ const SectionNews = props => {
   // and the grand opening offer slide waits for opening day.
   const buyingClosed = useBuyingClosed();
   const buyingOpens = useBuyingOpens();
+  // Sealed item protection: the Guarantee slide says that claims need proof
+  const sealedOn = useSelector(sealedSettingsOf).on;
   const buyingOpensDate = formatBuyingOpens(intl, buyingOpens);
   const offerShows = showOffer && !buyingClosed;
 
@@ -476,7 +480,7 @@ const SectionNews = props => {
   const moneyValues = { sellerFee: getMoneyPercents().sellerFee };
   const starterParts = slide => ({
     title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }, slide.values) : '',
-    lines: (slide.textKeys || []).map(id =>
+    lines: [...(slide.textKeys || []), ...(sealedOn ? slide.sealedTextKeys || [] : [])].map(id =>
       intl.formatMessage({ id }, { ...moneyValues, ...slide.values })
     ),
     button:

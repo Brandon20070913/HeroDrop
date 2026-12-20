@@ -36,6 +36,8 @@ const offersCore = require('../../src/util/capeswapOffersCore');
 const capeswapOffers = require('../api-util/capeswapOffers');
 const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
+const sealedCheckout = require('../api-util/capeswapClaims/checkout');
+const { isServerRunStep } = require('../../src/util/capeswapClaimsCore');
 
 const { Money } = sharetribeSdk.types;
 
@@ -176,6 +178,11 @@ module.exports = (req, res) => {
   const tokenStore = createCookieTokenStore(req, res);
   const sdk = getSdk(req, res, tokenStore);
   const transitionName = bodyParams.transition;
+  // CapeSwap sealed item protection: marking shipped, filing a claim and the return steps run
+  // only through /api/capeswap/claims/step, with the server's checks
+  if (isServerRunStep(transitionName)) {
+    return handleError(res, sealedCheckout.notHereError(), { skipErrorLogging: true });
+  }
   // CapeSwap offers (Build 6): an offer's own steps (make, accept, counter) run only through
   // /api/capeswap/offers, where the server checks the amount. Here only the payment of an
   // accepted offer is taken, and its price is the amount the server saved on the order.
@@ -253,6 +260,15 @@ module.exports = (req, res) => {
       const transaction = showTransactionResponse.data.data;
       const listing = getListingRelationShip(showTransactionResponse.data);
       orderListing = listing;
+      // CapeSwap sealed item protection: "Only sell to trusted buyers" and, on a factory sealed
+      // item, the unboxing video box (see initiate-privileged.js)
+      bodyParams = await sealedCheckout.checkedCheckout({
+        sdk,
+        listing,
+        bodyParams,
+        transition: transitionName,
+        isSpeculative: !!isSpeculative,
+      });
       // CapeSwap deals (22 features, Batch 3): null while every money feature is off. A
       // bundle can only be started as a new order, never by a later step.
       deals = await capeswapDeals.resolveDeals({
@@ -403,6 +419,14 @@ module.exports = (req, res) => {
           })
         )
         .end();
+      // CapeSwap sealed item protection: see the same lines in initiate-privileged.js
+      if (!isSpeculative) {
+        sealedCheckout.saveSealedAck({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          bodyParams,
+        });
+      }
       // CapeSwap Rewards: see the same lines in initiate-privileged.js
       if (!isSpeculative && rewards) {
         capeswapRewards.notePayment({
@@ -419,7 +443,8 @@ module.exports = (req, res) => {
         skipErrorLogging:
           heroDropPromo.isPromoError(e) ||
           capeswapBuyerPause.isPausedError(e) ||
-          capeswapOffers.isOfferError(e),
+          capeswapOffers.isOfferError(e) ||
+          sealedCheckout.isSealedCheckoutError(e),
       });
     })
     .then(() => {

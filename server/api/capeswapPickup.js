@@ -23,6 +23,7 @@ const {
   sendOk,
 } = require('../api-util/capeswapFirsts/routeHelpers');
 const pickup = require('../api-util/capeswapPickup/pickup');
+const { getTrustedSdk } = require('../api-util/sdk');
 
 const { UUID } = types;
 
@@ -131,7 +132,7 @@ const confirm = async (req, res) => {
   if (!order) {
     return null;
   }
-  const { id, role, sdk } = order;
+  const { id, role } = order;
   if (role !== 'provider') {
     return sendError(res, 'not-allowed');
   }
@@ -168,8 +169,11 @@ const confirm = async (req, res) => {
             })
           : sendError(res, 'bad-request', { reason: 'wrong', triesLeft: next.triesLeft });
       }
-      // The right code: the seller's own "handed over" step
-      await sdk.transactions.transition({
+      // The right code: the seller's own "handed over" step. With the seller's trusted session:
+      // on the sealed item protection process this step is server-only (a pickup order needs
+      // no box photos, it is handed over in person).
+      const trustedSdk = await getTrustedSdk(req, res);
+      await trustedSdk.transactions.transition({
         id: new UUID(id),
         transition: pickup.HANDOFF_TRANSITION,
         params: {},

@@ -55,6 +55,7 @@ const { startSellerStats } = require('./api-util/capeswapSellerStats');
 const { checkConsoleFees } = require('./api-util/capeswapMoneyCheck');
 const { startEventWatcher } = require('./api-util/capeswapEvents');
 const { startDeliveryWatch } = require('./api-util/capeswapLaunchBasics/deliveryWatch');
+const { startReturnWatch } = require('./api-util/capeswapClaims/returnWatch');
 const { startUnshippedAlert } = require('./api-util/capeswapSellerReliability/unshippedAlert');
 const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
@@ -465,6 +466,9 @@ const server = app.listen(PORT, () => {
   // CapeSwap launch basics, Build 5: asks the carriers (Shippo) once an hour which shipped
   // orders were delivered. Off unless Build 5 is on and SHIPPO_API_KEY is set.
   startDeliveryWatch();
+  // CapeSwap sealed item protection: once an hour, returns that tracking shows delivered, and the
+  // outcome of claims a timer closed. Off unless CLAIMS_FROM_PROCESS_VERSION is set.
+  startReturnWatch();
   // CapeSwap seller reliability, Build 6: once a day, the owner's list of paid orders not
   // shipped after 7 days. It only reads orders. Off unless Build 6 is on.
   startUnshippedAlert();

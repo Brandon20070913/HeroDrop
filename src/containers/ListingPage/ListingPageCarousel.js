@@ -87,6 +87,8 @@ import itemCss from './ItemPage.module.css';
 // in the style guide, so the build doesn't warn about the order of style files.
 import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import GuaranteeBadge from './GuaranteeBadge/GuaranteeBadge';
+// CapeSwap sealed item protection: "Factory sealed: Yes/No", the video rule, trusted buyers
+import SealedListingNote from '../../components/CapeSwapSealed/SealedListingNote';
 import { FactTagsDetails, TrustChips, TrustDetails } from './TrustChips/TrustChips';
 import AskThisItem, { AskJumpButton } from './AskThisItem/AskThisItem';
 import ListingQuestions from '../../components/CapeSwapQuestions/ListingQuestions';
@@ -676,6 +678,7 @@ export const ListingPageComponent = props => {
       {!isOwnAfterMount && currentListing.attributes?.state === LISTING_STATE_PUBLISHED ? (
         <GuaranteeBadge />
       ) : null}
+      <SealedListingNote listing={currentListing} />
     </>
   );
   const cartPart = (

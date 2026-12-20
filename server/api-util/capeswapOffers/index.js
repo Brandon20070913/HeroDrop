@@ -37,6 +37,10 @@ const capeswapDeals = require('../capeswapDeals');
 const { transactionLineItems } = require('../lineItems');
 const { fetchCommission } = require('../sdk');
 const autopay = require('./autopay');
+// CapeSwap sealed item protection (SEALED_PROTECTION): new offers start on the claims process,
+// and "Only sell to trusted buyers" is checked here too
+const sealedCore = require('../../../src/util/capeswapSealedCore');
+const sealedSwitches = require('../capeswapClaims/switches');
 
 const { UUID } = sharetribeSdk.types;
 
@@ -436,6 +440,17 @@ const makeOffer = async params => {
   if (limit) {
     throw createOfferError(limit);
   }
+  // Sealed item protection: a listing for trusted buyers only ($500 and up) takes offers from
+  // trusted buyers only (3 completed purchases, no lost claims), from the same orders
+  if (
+    sealedSwitches.isSealedProtectionOn(env) &&
+    sealedCore.trustedOnlyApplies(listing.attributes) &&
+    !sealedCore.isTrustedRecord(sealedCore.buyerRecordOf(txs))
+  ) {
+    throw createOfferError('trusted-only', 403, {
+      capeswapTrustedOnly: sealedCore.trustedGapOf(sealedCore.buyerRecordOf(txs)),
+    });
+  }
   // A buyer the seller blocked can't make an offer either (while Block is on)
   try {
     await capeswapBlocks.assertBuyerNotBlocked({
@@ -500,7 +515,7 @@ const makeOffer = async params => {
           params: stepParams,
         })
       : await trustedSdk.transactions.initiate({
-          processAlias: autopay.processAliasFor(env),
+          processAlias: sealedSwitches.startAliasFor(autopay.processAliasFor(env), env),
           transition,
           params: { listingId: listing.id, ...stepParams },
         });

@@ -32,6 +32,11 @@ const BUYER_CLAIM_TRANSITIONS = [
 const REFUNDED_FROM_CLAIM_TRANSITIONS = [
   'transition/cancel-from-disputed',
   'transition/auto-cancel-from-disputed',
+  // Sealed item protection (ext/sealed-protection): refunded after the return check
+  'transition/refund-after-return-check',
+  'transition/auto-refund-after-return-check',
+  'transition/operator-refund-after-return',
+  'transition/auto-refund-from-return-review',
 ];
 
 const attributesOf = tx => tx?.attributes || tx || {};

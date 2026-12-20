@@ -1,0 +1,151 @@
+/* CapeSwap sealed item protection: the order page cards and the notes at checkout */
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+/* The box photo slots: two per row on a phone, three from tablets on */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.slotImage,
+.slotEmpty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background-color: var(--colorWhite);
+  object-fit: cover;
+}
+
+.slotEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: 1px dashed var(--hd-line);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--hd-text-2);
+}
+
+.slotName {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.slotSaved {
+  font-weight: var(--fontWeightRegular);
+  color: var(--colorSuccess);
+}
+
+/* A text box with its label, in a card */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.label {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--hd-line);
+  border-radius: 10px;
+  background-color: var(--colorWhite);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-ink);
+}
+
+.success {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorSuccess);
+}
+
+.link {
+  font-weight: var(--fontWeightSemiBold);
+  text-decoration: underline;
+}
+
+/* The checkout's sealed note and its checkbox */
+.checkoutBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 18px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background-color: var(--hd-tile);
+}
+
+.checkLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  cursor: pointer;
+}
+
+.checkInput {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0 0;
+  accent-color: var(--hd-ink);
+}
+
+/* "Claims need proof. ..." under a Guarantee line */
+.proofLine {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}

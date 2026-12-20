@@ -89,4 +89,99 @@ Questions? Contact us at [support@capeswap.com](mailto:support@capeswap.com).`,
   },
 };
 
+// CapeSwap sealed item protection (SEALED_PROTECTION): the same page and part with the new
+// rules. They show only while the protection is on; the lawyer reviews them before launch
+// (SEALED_PROTECTION_REPORT.md lists what changed).
+configSellerProtectionWording.sealedPage = {
+  ...configSellerProtectionWording.page,
+  description:
+    'How CapeSwap protects sellers: buyers pay before you ship, every claim needs proof, sealed items need an unboxing video, and no refund goes out before you check the return.',
+  shortVersion:
+    'Buyers pay before you ship, and CapeSwap holds the payment until the order is complete. Every claim against you needs proof. Sealed items need the buyer\'s unboxing video, and no refund goes out until you check the return. Ship on time, with tracking, and follow the packing rules.',
+  text: `## Payment comes first
+
+- The buyer pays when they order. You ship only after the order is paid.
+- CapeSwap holds the payment until the order is complete, then sends it to your bank account. {orderCompletes}
+- Deals made outside CapeSwap are not covered. Keep every payment here.
+
+## Claims need proof
+
+- A claim without photos is denied, except when the item never arrived.
+- When tracking shows delivery to the address on the order, a "never arrived" claim is denied. Over $500, the signature is the proof.
+- **Factory sealed items:** a claim for missing parts, damage, a wrong item, a fake, or an item not as described needs the buyer's unboxing video. It must be one unbroken video that starts with the shipping box still closed. No video, no claim.
+- You get 2 days to answer a claim with your side and your photos.
+- CapeSwap decides within 2 days by comparing the photos with the listing.
+- If CapeSwap decides for you, the order is marked received and you are paid.
+
+## Sealed items: photos before you ship
+
+- Before you can mark a factory sealed order shipped, add photos of the sealed box: all six sides, the factory seal and the barcode. Add the edition number too, if the item has one.
+- You can also add the number of a tamper-proof sticker.
+- The buyer sees these photos. CapeSwap uses them if there is a claim.
+
+## No refund until you check the return
+
+- If CapeSwap approves a return, you add a prepaid return label within 2 days. You pay for the label.
+- The buyer ships the item back within 5 days, with tracking. If they don't, the claim closes and you are paid.
+- When the return arrives, you have 2 days to open it on video or with photos and say if it matches what you sent.
+- If it matches, or you don't answer in 2 days, the buyer gets a full refund.
+- If it doesn't match, CapeSwap compares your box photos, the buyer's unboxing video and your return video or photos. A swapped or damaged return is denied: you are paid and the buyer is banned.
+- Your payout stays on hold until the claim is closed.
+
+## Buyers who break the rules
+
+- False claims and lost claims count as failed deals.
+- 3 failed deals pause a buyer's buying for 30 days.
+- 5 failed deals ban the account until the buyer contacts CapeSwap.
+- You can block and report any member.
+
+## Know your buyer
+
+- Every order shows the buyer's record: completed purchases, their rating from sellers, claims filed and claims lost.
+- You can review buyers after an order, and other sellers see that rating.
+- On listings of $500 or more, you can choose to sell only to trusted buyers: 3 completed purchases and no lost claims.
+
+## How to protect yourself
+
+- Show every flaw in your photos and describe it in your listing.
+- Ship within 3 business days of the order being paid.
+- Use tracking, and send the tracking number in the order chat the day it ships.
+- Follow the packing rules on [Shipping rules](/p/shipping).
+- Over $500, ship with signature confirmation and insurance for the full price.
+
+## What Seller Protection does not cover
+
+- A sale paid for outside CapeSwap.
+- An item that is fake or not what the listing said. The buyer gets a full refund once you check the return, and you pay the return shipping. See [Returns and refunds](/p/returns-and-refunds).
+- An item lost or broken in shipping. You are responsible until the carrier delivers it. See [Shipping rules](/p/shipping).
+
+---
+
+Questions? Contact us at [support@capeswap.com](mailto:support@capeswap.com).`,
+};
+configSellerProtectionWording.sealedLostOrBroken = {
+  ...configSellerProtectionWording.lostOrBroken,
+  text: configSellerProtectionWording.lostOrBroken.text.replace(
+    'Once the return is on its way, the buyer gets a full refund.',
+    'Once you check the return, the buyer gets a full refund.'
+  ),
+};
+
+/**
+ * The words to show: with the sealed item protection rules while it is on.
+ *
+ * @param {boolean} sealedOn
+ * @returns {Object} { page, lostOrBroken }
+ */
+configSellerProtectionWording.wordingFor = sealedOn =>
+  sealedOn
+    ? {
+        page: configSellerProtectionWording.sealedPage,
+        lostOrBroken: configSellerProtectionWording.sealedLostOrBroken,
+      }
+    : {
+        page: configSellerProtectionWording.page,
+        lostOrBroken: configSellerProtectionWording.lostOrBroken,
+      };
+
 module.exports = configSellerProtectionWording;

@@ -75,6 +75,8 @@ const configHeroDropNews = {
       color: 'ink',
       titleKey: 'HeroDrop.news.guarantee.title',
       textKeys: ['HeroDrop.news.guarantee.text'],
+      // Sealed item protection (SEALED_PROTECTION): one more line while it is on
+      sealedTextKeys: ['CapeSwapSealed.proofLine'],
       buttonKey: 'HeroDrop.news.guarantee.button',
       // The Returns and refunds page is the CapeSwap Guarantee page
       buttonLink: '/p/returns-and-refunds',

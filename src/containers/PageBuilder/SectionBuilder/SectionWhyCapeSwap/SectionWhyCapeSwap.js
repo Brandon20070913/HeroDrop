@@ -10,6 +10,7 @@ import PerkIcon from '../../../../components/PerkIcon/PerkIcon';
 
 import { HomeHeading, SeeAllButton, homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
 import css from './SectionWhyCapeSwap.module.css';
+import { GuaranteeProofLine } from '../../../../components/CapeSwapSealed/SealedListingNote';
 
 const DEFAULT_PERKS_PAGE = '/why-capeswap';
 
@@ -70,6 +71,10 @@ const SectionWhyCapeSwap = props => {
                       values={perk.values}
                     />
                   </p>
+                  {perk.id === 'guarantee' ? (
+                    // Sealed item protection (Fix 6): claims need proof
+                    <GuaranteeProofLine className={css.perkText} />
+                  ) : null}
                 </span>
               </li>
             ))}

@@ -76,6 +76,11 @@ const REFUNDED_TRANSITIONS = [
   'transition/decline',
   'transition/operator-decline',
   'transition/expire',
+  // Sealed item protection (ext/sealed-protection): refunded after the return check
+  'transition/refund-after-return-check',
+  'transition/auto-refund-after-return-check',
+  'transition/operator-refund-after-return',
+  'transition/auto-refund-from-return-review',
 ];
 
 /**

@@ -35,6 +35,13 @@ const { isBuyingOn } = require('../capeswapBuying/switches');
 const { calculateTotalForCustomer } = require('../lineItemHelpers');
 const { assertShipsToAddress } = require('../capeswapShipsTo/checkoutCountry');
 const labelsPayout = require('../capeswapLabels/payoutLine');
+// CapeSwap sealed item protection: a factory sealed item is paid at checkout, where the buyer
+// agrees to film the unboxing. It is never paid automatically while the protection is on.
+const { isFactorySealed } = require('../../../src/util/capeswapSealedCore');
+const { isSealedProtectionOn } = require('../capeswapClaims/switches');
+
+const isSealedListing = (listing, env) =>
+  isSealedProtectionOn(env) && isFactorySealed(listing?.attributes?.publicData);
 
 const rules = () => settings.offers || {};
 
@@ -129,6 +136,7 @@ const sheetInfoFor = async ({ sdk, listing, env = process.env }) => {
     const { card, address } = await setupOf(sdk);
     const shipsThere = !!address && shipsToAddress(listing, address, env);
     const needs = [
+      ...(isSealedListing(listing, env) ? ['sealed'] : []),
       ...(card ? [] : ['card']),
       ...(address ? [] : ['address']),
       ...(address && usAddressNeedsFix(address) ? ['address-fix'] : []),
@@ -169,6 +177,9 @@ const choiceFor = async params => {
   const { env = process.env, now = Date.now() } = params;
   if (!isAutopayOn(env) || !orderCanRunIt || !ships(listing)) {
     throw fail('autopay-off');
+  }
+  if (isSealedListing(listing, env)) {
+    throw fail('autopay-sealed');
   }
   const { user, card, address } = await setupOf(sdk);
   if (!card) {
@@ -237,6 +248,10 @@ const payAccepted = async params => {
   const { env = process.env, now = Date.now() } = params;
   const choice = note?.autopayOk === true ? note.autopay : null;
   if (!client || !isAutopayOn(env) || !choice || choice.forInCents !== note.acceptedInCents) {
+    return null;
+  }
+  // (a sealed item is paid by hand at checkout, with the unboxing video box)
+  if (isSealedListing(listing, env)) {
     return null;
   }
 

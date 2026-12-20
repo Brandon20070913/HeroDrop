@@ -5817,6 +5817,71 @@ exports[`InboxPage InboxItem: default-purchase process with "item" InboxItem wit
 </div>
 `;
 
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/add-return-label 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-ADD_RETURN_LABEL-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-requested.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
 exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/auto-cancel 1`] = `
 <div
   class="item"
@@ -6121,6 +6186,136 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         >
           <span>
             InboxPage.default-purchase.received.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/auto-refund-after-return-check 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-AUTO_REFUND_AFTER_RETURN_CHECK-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateConcluded stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.canceled.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/auto-refund-from-return-review 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-AUTO_REFUND_FROM_RETURN_REVIEW-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateConcluded stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.canceled.status
           </span>
         </div>
       </div>
@@ -6613,6 +6808,71 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/decline-return 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-DECLINE_RETURN-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-review.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
 exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/dispute 1`] = `
 <div
   class="item"
@@ -6982,6 +7242,201 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         >
           <span>
             InboxPage.default-purchase.reviewed.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-return-delivery 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-EXPIRE_RETURN_DELIVERY-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-review.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-return-label 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-EXPIRE_RETURN_LABEL-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-review.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-return-shipping 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-EXPIRE_RETURN_SHIPPING-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.received.status
           </span>
         </div>
       </div>
@@ -7454,6 +7909,266 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/mark-return-received 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-MARK_RETURN_RECEIVED-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-delivered.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/mark-return-shipped 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-MARK_RETURN_SHIPPED-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-shipped.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-add-return-label 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-OPERATOR_ADD_RETURN_LABEL-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-requested.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-approve-return 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-OPERATOR_APPROVE_RETURN-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-label-due.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
 exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-confirm-klarna-payment 1`] = `
 <div
   class="item"
@@ -7518,6 +8233,71 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
           class="notificationDot"
         />
       </div>
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-deny-after-return 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-OPERATOR_DENY_AFTER_RETURN-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.received.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
     </div>
   </a>
 </div>
@@ -7762,6 +8542,201 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         >
           <span>
             InboxPage.default-purchase.delivered.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-mark-return-delivered 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-OPERATOR_MARK_RETURN_DELIVERED-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.return-delivered.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/operator-refund-after-return 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-OPERATOR_REFUND_AFTER_RETURN-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateConcluded stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.canceled.status
+          </span>
+        </div>
+      </div>
+    </div>
+    <div
+      class="itemMeta"
+    >
+      <time
+        class="itemDate"
+        datetime="2022-01-15T00:00:00.000Z"
+      >
+        2022-01-15
+      </time>
+      <div
+        class="rowNotificationDot"
+      />
+    </div>
+  </a>
+</div>
+`;
+
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/refund-after-return-check 1`] = `
+<div
+  class="item"
+>
+  <a
+    class="itemLink"
+    href="/sale/id-purchase-REFUND_AFTER_RETURN_CHECK-sale"
+  >
+    <div
+      class="itemThumb thumbTint3"
+    />
+    <div
+      class="itemText"
+    >
+      <div
+        class="itemTitle"
+      >
+        listing1 title
+      </div>
+      <div
+        class="itemUsername"
+      >
+        <span
+          class="itemUsernameText"
+          translate="no"
+        >
+          customer display name
+        </span>
+      </div>
+      <div
+        class="itemDetails"
+      >
+        <span>
+          InboxPage.quantity
+        </span>
+      </div>
+      <div
+        class="itemState"
+      >
+        <div
+          class="stateName stateConcluded stateNoActionNeeded"
+        >
+          <span>
+            InboxPage.default-purchase.canceled.status
           </span>
         </div>
       </div>

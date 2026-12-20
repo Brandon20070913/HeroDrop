@@ -30,6 +30,10 @@ const RECEIVED_TRANSITIONS = [
   'transition/operator-mark-carrier-delivered',
   'transition/mark-received-after-carrier-delivered',
   'transition/auto-mark-received-after-carrier-delivered',
+  // Sealed item protection (ext/sealed-protection): the claim closed for the seller (the return
+  // was not sent in time, or CapeSwap denied it after the return)
+  'transition/expire-return-shipping',
+  'transition/operator-deny-after-return',
   'transition/auto-complete',
   'transition/review-1-by-provider',
   'transition/review-2-by-provider',

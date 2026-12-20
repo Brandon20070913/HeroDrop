@@ -19,6 +19,7 @@ import { isBlockedOrderError } from '../../util/capeswapSafety';
 // CapeSwap launch switch (LAUNCH_MODE): buying closed while this page was open
 import { isBuyingClosedError } from '../../util/capeswapLaunchMode';
 import { pauseOfError } from '../../util/capeswapBuyerPauseCore';
+import { checkoutRefusalOf } from '../../util/capeswapSealed';
 import { NamedLink } from '../../components';
 
 // CapeSwap Ships to my country (22 features, 12): the server refused the address's country
@@ -133,6 +134,20 @@ export const getErrorMessages = (
 
   const initiatePause = pauseOfError(initiateOrderError);
   const speculatePause = pauseOfError(speculateTransactionError);
+  // CapeSwap sealed item protection: "trusted buyers only", or the unboxing video box
+  const initiateRefusal = checkoutRefusalOf(initiateOrderError);
+  const speculateRefusal = checkoutRefusalOf(speculateTransactionError);
+  const refusalMessage = refusal =>
+    refusal.kind === 'sealed' ? (
+      <FormattedMessage id="CapeSwapSealed.checkout.ackMissing" />
+    ) : refusal.hasLostClaim ? (
+      <FormattedMessage id="CapeSwapSealed.trusted.checkoutLostClaim" />
+    ) : (
+      <FormattedMessage
+        id="CapeSwapSealed.trusted.checkout"
+        values={{ count: refusal.purchasesNeeded }}
+      />
+    );
 
   // We want to show one error at a time for the real transition
   if (listingNotFound) {
@@ -156,6 +171,8 @@ export const getErrorMessages = (
     );
   } else if (initiatePause) {
     initiateOrderErrorMessage = buyerPauseMessage(initiatePause);
+  } else if (initiateRefusal) {
+    initiateOrderErrorMessage = refusalMessage(initiateRefusal);
   } else if (isBlockedOrderError(initiateOrderError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer
     initiateOrderErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
@@ -234,6 +251,8 @@ export const getErrorMessages = (
     speculateErrorMessage = <FormattedMessage id="HeroDrop.launchMode.checkoutError" />;
   } else if (speculatePause) {
     speculateErrorMessage = buyerPauseMessage(speculatePause);
+  } else if (speculateRefusal) {
+    speculateErrorMessage = refusalMessage(speculateRefusal);
   } else if (isBlockedOrderError(speculateTransactionError)) {
     // CapeSwap Block (22 features, 5): the seller blocked this buyer
     speculateErrorMessage = <FormattedMessage id="HeroDrop.safety.blocked.checkout" />;
@@ -285,6 +304,7 @@ export const getErrorMessages = (
   const speculateTransactionErrorMessageParagraph =
     speculateTransactionError &&
     !speculatePause &&
+    !speculateRefusal &&
     !isTransactionInitiateMissingStripeAccountError(speculateTransactionError) ? (
       <p className={css.speculateError}>
         <FormattedMessage id="CheckoutPage.speculateTransactionError" />

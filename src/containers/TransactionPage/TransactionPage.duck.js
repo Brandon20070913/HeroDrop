@@ -11,7 +11,9 @@ import {
   stringifyDateToISO8601,
 } from '../../util/dates';
 import { isTransactionsTransitionInvalidTransition, storableError } from '../../util/errors';
-import { transactionLineItems, transitionPrivileged } from '../../util/api';
+import { transactionLineItems, transitionPrivileged, capeswapClaimsStep } from '../../util/api';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { runsThroughClaimsServer } from '../../util/capeswapSealed';
 import * as log from '../../util/log';
 import {
   updatedEntities,
@@ -348,8 +350,23 @@ const makeTransitionPayloadCreator = (
         expand: true,
       },
     });
+  // CapeSwap sealed item protection: on an order on the claims process, marking shipped, filing
+  // a claim and the return steps go through CapeSwap's server, which checks the box photos, the
+  // unboxing video and the return first. claimsExtras: { videoUrl, carrier, number, note }, for
+  // that server only.
+  const { claimsExtras, ...stepParams } = params || {};
   const normalTransition = () =>
-    sdk.transactions.transition({ id: txId, transition: transitionName, params }, { expand: true });
+    sdk.transactions.transition(
+      { id: txId, transition: transitionName, params: stepParams },
+      { expand: true }
+    );
+  const claimsTransition = () =>
+    capeswapClaimsStep({
+      transactionId: txId?.uuid,
+      transition: transitionName,
+      params: stepParams,
+      ...(claimsExtras || {}),
+    });
   // Negotiation process / accept update: check if payin total has changed
   const acceptUpdateTransition = () =>
     sdk.transactions.show({ id: txId }, { expand: true }).then(response => {
@@ -367,7 +384,13 @@ const makeTransitionPayloadCreator = (
       );
     });
 
-  const makeCall = process?.isPrivileged(transitionName)
+  const makeCall = runsThroughClaimsServer(
+    transaction,
+    transitionName,
+    sealedSettingsOf(getState())
+  )
+    ? claimsTransition
+    : process?.isPrivileged(transitionName)
     ? privilegedTransition
     : isNegotiationProcess(processName) && transitionName === process.transitions.ACCEPT_UPDATE
     ? acceptUpdateTransition
