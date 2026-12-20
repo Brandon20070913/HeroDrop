@@ -42,6 +42,9 @@ const proofCore = require('../../../src/util/capeswapProofCore');
 const { isFirstOn } = require('./switches');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { gradedFactsOf } = require('../../../src/util/capeswapGradesCore');
+// Sealed item protection: a claim on the claims process is decided on /admin/claims
+const { isClaimsOrder } = require('../../../src/util/capeswapClaimsCore');
+const claimsSwitches = require('../capeswapClaims/switches');
 
 const PHOTO_VARIANT = 'scaled-small';
 const LIST_CACHE_MS = 30 * 1000;
@@ -193,6 +196,11 @@ const listQueues = async (client, { fresh = false } = {}) => {
         const state = proofCore.returnStateOf(meta);
         const isClaim = !state && CLAIM_TRANSITIONS.includes(tx.attributes?.lastTransition || '');
         if (!isClaim && state?.status !== 'mismatch') {
+          return;
+        }
+        // (an order on the sealed item protection process: its claim and return are on the
+        // Claims page, with the return check)
+        if (isClaim && isClaimsOrder(tx.attributes, claimsSwitches.fromVersion())) {
           return;
         }
         const listingId = idOf(tx.relationships?.listing?.data?.id);

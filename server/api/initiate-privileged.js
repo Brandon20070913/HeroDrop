@@ -31,6 +31,7 @@ const offersCore = require('../../src/util/capeswapOffersCore');
 const capeswapOffers = require('../api-util/capeswapOffers');
 const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
+const sealedCheckout = require('../api-util/capeswapClaims/checkout');
 
 const { Money } = sharetribeSdk.types;
 
@@ -107,6 +108,9 @@ module.exports = (req, res) => {
   bodyParams = firstsCheckout.withCheckedChoices(bodyParams);
   // CapeSwap Send as a gift (22 features, 10): the gift box and its message are checked too
   bodyParams = withCheckedGift(bodyParams);
+  // CapeSwap sealed item protection (SEALED_PROTECTION): while it is on, a new order starts on
+  // the claims process version (the same steps and prices, plus the return check)
+  bodyParams = sealedCheckout.withClaimsAlias(bodyParams);
   const transitionName = bodyParams.transition;
   // CapeSwap offers (Build 6): an offer starts only through /api/capeswap/offers, where the
   // server checks the amount. Never here.
@@ -217,6 +221,16 @@ module.exports = (req, res) => {
     .then(async ([showListingResponse, fetchAssetsResponse, promoAllowed, isGoldBuyer]) => {
       const listing = showListingResponse.data.data;
       orderListing = listing;
+      // CapeSwap sealed item protection: "Only sell to trusted buyers" ($500 and up) is checked
+      // from the buyer's own orders, and a factory sealed item needs the buyer's unboxing video
+      // box. Nothing changes while the switch is off.
+      bodyParams = await sealedCheckout.checkedCheckout({
+        sdk,
+        listing,
+        bodyParams,
+        transition: transitionName,
+        isSpeculative: !!isSpeculative,
+      });
       deals = await capeswapDeals.resolveDeals({
         sdk,
         listing,
@@ -363,6 +377,15 @@ module.exports = (req, res) => {
           })
         )
         .end();
+      // CapeSwap sealed item protection: the buyer's unboxing video "yes" and its time, on the
+      // order (after the answer was sent)
+      if (!isSpeculative) {
+        sealedCheckout.saveSealedAck({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          bodyParams,
+        });
+      }
       // CapeSwap Rewards: note on the new order whether the buyer is Premium or Gold right now
       // (after the answer was sent, so the checkout never waits for it)
       if (!isSpeculative && rewards) {
@@ -383,7 +406,8 @@ module.exports = (req, res) => {
           capeswapDeals.isBundleError(e) ||
           capeswapBuyerPause.isPausedError(e) ||
           capeswapOffers.isOfferError(e) ||
-          capeswapKlarna.isKlarnaError(e),
+          capeswapKlarna.isKlarnaError(e) ||
+          sealedCheckout.isSealedCheckoutError(e),
       });
     })
     .then(() => {

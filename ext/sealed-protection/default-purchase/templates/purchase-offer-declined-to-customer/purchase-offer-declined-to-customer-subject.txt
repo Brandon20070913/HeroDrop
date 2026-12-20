@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Offers.DeclinedToCustomer.Subject" "Your offer on {listingTitle} was declined" listingTitle=transaction.listing.title}}

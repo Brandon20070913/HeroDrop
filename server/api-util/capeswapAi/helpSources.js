@@ -28,7 +28,8 @@ const { isNew12On } = require('../capeswapNew12/switches');
 const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
 const { withSwitchQuestions } = require('../../../src/util/capeswapHelpQuestions');
 const { isBuyingOn } = require('../capeswapBuying/switches');
-const sellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
+const allSellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
+const { isSealedProtectionOn } = require('../capeswapClaims/switches');
 const { orderCompletesSentence } = require('../../../src/config/configOrderCompletes');
 const {
   hasPlaceholder,
@@ -134,9 +135,13 @@ const customerServiceSources = () =>
   // Launch basics, Build 5: while it is on, the payout is counted from delivery
   // Questions about a part of the site with its own switch count only while it is on
   withSwitchQuestions(
-    isLaunchBasicOn('payoutAfterDelivery')
-      ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
-      : help.topics || [],
+    // Sealed item protection: the claim answers with the new rules while it is on
+    withSwappedAnswers(
+      isLaunchBasicOn('payoutAfterDelivery')
+        ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
+        : help.topics || [],
+      isSealedProtectionOn() ? help.sealedLines : null
+    ),
     help.switchQuestions,
     id => isBuyingOn(id)
   ).reduce(
@@ -169,6 +174,8 @@ const textsOf = (prefix, keys, values) =>
  */
 const siteSources = () => {
   const sources = [];
+  // Sealed item protection: the new rules while SEALED_PROTECTION is on
+  const sellerProtectionWording = allSellerProtectionWording.wordingFor(isSealedProtectionOn());
   // Launch basics, Build 4: Seller Protection, once it is on and its words are final
   if (isLaunchBasicOn('sellerProtection') && !hasPlaceholder(sellerProtectionWording.page)) {
     sources.push({
@@ -292,6 +299,7 @@ const loadPage = async (sdk, pageId) => {
       alias: 'latest',
     });
     const data = response?.data?.data;
+    const sellerProtectionWording = allSellerProtectionWording.wordingFor(isSealedProtectionOn());
     // Launch basics, Build 4: "Lost or broken in shipping", once it is on and its words are final
     const lostOrBrokenOn =
       pageId === policy.pages?.shipping &&

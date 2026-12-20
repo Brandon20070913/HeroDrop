@@ -132,6 +132,13 @@ export const transitionPrivileged = body => {
   return post('/api/transition-privileged', body);
 };
 
+// CapeSwap sealed item protection: marking shipped, filing a claim and the return steps of an
+// order on the claims process. The server checks the box photos, the video and the return
+// first. body: { transactionId, transition, params, videoUrl, carrier, number, note }
+export const capeswapClaimsStep = body => {
+  return post('/api/capeswap/claims/step', body);
+};
+
 // HeroDrop grand opening offer: ask the server whether the signed-in buyer may use a promo code.
 // The answer is { valid: true } or { valid: false, reason }.
 //

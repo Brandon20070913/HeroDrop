@@ -12,6 +12,7 @@ const { new12Switches } = require('./api-util/capeswapNew12/switches');
 const { isLabelsOn } = require('./api-util/capeswapLabels/setup');
 const { browserBuyingSwitches } = require('./api-util/capeswapBuying/switches');
 const { launchMode } = require('./api-util/capeswapLaunchMode');
+const { browserSealedSettings } = require('./api-util/capeswapClaims/switches');
 const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
 const { copyrightAgentFromEnv } = require('../src/util/capeswapCopyrightAgentCore');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
@@ -73,6 +74,9 @@ exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
   // CapeSwap launch switch (LAUNCH_MODE): sellers_only or open, and the day buying opens
   // (src/ducks/capeswapLaunchMode.duck.js)
   store.dispatch({ type: 'app/capeswapLaunchMode/SET', payload: launchMode() });
+  // CapeSwap sealed item protection: on or off, and the claims process version
+  // (src/ducks/capeswapSealed.duck.js)
+  store.dispatch({ type: 'app/capeswapSealed/SET', payload: browserSealedSettings() });
   // CapeSwap rights-owner help page: the copyright agent's details from the server's settings
   // (src/ducks/capeswapCopyrightAgent.duck.js). An empty setting hides its line.
   store.dispatch({

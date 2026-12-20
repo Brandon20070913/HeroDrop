@@ -7,7 +7,14 @@ jest.mock('../api-util/capeswapFirsts/routeHelpers', () => {
   return { ...actual, requireUser: jest.fn() };
 });
 
+// The handed-over step runs with the seller's trusted session (sealed item protection)
+jest.mock('../api-util/sdk', () => {
+  const actual = jest.requireActual('../api-util/sdk');
+  return { ...actual, getTrustedSdk: jest.fn() };
+});
+
 const { requireUser } = require('../api-util/capeswapFirsts/routeHelpers');
+const { getTrustedSdk } = require('../api-util/sdk');
 const { setIntegrationClientForTests } = require('../api-util/capeswapIntegration');
 const pickup = require('../api-util/capeswapPickup/pickup');
 const { status, confirm } = require('./capeswapPickup');
@@ -106,6 +113,7 @@ const SELLER = 'the-seller';
 const call = async (handler, w, { userId, body, id = TX, withClient = true } = {}) => {
   setIntegrationClientForTests(withClient ? w.client : null);
   requireUser.mockResolvedValue({ userId: userId === SELLER ? w.seller : userId, sdk: w.sdk });
+  getTrustedSdk.mockResolvedValue(w.sdk);
   const res = fakeRes();
   await handler({ params: { id }, body }, res);
   return res;
@@ -114,6 +122,7 @@ const call = async (handler, w, { userId, body, id = TX, withClient = true } = {
 afterEach(() => {
   setIntegrationClientForTests(null);
   requireUser.mockReset();
+  getTrustedSdk.mockReset();
 });
 
 describe('GET /api/capeswap/pickup/:id', () => {

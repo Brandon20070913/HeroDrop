@@ -7,6 +7,9 @@ import { FormattedMessage } from '../../../util/reactIntl';
 import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
 import { POLICY_RETURNS, getPolicyLinkProps } from '../../../util/heroDropPolicy';
 import { NamedLink } from '../../../components';
+import { GuaranteeProofLine } from '../../../components/CapeSwapSealed/SealedListingNote';
+import { useSelector } from 'react-redux';
+import { sealedSettingsOf } from '../../../ducks/capeswapSealed.duck';
 
 import css from './GuaranteeBadge.module.css';
 
@@ -47,6 +50,8 @@ const GuaranteeBadge = props => {
   // counts it from delivery while it is on)
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
   const rulesLink = getPolicyLinkProps(POLICY_RETURNS);
+  // Sealed item protection (Fix 3): the refund comes once the return is checked
+  const sealedOn = useSelector(sealedSettingsOf).on;
   const values = {
     reportDays: guarantee.reportDays,
     sellerDays: guarantee.sellerAnswerDays,
@@ -75,6 +80,8 @@ const GuaranteeBadge = props => {
           <path d="M3 5l4 4 4-4" fill="none" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
+      {/* CapeSwap sealed item protection (Fix 6): claims need proof */}
+      <GuaranteeProofLine />
       <div id="capeswap-guarantee-steps" className={css.panel} hidden={!open}>
         <ol className={css.steps}>
           <li className={css.step}>
@@ -84,7 +91,10 @@ const GuaranteeBadge = props => {
             <FormattedMessage id="HeroDrop.guaranteeBadge.step2" values={values} />
           </li>
           <li className={css.step}>
-            <FormattedMessage id="HeroDrop.guaranteeBadge.step3" values={values} />
+            <FormattedMessage
+              id={sealedOn ? 'CapeSwapSealed.guaranteeBadge.step3' : 'HeroDrop.guaranteeBadge.step3'}
+              values={values}
+            />
           </li>
         </ol>
         <p className={css.completes}>{orderCompletesSentence(afterDelivery)}</p>

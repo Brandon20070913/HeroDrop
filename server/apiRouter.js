@@ -44,6 +44,7 @@ const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
 const capeswapReportWindow = require('./api/capeswapReportWindow');
 const capeswapOrderTracking = require('./api/capeswapOrderTracking');
+const capeswapClaims = require('./api/capeswapClaims');
 // CapeSwap listing reports (fix #42): "Report this listing" and its queue on /admin/review
 const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
@@ -368,6 +369,25 @@ router.post(
   '/capeswap/ship-photo',
   express.raw({ type: ['image/jpeg', 'image/png'], limit: '10mb' }),
   capeswapShipPhoto.upload
+);
+// CapeSwap sealed item protection: claims, returns, box photos and the buyer record
+// (server/api/capeswapClaims.js). The step route takes transit like transition-privileged.
+router.post('/capeswap/claims/step', (req, res) => capeswapClaims.step(req, res));
+router.get('/capeswap/claims/order', (req, res) => capeswapClaims.evidence(req, res));
+router.post(
+  '/capeswap/claims/file',
+  express.raw({ type: ['image/jpeg', 'image/png', 'application/pdf'], limit: '10mb' }),
+  (req, res) => capeswapClaims.upload(req, res)
+);
+router.post('/capeswap/claims/sticker', smallJson, (req, res) => capeswapClaims.sticker(req, res));
+router.get('/capeswap/claims/buyer-record', (req, res) => capeswapClaims.buyerRecord(req, res));
+router.get('/capeswap/claims/my-record', (req, res) => capeswapClaims.myRecord(req, res));
+router.get('/capeswap/admin/claims', (req, res) => capeswapClaims.adminList(req, res));
+router.post('/capeswap/admin/claims/decide', smallJson, (req, res) =>
+  capeswapClaims.adminDecide(req, res)
+);
+router.post('/capeswap/admin/claims/look-now', (req, res) =>
+  capeswapClaims.adminLookNow(req, res)
 );
 // CapeSwap new 12, feature 9: the photos the buyer adds to "Report a problem"
 router.get('/capeswap/dispute-photos', capeswapDisputePhotos.status);

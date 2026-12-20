@@ -247,6 +247,12 @@ const CapeSwapReviewPage = () => {
             <FormattedMessage id="HeroDrop.switches.adminLink" />
           </NamedLink>
         </p>
+        {/* CapeSwap sealed item protection: open claims and returns */}
+        <p className={css.switchesLine}>
+          <NamedLink name="CapeSwapClaimsAdminPage" className={css.switchesLink}>
+            <FormattedMessage id="CapeSwapSealed.admin.adminLink" />
+          </NamedLink>
+        </p>
         {data.aiToday ? (
           <p className={css.spend}>
             <FormattedMessage

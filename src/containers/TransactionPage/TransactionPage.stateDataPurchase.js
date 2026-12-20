@@ -20,6 +20,7 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
     pickupCodeOn = false,
     onOpenShipModal = null,
     onShipPhotoMissing = null,
+    onBoxPhotosMissing = null,
   } = txInfo;
   const isProviderBanned = transaction?.provider?.attributes?.banned;
   const isShippable = transaction?.attributes?.protectedData?.deliveryMethod === 'shipping';
@@ -85,7 +86,10 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
           actionButtonTranslationId,
           // CapeSwap seller reliability, Build 3: an order over $300 needs its photo first;
           // until then the button brings the seller to the photo
-          ...(isShippable && typeof onShipPhotoMissing === 'function'
+          // Sealed item protection: a factory sealed order needs its box photos first
+          ...(isShippable && typeof onBoxPhotosMissing === 'function'
+            ? { onAction: onBoxPhotosMissing }
+            : isShippable && typeof onShipPhotoMissing === 'function'
             ? { onAction: onShipPhotoMissing }
             : shipWithTracking
             ? { onAction: onOpenShipModal }

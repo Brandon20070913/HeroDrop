@@ -16,6 +16,10 @@ import * as offersCore from '../util/capeswapOffersCore';
 // version behind the alias default-purchase/klarna-1 (ext/klarna/default-purchase); the rules
 // are in src/util/capeswapKlarnaCore.js.
 import * as klarnaCore from '../util/capeswapKlarnaCore';
+// Sealed item protection (SEALED_PROTECTION): the return check after a claim. The steps exist
+// only in the process version behind default-purchase/claims-1 (ext/sealed-protection); the
+// rules are in src/util/capeswapClaimsCore.js.
+import * as claimsCore from '../util/capeswapClaimsCore';
 
 // 'transition/make-offer-1' -> 'MAKE_OFFER_1', 'offer-1-pending' -> 'OFFER_1_PENDING'
 const constantNameOf = name =>
@@ -38,6 +42,20 @@ const offerStates = offerStateNames.reduce(
   (all, state) => ({ ...all, [constantNameOf(state)]: state }),
   {}
 );
+// Sealed item protection: OPERATOR_APPROVE_RETURN, ADD_RETURN_LABEL, ... and the return states
+const claimsTransitions = claimsCore.STEP_NAMES.reduce(
+  (all, name) => ({ ...all, [constantNameOf(name)]: name }),
+  {}
+);
+const claimsStates = claimsCore.RETURN_STATES.reduce(
+  (all, state) => ({ ...all, [constantNameOf(state)]: state }),
+  {}
+);
+// { state: { on: { step: state } } } for the steps from "disputed" on
+const claimsGraphStates = claimsCore.STEP_NAMES.reduce((all, name) => {
+  const { from, to } = claimsCore.STEPS[name];
+  return { ...all, [from]: { on: { ...(all[from]?.on || {}), [name]: to } } };
+}, {});
 
 /**
  * Transitions
@@ -141,6 +159,10 @@ export const transitions = {
   // Nobody paid in time, or CapeSwap's server ended the wait (the buyer pays another way)
   EXPIRE_KLARNA_PAYMENT: klarnaCore.EXPIRE_KLARNA_PAYMENT,
   CANCEL_KLARNA_PAYMENT: klarnaCore.CANCEL_KLARNA_PAYMENT,
+
+  // Sealed item protection (SEALED_PROTECTION): CapeSwap approves a return, the seller adds
+  // the prepaid label, the buyer ships it, the seller checks it. See src/util/capeswapClaimsCore.js.
+  ...claimsTransitions,
 };
 
 /**
@@ -177,6 +199,10 @@ export const states = {
 
   // Klarna at checkout (CHECKOUT_KLARNA): the buyer is at Klarna and has not paid yet
   KLARNA_PENDING_PAYMENT: klarnaCore.STATES.WAITING,
+
+  // Sealed item protection: RETURN_LABEL_DUE, RETURN_REQUESTED, RETURN_SHIPPED,
+  // RETURN_DELIVERED, RETURN_REVIEW
+  ...claimsStates,
 };
 
 // CapeSwap offers (Build 6): the offer part of the graph, { state: { on: { step: state } } }.
@@ -279,8 +305,15 @@ export const graph = {
         [transitions.AUTO_CANCEL_FROM_DISPUTED]: states.CANCELED,
         [transitions.CANCEL_FROM_DISPUTED]: states.CANCELED,
         [transitions.MARK_RECEIVED_FROM_DISPUTED]: states.RECEIVED,
+        // Sealed item protection: CapeSwap approves a return
+        ...claimsGraphStates[states.DISPUTED].on,
       },
     },
+    // Sealed item protection: the return check
+    ...claimsCore.RETURN_STATES.reduce(
+      (all, state) => ({ ...all, [state]: claimsGraphStates[state] }),
+      {}
+    ),
 
     [states.RECEIVED]: {
       on: {
@@ -348,6 +381,8 @@ export const isRelevantPastTransition = transition => {
     transitions.AUTO_COMPLETE,
     transitions.AUTO_CANCEL_FROM_DISPUTED,
     transitions.CANCEL_FROM_DISPUTED,
+    // Sealed item protection: every step of the return check
+    ...claimsCore.STEP_NAMES,
     transitions.REVIEW_1_BY_CUSTOMER,
     transitions.REVIEW_1_BY_PROVIDER,
     transitions.REVIEW_2_BY_CUSTOMER,
@@ -512,11 +547,20 @@ export const isRefunded = transition => {
     transitions.AUTO_CANCEL,
     transitions.AUTO_CANCEL_FROM_DISPUTED,
     transitions.CANCEL_FROM_DISPUTED,
+    // Sealed item protection: refunded after the return check
+    ...claimsCore.REFUND_STEPS,
   ];
   return txRefundedTransitions.includes(transition);
 };
 
-export const statesNeedingProviderAttention = [states.PURCHASED];
+// (Sealed item protection: the seller adds the return label, and checks the return)
+export const statesNeedingProviderAttention = [
+  states.PURCHASED,
+  states.RETURN_LABEL_DUE,
+  states.RETURN_DELIVERED,
+];
+// (Sealed item protection: the buyer ships the return)
+export const statesNeedingCustomerAttention = [states.RETURN_REQUESTED];
 
 // CapeSwap offers (Build 6): offers that wait for an answer. Asked for only while OFFERS is on
 // (src/ducks/user.duck.js), and counted apart from orders and sales.

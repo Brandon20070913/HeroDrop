@@ -18,11 +18,17 @@
  * order's buyer and seller can read it, never other members. Nothing is kept on the member's
  * profile, whose metadata every member can read and whose private data the member can change.
  *
- *   order metadata.capeswapBuyerFault = { markedAt: ISO time, liftedAt: ISO time }
+ *   order metadata.capeswapBuyerFault = { markedAt: ISO time, liftedAt: ISO time, ban: true }
  *     markedAt  the admin's "buyer at fault" mark (gone after Undo)
  *     liftedAt  "Turn buying back on" was pressed (kept on the buyer's newest marked order)
+ *     ban       sealed item protection: the buyer sent back a different or damaged item (a
+ *               swapped return). One such mark stops buying until an admin turns it back on,
+ *               as the Returns page says ("A buyer who sends back a different or damaged item
+ *               is banned"). It counts as a failed deal too.
  */
 const configNew12 = require('../config/configNew12');
+// Sealed item protection: the new return steps that refund the buyer
+const { REFUND_STEPS: CLAIM_REFUND_STEPS } = require('./capeswapClaimsCore');
 
 const FAULT_KEY = 'capeswapBuyerFault';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -50,6 +56,7 @@ const CANCEL_TRANSITIONS = [
   'transition/cancel-from-disputed',
   'transition/auto-cancel-from-disputed',
   'transition/operator-cancel',
+  ...CLAIM_REFUND_STEPS,
 ];
 // CapeSwap offers (Build 6): the buyer did not pay an accepted offer in its 24 hours. The
 // server marks these by itself (server/api-util/capeswapOffers/watch.js); an admin can undo it.
@@ -102,9 +109,12 @@ const rulesOf = () => {
 const faultNoteOf = metadata => {
   const raw = metadata?.[FAULT_KEY];
   const note = raw && typeof raw === 'object' ? raw : {};
+  const markedAt = timeOf(note.markedAt) != null ? note.markedAt : null;
   return {
-    markedAt: timeOf(note.markedAt) != null ? note.markedAt : null,
+    markedAt,
     liftedAt: timeOf(note.liftedAt) != null ? note.liftedAt : null,
+    // A ban only counts with its mark
+    ...(markedAt && note.ban === true ? { ban: true } : {}),
   };
 };
 
@@ -150,6 +160,12 @@ const pauseStateOf = (notes, { now = Date.now(), rules = rulesOf() } = {}) => {
   // "Turn buying back on" ends the pause of every mark made before it
   if (count === 0 || (lifted != null && lifted >= newest)) {
     return none;
+  }
+  // Sealed item protection: a swapped return stops buying at once, until an admin lifts it
+  const bans = list.filter(n => n?.ban === true).map(n => timeOf(n.markedAt)).filter(t => t != null);
+  const newestBan = bans.length > 0 ? Math.max(...bans) : null;
+  if (newestBan != null && (lifted == null || lifted < newestBan)) {
+    return { ...base, state: STATE_UNTIL_CONTACT, paused: true, until: null, banned: true };
   }
   if (count >= rules.untilContactAt) {
     return { ...base, state: STATE_UNTIL_CONTACT, paused: true, until: null };
@@ -215,10 +231,12 @@ const canMarkOrder = tx => !!whatHappenedOf(tx);
  */
 const nextNote = (note, action, at) => {
   const current = note || {};
+  const marks = action === 'mark' || action === 'ban';
   const next = {
-    markedAt:
-      action === 'mark' ? current.markedAt || at : action === 'undo' ? null : current.markedAt,
+    markedAt: marks ? current.markedAt || at : action === 'undo' ? null : current.markedAt,
     liftedAt: action === 'lift' ? at : current.liftedAt,
+    // Sealed item protection: 'ban' marks the order and bans; Undo takes both away
+    ban: action === 'ban' ? true : action === 'undo' ? null : current.ban === true || null,
   };
   const kept = Object.entries(next).reduce((acc, [k, v]) => (v ? { ...acc, [k]: v } : acc), {});
   return Object.keys(kept).length > 0 ? kept : null;

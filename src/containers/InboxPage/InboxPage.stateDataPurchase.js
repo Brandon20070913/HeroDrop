@@ -43,6 +43,17 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
       .cond([states.DISPUTED, _], () => {
         return { processName, processState, actionNeeded: true };
       })
+      // Sealed item protection: the return steps of a claim. The seller adds the label and
+      // checks the return; the buyer ships it.
+      .cond([states.RETURN_LABEL_DUE, PROVIDER], () => {
+        return { processName, processState, actionNeeded: true };
+      })
+      .cond([states.RETURN_REQUESTED, CUSTOMER], () => {
+        return { processName, processState, actionNeeded: true };
+      })
+      .cond([states.RETURN_DELIVERED, PROVIDER], () => {
+        return { processName, processState, actionNeeded: true };
+      })
       .cond([states.COMPLETED, _], () => {
         return { processName, processState, actionNeeded: true };
       })

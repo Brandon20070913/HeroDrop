@@ -49,7 +49,13 @@ const BUYER_CLAIM_TRANSITIONS = [
   BUYER_CLAIM_TRANSITION,
   'transition/dispute-after-carrier-delivered',
 ];
-const CLAIM_DENIED_TRANSITIONS = ['transition/mark-received-from-disputed'];
+const CLAIM_DENIED_TRANSITIONS = [
+  'transition/mark-received-from-disputed',
+  // Sealed item protection (ext/sealed-protection): the claim closed for the seller (the return
+  // was not sent in time, or CapeSwap denied it after the return)
+  'transition/expire-return-shipping',
+  'transition/operator-deny-after-return',
+];
 const BUYER_RECEIVED_TRANSITIONS = [
   'transition/mark-received',
   'transition/mark-received-from-purchased',
@@ -60,6 +66,10 @@ const RECEIVED_TRANSITIONS = [
   'transition/auto-mark-received',
   'transition/auto-mark-received-after-carrier-delivered',
   'transition/mark-received-from-disputed',
+  // Sealed item protection (ext/sealed-protection): the claim closed for the seller (the return
+  // was not sent in time, or CapeSwap denied it after the return)
+  'transition/expire-return-shipping',
+  'transition/operator-deny-after-return',
 ];
 const BUYER_REVIEW_TRANSITIONS = [
   'transition/review-1-by-customer',

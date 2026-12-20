@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Claims.DeniedAfterReturnCustomer.Subject" "Your claim for {listingTitle} was denied" listingTitle=transaction.listing.title}}
