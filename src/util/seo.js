@@ -53,6 +53,11 @@ export const openGraphMetaProps = data => {
         openGraphMeta.push({ property: 'og:image:width', content: i.width });
         openGraphMeta.push({ property: 'og:image:height', content: i.height });
       }
+
+      // CapeSwap link preview: the logo picture carries its alt text ("CapeSwap logo")
+      if (i.alt) {
+        openGraphMeta.push({ property: 'og:image:alt', content: i.alt });
+      }
     });
   }
 
