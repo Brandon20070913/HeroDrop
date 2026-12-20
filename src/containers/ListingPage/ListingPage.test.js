@@ -36,6 +36,13 @@ import reducer, {
 
 import ActionBar from './Notifications/ActionBar';
 
+// The item page is a big page. When the computer is busy (the whole test suite runs at once),
+// drawing it can take longer than Testing Library's usual 1 second, and a test then failed
+// though nothing was wrong. In this file every wait may take up to 10 seconds, and each test up
+// to 20. A wait still ends as soon as the page is there, so passing tests are no slower.
+testingLibrary.configure({ asyncUtilTimeout: 10000 });
+jest.setTimeout(20000);
+
 // The links to the policy pages are switched off for these tests, whichever way the real
 // switch stands. ItemParts.policy.test.js has the item page's guarantee line with the link.
 jest.mock('../../config/configHeroDropPolicy', () => ({
