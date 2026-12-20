@@ -9,6 +9,9 @@ import { required } from '../../../util/validators';
 import { useNew12 } from '../../../util/capeswapNew12';
 
 import configCapeSwapTrust from '../../../config/configCapeSwapTrust';
+import configSealedProtection from '../../../config/configSealedProtection';
+import { videoLinkOf, claimNeedsVideo } from '../../../util/capeswapSealedCore';
+import { claimsRefusalOf, CLAIM_FORM_REFUSALS } from '../../../util/capeswapSealed';
 import {
   FieldRadioButton,
   FieldTextInput,
@@ -26,20 +29,44 @@ import css from './DisputeModal.module.css';
 // Trust rebuild 3-3: the claim form asks what went wrong. Only "Not as described" counts
 // against the seller's Truth Teller badge.
 const isClaimReasonOn = () => configCapeSwapTrust.switches?.claimReason === true;
-// 6-3 "Fake or bootleg" is offered only while its switch (fakeClaimReason) is on
-const claimReasons = () =>
-  (configCapeSwapTrust.claimReasons || []).filter(
+// 6-3 "Fake or bootleg" is offered only while its switch (fakeClaimReason) is on.
+// Sealed item protection: "Missing parts" and "Wrong item" too, on orders on the claims
+// process, before "Something else".
+const claimReasons = (claimsOrder = false) => {
+  const base = (configCapeSwapTrust.claimReasons || []).filter(
     reason =>
       reason !== configCapeSwapTrust.fakeReason ||
       configCapeSwapTrust.switches?.fakeClaimReason === true
   );
+  if (!claimsOrder) {
+    return base;
+  }
+  return [
+    ...base.filter(r => r !== 'other'),
+    ...configSealedProtection.extraClaimReasons,
+    ...base.filter(r => r === 'other'),
+  ];
+};
 
-const validateReason = values =>
-  isClaimReasonOn() && !claimReasons().includes(values?.disputeReasonType)
-    ? { disputeReasonType: 'required' }
-    : {};
+// Sealed item protection: on a factory sealed item, every reason but "It didn't arrive" needs
+// the unboxing video link
+const validateForm = ({ claimsOrder, sealedItem }) => values => {
+  const errors = {};
+  if (isClaimReasonOn() && !claimReasons(claimsOrder).includes(values?.disputeReasonType)) {
+    errors.disputeReasonType = 'required';
+  }
+  if (claimsOrder && sealedItem) {
+    const link = values?.claimVideoUrl;
+    if (link && !videoLinkOf(link)) {
+      errors.claimVideoUrl = 'link';
+    } else if (!link && claimNeedsVideo(values?.disputeReasonType || null)) {
+      errors.claimVideoUrl = 'required';
+    }
+  }
+  return errors;
+};
 
-const ClaimReasonMaybe = ({ formId, intl }) =>
+const ClaimReasonMaybe = ({ formId, intl, claimsOrder }) =>
   isClaimReasonOn() ? (
     <fieldset className={css.reasonGroup}>
       <legend className={css.reasonTitle}>
@@ -48,7 +75,7 @@ const ClaimReasonMaybe = ({ formId, intl }) =>
       <p className={css.reasonHint}>
         <FormattedMessage id="HeroDrop.claimReason.hint" />
       </p>
-      {claimReasons().map(reason => (
+      {claimReasons(claimsOrder).map(reason => (
         <FieldRadioButton
           key={reason}
           className={css.reasonOption}
@@ -61,10 +88,50 @@ const ClaimReasonMaybe = ({ formId, intl }) =>
     </fieldset>
   ) : null;
 
+// Sealed item protection: the unboxing video link, on a factory sealed item
+const VideoLinkMaybe = ({ formId, intl, show, values, errors, touched }) => {
+  if (!show) {
+    return null;
+  }
+  const needs = claimNeedsVideo(values?.disputeReasonType || null);
+  const error = errors?.claimVideoUrl;
+  return (
+    <div className={css.reasonGroup}>
+      <p className={css.reasonHint}>
+        <FormattedMessage id="CapeSwapSealed.claim.sealedNote" />
+      </p>
+      <FieldTextInput
+        className={css.disputeMessage}
+        type="url"
+        id={formId ? `${formId}.claimVideoUrl` : 'claimVideoUrl'}
+        name="claimVideoUrl"
+        label={intl.formatMessage({
+          id: needs ? 'CapeSwapSealed.claim.videoLabel' : 'CapeSwapSealed.claim.videoLabelOptional',
+        })}
+        placeholder="https://"
+      />
+      <p className={css.reasonHint}>
+        <FormattedMessage id="CapeSwapSealed.video.hint" />
+      </p>
+      {error && touched?.claimVideoUrl ? (
+        <p className={css.errorPlaceholder} role="alert">
+          <FormattedMessage
+            id={
+              error === 'link'
+                ? 'CapeSwapSealed.error.video-link'
+                : 'CapeSwapSealed.claim.videoRequired'
+            }
+          />
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
 const DisputeForm = props => (
   <FinalForm
     {...props}
-    validate={validateReason}
+    validate={validateForm({ claimsOrder: props.claimsOrder, sealedItem: props.sealedItem })}
     render={fieldRenderProps => {
       const {
         className,
@@ -77,11 +144,19 @@ const DisputeForm = props => (
         disputeSubmitted,
         disputeError,
         disputeInProgress,
+        claimsOrder,
+        sealedItem,
+        values,
+        errors,
+        touched,
       } = fieldRenderProps;
 
-      const errorMessageMaybe = disputeError ? (
+      const refusal = claimsOrder ? claimsRefusalOf(disputeError) : null;
+      const errorMessageMaybe = !disputeError ? null : CLAIM_FORM_REFUSALS.includes(refusal) ? (
+        <FormattedMessage id={`CapeSwapSealed.claim.refused.${refusal}`} />
+      ) : (
         <FormattedMessage id="DisputeModal.disputeSubmitFailed" />
-      ) : null;
+      );
 
       const classes = classNames(rootClassName || css.formRoot, className);
       const submitInProgress = disputeInProgress;
@@ -89,7 +164,15 @@ const DisputeForm = props => (
 
       return (
         <Form className={classes} onSubmit={handleSubmit}>
-          <ClaimReasonMaybe formId={formId} intl={intl} />
+          <ClaimReasonMaybe formId={formId} intl={intl} claimsOrder={claimsOrder} />
+          <VideoLinkMaybe
+            formId={formId}
+            intl={intl}
+            show={claimsOrder && sealedItem}
+            values={values}
+            errors={errors}
+            touched={touched}
+          />
           <FieldTextInput
             className={css.disputeMessage}
             type="textarea"
@@ -154,6 +237,8 @@ const DisputeInfo = props => {
         disputeInProgress={props.disputeInProgress}
         disputeError={props.disputeError}
         intl={props.intl}
+        claimsOrder={props.claimsOrder}
+        sealedItem={props.sealedItem}
       />
     </>
   );
@@ -215,6 +300,9 @@ const DisputeModal = props => {
     disputeInProgress = false,
     disputeError,
     orderId,
+    // CapeSwap sealed item protection
+    claimsOrder = false,
+    sealedItem = false,
   } = props;
   const classes = classNames(rootClassName || css.root, className);
   // How many photos the buyer added in the form (CapeSwap new 12, 9)
@@ -245,6 +333,8 @@ const DisputeModal = props => {
           disputeInProgress={disputeInProgress}
           disputeError={disputeError}
           intl={intl}
+          claimsOrder={claimsOrder}
+          sealedItem={sealedItem}
         />
       )}
     </Modal>

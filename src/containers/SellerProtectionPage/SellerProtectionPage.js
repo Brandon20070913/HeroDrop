@@ -6,6 +6,8 @@ import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import configSellerReliability from '../../config/configSellerReliability';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
+import { useSelector } from 'react-redux';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { orderCompletesSentence } from '../../config/configOrderCompletes';
 import {
   hasPlaceholder,
@@ -49,10 +51,12 @@ const SellerProtectionPage = props => {
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
   // Seller reliability, Build 1: the DRAFT "Late shipping" part, only while Build 1 is on
   const lateOn = useReliability('lateShipping');
+  // Sealed item protection: the page with the new rules while it is on
+  const sealedOn = useSelector(sealedSettingsOf).on;
   if (!isOn) {
     return <NotFoundPage staticContext={staticContext} />;
   }
-  const wording = configSellerProtectionWording;
+  const wording = configSellerProtectionWording.wordingFor(sealedOn);
   return (
     <PageBuilder
       pageAssetsData={withLatePart(

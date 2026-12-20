@@ -14,6 +14,8 @@ import { useReliability } from '../../util/capeswapSellerReliability';
 import configSellerReliability from '../../config/configSellerReliability';
 import configHeroDropPolicy from '../../config/configHeroDropPolicy';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
+import { useSelector } from 'react-redux';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import {
   hasPlaceholder,
   withArticlePart,
@@ -33,6 +35,9 @@ export const CMSPageComponent = props => {
   const lostOrBrokenOn = useLaunchBasic('sellerProtection');
   // Seller reliability, Build 1: the DRAFT "Late shipping" part, only while Build 1 is on
   const lateShippingOn = useReliability('lateShipping');
+  // Sealed item protection: the "Lost or broken" part with the new refund rule while it is on
+  const sealedOn = useSelector(sealedSettingsOf).on;
+  const wording = configSellerProtectionWording.wordingFor(sealedOn);
 
   if (!inProgress && error?.status === 404) {
     return <NotFoundPage staticContext={props.staticContext} />;
@@ -42,10 +47,10 @@ export const CMSPageComponent = props => {
   const isShippingRules = !!pageId && pageId === configHeroDropPolicy.pages?.shipping;
   const shownData =
     lostOrBrokenOn && isShippingRules && pageData
-      ? withLostOrBroken(pageData, configSellerProtectionWording)
+      ? withLostOrBroken(pageData, wording)
       : pageData;
   const noIndexMaybe =
-    shownData !== pageData && hasPlaceholder(configSellerProtectionWording.lostOrBroken)
+    shownData !== pageData && hasPlaceholder(wording.lostOrBroken)
       ? { noIndex: true }
       : {};
   const withLate =

@@ -49,6 +49,7 @@ import SellerProtectionLink from '../../../../components/CapeSwapSellerProtectio
 import PriceHelp from './PriceHelp';
 import PriceItRight from './PriceItRight';
 import OfferFields from '../CapeSwapOffers/OfferFields';
+import TrustedOnlyField from '../CapeSwapOffers/TrustedOnlyField';
 import RecentSalesHint from './RecentSalesHint';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
@@ -401,6 +402,10 @@ export const EditListingPricingAndStockForm = props => (
           {/* CapeSwap offers (Build 6, OFFERS): "Allow offers" and the two hidden amounts.
               Nothing while off. */}
           <OfferFields formId={formId} currency={marketplaceCurrency} />
+
+          {/* CapeSwap sealed item protection (Fix 5): "Only sell to trusted buyers", $500 and
+              up. Nothing while off. */}
+          <TrustedOnlyField formId={formId} />
 
           {/* Quick list (fix #28): both can be added after the listing is live */}
           {showLaterNote ? (

@@ -42,6 +42,9 @@ const KNOWN = [
   'autopay-address-fix',
   'autopay-ships-to',
   'autopay-total-changed',
+  // Sealed item protection (SEALED_PROTECTION)
+  'autopay-sealed',
+  'trusted-only',
 ];
 
 // 'already-open' -> 'alreadyOpen' (the keys in the translation file have no dashes)

@@ -27,7 +27,18 @@ const LINK_SECONDS = 5 * 60;
 const MAX_BYTES = 10 * 1024 * 1024;
 // 'ship-proof': seller reliability Build 3, the photo taken before shipping an order over $300
 // 'dispute-photo': the new 12 features, 9: photos the buyer adds to "Report a problem"
-const PURPOSES = ['receipt', 'fingerprint', 'return-photo', 'ship-proof', 'dispute-photo'];
+const PURPOSES = [
+  'receipt',
+  'fingerprint',
+  'return-photo',
+  'ship-proof',
+  'dispute-photo',
+  // Sealed item protection: the sealed box before shipping, the seller's photos of a returned
+  // package, and a prepaid return label (a PDF or a picture)
+  'box-photo',
+  'return-check',
+  'return-label',
+];
 
 const sha256Hex = data =>
   crypto
@@ -211,16 +222,38 @@ const cleanPrivatePhoto = bytes => {
  * A new random name for a stored photo, e.g. "receipt/3f0c...e1.jpg". Nothing in it says
  * who sent it.
  */
+const extensionOf = contentType =>
+  contentType === 'image/png' ? 'png' : contentType === 'application/pdf' ? 'pdf' : 'jpg';
 const newKey = (purpose, contentType) =>
-  `${purpose}/${crypto.randomBytes(16).toString('hex')}.${
-    contentType === 'image/png' ? 'png' : 'jpg'
-  }`;
+  `${purpose}/${crypto.randomBytes(16).toString('hex')}.${extensionOf(contentType)}`;
 
 const isStoredKey = key =>
   typeof key === 'string' &&
-  /^(receipt|fingerprint|return-photo|ship-proof|dispute-photo)\/[0-9a-f]{32}\.(jpg|png)$/.test(
+  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label)\/[0-9a-f]{32}\.(jpg|png)$/.test(
     key
-  );
+  ) ||
+    // Sealed item protection: only a return label can be a PDF
+    /^return-label\/[0-9a-f]{32}\.pdf$/.test(key));
+
+/**
+ * Sealed item protection: a return label sent as a PDF. Checked by its first bytes ("%PDF-") and
+ * its size; PDFs are kept as they came (they are labels made by a carrier, not photos).
+ *
+ * @param {Buffer|Uint8Array} bytes
+ * @returns {{ ok: true, bytes, contentType: 'application/pdf' } | { ok: false, error }}
+ */
+const checkLabelPdf = bytes => {
+  if (!bytes || bytes.length === 0) {
+    return { ok: false, error: 'bad-request' };
+  }
+  if (bytes.length > MAX_BYTES) {
+    return { ok: false, error: 'too-large' };
+  }
+  const head = Buffer.from(bytes.slice(0, 5)).toString('latin1');
+  return head === '%PDF-'
+    ? { ok: true, bytes, contentType: 'application/pdf' }
+    : { ok: false, error: 'bad-type' };
+};
 
 /**
  * Stores a cleaned photo. Answers its new name.
@@ -322,6 +355,7 @@ const deletePrivatePhoto = async (key, { env, transport, now } = {}) => {
 };
 
 module.exports = {
+  checkLabelPdf,
   cleanPrivatePhoto,
   deletePrivatePhoto,
   isStoredKey,

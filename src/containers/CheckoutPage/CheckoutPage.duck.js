@@ -7,6 +7,8 @@ import { storableError } from '../../util/errors';
 import * as log from '../../util/log';
 import { PAYMENT_METHOD_CARD } from '../../transactions/paymentMethods';
 import { setCurrentUserHasOrders, fetchCurrentUser } from '../../ducks/user.duck';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { claimsStartAlias } from '../../util/capeswapSealed';
 
 import { storeData } from './CheckoutPageSessionHelpers';
 
@@ -236,9 +238,11 @@ export const fetchTransaction = id => dispatch => {
 //////////////////////
 
 const initiateInquiryPayloadCreator = (
-  { inquiryParams, processAlias, transitionName },
-  { extra: sdk, rejectWithValue }
+  { inquiryParams, processAlias: listingAlias, transitionName },
+  { extra: sdk, getState, rejectWithValue }
 ) => {
+  // Sealed item protection: see ListingPage.duck.js sendInquiry
+  const processAlias = claimsStartAlias(listingAlias, sealedSettingsOf(getState()));
   if (!processAlias) {
     const error = new Error('No transaction process attached to listing');
     log.error(error, 'listing-process-missing', {

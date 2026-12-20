@@ -171,6 +171,8 @@ export class TransactionPanelComponent extends Component {
       lineItems = null,
       // CapeSwap labels: "I've shipped this order" opens the "Mark as shipped" window
       shipsWithTracking = false,
+      // CapeSwap sealed item protection: box photos, the return steps, the buyer's record
+      sealedProtection = null,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -294,6 +296,7 @@ export class TransactionPanelComponent extends Component {
 
             {/* Trust rebuild 6-2: the seller sees the buyer badges the buyer holds */}
             {isProvider ? <BuyerBadgeCard user={customer} /> : null}
+            {sealedProtection}
 
             {requestQuote}
             {offer}

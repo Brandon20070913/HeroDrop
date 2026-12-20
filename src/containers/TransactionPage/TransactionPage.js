@@ -101,6 +101,15 @@ import RequestChangesModal from './RequestChangesModal/RequestChangesModal';
 import MakeCounterOfferModal from './MakeCounterOfferModal/MakeCounterOfferModal';
 import SendMessageForm from './SendMessageForm/SendMessageForm';
 import TransactionPanel from './TransactionPanel/TransactionPanel';
+// CapeSwap sealed item protection: box photos, the return steps and the buyer's record
+import SealedOrderPanel, {
+  boxPhotosMissing,
+  showBoxPhotos,
+} from '../../components/CapeSwapSealed/SealedOrderPanel';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { isClaimsTx, isClaimFormRefusal } from '../../util/capeswapSealed';
+import configSealedProtection from '../../config/configSealedProtection';
+import { isFactorySealed } from '../../util/capeswapSealedCore';
 
 import {
   makeTransition,
@@ -126,22 +135,35 @@ const onDisputeOrder = (
   currentTransactionId,
   transitionName,
   onTransition,
-  setDisputeSubmitted
+  setDisputeSubmitted,
+  isClaimsOrder = false
 ) => values => {
-  const { disputeReason, disputeReasonType } = values;
-  // Trust rebuild 3-3: the claim's reason, only one of the known ones
+  const { disputeReason, disputeReasonType, claimVideoUrl } = values;
+  // Trust rebuild 3-3: the claim's reason, only one of the known ones (sealed item protection:
+  // two more on orders on the claims process)
+  const knownReasons = [
+    ...(configCapeSwapTrust.claimReasons || []),
+    ...(isClaimsOrder ? configSealedProtection.extraClaimReasons : []),
+  ];
   const reasonType =
-    configCapeSwapTrust.switches?.claimReason === true &&
-    (configCapeSwapTrust.claimReasons || []).includes(disputeReasonType)
+    configCapeSwapTrust.switches?.claimReason === true && knownReasons.includes(disputeReasonType)
       ? disputeReasonType
       : null;
   const protectedData = {
     ...(disputeReason ? { disputeReason } : {}),
     ...(reasonType ? { disputeReasonType: reasonType } : {}),
   };
-  const params = Object.keys(protectedData).length > 0 ? { protectedData } : {};
+  const params = {
+    ...(Object.keys(protectedData).length > 0 ? { protectedData } : {}),
+    // Sealed item protection: the unboxing video link, for CapeSwap's server only
+    ...(isClaimsOrder && claimVideoUrl ? { claimsExtras: { videoUrl: claimVideoUrl } } : {}),
+  };
   onTransition(currentTransactionId, transitionName, params)
     .then(r => {
+      // (a refused claim stays open in the form, with the reason)
+      if (r?.error || r?.meta?.requestStatus === 'rejected') {
+        return null;
+      }
       return setDisputeSubmitted(true);
     })
     .catch(e => {
@@ -450,6 +472,10 @@ export const TransactionPageComponent = props => {
   const { listing, provider, customer, booking, protectedFileAttachments } = transaction || {};
   const txTransitions = transaction?.attributes?.transitions || [];
   const isProviderRole = transactionRole === PROVIDER;
+  // CapeSwap sealed item protection
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const isClaimsOrder = isClaimsTx(transaction, sealedSettings);
+  const boxMissing = isProviderRole && boxPhotosMissing(transaction, sealedSettings);
   // CapeSwap seller reliability, Build 3: an order over $300 needs the photo before it ships
   const shipPhotoMissing =
     shipPhotoOn &&
@@ -889,7 +915,9 @@ export const TransactionPageComponent = props => {
           transactionRole,
           nextTransitions,
           transitionInProgress,
-          transitionError,
+          // Sealed item protection: a refused claim shows in the claim form only, not as a
+          // failed "I've received my order"
+          transitionError: isClaimFormRefusal(transitionError) ? null : transitionError,
           sendReviewInProgress,
           sendReviewError,
           onTransition,
@@ -905,6 +933,8 @@ export const TransactionPageComponent = props => {
           onOpenShipModal: shipWithTrackingOn ? () => setShipModalOpen(true) : null,
           // CapeSwap seller reliability, Build 3: no "I've shipped this order" before the photo
           onShipPhotoMissing: shipPhotoMissing ? showShipPhoto : null,
+          // CapeSwap sealed item protection: no "I've shipped this order" before the box photos
+          onBoxPhotosMissing: boxMissing ? showBoxPhotos : null,
         },
         process
       )
@@ -1034,6 +1064,14 @@ export const TransactionPageComponent = props => {
       sendTrackingInProgress={sendMessageInProgress}
       // CapeSwap labels: where a bought label's tracking number is filled in
       shipsWithTracking={shipWithTrackingOn}
+      // CapeSwap sealed item protection: box photos, the return steps, the buyer's record
+      sealedProtection={
+        <SealedOrderPanel
+          transaction={transaction}
+          transactionRole={transactionRole}
+          onTransition={onTransition}
+        />
+      }
       chatClosedReason={chatClosedReason}
       sendMessageForm={
         showSendMessageForm ? (
@@ -1279,8 +1317,18 @@ export const TransactionPageComponent = props => {
               // delivered, the order step has its own dispute
               stateData.disputeTransition || process.transitions.DISPUTE,
               onTransition,
-              setDisputeSubmitted
+              setDisputeSubmitted,
+              isClaimsOrder
             )}
+            // CapeSwap sealed item protection: the video link and the two extra reasons
+            claimsOrder={isClaimsOrder}
+            sealedItem={
+              isClaimsOrder &&
+              (transaction?.attributes?.protectedData?.[
+                configSealedProtection.keys.sealedAckProtected
+              ] === true ||
+                isFactorySealed(listing?.attributes?.publicData))
+            }
             disputeSubmitted={disputeSubmitted}
             orderId={transaction?.id?.uuid}
             disputeInProgress={

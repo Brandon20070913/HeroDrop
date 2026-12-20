@@ -34,6 +34,10 @@ const RECEIVED = [
   // Launch basics Build 5 (orders on the prepared process only)
   'transition/mark-received-after-carrier-delivered',
   'transition/auto-mark-received-after-carrier-delivered',
+  // Sealed item protection (ext/sealed-protection): the claim closed for the seller (the return
+  // was not sent in time, or CapeSwap denied it after the return)
+  'transition/expire-return-shipping',
+  'transition/operator-deny-after-return',
 ];
 const AFTER_RECEIVED = [
   ...RECEIVED,
@@ -52,6 +56,20 @@ const CLAIM = [
   // Launch basics Build 5 (orders on the prepared process only)
   'transition/dispute-after-carrier-delivered',
   'transition/operator-dispute-after-carrier-delivered',
+];
+
+// Sealed item protection (ext/sealed-protection): the return steps of a claim. The payout waits
+// until the return check ends.
+const RETURN_STEPS = [
+  'transition/operator-approve-return',
+  'transition/add-return-label',
+  'transition/operator-add-return-label',
+  'transition/expire-return-label',
+  'transition/mark-return-shipped',
+  'transition/operator-mark-return-delivered',
+  'transition/mark-return-received',
+  'transition/expire-return-delivery',
+  'transition/decline-return',
 ];
 
 const lastOf = (transitions, names) =>
@@ -94,7 +112,7 @@ const payoutDateOf = params => {
     }
     return { status: 'sent', sentOn: dayOf(received.createdAt) };
   }
-  if (CLAIM.includes(lastTransition)) {
+  if (CLAIM.includes(lastTransition) || RETURN_STEPS.includes(lastTransition)) {
     return { status: 'claim' };
   }
   return { status: 'none' };

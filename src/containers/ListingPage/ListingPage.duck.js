@@ -29,6 +29,8 @@ import {
   OFFER,
 } from '../../transactions/transaction';
 import { fetchCurrentUser, setCurrentUserHasOrders } from '../../ducks/user.duck';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { claimsStartAlias } from '../../util/capeswapSealed';
 
 const { UUID } = sdkTypes;
 const MINUTE_IN_MS = 1000 * 60;
@@ -252,9 +254,14 @@ export const fetchTimeSlots = (listingId, start, end, timeZone, options) => (
 //////////////////
 const sendInquiryPayloadCreator = (
   { listing, message },
-  { dispatch, rejectWithValue, extra: sdk }
+  { dispatch, getState, rejectWithValue, extra: sdk }
 ) => {
-  const processAlias = listing?.attributes?.publicData?.transactionProcessAlias;
+  // Sealed item protection: while it is on, a question starts the order on the claims process
+  // (the same steps, plus the return check), so paying later keeps the new rules
+  const processAlias = claimsStartAlias(
+    listing?.attributes?.publicData?.transactionProcessAlias,
+    sealedSettingsOf(getState())
+  );
   if (!processAlias) {
     const error = new Error('No transaction process attached to listing');
     log.error(error, 'listing-process-missing', {

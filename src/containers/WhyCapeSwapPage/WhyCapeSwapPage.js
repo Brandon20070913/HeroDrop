@@ -26,6 +26,7 @@ import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import css from './WhyCapeSwapPage.module.css';
+import { GuaranteeProofLine } from '../../components/CapeSwapSealed/SealedListingNote';
 
 const { Money } = sdkTypes;
 
@@ -155,6 +156,10 @@ const WhyCapeSwapPage = () => {
                         values={{ ...perk.values, ...moreValues[perk.id] }}
                       />
                     </p>
+                    {perk.id === 'guarantee' ? (
+                      // Sealed item protection (Fix 6): claims need proof
+                      <GuaranteeProofLine className={css.perkMore} />
+                    ) : null}
                     <div className={css.links}>
                       <PerkLinks perkId={perk.id} />
                     </div>

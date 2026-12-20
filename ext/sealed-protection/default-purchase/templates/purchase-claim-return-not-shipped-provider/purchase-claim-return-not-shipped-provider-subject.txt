@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Claims.ReturnNotShippedProvider.Subject" "The claim on {listingTitle} is closed" listingTitle=transaction.listing.title}}

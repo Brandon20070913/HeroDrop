@@ -148,16 +148,21 @@ const CustomerServicePage = () => {
   // Questions about a part of the site with its own switch show only while that switch is on
   // (the first: "How does Price Check work?", Build 5)
   const buyingSwitches = useSelector(state => state.capeswapBuying?.switches);
+  // Sealed item protection: the claim answers with the new rules while it is on
+  const sealedOn = useSelector(state => state.capeswapSealed?.sealed?.on === true);
   const topics = useMemo(
     () =>
       withSwitchQuestions(
-        afterDelivery
-          ? withSwappedAnswers(configHeroDropHelp.topics, configHeroDropHelp.afterDeliveryLines)
-          : configHeroDropHelp.topics,
+        withSwappedAnswers(
+          afterDelivery
+            ? withSwappedAnswers(configHeroDropHelp.topics, configHeroDropHelp.afterDeliveryLines)
+            : configHeroDropHelp.topics,
+          sealedOn ? configHeroDropHelp.sealedLines : null
+        ),
         configHeroDropHelp.switchQuestions,
         id => isBuyingOnIn(buyingSwitches, id)
       ),
-    [afterDelivery, buyingSwitches]
+    [afterDelivery, buyingSwitches, sealedOn]
   );
   const questionIds = useMemo(() => questionIdsOf(topics), [topics]);
   const topicNames = useMemo(

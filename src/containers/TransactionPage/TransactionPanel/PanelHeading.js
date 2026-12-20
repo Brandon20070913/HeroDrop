@@ -113,6 +113,12 @@ const PAID_STATES = [
   'reviewed',
   'reviewed-by-customer',
   'reviewed-by-provider',
+  // Sealed item protection: the return steps of a claim
+  'return-label-due',
+  'return-requested',
+  'return-shipped',
+  'return-delivered',
+  'return-review',
 ];
 
 const OrderSteps = props => {

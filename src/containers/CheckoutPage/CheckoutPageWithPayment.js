@@ -81,6 +81,11 @@ import MobileOrderBreakdown from './MobileOrderBreakdown';
 import DeliveryHeadsUp from '../../components/CapeSwapFirsts/DeliveryHeadsUp';
 import { glanceFacts } from '../../util/capeswapAtAGlanceCore';
 import ShipAfterChoice from '../../components/CapeSwapFirsts/ShipAfterChoice';
+// CapeSwap sealed item protection: the unboxing video promise on a factory sealed item
+import SealedCheckoutBox, { SEALED_ACK_ID } from '../../components/CapeSwapSealed/SealedCheckoutBox';
+import { GuaranteeProofLine } from '../../components/CapeSwapSealed/SealedListingNote';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { isFactorySealed } from '../../util/capeswapSealedCore';
 // CapeSwap Send as a gift (22 features, 10)
 import GiftChoice, {
   EMPTY_GIFT,
@@ -660,7 +665,14 @@ const handleSubmit = (
   const orderParams = {
     ...baseOrderParamsWithoutProtector,
     ...(hasProtectorOnPage ? { protector: true } : {}),
-    protectedData: { ...baseOrderParams.protectedData, ...shipAfterMaybe, ...giftMaybe },
+    protectedData: {
+      ...baseOrderParams.protectedData,
+      ...shipAfterMaybe,
+      ...giftMaybe,
+      // CapeSwap sealed item protection: the buyer ticked the unboxing video box. The server
+      // keeps it only on a factory sealed item, and saves the time on the order.
+      ...(firstsChoices.sealedAck === true ? { capeswapSealed: true } : {}),
+    },
     ...expectedPayinTotalMaybe,
     ...promoCodeMaybe,
     ...useRewardsMaybe,
@@ -889,6 +901,11 @@ export const CheckoutPageWithPayment = props => {
   const dealBlockerOn = useFeature22('dealBlocker');
   const [gift, setGift] = useState(EMPTY_GIFT);
   const [giftStopped, setGiftStopped] = useState(false);
+  // CapeSwap sealed item protection: the unboxing video box, on a factory sealed item while
+  // the protection is on
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const [sealedAck, setSealedAck] = useState(false);
+  const [sealedStopped, setSealedStopped] = useState(false);
   // CapeSwap Ships to my country (22 features, 12)
   const shipsToOn = useFeature22('shipsTo');
   // CapeSwap deals (22 features, 14 and 28): the code box also takes a seller's or a
@@ -1012,6 +1029,11 @@ export const CheckoutPageWithPayment = props => {
 
   const { listing, transaction, orderData } = pageData;
   const existingTransaction = ensureTransaction(transaction);
+  // CapeSwap sealed item protection: this checkout is for a factory sealed item
+  const sealedCheckout =
+    sealedSettings.on &&
+    processName === PURCHASE_PROCESS_NAME &&
+    isFactorySealed(listing?.attributes?.publicData);
 
   // CapeSwap Apple Pay and Google Pay: ask the server once for the seller's Stripe account.
   // Nothing is asked while CHECKOUT_WALLETS is off.
@@ -1492,11 +1514,22 @@ export const CheckoutPageWithPayment = props => {
     }
     return false;
   };
+  // CapeSwap sealed item protection: nothing is paid before the unboxing video box is ticked
+  const sealedStopsPay = () => {
+    if (sealedCheckout && !sealedAck) {
+      setSealedStopped(true);
+      if (typeof document !== 'undefined') {
+        document.getElementById(SEALED_ACK_ID)?.focus();
+      }
+      return true;
+    }
+    return false;
+  };
   const submitOrder = values => {
     // CapeSwap Apple Pay and Google Pay: a wallet's sheet that is open is told when nothing is
     // paid (see handleSubmit)
     const walletEvent = values?.wallet?.ev || null;
-    if (giftStopsPay()) {
+    if (giftStopsPay() || sealedStopsPay()) {
       if (walletEvent) {
         walletEvent.complete('fail');
       }
@@ -1524,6 +1557,7 @@ export const CheckoutPageWithPayment = props => {
       {
         shipAfter,
         gift: giftOn ? gift : null,
+        sealedAck: sealedCheckout && sealedAck,
         onWalletProblem: setWalletProblem,
         onShippedTo: shipsToOn
           ? country => country && dispatch(chooseBuyerCountry(country, 'address'))
@@ -1851,6 +1885,23 @@ export const CheckoutPageWithPayment = props => {
                 disabled={
                   submitting || protectorPending || rewardsPending || speculateTransactionInProgress
                 }
+              />
+            ) : null}
+
+            {showPaymentForm && processName === PURCHASE_PROCESS_NAME ? (
+              // Sealed item protection (Fix 6): claims need proof
+              <GuaranteeProofLine />
+            ) : null}
+
+            {showPaymentForm && sealedCheckout ? (
+              <SealedCheckoutBox
+                checked={sealedAck}
+                onChange={value => {
+                  setSealedStopped(false);
+                  setSealedAck(value);
+                }}
+                disabled={submitting || hasRequestedOrder}
+                showError={sealedStopped}
               />
             ) : null}
 

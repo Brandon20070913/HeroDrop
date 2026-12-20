@@ -28,6 +28,8 @@ import {
 } from '../util/capeswapUnreadChat';
 
 import { authInfo } from './auth.duck';
+import { sealedSettingsOf } from './capeswapSealed.duck';
+import { RETURN_STATES } from '../util/capeswapClaimsCore';
 import { updateStripeConnectAccount } from './stripeConnectAccount.duck';
 
 // ================ Helper Functions ================ //
@@ -151,8 +153,17 @@ const fetchCurrentUserNotificationsPayloadCreator = (
   _,
   { extra: sdk, getState, rejectWithValue }
 ) => {
-  const statesNeedingProviderAttention = getStatesNeedingProviderAttention() || [];
-  const statesNeedingCustomerAttention = getStatesNeedingCustomerAttention() || [];
+  // Sealed item protection: the return states exist only where the server knows the claims
+  // process version (CLAIMS_FROM_PROCESS_VERSION), so they are asked for only there
+  const claimsKnown = sealedSettingsOf(getState()).fromVersion != null;
+  const withKnownStates = list =>
+    claimsKnown ? list : list.filter(state => !RETURN_STATES.includes(state));
+  const statesNeedingProviderAttention = withKnownStates(
+    getStatesNeedingProviderAttention() || []
+  );
+  const statesNeedingCustomerAttention = withKnownStates(
+    getStatesNeedingCustomerAttention() || []
+  );
 
   const paramsForSales = {
     only: 'sale',
