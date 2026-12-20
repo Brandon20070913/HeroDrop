@@ -205,7 +205,9 @@ const GoldSection = props => {
   const notes = [
     'oneDiscountAny',
     'sellerFee',
-    'start',
+    // With the manage link set, Stripe's membership webhook marks the account within minutes
+    // ("startSoon"). Without it the owner marks accounts by hand ("start": within 24 hours).
+    hasManageLink ? 'startSoon' : 'start',
     'separate',
     ...(rewardsOn ? ['rewards'] : []),
     'payment',
