@@ -24,8 +24,9 @@ import {
   isPremiumRewardsOn,
 } from '../../util/heroDropPremium';
 import { isGoldMember, isGoldOn } from '../../util/heroDropGold';
+import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
 
-import { ExternalLink, LayoutSingleColumn, NamedLink, Page, StickerTag } from '../../components';
+import { LayoutSingleColumn, NamedLink, Page, StickerTag } from '../../components';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -37,6 +38,7 @@ import RewardsBalance from '../../components/CapeSwapNew12/RewardsBalance';
 import { usePremiumSettings } from '../../util/capeswapRewards';
 
 import CancelByEmail from './CancelByEmail';
+import ManageMembership from './ManageMembership';
 import css from './PremiumPage.module.css';
 
 /**
@@ -55,6 +57,11 @@ import css from './PremiumPage.module.css';
  *   and email, so the owner can match the payment to the account.
  * - A visitor who is signed out is asked to create an account first, and comes back here.
  * - A member sees "You're a Premium member" in place of the join buttons.
+ * - While Stripe's customer portal link (manageUrl) is set, "Manage membership" opens it, with
+ *   the support email as a second way (ManageMembership.js). Without it the page says who to
+ *   email (CancelByEmail.js).
+ * - While buying is closed (LAUNCH_MODE) and Rewards is on, a line under the plans says when
+ *   the rewards start.
  * - No card field, no payment code and no Stripe key is on this page.
  * - While HeroDrop Gold is switched on (config/configHeroDropGold.js), the Gold card sits
  *   under the Premium price cards. It is its own file, GoldSection.js.
@@ -62,6 +69,13 @@ import css from './PremiumPage.module.css';
 
 // The terms under "Good to know", in order. "cancel" shows only when the manage link is set.
 const TERMS = ['price', 'renewal', 'cancel', 'payment', 'badge'];
+// "cancel" names the "Manage membership" button. The older sentence (terms.cancel) named the
+// "Manage or cancel membership" link, and Console may still hold its old words, so the new
+// sentence has a key of its own.
+const termId = name =>
+  name === 'cancel'
+    ? 'HeroDrop.premium.page.terms.cancelOnline'
+    : `HeroDrop.premium.page.terms.${name}`;
 
 const IconMember = () => (
   <svg
@@ -100,6 +114,10 @@ export const PremiumPageComponent = props => {
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
   const currentUser = useSelector(state => state.user?.currentUser);
+  // CapeSwap launch switch (LAUNCH_MODE): the server sends its answer with the page, so the
+  // server's drawing and the browser's agree. Without it buying counts as open.
+  const buyingClosed = useBuyingClosed();
+  const buyingOpens = useBuyingOpens();
 
   // The server does not look up who is signed in: it draws every visitor as signed out. The
   // browser knows before the page wakes up, and its first drawing must match the server's, or
@@ -134,6 +152,9 @@ export const PremiumPageComponent = props => {
     : getPremiumManageUrl(premiumConfig);
 
   const values = { ...prices, percent: rewards.premiumPercent, cap: rewards.monthlyCap };
+  // "5% back starts January 20, when buying opens." while buying is closed and Rewards is on
+  const showRewardsStart = buyingClosed && isPremiumRewardsOn(premiumConfig);
+  const buyingOpensDate = showRewardsStart ? formatBuyingOpens(intl, buyingOpens) : null;
   const title = intl.formatMessage(
     { id: 'HeroDrop.premium.page.schemaTitle' },
     { marketplaceName }
@@ -203,9 +224,7 @@ export const PremiumPageComponent = props => {
                 <FormattedMessage id="HeroDrop.premium.panel.member" />
               </p>
               {manageUrl ? (
-                <ExternalLink className={css.textLink} href={manageUrl}>
-                  <FormattedMessage id="HeroDrop.premium.page.manage" />
-                </ExternalLink>
+                <ManageMembership manageUrl={manageUrl} />
               ) : (
                 <p className={css.underPlans}>
                   <CancelByEmail linkClassName={css.textLink} />
@@ -236,6 +255,8 @@ export const PremiumPageComponent = props => {
             <ul className={css.plans}>
               {PREMIUM_PLANS.map(plan => {
                 const action = planAction(plan);
+                // A join button is on the card (not its empty place while the page wakes up)
+                const showsJoin = !isWaitingForUser && !!action;
                 return (
                   <li key={plan} className={classNames(css.plan, css[`plan_${plan}`])}>
                     <div className={css.planHead}>
@@ -261,6 +282,11 @@ export const PremiumPageComponent = props => {
                     <p className={css.planTerms}>
                       <FormattedMessage id={`HeroDrop.premium.page.plan.${plan}.terms`} />
                     </p>
+                    {showsJoin && hasManageLink ? (
+                      <p className={css.planTerms}>
+                        <FormattedMessage id="HeroDrop.premium.page.cancelOnline" />
+                      </p>
+                    ) : null}
                   </li>
                 );
               })}
@@ -289,6 +315,19 @@ export const PremiumPageComponent = props => {
             {!isMember && !isWaitingForUser && showJoin && !canJoinSomething ? (
               <p className={css.underPlans}>
                 <FormattedMessage id="HeroDrop.premium.page.notOpen" />
+              </p>
+            ) : null}
+            {/* CapeSwap launch switch: rewards are earned on orders, and there are none yet */}
+            {showRewardsStart ? (
+              <p className={css.underPlans}>
+                <FormattedMessage
+                  id={
+                    buyingOpensDate
+                      ? 'HeroDrop.premium.page.rewardsStart'
+                      : 'HeroDrop.premium.page.rewardsStartNoDate'
+                  }
+                  values={{ percent: rewards.premiumPercent, date: buyingOpensDate }}
+                />
               </p>
             ) : null}
           </section>
@@ -332,20 +371,14 @@ export const PremiumPageComponent = props => {
             <ul className={css.terms}>
               {terms.map(name => (
                 <li key={name} className={css.term}>
-                  <FormattedMessage id={`HeroDrop.premium.page.terms.${name}`} values={values} />
+                  <FormattedMessage id={termId(name)} values={values} />
                 </li>
               ))}
             </ul>
-            {manageUrl ? (
-              <p className={css.manage}>
-                <ExternalLink className={css.textLink} href={manageUrl}>
-                  <FormattedMessage id="HeroDrop.premium.page.manage" />
-                </ExternalLink>
-                <span className={css.manageNote}>
-                  <FormattedMessage id="HeroDrop.premium.page.manageNote" />
-                </span>
-              </p>
-            ) : null}
+            <ManageMembership
+              manageUrl={manageUrl}
+              note={<FormattedMessage id="HeroDrop.premium.page.manageNote" />}
+            />
           </section>
         </div>
       </LayoutSingleColumn>
