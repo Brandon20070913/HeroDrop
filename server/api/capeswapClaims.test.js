@@ -46,7 +46,12 @@ const fakeRes = () => {
 let client;
 let transition;
 let written;
-const setOrder = ({ last = T('mark-delivered'), version = 8, publicData = { box: 'sealed' }, metadata = {} } = {}) => {
+const setOrder = ({
+  last = T('mark-delivered'),
+  version = 8,
+  publicData = { box: 'sealed' },
+  metadata = {},
+} = {}) => {
   jest.spyOn(orders, 'loadOrder').mockResolvedValue({
     tx: {
       id: TX,
@@ -104,7 +109,10 @@ describe('claims steps', () => {
   it('refuses orders placed under the old rules', async () => {
     as(BUYER);
     setOrder({ version: 7 });
-    const res = await call({ transition: T('dispute'), params: { protectedData: { disputeReasonType: 'damaged' } } });
+    const res = await call({
+      transition: T('dispute'),
+      params: { protectedData: { disputeReasonType: 'damaged' } },
+    });
     expect(res.statusCode).toBe(409);
     expect(res.body.reason).toBe('not-claims-order');
   });
@@ -123,7 +131,12 @@ describe('claims steps', () => {
       setOrder();
       const res = await call({
         transition: T('dispute'),
-        params: { protectedData: { disputeReasonType: 'missing-parts', disputeReason: 'two figures missing' } },
+        params: {
+          protectedData: {
+            disputeReasonType: 'missing-parts',
+            disputeReason: 'two figures missing',
+          },
+        },
       });
       expect(res.statusCode).toBe(409);
       expect(res.body.statusText).toBe('capeswapClaims/video-needed');
@@ -140,7 +153,12 @@ describe('claims steps', () => {
       const res = await call({
         transition: T('dispute'),
         videoUrl: 'https://youtu.be/abc',
-        params: { protectedData: { disputeReasonType: 'missing-parts', disputeReason: 'two figures missing' } },
+        params: {
+          protectedData: {
+            disputeReasonType: 'missing-parts',
+            disputeReason: 'two figures missing',
+          },
+        },
       });
       expect(res.statusCode).toBe(200);
       expect(transition.mock.calls[0][0].params.protectedData).toEqual({
@@ -230,7 +248,11 @@ describe('claims steps', () => {
       setOrder({ last: T('mark-return-received') });
       const res = await call({ transition: T('decline-return') });
       expect(res.body.reason).toBe('return-proof-needed');
-      const ok = await call({ transition: T('decline-return'), videoUrl: 'https://youtu.be/x', note: 'other figure' });
+      const ok = await call({
+        transition: T('decline-return'),
+        videoUrl: 'https://youtu.be/x',
+        note: 'other figure',
+      });
       expect(ok.statusCode).toBe(200);
       expect(written[0].body.metadata.capeswapReturnCheck).toMatchObject({
         matches: false,
@@ -265,7 +287,11 @@ describe('admin decisions', () => {
     const res = await decide({ action: 'deny-swap', note: 'other figure inside' });
     expect(res.statusCode).toBe(200);
     expect(runs).toHaveBeenCalledWith(client, TX, T('operator-deny-after-return'));
-    expect(lost.mock.calls[0][2]).toMatchObject({ ban: true });
+    expect(lost.mock.calls[0][2]).toMatchObject({
+      ban: true,
+      why: 'deny-swap',
+      adminNote: 'other figure inside',
+    });
   });
 
   it('only offers what fits the claim state', async () => {

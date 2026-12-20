@@ -161,7 +161,10 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
       : null,
     returnCheck: check
       ? isBuyer
-        ? { matches: typeof check.matches === 'boolean' ? check.matches : null, at: check.at || null }
+        ? {
+            matches: typeof check.matches === 'boolean' ? check.matches : null,
+            at: check.at || null,
+          }
         : {
             matches: typeof check.matches === 'boolean' ? check.matches : null,
             videoUrl: check.videoUrl || null,
@@ -180,18 +183,31 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
  * A lost claim counts as a failed deal (the buyer pause, NEW12_BUYER_PAUSE_ENABLED), and a
  * swapped return bans the buyer at once. Written on the order, like an admin's mark.
  */
-const markLostClaim = async (client, tx, { ban = false, at = new Date().toISOString(), why }) => {
+// The claim with its result: why is a code the order page explains, adminNote CapeSwap's own words
+const decidedClaim = (meta, { outcome, at, why, adminNote }) => ({
+  ...(meta[K.claim] || {}),
+  outcome,
+  decidedAt: at,
+  ...(why ? { why } : {}),
+  ...(adminNote ? { adminNote } : {}),
+});
+
+const markLostClaim = async (
+  client,
+  tx,
+  { ban = false, at = new Date().toISOString(), why, adminNote }
+) => {
   const meta = metadataOf(tx);
   const note = meta[pauseCore.FAULT_KEY] || null;
   const next = pauseCore.nextNote(note, ban ? 'ban' : 'mark', at);
-  const claim = { ...(meta[K.claim] || {}), outcome: 'lost', decidedAt: at, ...(why ? { why } : {}) };
+  const claim = decidedClaim(meta, { outcome: 'lost', at, why, adminNote });
   await writeMetadata(client, idOf(tx.id), { [pauseCore.FAULT_KEY]: next, [K.claim]: claim });
   log({ event: ban ? 'buyer-banned' : 'claim-lost' });
 };
 
-const markWonClaim = async (client, tx, { at = new Date().toISOString(), why } = {}) => {
+const markWonClaim = async (client, tx, { at = new Date().toISOString(), why, adminNote } = {}) => {
   const meta = metadataOf(tx);
-  const claim = { ...(meta[K.claim] || {}), outcome: 'won', decidedAt: at, ...(why ? { why } : {}) };
+  const claim = decidedClaim(meta, { outcome: 'won', at, why, adminNote });
   await writeMetadata(client, idOf(tx.id), { [K.claim]: claim });
 };
 

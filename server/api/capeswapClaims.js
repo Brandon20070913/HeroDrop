@@ -159,7 +159,10 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
     if (refusal) {
       // Kept on the order, so the buyer and CapeSwap see that it was refused and why
       const claim = meta[K.claim] || {};
-      const refused = [...(Array.isArray(claim.refused) ? claim.refused : []), { why: refusal, reason: reasonType, at }];
+      const refused = [
+        ...(Array.isArray(claim.refused) ? claim.refused : []),
+        { why: refusal, reason: reasonType, at },
+      ];
       await orders.writeMetadata(client, transactionId, {
         [K.claim]: { ...claim, refused: refused.slice(-REFUSED_KEEP) },
       });
@@ -168,7 +171,9 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
       return null;
     }
     const disputeReason =
-      typeof protectedData.disputeReason === 'string' ? protectedData.disputeReason.slice(0, 2000) : '';
+      typeof protectedData.disputeReason === 'string'
+        ? protectedData.disputeReason.slice(0, 2000)
+        : '';
     return {
       params: {
         protectedData: {
@@ -329,7 +334,10 @@ const evidence = async (req, res, { env = process.env } = {}) => {
     if (!fromVersion(env) && !isSealedProtectionOn(env)) {
       return sendError(res, 'not-found');
     }
-    return sendOk(res, { evidence: orders.evidenceOf(ready.order, ready.role, env), role: ready.role });
+    return sendOk(res, {
+      evidence: orders.evidenceOf(ready.order, ready.role, env),
+      role: ready.role,
+    });
   } catch (e) {
     orders.log({ event: 'evidence-failed', status: e?.status || null });
     return sendError(res, 'failed');
@@ -399,13 +407,19 @@ const upload = async (req, res, { env = process.env } = {}) => {
     }
     const isPdf = body.slice(0, 5).toString('latin1') === '%PDF-';
     const cleaned =
-      kind === 'return-label' && isPdf ? storage.checkLabelPdf(body) : storage.cleanPrivatePhoto(body);
+      kind === 'return-label' && isPdf
+        ? storage.checkLabelPdf(body)
+        : storage.cleanPrivatePhoto(body);
     if (!cleaned.ok) {
       return sendError(res, cleaned.error === 'too-large' ? 'too-large' : 'photo-type', {
         reason: cleaned.error,
       });
     }
-    const purpose = BOX_KINDS.includes(kind) ? 'box-photo' : kind === 'return-photo' ? 'return-check' : 'return-label';
+    const purpose = BOX_KINDS.includes(kind)
+      ? 'box-photo'
+      : kind === 'return-photo'
+      ? 'return-check'
+      : 'return-label';
     const key = await storage.putPrivatePhoto({
       bytes: cleaned.bytes,
       contentType: cleaned.contentType,
@@ -437,7 +451,12 @@ const upload = async (req, res, { env = process.env } = {}) => {
     } else {
       const before = meta[K.returnLabel]?.labelKey;
       metadata = {
-        [K.returnLabel]: { labelKey: key, contentType: cleaned.contentType, at, by: isAdmin ? 'admin' : 'seller' },
+        [K.returnLabel]: {
+          labelKey: key,
+          contentType: cleaned.contentType,
+          at,
+          by: isAdmin ? 'admin' : 'seller',
+        },
       };
       if (before) {
         storage.deletePrivatePhoto(before, { env }).catch(() => null);
@@ -445,10 +464,17 @@ const upload = async (req, res, { env = process.env } = {}) => {
     }
     await orders.writeMetadata(client, transactionId, metadata);
     orders.log({ event: 'file-stored', kind: BOX_KINDS.includes(kind) ? 'box' : kind });
-    const updated = { ...order, tx: { ...tx, attributes: { ...tx.attributes, metadata: { ...meta, ...metadata } } } };
+    const updated = {
+      ...order,
+      tx: { ...tx, attributes: { ...tx.attributes, metadata: { ...meta, ...metadata } } },
+    };
     return sendOk(res, { evidence: orders.evidenceOf(updated, role, env) });
   } catch (e) {
-    orders.log({ event: 'file-failed', status: e?.status || null, message: `${e?.message || ''}`.slice(0, 40) });
+    orders.log({
+      event: 'file-failed',
+      status: e?.status || null,
+      message: `${e?.message || ''}`.slice(0, 40),
+    });
     return sendError(res, e?.message === 'setup-needed' ? 'setup-needed' : 'failed');
   }
 };
@@ -509,7 +535,10 @@ const ratingsOf = async (sdk, buyerId) => {
 
 const buyerRecord = async (req, res) => {
   try {
-    const ready = await start(req, res, { transactionId: req.query?.transactionId, limit: readLimit });
+    const ready = await start(req, res, {
+      transactionId: req.query?.transactionId,
+      limit: readLimit,
+    });
     if (!ready) {
       return null;
     }
@@ -554,9 +583,7 @@ const myRecord = async (req, res) => {
 
 const OPEN_LAST_STEPS = [
   ...claimsCore.CLAIM_OPEN_STEPS,
-  ...claimsCore.STEP_NAMES.filter(n =>
-    claimsCore.RETURN_STATES.includes(claimsCore.STEPS[n].to)
-  ),
+  ...claimsCore.STEP_NAMES.filter(n => claimsCore.RETURN_STATES.includes(claimsCore.STEPS[n].to)),
 ];
 const ADMIN_PAGES = 10;
 
@@ -671,10 +698,11 @@ const adminDecide = async (req, res, { env = process.env } = {}) => {
     const note = cleanNote(req.body?.note);
     await orders.runOperatorStep(client, transactionId, rule.step);
     const fresh = (await orders.loadOrder(client, transactionId))?.tx || tx;
+    // why: the action, which the order page explains to the buyer and the seller
     if (rule.lost) {
-      await orders.markLostClaim(client, fresh, { ban: !!rule.ban, why: note || action });
+      await orders.markLostClaim(client, fresh, { ban: !!rule.ban, why: action, adminNote: note });
     } else if (rule.won) {
-      await orders.markWonClaim(client, fresh, { why: note || action });
+      await orders.markWonClaim(client, fresh, { why: action, adminNote: note });
     }
     orders.log({ event: 'admin-decided', action });
     return sendOk(res, { state: claimsCore.STEPS[rule.step]?.to || null });

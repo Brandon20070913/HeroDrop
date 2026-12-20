@@ -5,6 +5,7 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { prepareProofPhoto, PROOF_ACCEPT, withTimeout } from '../../util/capeswapPhotos';
 import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import {
+  claimResultOf,
   claimsRefusalOf,
   fetchBuyerRecord,
   fetchClaimsEvidence,
@@ -106,7 +107,10 @@ const useUpload = ({ transactionId, onDone }) => {
           return;
         }
       }
-      const got = await withTimeout(uploadClaimsFile({ transactionId, kind, file: prepared }), SEND_MS);
+      const got = await withTimeout(
+        uploadClaimsFile({ transactionId, kind, file: prepared }),
+        SEND_MS
+      );
       if (!got.ok) {
         setError(got.error || 'failed');
         return;
@@ -321,7 +325,10 @@ const BoxPhotosCard = props => {
         </div>
       ) : box.sticker ? (
         <p className={firstsCss.checkoutHint}>
-          <FormattedMessage id="CapeSwapSealed.box.stickerShown" values={{ sticker: box.sticker }} />
+          <FormattedMessage
+            id="CapeSwapSealed.box.stickerShown"
+            values={{ sticker: box.sticker }}
+          />
         </p>
       ) : null}
     </section>
@@ -424,7 +431,9 @@ const ReturnCard = props => {
           <div className={firstsCss.requestButtons}>
             <FileButton
               id="capeswap-return-label"
-              labelId={label ? 'CapeSwapSealed.return.labelReplace' : 'CapeSwapSealed.return.labelAdd'}
+              labelId={
+                label ? 'CapeSwapSealed.return.labelReplace' : 'CapeSwapSealed.return.labelAdd'
+              }
               busy={upload.busy === 'return-label'}
               disabled={!!upload.busy || !!busy}
               accept="application/pdf,image/*,.heic,.heif"
@@ -493,9 +502,7 @@ const ReturnCard = props => {
               type="button"
               className={firstsCss.requestSend}
               disabled={!carrier || !number.trim() || !!busy}
-              onClick={() =>
-                step('mark-return-shipped', { carrier, number: number.trim() })
-              }
+              onClick={() => step('mark-return-shipped', { carrier, number: number.trim() })}
             >
               <FormattedMessage
                 id={busy ? 'CapeSwapSealed.sending' : 'CapeSwapSealed.return.shippedButton'}
@@ -560,9 +567,7 @@ const ReturnCard = props => {
               labelId="CapeSwapSealed.return.photoAdd"
               busy={upload.busy === 'return-photo'}
               disabled={
-                !!upload.busy ||
-                !!busy ||
-                (check?.photos || []).length >= settings.returnPhotosMax
+                !!upload.busy || !!busy || (check?.photos || []).length >= settings.returnPhotosMax
               }
               accept={PROOF_ACCEPT}
               onFile={file => upload.send(file, 'return-photo')}
@@ -643,10 +648,16 @@ export const BuyerRecordCard = ({ record }) => {
       </li>
       <li>{rating}</li>
       <li>
-        <FormattedMessage id="CapeSwapSealed.record.claimsFiled" values={{ count: record.claimsFiled }} />
+        <FormattedMessage
+          id="CapeSwapSealed.record.claimsFiled"
+          values={{ count: record.claimsFiled }}
+        />
       </li>
       <li>
-        <FormattedMessage id="CapeSwapSealed.record.claimsLost" values={{ count: record.claimsLost }} />
+        <FormattedMessage
+          id="CapeSwapSealed.record.claimsLost"
+          values={{ count: record.claimsLost }}
+        />
       </li>
     </ul>
   );
@@ -688,6 +699,22 @@ const SellerBuyerRecord = ({ transactionId }) => {
     </section>
   );
 };
+
+// ================ Fix 3: how the claim ended ================ //
+
+const ClaimResultCard = ({ result, isSeller }) => (
+  <section className={firstsCss.weatherPanel}>
+    <h3 className={css.title}>
+      <FormattedMessage id="CapeSwapSealed.result.title" />
+    </h3>
+    <p className={firstsCss.checkoutHint}>
+      <FormattedMessage
+        id={`CapeSwapSealed.result.${result}.${isSeller ? 'seller' : 'buyer'}`}
+        values={{ shipDays: settings.days.returnShip, checkDays: settings.days.returnCheck }}
+      />
+    </p>
+  </section>
+);
 
 // ================ The panel ================ //
 
@@ -757,6 +784,8 @@ const SealedOrderPanel = props => {
     dispatch(reloadOrder(transaction.id));
   };
 
+  const claimResult = claimResultOf(attributes.metadata);
+
   const runStep = async (transition, claimsExtras) => {
     const action = await onTransition(transaction.id, transition, { claimsExtras });
     if (action?.error || action?.meta?.requestStatus === 'rejected') {
@@ -767,6 +796,7 @@ const SealedOrderPanel = props => {
 
   return (
     <>
+      {claimResult ? <ClaimResultCard result={claimResult} isSeller={isSeller} /> : null}
       {isSeller && sealedSettings.on ? <SellerBuyerRecord transactionId={txId} /> : null}
       {sealed && !isSeller && waitsToShip ? (
         <section className={firstsCss.weatherPanel}>
@@ -828,7 +858,8 @@ export const boxPhotosMissing = (transaction, sealedSettings) => {
  * "I've shipped this order" brings the seller to the box photos while some are missing.
  */
 export const showBoxPhotos = () => {
-  const el = typeof document !== 'undefined' ? document.getElementById(BOX_PHOTOS_ELEMENT_ID) : null;
+  const el =
+    typeof document !== 'undefined' ? document.getElementById(BOX_PHOTOS_ELEMENT_ID) : null;
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.focus({ preventScroll: true });
