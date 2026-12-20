@@ -95,6 +95,71 @@ describe('buildAiFormValues', () => {
   });
 });
 
+describe('buildAiFormValues: the set number printed in the photos', () => {
+  // The live listing of Dec 18, 2026: a 76131 guess was already in the form (kept from before
+  // a refresh) when Snap and list read "76348" printed on the box
+  const legoFields = [
+    ...listingFields,
+    { key: 'itemNumber', scope: 'public', schemaType: 'text', enumOptions: [] },
+  ];
+  const kept = {
+    title: 'LEGO Marvel Avengers 76131 Avengers Compound Battle',
+    description:
+      'LEGO Marvel Avengers set 76131, Avengers Compound Battle. The box states 699 pieces.',
+    pub_itemNumber: '76131',
+  };
+  const read = {
+    title: { value: 'LEGO Marvel 76348 Epic Battle: Avengers: Doomsday', confidence: 'high' },
+    description: {
+      value: 'LEGO Marvel set 76348. The box states 846 pieces.',
+      confidence: 'medium',
+    },
+    fields: { itemNumber: { value: '76348', confidence: 'high' } },
+    printedNumber: '76348',
+    printedNumbers: ['76348'],
+  };
+
+  it('replaces a different set number already in the form, and marks what changed', () => {
+    const { values, notes } = buildAiFormValues({
+      suggestion: read,
+      currentValues: kept,
+      categoryKey: 'categoryLevel',
+      categories,
+      listingFields: legoFields,
+    });
+    expect(values.title).toBe('LEGO Marvel 76348 Epic Battle: Avengers: Doomsday');
+    expect(values.description).toBe('LEGO Marvel set 76348. The box states 846 pieces.');
+    expect(values.pub_itemNumber).toBe('76348');
+    expect(Object.keys(notes).sort()).toEqual(['description', 'pub_itemNumber', 'title']);
+    expect(notes.pub_itemNumber).toEqual({ value: '76348', confidence: 'high' });
+  });
+
+  it("keeps the seller's own text when it names no other number", () => {
+    const { values, notes } = buildAiFormValues({
+      suggestion: read,
+      currentValues: { title: 'My LEGO set 76348, sealed', description: 'Bought in 2026.' },
+      categoryKey: 'categoryLevel',
+      categories,
+      listingFields: legoFields,
+    });
+    expect(values.title).toBe('My LEGO set 76348, sealed');
+    expect(values.description).toBe('Bought in 2026.');
+    expect(values.pub_itemNumber).toBe('76348');
+    expect(notes.title).toBeUndefined();
+  });
+
+  it('changes nothing filled in when no number is printed', () => {
+    const { values } = buildAiFormValues({
+      suggestion: { ...read, printedNumber: null, printedNumbers: [], fields: {} },
+      currentValues: kept,
+      categoryKey: 'categoryLevel',
+      categories,
+      listingFields: legoFields,
+    });
+    expect(values).toEqual(kept);
+  });
+});
+
 describe('AI marks and messages', () => {
   it('show the mark only while the value is the AI one', () => {
     const note = { value: 'marvel', confidence: 'high' };
