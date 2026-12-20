@@ -1778,6 +1778,11 @@
     "@eslint/core" "^0.17.0"
     levn "^0.4.1"
 
+"@fontsource/anton@^5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/anton/-/anton-5.3.1.tgz#c96b934b18e895bbeb7177dd3490ac8dd8d7f744"
+  integrity sha512-pwBxmiujC534yqy9tn2AXtBTavn9tXFADurVOSJmcu6W3QFTNr4A9r+u/BP50dJBDljkByH+neXr7ISteKt0Fg==
+
 "@fontsource/bangers@^5.3.0":
   version "5.3.0"
   resolved "https://registry.yarnpkg.com/@fontsource/bangers/-/bangers-5.3.0.tgz#f3086a3840966dfde0b6a43fcd1c7ad7f99569b7"

@@ -31,7 +31,8 @@ const configHeroDropNews = {
   // src/config/heroDropPromo.js, so it always says what checkout really does, and it goes away
   // by itself when the offer is over.
   // CapeSwap launch switch (LAUNCH_MODE): while buying is closed (sellers_only), this slide comes
-  // first, before the Console or starter slides, and the grand opening offer slide waits until
+  // right after the launch announcement below, before the Console or starter slides, and the
+  // grand opening offer slide waits until
   // buying opens. Its date comes from LAUNCH_BUYING_OPENS (src/config/configCapeSwapLaunchMode.js).
   buyingOpensSlide: {
     id: 'buying-opens',
@@ -42,16 +43,33 @@ const configHeroDropNews = {
     buttonLink: '/l/new',
   },
 
+  // The launch announcement ("FINALLY, CAPESWAP IS HERE!"), December 2026. It is the very first
+  // slide while the launch switch (LAUNCH_MODE) says sellers_only, and it goes away by itself
+  // once LAUNCH_MODE is open, because it says "prelaunch for sellers only". It has its own look
+  // (near black, the poster font Anton, the headline next to the text on wide screens), so
+  // its words are fixed here instead of coming from Console.
+  //
+  //   secondsOnScreen  how long it stays before the next slide. It has about 75 words, so it
+  //                    stays longer than the other slides (secondsPerSlide above).
+  //   titleKey         the headline. The page shows it in capitals.
+  //   textKeys         the paragraphs. <hl>...</hl> in the words makes those words yellow.
+  //   buttonKey        the words on the button. The button goes to the Sell page, the same
+  //                    way the Sell button in the top bar does (sign up first when signed out).
+  launchAnnouncementSlide: {
+    id: 'launch-announcement',
+    secondsOnScreen: 10,
+    titleKey: 'HeroDrop.news.launchAnnouncement.title',
+    textKeys: [
+      'HeroDrop.news.launchAnnouncement.text1',
+      'HeroDrop.news.launchAnnouncement.text2',
+      'HeroDrop.news.launchAnnouncement.text3',
+      'HeroDrop.news.launchAnnouncement.text4',
+    ],
+    buttonKey: 'HeroDrop.home.startSelling',
+  },
+
   starterSlides: [
     { id: 'grand-opening', offer: true, color: 'ink' },
-    {
-      id: 'sell',
-      color: 'ink',
-      titleKey: 'HeroDrop.home.sellCard.title',
-      textKeys: ['HeroDrop.home.sellCard.text'],
-      buttonKey: 'HeroDrop.home.startSelling',
-      buttonLink: '/l/new',
-    },
     {
       id: 'guarantee',
       color: 'ink',

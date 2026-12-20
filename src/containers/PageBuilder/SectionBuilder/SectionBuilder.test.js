@@ -316,8 +316,10 @@ describe('SectionBuilder, HeroDrop looks', () => {
       const place = { sectionType: 'heroDropNews', sectionId: 'news', sectionName: 'News slider' };
       render(<SectionBuilder sections={[place]} />);
 
-      expect(slides()).toHaveLength(3);
-      expect(screen.getByText('HeroDrop.home.sellCard.title')).toBeInTheDocument();
+      // The grand opening offer and the Guarantee ("List it free." was taken off in December 2026)
+      expect(slides()).toHaveLength(2);
+      expect(screen.getByText('HeroDrop.promo.home.title')).toBeInTheDocument();
+      expect(screen.queryByText('HeroDrop.home.sellCard.title')).not.toBeInTheDocument();
       expect(screen.getByText('HeroDrop.news.guarantee.title')).toBeInTheDocument();
     });
   });
