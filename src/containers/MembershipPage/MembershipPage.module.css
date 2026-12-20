@@ -1,0 +1,166 @@
+@import '../../styles/customMediaQueries.css';
+
+/* Account settings > Membership. The same frame as the Following and Alerts pages. Phone
+   first: every button and link is 44px tall. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 48px;
+
+  @media (--viewportMedium) {
+    margin: 32px auto 48px auto;
+    max-width: 720px;
+  }
+
+  @media (--viewportLarge) {
+    margin: 0 0 48px 0;
+  }
+}
+
+.content > h1 {
+  margin: 0;
+  padding: 0;
+
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: var(--fontWeightBold);
+  letter-spacing: -0.015em;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+.desktopTopbar,
+.mobileTopbar {
+  box-shadow: none;
+}
+
+.text {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* "Thanks for joining..." */
+.joinedNote {
+  max-width: none;
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 14px 18px;
+  }
+}
+
+/* The member box keeps its place while the page finds out who is signed in */
+.statusPlaceholder {
+  min-height: 60px;
+}
+
+.memberBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 22px;
+  background-color: var(--hd-tint-yellow);
+  border-radius: 20px;
+}
+
+.memberLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.memberIcon {
+  flex-shrink: 0;
+}
+
+.memberIconDisc {
+  fill: var(--hd-ink);
+  stroke: none;
+}
+
+.memberIconCheck {
+  fill: none;
+  stroke: var(--hd-yellow);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* "You don't have a membership." and the link to the plans: a gray tile */
+.noMembership {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 18px 18px 8px;
+  background-color: var(--hd-tile);
+  border-radius: 16px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.text .link {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+}
+
+.manage {
+  padding-top: 20px;
+  border-top: 1px solid var(--hd-line);
+}

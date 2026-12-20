@@ -79,6 +79,7 @@ export const ROUTE_TITLE_KEYS = {
   StripePayoutOnboardingPage: 'payouts',
   PaymentMethodsPage: 'paymentMethods',
   ManageAccountPage: 'manageAccount',
+  MembershipPage: 'membership',
   TermsOfServicePage: 'terms',
   PrivacyPolicyPage: 'privacy',
   TranslatePage: 'translate',
