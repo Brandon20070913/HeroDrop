@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
+import { Helmet } from 'react-helmet-async';
+// The launch announcement's headline font (marketplaceDefaults.css): the same file the style
+// sheet asks for, so the browser can fetch it before it reads the style sheet. The path is
+// relative on purpose, as in the style sheet: the server build leaves package imports to Node,
+// which can't read a font file, while a relative path is built in like any picture.
+import antonLatinUrl from '../../../../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2';
 
 import { useConfiguration } from '../../../../context/configurationContext';
 import newsSettings from '../../../../config/configHeroDropNews';
@@ -30,6 +36,16 @@ import {
 } from '../../../../util/capeswapLaunchMode';
 
 const { Money } = sdkTypes;
+
+// The launch announcement's words are in Inter, the site's font (public/index.html loads it from
+// these addresses). On a phone or a narrow tablet those words decide the slider's height, so the
+// slide asks for both weights it uses (regular, and semibold for the yellow words and the button)
+// as early as its headline font: then the words are usually drawn in Inter from the first paint
+// and don't move when it arrives.
+const INTER_FILES = [
+  'https://assets-sharetribecom.sharetribe.com/webfonts/inter/static-web/Inter-Regular.woff2',
+  'https://assets-sharetribecom.sharetribe.com/webfonts/inter/static-web/Inter-SemiBold.woff2',
+];
 
 // The colors a slide without a picture can have. Without a color of its own it is CapeSwap ink
 // (#16141c) with a yellow dot pattern.
@@ -169,7 +185,12 @@ const isFocusVisible = event => {
  * config/configHeroDropNews.js are shown. The home page adds the slider's place by itself
  * (LandingPage.js).
  *
- * How it moves: by itself to the next slide every few seconds, back to the first after the last.
+ * While buying is closed (LAUNCH_MODE sellers_only) the launch announcement comes first, then
+ * "Buying opens ...". The announcement has its own look: near black, the headline in the poster
+ * font Anton, the headline next to the words on wide screens and above them on narrow ones.
+ *
+ * How it moves: by itself to the next slide every few seconds (a slide can stay longer with its
+ * own secondsOnScreen, as the launch announcement does), back to the first after the last.
  * By hand with the arrow buttons, the dots, a swipe, or the left and right arrow keys. A change
  * by hand starts the wait over. It waits while the mouse is over it, while a finger is on it
  * (user friction #1), while one of its controls is selected with the keyboard, while the page is
@@ -232,10 +253,20 @@ const SectionNews = props => {
           values: { date: buyingOpensDate },
         }
       : null;
-  const slides = launchSlide ? [launchSlide, ...shownSlides] : shownSlides;
+  // The launch announcement ("FINALLY, CAPESWAP IS HERE!") is the very first slide, and only
+  // while buying is closed: it says "prelaunch for sellers only", so it goes away by itself when
+  // LAUNCH_MODE is open.
+  const announcementSlide =
+    buyingClosed && settings?.launchAnnouncementSlide
+      ? {
+          ...settings.launchAnnouncementSlide,
+          key: settings.launchAnnouncementSlide.id,
+          announcement: true,
+        }
+      : null;
+  const slides = [announcementSlide, launchSlide, ...shownSlides].filter(slide => !!slide);
   const count = slides.length;
   const seconds = Number(settings?.secondsPerSlide) > 0 ? Number(settings.secondsPerSlide) : null;
-  const waitMs = (seconds || DEFAULT_SECONDS_PER_SLIDE) * 1000;
 
   // Which slide is showing, which one it replaced, and which way it came in.
   // "moves" counts every change, by hand or not, so the wait starts over each time.
@@ -258,6 +289,11 @@ const SectionNews = props => {
   const index = count > 0 ? Math.min(state.index, count - 1) : 0;
   const indexRef = useRef(index);
   indexRef.current = index;
+
+  // How long the slide on show stays: its own secondsOnScreen (the launch announcement has more
+  // words), else secondsPerSlide
+  const ownSeconds = Number(slides[index]?.secondsOnScreen);
+  const waitMs = (ownSeconds > 0 ? ownSeconds : seconds || DEFAULT_SECONDS_PER_SLIDE) * 1000;
 
   // Show the slide at "target". "direction" says which side it comes in from.
   const show = useCallback(
@@ -451,6 +487,24 @@ const SectionNews = props => {
       ) : null,
   });
 
+  // The words of the launch announcement. "<hl>...</hl>" in a paragraph makes those words yellow.
+  // The button goes where the Sell button in the top bar goes: the Sell page, through sign up
+  // for a visitor who is signed out.
+  const highlight = chunks => <strong className={css.highlight}>{chunks}</strong>;
+  const announcementParts = slide => ({
+    title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }) : '',
+    paragraphs: (slide.textKeys || []).map(id => (
+      <p key={id}>
+        <FormattedMessage id={id} values={{ hl: highlight }} />
+      </p>
+    )),
+    button: slide.buttonKey ? (
+      <NamedLink name="NewListingPage" className={classNames(css.button, css.announcementButton)}>
+        {intl.formatMessage({ id: slide.buttonKey })}
+      </NamedLink>
+    ) : null,
+  });
+
   // The words of a slide made from a Console block
   const consoleParts = slide => ({
     title: slide.title,
@@ -477,6 +531,20 @@ const SectionNews = props => {
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
+      {announcementSlide ? (
+        <Helmet>
+          {[antonLatinUrl, ...INTER_FILES].map(href => (
+            <link
+              key={href}
+              rel="preload"
+              href={href}
+              as="font"
+              type="font/woff2"
+              crossOrigin="anonymous"
+            />
+          ))}
+        </Helmet>
+      ) : null}
       <div
         className={css.stage}
         onTouchStart={handleTouchStart}
@@ -493,6 +561,46 @@ const SectionNews = props => {
           {slides.map((slide, i) => {
             const isActive = i === index;
             const isLeaving = !isActive && i === state.previous;
+            // What every slide has: its place, whether it is showing, and its name for screen
+            // readers ("1 of 3"). A slide that is not showing is out of reach for the keyboard
+            // and screen readers.
+            const slideClasses = {
+              [css.active]: isActive,
+              [css.entering]: isActive && state.previous !== null,
+              [css.leaving]: isLeaving,
+            };
+            const slideProps = {
+              role: 'group',
+              'aria-roledescription': 'slide',
+              'aria-label': intl.formatMessage(
+                { id: 'HeroDrop.news.slideLabel' },
+                { number: i + 1, total: count }
+              ),
+              ...(isActive ? {} : { 'aria-hidden': 'true', inert: '' }),
+            };
+
+            if (slide.announcement) {
+              const { title, paragraphs, button } = announcementParts(slide);
+              return (
+                <div
+                  key={slide.key}
+                  className={classNames(css.slide, css.announcement, slideClasses)}
+                  {...slideProps}
+                >
+                  <div className={css.announcementWords}>
+                    <div className={css.announcementHead}>
+                      <h2 className={css.announcementTitle}>{title}</h2>
+                      <span className={css.announcementBar} aria-hidden="true" />
+                    </div>
+                    <div className={css.announcementText}>
+                      {paragraphs}
+                      {button}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
             const parts = slide.offer
               ? offerParts()
               : slide.starter
@@ -511,19 +619,12 @@ const SectionNews = props => {
             return (
               <div
                 key={slide.key}
-                className={classNames(css.slide, picture ? css.withPicture : COLOR_CLASSES[color], {
-                  [css.active]: isActive,
-                  [css.entering]: isActive && state.previous !== null,
-                  [css.leaving]: isLeaving,
-                })}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={intl.formatMessage(
-                  { id: 'HeroDrop.news.slideLabel' },
-                  { number: i + 1, total: count }
+                className={classNames(
+                  css.slide,
+                  picture ? css.withPicture : COLOR_CLASSES[color],
+                  slideClasses
                 )}
-                // A slide that is not showing is out of reach for the keyboard and screen readers
-                {...(isActive ? {} : { 'aria-hidden': 'true', inert: '' })}
+                {...slideProps}
               >
                 {picture && variants.length > 0 ? (
                   <ResponsiveImage
