@@ -19,6 +19,7 @@ import BottomBar, { showsBottomBar } from '../BottomBar/BottomBar';
 
 import css from './Page.module.css';
 import { withSiteName } from '../../util/capeswapPageTitle';
+import { shareImages } from '../../util/capeswapSharePreview';
 
 const preventDefault = e => {
   e.preventDefault();
@@ -154,26 +155,12 @@ class PageComponent extends Component {
     } = socialSharing || {};
 
     // Images for social media sharing
-    const defaultFacebookImageURL = config.branding.facebookImage;
-    const openGraphFallbackImages = [
-      {
-        name: 'facebook',
-        url: defaultFacebookImageURL,
-        width: 1200,
-        height: 630,
-      },
-    ];
-    const defaultTwitterImageURL = config.branding.twitterImage;
-    const twitterFallbackImages = [
-      {
-        name: 'twitter',
-        url: defaultTwitterImageURL,
-        width: 600,
-        height: 314,
-      },
-    ];
-    const facebookImgs = socialSharingImages1200 || facebookImages || openGraphFallbackImages;
-    const twitterImgs = socialSharingImages600 || twitterImages || twitterFallbackImages;
+    // CapeSwap link preview: a page with no picture of its own shows the CapeSwap logo picture
+    // from the site's own address (src/util/capeswapSharePreview.js), not the Brand settings
+    // sharing image from Console. Its own title and description stay.
+    const fallbackShareImages = shareImages(marketplaceRootURL, intl);
+    const facebookImgs = socialSharingImages1200 || facebookImages || fallbackShareImages;
+    const twitterImgs = socialSharingImages600 || twitterImages || fallbackShareImages;
 
     const metaToHead = metaTagProps(
       {

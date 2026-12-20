@@ -24,6 +24,7 @@ import {
 } from '../components/PageLoading/PageLoading';
 
 import LoadableComponentErrorBoundary from './LoadableComponentErrorBoundary/LoadableComponentErrorBoundary';
+import MembersOnlySharePreview from './MembersOnlySharePreview';
 
 const isBanned = currentUser => {
   const isBrowser = typeof window !== 'undefined';
@@ -247,6 +248,9 @@ class RouteComponentRenderer extends Component {
     ) : (
       <>
         {routeTitle}
+        {/* CapeSwap link preview: a shared link to a members-only page (the Sell page) shows
+            the home page's preview, not nothing */}
+        <MembersOnlySharePreview pathname={location.pathname} />
         <NamedRedirect
           name={authPage}
           state={{ from: `${location.pathname}${location.search}${location.hash}` }}
