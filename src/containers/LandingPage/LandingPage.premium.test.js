@@ -75,8 +75,14 @@ describe('LandingPage with Premium switched on', () => {
       />
     );
 
+    // The panel draws its button only once the page runs in the browser (see SectionPremium.js),
+    // a moment after the rest of the page. So wait for the button too, not only for the page:
+    // on a busy computer that moment came after the page was found, and the test failed.
     await waitFor(() => {
       expect(screen.getByText('Why us')).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'HeroDrop.premium.panel.joinSignedOut' })
+      ).toBeInTheDocument();
     });
 
     const panel = screen.getByRole('region', { name: 'HeroDrop.premium.panel.title' });
