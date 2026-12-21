@@ -13,6 +13,7 @@ import {
   reviewGradeOf,
 } from '../../util/capeswapReviewAnswers';
 import { savedSellerTrustOf } from '../../util/capeswapSellerTrust';
+import { SITE_TIME_ZONE } from '../../util/capeswapSiteTimeZone';
 
 import css from './ProfileReviews.module.css';
 
@@ -66,7 +67,13 @@ const Review = props => {
   const { rating, content, createdAt } = review.attributes;
   const fallbackName = intl.formatMessage({ id: 'HeroDrop.profile.reviews.formerMember' });
   const reviewer = formatSellerName(userDisplayNameAsString(review.author, fallbackName));
-  const date = intl.formatDate(createdAt, { month: 'long', day: 'numeric', year: 'numeric' });
+  // The same day on the server and in the browser (src/util/capeswapSiteTimeZone.js)
+  const date = intl.formatDate(createdAt, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: SITE_TIME_ZONE,
+  });
   const itemTitle = review.listing?.attributes?.title;
   // A buyer's review of a seller shows the answer; a seller's review of a buyer keeps its stars
   const withAnswer = isReviewAnswersOn() && review.attributes.type === REVIEW_TYPE_OF_PROVIDER;
