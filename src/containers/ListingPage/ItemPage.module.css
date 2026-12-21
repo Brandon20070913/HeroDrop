@@ -1098,17 +1098,23 @@
  CapeSwap offers (Build 6, OFFERS): in the buy box the "Offers welcome" label sits beside the
  Guarantee badge. When the badge opens its steps it takes the whole row and the label moves
  under it. With only one of the two, the one is alone on the row.
+ While buying is closed, "Offers open January 20" takes the label's place (Rival Radar fixes).
+ The row keeps the badge's 12px gap above it, and the label sits level with the badge: the
+ badge's own top margin and the label's top alignment are cancelled here (".badgeRow.badgeRow"
+ outranks the badge's ".root" and the label's ".chip").
 */
 .badgeRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   min-width: 0;
+  margin-top: 12px;
 
-  & > * {
+  &.badgeRow > * {
     min-width: 0;
     margin-top: 0;
+    align-self: center;
   }
 
   &:empty {

@@ -120,15 +120,31 @@ describe('Price Check by the price (Build 5)', () => {
     expect(priceCheckLabelOf(null, 5000)).toBeNull();
   });
 
-  it('keeps its room while the answer is on its way, and when there is none', () => {
-    const { unmount } = summary(null, 5200, false);
+  it('says it is checking while the answer is on its way, never an empty box', () => {
+    summary(null, 5200, false);
     const waiting = screen.getByTestId('capeswap-price-check-summary');
-    expect(waiting).toBeInTheDocument();
+    expect(waiting).toHaveTextContent('Price Check');
+    expect(waiting).toHaveTextContent('Checking CapeSwap sales…');
     expect(waiting).not.toHaveTextContent('Not enough');
-    unmount();
+    expect(waiting).not.toHaveTextContent('No past sales');
+  });
+
+  // Rival Radar fixes, round 1: no empty box when the answer fails to load
+  it('leaves the whole block out when the answer failed to load', () => {
     summary(null, 5200, true);
-    // The block stays (so nothing under it moves), with nothing in it
-    expect(screen.getByTestId('capeswap-price-check-summary')).toBeEmptyDOMElement();
+    expect(screen.queryByTestId('capeswap-price-check-summary')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('capeswap-price-check-label')).not.toBeInTheDocument();
+  });
+
+  it('says there are no past sales yet when the item has never sold', () => {
+    summary(NOTHING, 5200);
+    const block = screen.getByTestId('capeswap-price-check-summary');
+    expect(block).toHaveTextContent('Price Check');
+    expect(block).toHaveTextContent(
+      'No past sales for this item yet. Prices will show here as sales happen.'
+    );
+    expect(block).not.toHaveTextContent('Not enough');
+    expect(block).not.toHaveTextContent('$');
   });
 
   it('writes one month when every sale is in the same month', () => {
@@ -270,6 +286,7 @@ describe('Price Check details in the buy box (Build 5)', () => {
       </TestProvider>
     );
     expect(html).toContain('capeswap-price-check-summary');
+    expect(html).toContain('Checking CapeSwap sales…');
     expect(html).not.toContain('Not enough');
     expect(html).not.toContain('price-check-body');
   });
