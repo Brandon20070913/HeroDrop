@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { propTypes, REVIEW_TYPE_OF_PROVIDER } from '../../util/types';
+import { SITE_TIME_ZONE } from '../../util/capeswapSiteTimeZone';
 import {
   answerOfRating,
   commentOfReview,
@@ -20,7 +21,11 @@ const AnswerReview = props => {
   const { rating, content, createdAt } = review.attributes;
   const answer = answerOfRating(rating);
   const comment = commentOfReview(content);
-  const dateString = intl.formatDate(createdAt, { month: 'long', year: 'numeric' });
+  const dateString = intl.formatDate(createdAt, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: SITE_TIME_ZONE,
+  });
   return (
     <div className={css.review}>
       <Avatar className={css.avatar} user={review.author} />
@@ -52,7 +57,12 @@ const Review = props => {
   }
 
   const date = review.attributes.createdAt;
-  const dateString = intl.formatDate(date, { month: 'long', year: 'numeric' });
+  // The same month on the server and in the browser (src/util/capeswapSiteTimeZone.js)
+  const dateString = intl.formatDate(date, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: SITE_TIME_ZONE,
+  });
 
   return (
     <div className={css.review}>
