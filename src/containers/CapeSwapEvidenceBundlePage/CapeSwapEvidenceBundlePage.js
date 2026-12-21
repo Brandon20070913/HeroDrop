@@ -9,6 +9,11 @@ import { stepName, stripeSummaryOf } from '../../util/capeswapEvidenceBundleCore
 
 import { LayoutSingleColumn, NamedLink, Page } from '../../components';
 import { OneTapCard, PillButton, StatusLine } from '../../components/CapeSwapOneTap/CapeSwapOneTap';
+import {
+  LockedNumbersCard,
+  WeightList,
+  WeightWarning,
+} from '../../components/CapeSwapAntiScam/AntiScamParts';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -381,6 +386,13 @@ const CapeSwapEvidenceBundlePage = () => {
             </Line>
           ) : null}
           <Photos items={claimItems} label="claim" />
+          {/* Anti-scam layers 1 and 2 */}
+          <WeightWarning weights={evidence.weights} />
+          <LockedNumbersCard
+            numbers={evidence.lockedNumbers}
+            noteId="CapeSwapAntiScam.numbers.adminNote"
+          />
+          <WeightList weights={evidence.weights} />
         </Section>
 
         {check || evidence.returnTracking ? (

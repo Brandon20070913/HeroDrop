@@ -184,7 +184,7 @@ const withPageChanges = (data, changes) => {
         )
       : -1;
     if (where < 0) {
-      page = withArticlePart(page, part, `anti-swap-${n + 1}`);
+      page = withArticlePart(page, part, part.id || `anti-swap-${n + 1}`);
       return;
     }
     const block = list[where];

@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { prepareProofPhoto, PROOF_ACCEPT, withTimeout } from '../../util/capeswapPhotos';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import {
   claimResultOf,
   claimsRefusalOf,
@@ -21,7 +21,15 @@ import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import settings from '../../config/configSealedProtection';
 import antiSwapSettings from '../../config/configAntiSwap';
 import * as antiSwapCore from '../../util/capeswapAntiSwapCore';
+import { lockedNumbersStateOf } from '../../util/capeswapAntiScamCore';
+import antiScamSettings from '../../config/configAntiScam';
 import { originalDetailsHeaderOf } from '../../util/capeswapOriginalPhoto';
+import {
+  ArrivalWeight,
+  DropOffPart,
+  LockedNumbersCard,
+  ReturnLabelMaker,
+} from '../CapeSwapAntiScam/AntiScamParts';
 
 import firstsCss from '../CapeSwapFirsts/CapeSwapFirsts.module.css';
 import css from './CapeSwapSealed.module.css';
@@ -65,6 +73,10 @@ const ERRORS = [
   'tracking-carrier',
   'tracking-number',
   'video-link',
+  // Anti-scam layers 3 and 4
+  'account-review',
+  'capeswap-label-needed',
+  'weight',
 ];
 const errorKeyOf = code => {
   if (code === 'limit-minute' || code === 'limit-day') {
@@ -543,6 +555,14 @@ const VideoField = ({ id, value, onChange, labelId }) => (
   </div>
 );
 
+// The return steps with their own words while returns ship only on CapeSwap labels
+const LABEL_ONLY_TEXTS = [
+  'return-label-due.seller',
+  'return-label-due.buyer',
+  'return-requested.buyer',
+  'return-requested.seller',
+];
+
 const ReturnCard = props => {
   const { evidence, isSeller, transactionId, onEvidence, runStep } = props;
   const intl = useIntl();
@@ -562,6 +582,11 @@ const ReturnCard = props => {
   const due = days => dueDate(intl, since, days, dayMs);
   const days = settings.days;
   const role = isSeller ? 'seller' : 'buyer';
+  // Anti-scam layer 4: the steps' own words while returns ship only on CapeSwap labels
+  const textPrefix =
+    evidence.antiScam?.labelReturns && LABEL_ONLY_TEXTS.includes(`${state}.${role}`)
+      ? 'CapeSwapAntiScam.return'
+      : 'CapeSwapSealed.return';
 
   const step = async (name, extras = {}) => {
     setBusy(name);
@@ -574,6 +599,8 @@ const ReturnCard = props => {
   };
 
   const label = evidence.returnLabel;
+  // Anti-scam layer 4: returns only on CapeSwap labels
+  const labelOnly = !!evidence.antiScam?.labelReturns;
   const tracking = evidence.returnTracking;
   const check = evidence.returnCheck;
   const videoOk = !videoUrl || !!sealedCore.videoLinkOf(videoUrl);
@@ -581,11 +608,11 @@ const ReturnCard = props => {
   return (
     <section className={firstsCss.weatherPanel} aria-live="polite">
       <h3 className={css.title}>
-        <FormattedMessage id={`CapeSwapSealed.return.${state}.${role}.title`} />
+        <FormattedMessage id={`${textPrefix}.${state}.${role}.title`} />
       </h3>
       <p className={firstsCss.headsUpLine}>
         <FormattedMessage
-          id={`CapeSwapSealed.return.${state}.${role}.body`}
+          id={`${textPrefix}.${state}.${role}.body`}
           values={{
             labelDue: due(days.returnLabel),
             shipBy: due(days.returnShip),
@@ -598,8 +625,33 @@ const ReturnCard = props => {
         />
       </p>
 
+      {/* Anti-scam layer 4: the seller makes the CapeSwap return label (no upload) */}
+      {state === S.RETURN_LABEL_DUE && isSeller && labelOnly ? (
+        <>
+          <ReturnLabelMaker
+            evidence={evidence}
+            transactionId={transactionId}
+            onEvidence={onEvidence}
+          />
+          {label?.capeswap ? (
+            <div className={firstsCss.requestButtons}>
+              <button
+                type="button"
+                className={firstsCss.requestSend}
+                disabled={!!busy}
+                onClick={() => step('add-return-label')}
+              >
+                <FormattedMessage
+                  id={busy ? 'CapeSwapSealed.sending' : 'CapeSwapSealed.return.labelSend'}
+                />
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
       {/* The seller adds the prepaid return label */}
-      {state === S.RETURN_LABEL_DUE && isSeller ? (
+      {state === S.RETURN_LABEL_DUE && isSeller && !labelOnly ? (
         <>
           <p className={firstsCss.checkoutHint}>
             <FormattedMessage id="CapeSwapSealed.return.labelHint" />
@@ -640,8 +692,18 @@ const ReturnCard = props => {
         </>
       ) : null}
 
+      {/* Anti-scam layer 4: the buyer drops the box off with the CapeSwap label (no tracking
+          to type) */}
+      {state === S.RETURN_REQUESTED && !isSeller && labelOnly && label?.capeswap ? (
+        <DropOffPart
+          evidence={evidence}
+          busy={busy}
+          onShipped={extras => step('mark-return-shipped', extras)}
+        />
+      ) : null}
+
       {/* The buyer ships it back with tracking */}
-      {state === S.RETURN_REQUESTED && !isSeller ? (
+      {state === S.RETURN_REQUESTED && !isSeller && !(labelOnly && label?.capeswap) ? (
         <>
           {label?.url ? (
             <p className={firstsCss.headsUpLine}>
@@ -696,6 +758,23 @@ const ReturnCard = props => {
             </button>
           </div>
         </>
+      ) : null}
+
+      {/* Anti-scam layer 1: the seller weighs the box before opening it */}
+      {(state === S.RETURN_SHIPPED || state === S.RETURN_DELIVERED) && isSeller ? (
+        <ArrivalWeight
+          evidence={evidence}
+          transactionId={transactionId}
+          onWeights={nextWeights => onEvidence({ ...evidence, weights: nextWeights })}
+        />
+      ) : null}
+
+      {/* Anti-scam layer 2: the numbers frozen at checkout, to compare with the item */}
+      {state === S.RETURN_DELIVERED && isSeller ? (
+        <LockedNumbersCard
+          numbers={evidence.lockedNumbers}
+          noteId="CapeSwapAntiScam.numbers.compareNote"
+        />
       ) : null}
 
       {/* The seller says the return arrived (when tracking can't tell) */}
@@ -926,6 +1005,7 @@ const SealedOrderPanel = props => {
   const { transaction, transactionRole, onTransition } = props;
   const dispatch = useDispatch();
   const sealedSettings = useSelector(sealedSettingsOf);
+  const antiScam = useSelector(antiScamOf);
   const [evidence, setEvidenceState] = useState(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -985,6 +1065,10 @@ const SealedOrderPanel = props => {
   };
 
   const claimResult = claimResultOf(attributes.metadata);
+  // Anti-scam layer 2: the cert, edition and serial numbers saved at checkout (the receipt)
+  const lockedNumbers = antiScam.lockedNumbers
+    ? lockedNumbersStateOf(attributes.metadata?.[antiScamSettings.lockedNumbers.snapshotKey])
+    : null;
 
   const runStep = async (transition, claimsExtras) => {
     const action = await onTransition(transaction.id, transition, { claimsExtras });
@@ -997,6 +1081,9 @@ const SealedOrderPanel = props => {
   return (
     <>
       {claimResult ? <ClaimResultCard result={claimResult} isSeller={isSeller} /> : null}
+      {lockedNumbers && !claimsCore.RETURN_STATES.includes(claimState) ? (
+        <LockedNumbersCard numbers={lockedNumbers} />
+      ) : null}
       {isSeller && sealedSettings.on ? <SellerBuyerRecord transactionId={txId} /> : null}
       {sealed && !isSeller && waitsToShip ? (
         <section className={firstsCss.weatherPanel}>

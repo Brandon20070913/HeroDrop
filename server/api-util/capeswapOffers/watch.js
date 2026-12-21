@@ -25,6 +25,7 @@ const settings = require('../../../src/config/configCapeSwapBuying');
 const core = require('../../../src/util/capeswapOffersCore');
 const pauseCore = require('../../../src/util/capeswapBuyerPauseCore');
 const { isBuyingOn } = require('../capeswapBuying/switches');
+const { syncBuyer } = require('../capeswapAntiScam/identifiers');
 
 const rules = () => settings.offers || {};
 // On the order: when its unpaid hold was counted as a failed deal (so it is counted once,
@@ -86,7 +87,7 @@ const listingEndedOf = shown => {
  * seller closed or deleted the listing: the buyer could not pay for it then.
  */
 const markMissedHold = async ({ client, txId, at }) => {
-  const fresh = await client.get('transactions/show', { id: txId, include: 'listing' });
+  const fresh = await client.get('transactions/show', { id: txId, include: 'listing,customer' });
   const metadata = fresh?.data?.attributes?.metadata || {};
   if (metadata[MISSED_KEY]) {
     return null;
@@ -99,6 +100,12 @@ const markMissedHold = async ({ client, txId, at }) => {
     id: txId,
     metadata: { [pauseCore.FAULT_KEY]: note, [MISSED_KEY]: at },
   });
+  // Anti-scam layer 3: a buyer now at the failed-deal limit goes on the banned list (does
+  // nothing while ANTI_SCAM_BURNER_BLOCK is off; never throws)
+  const buyerId = idOf(fresh?.data?.relationships?.customer?.data?.id);
+  if (buyerId) {
+    syncBuyer({ client, buyerId, written: { [txId]: note } });
+  }
   return { event: 'missed-hold-marked' };
 };
 

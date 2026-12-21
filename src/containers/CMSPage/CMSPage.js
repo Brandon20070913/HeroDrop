@@ -15,7 +15,8 @@ import configSellerReliability from '../../config/configSellerReliability';
 import configHeroDropPolicy from '../../config/configHeroDropPolicy';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
 import { useSelector } from 'react-redux';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { returnsChanges } from '../../config/configAntiScamWording';
 import {
   hasPlaceholder,
   withArticlePart,
@@ -41,6 +42,8 @@ export const CMSPageComponent = props => {
   const sealedOn = sealedSettings.on;
   // Anti-swap round 2 (ANTI_SWAP_PLUS): the Returns page's $150 rules and original photos
   const antiSwapOn = sealedSettings.antiSwap === true;
+  // Anti-scam layers 1 and 4 (TODO: Brandon + lawyer review before prod)
+  const antiScamReturns = returnsChanges(useSelector(antiScamOf));
   const wording = configSellerProtectionWording.wordingFor(sealedOn);
 
   if (!inProgress && error?.status === 404) {
@@ -72,10 +75,14 @@ export const CMSPageComponent = props => {
     antiSwapOn && isReturns && withLate
       ? withPageChanges(withLate, configSellerProtectionWording.antiSwapReturns)
       : withLate;
+  const withAntiScam =
+    antiScamReturns && isReturns && withAntiSwap
+      ? withPageChanges(withAntiSwap, antiScamReturns)
+      : withAntiSwap;
 
   return (
     <PageBuilder
-      pageAssetsData={withAntiSwap}
+      pageAssetsData={withAntiScam}
       inProgress={inProgress}
       schemaType="Article"
       featuredListings={getFeaturedListingsProps(pageId, props)}

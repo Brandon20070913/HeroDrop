@@ -7,12 +7,14 @@ import { useReliability } from '../../util/capeswapSellerReliability';
 import configSellerReliability from '../../config/configSellerReliability';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
 import { useSelector } from 'react-redux';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { sellerProtectionChanges } from '../../config/configAntiScamWording';
 import { orderCompletesSentence } from '../../config/configOrderCompletes';
 import {
   hasPlaceholder,
   sellerProtectionPageData,
   withArticlePart,
+  withPageChanges,
 } from '../../util/capeswapSellerProtectionCore';
 
 import NotFoundPage from '../NotFoundPage/NotFoundPage';
@@ -56,23 +58,26 @@ const SellerProtectionPage = props => {
   const sealedOn = sealedSettings.on;
   // Anti-swap round 2: the $150 rules, original claim photos and chargebacks
   const antiSwapOn = sealedSettings.antiSwap === true;
+  // Anti-scam layers: their parts while each is on (TODO: Brandon + lawyer review before prod)
+  const antiScamChanges = sellerProtectionChanges(useSelector(antiScamOf));
   if (!isOn) {
     return <NotFoundPage staticContext={staticContext} />;
   }
   const wording = configSellerProtectionWording.wordingFor(sealedOn, antiSwapOn);
+  const pageData = withLatePart(
+    sellerProtectionPageData(
+      wording,
+      config?.marketplaceName,
+      orderCompletesSentence(afterDelivery)
+    ),
+    lateOn
+  );
   return (
     <PageBuilder
-      pageAssetsData={withLatePart(
-        sellerProtectionPageData(
-          wording,
-          config?.marketplaceName,
-          orderCompletesSentence(afterDelivery)
-        ),
-        lateOn
-      )}
+      pageAssetsData={antiScamChanges ? withPageChanges(pageData, antiScamChanges) : pageData}
       schemaType="Article"
       currentPage="SellerProtectionPage"
-      noIndex={hasPlaceholder(wording.page)}
+      noIndex={hasPlaceholder(wording.page) || !!antiScamChanges}
     />
   );
 };

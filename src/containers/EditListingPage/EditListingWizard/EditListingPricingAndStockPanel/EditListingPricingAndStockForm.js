@@ -50,6 +50,7 @@ import PriceHelp from './PriceHelp';
 import PriceItRight from './PriceItRight';
 import OfferFields from '../CapeSwapOffers/OfferFields';
 import TrustedOnlyField from '../CapeSwapOffers/TrustedOnlyField';
+import SerialField from '../CapeSwapAntiScam/SerialField';
 import RecentSalesHint from './RecentSalesHint';
 // CapeSwap trust rebuild (4-1): "4. Professionally graded?" and "5. Price"
 import GradedFields, { PriceTitle } from '../CapeSwapTrust/GradedFields';
@@ -406,6 +407,10 @@ export const EditListingPricingAndStockForm = props => (
           {/* CapeSwap sealed item protection (Fix 5): "Only sell to trusted buyers", $500 and
               up. Nothing while off. */}
           <TrustedOnlyField formId={formId} />
+
+          {/* CapeSwap anti-scam layer 2: an optional serial number or barcode. Nothing while
+              ANTI_SCAM_LOCKED_NUMBERS is off. */}
+          <SerialField formId={formId} />
 
           {/* Quick list (fix #28): both can be added after the listing is live */}
           {showLaterNote ? (

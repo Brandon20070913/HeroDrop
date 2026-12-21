@@ -60,6 +60,11 @@ const orders = require('../api-util/capeswapClaims/orders');
 const { lookNowIfRunning } = require('../api-util/capeswapClaims/returnWatch');
 const { photoRecordFor } = require('../api-util/capeswapClaims/photoRecord');
 const antiSwapSettings = require('../../src/config/configAntiSwap');
+const scamCore = require('../../src/util/capeswapAntiScamCore');
+const { isLayerOn } = require('../api-util/capeswapAntiScam/switches');
+const identifiers = require('../api-util/capeswapAntiScam/identifiers');
+const weights = require('../api-util/capeswapAntiScam/weights');
+const { capeswapReturnLabelOf } = require('../api-util/capeswapAntiScam/returnLabels');
 const {
   createUserLimit,
   isUuid,
@@ -168,6 +173,25 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
         return null;
       }
     }
+    // Anti-scam layer 3: an order whose card, address or phone belongs to a banned buyer is
+    // stopped before it ships (in case it got past the checkout), and kept for review
+    if (isLayerOn('burnerBlock', env)) {
+      const kinds = await identifiers.orderMatches(tx, { env });
+      if (kinds.length) {
+        await identifiers.flagForReview(
+          {
+            buyerId: order.customerId,
+            transactionId,
+            listingId: idOf(listing?.id),
+            kinds,
+            stage: 'ship',
+          },
+          { env }
+        );
+        conflict(res, 'account-review');
+        return null;
+      }
+    }
     return { params: {} };
   }
 
@@ -233,7 +257,48 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
       conflict(res, 'label-needed');
       return null;
     }
+    // Anti-scam layer 4: only a CapeSwap return label
+    if (isLayerOn('labelReturns', env) && !capeswapReturnLabelOf(meta)) {
+      conflict(res, 'capeswap-label-needed');
+      return null;
+    }
     return { params: {} };
+  }
+
+  // Anti-scam layer 4: the buyer only says they dropped it off. The tracking is the CapeSwap
+  // label's, never a number the buyer types. Layer 1: the weight on their drop-off receipt,
+  // when they type it.
+  const capeswapLabel = capeswapReturnLabelOf(meta);
+  if (
+    transition === 'transition/mark-return-shipped' &&
+    isLayerOn('labelReturns', env) &&
+    capeswapLabel
+  ) {
+    const receiptOz = scamCore.parseWeightOz(body.weight);
+    if (body.weight != null && `${body.weight}`.trim() !== '' && receiptOz == null) {
+      sendError(res, 'bad-request', { reason: 'weight', statusText: 'capeswapClaims/weight' });
+      return null;
+    }
+    await orders.writeMetadata(client, transactionId, {
+      [K.returnTracking]: {
+        carrier: capeswapLabel.carrier,
+        number: capeswapLabel.trackingNumber,
+        at,
+        capeswapLabel: true,
+      },
+    });
+    return {
+      params: {},
+      after:
+        receiptOz != null && isLayerOn('weightMatch', env)
+          ? () =>
+              weights.saveWeightReading({
+                client,
+                tx,
+                reading: { side: 'return', source: 'buyer-receipt', oz: receiptOz, by: 'customer' },
+              })
+          : null,
+    };
   }
 
   if (transition === 'transition/mark-return-shipped') {
@@ -443,6 +508,10 @@ const upload = async (req, res, { env = process.env } = {}) => {
       }
       if (state !== claimsCore.STATES.RETURN_LABEL_DUE) {
         return conflict(res, 'not-open');
+      }
+      // Anti-scam layer 4: returns ship only on a CapeSwap label, never an uploaded one
+      if (isLayerOn('labelReturns', env)) {
+        return conflict(res, 'capeswap-label-only');
       }
     }
 
@@ -780,6 +849,14 @@ const adminDecide = async (req, res, { env = process.env } = {}) => {
     }
     if (rule.needsLabel && !orders.metadataOf(tx)[K.returnLabel]?.labelKey) {
       return conflict(res, 'label-needed');
+    }
+    // Anti-scam layer 4: only a CapeSwap return label
+    if (
+      rule.needsLabel &&
+      isLayerOn('labelReturns', env) &&
+      !capeswapReturnLabelOf(orders.metadataOf(tx))
+    ) {
+      return conflict(res, 'capeswap-label-needed');
     }
     const note = cleanNote(req.body?.note);
     await orders.runOperatorStep(client, transactionId, rule.step);

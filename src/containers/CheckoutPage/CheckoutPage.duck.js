@@ -512,6 +512,11 @@ const checkoutPageSlice = createSlice({
     setInitialValues: (state, action) => {
       return { ...initialState, ...pick(action.payload, Object.keys(initialState)) };
     },
+    // CapeSwap anti-scam layer 3: a refusal found after the order started (the card check
+    // before the payment is taken) shows where the order's other refusals show
+    showOrderRefusal: (state, action) => {
+      state.initiateOrderError = action.payload;
+    },
   },
   extraReducers: builder => {
     builder
@@ -581,7 +586,8 @@ const checkoutPageSlice = createSlice({
   },
 });
 
-const { setInitialValues: setInitialValuesAction } = checkoutPageSlice.actions;
+const { setInitialValues: setInitialValuesAction, showOrderRefusal } = checkoutPageSlice.actions;
+export { showOrderRefusal };
 
 /**
  * Set CheckoutPage Redux state and optionally persist listing + order data to sessionStorage.

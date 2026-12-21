@@ -7,6 +7,7 @@ import * as claimsCore from './capeswapClaimsCore';
 import configSealedProtection from '../config/configSealedProtection';
 import { apiBaseUrl } from './api';
 import { firstsFetch } from './capeswapFirsts';
+import { antiScamRefusalOf } from './capeswapAntiScam';
 import { originalHeaders } from './capeswapOriginalPhoto';
 
 /**
@@ -147,7 +148,8 @@ export const isClaimFormRefusal = error => CLAIM_FORM_REFUSALS.includes(claimsRe
 /**
  * A refusal at checkout: { kind: 'trusted', purchasesNeeded, hasLostClaim } or
  * { kind: 'sealed' }, from the error's statusText (server/api-util/capeswapClaims/checkout.js),
- * or null.
+ * or the anti-scam layers' { kind: 'review' } or { kind: 'idCheck', state, minCents }
+ * (server/api-util/capeswapAntiScam/checkout.js), or null.
  *
  * @param {Object?} error
  * @returns {Object|null}
@@ -162,7 +164,11 @@ export const checkoutRefusalOf = error => {
       hasLostClaim: lost === '1',
     };
   }
-  return text.indexOf(SEALED_PREFIX) === 0 ? { kind: 'sealed' } : null;
+  if (text.indexOf(SEALED_PREFIX) === 0) {
+    return { kind: 'sealed' };
+  }
+  // CapeSwap anti-scam layers 3 and 5: { kind: 'review' } or { kind: 'idCheck', state, minCents }
+  return antiScamRefusalOf(error);
 };
 
 // The results the order page explains by name; any other decision is CapeSwap's own

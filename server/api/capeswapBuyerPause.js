@@ -25,6 +25,7 @@ const { idOf } = require('../api-util/capeswapFirsts/integration');
 const { includedLookup } = require('../api-util/capeswapReview/listingScan');
 const { isNew12On } = require('../api-util/capeswapNew12/switches');
 const { fetchBuyerOrders } = require('../api-util/capeswapNew12/buyerPause');
+const { syncBuyer } = require('../api-util/capeswapAntiScam/identifiers');
 const {
   createUserLimit,
   isUuid,
@@ -290,6 +291,8 @@ const changeOrder = async (req, res, { now = Date.now(), env = process.env } = {
     });
     recentCache = null;
     log({ event: action });
+    // Anti-scam layer 3: the banned list follows the pause (off while ANTI_SCAM_BURNER_BLOCK is)
+    syncBuyer({ client, buyerId, written: { [transactionId]: next } });
     const view = await buyerView({
       client,
       buyerId,
@@ -332,6 +335,8 @@ const lift = async (req, res, { now = Date.now(), env = process.env } = {}) => {
     });
     recentCache = null;
     log({ event: 'lift' });
+    // Anti-scam layer 3: a lifted buyer is taken off the banned list
+    syncBuyer({ client, buyerId, written: { [newest.id]: next } });
     const view = await buyerView({ client, buyerId, written: { [newest.id]: next }, now });
     return view ? sendOk(res, view) : sendError(res, 'not-found');
   } catch (e) {

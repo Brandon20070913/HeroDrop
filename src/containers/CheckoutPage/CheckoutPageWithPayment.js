@@ -144,6 +144,8 @@ import CheckoutReview, { isSavedCardExpired } from './CheckoutReview';
 
 import css from './CheckoutPage.module.css';
 import { EVENTS, trackEvent } from '../../util/capeswapAnalytics';
+import { antiScamRefusalOf } from '../../util/capeswapAntiScam';
+import { showOrderRefusal } from './CheckoutPage.duck';
 
 /**
  * Payment naming in checkout (three different concepts):
@@ -757,6 +759,12 @@ const handleSubmit = (
     })
     .catch(err => {
       console.error(err);
+      // CapeSwap anti-scam layer 3: the card check stopped the payment before it was taken
+      if (antiScamRefusalOf(err)?.kind === 'review' && dispatch) {
+        dispatch(
+          showOrderRefusal({ status: 403, statusText: err.statusText, name: 'Error' })
+        );
+      }
       // CapeSwap Apple Pay and Google Pay: the wallet's sheet is told that the payment did not
       // happen (it is told only once: this does nothing when it already knows)
       if (wallet) {

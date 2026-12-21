@@ -17,6 +17,12 @@ import {
   StatusLine,
 } from '../../components/CapeSwapOneTap/CapeSwapOneTap';
 
+import {
+  LockedNumbersCard,
+  WeightList,
+  WeightWarning,
+} from '../../components/CapeSwapAntiScam/AntiScamParts';
+
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
@@ -150,7 +156,12 @@ const Evidence = ({ claim }) => {
           />
         </p>
       ) : null}
+      {/* Anti-scam layers 1 and 2: the weights and the numbers frozen at checkout, beside the
+          buyer's photos */}
+      <WeightWarning weights={e.weights} />
       <BuyerPhotos transactionId={claim.id} />
+      <LockedNumbersCard numbers={e.lockedNumbers} noteId="CapeSwapAntiScam.numbers.adminNote" />
+      <WeightList weights={e.weights} />
       {savedBox.length > 0 ? (
         <>
           <p className={css.line}>
@@ -216,6 +227,19 @@ const Evidence = ({ claim }) => {
           <OutLink href={e.returnLabel.url}>
             <FormattedMessage id="CapeSwapSealed.admin.returnLabel" />
           </OutLink>
+          {e.returnLabel.capeswap ? (
+            <>
+              {' '}
+              <FormattedMessage
+                id="CapeSwapAntiScam.admin.capeswapLabel"
+                values={{
+                  carrier: `${e.returnLabel.capeswap.carrier || ''}`.toUpperCase(),
+                  number: e.returnLabel.capeswap.trackingNumber || '',
+                  test: e.returnLabel.capeswap.test ? 'yes' : 'no',
+                }}
+              />
+            </>
+          ) : null}
         </p>
       ) : null}
       {e.returnTracking ? (

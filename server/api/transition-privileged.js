@@ -37,6 +37,8 @@ const capeswapOffers = require('../api-util/capeswapOffers');
 const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
 const sealedCheckout = require('../api-util/capeswapClaims/checkout');
+const antiScamCheckout = require('../api-util/capeswapAntiScam/checkout');
+const { saveLockedNumbers } = require('../api-util/capeswapAntiScam/lockedNumbers');
 const { isServerRunStep } = require('../../src/util/capeswapClaimsCore');
 
 const { Money } = sharetribeSdk.types;
@@ -269,6 +271,15 @@ module.exports = (req, res) => {
         transition: transitionName,
         isSpeculative: !!isSpeculative,
       });
+      // CapeSwap anti-scam layers 3 and 5 (see initiate-privileged.js)
+      await antiScamCheckout.assertCheckoutAllowed({
+        sdk,
+        listing,
+        bodyParams,
+        orderData,
+        transition: transitionName,
+        isSpeculative: !!isSpeculative,
+      });
       // CapeSwap deals (22 features, Batch 3): null while every money feature is off. A
       // bundle can only be started as a new order, never by a later step.
       deals = await capeswapDeals.resolveDeals({
@@ -427,6 +438,15 @@ module.exports = (req, res) => {
           bodyParams,
         });
       }
+      // CapeSwap anti-scam layer 2: the listing's cert, edition and serial numbers, frozen on
+      // the new order (after the answer was sent)
+      if (!isSpeculative) {
+        saveLockedNumbers({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          listing: orderListing,
+        });
+      }
       // CapeSwap Rewards: see the same lines in initiate-privileged.js
       if (!isSpeculative && rewards) {
         capeswapRewards.notePayment({
@@ -444,7 +464,8 @@ module.exports = (req, res) => {
           heroDropPromo.isPromoError(e) ||
           capeswapBuyerPause.isPausedError(e) ||
           capeswapOffers.isOfferError(e) ||
-          sealedCheckout.isSealedCheckoutError(e),
+          sealedCheckout.isSealedCheckoutError(e) ||
+          antiScamCheckout.isAntiScamError(e),
       });
     })
     .then(() => {

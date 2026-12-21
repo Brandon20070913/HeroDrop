@@ -66,6 +66,15 @@ const fingerprintLine = record => {
  * @param {Object?} bundle the server's answer
  * @returns {string}
  */
+// Where a package weight came from (anti-scam layer 1)
+const WEIGHT_SOURCES = {
+  label: 'the shipping label',
+  'seller-receipt': "the seller's drop-off receipt",
+  'buyer-receipt': "the buyer's drop-off receipt",
+  'seller-arrival': "the seller's scale when the return arrived",
+};
+const weightSourceName = source => WEIGHT_SOURCES[source] || 'recorded';
+
 const stripeSummaryOf = bundle => {
   if (!bundle?.order) {
     return '';
@@ -135,6 +144,15 @@ const stripeSummaryOf = bundle => {
   if (order.signatureRule) {
     add('- Order of $500 or more: shipped with signature confirmation and full-value insurance');
   }
+  // Anti-scam layer 1: the outbound weight
+  const weights = evidence.weights;
+  if (weights && Number.isFinite(weights.outboundWeightOz)) {
+    add(
+      `- Package weight when shipped: ${weights.outboundWeightOz} oz (${weightSourceName(
+        weights.outboundSource
+      )})`
+    );
+  }
   const delivered = timeline.find(t =>
     ['transition/operator-mark-carrier-delivered', 'transition/mark-received'].includes(
       t.transition
@@ -160,11 +178,56 @@ const stripeSummaryOf = bundle => {
     );
   }
 
+  // Anti-scam layer 2: the numbers saved on the order at checkout
+  const numbers = evidence.lockedNumbers;
+  if (numbers) {
+    add('');
+    add(`Numbers on the item, saved on the order at checkout (${day(numbers.lockedAt)}):`);
+    if (numbers.certNumber) {
+      add(
+        `- Grading certificate: ${[numbers.certCompany, numbers.certNumber]
+          .filter(Boolean)
+          .join(' ')}`
+      );
+    }
+    if (Number.isFinite(numbers.editionNumber)) {
+      add(
+        `- Edition number: ${numbers.editionNumber}${
+          Number.isFinite(numbers.editionSize) ? `/${numbers.editionSize}` : ''
+        }`
+      );
+    }
+    if (numbers.serialOrBarcode) {
+      add(`- Serial number or barcode: ${numbers.serialOrBarcode}`);
+    }
+  }
+
   const check = evidence.returnCheck;
   const tracking = evidence.returnTracking;
-  if (tracking || check) {
+  const returnLabel = evidence.returnLabel?.capeswap;
+  const returnWeight =
+    weights && Number.isFinite(weights.returnWeightOz) ? weights.returnWeightOz : null;
+  if (tracking || check || returnLabel || returnWeight != null) {
     add('');
     add('Return:');
+    if (returnLabel) {
+      add(
+        `- Returned on a prepaid label CapeSwap made: ${returnLabel.carrier ||
+          ''} ${returnLabel.trackingNumber || ''}`.trim()
+      );
+    }
+    if (returnWeight != null) {
+      add(
+        `- Package weight on return: ${returnWeight} oz (${weightSourceName(weights.returnSource)})`
+      );
+      if (weights.weightMismatchFlag) {
+        add(
+          `- The return weighed ${Math.abs(weights.diffOz)} oz (${weights.diffPercent}%) ${
+            weights.diffOz < 0 ? 'less' : 'more'
+          } than the package that was shipped`
+        );
+      }
+    }
     if (tracking) {
       add(`- Return tracking: ${tracking.carrier || ''} ${tracking.number || ''}`.trim());
       if (tracking.deliveredAt) {

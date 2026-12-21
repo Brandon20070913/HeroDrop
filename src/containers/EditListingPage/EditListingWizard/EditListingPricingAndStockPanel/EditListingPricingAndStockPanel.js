@@ -11,8 +11,9 @@ import { useOffersOn } from '../../../../util/capeswapOffers';
 import { offerInitialValues, offerUpdate } from '../CapeSwapOffers/OfferFields';
 // CapeSwap sealed item protection (Fix 5): "Only sell to trusted buyers"
 import { trustedOnlyInitialValues, trustedOnlyUpdate } from '../CapeSwapOffers/TrustedOnlyField';
+import { serialInitialValues, serialUpdate } from '../CapeSwapAntiScam/SerialField';
 import { useSelector } from 'react-redux';
-import { sealedSettingsOf } from '../../../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../../../ducks/capeswapSealed.duck';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -78,6 +79,7 @@ const getInitialValues = props => {
     ...gradedValues,
     ...offerValues,
     ...trustedOnlyInitialValues(publicData),
+    ...serialInitialValues(publicData),
   };
 };
 
@@ -135,6 +137,8 @@ const EditListingPricingAndStockPanel = props => {
   const sealedOn = sealedSettings.on;
   // Anti-swap round 2: "Only sell to trusted buyers" from $150 while ANTI_SWAP_PLUS is on
   const antiSwapOn = sealedSettings.antiSwap === true;
+  // CapeSwap anti-scam layer 2: the serial number or barcode
+  const lockedNumbersOn = useSelector(antiScamOf).lockedNumbers === true;
   // Quick list (fix #28): the retail price and the protector are "Boost trust", after the
   // listing is live, and only for the item types they fit
   const itemTypeData = { categoryLevel1: listing?.attributes?.publicData?.categoryLevel1 };
@@ -254,6 +258,8 @@ const EditListingPricingAndStockPanel = props => {
               ...offers.publicData,
               // Sealed item protection (Fix 5): nothing while it is off
               ...(sealedOn ? trustedOnlyUpdate(values, { antiSwap: antiSwapOn }) : {}),
+              // Anti-scam layer 2: nothing while it is off
+              ...(lockedNumbersOn ? serialUpdate(values) : {}),
             };
             const firstsPublicDataMaybe =
               Object.keys(pricePublicData).length > 0 ? { publicData: pricePublicData } : {};
@@ -293,6 +299,7 @@ const EditListingPricingAndStockPanel = props => {
                   : null,
                 capeswapOffersAllowed: values.capeswapOffersAllowed !== false,
                 capeswapTrustedOnly: values.capeswapTrustedOnly === true,
+                capeswapSerialOrBarcode: values.capeswapSerialOrBarcode || '',
                 capeswapOfferAccept: values.capeswapOfferAccept || null,
                 capeswapOfferDecline: values.capeswapOfferDecline || null,
                 ...(sellFormOrder

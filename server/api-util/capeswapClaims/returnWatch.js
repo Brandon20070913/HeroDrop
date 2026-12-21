@@ -35,6 +35,8 @@ const ordersWithLastStep = async (client, steps) => {
     const res = await client.get('transactions/query', {
       lastTransitions: steps.join(','),
       processNames: 'default-purchase',
+      // (the buyer, for the anti-scam banned list after a lost claim)
+      include: 'customer',
       perPage: PER_PAGE,
       page,
     });

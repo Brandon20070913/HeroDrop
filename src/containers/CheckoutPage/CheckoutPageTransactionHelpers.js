@@ -13,6 +13,7 @@ import {
   keepsCardForLater,
 } from '../../util/capeswapWalletsExpressCore';
 import { usStateCodeOf, usesUsStates } from '../../util/capeswapUsStates';
+import { checkPaymentForReview } from '../../util/capeswapAntiScam';
 
 // Stripe PaymentIntent statuses where customer actions are already completed
 // https://stripe.com/docs/payments/payment-intents/status
@@ -226,6 +227,33 @@ export const getCompletedPaymentIntentOrReject = (paymentIntent, fallbackStatus)
   // Attached for CheckoutPageRedirectReturn (recoverable → bounce to checkout; else stay + retry).
   error.redirectPaymentStatus = toRedirectPaymentStatus(paymentIntent?.status || fallbackStatus);
   throw error;
+};
+
+/**
+ * CapeSwap anti-scam layer 3: after the bank said yes and before the payment is taken, this
+ * site's server checks the card (and the address and phone) against banned buyers. A match
+ * stops here: the order is never confirmed, so the payment is never taken, and the hold on the
+ * card ends when the order expires. Anything else, a failed check included, goes on. While
+ * ANTI_SCAM_BURNER_BLOCK is off the server only answers "not checked".
+ *
+ * @param {Object} fnParams { transactionId, paymentIntent } from the step before
+ * @returns {Promise<Object>} fnParams, for the next step
+ */
+export const checkedBeforeCapture = fnParams => {
+  const ref = fnParams?.transactionId;
+  const txId = ref?.uuid || (typeof ref === 'string' ? ref : null);
+  if (!txId) {
+    return Promise.resolve(fnParams);
+  }
+  return checkPaymentForReview(txId).then(answer => {
+    if (answer?.ok === false && answer.error === 'review') {
+      const e = new Error('capeswapAccountReview');
+      e.status = 403;
+      e.statusText = 'capeswapAccountReview';
+      throw e;
+    }
+    return fnParams;
+  });
 };
 
 /**
@@ -449,6 +477,7 @@ export const processCheckoutWithPayment = (orderParams, extraPaymentParams) => {
   const handlePaymentIntentCreationWithCard = composeAsync(
     fnRequestPayment,
     fnConfirmCardPayment,
+    checkedBeforeCapture,
     fnConfirmPayment,
     fnSavePaymentMethod
   );
@@ -628,9 +657,13 @@ export const processCheckoutWithPRBPayment = (orderParams, extraPaymentParams) =
   const applyAsync = (acc, val) => acc.then(val);
   const composeAsync = (...funcs) => x => funcs.reduce(applyAsync, Promise.resolve(x));
 
-  return composeAsync(fnRequestPayment, fnConfirmCardPaymentPRB, fnConfirmPayment, fnResult)(
-    orderParams
-  );
+  return composeAsync(
+    fnRequestPayment,
+    fnConfirmCardPaymentPRB,
+    checkedBeforeCapture,
+    fnConfirmPayment,
+    fnResult
+  )(orderParams);
 };
 
 /**
@@ -808,6 +841,7 @@ export const processCheckoutWithExpressPayment = (orderParams, extraPaymentParam
     fnSubmitWallet,
     fnRequestPayment,
     fnConfirmExpressPayment,
+    checkedBeforeCapture,
     fnConfirmPayment,
     fnResult
   )(orderParams);

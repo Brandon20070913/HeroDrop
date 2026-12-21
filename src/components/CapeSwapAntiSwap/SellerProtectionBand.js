@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 import { FormattedMessage } from '../../util/reactIntl';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import NamedLink from '../NamedLink/NamedLink';
 import PerkIcon from '../PerkIcon/PerkIcon';
@@ -30,6 +30,8 @@ const SellerProtectionBand = props => {
   const { className, headingId = 'seller-protection-band', headingAs: Heading = 'h3' } = props;
   const extraPoints = Array.isArray(props.extraPoints) ? props.extraPoints : [];
   const antiSwap = useSelector(sealedSettingsOf).antiSwap === true;
+  // Anti-scam layer 6 (ANTI_SCAM_NO_PARTIAL_PERK): "No partial-refund fishing" as a 4th line
+  const noPartial = useSelector(antiScamOf).noPartialPerk === true;
   const pageOn = useLaunchBasic('sellerProtection');
   if (!antiSwap) {
     return null;
@@ -49,6 +51,11 @@ const SellerProtectionBand = props => {
               <FormattedMessage id={`CapeSwapAntiSwap.band.point.${point}`} />
             </li>
           ))}
+          {noPartial ? (
+            <li className={css.point}>
+              <FormattedMessage id="CapeSwapAntiScam.perk.noPartial" />
+            </li>
+          ) : null}
         </ul>
         {pageOn ? (
           <NamedLink name="SellerProtectionPage" className={css.link}>

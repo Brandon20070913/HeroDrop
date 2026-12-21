@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { getMoneyPercents } from '../../util/capeswapMoney';
 import { useAiFeatures } from '../../util/capeswapAi';
 import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
@@ -80,6 +80,8 @@ const SellPage = () => {
   const sealedOn = sealedSettings.on;
   // Anti-swap round 2 (ANTI_SWAP_PLUS): the anti-swap promises and US-only shipping
   const antiSwapOn = sealedSettings.antiSwap === true;
+  // Anti-scam layer 6 (ANTI_SCAM_NO_PARTIAL_PERK): "No partial-refund fishing"
+  const noPartialOn = useSelector(antiScamOf).noPartialPerk === true;
   const sellerProtectionOn = useLaunchBasic('sellerProtection');
   const aiFeatures = useAiFeatures();
 
@@ -231,6 +233,11 @@ const SellPage = () => {
                       </li>
                     ))
                   : null}
+                {noPartialOn ? (
+                  <li data-testid="sell-page-no-partial">
+                    <FormattedMessage id="CapeSwapAntiScam.perk.noPartial" />
+                  </li>
+                ) : null}
                 <li>
                   <FormattedMessage id="HeroDrop.sellPage.protection.rules" />
                 </li>

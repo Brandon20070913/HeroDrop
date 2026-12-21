@@ -1,0 +1,92 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap anti-scam layers: the small parts on the order, admin and evidence pages. */
+
+/* Layer 1: the weight warning. Loud on purpose: a red tint, a red edge and a bold title. */
+.warning {
+  margin: 0 0 12px 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--colorFail);
+  border-radius: 8px;
+  background-color: var(--hd-tint-red);
+  color: var(--hd-ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.warningTitle {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: var(--fontWeightBold);
+}
+
+/* Layer 2: the numbers frozen at checkout */
+.numbers {
+  margin: 0 0 12px 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background-color: var(--hd-tint-yellow);
+  color: var(--hd-ink);
+}
+
+.numbersTitle {
+  margin: 0 0 6px 0;
+  font-size: 15px;
+  font-weight: var(--fontWeightBold);
+  line-height: 22px;
+}
+
+.numbersList {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.numbersList dt {
+  color: var(--hd-ink-soft, var(--colorGrey700));
+}
+
+.numbersList dd {
+  margin: 0;
+  font-weight: var(--fontWeightSemiBold);
+  word-break: break-all;
+}
+
+.numbersNote {
+  margin: 6px 0 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Weights: the list on the admin and evidence pages */
+.weights {
+  margin: 0 0 12px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.small {
+  max-width: 160px;
+}
+
+.boxFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

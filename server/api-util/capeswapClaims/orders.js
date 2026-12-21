@@ -12,6 +12,11 @@ const storage = require('../capeswapFirsts/privateStorage');
 const antiSwapSettings = require('../../../src/config/configAntiSwap');
 const antiSwapCore = require('../../../src/util/capeswapAntiSwapCore');
 const { fromVersion, isAntiSwapOn } = require('./switches');
+const { syncBuyer } = require('../capeswapAntiScam/identifiers');
+const { isLayerOn } = require('../capeswapAntiScam/switches');
+const { weightsViewOf } = require('../capeswapAntiScam/weights');
+const scamCore = require('../../../src/util/capeswapAntiScamCore');
+const scamSettings = require('../../../src/config/configAntiScam');
 
 const K = settings.keys;
 const PACKING_KEY = antiSwapSettings.keys.packingPhotos;
@@ -222,8 +227,31 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
         ? { reason: claim.reason || null, at: claim.at || null, outcome: claim.outcome || null }
         : null,
     returnLabel: label
-      ? { url: linkOf(label.labelKey), type: label.contentType || null, at: label.at || null }
+      ? {
+          url: linkOf(label.labelKey),
+          type: label.contentType || null,
+          at: label.at || null,
+          // Anti-scam layer 4: a CapeSwap label (its carrier and tracking number)
+          capeswap: label.capeswap
+            ? {
+                carrier: label.capeswap.carrier || null,
+                trackingNumber: label.capeswap.trackingNumber || null,
+                service: label.capeswap.service || '',
+                test: label.capeswap.test === true,
+                ...(isAdmin ? { costCents: label.capeswap.costCents ?? null } : {}),
+              }
+            : null,
+        }
       : null,
+    // Anti-scam layers: which run (the order page shows their parts), the package weights
+    // (layer 1) and the numbers frozen at checkout (layer 2)
+    antiScam: {
+      weightMatch: isLayerOn('weightMatch', env),
+      labelReturns: isLayerOn('labelReturns', env),
+      lockedNumbers: isLayerOn('lockedNumbers', env),
+    },
+    weights: weightsViewOf(meta, role),
+    lockedNumbers: scamCore.lockedNumbersStateOf(meta[scamSettings.lockedNumbers.snapshotKey]),
     returnTracking: tracking
       ? {
           carrier: tracking.carrier,
@@ -277,6 +305,14 @@ const markLostClaim = async (
   const claim = decidedClaim(meta, { outcome: 'lost', at, why, adminNote });
   await writeMetadata(client, idOf(tx.id), { [pauseCore.FAULT_KEY]: next, [K.claim]: claim });
   log({ event: ban ? 'buyer-banned' : 'claim-lost' });
+  // Anti-scam layer 3: a banned buyer's (or one at the failed-deal limit) card, address and
+  // phone are remembered as hashes, so a new account can't buy with them (never throws; does
+  // nothing while ANTI_SCAM_BURNER_BLOCK is off)
+  const buyerId = idOf(tx?.relationships?.customer?.data?.id);
+  if (buyerId) {
+    // Not awaited: the claim's answer never waits for it
+    syncBuyer({ client, buyerId, written: { [idOf(tx.id)]: next } });
+  }
 };
 
 const markWonClaim = async (client, tx, { at = new Date().toISOString(), why, adminNote } = {}) => {

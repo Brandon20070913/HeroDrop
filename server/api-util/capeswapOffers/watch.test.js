@@ -49,7 +49,7 @@ const setUp = () => {
       }
       if (path === 'transactions/show') {
         const included =
-          query.include === 'listing' && orderListing
+          `${query.include || ''}`.split(',').includes('listing') && orderListing
             ? [{ id: LISTING, type: 'listing', attributes: orderListing }]
             : [];
         return { data: order, included };

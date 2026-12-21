@@ -26,6 +26,8 @@ const FAILURES = [
   'label-refused',
   'in-progress',
   'has-label',
+  // Anti-scam layer 3: the order is held for CapeSwap's review
+  'account-review',
   'no-ship-from',
   'no-ship-from-phone',
   'not-open',

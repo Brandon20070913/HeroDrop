@@ -109,7 +109,7 @@ import SealedOrderPanel, {
   packingPhotosMissing,
   showPackingPhotos,
 } from '../../components/CapeSwapSealed/SealedOrderPanel';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { isClaimsTx, isClaimFormRefusal } from '../../util/capeswapSealed';
 import configSealedProtection from '../../config/configSealedProtection';
 import { isFactorySealed } from '../../util/capeswapSealedCore';
@@ -477,6 +477,8 @@ export const TransactionPageComponent = props => {
   const isProviderRole = transactionRole === PROVIDER;
   // CapeSwap sealed item protection
   const sealedSettings = useSelector(sealedSettingsOf);
+  // CapeSwap anti-scam layers (which run)
+  const antiScam = useSelector(antiScamOf);
   const isClaimsOrder = isClaimsTx(transaction, sealedSettings);
   const boxMissing = isProviderRole && boxPhotosMissing(transaction, sealedSettings);
   // Anti-swap round 2: an open item of $150 or more needs its packing photos before it ships
@@ -1312,6 +1314,9 @@ export const TransactionPageComponent = props => {
             onSendTracking={sendTrackingMessage}
             // CapeSwap labels: a bought label's carrier and number, filled in
             filledIn={labelsCore.usableLabelOf(transaction?.attributes?.metadata)}
+            // Anti-scam layer 1: the weight on the drop-off receipt (optional), on orders
+            // CapeSwap protects
+            askWeight={antiScam.weightMatch && isClaimsOrder}
           />
         ) : null}
         {process?.transitions?.DISPUTE ? (
