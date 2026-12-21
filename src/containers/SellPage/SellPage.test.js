@@ -1,7 +1,13 @@
 import React from 'react';
 import '@testing-library/jest-dom';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
-import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  TestProvider,
+} from '../../util/testHelpers';
 import { resetAiFeaturesForTests } from '../../util/capeswapAi';
 import messages from '../../translations/en.json';
 
@@ -154,5 +160,34 @@ describe('SellPage (/sell)', () => {
     ['authentic', 'verified', 'official', 'licensed', 'guaranteed'].forEach(word =>
       expect(text).not.toContain(word)
     );
+  });
+
+  it('gives a signed-in member the sell form link once the page wakes up in the browser', async () => {
+    // The server draws every page signed out; the browser's first draw already knows the member.
+    // When only a link's address differs, React keeps the server's link and never repairs it.
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const page = state => (
+      <TestProvider initialState={state} messages={messages}>
+        <SellPage />
+      </TestProvider>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(page(CLOSED));
+    document.body.appendChild(container);
+    const recoverableErrors = [];
+    let root;
+    await act(async () => {
+      root = hydrateRoot(container, page({ ...CLOSED, ...SIGNED_IN }), {
+        onRecoverableError: e => recoverableErrors.push(e),
+      });
+    });
+    const hrefs = within(container.querySelector('[data-testid="sell-page"]'))
+      .getAllByRole('link', { name: 'Start selling' })
+      .map(a => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/l/new', '/l/new']);
+    expect(recoverableErrors).toEqual([]);
+    act(() => root.unmount());
+    container.remove();
+    consoleError.mockRestore();
   });
 });

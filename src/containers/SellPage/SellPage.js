@@ -10,6 +10,7 @@ import { useAiFeatures } from '../../util/capeswapAi';
 import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { isBadgeGuideOn } from '../../util/capeswapSellerTrust';
+import { useMounted } from '../../util/capeswapSafety';
 import configCapeSwapLaunchMode from '../../config/configCapeSwapLaunchMode';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import configFirsts from '../../config/configFirsts';
@@ -73,7 +74,11 @@ const SellPage = () => {
   const intl = useIntl();
   const config = useConfiguration();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
-  const isAuthenticated = useSelector(state => !!state.auth?.isAuthenticated);
+  // The server draws every page signed out. Decide "signed in" only after the page wakes up in
+  // the browser, or React keeps the server's sign-up link for a member (only the address differs,
+  // so it never repairs it).
+  const mounted = useMounted();
+  const isAuthenticated = useSelector(state => !!state.auth?.isAuthenticated) && mounted;
   const buyingClosed = useBuyingClosed();
   const buyingOpens = useBuyingOpens();
   const sealedSettings = useSelector(sealedSettingsOf);
