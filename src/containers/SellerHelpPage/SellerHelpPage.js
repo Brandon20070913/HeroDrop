@@ -199,6 +199,13 @@ const SellerHelpPage = () => {
                   {q.question}
                 </h2>
                 <Answer lines={answerOf(q)} links={links} />
+                {/* Seller badges: the progress note only the seller sees on their own profile
+                    (Rival Radar fixes, round 1) */}
+                {q.id === 'seller-badges' ? (
+                  <p className={css.answerText}>
+                    <FormattedMessage id="HeroDrop.sellerHelp.badgesPrivateProgress" />
+                  </p>
+                ) : null}
               </section>
             ))}
           </div>

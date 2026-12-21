@@ -1,0 +1,340 @@
+@import '../../styles/customMediaQueries.css';
+
+/**
+ * CapeSwap: the public "Sell on CapeSwap" page. Follows herodrop-kit/DESIGN.md and the perks
+ * page (WhyCapeSwapPage): ink text, flat white cards with a thin line, pastel circles behind
+ * the line icons, blue text links and one red pill for the main action.
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: calc(880px + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 32px var(--hd-page-gutter) 64px;
+
+  @media (--viewportMedium) {
+    gap: 32px;
+    padding: 56px var(--hd-page-gutter) 96px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+}
+
+.lead {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--hd-text-3);
+}
+
+/* "Buyers arrive January 20." A soft yellow note, ink text (DESIGN.md: text on yellow is ink) */
+.buyersArrive {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background-color: var(--hd-tint-yellow);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hd-ink);
+}
+
+.startRow {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* The main action: red pill, white text, 48px tall (DESIGN.md: primary button in a hero) */
+.startButton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background-color: var(--hd-red);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--hd-white);
+  text-decoration: none;
+
+  &:hover,
+  &:active {
+    background-color: var(--hd-red-dark);
+    color: var(--hd-white);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 549px) {
+    width: 100%;
+  }
+}
+
+/* ================ How it works ================ */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+  text-align: center;
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  margin: 0;
+  padding: 20px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    flex-direction: column;
+    padding: 24px;
+  }
+}
+
+.stepNumber {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--hd-ink);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--hd-white);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stepTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+.stepText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+/* ================ Fees, Seller Protection, badges ================ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px 20px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    flex-direction: row;
+    gap: 24px;
+    padding: 28px 32px;
+  }
+}
+
+.iconCircle {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--hd-tile);
+  color: var(--hd-ink);
+
+  &[data-perk='guarantee'] {
+    background-color: var(--hd-tint-red);
+  }
+  &[data-perk='freeToList'] {
+    background-color: var(--hd-tint-yellow);
+  }
+  &[data-perk='trusted'] {
+    background-color: var(--hd-tint-blue);
+  }
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+.cardText {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  & li {
+    padding-left: 2px;
+  }
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+}
+
+/* ================ The last call to action ================ */
+
+.finish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  background-color: var(--hd-tile);
+  border-radius: 20px;
+  text-align: center;
+}
+
+.finishTitle {
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    margin: 0;
+  }
+}
+
+.finishText {
+  max-width: 520px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--hd-text-3);
+}

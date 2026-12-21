@@ -14,3 +14,7 @@ Top bar avatar: click goes to the user's own profile, hover opens the account me
 ## Shop bar hover menus
 
 Never remove, hide or empty a hover menu, its links or a category without asking Brandon first. If category names or ids change, update the hover menus in the same commit.
+
+## Test listings on production
+
+Never leave test listings published on production. Run production tests with a closed or private listing, or close it right after the test, and report it.

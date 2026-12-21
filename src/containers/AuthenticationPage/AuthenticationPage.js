@@ -62,6 +62,10 @@ import { TOS_ASSET_NAME, PRIVACY_POLICY_ASSET_NAME } from './AuthenticationPage.
 
 import css from './AuthenticationPage.module.css';
 
+// The sell form's address (routeConfiguration.js, NewListingPage). "Start selling" on the Sell
+// page sends visitors to sign up with this as the page to come back to.
+const isSellFormPath = from => typeof from === 'string' && from.split(/[?#]/)[0] === '/l/new';
+
 const getTabHeading = ({ messageId, isSelected }) => {
   return (
     <Heading as={isSelected ? 'h1' : 'h2'} rootClassName={css.tab}>
@@ -579,7 +583,11 @@ const AuthenticationPage = props => {
   const signupFrom = props.location?.state?.from || null;
   const submitSignup = useCallback(
     params => {
-      markJustSignedUp();
+      // Rival Radar fixes, round 1: someone who signs up from "Start selling" goes straight to
+      // the sell form, so the hero picker is not offered to them
+      if (!isSellFormPath(signupFrom)) {
+        markJustSignedUp();
+      }
       rememberAfterEmailConfirm(signupFrom);
       return dispatch(signup(params)).catch(() => clearJustSignedUp());
     },
