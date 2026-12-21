@@ -89,6 +89,12 @@ const configHeroDropHelp = {
       sealed.days.returnCheck
     )} to check it. If it matches what they sent, or they don't answer, your refund is sent. A swapped or damaged return is denied, and the buyer's account is banned.`,
   },
+  // Anti-swap round 2 (ANTI_SWAP_PLUS): on top of sealedLines while it is on.
+  // TODO: Brandon + lawyer review before prod.
+  antiSwapLines: {
+    [FINAL_SALE_LINE]: `${FINAL_SALE_LINE} Claims need proof. Sealed items and orders of $150 or more need an unboxing video. Swapped returns are denied.`,
+    [REPORT_PHOTOS_LINE]: `${REPORT_PHOTOS_LINE} For a factory sealed item, or any order of $150 or more, add the link to your unboxing video in the claim form. It must be one unbroken video that starts with the shipping box still closed. Without it, a claim for missing parts, damage, a wrong item, a fake or an item not as described is denied. Send your photos as they came from your camera: an edited or AI-changed photo means the claim is denied and your account is suspended.`,
+  },
   // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place
   // of the ones they follow (the Customer Service page, its search and Ask CapeSwap)
   afterDeliveryLines: {

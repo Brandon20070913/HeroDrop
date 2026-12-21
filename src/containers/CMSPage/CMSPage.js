@@ -20,6 +20,7 @@ import {
   hasPlaceholder,
   withArticlePart,
   withLostOrBroken,
+  withPageChanges,
 } from '../../util/capeswapSellerProtectionCore';
 
 import NotFoundPage from '../../containers/NotFoundPage/NotFoundPage';
@@ -36,7 +37,10 @@ export const CMSPageComponent = props => {
   // Seller reliability, Build 1: the DRAFT "Late shipping" part, only while Build 1 is on
   const lateShippingOn = useReliability('lateShipping');
   // Sealed item protection: the "Lost or broken" part with the new refund rule while it is on
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
+  // Anti-swap round 2 (ANTI_SWAP_PLUS): the Returns page's $150 rules and original photos
+  const antiSwapOn = sealedSettings.antiSwap === true;
   const wording = configSellerProtectionWording.wordingFor(sealedOn);
 
   if (!inProgress && error?.status === 404) {
@@ -62,9 +66,16 @@ export const CMSPageComponent = props => {
         )
       : shownData;
 
+  // TODO: Brandon + lawyer review before prod (configSellerProtectionWording.antiSwapReturns)
+  const isReturns = !!pageId && pageId === configHeroDropPolicy.pages?.returns;
+  const withAntiSwap =
+    antiSwapOn && isReturns && withLate
+      ? withPageChanges(withLate, configSellerProtectionWording.antiSwapReturns)
+      : withLate;
+
   return (
     <PageBuilder
-      pageAssetsData={withLate}
+      pageAssetsData={withAntiSwap}
       inProgress={inProgress}
       schemaType="Article"
       featuredListings={getFeaturedListingsProps(pageId, props)}

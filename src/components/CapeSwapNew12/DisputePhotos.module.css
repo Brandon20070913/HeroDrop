@@ -24,3 +24,15 @@
   padding: 0;
   list-style: none;
 }
+
+/* Anti-swap round 2, gap 3: "original photos only", a quiet warning box */
+.originalNotice {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--colorFail, #c0392b);
+  border-radius: 4px;
+  background-color: var(--hd-tint-red, #fdecea);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorGrey800);
+}

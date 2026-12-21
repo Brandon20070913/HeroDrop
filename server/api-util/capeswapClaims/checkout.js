@@ -11,7 +11,7 @@
  */
 const settings = require('../../../src/config/configSealedProtection');
 const sealedCore = require('../../../src/util/capeswapSealedCore');
-const { isSealedProtectionOn, startAliasFor } = require('./switches');
+const { isAntiSwapOn, isSealedProtectionOn, startAliasFor } = require('./switches');
 const { fetchOwnOrders } = require('../capeswapNew12/buyerPause');
 
 const K = settings.keys;
@@ -105,7 +105,8 @@ const checkedCheckout = async ({
     return withoutAckKey(bodyParams);
   }
   const attributes = listing?.attributes || {};
-  if (sealedCore.trustedOnlyApplies(attributes)) {
+  // (anti-swap round 2: from $150 while ANTI_SWAP_PLUS is on, else from $500)
+  if (sealedCore.trustedOnlyApplies(attributes, { antiSwap: isAntiSwapOn(env) })) {
     const txs = await ownOrders(sdk);
     const record = sealedCore.buyerRecordOf(txs);
     if (!sealedCore.isTrustedRecord(record)) {

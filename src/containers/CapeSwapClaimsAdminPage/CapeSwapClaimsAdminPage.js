@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useHistory } from 'react-router-dom';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { adminDecideClaim, adminLookNow, fetchAdminClaims } from '../../util/capeswapSealed';
 import { firstsFetch } from '../../util/capeswapFirsts';
+import { useRouteConfiguration } from '../../context/routeConfigurationContext';
+import { createResourceLocatorString } from '../../util/routes';
 
 import { LayoutSingleColumn, NamedLink, Page } from '../../components';
 import {
@@ -134,6 +137,11 @@ const Evidence = ({ claim }) => {
           </OutLink>
         </p>
       ) : null}
+      {e.antiSwap && e.videoRequired && !e.sealed ? (
+        <p className={css.line}>
+          <FormattedMessage id="CapeSwapAntiSwap.admin.valueRule" />
+        </p>
+      ) : null}
       {e.claim?.refused?.length ? (
         <p className={css.line}>
           <FormattedMessage
@@ -169,6 +177,37 @@ const Evidence = ({ claim }) => {
                 />
               </a>
             ))}
+          </div>
+        </>
+      ) : null}
+      {(e.packingPhotos?.slots || []).some(s => s.saved && s.url) ? (
+        <>
+          <p className={css.line}>
+            <strong>
+              <FormattedMessage id="CapeSwapAntiSwap.admin.packingPhotos" />
+            </strong>
+            {e.packingPhotos.tag ? (
+              <>
+                {' '}
+                <FormattedMessage
+                  id="CapeSwapAntiSwap.packing.tagShown"
+                  values={{ tag: e.packingPhotos.tag }}
+                />
+              </>
+            ) : null}
+          </p>
+          <div className={css.photos}>
+            {e.packingPhotos.slots
+              .filter(s => s.saved && s.url)
+              .map(s => (
+                <a key={s.slot} href={s.url} target="_blank" rel="noopener noreferrer">
+                  <img
+                    src={s.url}
+                    alt={intl.formatMessage({ id: `CapeSwapAntiSwap.packing.slot.${s.slot}` })}
+                    className={css.photo}
+                  />
+                </a>
+              ))}
           </div>
         </>
       ) : null}
@@ -269,6 +308,17 @@ const ClaimCard = ({ claim, onDone }) => {
           <code className={css.code}>{claim.id}</code>
         </p>
         <Evidence claim={claim} />
+        {claim.evidence?.antiSwap ? (
+          <p className={css.line}>
+            <NamedLink
+              name="CapeSwapEvidenceBundlePage"
+              params={{ id: claim.id }}
+              className={css.link}
+            >
+              <FormattedMessage id="CapeSwapAntiSwap.admin.bundleLink" />
+            </NamedLink>
+          </p>
+        ) : null}
         {actions.length > 0 ? (
           <div className={css.actions}>
             {pending ? (
@@ -317,6 +367,53 @@ const ClaimCard = ({ claim, onDone }) => {
         ) : null}
       </OneTapCard>
     </li>
+  );
+};
+
+// Anti-swap round 2, gap 4: a chargeback can come on any order, claim or not, so an admin can
+// open the evidence page by order ID
+const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OpenBundleForm = () => {
+  const history = useHistory();
+  const routes = useRouteConfiguration();
+  const [value, setValue] = useState('');
+  const [bad, setBad] = useState(false);
+  const onSubmit = e => {
+    e.preventDefault();
+    const id = value.trim();
+    if (!ORDER_ID.test(id)) {
+      setBad(true);
+      return;
+    }
+    history.push(createResourceLocatorString('CapeSwapEvidenceBundlePage', routes, { id }, {}));
+  };
+  return (
+    <form className={css.openForm} onSubmit={onSubmit}>
+      <label className={css.noteLabel} htmlFor="capeswap-open-bundle">
+        <FormattedMessage id="CapeSwapAntiSwap.admin.openLabel" />
+      </label>
+      <div className={css.buttons}>
+        <input
+          id="capeswap-open-bundle"
+          className={css.openInput}
+          type="text"
+          value={value}
+          onChange={e => {
+            setValue(e.target.value);
+            setBad(false);
+          }}
+          aria-invalid={bad ? 'true' : undefined}
+        />
+        <PillButton type="submit" variant="secondary" small>
+          <FormattedMessage id="CapeSwapAntiSwap.admin.openButton" />
+        </PillButton>
+      </div>
+      {bad ? (
+        <StatusLine error role="alert">
+          <FormattedMessage id="CapeSwapAntiSwap.admin.openBad" />
+        </StatusLine>
+      ) : null}
+    </form>
   );
 };
 
@@ -393,6 +490,7 @@ const CapeSwapClaimsAdminPage = () => {
             </StatusLine>
           ) : null}
         </div>
+        {data.antiSwap ? <OpenBundleForm /> : null}
         {claims.length === 0 ? (
           <OneTapCard tone="cream">
             <p className={css.line}>

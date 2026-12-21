@@ -131,7 +131,10 @@ const EditListingPricingAndStockPanel = props => {
   const isProtectorOn = useFirst('protector');
   // CapeSwap offers (Build 6): on only while the server setting OFFERS is "true"
   const offersOn = useOffersOn();
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
+  // Anti-swap round 2: "Only sell to trusted buyers" from $150 while ANTI_SWAP_PLUS is on
+  const antiSwapOn = sealedSettings.antiSwap === true;
   // Quick list (fix #28): the retail price and the protector are "Boost trust", after the
   // listing is live, and only for the item types they fit
   const itemTypeData = { categoryLevel1: listing?.attributes?.publicData?.categoryLevel1 };
@@ -250,7 +253,7 @@ const EditListingPricingAndStockPanel = props => {
               ...gradedPublicData,
               ...offers.publicData,
               // Sealed item protection (Fix 5): nothing while it is off
-              ...(sealedOn ? trustedOnlyUpdate(values) : {}),
+              ...(sealedOn ? trustedOnlyUpdate(values, { antiSwap: antiSwapOn }) : {}),
             };
             const firstsPublicDataMaybe =
               Object.keys(pricePublicData).length > 0 ? { publicData: pricePublicData } : {};

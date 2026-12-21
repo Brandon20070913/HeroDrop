@@ -38,6 +38,8 @@ const PURPOSES = [
   'box-photo',
   'return-check',
   'return-label',
+  // Anti-swap round 2: an open or loose item of $150 or more, laid out before shipping
+  'packing-photo',
 ];
 
 const sha256Hex = data =>
@@ -229,7 +231,7 @@ const newKey = (purpose, contentType) =>
 
 const isStoredKey = key =>
   typeof key === 'string' &&
-  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label)\/[0-9a-f]{32}\.(jpg|png)$/.test(
+  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label|packing-photo)\/[0-9a-f]{32}\.(jpg|png)$/.test(
     key
   ) ||
     // Sealed item protection: only a return label can be a PDF

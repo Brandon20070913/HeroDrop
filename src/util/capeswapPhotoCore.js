@@ -290,11 +290,23 @@ const readTiff = (b, start, end) => {
   // When the photo was taken; else when it was saved
   const taken = find(exifIfd, 0x9003) || find(exifIfd, 0x9004) || find(ifd0, 0x0132);
 
+  // Anti-swap round 2 (claim photos): the camera and the program that last saved the file, as
+  // the file says them. Only readOriginalDetails uses these.
+  const cleanText = entry => {
+    const text = textOf(entry);
+    return text ? text.replace(/\0+$/, '').trim() || null : null;
+  };
+
   return {
     orientation: orientation >= 1 && orientation <= 8 ? orientation : 1,
     takenAt: parseExifDate(textOf(taken)),
     // Latitude or longitude (GPS tags 1 to 4), or any GPS block at all
     hasLocation: !!gpsPointer || gpsIfd.some(e => e.tag >= 1 && e.tag <= 4),
+    make: cleanText(find(ifd0, 0x010f)),
+    model: cleanText(find(ifd0, 0x0110)),
+    software: cleanText(find(ifd0, 0x0131)),
+    takenText: cleanText(find(exifIfd, 0x9003)),
+    savedText: cleanText(find(ifd0, 0x0132)),
   };
 };
 
@@ -349,6 +361,103 @@ const readPhotoInfo = bytes => {
     });
   }
   return info;
+};
+
+// ================ Anti-swap round 2: what an original claim photo says about itself ================ //
+
+const XMP_TOOL = /<?xmp:CreatorTool(?:="([^"]{1,80})"|>([^<]{1,80})<)/;
+// IPTC's "digital source type" for pictures made or changed by an AI
+const AI_SOURCE = /trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|algorithmicMedia/;
+const short = text => (typeof text === 'string' && text ? text.slice(0, 80) : null);
+
+const readXmpText = text => {
+  const tool = XMP_TOOL.exec(text);
+  return {
+    editedBy: tool ? short(tool[1] || tool[2]) : null,
+    aiSource: AI_SOURCE.test(text),
+    c2pa: /c2pa/i.test(text),
+  };
+};
+
+/**
+ * What a photo file says about the camera and any program that changed it: kept with a claim
+ * photo so CapeSwap can look at it if the photo is questioned. Nothing here decides anything.
+ *
+ *   make, model     the camera, as the file says it
+ *   software        the program that last saved it (a phone's camera app, or an editor)
+ *   editedBy        the XMP "creator tool", when there is one
+ *   takenText       when it was taken, the camera's clock, as written in the file
+ *   savedText       when it was last saved, as written in the file
+ *   hasLocation     whether it holds a place (the place itself is never kept)
+ *   aiSource        it says it was made or changed by an AI (IPTC digital source type)
+ *   c2pa            it carries a content credentials record (C2PA), which AI tools and some
+ *                   cameras add
+ *   details         the kinds of details found (exif, xmp, iptc ...)
+ *
+ * @param {Uint8Array} bytes the file, or its first 256 KB
+ * @returns {Object} the fields above; null where the file doesn't say, or can't be read here
+ *   (HEIC and other kinds)
+ */
+const readOriginalDetails = bytes => {
+  const info = readPhotoInfo(bytes);
+  const out = {
+    kind: info.kind,
+    make: null,
+    model: null,
+    software: null,
+    editedBy: null,
+    takenText: null,
+    savedText: null,
+    hasLocation: info.hasLocation,
+    aiSource: false,
+    c2pa: false,
+    details: info.details,
+  };
+  const fromTiff = tiff => {
+    if (tiff) {
+      out.make = short(tiff.make);
+      out.model = short(tiff.model);
+      out.software = short(tiff.software);
+      out.takenText = short(tiff.takenText);
+      out.savedText = short(tiff.savedText);
+    }
+  };
+  const fromXmp = text => {
+    const xmp = readXmpText(text);
+    out.editedBy = out.editedBy || xmp.editedBy;
+    out.aiSource = out.aiSource || xmp.aiSource;
+    out.c2pa = out.c2pa || xmp.c2pa;
+  };
+  if (info.kind === 'jpeg') {
+    const read = jpegSegments(bytes) || jpegSegmentsSoFar(bytes);
+    read.segments.forEach(segment => {
+      const name = jpegSegmentName(bytes, segment);
+      if (name === 'exif') {
+        fromTiff(readTiff(bytes, segment.dataStart + 6, segment.end));
+      } else if (name === 'xmp') {
+        fromXmp(ascii(bytes, segment.dataStart, segment.end - segment.dataStart));
+      } else if (name === 'app11') {
+        // Content credentials (C2PA) travel in APP11 "JUMBF" boxes
+        const text = ascii(
+          bytes,
+          segment.dataStart,
+          Math.min(256, segment.end - segment.dataStart)
+        );
+        out.c2pa = out.c2pa || /jumb|c2pa/i.test(text);
+      }
+    });
+  } else if (info.kind === 'png') {
+    (pngChunks(bytes) || []).forEach(chunk => {
+      if (chunk.type === 'eXIf') {
+        fromTiff(readTiff(bytes, chunk.dataStart, chunk.dataEnd));
+      } else if (chunk.type === 'iTXt' || chunk.type === 'tEXt') {
+        fromXmp(ascii(bytes, chunk.dataStart, Math.min(65536, chunk.dataEnd - chunk.dataStart)));
+      } else if (chunk.type === 'caBX') {
+        out.c2pa = true;
+      }
+    });
+  }
+  return out;
 };
 
 // For the start of a file only: the parts read before the bytes ran out
@@ -1020,6 +1129,7 @@ module.exports = {
   UNSORTED,
   photoKind,
   readPhotoInfo,
+  readOriginalDetails,
   stripPhotoDetails,
   detailsLeft,
   jpegSize,

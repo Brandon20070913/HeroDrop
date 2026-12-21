@@ -135,6 +135,8 @@ const join = parts => {
  * @param {boolean} options.comment a comment with a street address
  * @param {boolean} options.iptc a Photoshop/IPTC block
  * @param {boolean} options.icc a color profile (kept by the cleaning)
+ * @param {string} options.xmpText an XMP block with this text instead (anti-swap round 2 tests)
+ * @param {boolean} options.app11 a content credentials (C2PA "JUMBF") block
  * @param {number} options.width written into the frame header (the picture stays 16 by 16)
  * @param {number} options.height
  */
@@ -142,6 +144,8 @@ const makeJpeg = (options = {}) => {
   const {
     exif = {},
     xmp = false,
+    xmpText = null,
+    app11 = false,
     comment = false,
     iptc = false,
     icc = false,
@@ -162,6 +166,12 @@ const makeJpeg = (options = {}) => {
         ...ascii('<x:xmpmeta><rdf:Description exif:GPSLatitude="37,46.5N"/></x:xmpmeta>'),
       ])
     );
+  }
+  if (xmpText) {
+    added.push(segment(0xe1, [...ascii('http://ns.adobe.com/xap/1.0/\0'), ...ascii(xmpText)]));
+  }
+  if (app11) {
+    added.push(segment(0xeb, [...ascii('JP'), 0, 1, 0, 0, 0, 1, ...ascii('jumbc2pa')]));
   }
   if (icc) {
     added.push(segment(0xe2, [...ascii('ICC_PROFILE\0'), 1, 1, ...ascii('fake profile bytes')]));

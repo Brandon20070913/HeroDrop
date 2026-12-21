@@ -52,11 +52,14 @@ const SellerProtectionPage = props => {
   // Seller reliability, Build 1: the DRAFT "Late shipping" part, only while Build 1 is on
   const lateOn = useReliability('lateShipping');
   // Sealed item protection: the page with the new rules while it is on
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
+  // Anti-swap round 2: the $150 rules, original claim photos and chargebacks
+  const antiSwapOn = sealedSettings.antiSwap === true;
   if (!isOn) {
     return <NotFoundPage staticContext={staticContext} />;
   }
-  const wording = configSellerProtectionWording.wordingFor(sealedOn);
+  const wording = configSellerProtectionWording.wordingFor(sealedOn, antiSwapOn);
   return (
     <PageBuilder
       pageAssetsData={withLatePart(

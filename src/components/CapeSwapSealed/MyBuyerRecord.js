@@ -18,7 +18,10 @@ import css from './CapeSwapSealed.module.css';
  * @returns {JSX.Element|null}
  */
 const MyBuyerRecord = () => {
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
+  // Anti-swap round 2: trusted-only listings start at $150
+  const antiSwap = sealedSettings.antiSwap === true;
   const [answer, setAnswer] = useState(null);
   useEffect(() => {
     if (!sealedOn) {
@@ -59,7 +62,11 @@ const MyBuyerRecord = () => {
               <FormattedMessage id="CapeSwapSealed.myRecord.notTrustedLost" />
             ) : (
               <FormattedMessage
-                id="CapeSwapSealed.myRecord.notTrusted"
+                id={
+                  antiSwap
+                    ? 'CapeSwapAntiSwap.myRecord.notTrusted'
+                    : 'CapeSwapSealed.myRecord.notTrusted'
+                }
                 values={{
                   count: answer.gap?.purchasesNeeded ?? settings.trusted.minCompletedPurchases,
                 }}

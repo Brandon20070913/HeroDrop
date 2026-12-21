@@ -62,6 +62,11 @@ const disputePhotosOf = metadata => {
     .map(p => ({
       photoKey: p.photoKey,
       addedAt: typeof p.addedAt === 'string' ? p.addedAt : null,
+      // Anti-swap round 2, gap 3: the photo's fingerprints and original-file details, kept as
+      // the server wrote them (only admins see them)
+      ...(p.received && typeof p.received === 'object' ? { received: p.received } : {}),
+      ...(typeof p.storedSha256 === 'string' ? { storedSha256: p.storedSha256 } : {}),
+      ...(p.original && typeof p.original === 'object' ? { original: p.original } : {}),
     }));
 };
 

@@ -1,0 +1,94 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap anti-swap round 2: Seller Protection in a few lines. A quiet tinted card: icon at the
+   left, the title, three short lines with check marks, and a link. */
+.root {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0;
+  padding: 20px;
+  border-radius: 16px;
+  background-color: var(--hd-tint-blue);
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    padding: 24px 28px;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: var(--colorWhite);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hd-ink);
+}
+
+.points {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.point {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+}
+
+.point::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 5px;
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid var(--hd-ink);
+  border-bottom: 2px solid var(--hd-ink);
+  transform: rotate(-45deg);
+}
+
+.link {
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

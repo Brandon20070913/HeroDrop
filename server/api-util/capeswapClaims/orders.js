@@ -9,9 +9,12 @@ const sealedCore = require('../../../src/util/capeswapSealedCore');
 const pauseCore = require('../../../src/util/capeswapBuyerPauseCore');
 const { idOf } = require('../capeswapFirsts/integration');
 const storage = require('../capeswapFirsts/privateStorage');
-const { fromVersion } = require('./switches');
+const antiSwapSettings = require('../../../src/config/configAntiSwap');
+const antiSwapCore = require('../../../src/util/capeswapAntiSwapCore');
+const { fromVersion, isAntiSwapOn } = require('./switches');
 
 const K = settings.keys;
+const PACKING_KEY = antiSwapSettings.keys.packingPhotos;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // The staging test copy (minutes instead of days): its version number, when staging has one
 const TEST_VERSION_SETTING = 'CLAIMS_TEST_PROCESS_VERSION';
@@ -32,7 +35,7 @@ const includedLookup = included => {
 /**
  * One order with its listing, buyer and seller, through the Integration API.
  *
- * @returns {Promise<{ tx, listing, customerId, providerId }|null>}
+ * @returns {Promise<{ tx, listing, customerId, providerId, customer, provider }|null>}
  */
 const loadOrder = async (client, transactionId) => {
   const shown = await client.get('transactions/show', {
@@ -45,11 +48,16 @@ const loadOrder = async (client, transactionId) => {
   }
   const lookup = includedLookup(shown?.included);
   const listingId = idOf(tx.relationships?.listing?.data?.id);
+  const customerId = idOf(tx.relationships?.customer?.data?.id);
+  const providerId = idOf(tx.relationships?.provider?.data?.id);
   return {
     tx,
     listing: listingId ? lookup.get(`listing/${listingId}`) || null : null,
-    customerId: idOf(tx.relationships?.customer?.data?.id),
-    providerId: idOf(tx.relationships?.provider?.data?.id),
+    customerId,
+    providerId,
+    // (anti-swap round 2: the evidence bundle shows their names)
+    customer: customerId ? lookup.get(`user/${customerId}`) || null : null,
+    provider: providerId ? lookup.get(`user/${providerId}`) || null : null,
   };
 };
 
@@ -78,6 +86,34 @@ const hasEditionOf = listing => Number.isFinite(listing?.attributes?.publicData?
 const isPickupOrder = tx => tx?.attributes?.protectedData?.deliveryMethod === 'pickup';
 
 /**
+ * Anti-swap round 2: the order's item price in cents, without shipping.
+ */
+const itemCentsOfTx = tx => antiSwapCore.itemCentsOf(tx);
+
+/**
+ * Anti-swap round 2, gap 1: must the seller add packing photos before shipping this order? An
+ * open or loose item of $150 or more, shipped, while ANTI_SWAP_PLUS is on.
+ */
+const needsPackingOf = ({ tx, listing }, env = process.env) =>
+  antiSwapCore.needsPackingPhotos({
+    on: isAntiSwapOn(env),
+    sealed: isSealedOrder(tx, listing),
+    pickup: isPickupOrder(tx),
+    itemCents: itemCentsOfTx(tx),
+  });
+
+/**
+ * Anti-swap round 2, gap 1: must a claim on this order carry the unboxing video ("never
+ * arrived" aside)? A sealed item always; any order of $150 or more while ANTI_SWAP_PLUS is on.
+ */
+const videoRequiredOf = ({ tx, listing }, env = process.env) =>
+  antiSwapCore.claimNeedsVideoFor({
+    on: isAntiSwapOn(env),
+    sealed: isSealedOrder(tx, listing),
+    itemCents: itemCentsOfTx(tx),
+  });
+
+/**
  * How long a "day" is for this order's timers: 3 minutes on the staging test copy.
  */
 const dayMsOf = (tx, env = process.env) => {
@@ -94,6 +130,17 @@ const runOperatorStep = (client, transactionId, transition) =>
   client.post('transactions/transition', { id: transactionId, transition, params: {} });
 
 const linkOf = key => (key ? storage.privatePhotoLink(key) : null);
+
+// Anti-swap round 2, gap 3: a photo's fingerprints and original-file details, for admins only
+const recordOf = photo =>
+  photo && (photo.received || photo.original)
+    ? {
+        received: photo.received || null,
+        storedSha256: photo.storedSha256 || null,
+        original: photo.original || null,
+        looksEdited: antiSwapCore.looksEdited(photo.original),
+      }
+    : null;
 
 /**
  * What one person may see of an order's claim evidence.
@@ -115,8 +162,16 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
   const check = meta[K.returnCheck] || null;
   const ack = meta[K.sealedAck] || null;
   const lastTransition = tx?.attributes?.lastTransition || null;
+  // Anti-swap round 2: packing photos of an open or loose item of $150 or more
+  const packing = meta[PACKING_KEY] || {};
+  const packingState = antiSwapCore.packingPhotosStateOf(packing);
+  const packingNeeded = needsPackingOf({ tx, listing }, env);
+  const packingSaved = packingState.slots.some(s => s.saved);
   return {
     isClaimsOrder: isClaimsOrderTx(tx, env),
+    antiSwap: isAntiSwapOn(env),
+    itemCents: itemCentsOfTx(tx),
+    videoRequired: videoRequiredOf({ tx, listing }, env),
     sealed,
     pickup: isPickupOrder(tx),
     dayMs: dayMsOf(tx, env),
@@ -134,8 +189,26 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
         optional: s.optional,
         saved: s.saved,
         url: s.saved ? linkOf(box.photos?.[s.slot]?.photoKey) : null,
+        ...(isAdmin ? { record: recordOf(box.photos?.[s.slot]) } : {}),
       })),
     },
+    packingPhotos:
+      packingNeeded || packingSaved
+        ? {
+            needed: packingNeeded,
+            done: packingState.done,
+            missing: packingState.missing,
+            tag: packingState.tag,
+            doneAt: packing.doneAt || null,
+            slots: packingState.slots.map(s => ({
+              slot: s.slot,
+              saved: s.saved,
+              at: s.saved ? packing.photos?.[s.slot]?.at || null : null,
+              url: s.saved ? linkOf(packing.photos?.[s.slot]?.photoKey) : null,
+              ...(isAdmin ? { record: recordOf(packing.photos?.[s.slot]) } : {}),
+            })),
+          }
+        : null,
     claim:
       claim && (isBuyer || isAdmin)
         ? {
@@ -173,6 +246,7 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
             photos: (Array.isArray(check.photos) ? check.photos : []).map(p => ({
               url: linkOf(p.photoKey),
               at: p.at || null,
+              ...(isAdmin ? { record: recordOf(p) } : {}),
             })),
           }
       : null,
@@ -219,6 +293,11 @@ module.exports = {
   isSealedOrder,
   hasEditionOf,
   isPickupOrder,
+  itemCentsOfTx,
+  needsPackingOf,
+  videoRequiredOf,
+  recordOf,
+  PACKING_KEY,
   dayMsOf,
   metadataOf,
   writeMetadata,

@@ -3,6 +3,7 @@ const {
   hasPlaceholder,
   sellerProtectionPageData,
   withLostOrBroken,
+  withPageChanges,
 } = require('./capeswapSellerProtectionCore');
 const wording = require('../config/configSellerProtectionWording');
 
@@ -100,5 +101,80 @@ describe('Launch basics, Build 4: Seller Protection words', () => {
     const odd = { sections: [{ sectionType: 'hero', blocks: [] }] };
     expect(withLostOrBroken(odd, FINAL)).toBe(odd);
     expect(withLostOrBroken(undefined, FINAL)).toBeUndefined();
+  });
+});
+
+describe('anti-swap round 2: the Returns and refunds page', () => {
+  // A short page like Console's (the real Dev page was checked by hand on Dec 20)
+  const page = blocks => ({
+    sections: [
+      { sectionType: 'hero', sectionId: 'top' },
+      {
+        sectionType: 'article',
+        sectionId: 'policy',
+        blocks: blocks.map((content, i) => ({
+          blockType: 'defaultBlock',
+          blockId: `b${i}`,
+          text: { fieldType: 'markdown', content },
+        })),
+      },
+    ],
+  });
+  const articleText = data => data.sections[1].blocks.map(b => b.text.content).join('\n');
+  const returns = page([
+    'Sealed items need an unboxing video.',
+    '## Factory sealed items\n\nSealed text.\n\n## What a full refund includes\n\nRefund.\n\n## How a claim works\n\nSteps.\n\n## Change of mind\n\nNo.\n\n---\n\nQuestions?',
+  ]);
+
+  it('swaps sentences and adds the two parts where they belong', () => {
+    const out = withPageChanges(returns, wording.antiSwapReturns);
+    const text = articleText(out);
+    expect(text).toContain('Sealed items and orders of $150 or more need an unboxing video.');
+    const heads = text.split('\n').filter(l => l.startsWith('## '));
+    expect(heads).toEqual([
+      '## Factory sealed items',
+      '## Orders of $150 or more',
+      '## What a full refund includes',
+      '## How a claim works',
+      '## Claim photos must be original',
+      '## Change of mind',
+    ]);
+    // The page given is left as it was
+    expect(articleText(returns)).not.toContain('$150');
+  });
+
+  it('adds a part before the last line rule when its heading is not on the page', () => {
+    const out = withPageChanges(page(['Intro.\n\n---\n\nQuestions?']), {
+      parts: [{ before: 'Nowhere', title: 'New part', text: 'Words.' }],
+    });
+    const text = articleText(out);
+    expect(text.indexOf('## New part')).toBeGreaterThan(-1);
+    expect(text.indexOf('## New part')).toBeLessThan(text.indexOf('Questions?'));
+  });
+
+  it('leaves a page without an article alone', () => {
+    const data = { sections: [{ sectionType: 'hero' }] };
+    expect(withPageChanges(data, wording.antiSwapReturns)).toBe(data);
+  });
+});
+
+describe('anti-swap round 2: the Seller Protection page words', () => {
+  it('uses the round 2 page only with both switches on', () => {
+    expect(wording.wordingFor(true, true).page).toBe(wording.antiSwapPage);
+    expect(wording.wordingFor(true, false).page).not.toBe(wording.antiSwapPage);
+    expect(wording.wordingFor(false, true).page).not.toBe(wording.antiSwapPage);
+  });
+
+  it('keeps the chargeback promise a marked placeholder for review', () => {
+    expect(hasPlaceholder(wording.antiSwapPage)).toBe(true);
+    const text = JSON.stringify(wording.antiSwapPage);
+    expect(text).toContain('Chargebacks');
+    expect(text).toContain('TODO: Brandon + lawyer review before prod');
+  });
+
+  it('never uses the words CapeSwap keeps off its pages', () => {
+    const text = JSON.stringify([wording.antiSwapPage, wording.antiSwapReturns]);
+    expect(text).not.toMatch(/authentic|verified|official|licensed|guaranteed real/i);
+    expect(text).not.toMatch(/marvel|star wars|disney|harry potter|\bDC\b/i);
   });
 });

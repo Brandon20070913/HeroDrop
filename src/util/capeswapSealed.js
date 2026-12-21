@@ -7,6 +7,7 @@ import * as claimsCore from './capeswapClaimsCore';
 import configSealedProtection from '../config/configSealedProtection';
 import { apiBaseUrl } from './api';
 import { firstsFetch } from './capeswapFirsts';
+import { originalHeaders } from './capeswapOriginalPhoto';
 
 /**
  * The alias a new order starts on: the claims alias while the protection is on.
@@ -63,7 +64,7 @@ export const fetchClaimsEvidence = transactionId =>
  * @param {File|Blob} params.file a cleaned JPEG or PNG, or a PDF for the label
  * @returns {Promise<Object>} { ok, evidence } or { ok: false, error }
  */
-export const uploadClaimsFile = ({ transactionId, kind, file }) => {
+export const uploadClaimsFile = ({ transactionId, kind, file, original = null }) => {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function' || !file) {
     return Promise.resolve({ ok: false, error: 'failed' });
   }
@@ -75,7 +76,12 @@ export const uploadClaimsFile = ({ transactionId, kind, file }) => {
       {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': file.type || 'image/jpeg', Accept: 'application/json' },
+        headers: {
+          'Content-Type': file.type || 'image/jpeg',
+          Accept: 'application/json',
+          // Anti-swap round 2: the original photo's fingerprint and details (capeswapOriginalPhoto)
+          ...originalHeaders(original),
+        },
         body: file,
       }
     )
@@ -88,8 +94,17 @@ export const uploadClaimsFile = ({ transactionId, kind, file }) => {
     .catch(() => ({ ok: false, error: 'failed' }));
 };
 
-export const saveBoxSticker = ({ transactionId, sticker }) =>
-  firstsFetch('/api/capeswap/claims/sticker', { transactionId, sticker });
+export const saveBoxSticker = ({ transactionId, sticker, target }) =>
+  firstsFetch('/api/capeswap/claims/sticker', {
+    transactionId,
+    sticker,
+    // Anti-swap round 2: 'packing' saves the tamper tag of a packed open item
+    ...(target ? { target } : {}),
+  });
+
+// Anti-swap round 2, gap 4: one order's evidence for a chargeback answer (admins)
+export const fetchEvidenceBundle = transactionId =>
+  firstsFetch(`/api/capeswap/admin/evidence-bundle?transactionId=${enc(transactionId)}`);
 
 export const fetchBuyerRecord = transactionId =>
   firstsFetch(`/api/capeswap/claims/buyer-record?transactionId=${enc(transactionId)}`);

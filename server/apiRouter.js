@@ -386,6 +386,10 @@ router.get('/capeswap/admin/claims', (req, res) => capeswapClaims.adminList(req,
 router.post('/capeswap/admin/claims/decide', smallJson, (req, res) =>
   capeswapClaims.adminDecide(req, res)
 );
+// Anti-swap round 2 (gap 4): one order's evidence for a chargeback answer (admins)
+router.get('/capeswap/admin/evidence-bundle', (req, res) =>
+  capeswapClaims.adminEvidenceBundle(req, res)
+);
 router.post('/capeswap/admin/claims/look-now', (req, res) =>
   capeswapClaims.adminLookNow(req, res)
 );

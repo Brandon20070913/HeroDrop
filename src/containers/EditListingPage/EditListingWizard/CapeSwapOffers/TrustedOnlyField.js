@@ -25,20 +25,22 @@ export const trustedOnlyInitialValues = publicData => ({
 });
 
 /**
- * What the price step saves: true while on and the price is $500 or more, else null (which
- * takes it away). The server checks the price again at checkout.
+ * What the price step saves: true while on and the price is $500 or more ($150 or more while
+ * anti-swap round 2 is on), else null (which takes it away). The server checks the price again
+ * at checkout.
  *
  * @param {Object} values the form's values
+ * @param {Object?} options { antiSwap }
  * @returns {Object} public data
  */
-export const trustedOnlyUpdate = values => ({
+export const trustedOnlyUpdate = (values, options) => ({
   [settings.trusted.listingKey]:
-    values?.[FIELD] === true && priceAllowsTrustedOnly(values?.price) ? true : null,
+    values?.[FIELD] === true && priceAllowsTrustedOnly(values?.price, options) ? true : null,
 });
 
 /**
  * CapeSwap sealed item protection, Fix 5: "Only sell to trusted buyers", for a listing of $500 or
- * more. Off by default. A trusted buyer has 3 completed purchases and no lost claims. Shows only
+ * more ($150 or more while anti-swap round 2 is on). Off by default. A trusted buyer has 3 completed purchases and no lost claims. Shows only
  * while the protection is on.
  *
  * @component
@@ -49,21 +51,28 @@ export const trustedOnlyUpdate = values => ({
 const TrustedOnlyField = props => {
   const { formId } = props;
   const intl = useIntl();
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
+  // Anti-swap round 2: from $150 while ANTI_SWAP_PLUS is on (the $500 signature and insurance
+  // rule for shipping doesn't change)
+  const antiSwap = sealedSettings.antiSwap === true;
   const { input: priceInput } = useField('price', { subscription: { value: true } });
   const { input: onInput } = useField(FIELD, { type: 'checkbox', subscription: { value: true } });
-  if (!sealedOn || !priceAllowsTrustedOnly(priceInput.value)) {
+  if (!sealedOn || !priceAllowsTrustedOnly(priceInput.value, { antiSwap })) {
     return null;
   }
   const hintId = `${formId}.${FIELD}Hint`;
   const values = { count: settings.trusted.minCompletedPurchases };
+  const hintKey = antiSwap
+    ? 'CapeSwapAntiSwap.trusted.sellHint'
+    : 'CapeSwapSealed.trusted.sellHint';
   return (
     <fieldset className={css.group}>
       <legend className={css.groupTitle}>
         {intl.formatMessage({ id: 'CapeSwapSealed.trusted.sellTitle' })}
       </legend>
       <p id={hintId} className={css.hint}>
-        {intl.formatMessage({ id: 'CapeSwapSealed.trusted.sellHint' }, values)}
+        {intl.formatMessage({ id: hintKey }, values)}
       </p>
       <FieldCheckbox
         id={`${formId}.${FIELD}`}
