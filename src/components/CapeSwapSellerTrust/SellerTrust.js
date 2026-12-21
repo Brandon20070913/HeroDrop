@@ -305,15 +305,24 @@ const progressText = (intl, badge) => {
 };
 
 /**
- * 3-4 "How this seller earned their badges": every badge with its rule. Earned ones say so in
- * green; the others are dimmed and show their progress, from the job's own numbers.
+ * 3-4 "How this seller earned their badges": each badge with its rule. Earned ones say so in
+ * green. Only the seller (showProgress) also sees the badges not earned yet, dimmed, with their
+ * progress from the job's own numbers; visitors see the earned badges only, and nothing when
+ * there are none (Rival Radar fixes: a seller's progress is theirs alone).
+ *
+ * @param {Object} props
+ * @param {Object} props.user the seller
+ * @param {boolean?} props.showProgress the seller looking at their own profile (after mount)
+ * @param {string?} props.className
+ * @param {string?} props.headingId
  */
 export const SellerBadgeRules = props => {
-  const { user, className, headingId = 'seller-badge-rules' } = props;
+  const { user, className, headingId = 'seller-badge-rules', showProgress = false } = props;
   const intl = useIntl();
   const words = useBadgeWords();
   const trust = savedSellerTrustOf(user);
-  if (!trust) {
+  const shown = trust ? trust.badges.filter(b => showProgress || b.earned) : [];
+  if (shown.length === 0) {
     return null;
   }
   const values = ruleValues();
@@ -335,7 +344,7 @@ export const SellerBadgeRules = props => {
         ) : null}
       </p>
       <ul className={css.ruleList}>
-        {trust.badges.map(badge => {
+        {shown.map(badge => {
           // Build 3: nothing is said about a seller's payout setup that isn't finished
           const quiet = words.idChecked && badge.id === ID_BADGE;
           const progress = badge.earned || quiet ? null : progressText(intl, badge);

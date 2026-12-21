@@ -168,8 +168,8 @@ describe('Four numbers', () => {
 });
 
 describe('3-4 How this seller earned their badges', () => {
-  it('lists all six with their rule; earned ones say so, the others show progress', () => {
-    renderEn(<SellerBadgeRules user={sellerWith(busySeller)} />);
+  it('the seller sees all six with their rule; earned ones say so, the others show progress', () => {
+    renderEn(<SellerBadgeRules user={sellerWith(busySeller)} showProgress />);
     expect(
       screen.getByRole('heading', { name: 'How this seller earned their badges' })
     ).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe('3-4 How this seller earned their badges', () => {
   });
 
   it('a new seller sees what each badge still needs', () => {
-    renderEn(<SellerBadgeRules user={sellerWith(newSeller)} />);
+    renderEn(<SellerBadgeRules user={sellerWith(newSeller)} showProgress />);
     expect(screen.queryByText('Earned')).not.toBeInTheDocument();
     expect(screen.getByText(/Not checked yet/)).toBeInTheDocument();
     expect(screen.getAllByText(/1 of 5 sales needed/)).toHaveLength(2);
@@ -212,7 +212,7 @@ describe('3-4 How this seller earned their badges', () => {
       ...newSeller,
       badges: { ...newSeller.badges, 'id-verified': notEarned(null, null, 'not-verified') },
     };
-    renderEn(<SellerBadgeRules user={sellerWith(notConfirmed)} />);
+    renderEn(<SellerBadgeRules user={sellerWith(notConfirmed)} showProgress />);
     const idRow = screen.getByText('ID checked').closest('li');
     expect(within(idRow).getByText(/ID not confirmed yet/)).toBeInTheDocument();
     expect(
@@ -221,6 +221,24 @@ describe('3-4 How this seller earned their badges', () => {
       )
     ).toBeInTheDocument();
     expect(idRow.textContent).not.toMatch(/verified|Secret Identity/i);
+  });
+
+  it('visitors see only the earned badges, with no progress (Rival Radar fixes)', () => {
+    renderEn(<SellerBadgeRules user={sellerWith(busySeller)} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(
+      rows.map(
+        row => within(row).getByText(/Truth Teller|ID checked|Speedster|On Patrol/).textContent
+      )
+    ).toEqual(['Truth Teller', 'ID checked', 'Speedster', 'On Patrol']);
+    rows.forEach(row => expect(within(row).getByText('Earned')).toBeInTheDocument());
+    expect(screen.queryByText(/needed|Not earned yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Fan Favorite')).not.toBeInTheDocument();
+  });
+
+  it('visitors see nothing for a seller with no badges yet', () => {
+    const { container } = renderEn(<SellerBadgeRules user={sellerWith(newSeller)} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('draws nothing while the badges switch is off', () => {
