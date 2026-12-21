@@ -732,8 +732,18 @@ describe('Trust rebuild 3-4: how the badges are earned', () => {
     },
   };
 
-  it('shows each badge with its rule at the bottom of the profile, with progress', async () => {
+  it('shows visitors each earned badge with its rule at the bottom of the profile, no progress', async () => {
     await renderProfile(stateFor({ viewer: 'visitor', profile: { trust } }));
+    const section = screen
+      .getByRole('heading', { name: 'How this seller earned their badges' })
+      .closest('section');
+    expect(within(section).getAllByText('Earned')).toHaveLength(2);
+    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(section).queryByText(/needed/)).not.toBeInTheDocument();
+  });
+
+  it('shows the seller every badge on their own profile, with progress (Rival Radar fixes)', async () => {
+    await renderProfile(stateFor({ viewer: 'owner', profile: { trust } }));
     const section = screen
       .getByRole('heading', { name: 'How this seller earned their badges' })
       .closest('section');
