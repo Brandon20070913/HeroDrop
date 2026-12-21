@@ -5,6 +5,7 @@ import { FormattedMessage } from '../../../util/reactIntl';
 import { stringify } from '../../../util/urlHelpers';
 import { getJson } from '../../../util/capeswapOneTap';
 import { useAiFeatures } from '../../../util/capeswapAi';
+import { useMounted } from '../../../util/capeswapSafety';
 import { isCollectionItem } from '../../../util/capeswapCollection';
 import {
   CLOSEST_MATCHES_ANCHOR,
@@ -34,10 +35,21 @@ const moreLikeThis = publicData =>
     publicData.universe ? { pub_universe: publicData.universe } : {}
   );
 
+// The server never knows whose listing this is, so it draws these parts for the seller too. The
+// seller's browser keeps them until the page has loaded, then takes them away. Taking them away
+// in the first draw would make it differ from the server's, and React would throw the server's
+// page away and draw it again (React error 418). The matches are never asked for the seller.
 const useShow = (listing, isOwnListing) => {
   const features = useAiFeatures();
-  const state = soldOrClosed(listing);
-  return !!features.closestMatches && !isOwnListing && !!state && !isCollectionItem(listing);
+  const mounted = useMounted();
+  const forShoppers = !!soldOrClosed(listing) && !isCollectionItem(listing);
+  const matchesOn = !!features.closestMatches;
+  const isOwnAfterMount = mounted && isOwnListing;
+  return {
+    show: matchesOn && forShoppers && !isOwnAfterMount,
+    ask: matchesOn && forShoppers && !isOwnListing,
+    showMore: !matchesOn && forShoppers && !isOwnAfterMount,
+  };
 };
 
 /**
@@ -46,10 +58,8 @@ const useShow = (listing, isOwnListing) => {
  * so the page is not a dead end (user friction #22).
  */
 export const ClosestMatchesLink = ({ listing, isOwnListing }) => {
-  const show = useShow(listing, isOwnListing);
-  const soldNoMatches =
-    !show && !isOwnListing && !!soldOrClosed(listing) && !isCollectionItem(listing);
-  if (soldNoMatches) {
+  const { show, showMore } = useShow(listing, isOwnListing);
+  if (showMore) {
     return (
       <NamedLink
         name="SearchPage"
@@ -86,12 +96,12 @@ export const ClosestMatchesLink = ({ listing, isOwnListing }) => {
  */
 const ClosestMatches = ({ listing, isOwnListing, config }) => {
   const dispatch = useDispatch();
-  const show = useShow(listing, isOwnListing);
+  const { show, ask } = useShow(listing, isOwnListing);
   const listingId = listing?.id?.uuid;
   const [found, setFound] = useState({ listingId: null, ids: [], why: {} });
 
   useEffect(() => {
-    if (!show || !listingId) {
+    if (!ask || !listingId) {
       return undefined;
     }
     let active = true;
@@ -112,7 +122,7 @@ const ClosestMatches = ({ listing, isOwnListing, config }) => {
     };
     // config is the same for the whole visit
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, listingId]);
+  }, [ask, listingId]);
 
   const ids = found.listingId === listingId ? found.ids : NO_IDS;
   const listingIds = useMemo(() => ids.map(id => new UUID(id)), [ids]);
