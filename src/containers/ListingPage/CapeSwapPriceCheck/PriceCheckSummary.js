@@ -15,17 +15,22 @@ import css from './PriceCheckSummary.module.css';
  * CapeSwap sales yet to compare".
  *
  * The block keeps the same room before and after the answer arrives, so "Buy now" under it
- * never moves.
+ * never moves. While the answer is on its way it says "Checking CapeSwap sales…". If the answer
+ * fails to load, the whole block is left out, so no empty box is left behind (Rival Radar
+ * fixes, round 1).
  *
  * @component
  * @param {Object} props
  * @param {boolean} props.ready the server answered
  * @param {Object?} props.data from usePriceCheck
  * @param {number?} props.priceCents the price a buyer pays for the item now, in US cents
- * @returns {JSX.Element}
+ * @returns {JSX.Element|null}
  */
 const PriceCheckSummary = props => {
   const { ready, data, priceCents } = props;
+  if (ready && !data) {
+    return null;
+  }
   return (
     <div className={css.root} data-testid="capeswap-price-check-summary">
       <PriceCheckLabel ready={ready} data={data} priceCents={priceCents} />

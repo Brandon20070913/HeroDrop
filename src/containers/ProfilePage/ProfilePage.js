@@ -64,6 +64,9 @@ import ShopBanner from '../../components/CapeSwapShopMakeover/ShopBanner';
 import ShopNotice from '../../components/CapeSwapShopMakeover/ShopNotice';
 import ShopShelfShots from '../../components/CapeSwapShelfShots/ShopShelfShots';
 import { SellerBadgeRules } from '../../components/CapeSwapSellerTrust/SellerTrust';
+import SellerBadgeProgressNote, {
+  badgeProgressOf,
+} from '../../components/CapeSwapSellerTrust/SellerBadgeProgressNote';
 import {
   areStarsRetired,
   isSellerProfileLayoutOn,
@@ -683,6 +686,13 @@ export const ProfileContent = props => {
       </div>
       {/* CapeSwap Verified collector links (22 features, 2): "Verified Instagram @handle" */}
       <VerifiedLinks user={profileUser} />
+
+      {/* Seller badges: the seller's own progress, for example "3 of 5 completed sales for Truth
+          Teller and Speedster." Only the owner sees it (isOwner waits for the page to mount),
+          and only once they sell: a listing for sale or a completed sale. */}
+      {isOwner && (forSaleCount > 0 || badgeProgressOf(profileUser).sales > 0) ? (
+        <SellerBadgeProgressNote user={profileUser} />
+      ) : null}
 
       {showBadgeCard ? (
         <BadgeCard

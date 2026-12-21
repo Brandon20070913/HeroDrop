@@ -44,7 +44,9 @@ describe('Application - node environment', () => {
     // HeroDrop: checkout starts with the short "Your details" step for a signed-out visitor
     const checkoutDetailsPath = '/checkout/your-details';
     const urlRedirects = {
-      '/l/new': signupPath,
+      // CapeSwap (Rival Radar fixes, round 1): a signed-out visitor's Sell click gets the public
+      // "Sell on CapeSwap" page; its "Start selling" goes on to sign up
+      '/l/new': '/sell',
       '/l/listing-title-slug/1234/new/description': signupPath,
       '/l/listing-title-slug/1234/checkout': checkoutDetailsPath,
       '/profile-settings': loginPath,

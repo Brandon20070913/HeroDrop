@@ -43,9 +43,13 @@ export const usePriceCheckPrice = intl => {
 };
 
 /**
- * The one-line label by the price: "Price Check · In line with recent sales · 6 sales", or
- * "Not enough CapeSwap sales yet to compare". The line keeps its height while the answer is on
- * its way, so nothing under it moves.
+ * The one-line label by the price: "Price Check · In line with recent sales · 6 sales". The
+ * label is never empty (Rival Radar fixes, round 1):
+ *   - while the answer is on its way: "Checking CapeSwap sales…"
+ *   - no sale of this item yet: "No past sales for this item yet. Prices will show here as
+ *     sales happen."
+ *   - 1 or 2 sales, too few to compare: "Not enough CapeSwap sales yet to compare"
+ *   - the answer failed to load: nothing at all (PriceCheckSummary hides the whole block)
  *
  * @component
  * @param {Object} props
@@ -61,6 +65,8 @@ export const PriceCheckLabel = props => {
     return null;
   }
   const label = priceCheckLabelOf(data, priceCents);
+  const hasPastSales = (data?.lastSold || []).length > 0;
+  const noneId = hasPastSales ? 'HeroDrop.priceCheck.notEnough' : 'HeroDrop.priceCheck.noSales';
   return (
     <p
       className={classNames(css.label, className)}
@@ -70,7 +76,11 @@ export const PriceCheckLabel = props => {
       <span className={css.labelName}>
         <FormattedMessage id="HeroDrop.priceCheck.title" />
       </span>
-      {!ready ? null : label ? (
+      {!ready ? (
+        <span className={css.labelNone} data-testid="capeswap-price-check-checking">
+          <FormattedMessage id="HeroDrop.priceCheck.checking" />
+        </span>
+      ) : label ? (
         <>
           <strong className={css.labelText}>
             <FormattedMessage id={`HeroDrop.priceCheck.label.${label}`} />
@@ -84,7 +94,7 @@ export const PriceCheckLabel = props => {
         </>
       ) : (
         <span className={css.labelNone}>
-          <FormattedMessage id="HeroDrop.priceCheck.notEnough" />
+          <FormattedMessage id={noneId} />
         </span>
       )}
     </p>

@@ -242,6 +242,10 @@ app.get('/favicon.ico', faviconRoute);
 // It creates the sitemap URL with the correct marketplace URL
 app.get('/robots.txt', robotsTxtRoute);
 
+// CapeSwap (Rival Radar fixes, round 1): /sitemap.xml is where search engines and tools look
+// first. The real sitemap is /sitemap-index.xml, so send them there for good (301).
+app.get('/sitemap.xml', (req, res) => res.redirect(301, '/sitemap-index.xml'));
+
 // Handle different sitemap-* resources. E.g. /sitemap-index.xml
 app.get('/sitemap-:resource', sitemapResourceRoute);
 

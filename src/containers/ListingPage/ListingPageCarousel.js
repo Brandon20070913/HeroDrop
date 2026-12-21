@@ -132,7 +132,13 @@ import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
 import { usePriceCheck, usePriceCheckOn } from '../../util/capeswapPriceCheck';
 import { useHearts, useOffersOn } from '../../util/capeswapOffers';
-import { MakeOffer, OffersNote, SendHeartsOffer } from '../../components/CapeSwapOffers';
+import {
+  MakeOffer,
+  OffersNote,
+  OffersOpenNote,
+  SendHeartsOffer,
+  useShowOffersOpen,
+} from '../../components/CapeSwapOffers';
 import { SoldAlert } from '../../components/CapeSwapAlerts';
 import { runningSaleOf } from '../../util/capeswapDeals';
 import PriceCheckSummary from './CapeSwapPriceCheck/PriceCheckSummary';
@@ -247,6 +253,8 @@ export const ListingPageComponent = props => {
   // shopper) sees wait until the page has loaded. Otherwise the first browser draw differs from
   // the server's and React redraws the whole page.
   const isOwnAfterMount = mounted && isOwnListing;
+  // "Offers open January 20" while buying is closed (Rival Radar fixes, round 1)
+  const showOffersOpen = useShowOffersOpen(currentListing, isOwnAfterMount);
   // CapeSwap offers (Build 6): the seller's private price for Hearts (asked in the browser only)
   const hearts = useHearts(currentListing, { isOwnListing, isSignedIn: !!currentUser?.id });
   useRememberViewed(currentListing, isOwnListing);
@@ -663,6 +671,9 @@ export const ListingPageComponent = props => {
   const offerPart = offersOn ? (
     <MakeOffer listing={currentListing} onManageDisableScrolling={onManageDisableScrolling} />
   ) : null;
+  // While buying is closed (LAUNCH_MODE=sellers_only) offers are off, and the page says when
+  // they open instead (Rival Radar fixes, round 1)
+  const offersOpenPart = <OffersOpenNote listing={currentListing} isOwn={isOwnAfterMount} />;
   const offersNoteOf = show =>
     offersOn ? (
       <OffersNote
@@ -900,6 +911,11 @@ export const ListingPageComponent = props => {
                         {guaranteePart}
                         {offersNoteOf('welcome')}
                       </div>
+                    ) : showOffersOpen ? (
+                      <div className={itemCss.badgeRow}>
+                        {guaranteePart}
+                        {offersOpenPart}
+                      </div>
                     ) : (
                       guaranteePart
                     )}
@@ -932,6 +948,7 @@ export const ListingPageComponent = props => {
                     {offersNoteOf('all')}
                     {orderPart}
                     {offerPart}
+                    {offersOpenPart}
                     {guaranteePart}
                     {cartPart}
                     {shipsToPart}
