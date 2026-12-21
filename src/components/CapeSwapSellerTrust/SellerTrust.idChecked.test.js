@@ -95,10 +95,14 @@ describe('Launch basics, Build 3: "ID checked"', () => {
   });
 
   it('explains it with the same sentence in the badge rules, and says nothing when not earned', () => {
-    render(<SellerBadgeRules user={sellerWith(notEarned(null, null, 'not-verified'))} />, {
-      messages: en,
-      initialState: stateWith(true),
-    });
+    // The seller's own view: the badges not earned yet are listed too
+    render(
+      <SellerBadgeRules user={sellerWith(notEarned(null, null, 'not-verified'))} showProgress />,
+      {
+        messages: en,
+        initialState: stateWith(true),
+      }
+    );
     expect(screen.getByText('ID checked')).toBeInTheDocument();
     expect(screen.getByText(SENTENCE)).toBeInTheDocument();
     expect(screen.queryByText(/Not verified yet|Secret Identity|ID verified|Stripe/)).toBeNull();

@@ -741,10 +741,11 @@ export const ProfileContent = props => {
         </section>
       ) : null}
 
-      {/* Trust rebuild 3-4: each badge with its rule, earned or with its progress. Only the
+      {/* Trust rebuild 3-4: each earned badge with its rule. Only the seller (isOwner waits for
+          the page to mount) also sees the badges not earned yet, with their progress. Only the
           values the server job saved; nothing while there are none. */}
       {configCapeSwapTrust.switches?.badgeProgress === true ? (
-        <SellerBadgeRules user={profileUser} className={css.badgeRules} />
+        <SellerBadgeRules user={profileUser} className={css.badgeRules} showProgress={isOwner} />
       ) : null}
 
       {/* CapeSwap Block and report (22 features, 5): never on the member's own profile */}
