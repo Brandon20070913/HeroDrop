@@ -82,6 +82,8 @@ const TranslatePage = loadable(() => import(/* webpackChunkName: "TranslatePage"
 const CustomerServicePage = loadable(() => import(/* webpackChunkName: "CustomerServicePage" */ '../containers/CustomerServicePage/CustomerServicePage'));
 // CapeSwap: the perks page (the perks are in util/capeswapPerks.js)
 const WhyCapeSwapPage = loadable(() => import(/* webpackChunkName: "WhyCapeSwapPage" */ '../containers/WhyCapeSwapPage/WhyCapeSwapPage'));
+// CapeSwap: the public "Sell on CapeSwap" page (Rival Radar fixes, round 1)
+const SellPage = loadable(() => import(/* webpackChunkName: "SellPage" */ '../containers/SellPage/SellPage'));
 // CapeSwap: Seller help (fix #40; questions in config/configCapeSwapSellerHelp.js)
 const SellerHelpPage = loadable(() => import(/* webpackChunkName: "SellerHelpPage" */ '../containers/SellerHelpPage/SellerHelpPage'));
 // CapeSwap launch basics, Build 4: Seller Protection (words in config/configSellerProtectionWording.js)
@@ -254,6 +256,10 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/l/new',
       name: 'NewListingPage',
       auth: true,
+      // CapeSwap (Rival Radar fixes, round 1): a signed-out visitor who clicks Sell anywhere on
+      // the site gets the public "Sell on CapeSwap" page first. Its "Start selling" button goes
+      // to sign up and then back here. Signed-in members come straight to the sell form.
+      authPage: 'SellPage',
       component: () => (
         <NamedRedirect
           name="EditListingPage"
@@ -711,6 +717,12 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       path: '/repair',
       name: 'RepairPage',
       component: RepairPage,
+    },
+    // CapeSwap: the public "Sell on CapeSwap" page. Signed-out visitors who click Sell come here.
+    {
+      path: '/sell',
+      name: 'SellPage',
+      component: SellPage,
     },
     // CapeSwap: the perks page, opened by "SEE ALL THE PERKS" on the home page
     {

@@ -1,0 +1,138 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+
+import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import { resetAiFeaturesForTests } from '../../util/capeswapAi';
+import messages from '../../translations/en.json';
+
+import SellPage from './SellPage';
+
+const { screen, act, within } = testingLibrary;
+
+const CLOSED = {
+  capeswapLaunchMode: { launch: { mode: 'sellers_only', buyingOpens: '2027-01-20' } },
+};
+const OPEN = { capeswapLaunchMode: { launch: { mode: 'open', buyingOpens: '2027-01-20' } } };
+const SIGNED_IN = { auth: { isAuthenticated: true } };
+const SEALED = { capeswapSealed: { sealed: { on: true, fromVersion: 5, alias: 'claims-1' } } };
+
+const answerAiFeatures = features => {
+  window.fetch = jest.fn(() =>
+    Promise.resolve({ ok: true, json: () => Promise.resolve(features) })
+  );
+};
+
+// The header loads parts of itself a moment later, so the render waits for that
+const renderPage = async (initialState = {}) => {
+  await act(async () => {
+    render(<SellPage />, { messages, initialState });
+  });
+};
+
+describe('SellPage (/sell)', () => {
+  const realFetch = window.fetch;
+  beforeEach(() => {
+    resetAiFeaturesForTests();
+    answerAiFeatures({});
+  });
+  afterEach(() => {
+    window.fetch = realFetch;
+    resetAiFeaturesForTests();
+  });
+
+  it('says who it is for, how it works in 3 steps, the fee and Seller Protection', async () => {
+    await renderPage(CLOSED);
+    // The test marketplace is called MarketplaceX
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sell on MarketplaceX');
+    expect(
+      screen.getByText(/For collectors and shops selling superhero collectibles/)
+    ).toBeInTheDocument();
+    const steps = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent);
+    expect(steps).toEqual(['List it', 'It sells', 'You get paid']);
+    expect(screen.getByText('Listing is free.')).toBeInTheDocument();
+    expect(
+      screen.getByText('When it sells, MarketplaceX keeps 10% of the item price.')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Stripe sends your money to your bank account/)).toBeInTheDocument();
+    expect(screen.getByText('Buyers pay before you ship.')).toBeInTheDocument();
+    expect(screen.getByText(/You ship within 3 business days/)).toBeInTheDocument();
+  });
+
+  it('says when buyers arrive only while buying is closed', async () => {
+    await renderPage(CLOSED);
+    expect(screen.getByTestId('sell-page-buyers-arrive')).toHaveTextContent(
+      'Buyers arrive January 20.'
+    );
+  });
+
+  it('leaves out the buyers line once buying is open', async () => {
+    await renderPage(OPEN);
+    expect(screen.queryByTestId('sell-page-buyers-arrive')).not.toBeInTheDocument();
+  });
+
+  it('sends a visitor to sign up, to come back to the sell form', async () => {
+    await renderPage(CLOSED);
+    const buttons = within(screen.getByTestId('sell-page')).getAllByRole('link', {
+      name: 'Start selling',
+    });
+    expect(buttons.length).toBe(2);
+    buttons.forEach(b => expect(b.getAttribute('href')).toBe('/signup'));
+  });
+
+  it('sends a signed-in member straight to the sell form', async () => {
+    await renderPage({ ...CLOSED, ...SIGNED_IN });
+    const buttons = within(screen.getByTestId('sell-page')).getAllByRole('link', {
+      name: 'Start selling',
+    });
+    expect(buttons.length).toBe(2);
+    buttons.forEach(b => expect(b.getAttribute('href')).toBe('/l/new'));
+  });
+
+  it('mentions Snap and list and eBay import only when they are on', async () => {
+    await renderPage(CLOSED);
+    expect(screen.queryByTestId('sell-page-snap')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sell-page-import')).not.toBeInTheDocument();
+  });
+
+  it('mentions Snap and list and eBay import when the server says they work', async () => {
+    answerAiFeatures({ snap: true, import: true });
+    await renderPage(CLOSED);
+    expect(await screen.findByTestId('sell-page-snap')).toHaveTextContent('Snap and list');
+    expect(screen.getByTestId('sell-page-import')).toHaveTextContent('eBay');
+  });
+
+  it('adds the sealed item line only while sealed item protection is on', async () => {
+    await renderPage(CLOSED);
+    expect(screen.queryByTestId('sell-page-sealed-line')).not.toBeInTheDocument();
+  });
+
+  it('adds the sealed item line while sealed item protection is on', async () => {
+    await renderPage({ ...CLOSED, ...SEALED });
+    expect(screen.getByTestId('sell-page-sealed-line')).toHaveTextContent('unboxing video');
+  });
+
+  it('explains seller badges with the real rule, not the retired Trusted Seller badge', async () => {
+    await renderPage(CLOSED);
+    expect(screen.getByRole('heading', { name: 'Seller badges' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Truth Teller and Speedster need at least 5 completed sales.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('sell-page')).not.toHaveTextContent('Trusted Seller');
+  });
+
+  it('links to the fees page and the seller help page', async () => {
+    await renderPage(CLOSED);
+    expect(screen.getByRole('link', { name: 'See all fees' }).getAttribute('href')).toBe('/p/fees');
+    expect(screen.getByRole('link', { name: 'Seller help' }).getAttribute('href')).toBe(
+      '/help/sellers'
+    );
+  });
+
+  it('never names a word the site must not say about items or sellers', async () => {
+    await renderPage({ ...CLOSED, ...SEALED });
+    const text = screen.getByTestId('sell-page').textContent.toLowerCase();
+    ['authentic', 'verified', 'official', 'licensed', 'guaranteed'].forEach(word =>
+      expect(text).not.toContain(word)
+    );
+  });
+});

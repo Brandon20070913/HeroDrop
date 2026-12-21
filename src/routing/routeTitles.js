@@ -89,6 +89,7 @@ export const ROUTE_TITLE_KEYS = {
   CustomerServicePage: 'customerService',
   RepairPage: 'repair',
   WhyCapeSwapPage: 'whyCapeSwap',
+  SellPage: 'sell',
   SellerHelpPage: 'sellerHelp',
   SellerProtectionPage: 'sellerProtection',
   GradingGuidePage: 'gradingGuide',
