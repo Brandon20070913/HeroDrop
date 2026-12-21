@@ -150,6 +150,8 @@ const CustomerServicePage = () => {
   const buyingSwitches = useSelector(state => state.capeswapBuying?.switches);
   // Sealed item protection: the claim answers with the new rules while it is on
   const sealedOn = useSelector(state => state.capeswapSealed?.sealed?.on === true);
+  // Anti-swap round 2: the $150 video rule and original photos, on top of the sealed answers
+  const antiSwapOn = useSelector(state => state.capeswapSealed?.sealed?.antiSwap === true);
   const topics = useMemo(
     () =>
       withSwitchQuestions(
@@ -157,12 +159,16 @@ const CustomerServicePage = () => {
           afterDelivery
             ? withSwappedAnswers(configHeroDropHelp.topics, configHeroDropHelp.afterDeliveryLines)
             : configHeroDropHelp.topics,
-          sealedOn ? configHeroDropHelp.sealedLines : null
+          sealedOn
+            ? antiSwapOn
+              ? { ...configHeroDropHelp.sealedLines, ...configHeroDropHelp.antiSwapLines }
+              : configHeroDropHelp.sealedLines
+            : null
         ),
         configHeroDropHelp.switchQuestions,
         id => isBuyingOnIn(buyingSwitches, id)
       ),
-    [afterDelivery, buyingSwitches, sealedOn]
+    [afterDelivery, buyingSwitches, sealedOn, antiSwapOn]
   );
   const questionIds = useMemo(() => questionIdsOf(topics), [topics]);
   const topicNames = useMemo(

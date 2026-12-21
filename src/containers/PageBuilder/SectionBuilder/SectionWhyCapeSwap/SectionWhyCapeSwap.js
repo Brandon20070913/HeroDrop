@@ -11,6 +11,7 @@ import PerkIcon from '../../../../components/PerkIcon/PerkIcon';
 import { HomeHeading, SeeAllButton, homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
 import css from './SectionWhyCapeSwap.module.css';
 import { GuaranteeProofLine } from '../../../../components/CapeSwapSealed/SealedListingNote';
+import SellerProtectionBand from '../../../../components/CapeSwapAntiSwap/SellerProtectionBand';
 
 const DEFAULT_PERKS_PAGE = '/why-capeswap';
 
@@ -87,6 +88,8 @@ const SectionWhyCapeSwap = props => {
             <FormattedMessage id="HeroDrop.homeSections.whyCapeSwap.button" />
           </SeeAllButton>
         </div>
+        {/* Anti-swap round 2, gap 5: Seller Protection next to the perks (ANTI_SWAP_PLUS) */}
+        <SellerProtectionBand className={css.sellerBand} headingId={`${sectionId}-sellers`} />
       </div>
     </section>
   );

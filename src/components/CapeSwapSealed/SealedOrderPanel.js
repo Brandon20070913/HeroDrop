@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { prepareProofPhoto, PROOF_ACCEPT, withTimeout } from '../../util/capeswapPhotos';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import {
   claimResultOf,
   claimsRefusalOf,
@@ -19,12 +19,25 @@ import { FORM_CARRIERS } from '../../util/capeswapPayoutAfterDeliveryCore';
 import { PAID_STEPS } from '../../util/capeswapOffersCore';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import settings from '../../config/configSealedProtection';
+import antiSwapSettings from '../../config/configAntiSwap';
+import * as antiSwapCore from '../../util/capeswapAntiSwapCore';
+import { lockedNumbersStateOf } from '../../util/capeswapAntiScamCore';
+import antiScamSettings from '../../config/configAntiScam';
+import { originalDetailsHeaderOf } from '../../util/capeswapOriginalPhoto';
+import {
+  ArrivalWeight,
+  DropOffPart,
+  LockedNumbersCard,
+  ReturnLabelMaker,
+} from '../CapeSwapAntiScam/AntiScamParts';
 
 import firstsCss from '../CapeSwapFirsts/CapeSwapFirsts.module.css';
 import css from './CapeSwapSealed.module.css';
 
 // The element "I've shipped this order" sends the seller to while box photos are missing
 export const BOX_PHOTOS_ELEMENT_ID = 'capeswap-box-photos';
+// Anti-swap round 2: the same for the packing photos of an open item of $150 or more
+export const PACKING_PHOTOS_ELEMENT_ID = 'capeswap-packing-photos';
 
 // The order again from Sharetribe, so the page knows what was saved (the ship button)
 const reloadOrder = txId => (dispatch, getState, sdk) =>
@@ -39,6 +52,12 @@ const PREPARE_MS = 45 * 1000;
 const SEND_MS = 120 * 1000;
 const S = claimsCore.STATES;
 const T = name => `transition/${name}`;
+// The steps after which the item is with the buyer (anti-swap round 2: the video reminder)
+const DELIVERED_STEPS = [
+  'transition/mark-delivered',
+  'transition/operator-mark-delivered',
+  'transition/operator-mark-carrier-delivered',
+];
 
 // The message for each kind of failure (CapeSwapSealed.error.*)
 const ERRORS = [
@@ -54,6 +73,10 @@ const ERRORS = [
   'tracking-carrier',
   'tracking-number',
   'video-link',
+  // Anti-scam layers 3 and 4
+  'account-review',
+  'capeswap-label-needed',
+  'weight',
 ];
 const errorKeyOf = code => {
   if (code === 'limit-minute' || code === 'limit-day') {
@@ -87,7 +110,7 @@ const dueDate = (intl, fromIso, days, dayMs) => {
 /**
  * Picks a file, prepares a photo (smaller, no location) or passes a PDF through, and sends it.
  */
-const useUpload = ({ transactionId, onDone }) => {
+const useUpload = ({ transactionId, onDone, antiSwap = false }) => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const send = async (file, kind, { allowPdf = false } = {}) => {
@@ -99,6 +122,9 @@ const useUpload = ({ transactionId, onDone }) => {
     try {
       let prepared = file;
       const isPdf = allowPdf && file.type === 'application/pdf';
+      // Anti-swap round 2, gap 3: the original photo's fingerprint and details, read before
+      // the photo is made smaller
+      const original = antiSwap && !isPdf ? await originalDetailsHeaderOf(file) : null;
       if (!isPdf) {
         try {
           prepared = (await withTimeout(prepareProofPhoto(file), PREPARE_MS)).file;
@@ -108,7 +134,7 @@ const useUpload = ({ transactionId, onDone }) => {
         }
       }
       const got = await withTimeout(
-        uploadClaimsFile({ transactionId, kind, file: prepared }),
+        uploadClaimsFile({ transactionId, kind, file: prepared, original }),
         SEND_MS
       );
       if (!got.ok) {
@@ -155,7 +181,7 @@ const BoxPhotosCard = props => {
   const { evidence, isSeller, waitsToShip, transactionId, onEvidence } = props;
   const intl = useIntl();
   const box = evidence?.boxPhotos;
-  const upload = useUpload({ transactionId, onDone: onEvidence });
+  const upload = useUpload({ transactionId, onDone: onEvidence, antiSwap: !!evidence?.antiSwap });
   const [sticker, setSticker] = useState(box?.sticker || '');
   const [stickerState, setStickerState] = useState(null);
   if (!box) {
@@ -335,6 +361,178 @@ const BoxPhotosCard = props => {
   );
 };
 
+// ================ Anti-swap round 2, gap 1: packing photos of an open item ================ //
+
+const PackingPhotosCard = props => {
+  const { evidence, isSeller, waitsToShip, transactionId, onEvidence } = props;
+  const intl = useIntl();
+  const packing = evidence?.packingPhotos;
+  const upload = useUpload({ transactionId, onDone: onEvidence, antiSwap: true });
+  const [tag, setTag] = useState(packing?.tag || '');
+  const [tagState, setTagState] = useState(null);
+  if (!packing) {
+    return null;
+  }
+  const savedCount = packing.slots.filter(s => s.saved).length;
+  const canAdd = isSeller && waitsToShip && packing.needed;
+  if (!canAdd && savedCount === 0) {
+    return waitsToShip && !isSeller ? (
+      <section className={firstsCss.weatherPanel}>
+        <h3 className={css.title}>
+          <FormattedMessage id="CapeSwapAntiSwap.packing.title" />
+        </h3>
+        <p className={firstsCss.checkoutHint}>
+          <FormattedMessage id="CapeSwapAntiSwap.packing.buyerWaiting" />
+        </p>
+      </section>
+    ) : null;
+  }
+
+  const onSaveTag = async () => {
+    setTagState('busy');
+    const got = await saveBoxSticker({ transactionId, sticker: tag, target: 'packing' });
+    if (got.ok) {
+      setTagState('saved');
+      onEvidence(got.evidence);
+    } else {
+      setTagState(got.reason === 'sticker' ? 'sticker' : got.error || 'failed');
+    }
+  };
+  const tagId = `${PACKING_PHOTOS_ELEMENT_ID}-tag`;
+
+  return (
+    <section
+      id={PACKING_PHOTOS_ELEMENT_ID}
+      className={firstsCss.weatherPanel}
+      aria-label={intl.formatMessage({ id: 'CapeSwapAntiSwap.packing.title' })}
+      tabIndex={-1}
+    >
+      <h3 className={css.title}>
+        <FormattedMessage id="CapeSwapAntiSwap.packing.title" />
+      </h3>
+      {canAdd ? (
+        <>
+          <p className={firstsCss.headsUpLine}>
+            <FormattedMessage id="CapeSwapAntiSwap.packing.sellerIntro" />
+          </p>
+          <p className={firstsCss.checkoutHint}>
+            <FormattedMessage id="CapeSwapAntiSwap.packing.help" />
+          </p>
+          <p className={firstsCss.checkoutHint}>
+            <FormattedMessage id="CapeSwapAntiSwap.packing.protects" />
+          </p>
+        </>
+      ) : (
+        <p className={firstsCss.checkoutHint}>
+          <FormattedMessage id="CapeSwapAntiSwap.packing.buyerIntro" />
+        </p>
+      )}
+      <ul className={css.slots}>
+        {packing.slots
+          .filter(s => canAdd || s.saved)
+          .map(s => {
+            const name = intl.formatMessage({ id: `CapeSwapAntiSwap.packing.slot.${s.slot}` });
+            return (
+              <li key={s.slot} className={css.slot}>
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    <img className={css.slotImage} src={s.url} alt={name} />
+                  </a>
+                ) : (
+                  <span className={css.slotEmpty}>
+                    <FormattedMessage
+                      id={s.saved ? 'CapeSwapSealed.box.noLink' : 'CapeSwapSealed.box.empty'}
+                    />
+                  </span>
+                )}
+                <p className={css.slotName}>
+                  {name}
+                  {s.saved ? (
+                    <span className={css.slotSaved}>
+                      {' · '}
+                      <FormattedMessage id="CapeSwapSealed.box.saved" />
+                    </span>
+                  ) : null}
+                </p>
+                {canAdd ? (
+                  <FileButton
+                    id={`${PACKING_PHOTOS_ELEMENT_ID}-${s.slot}`}
+                    labelId={s.saved ? 'CapeSwapSealed.box.replace' : 'CapeSwapSealed.box.add'}
+                    busy={upload.busy === `pack-${s.slot}`}
+                    disabled={!!upload.busy}
+                    accept={PROOF_ACCEPT}
+                    onFile={file => upload.send(file, `pack-${s.slot}`)}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
+      </ul>
+      <Err code={upload.error} />
+      {canAdd ? (
+        packing.done ? (
+          <p className={css.success} role="status">
+            <FormattedMessage id="CapeSwapAntiSwap.packing.done" />
+          </p>
+        ) : (
+          <p className={firstsCss.checkoutHint} role="status">
+            <FormattedMessage
+              id="CapeSwapSealed.box.missing"
+              values={{ count: packing.missing.length }}
+            />
+          </p>
+        )
+      ) : null}
+      {canAdd ? (
+        <div className={css.field}>
+          <label className={css.label} htmlFor={tagId}>
+            <FormattedMessage id="CapeSwapAntiSwap.packing.tagLabel" />
+          </label>
+          <p className={firstsCss.checkoutHint}>
+            <FormattedMessage id="CapeSwapAntiSwap.packing.tagHint" />
+          </p>
+          <input
+            id={tagId}
+            className={css.input}
+            type="text"
+            maxLength={antiSwapSettings.tagMax}
+            value={tag}
+            onChange={e => {
+              setTag(e.target.value);
+              setTagState(null);
+            }}
+          />
+          <div className={firstsCss.requestButtons}>
+            <button
+              type="button"
+              className={firstsCss.returnButtonSmall}
+              disabled={tagState === 'busy'}
+              onClick={onSaveTag}
+            >
+              <FormattedMessage id="CapeSwapSealed.box.stickerSave" />
+            </button>
+          </div>
+          {tagState === 'saved' ? (
+            <p className={css.success} role="status">
+              <FormattedMessage id="CapeSwapSealed.box.stickerSaved" />
+            </p>
+          ) : tagState === 'sticker' ? (
+            <p className={firstsCss.requestError} role="alert">
+              <FormattedMessage id="CapeSwapSealed.box.stickerBad" />
+            </p>
+          ) : tagState && tagState !== 'busy' ? (
+            <Err code={tagState} />
+          ) : null}
+        </div>
+      ) : packing.tag ? (
+        <p className={firstsCss.checkoutHint}>
+          <FormattedMessage id="CapeSwapAntiSwap.packing.tagShown" values={{ tag: packing.tag }} />
+        </p>
+      ) : null}
+    </section>
+  );
+};
+
 // ================ Fix 3: the return ================ //
 
 const VideoField = ({ id, value, onChange, labelId }) => (
@@ -357,6 +555,14 @@ const VideoField = ({ id, value, onChange, labelId }) => (
   </div>
 );
 
+// The return steps with their own words while returns ship only on CapeSwap labels
+const LABEL_ONLY_TEXTS = [
+  'return-label-due.seller',
+  'return-label-due.buyer',
+  'return-requested.buyer',
+  'return-requested.seller',
+];
+
 const ReturnCard = props => {
   const { evidence, isSeller, transactionId, onEvidence, runStep } = props;
   const intl = useIntl();
@@ -366,7 +572,7 @@ const ReturnCard = props => {
   const [number, setNumber] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [note, setNote] = useState('');
-  const upload = useUpload({ transactionId, onDone: onEvidence });
+  const upload = useUpload({ transactionId, onDone: onEvidence, antiSwap: !!evidence?.antiSwap });
   const state = evidence?.claimState;
   if (!claimsCore.RETURN_STATES.includes(state)) {
     return null;
@@ -376,6 +582,11 @@ const ReturnCard = props => {
   const due = days => dueDate(intl, since, days, dayMs);
   const days = settings.days;
   const role = isSeller ? 'seller' : 'buyer';
+  // Anti-scam layer 4: the steps' own words while returns ship only on CapeSwap labels
+  const textPrefix =
+    evidence.antiScam?.labelReturns && LABEL_ONLY_TEXTS.includes(`${state}.${role}`)
+      ? 'CapeSwapAntiScam.return'
+      : 'CapeSwapSealed.return';
 
   const step = async (name, extras = {}) => {
     setBusy(name);
@@ -388,6 +599,8 @@ const ReturnCard = props => {
   };
 
   const label = evidence.returnLabel;
+  // Anti-scam layer 4: returns only on CapeSwap labels
+  const labelOnly = !!evidence.antiScam?.labelReturns;
   const tracking = evidence.returnTracking;
   const check = evidence.returnCheck;
   const videoOk = !videoUrl || !!sealedCore.videoLinkOf(videoUrl);
@@ -395,11 +608,11 @@ const ReturnCard = props => {
   return (
     <section className={firstsCss.weatherPanel} aria-live="polite">
       <h3 className={css.title}>
-        <FormattedMessage id={`CapeSwapSealed.return.${state}.${role}.title`} />
+        <FormattedMessage id={`${textPrefix}.${state}.${role}.title`} />
       </h3>
       <p className={firstsCss.headsUpLine}>
         <FormattedMessage
-          id={`CapeSwapSealed.return.${state}.${role}.body`}
+          id={`${textPrefix}.${state}.${role}.body`}
           values={{
             labelDue: due(days.returnLabel),
             shipBy: due(days.returnShip),
@@ -412,8 +625,33 @@ const ReturnCard = props => {
         />
       </p>
 
+      {/* Anti-scam layer 4: the seller makes the CapeSwap return label (no upload) */}
+      {state === S.RETURN_LABEL_DUE && isSeller && labelOnly ? (
+        <>
+          <ReturnLabelMaker
+            evidence={evidence}
+            transactionId={transactionId}
+            onEvidence={onEvidence}
+          />
+          {label?.capeswap ? (
+            <div className={firstsCss.requestButtons}>
+              <button
+                type="button"
+                className={firstsCss.requestSend}
+                disabled={!!busy}
+                onClick={() => step('add-return-label')}
+              >
+                <FormattedMessage
+                  id={busy ? 'CapeSwapSealed.sending' : 'CapeSwapSealed.return.labelSend'}
+                />
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
       {/* The seller adds the prepaid return label */}
-      {state === S.RETURN_LABEL_DUE && isSeller ? (
+      {state === S.RETURN_LABEL_DUE && isSeller && !labelOnly ? (
         <>
           <p className={firstsCss.checkoutHint}>
             <FormattedMessage id="CapeSwapSealed.return.labelHint" />
@@ -454,8 +692,18 @@ const ReturnCard = props => {
         </>
       ) : null}
 
+      {/* Anti-scam layer 4: the buyer drops the box off with the CapeSwap label (no tracking
+          to type) */}
+      {state === S.RETURN_REQUESTED && !isSeller && labelOnly && label?.capeswap ? (
+        <DropOffPart
+          evidence={evidence}
+          busy={busy}
+          onShipped={extras => step('mark-return-shipped', extras)}
+        />
+      ) : null}
+
       {/* The buyer ships it back with tracking */}
-      {state === S.RETURN_REQUESTED && !isSeller ? (
+      {state === S.RETURN_REQUESTED && !isSeller && !(labelOnly && label?.capeswap) ? (
         <>
           {label?.url ? (
             <p className={firstsCss.headsUpLine}>
@@ -510,6 +758,23 @@ const ReturnCard = props => {
             </button>
           </div>
         </>
+      ) : null}
+
+      {/* Anti-scam layer 1: the seller weighs the box before opening it */}
+      {(state === S.RETURN_SHIPPED || state === S.RETURN_DELIVERED) && isSeller ? (
+        <ArrivalWeight
+          evidence={evidence}
+          transactionId={transactionId}
+          onWeights={nextWeights => onEvidence({ ...evidence, weights: nextWeights })}
+        />
+      ) : null}
+
+      {/* Anti-scam layer 2: the numbers frozen at checkout, to compare with the item */}
+      {state === S.RETURN_DELIVERED && isSeller ? (
+        <LockedNumbersCard
+          numbers={evidence.lockedNumbers}
+          noteId="CapeSwapAntiScam.numbers.compareNote"
+        />
       ) : null}
 
       {/* The seller says the return arrived (when tracking can't tell) */}
@@ -740,6 +1005,7 @@ const SealedOrderPanel = props => {
   const { transaction, transactionRole, onTransition } = props;
   const dispatch = useDispatch();
   const sealedSettings = useSelector(sealedSettingsOf);
+  const antiScam = useSelector(antiScamOf);
   const [evidence, setEvidenceState] = useState(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -754,8 +1020,22 @@ const SealedOrderPanel = props => {
     (attributes.protectedData?.[settings.keys.sealedAckProtected] === true ||
       sealedCore.isFactorySealed(listingPublic));
   const claimState = claimsCore.claimStateAfter(lastTransition);
+  // Anti-swap round 2, gap 1: an open item of $150 or more (packing photos, unboxing video)
+  const antiSwapOn = isClaims && sealedSettings.antiSwap === true;
+  const itemCents = antiSwapCore.itemCentsOf(transaction);
+  const isPickupOrder = attributes.protectedData?.deliveryMethod === 'pickup';
+  const needsPacking = antiSwapCore.needsPackingPhotos({
+    on: antiSwapOn,
+    sealed,
+    pickup: isPickupOrder,
+    itemCents,
+  });
+  const valueVideo = antiSwapOn && !sealed && antiSwapCore.isAntiSwapValue(itemCents);
   const wantsEvidence =
-    mounted && !!txId && isClaims && (sealed || claimsCore.RETURN_STATES.includes(claimState));
+    mounted &&
+    !!txId &&
+    isClaims &&
+    (sealed || needsPacking || claimsCore.RETURN_STATES.includes(claimState));
 
   useEffect(() => {
     if (!wantsEvidence) {
@@ -785,6 +1065,10 @@ const SealedOrderPanel = props => {
   };
 
   const claimResult = claimResultOf(attributes.metadata);
+  // Anti-scam layer 2: the cert, edition and serial numbers saved at checkout (the receipt)
+  const lockedNumbers = antiScam.lockedNumbers
+    ? lockedNumbersStateOf(attributes.metadata?.[antiScamSettings.lockedNumbers.snapshotKey])
+    : null;
 
   const runStep = async (transition, claimsExtras) => {
     const action = await onTransition(transaction.id, transition, { claimsExtras });
@@ -797,6 +1081,9 @@ const SealedOrderPanel = props => {
   return (
     <>
       {claimResult ? <ClaimResultCard result={claimResult} isSeller={isSeller} /> : null}
+      {lockedNumbers && !claimsCore.RETURN_STATES.includes(claimState) ? (
+        <LockedNumbersCard numbers={lockedNumbers} />
+      ) : null}
       {isSeller && sealedSettings.on ? <SellerBuyerRecord transactionId={txId} /> : null}
       {sealed && !isSeller && waitsToShip ? (
         <section className={firstsCss.weatherPanel}>
@@ -805,8 +1092,24 @@ const SealedOrderPanel = props => {
           </p>
         </section>
       ) : null}
+      {valueVideo && !isSeller && (waitsToShip || DELIVERED_STEPS.includes(lastTransition)) ? (
+        <section className={firstsCss.weatherPanel}>
+          <p className={firstsCss.headsUpLine}>
+            <FormattedMessage id="CapeSwapAntiSwap.order.buyerVideo" />
+          </p>
+        </section>
+      ) : null}
       {sealed && !isPickup && evidence ? (
         <BoxPhotosCard
+          evidence={evidence}
+          isSeller={isSeller}
+          waitsToShip={waitsToShip}
+          transactionId={txId}
+          onEvidence={setEvidence}
+        />
+      ) : null}
+      {needsPacking && evidence ? (
+        <PackingPhotosCard
           evidence={evidence}
           isSeller={isSeller}
           waitsToShip={waitsToShip}
@@ -852,6 +1155,47 @@ export const boxPhotosMissing = (transaction, sealedSettings) => {
   return !sealedCore.boxPhotosStateOf(attributes.metadata?.[settings.keys.boxPhotos], {
     hasEdition,
   }).done;
+};
+
+/**
+ * Anti-swap round 2, gap 1: are packing photos still missing before this seller can mark an
+ * open item of $150 or more shipped?
+ *
+ * @param {Object} transaction with its listing
+ * @param {Object} sealedSettings
+ * @returns {boolean}
+ */
+export const packingPhotosMissing = (transaction, sealedSettings) => {
+  if (!isClaimsTx(transaction, sealedSettings) || sealedSettings?.antiSwap !== true) {
+    return false;
+  }
+  const attributes = transaction?.attributes || {};
+  const sealed =
+    attributes.protectedData?.[settings.keys.sealedAckProtected] === true ||
+    sealedCore.isFactorySealed(transaction?.listing?.attributes?.publicData);
+  const needed = antiSwapCore.needsPackingPhotos({
+    on: true,
+    sealed,
+    pickup: attributes.protectedData?.deliveryMethod === 'pickup',
+    itemCents: antiSwapCore.itemCentsOf(transaction),
+  });
+  return (
+    needed &&
+    !antiSwapCore.packingPhotosStateOf(attributes.metadata?.[antiSwapSettings.keys.packingPhotos])
+      .done
+  );
+};
+
+/**
+ * "I've shipped this order" brings the seller to the packing photos while some are missing.
+ */
+export const showPackingPhotos = () => {
+  const el =
+    typeof document !== 'undefined' ? document.getElementById(PACKING_PHOTOS_ELEMENT_ID) : null;
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
+  }
 };
 
 /**

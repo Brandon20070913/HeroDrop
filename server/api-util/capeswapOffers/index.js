@@ -440,11 +440,14 @@ const makeOffer = async params => {
   if (limit) {
     throw createOfferError(limit);
   }
-  // Sealed item protection: a listing for trusted buyers only ($500 and up) takes offers from
-  // trusted buyers only (3 completed purchases, no lost claims), from the same orders
+  // Sealed item protection: a listing for trusted buyers only ($500 and up, or $150 and up
+  // while ANTI_SWAP_PLUS is on) takes offers from trusted buyers only (3 completed purchases,
+  // no lost claims), from the same orders
   if (
     sealedSwitches.isSealedProtectionOn(env) &&
-    sealedCore.trustedOnlyApplies(listing.attributes) &&
+    sealedCore.trustedOnlyApplies(listing.attributes, {
+      antiSwap: sealedSwitches.isAntiSwapOn(env),
+    }) &&
     !sealedCore.isTrustedRecord(sealedCore.buyerRecordOf(txs))
   ) {
     throw createOfferError('trusted-only', 403, {

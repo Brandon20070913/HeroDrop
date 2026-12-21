@@ -118,6 +118,7 @@ import StickerCheck from '../../components/CapeSwapFirsts/StickerCheck';
 import BundleNote from '../../components/CapeSwapDeals/BundleNote';
 import { PickupListingNote } from '../../components/CapeSwapPickup/PickupNotes';
 import EditionLine from '../../components/CapeSwapFirsts/EditionLine';
+import SerialLine from '../../components/CapeSwapAntiScam/SerialLine';
 import { HistoryPanel } from '../../components/CapeSwapFirsts/CapeSwapHistory';
 import { ListingRepairLink } from '../../components/CapeSwapFirsts/RepairLink';
 import PhotoRequest from '../../components/CapeSwapFirsts/PhotoRequest';
@@ -607,6 +608,8 @@ export const ListingPageComponent = props => {
         />
         {/* CapeSwap Edition Number Guard (6): "#123 of 1,000 · Unique on CapeSwap" */}
         <EditionLine listing={currentListing} isOwnListing={isOwnListing} />
+        {/* CapeSwap anti-scam layer 2: "Serial / barcode: ..." (ANTI_SCAM_LOCKED_NUMBERS) */}
+        <SerialLine listing={currentListing} />
         {/* CapeSwap Receipt on File (7): "First owner · receipt on file" once approved */}
         <ReceiptOnFile listing={currentListing} />
         {/* CapeSwap Retail Check (3): "Released at $235 in 2019. This one is 15% above

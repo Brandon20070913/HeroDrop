@@ -20,6 +20,8 @@ const storage = require('../api-util/capeswapFirsts/privateStorage');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
 const { isNew12On } = require('../api-util/capeswapNew12/switches');
+const { photoRecordFor } = require('../api-util/capeswapClaims/photoRecord');
+const antiSwapCore = require('../../src/util/capeswapAntiSwapCore');
 const {
   createUserLimit,
   isUuid,
@@ -78,7 +80,21 @@ const answerOf = ({ tx, isBuyer }) => {
   return {
     canAdd: isBuyer && core.canAddDisputePhotos(tx) && photos.length < max,
     max,
-    photos: photos.map(p => ({ addedAt: p.addedAt, url: storage.privatePhotoLink(p.photoKey) })),
+    photos: photos.map(p => ({
+      addedAt: p.addedAt,
+      url: storage.privatePhotoLink(p.photoKey),
+      // Anti-swap round 2, gap 3: for the site's admins only, never the buyer's own answer
+      ...(!isBuyer && (p.received || p.original)
+        ? {
+            record: {
+              received: p.received || null,
+              storedSha256: p.storedSha256 || null,
+              original: p.original || null,
+              looksEdited: antiSwapCore.looksEdited(p.original),
+            },
+          }
+        : {}),
+    })),
   };
 };
 
@@ -130,7 +146,18 @@ const upload = async (req, res, { now = Date.now(), env = process.env } = {}) =>
       purpose: 'dispute-photo',
       env,
     });
-    const photos = [...before, { photoKey, addedAt: new Date(now).toISOString() }];
+    const addedAt = new Date(now).toISOString();
+    // Anti-swap round 2, gap 3: fingerprints and the original file's details (switch on only)
+    const record = photoRecordFor(req, body, cleaned.bytes, addedAt, env);
+    const photos = [
+      ...before,
+      {
+        photoKey,
+        addedAt,
+        ...(record ? { received: record.received, storedSha256: record.storedSha256 } : {}),
+        ...(record?.original ? { original: record.original } : {}),
+      },
+    ];
     await client.post('transactions/update_metadata', {
       id: transactionId,
       metadata: { [core.DISPUTE_PHOTOS_KEY]: photos },

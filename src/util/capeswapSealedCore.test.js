@@ -169,3 +169,35 @@ describe('claimsCore', () => {
     claimsCore.PAYOUT_STEPS.forEach(n => expect(claimsCore.REFUND_STEPS).not.toContain(n));
   });
 });
+
+describe('anti-swap round 2 (ANTI_SWAP_PLUS)', () => {
+  const on = { capeswapTrustedOnly: true };
+  const price = amount => ({ amount, currency: 'USD' });
+
+  it('allows "trusted buyers only" from $150 while on, $500 while off', () => {
+    expect(sealedCore.priceAllowsTrustedOnly(price(15000), { antiSwap: true })).toBe(true);
+    expect(sealedCore.priceAllowsTrustedOnly(price(14999), { antiSwap: true })).toBe(false);
+    expect(sealedCore.priceAllowsTrustedOnly(price(15000))).toBe(false);
+    expect(
+      sealedCore.trustedOnlyApplies({ publicData: on, price: price(20000) }, { antiSwap: true })
+    ).toBe(true);
+    expect(sealedCore.trustedOnlyApplies({ publicData: on, price: price(20000) })).toBe(false);
+  });
+
+  it('refuses a $150 claim without the video, as for a sealed item', () => {
+    expect(
+      sealedCore.claimRefusalOf({ sealed: false, videoRequired: true, reasonType: 'wrong-item' })
+    ).toBe('video-needed');
+    expect(
+      sealedCore.claimRefusalOf({
+        sealed: false,
+        videoRequired: true,
+        reasonType: 'wrong-item',
+        videoUrl: 'https://youtu.be/abc',
+      })
+    ).toBeNull();
+    expect(
+      sealedCore.claimRefusalOf({ sealed: false, videoRequired: true, reasonType: 'not-arrived' })
+    ).toBeNull();
+  });
+});

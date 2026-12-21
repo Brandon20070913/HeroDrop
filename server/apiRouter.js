@@ -45,6 +45,7 @@ const capeswapSearchCounts = require('./api/capeswapSearchCounts');
 const capeswapReportWindow = require('./api/capeswapReportWindow');
 const capeswapOrderTracking = require('./api/capeswapOrderTracking');
 const capeswapClaims = require('./api/capeswapClaims');
+const capeswapAntiScam = require('./api/capeswapAntiScam');
 // CapeSwap listing reports (fix #42): "Report this listing" and its queue on /admin/review
 const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
@@ -386,6 +387,23 @@ router.get('/capeswap/admin/claims', (req, res) => capeswapClaims.adminList(req,
 router.post('/capeswap/admin/claims/decide', smallJson, (req, res) =>
   capeswapClaims.adminDecide(req, res)
 );
+// Anti-swap round 2 (gap 4): one order's evidence for a chargeback answer (admins)
+router.get('/capeswap/admin/evidence-bundle', (req, res) =>
+  capeswapClaims.adminEvidenceBundle(req, res)
+);
+// CapeSwap anti-scam layers (server/api/capeswapAntiScam.js): each answers 404 while its
+// layer is off
+router.post('/capeswap/anti-scam/weight', smallJson, (req, res) => capeswapAntiScam.weight(req, res));
+router.post('/capeswap/anti-scam/return-label', smallJson, (req, res) =>
+  capeswapAntiScam.returnLabel(req, res)
+);
+router.post('/capeswap/anti-scam/check-payment', smallJson, (req, res) =>
+  capeswapAntiScam.checkPayment(req, res)
+);
+router.post('/capeswap/anti-scam/id-check/start', smallJson, (req, res) =>
+  capeswapAntiScam.idCheckStart(req, res)
+);
+router.get('/capeswap/admin/anti-scam', (req, res) => capeswapAntiScam.adminStatus(req, res));
 router.post('/capeswap/admin/claims/look-now', (req, res) =>
   capeswapClaims.adminLookNow(req, res)
 );

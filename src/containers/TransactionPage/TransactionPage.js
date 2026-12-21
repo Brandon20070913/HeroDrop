@@ -90,6 +90,7 @@ import TransactionFields from './TransactionFields/TransactionFields.js';
 import ActivityFeed from './ActivityFeed/ActivityFeed';
 import FileAttachments from './FileAttachments/FileAttachments';
 import DisputeModal from './DisputeModal/DisputeModal';
+import { isAntiSwapValue, itemCentsOf } from '../../util/capeswapAntiSwapCore';
 import ShipModal from './ShipModal/ShipModal';
 import labelsCore from '../../util/capeswapLabelsCore';
 import { SHIP_PHOTO_ELEMENT_ID } from '../../components/CapeSwapSellerReliability/ShipPhotoProof';
@@ -105,8 +106,10 @@ import TransactionPanel from './TransactionPanel/TransactionPanel';
 import SealedOrderPanel, {
   boxPhotosMissing,
   showBoxPhotos,
+  packingPhotosMissing,
+  showPackingPhotos,
 } from '../../components/CapeSwapSealed/SealedOrderPanel';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { isClaimsTx, isClaimFormRefusal } from '../../util/capeswapSealed';
 import configSealedProtection from '../../config/configSealedProtection';
 import { isFactorySealed } from '../../util/capeswapSealedCore';
@@ -474,8 +477,12 @@ export const TransactionPageComponent = props => {
   const isProviderRole = transactionRole === PROVIDER;
   // CapeSwap sealed item protection
   const sealedSettings = useSelector(sealedSettingsOf);
+  // CapeSwap anti-scam layers (which run)
+  const antiScam = useSelector(antiScamOf);
   const isClaimsOrder = isClaimsTx(transaction, sealedSettings);
   const boxMissing = isProviderRole && boxPhotosMissing(transaction, sealedSettings);
+  // Anti-swap round 2: an open item of $150 or more needs its packing photos before it ships
+  const packingMissing = isProviderRole && packingPhotosMissing(transaction, sealedSettings);
   // CapeSwap seller reliability, Build 3: an order over $300 needs the photo before it ships
   const shipPhotoMissing =
     shipPhotoOn &&
@@ -934,7 +941,12 @@ export const TransactionPageComponent = props => {
           // CapeSwap seller reliability, Build 3: no "I've shipped this order" before the photo
           onShipPhotoMissing: shipPhotoMissing ? showShipPhoto : null,
           // CapeSwap sealed item protection: no "I've shipped this order" before the box photos
-          onBoxPhotosMissing: boxMissing ? showBoxPhotos : null,
+          // (anti-swap round 2: the packing photos of an open item of $150 or more too)
+          onBoxPhotosMissing: boxMissing
+            ? showBoxPhotos
+            : packingMissing
+            ? showPackingPhotos
+            : null,
         },
         process
       )
@@ -1302,6 +1314,9 @@ export const TransactionPageComponent = props => {
             onSendTracking={sendTrackingMessage}
             // CapeSwap labels: a bought label's carrier and number, filled in
             filledIn={labelsCore.usableLabelOf(transaction?.attributes?.metadata)}
+            // Anti-scam layer 1: the weight on the drop-off receipt (optional), on orders
+            // CapeSwap protects
+            askWeight={antiScam.weightMatch && isClaimsOrder}
           />
         ) : null}
         {process?.transitions?.DISPUTE ? (
@@ -1329,6 +1344,13 @@ export const TransactionPageComponent = props => {
               ] === true ||
                 isFactorySealed(listing?.attributes?.publicData))
             }
+            // Anti-swap round 2: an order of $150 or more needs the video too
+            valueVideo={
+              isClaimsOrder &&
+              sealedSettings.antiSwap === true &&
+              isAntiSwapValue(itemCentsOf(transaction))
+            }
+            antiSwap={isClaimsOrder && sealedSettings.antiSwap === true}
             disputeSubmitted={disputeSubmitted}
             orderId={transaction?.id?.uuid}
             disputeInProgress={

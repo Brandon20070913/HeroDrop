@@ -32,6 +32,8 @@ const capeswapOffers = require('../api-util/capeswapOffers');
 const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
 const sealedCheckout = require('../api-util/capeswapClaims/checkout');
+const antiScamCheckout = require('../api-util/capeswapAntiScam/checkout');
+const { saveLockedNumbers } = require('../api-util/capeswapAntiScam/lockedNumbers');
 
 const { Money } = sharetribeSdk.types;
 
@@ -231,6 +233,17 @@ module.exports = (req, res) => {
         transition: transitionName,
         isSpeculative: !!isSpeculative,
       });
+      // CapeSwap anti-scam layers 3 and 5: a banned buyer's address, phone or saved card, and
+      // the one-time ID check of a first-time buyer of an item of $250 or more. Nothing is
+      // asked while both are off. It changes no price, fee or line item.
+      await antiScamCheckout.assertCheckoutAllowed({
+        sdk,
+        listing,
+        bodyParams,
+        orderData,
+        transition: transitionName,
+        isSpeculative: !!isSpeculative,
+      });
       deals = await capeswapDeals.resolveDeals({
         sdk,
         listing,
@@ -386,6 +399,15 @@ module.exports = (req, res) => {
           bodyParams,
         });
       }
+      // CapeSwap anti-scam layer 2: the listing's cert, edition and serial numbers, frozen on
+      // the new order (after the answer was sent)
+      if (!isSpeculative) {
+        saveLockedNumbers({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          listing: orderListing,
+        });
+      }
       // CapeSwap Rewards: note on the new order whether the buyer is Premium or Gold right now
       // (after the answer was sent, so the checkout never waits for it)
       if (!isSpeculative && rewards) {
@@ -407,7 +429,8 @@ module.exports = (req, res) => {
           capeswapBuyerPause.isPausedError(e) ||
           capeswapOffers.isOfferError(e) ||
           capeswapKlarna.isKlarnaError(e) ||
-          sealedCheckout.isSealedCheckoutError(e),
+          sealedCheckout.isSealedCheckoutError(e) ||
+          antiScamCheckout.isAntiScamError(e),
       });
     })
     .then(() => {

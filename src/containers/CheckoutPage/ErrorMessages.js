@@ -21,6 +21,7 @@ import { isBuyingClosedError } from '../../util/capeswapLaunchMode';
 import { pauseOfError } from '../../util/capeswapBuyerPauseCore';
 import { checkoutRefusalOf } from '../../util/capeswapSealed';
 import { NamedLink } from '../../components';
+import IdCheck from '../../components/CapeSwapAntiScam/IdCheck';
 
 // CapeSwap Ships to my country (22 features, 12): the server refused the address's country
 const isShipsToOrderError = error =>
@@ -138,7 +139,13 @@ export const getErrorMessages = (
   const initiateRefusal = checkoutRefusalOf(initiateOrderError);
   const speculateRefusal = checkoutRefusalOf(speculateTransactionError);
   const refusalMessage = refusal =>
-    refusal.kind === 'sealed' ? (
+    // CapeSwap anti-scam layer 3: the same plain words for every match, nothing about why
+    refusal.kind === 'review' ? (
+      <FormattedMessage id="CapeSwapAntiScam.review.checkout" />
+    ) : // Anti-scam layer 5: the one-time ID check
+    refusal.kind === 'idCheck' ? (
+      <IdCheck refusal={refusal} />
+    ) : refusal.kind === 'sealed' ? (
       <FormattedMessage id="CapeSwapSealed.checkout.ackMissing" />
     ) : refusal.hasLostClaim ? (
       <FormattedMessage id="CapeSwapSealed.trusted.checkoutLostClaim" />

@@ -6,6 +6,7 @@
  * the carriers in configCapeSwapLabels.js (USPS and UPS) are asked, and only their prices are
  * shown.
  */
+const { ozFromParcel } = require('../../../src/util/capeswapAntiScamCore');
 const configLabels = require('../../../src/config/configCapeSwapLabels');
 const { orderNote } = require('./orders');
 
@@ -89,6 +90,27 @@ const parcelOf = parcel => ({
   weight: `${parcel.weightLb}`,
   mass_unit: 'lb',
 });
+
+/**
+ * The first parcel of a label company's shipment: { lengthIn, widthIn, heightIn, weightLb,
+ * weightOz }, or null.
+ */
+const parcelSavedOf = shipment => {
+  const parcel = Array.isArray(shipment?.parcels) ? shipment.parcels[0] : null;
+  if (!parcel || typeof parcel !== 'object') {
+    return null;
+  }
+  const weightOz = ozFromParcel(parcel);
+  const inches = `${parcel.distance_unit || 'in'}`.toLowerCase() === 'in';
+  const n = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+  return {
+    ...(inches
+      ? { lengthIn: n(parcel.length), widthIn: n(parcel.width), heightIn: n(parcel.height) }
+      : {}),
+    weightLb: weightOz ? Math.round((weightOz / 16) * 100) / 100 : null,
+    weightOz,
+  };
+};
 
 /**
  * Prices for one order.
@@ -275,8 +297,11 @@ const requireExtras = itemPriceCents => shipment => {
  * @param {Number?} params.itemPriceCents with extras: the item price (Build 4)
  * @param {boolean?} params.extras the order needs a signature and insurance (Build 4)
  * @param {Date?} params.now
+ * @param {string?} params.note the shipment's note instead of the order's (anti-scam layer 4: a
+ *   CapeSwap return label)
  * @returns {Promise<{ label: Object }|{ problem: string }>} problem: 'rate-gone',
- *   'extras-missing' (Build 4) or 'label-refused'
+ *   'extras-missing' (Build 4) or 'label-refused'. The label carries the parcel's size and
+ *   weight as the label company has them (anti-scam layer 1: the outbound weight).
  */
 const buyLabelFor = async ({
   shippo,
@@ -286,7 +311,9 @@ const buyLabelFor = async ({
   extras = false,
   itemPriceCents = 0,
   now = new Date(),
+  note = null,
 }) => {
+  const shipmentNote = note || orderNote(txId);
   let rate;
   try {
     rate = await shippo.getRate(rateId);
@@ -302,7 +329,7 @@ const buyLabelFor = async ({
     return { problem: 'rate-gone' };
   }
   const shipment = await shippo.getShipment(shipmentId);
-  if (shipment?.metadata !== orderNote(txId)) {
+  if (shipment?.metadata !== shipmentNote) {
     return { problem: 'rate-gone' };
   }
   const check = checkShipment || (extras ? requireExtras(itemPriceCents) : null);
@@ -312,7 +339,7 @@ const buyLabelFor = async ({
   }
   // What the signature and the insurance added, as worked out when the prices were shown
   const breakdown = extras ? breakdowns.get(rateId) || null : null;
-  const bought = await shippo.buyLabel({ rateId, metadata: orderNote(txId) });
+  const bought = await shippo.buyLabel({ rateId, metadata: shipmentNote });
   if (
     bought?.status !== 'SUCCESS' ||
     typeof bought.object_id !== 'string' ||
@@ -331,6 +358,8 @@ const buyLabelFor = async ({
       currency: 'USD',
       boughtAt: now.toISOString(),
       test: bought.test === true,
+      // Anti-scam layer 1: the box and its weight, as the label was bought with them
+      ...(parcelSavedOf(shipment) ? { parcel: parcelSavedOf(shipment) } : {}),
       extras: extras
         ? {
             signature: configLabels.signatureType,
@@ -352,6 +381,7 @@ const clearCarrierCacheForTests = () => {
 };
 
 module.exports = {
+  parcelSavedOf,
   extrasFor,
   getRatesWithExtras,
   requireExtras,

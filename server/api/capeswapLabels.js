@@ -112,6 +112,9 @@ const {
   savedEstimate,
 } = require('../../src/util/capeswapLabelsCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
+const { isLayerOn } = require('../api-util/capeswapAntiScam/switches');
+const identifiers = require('../api-util/capeswapAntiScam/identifiers');
+const { saveWeightReading } = require('../api-util/capeswapAntiScam/weights');
 const { isDeductionOn, readOwed } = require('../api-util/capeswapLabels/owed');
 const owedCore = require('../../src/util/capeswapLabelsOwedCore');
 const labelsCore = require('../../src/util/capeswapLabelsCore');
@@ -283,7 +286,7 @@ const sellersOpenOrder = async (res, txId, who, env = process.env) => {
     sendError(res, 'setup-needed');
     return null;
   }
-  const { tx, listing } = await loadOrder(client, txId);
+  const { tx, listing } = await loadOrder(client, txId, 'customer,provider,listing');
   if (!tx || sellerIdOf(tx) !== who.userId) {
     // The same answer as for an order that doesn't exist
     sendError(res, 'not-found');
@@ -297,6 +300,25 @@ const sellersOpenOrder = async (res, txId, who, env = process.env) => {
   if (labelOf(tx.attributes?.metadata)) {
     sendError(res, 'conflict', { reason: 'has-label' });
     return null;
+  }
+  // Anti-scam layer 3: no label for an order whose card, address or phone belongs to a banned
+  // buyer (kept for review; the seller is told not to ship)
+  if (isLayerOn('burnerBlock', env)) {
+    const kinds = await identifiers.orderMatches(tx, { env });
+    if (kinds.length) {
+      await identifiers.flagForReview(
+        {
+          buyerId: buyerIdOf(tx),
+          transactionId: txId,
+          listingId: idOf(listing?.id),
+          kinds,
+          stage: 'ship',
+        },
+        { env }
+      );
+      sendError(res, 'conflict', { reason: 'account-review' });
+      return null;
+    }
   }
   // Build 4: the item price (before discounts, without shipping) decides signature and insurance
   const itemPriceCents = itemPriceCentsOf(tx);
@@ -645,6 +667,24 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
       return sendError(res, 'failed', { reason: 'save' });
     }
     log({ event: 'label-bought', carrier: result.label.carrier, test: result.label.test });
+    // Anti-scam layer 1: the label's parcel weight is the outbound weight (unless the seller
+    // types the drop-off receipt's). Buying doesn't depend on it.
+    if (isLayerOn('weightMatch', env) && result.label.parcel?.weightOz) {
+      try {
+        await saveWeightReading({
+          client: order.client,
+          tx: order.tx,
+          reading: {
+            side: 'outbound',
+            source: 'label',
+            oz: result.label.parcel.weightOz,
+            by: 'label',
+          },
+        });
+      } catch (e) {
+        log({ event: 'label-weight-save-failed', status: e?.status || null });
+      }
+    }
     // Build 5: tracking updates for this number come to CapeSwap's tracking address with a note
     // saying which order it is. Buying doesn't depend on it.
     try {

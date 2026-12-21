@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
@@ -6,6 +7,8 @@ import { apiBaseUrl } from '../../util/api';
 import { firstsFetch } from '../../util/capeswapFirsts';
 import { prepareProofPhoto, PROOF_ACCEPT, withTimeout } from '../../util/capeswapPhotos';
 import { useNew12 } from '../../util/capeswapNew12';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { originalDetailsHeaderOf, originalHeaders } from '../../util/capeswapOriginalPhoto';
 
 import firstsCss from '../CapeSwapFirsts/CapeSwapFirsts.module.css';
 import css from './DisputePhotos.module.css';
@@ -41,7 +44,7 @@ export const errorText = code => {
 const addressOf = transactionId =>
   `/api/capeswap/dispute-photos?transactionId=${encodeURIComponent(transactionId)}`;
 
-const sendPhoto = (file, transactionId) => {
+const sendPhoto = (file, transactionId, original = null) => {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function' || !file) {
     return Promise.resolve({ ok: false, error: 'failed' });
   }
@@ -49,7 +52,12 @@ const sendPhoto = (file, transactionId) => {
     .fetch(`${apiBaseUrl()}${addressOf(transactionId)}`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': file.type || 'image/jpeg', Accept: 'application/json' },
+      headers: {
+        'Content-Type': file.type || 'image/jpeg',
+        Accept: 'application/json',
+        // Anti-swap round 2, gap 3: the original photo's fingerprint and details
+        ...originalHeaders(original),
+      },
       body: file,
     })
     .then(res =>
@@ -60,6 +68,25 @@ const sendPhoto = (file, transactionId) => {
     )
     .catch(() => ({ ok: false, error: 'failed' }));
 };
+
+/**
+ * Anti-swap round 2, gap 3: claim photos must be original. Shown wherever a buyer adds claim
+ * photos while ANTI_SWAP_PLUS is on.
+ * TODO: Brandon + lawyer review before prod (denial and suspension are new rules).
+ *
+ * @component
+ * @param {Object} props
+ * @param {string?} props.className
+ * @returns {JSX.Element|null}
+ */
+export const OriginalPhotosNotice = ({ className }) => (
+  <p className={classNames(className || css.originalNotice)} role="note">
+    <strong>
+      <FormattedMessage id="CapeSwapAntiSwap.claim.originalTitle" />
+    </strong>{' '}
+    <FormattedMessage id="CapeSwapAntiSwap.claim.originalText" />
+  </p>
+);
 
 /**
  * CapeSwap new 12, feature 9: photos inside "Report a problem" (user friction 47).
@@ -79,9 +106,18 @@ const sendPhoto = (file, transactionId) => {
  * @returns {JSX.Element|null}
  */
 const DisputePhotos = props => {
-  const { transactionId, idPrefix = 'dispute', onCountChange, titleId, className } = props;
+  const {
+    transactionId,
+    idPrefix = 'dispute',
+    onCountChange,
+    titleId,
+    className,
+    showOriginalNotice = true,
+  } = props;
   const intl = useIntl();
   const isOn = useNew12('disputePhotos');
+  // Anti-swap round 2: original photos only, and their fingerprints sent along
+  const antiSwap = useSelector(sealedSettingsOf).antiSwap === true;
   const [answer, setAnswer] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -147,6 +183,8 @@ const DisputePhotos = props => {
       for (let i = 0; i < files.length; i += 1) {
         const step = { number: i + 1, total: files.length };
         setBusy({ ...step, stage: 'preparing' });
+        // Read before the photo is made smaller (it loses its camera details then)
+        const original = antiSwap ? await originalDetailsHeaderOf(files[i]) : null;
         let prepared;
         try {
           prepared = await withTimeout(prepareProofPhoto(files[i]), PREPARE_MS);
@@ -156,7 +194,7 @@ const DisputePhotos = props => {
           return;
         }
         setBusy({ ...step, stage: 'sending' });
-        const got = await withTimeout(sendPhoto(prepared.file, transactionId), SEND_MS);
+        const got = await withTimeout(sendPhoto(prepared.file, transactionId, original), SEND_MS);
         if (!got.ok) {
           setError(errorText(got.error));
           return;
@@ -180,6 +218,7 @@ const DisputePhotos = props => {
           <FormattedMessage id="HeroDrop.new12.disputePhotos.hint" values={{ max }} />
         </p>
       ) : null}
+      {antiSwap && canAdd && showOriginalNotice ? <OriginalPhotosNotice /> : null}
       {photos.length > 0 ? (
         <>
           <ul className={css.grid}>

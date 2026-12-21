@@ -1,0 +1,164 @@
+@import '../../styles/customMediaQueries.css';
+
+/* CapeSwap evidence for a chargeback (/admin/claims/evidence/:id): the admin page's width and
+   title, then one white card for each part. Prints without the buttons. */
+.content {
+  width: 100%;
+  max-width: calc(var(--hd-page-width) + 2 * var(--hd-page-gutter));
+  margin: 0 auto;
+  padding: 24px var(--hd-page-gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.header {
+  max-width: 760px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.intro {
+  margin: 10px 0 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-text-2);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.section {
+  max-width: 860px;
+  break-inside: avoid-page;
+}
+
+.sectionTitle {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.line {
+  margin: 4px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  overflow-wrap: anywhere;
+}
+
+.small {
+  margin: 2px 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+  overflow-wrap: anywhere;
+}
+
+.code {
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.link {
+  color: var(--marketplaceColor);
+}
+
+.timeline {
+  margin: 8px 0 0 0;
+  padding: 0 0 0 20px;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoItem {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--colorGrey100);
+}
+
+.noPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  border-radius: 8px;
+  background: var(--colorGrey50);
+  font-size: 13px;
+  color: var(--hd-text-2);
+}
+
+.record {
+  margin: 4px 0 0 0;
+}
+
+.warning {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fdecea;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--fontWeightSemiBold);
+  color: #8a1c13;
+}
+
+.summary {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--colorGrey50);
+  font-size: 13px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  [data-no-print] {
+    display: none !important;
+  }
+
+  .content {
+    padding: 0;
+  }
+
+  .photo {
+    height: 120px;
+  }
+}

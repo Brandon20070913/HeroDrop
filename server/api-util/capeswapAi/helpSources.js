@@ -29,12 +29,13 @@ const { withSwappedAnswers } = require('../../../src/util/capeswapLineSwaps');
 const { withSwitchQuestions } = require('../../../src/util/capeswapHelpQuestions');
 const { isBuyingOn } = require('../capeswapBuying/switches');
 const allSellerProtectionWording = require('../../../src/config/configSellerProtectionWording');
-const { isSealedProtectionOn } = require('../capeswapClaims/switches');
+const { isAntiSwapOn, isSealedProtectionOn } = require('../capeswapClaims/switches');
 const { orderCompletesSentence } = require('../../../src/config/configOrderCompletes');
 const {
   hasPlaceholder,
   sellerProtectionPageData,
   withLostOrBroken,
+  withPageChanges,
 } = require('../../../src/util/capeswapSellerProtectionCore');
 const {
   SALES_FOR_TRUSTED_BADGE,
@@ -140,7 +141,11 @@ const customerServiceSources = () =>
       isLaunchBasicOn('payoutAfterDelivery')
         ? withSwappedAnswers(help.topics || [], help.afterDeliveryLines)
         : help.topics || [],
-      isSealedProtectionOn() ? help.sealedLines : null
+      isSealedProtectionOn()
+        ? isAntiSwapOn()
+          ? { ...help.sealedLines, ...help.antiSwapLines }
+          : help.sealedLines
+        : null
     ),
     help.switchQuestions,
     id => isBuyingOn(id)
@@ -175,7 +180,11 @@ const textsOf = (prefix, keys, values) =>
 const siteSources = () => {
   const sources = [];
   // Sealed item protection: the new rules while SEALED_PROTECTION is on
-  const sellerProtectionWording = allSellerProtectionWording.wordingFor(isSealedProtectionOn());
+  // (anti-swap round 2 too; its page has a placeholder, so it is left out until approved)
+  const sellerProtectionWording = allSellerProtectionWording.wordingFor(
+    isSealedProtectionOn(),
+    isAntiSwapOn()
+  );
   // Launch basics, Build 4: Seller Protection, once it is on and its words are final
   if (isLaunchBasicOn('sellerProtection') && !hasPlaceholder(sellerProtectionWording.page)) {
     sources.push({
@@ -305,7 +314,12 @@ const loadPage = async (sdk, pageId) => {
       pageId === policy.pages?.shipping &&
       isLaunchBasicOn('sellerProtection') &&
       !hasPlaceholder(sellerProtectionWording.lostOrBroken);
-    return pageText(lostOrBrokenOn ? withLostOrBroken(data, sellerProtectionWording) : data);
+    // Anti-swap round 2: the Returns page with its $150 rules, as the site shows it
+    const shown =
+      pageId === policy.pages?.returns && isAntiSwapOn()
+        ? withPageChanges(data, allSellerProtectionWording.antiSwapReturns)
+        : data;
+    return pageText(lostOrBrokenOn ? withLostOrBroken(shown, sellerProtectionWording) : shown);
   } catch (e) {
     return '';
   }

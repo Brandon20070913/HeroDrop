@@ -14,6 +14,7 @@
  *   trustedOnlyApplies    Fix 5: does "Only sell to trusted buyers" apply to this listing?
  */
 const settings = require('../config/configSealedProtection');
+const antiSwapSettings = require('../config/configAntiSwap');
 const claimsCore = require('./capeswapClaimsCore');
 
 const SEALED_BOX = 'sealed';
@@ -92,17 +93,25 @@ const claimNeedsVideo = reasonType => reasonType !== settings.noVideoReason;
  *
  * @param {Object} params
  * @param {boolean} params.sealed the listing is factory sealed
+ * @param {boolean?} params.videoRequired anti-swap round 2: the order is $150 or more, so the
+ *   video is needed even when the item isn't sealed (capeswapAntiSwapCore.claimNeedsVideoFor)
  * @param {string?} params.reasonType the claim form's reason
  * @param {string?} params.videoUrl the video link the buyer gave
  * @param {boolean} params.trackingDelivered the order is in "carrier-delivered" (tracking says
  *   delivered)
  * @returns {string|null}
  */
-const claimRefusalOf = ({ sealed, reasonType, videoUrl, trackingDelivered }) => {
+const claimRefusalOf = ({
+  sealed,
+  videoRequired = false,
+  reasonType,
+  videoUrl,
+  trackingDelivered,
+}) => {
   if (reasonType === settings.noVideoReason) {
     return trackingDelivered ? 'tracking-delivered' : null;
   }
-  if (sealed && claimNeedsVideo(reasonType) && !videoLinkOf(videoUrl)) {
+  if ((sealed || videoRequired === true) && claimNeedsVideo(reasonType) && !videoLinkOf(videoUrl)) {
     return 'video-needed';
   }
   return null;
@@ -239,26 +248,30 @@ const trustedGapOf = record => ({
 });
 
 /**
- * Can this price carry "Only sell to trusted buyers"?
+ * Can this price carry "Only sell to trusted buyers"? $500 or more, or $150 or more while the
+ * anti-swap round 2 switch is on (configAntiSwap.js).
  *
  * @param {Object?} price { amount (cents), currency }
+ * @param {Object?} options { antiSwap: true while ANTI_SWAP_PLUS is on }
  * @returns {boolean}
  */
-const priceAllowsTrustedOnly = price =>
+const priceAllowsTrustedOnly = (price, { antiSwap = false } = {}) =>
   !!price &&
   price.currency === 'USD' &&
   Number.isInteger(price.amount) &&
-  price.amount >= settings.trusted.minPriceInCents;
+  price.amount >= (antiSwap ? antiSwapSettings.minCents : settings.trusted.minPriceInCents);
 
 /**
- * Does "Only sell to trusted buyers" apply to this listing? On, and the price is $500 or more.
+ * Does "Only sell to trusted buyers" apply to this listing? On, and the price is $500 or more
+ * ($150 or more while the anti-swap round 2 switch is on).
  *
  * @param {Object?} attributes the listing's attributes (publicData, price)
+ * @param {Object?} options { antiSwap }
  * @returns {boolean}
  */
-const trustedOnlyApplies = attributes =>
+const trustedOnlyApplies = (attributes, options) =>
   attributes?.publicData?.[settings.trusted.listingKey] === true &&
-  priceAllowsTrustedOnly(attributes?.price);
+  priceAllowsTrustedOnly(attributes?.price, options);
 
 module.exports = {
   SEALED_BOX,

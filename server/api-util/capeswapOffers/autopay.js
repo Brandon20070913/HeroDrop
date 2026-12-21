@@ -39,6 +39,7 @@ const labelsPayout = require('../capeswapLabels/payoutLine');
 // agrees to film the unboxing. It is never paid automatically while the protection is on.
 const { isFactorySealed } = require('../../../src/util/capeswapSealedCore');
 const { isSealedProtectionOn } = require('../capeswapClaims/switches');
+const { saveLockedNumbers } = require('../capeswapAntiScam/lockedNumbers');
 
 const isSealedListing = (listing, env) =>
   isSealedProtectionOn(env) && isFactorySealed(listing?.attributes?.publicData);
@@ -308,6 +309,8 @@ const payAccepted = async params => {
       { once: true }
     );
     log({ event: 'autopay-paid' });
+    // CapeSwap anti-scam layer 2: the listing's numbers, frozen on the paid order
+    await saveLockedNumbers({ client, transactionId, listing, env });
     return 'paid';
   } catch (e) {
     if (sent && !isPaymentRefusal(e)) {

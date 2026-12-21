@@ -145,3 +145,21 @@
   border: 1px solid var(--hd-line-strong);
   border-radius: 8px;
 }
+
+/* Anti-swap round 2: open the evidence page by order ID */
+.openForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 560px;
+}
+
+.openInput {
+  flex: 1 1 280px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--colorGrey300);
+  border-radius: 8px;
+  font-size: 14px;
+}

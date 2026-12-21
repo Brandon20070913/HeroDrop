@@ -6,6 +6,9 @@ import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { firstsFetch } from '../../../util/capeswapFirsts';
 import { FORM_CARRIERS, OTHER_CARRIER } from '../../../util/capeswapPayoutAfterDeliveryCore';
 import { CARRIERS } from '../../../util/capeswapTracking';
+import { parseWeightOz } from '../../../util/capeswapAntiScamCore';
+import { saveWeight } from '../../../util/capeswapAntiScam';
+import { claimsRefusalOf } from '../../../util/capeswapSealed';
 import configPayoutAfterDelivery from '../../../config/configPayoutAfterDelivery';
 import configCapeSwapPayouts from '../../../config/configCapeSwapPayouts';
 import { Button, FieldSelect, FieldTextInput, Form, Modal } from '../../../components';
@@ -16,6 +19,8 @@ const ERROR_IDS = {
   number: 'HeroDrop.launch.ship.badNumber',
   save: 'HeroDrop.launch.ship.saveFailed',
   ship: 'HeroDrop.launch.ship.shipFailed',
+  // Anti-scam layer 3: the order is held for CapeSwap's review
+  review: 'CapeSwapAntiScam.review.ship',
 };
 
 /**
@@ -41,6 +46,8 @@ const ERROR_IDS = {
  * @param {string?} props.focusElementId
  * @param {Object?} props.filledIn CapeSwap labels: a bought label ({ carrier, trackingNumber }),
  *   whose carrier and number start filled in. The seller still confirms them.
+ * @param {boolean} props.askWeight anti-scam layer 1: an optional field for the weight on the
+ *   drop-off receipt, saved before the order is marked shipped (a failed save doesn't stop it)
  * @returns {JSX.Element}
  */
 const ShipModal = props => {
@@ -55,6 +62,7 @@ const ShipModal = props => {
     onSendTracking = null,
     focusElementId,
     filledIn = null,
+    askWeight = false,
   } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -90,11 +98,17 @@ const ShipModal = props => {
         setError(answer.reason === 'number' ? 'number' : 'save');
         return null;
       }
-      return Promise.resolve(onMarkShipped())
+      // Anti-scam layer 1: the receipt's weight. Shipping doesn't wait on it working.
+      const weightSaved =
+        askWeight && `${values.weight || ''}`.trim()
+          ? saveWeight({ transactionId, side: 'outbound', weight: values.weight }).catch(() => null)
+          : Promise.resolve(null);
+      return weightSaved
+        .then(() => onMarkShipped())
         .then(result => {
           // The order step answers with a failed action instead of throwing
           if (result?.error) {
-            throw result.error;
+            throw result.payload || result.error;
           }
           return sendToChat(answer.tracking);
         })
@@ -102,9 +116,9 @@ const ShipModal = props => {
           setBusy(false);
           onCloseModal();
         })
-        .catch(() => {
+        .catch(e => {
           setBusy(false);
-          setError('ship');
+          setError(claimsRefusalOf(e) === 'account-review' ? 'review' : 'ship');
         });
     });
   };
@@ -137,8 +151,8 @@ const ShipModal = props => {
         onSubmit={onSubmit}
         initialValues={
           filledIn && FORM_CARRIERS.includes(filledIn.carrier)
-            ? { carrier: filledIn.carrier, number: filledIn.trackingNumber || '' }
-            : { carrier: '', number: '' }
+            ? { carrier: filledIn.carrier, number: filledIn.trackingNumber || '', weight: '' }
+            : { carrier: '', number: '', weight: '' }
         }
         render={({ handleSubmit, values, invalid }) => (
           <Form className={css.formRoot} onSubmit={handleSubmit}>
@@ -182,6 +196,28 @@ const ShipModal = props => {
                   : intl.formatMessage({ id: 'HeroDrop.launch.ship.numberRequired' })
               }
             />
+            {askWeight ? (
+              <FieldTextInput
+                className={css.field}
+                type="text"
+                inputMode="decimal"
+                id={`${id}.weight`}
+                name="weight"
+                autoComplete="off"
+                label={intl.formatMessage({ id: 'CapeSwapAntiScam.weight.receiptLabelShip' })}
+                placeholder="2 lb 3 oz"
+                validate={value =>
+                  !`${value || ''}`.trim() || parseWeightOz(value) != null
+                    ? undefined
+                    : intl.formatMessage({ id: 'CapeSwapAntiScam.error.weight' })
+                }
+              />
+            ) : null}
+            {askWeight ? (
+              <p className={css.note}>
+                <FormattedMessage id="CapeSwapAntiScam.weight.receiptHintShip" />
+              </p>
+            ) : null}
             <p className={classNames(css.error, { [css.errorEmpty]: !error })} role="alert">
               {error ? <FormattedMessage id={ERROR_IDS[error]} /> : null}
             </p>

@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
-import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { getMoneyPercents } from '../../util/capeswapMoney';
 import { useAiFeatures } from '../../util/capeswapAi';
 import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
@@ -17,6 +17,7 @@ import configFirsts from '../../config/configFirsts';
 
 import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
 import PerkIcon from '../../components/PerkIcon/PerkIcon';
+import { BAND_POINTS } from '../../components/CapeSwapAntiSwap/SellerProtectionBand';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -80,7 +81,12 @@ const SellPage = () => {
   const isAuthenticated = useSelector(state => !!state.auth?.isAuthenticated) && mounted;
   const buyingClosed = useBuyingClosed();
   const buyingOpens = useBuyingOpens();
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
+  // Anti-swap round 2 (ANTI_SWAP_PLUS): the anti-swap promises and US-only shipping
+  const antiSwapOn = sealedSettings.antiSwap === true;
+  // Anti-scam layer 6 (ANTI_SCAM_NO_PARTIAL_PERK): "No partial-refund fishing"
+  const noPartialOn = useSelector(antiScamOf).noPartialPerk === true;
   const sellerProtectionOn = useLaunchBasic('sellerProtection');
   const aiFeatures = useAiFeatures();
 
@@ -159,6 +165,11 @@ const SellPage = () => {
                       values={{ days: configFirsts.shipBusinessDays }}
                     />
                   </p>
+                  {antiSwapOn ? (
+                    <p className={css.stepText} data-testid="sell-page-us-only">
+                      <FormattedMessage id="CapeSwapAntiSwap.sellPage.usOnly" />
+                    </p>
+                  ) : null}
                 </div>
               </li>
               <li className={css.step}>
@@ -218,6 +229,18 @@ const SellPage = () => {
                 {sealedOn ? (
                   <li data-testid="sell-page-sealed-line">
                     <FormattedMessage id="HeroDrop.sellPage.protection.sealed" />
+                  </li>
+                ) : null}
+                {antiSwapOn
+                  ? BAND_POINTS.map(point => (
+                      <li key={point} data-testid={`sell-page-anti-swap-${point}`}>
+                        <FormattedMessage id={`CapeSwapAntiSwap.band.point.${point}`} />
+                      </li>
+                    ))
+                  : null}
+                {noPartialOn ? (
+                  <li data-testid="sell-page-no-partial">
+                    <FormattedMessage id="CapeSwapAntiScam.perk.noPartial" />
                   </li>
                 ) : null}
                 <li>

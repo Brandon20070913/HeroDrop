@@ -21,7 +21,9 @@ import {
   Button,
 } from '../../../components';
 import { RepairLink } from '../../../components/CapeSwapFirsts/RepairLink';
-import DisputePhotos from '../../../components/CapeSwapNew12/DisputePhotos';
+import DisputePhotos, {
+  OriginalPhotosNotice,
+} from '../../../components/CapeSwapNew12/DisputePhotos';
 
 import PhotosByEmail from './PhotosByEmail';
 import css from './DisputeModal.module.css';
@@ -49,13 +51,13 @@ const claimReasons = (claimsOrder = false) => {
 };
 
 // Sealed item protection: on a factory sealed item, every reason but "It didn't arrive" needs
-// the unboxing video link
-const validateForm = ({ claimsOrder, sealedItem }) => values => {
+// the unboxing video link. Anti-swap round 2: so does any order of $150 or more (valueVideo).
+const validateForm = ({ claimsOrder, sealedItem, valueVideo }) => values => {
   const errors = {};
   if (isClaimReasonOn() && !claimReasons(claimsOrder).includes(values?.disputeReasonType)) {
     errors.disputeReasonType = 'required';
   }
-  if (claimsOrder && sealedItem) {
+  if (claimsOrder && (sealedItem || valueVideo)) {
     const link = values?.claimVideoUrl;
     if (link && !videoLinkOf(link)) {
       errors.claimVideoUrl = 'link';
@@ -88,8 +90,9 @@ const ClaimReasonMaybe = ({ formId, intl, claimsOrder }) =>
     </fieldset>
   ) : null;
 
-// Sealed item protection: the unboxing video link, on a factory sealed item
-const VideoLinkMaybe = ({ formId, intl, show, values, errors, touched }) => {
+// Sealed item protection: the unboxing video link, on a factory sealed item (anti-swap round
+// 2: and on any order of $150 or more, with its own note)
+const VideoLinkMaybe = ({ formId, intl, show, sealedItem, values, errors, touched }) => {
   if (!show) {
     return null;
   }
@@ -98,7 +101,9 @@ const VideoLinkMaybe = ({ formId, intl, show, values, errors, touched }) => {
   return (
     <div className={css.reasonGroup}>
       <p className={css.reasonHint}>
-        <FormattedMessage id="CapeSwapSealed.claim.sealedNote" />
+        <FormattedMessage
+          id={sealedItem ? 'CapeSwapSealed.claim.sealedNote' : 'CapeSwapAntiSwap.claim.valueNote'}
+        />
       </p>
       <FieldTextInput
         className={css.disputeMessage}
@@ -131,7 +136,11 @@ const VideoLinkMaybe = ({ formId, intl, show, values, errors, touched }) => {
 const DisputeForm = props => (
   <FinalForm
     {...props}
-    validate={validateForm({ claimsOrder: props.claimsOrder, sealedItem: props.sealedItem })}
+    validate={validateForm({
+      claimsOrder: props.claimsOrder,
+      sealedItem: props.sealedItem,
+      valueVideo: props.valueVideo,
+    })}
     render={fieldRenderProps => {
       const {
         className,
@@ -146,14 +155,20 @@ const DisputeForm = props => (
         disputeInProgress,
         claimsOrder,
         sealedItem,
+        valueVideo,
         values,
         errors,
         touched,
       } = fieldRenderProps;
 
       const refusal = claimsOrder ? claimsRefusalOf(disputeError) : null;
+      // Anti-swap round 2: an open item of $150 or more has its own "video needed" words
+      const refusalKey =
+        refusal === 'video-needed' && valueVideo && !sealedItem
+          ? 'CapeSwapAntiSwap.claim.refused.video-needed'
+          : `CapeSwapSealed.claim.refused.${refusal}`;
       const errorMessageMaybe = !disputeError ? null : CLAIM_FORM_REFUSALS.includes(refusal) ? (
-        <FormattedMessage id={`CapeSwapSealed.claim.refused.${refusal}`} />
+        <FormattedMessage id={refusalKey} />
       ) : (
         <FormattedMessage id="DisputeModal.disputeSubmitFailed" />
       );
@@ -168,7 +183,8 @@ const DisputeForm = props => (
           <VideoLinkMaybe
             formId={formId}
             intl={intl}
-            show={claimsOrder && sealedItem}
+            show={claimsOrder && (sealedItem || valueVideo)}
+            sealedItem={sealedItem}
             values={values}
             errors={errors}
             touched={touched}
@@ -223,12 +239,15 @@ const DisputeInfo = props => {
       </p>
       {/* CapeSwap Repair Desk (20): an extra option, it doesn't change the claim or refund */}
       <RepairLink withRefundNote />
+      {/* Anti-swap round 2, gap 3: original photos only. TODO: Brandon + lawyer review */}
+      {props.antiSwap ? <OriginalPhotosNotice /> : null}
       {/* Loaded only while the form is open: the page keeps it mounted while closed */}
       {photosOn && props.isOpen ? (
         <DisputePhotos
           transactionId={props.orderId}
           idPrefix="disputeModal"
           onCountChange={props.onPhotoCount}
+          showOriginalNotice={false}
         />
       ) : null}
       <DisputeForm
@@ -239,6 +258,7 @@ const DisputeInfo = props => {
         intl={props.intl}
         claimsOrder={props.claimsOrder}
         sealedItem={props.sealedItem}
+        valueVideo={props.valueVideo}
       />
     </>
   );
@@ -303,6 +323,9 @@ const DisputeModal = props => {
     // CapeSwap sealed item protection
     claimsOrder = false,
     sealedItem = false,
+    // Anti-swap round 2: an order of $150 or more needs the video; original photos only
+    valueVideo = false,
+    antiSwap = false,
   } = props;
   const classes = classNames(rootClassName || css.root, className);
   // How many photos the buyer added in the form (CapeSwap new 12, 9)
@@ -335,6 +358,8 @@ const DisputeModal = props => {
           intl={intl}
           claimsOrder={claimsOrder}
           sealedItem={sealedItem}
+          valueVideo={valueVideo}
+          antiSwap={antiSwap}
         />
       )}
     </Modal>

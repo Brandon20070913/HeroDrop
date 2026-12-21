@@ -114,3 +114,12 @@
 .buttonRow {
   margin-top: 0;
 }
+
+/* Anti-swap round 2: Seller Protection under the perks */
+.sellerBand {
+  margin-top: 28px;
+
+  @media (--viewportLarge) {
+    margin-top: 36px;
+  }
+}

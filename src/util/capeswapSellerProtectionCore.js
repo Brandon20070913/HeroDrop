@@ -132,6 +132,74 @@ const withArticlePart = (data, part, blockId) => {
 const withLostOrBroken = (data, wording) =>
   withArticlePart(data, wording?.lostOrBroken, 'lost-or-broken');
 
+/**
+ * Anti-swap round 2: a Console page with some of its sentences swapped and some parts added,
+ * for the Returns and refunds page while ANTI_SWAP_PLUS is on. Works on the page's article
+ * blocks only. A sentence that isn't on the page is skipped (the Console text changed); a part
+ * with "before" goes just above that heading, or else before the last line rule like
+ * withArticlePart.
+ *
+ * @param {Object?} data a page from Console
+ * @param {{ replace: Array<{ find, with }>, parts: Array<{ title, text, before? }> }?} changes
+ * @returns {Object?} a new copy of the page, or the same page when it has no article
+ */
+const withPageChanges = (data, changes) => {
+  const sections = data?.sections;
+  const at = Array.isArray(sections) ? sections.findIndex(s => s?.sectionType === 'article') : -1;
+  if (at < 0 || !changes) {
+    return data;
+  }
+  const swaps = Array.isArray(changes.replace) ? changes.replace : [];
+  const swapText = text =>
+    swaps.reduce(
+      (out, swap) =>
+        typeof swap?.find === 'string' && swap.find && typeof swap.with === 'string'
+          ? out.split(swap.find).join(swap.with)
+          : out,
+      text
+    );
+  const section = sections[at];
+  const blocks = (Array.isArray(section.blocks) ? section.blocks : []).map(block =>
+    block?.text?.fieldType === 'markdown' && typeof block.text.content === 'string'
+      ? { ...block, text: { ...block.text, content: swapText(block.text.content) } }
+      : block
+  );
+  const newSections = sections.slice();
+  newSections[at] = { ...section, blocks };
+  let page = { ...data, sections: newSections };
+
+  (Array.isArray(changes.parts) ? changes.parts : []).forEach((part, n) => {
+    if (!part?.title || !part?.text) {
+      return;
+    }
+    const markdown = `## ${part.title}\n\n${part.text}`;
+    const heading = part.before ? `## ${part.before}` : null;
+    const article = page.sections[at];
+    const list = article.blocks || [];
+    const where = heading
+      ? list.findIndex(
+          b =>
+            typeof b?.text?.content === 'string' &&
+            (b.text.content.startsWith(heading) || b.text.content.includes(`\n${heading}`))
+        )
+      : -1;
+    if (where < 0) {
+      page = withArticlePart(page, part, part.id || `anti-swap-${n + 1}`);
+      return;
+    }
+    const block = list[where];
+    const content = block.text.content;
+    const cut = content.startsWith(heading) ? 0 : content.indexOf(`\n${heading}`) + 1;
+    const nextContent = `${content.slice(0, cut)}${markdown}\n\n${content.slice(cut)}`;
+    const nextBlocks = list.slice();
+    nextBlocks[where] = { ...block, text: { ...block.text, content: nextContent } };
+    const nextSections = page.sections.slice();
+    nextSections[at] = { ...article, blocks: nextBlocks };
+    page = { ...page, sections: nextSections };
+  });
+  return page;
+};
+
 module.exports = {
   ORDER_COMPLETES_MARK,
   PLACEHOLDER_MARK,
@@ -139,4 +207,5 @@ module.exports = {
   sellerProtectionPageData,
   withArticlePart,
   withLostOrBroken,
+  withPageChanges,
 };

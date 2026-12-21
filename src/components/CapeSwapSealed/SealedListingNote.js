@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { FormattedMessage } from '../../util/reactIntl';
 import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { isFactorySealed, trustedOnlyApplies } from '../../util/capeswapSealedCore';
+import { isAntiSwapValue } from '../../util/capeswapAntiSwapCore';
 import settings from '../../config/configSealedProtection';
 
 import css from './CapeSwapSealed.module.css';
@@ -23,9 +24,12 @@ export const GuaranteeProofLine = props => {
   if (!sealedSettings.on) {
     return null;
   }
+  // Anti-swap round 2: orders of $150 or more need the unboxing video too
   return (
     <p className={props.className || css.proofLine}>
-      <FormattedMessage id="CapeSwapSealed.proofLine" />
+      <FormattedMessage
+        id={sealedSettings.antiSwap ? 'CapeSwapAntiSwap.proofLine' : 'CapeSwapSealed.proofLine'}
+      />
     </p>
   );
 };
@@ -49,7 +53,14 @@ const SealedListingNote = props => {
     return null;
   }
   const sealed = isFactorySealed(attributes.publicData);
-  const trustedOnly = trustedOnlyApplies(attributes);
+  const antiSwap = sealedSettings.antiSwap === true;
+  const trustedOnly = trustedOnlyApplies(attributes, { antiSwap });
+  // Anti-swap round 2: an open item of $150 or more needs the unboxing video for a claim
+  const valueVideo =
+    antiSwap &&
+    !sealed &&
+    attributes.price?.currency === 'USD' &&
+    isAntiSwapValue(attributes.price?.amount);
   return (
     <div className={css.proofLine}>
       <p className={css.label}>
@@ -58,6 +69,11 @@ const SealedListingNote = props => {
       {sealed ? (
         <p className={css.proofLine}>
           <FormattedMessage id="CapeSwapSealed.notice" />
+        </p>
+      ) : null}
+      {valueVideo ? (
+        <p className={css.proofLine}>
+          <FormattedMessage id="CapeSwapAntiSwap.listing.valueNotice" />
         </p>
       ) : null}
       {trustedOnly ? (

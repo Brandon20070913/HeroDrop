@@ -30,6 +30,7 @@ const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" *
 // CapeSwap Build 8: the owner's switches page (/admin/switches)
 const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
 const CapeSwapClaimsAdminPage = loadable(() => import(/* webpackChunkName: "CapeSwapClaimsAdminPage" */ '../containers/CapeSwapClaimsAdminPage/CapeSwapClaimsAdminPage'));
+const CapeSwapEvidenceBundlePage = loadable(() => import(/* webpackChunkName: "CapeSwapEvidenceBundlePage" */ '../containers/CapeSwapEvidenceBundlePage/CapeSwapEvidenceBundlePage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
 // CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following
@@ -532,6 +533,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapClaimsAdminPage,
+    },
+    // CapeSwap anti-swap round 2, gap 4: one order's evidence for a chargeback answer. Admins
+    // only (the server checks); "not found" while ANTI_SWAP_PLUS is off.
+    {
+      path: '/admin/claims/evidence/:id',
+      name: 'CapeSwapEvidenceBundlePage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapEvidenceBundlePage,
     },
     // CapeSwap Insurance Report (18): the signed-in owner's collection, ready to print. Shows
     // "not found" while the feature is switched off.

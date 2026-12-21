@@ -38,6 +38,8 @@ const PURPOSES = [
   'box-photo',
   'return-check',
   'return-label',
+  // Anti-swap round 2: an open or loose item of $150 or more, laid out before shipping
+  'packing-photo',
 ];
 
 const sha256Hex = data =>
@@ -229,7 +231,7 @@ const newKey = (purpose, contentType) =>
 
 const isStoredKey = key =>
   typeof key === 'string' &&
-  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label)\/[0-9a-f]{32}\.(jpg|png)$/.test(
+  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label|packing-photo)\/[0-9a-f]{32}\.(jpg|png)$/.test(
     key
   ) ||
     // Sealed item protection: only a return label can be a PDF
@@ -354,8 +356,93 @@ const deletePrivatePhoto = async (key, { env, transport, now } = {}) => {
   }
 };
 
+// ---------------------------------------------------------------------------------------------
+// Anti-scam layers: a few small JSON files only this server reads and writes (the hashed
+// identifiers of banned buyers, and checkouts stopped for review). Never linked, never public.
+
+const JSON_NAME = /^[a-z][a-z0-9-]{2,60}$/;
+const jsonKeyOf = name => `anti-scam/${name}.json`;
+
+/**
+ * Reads one of the server's JSON files. Null when it doesn't exist yet.
+ *
+ * @param {string} name e.g. 'blocked-identifiers'
+ * @returns {Promise<any>}
+ */
+const getPrivateJson = async (name, { env, transport, now } = {}) => {
+  const settings = settingsFrom(env);
+  if (!settings) {
+    throw new Error('setup-needed');
+  }
+  if (!JSON_NAME.test(`${name}`)) {
+    throw new Error('bad-request');
+  }
+  const path = `/${settings.bucket}/${jsonKeyOf(name)}`;
+  const headers = signedHeaders({
+    method: 'GET',
+    host: settings.host,
+    path,
+    keyId: settings.keyId,
+    secret: settings.secret,
+    region: settings.region,
+    date: now ? now() : new Date(),
+    body: '',
+  });
+  const send = transport || ((url, options) => fetch(url, options));
+  const res = await send(`${settings.protocol}//${settings.host}${encode(path, true)}`, {
+    method: 'GET',
+    headers,
+  });
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`storage-${res.status}`);
+  }
+  return JSON.parse(await res.text());
+};
+
+/**
+ * Saves one of the server's JSON files (replacing it).
+ */
+const putPrivateJson = async (name, value, { env, transport, now } = {}) => {
+  const settings = settingsFrom(env);
+  if (!settings) {
+    throw new Error('setup-needed');
+  }
+  if (!JSON_NAME.test(`${name}`)) {
+    throw new Error('bad-request');
+  }
+  const path = `/${settings.bucket}/${jsonKeyOf(name)}`;
+  const body = Buffer.from(JSON.stringify(value));
+  const contentType = 'application/json';
+  const headers = signedHeaders({
+    method: 'PUT',
+    host: settings.host,
+    path,
+    keyId: settings.keyId,
+    secret: settings.secret,
+    region: settings.region,
+    date: now ? now() : new Date(),
+    body,
+    contentType,
+  });
+  const send = transport || ((url, options) => fetch(url, options));
+  const res = await send(`${settings.protocol}//${settings.host}${encode(path, true)}`, {
+    method: 'PUT',
+    headers,
+    body,
+  });
+  if (!res.ok) {
+    throw new Error(`storage-${res.status}`);
+  }
+  return true;
+};
+
 module.exports = {
   checkLabelPdf,
+  getPrivateJson,
+  putPrivateJson,
   cleanPrivatePhoto,
   deletePrivatePhoto,
   isStoredKey,

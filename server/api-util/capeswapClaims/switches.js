@@ -7,6 +7,7 @@
  * version, so the server always runs them while it knows the version number.
  */
 const settings = require('../../../src/config/configSealedProtection');
+const antiSwapSettings = require('../../../src/config/configAntiSwap');
 const claimsCore = require('../../../src/util/capeswapClaimsCore');
 
 const fromVersion = (env = process.env) =>
@@ -14,6 +15,13 @@ const fromVersion = (env = process.env) =>
 
 const isSealedProtectionOn = (env = process.env) =>
   `${env[settings.setting] || ''}`.trim() === 'true' && fromVersion(env) != null;
+
+/**
+ * Anti-swap round 2 (ANTI_SWAP_PLUS=true): on only while the sealed item protection is on too,
+ * because its rules run on that protection's order steps. See src/config/configAntiSwap.js.
+ */
+const isAntiSwapOn = (env = process.env) =>
+  isSealedProtectionOn(env) && `${env[antiSwapSettings.setting] || ''}`.trim() === 'true';
 
 /**
  * The alias new orders start on. Staging can name the test copy (minutes instead of days);
@@ -34,7 +42,7 @@ const startAliasFor = (alias, env = process.env) =>
   claimsCore.startAliasFor(alias, { on: isSealedProtectionOn(env), claimsAlias: claimsAlias(env) });
 
 /**
- * What the browser needs: { on, fromVersion, alias }. fromVersion is sent even while off, so the
+ * What the browser needs: { on, fromVersion, alias, antiSwap }. fromVersion is sent even while off, so the
  * order page still runs the steps of claims orders through the server. alias: a question to
  * the seller ("inquiry") starts an order from the browser, on this alias while on.
  */
@@ -42,11 +50,14 @@ const browserSealedSettings = (env = process.env) => ({
   on: isSealedProtectionOn(env),
   fromVersion: fromVersion(env),
   alias: claimsAlias(env),
+  // Anti-swap round 2: the $150 rules, the /sell page and the new words
+  antiSwap: isAntiSwapOn(env),
 });
 
 module.exports = {
   fromVersion,
   isSealedProtectionOn,
+  isAntiSwapOn,
   claimsAlias,
   startAliasFor,
   browserSealedSettings,

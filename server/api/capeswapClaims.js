@@ -5,10 +5,13 @@
  *                                          videoUrl?, carrier?, number?, note? }
  *        A buyer's or seller's step on an order on the claims process version. Those steps are
  *        server-only there, so this is the only way to take them. The checks:
- *          mark-delivered            a sealed order needs every box photo first (Fix 2)
+ *          mark-delivered            a sealed order needs every box photo first (Fix 2); an
+ *                                    open item of $150 or more needs its packing photos
+ *                                    (anti-swap round 2, ANTI_SWAP_PLUS)
  *          dispute*                  a sealed item needs the unboxing video, except "never
- *                                    arrived"; "never arrived" is refused when tracking shows
- *                                    delivered (Fix 1)
+ *                                    arrived"; so does any order of $150 or more while
+ *                                    ANTI_SWAP_PLUS is on; "never arrived" is refused when
+ *                                    tracking shows delivered (Fix 1)
  *          add-return-label          the label is uploaded first (Fix 3)
  *          mark-return-shipped       carrier and tracking number (saved first)
  *          refund-after-return-check "It matches what I sent"
@@ -16,12 +19,17 @@
  *          mark-return-received      the return arrived before tracking said so
  *   GET  /api/capeswap/claims/order?transactionId=...   the evidence this person may see
  *   POST /api/capeswap/claims/file?transactionId=...&kind=...   (a JPEG/PNG photo, or a PDF
- *        label) kind: box-<slot>, return-photo, return-label
- *   POST /api/capeswap/claims/sticker     { transactionId, sticker } the tamper sticker number
+ *        label) kind: box-<slot>, pack-<slot> (anti-swap round 2), return-photo, return-label.
+ *        While ANTI_SWAP_PLUS is on, photos keep their fingerprints (SHA-256 of what was sent and
+ *        what was stored) and the browser's report on the original file (X-CapeSwap-Original).
+ *   POST /api/capeswap/claims/sticker     { transactionId, sticker, target? } the tamper sticker
+ *        number; target 'packing' is the tamper tag on a packed open item
  *   GET  /api/capeswap/claims/buyer-record?transactionId=...   the buyer's record, for the seller
  *   GET  /api/capeswap/claims/my-record   the signed-in member's own record as a buyer
  *   GET  /api/capeswap/admin/claims       every open claim with its evidence (admins)
  *   POST /api/capeswap/admin/claims/decide   { transactionId, action, note? } (admins)
+ *   GET  /api/capeswap/admin/evidence-bundle?transactionId=...   one order's evidence for a
+ *        chargeback answer (admins; anti-swap round 2, 404 while ANTI_SWAP_PLUS is off)
  *
  * Money only moves through the order's own steps (Sharetribe's refund and payout actions).
  * 404 while the switch is off, except the steps of orders already on the claims version.
@@ -30,6 +38,7 @@ const sharetribeSdk = require('sharetribe-flex-sdk');
 const settings = require('../../src/config/configSealedProtection');
 const claimsCore = require('../../src/util/capeswapClaimsCore');
 const sealedCore = require('../../src/util/capeswapSealedCore');
+const antiSwapCore = require('../../src/util/capeswapAntiSwapCore');
 const trackingCore = require('../../src/util/capeswapPayoutAfterDeliveryCore');
 const { PAID_STEPS } = require('../../src/util/capeswapOffersCore');
 const storage = require('../api-util/capeswapFirsts/privateStorage');
@@ -38,9 +47,24 @@ const { idOf } = require('../api-util/capeswapFirsts/integration');
 const { getSdk, getTrustedSdk, serialize, handleError } = require('../api-util/sdk');
 const { isShippoTestKey } = require('../api-util/capeswapLaunchBasics/shippo');
 const { fetchBuyerOrders, fetchOwnOrders } = require('../api-util/capeswapNew12/buyerPause');
-const { isSealedProtectionOn, fromVersion } = require('../api-util/capeswapClaims/switches');
+const {
+  isSealedProtectionOn,
+  isAntiSwapOn,
+  fromVersion,
+} = require('../api-util/capeswapClaims/switches');
+const shipPhotoCore = require('../../src/util/capeswapShipPhotoCore');
+const labelsCore = require('../../src/util/capeswapLabelsCore');
+const afterDeliveryCore = require('../../src/util/capeswapPayoutAfterDeliveryCore');
+const disputePhotosCore = require('../../src/util/capeswapDisputePhotosCore');
 const orders = require('../api-util/capeswapClaims/orders');
 const { lookNowIfRunning } = require('../api-util/capeswapClaims/returnWatch');
+const { photoRecordFor } = require('../api-util/capeswapClaims/photoRecord');
+const antiSwapSettings = require('../../src/config/configAntiSwap');
+const scamCore = require('../../src/util/capeswapAntiScamCore');
+const { isLayerOn } = require('../api-util/capeswapAntiScam/switches');
+const identifiers = require('../api-util/capeswapAntiScam/identifiers');
+const weights = require('../api-util/capeswapAntiScam/weights');
+const { capeswapReturnLabelOf } = require('../api-util/capeswapAntiScam/returnLabels');
 const {
   createUserLimit,
   isUuid,
@@ -141,6 +165,33 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
         return null;
       }
     }
+    // Anti-swap round 2, gap 1: an open or loose item of $150 or more needs packing photos
+    if (orders.needsPackingOf(order, env)) {
+      const packing = antiSwapCore.packingPhotosStateOf(meta[orders.PACKING_KEY]);
+      if (!packing.done) {
+        conflict(res, 'packing-photos-needed', { missing: packing.missing });
+        return null;
+      }
+    }
+    // Anti-scam layer 3: an order whose card, address or phone belongs to a banned buyer is
+    // stopped before it ships (in case it got past the checkout), and kept for review
+    if (isLayerOn('burnerBlock', env)) {
+      const kinds = await identifiers.orderMatches(tx, { env });
+      if (kinds.length) {
+        await identifiers.flagForReview(
+          {
+            buyerId: order.customerId,
+            transactionId,
+            listingId: idOf(listing?.id),
+            kinds,
+            stage: 'ship',
+          },
+          { env }
+        );
+        conflict(res, 'account-review');
+        return null;
+      }
+    }
     return { params: {} };
   }
 
@@ -149,9 +200,12 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
     const reasonType =
       typeof protectedData.disputeReasonType === 'string' ? protectedData.disputeReasonType : null;
     const sealed = orders.isSealedOrder(tx, listing);
+    // Anti-swap round 2, gap 1: any order of $150 or more needs the video too
+    const videoRequired = orders.videoRequiredOf(order, env);
     const videoUrl = sealedCore.videoLinkOf(body.videoUrl);
     const refusal = sealedCore.claimRefusalOf({
       sealed,
+      videoRequired,
       reasonType,
       videoUrl,
       trackingDelivered: tx.attributes?.lastTransition === CARRIER_DELIVERED,
@@ -189,6 +243,7 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
             ...claim,
             reason: reasonType,
             sealed,
+            ...(videoRequired && !sealed ? { videoRule: 'value' } : {}),
             ...(videoUrl ? { videoUrl } : {}),
             at,
           },
@@ -202,7 +257,48 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
       conflict(res, 'label-needed');
       return null;
     }
+    // Anti-scam layer 4: only a CapeSwap return label
+    if (isLayerOn('labelReturns', env) && !capeswapReturnLabelOf(meta)) {
+      conflict(res, 'capeswap-label-needed');
+      return null;
+    }
     return { params: {} };
+  }
+
+  // Anti-scam layer 4: the buyer only says they dropped it off. The tracking is the CapeSwap
+  // label's, never a number the buyer types. Layer 1: the weight on their drop-off receipt,
+  // when they type it.
+  const capeswapLabel = capeswapReturnLabelOf(meta);
+  if (
+    transition === 'transition/mark-return-shipped' &&
+    isLayerOn('labelReturns', env) &&
+    capeswapLabel
+  ) {
+    const receiptOz = scamCore.parseWeightOz(body.weight);
+    if (body.weight != null && `${body.weight}`.trim() !== '' && receiptOz == null) {
+      sendError(res, 'bad-request', { reason: 'weight', statusText: 'capeswapClaims/weight' });
+      return null;
+    }
+    await orders.writeMetadata(client, transactionId, {
+      [K.returnTracking]: {
+        carrier: capeswapLabel.carrier,
+        number: capeswapLabel.trackingNumber,
+        at,
+        capeswapLabel: true,
+      },
+    });
+    return {
+      params: {},
+      after:
+        receiptOz != null && isLayerOn('weightMatch', env)
+          ? () =>
+              weights.saveWeightReading({
+                client,
+                tx,
+                reading: { side: 'return', source: 'buyer-receipt', oz: receiptOz, by: 'customer' },
+              })
+          : null,
+    };
   }
 
   if (transition === 'transition/mark-return-shipped') {
@@ -347,10 +443,17 @@ const evidence = async (req, res, { env = process.env } = {}) => {
 // ------------------------------------------------------------------ files
 
 const BOX_KINDS = settings.boxPhotoSlots.map(slot => `box-${slot}`);
+// Anti-swap round 2, gap 1: packing photos of an open or loose item of $150 or more
+const PACK_KINDS = antiSwapSettings.packingPhotoSlots.map(slot => `pack-${slot}`);
 
 const upload = async (req, res, { env = process.env } = {}) => {
   const kind = `${req.query?.kind || ''}`;
-  if (!BOX_KINDS.includes(kind) && kind !== 'return-photo' && kind !== 'return-label') {
+  if (
+    !BOX_KINDS.includes(kind) &&
+    !PACK_KINDS.includes(kind) &&
+    kind !== 'return-photo' &&
+    kind !== 'return-label'
+  ) {
     return sendError(res, 'bad-request');
   }
   try {
@@ -381,6 +484,13 @@ const upload = async (req, res, { env = process.env } = {}) => {
       if (!orders.isSealedOrder(tx, listing) || !PAID_STEPS.includes(last)) {
         return conflict(res, 'not-open');
       }
+    } else if (PACK_KINDS.includes(kind)) {
+      if (!isSeller) {
+        return sendError(res, 'not-allowed');
+      }
+      if (!orders.needsPackingOf(order, env) || !PAID_STEPS.includes(last)) {
+        return conflict(res, 'not-open');
+      }
     } else if (kind === 'return-photo') {
       if (!isSeller) {
         return sendError(res, 'not-allowed');
@@ -398,6 +508,10 @@ const upload = async (req, res, { env = process.env } = {}) => {
       }
       if (state !== claimsCore.STATES.RETURN_LABEL_DUE) {
         return conflict(res, 'not-open');
+      }
+      // Anti-scam layer 4: returns ship only on a CapeSwap label, never an uploaded one
+      if (isLayerOn('labelReturns', env)) {
+        return conflict(res, 'capeswap-label-only');
       }
     }
 
@@ -417,6 +531,8 @@ const upload = async (req, res, { env = process.env } = {}) => {
     }
     const purpose = BOX_KINDS.includes(kind)
       ? 'box-photo'
+      : PACK_KINDS.includes(kind)
+      ? 'packing-photo'
       : kind === 'return-photo'
       ? 'return-check'
       : 'return-label';
@@ -427,12 +543,40 @@ const upload = async (req, res, { env = process.env } = {}) => {
       env,
     });
     const at = nowIso();
+    // Anti-swap round 2, gap 3: the photo's fingerprints and original-file details (labels are
+    // not photos and keep none)
+    const record =
+      kind === 'return-label' ? null : photoRecordFor(req, body, cleaned.bytes, at, env);
+    const extra = record ? { received: record.received, storedSha256: record.storedSha256 } : {};
+    const original = record?.original ? { original: record.original } : {};
     let metadata;
-    if (BOX_KINDS.includes(kind)) {
+    if (PACK_KINDS.includes(kind)) {
+      const slot = kind.replace(/^pack-/, '');
+      const packing = meta[orders.PACKING_KEY] || {};
+      const before = packing.photos?.[slot]?.photoKey;
+      const photos = {
+        ...(packing.photos || {}),
+        [slot]: { photoKey: key, at, ...extra, ...original },
+      };
+      const done = antiSwapCore.packingPhotosStateOf({ ...packing, photos }).done;
+      metadata = {
+        [orders.PACKING_KEY]: {
+          ...packing,
+          photos,
+          ...(done ? { doneAt: packing.doneAt || at } : {}),
+        },
+      };
+      if (before) {
+        storage.deletePrivatePhoto(before, { env }).catch(() => null);
+      }
+    } else if (BOX_KINDS.includes(kind)) {
       const slot = kind.replace(/^box-/, '');
       const box = meta[K.boxPhotos] || {};
       const before = box.photos?.[slot]?.photoKey;
-      const photos = { ...(box.photos || {}), [slot]: { photoKey: key, at } };
+      const photos = {
+        ...(box.photos || {}),
+        [slot]: { photoKey: key, at, ...extra, ...original },
+      };
       const state2 = sealedCore.boxPhotosStateOf(
         { ...box, photos },
         { hasEdition: orders.hasEditionOf(listing) }
@@ -446,7 +590,10 @@ const upload = async (req, res, { env = process.env } = {}) => {
     } else if (kind === 'return-photo') {
       const check = meta[K.returnCheck] || {};
       metadata = {
-        [K.returnCheck]: { ...check, photos: [...(check.photos || []), { photoKey: key, at }] },
+        [K.returnCheck]: {
+          ...check,
+          photos: [...(check.photos || []), { photoKey: key, at, ...extra, ...original }],
+        },
       };
     } else {
       const before = meta[K.returnLabel]?.labelKey;
@@ -463,7 +610,10 @@ const upload = async (req, res, { env = process.env } = {}) => {
       }
     }
     await orders.writeMetadata(client, transactionId, metadata);
-    orders.log({ event: 'file-stored', kind: BOX_KINDS.includes(kind) ? 'box' : kind });
+    orders.log({
+      event: 'file-stored',
+      kind: BOX_KINDS.includes(kind) ? 'box' : PACK_KINDS.includes(kind) ? 'packing' : kind,
+    });
     const updated = {
       ...order,
       tx: { ...tx, attributes: { ...tx.attributes, metadata: { ...meta, ...metadata } } },
@@ -491,12 +641,14 @@ const sticker = async (req, res, { env = process.env } = {}) => {
     }
     const { client, order, role, transactionId } = ready;
     const { tx, listing } = order;
+    // Anti-swap round 2, gap 1: the same field for the numbered tamper tag on packed items
+    const forPacking = req.body?.target === 'packing';
     if (role !== claimsCore.PROVIDER) {
       return sendError(res, 'not-allowed');
     }
     if (
       !orders.isClaimsOrderTx(tx, env) ||
-      !orders.isSealedOrder(tx, listing) ||
+      !(forPacking ? orders.needsPackingOf(order, env) : orders.isSealedOrder(tx, listing)) ||
       !PAID_STEPS.includes(tx.attributes?.lastTransition)
     ) {
       return conflict(res, 'not-open');
@@ -505,10 +657,12 @@ const sticker = async (req, res, { env = process.env } = {}) => {
     if (value == null) {
       return sendError(res, 'bad-request', { reason: 'sticker' });
     }
-    const box = orders.metadataOf(tx)[K.boxPhotos] || {};
-    const next = { ...box, sticker: value || null };
-    await orders.writeMetadata(client, transactionId, { [K.boxPhotos]: next });
-    const meta = { ...orders.metadataOf(tx), [K.boxPhotos]: next };
+    const metaKey = forPacking ? orders.PACKING_KEY : K.boxPhotos;
+    const field = forPacking ? 'tag' : 'sticker';
+    const saved = orders.metadataOf(tx)[metaKey] || {};
+    const next = { ...saved, [field]: value || null };
+    await orders.writeMetadata(client, transactionId, { [metaKey]: next });
+    const meta = { ...orders.metadataOf(tx), [metaKey]: next };
     const updated = { ...order, tx: { ...tx, attributes: { ...tx.attributes, metadata: meta } } };
     return sendOk(res, { evidence: orders.evidenceOf(updated, role, env) });
   } catch (e) {
@@ -636,7 +790,8 @@ const adminList = async (req, res, { env = process.env } = {}) => {
     found.sort((a, b) =>
       (a.evidence.lastTransitionedAt || '') < (b.evidence.lastTransitionedAt || '') ? -1 : 1
     );
-    return sendOk(res, { claims: found });
+    // Anti-swap round 2: the page then offers the evidence page for any order
+    return sendOk(res, { claims: found, antiSwap: isAntiSwapOn(env) });
   } catch (e) {
     orders.log({ event: 'admin-list-failed', status: e?.status || null });
     return sendError(res, 'failed');
@@ -695,6 +850,14 @@ const adminDecide = async (req, res, { env = process.env } = {}) => {
     if (rule.needsLabel && !orders.metadataOf(tx)[K.returnLabel]?.labelKey) {
       return conflict(res, 'label-needed');
     }
+    // Anti-scam layer 4: only a CapeSwap return label
+    if (
+      rule.needsLabel &&
+      isLayerOn('labelReturns', env) &&
+      !capeswapReturnLabelOf(orders.metadataOf(tx))
+    ) {
+      return conflict(res, 'capeswap-label-needed');
+    }
     const note = cleanNote(req.body?.note);
     await orders.runOperatorStep(client, transactionId, rule.step);
     const fresh = (await orders.loadOrder(client, transactionId))?.tx || tx;
@@ -708,6 +871,115 @@ const adminDecide = async (req, res, { env = process.env } = {}) => {
     return sendOk(res, { state: claimsCore.STEPS[rule.step]?.to || null });
   } catch (e) {
     orders.log({ event: 'admin-decide-failed', action, status: e?.status || null });
+    return sendError(res, 'failed');
+  }
+};
+
+// ------------------------------------------------------------------ evidence bundle
+
+/**
+ * Anti-swap round 2, gap 4: one order's evidence in one answer, for an admin who answers a
+ * bank chargeback (a Stripe dispute) or reviews a claim. Any order, with or without a claim.
+ * Read-only: nothing on the order changes. 404 while ANTI_SWAP_PLUS is off.
+ *
+ *   order        who, what, how much, when, the process version
+ *   timeline     every step of the order with its time
+ *   shipping     the address it went to, the seller's tracking or CapeSwap label, where the
+ *                carrier's tracking stands, the photo taken before shipping (over $300)
+ *   evidence     what the claims page shows admins: box and packing photos (with the tamper
+ *                number), the buyer's checkout "yes", the claim and its video link, the return
+ *                label, the return's tracking and the seller's check (photos, video, note)
+ *   claimText    the buyer's own words and reason
+ *   claimPhotos  the buyer's claim photos, with their fingerprints and original-file details
+ */
+const adminEvidenceBundle = async (req, res, { env = process.env } = {}) => {
+  if (!isAntiSwapOn(env)) {
+    return sendError(res, 'not-found');
+  }
+  try {
+    const ready = await start(req, res, {
+      transactionId: req.query?.transactionId,
+      limit: adminLimit,
+      admin: true,
+      needOn: false,
+    });
+    if (!ready) {
+      return null;
+    }
+    const { order, transactionId } = ready;
+    const { tx, listing } = order;
+    const a = tx.attributes || {};
+    const meta = orders.metadataOf(tx);
+    const protectedData = a.protectedData || {};
+    const nameOf = user => user?.attributes?.profile?.displayName || '';
+    const itemCents = orders.itemCentsOfTx(tx);
+    const details = protectedData.shippingDetails || {};
+    const address = details.address || {};
+    const shipPhoto = shipPhotoCore.shipPhotoOf(meta);
+    const label = labelsCore.labelOf(meta);
+    const labelTracking = labelsCore.labelTrackingOf(meta);
+    const sellerTracking = afterDeliveryCore.trackingOf(meta);
+    const claimPhotos = disputePhotosCore.disputePhotosOf(meta).map(p => ({
+      addedAt: p.addedAt,
+      url: storage.privatePhotoLink(p.photoKey),
+      record: orders.recordOf(p),
+    }));
+    orders.log({ event: 'evidence-bundle' });
+    return sendOk(res, {
+      order: {
+        id: transactionId,
+        title: listing?.attributes?.title || '',
+        listingId: idOf(listing?.id),
+        buyer: { id: order.customerId, name: nameOf(order.customer) },
+        seller: { id: order.providerId, name: nameOf(order.provider) },
+        payinTotal: a.payinTotal || null,
+        payoutTotal: a.payoutTotal || null,
+        itemCents,
+        signatureRule: labelsCore.needsSignatureAndInsurance(itemCents),
+        createdAt: a.createdAt || null,
+        processName: a.processName || null,
+        processVersion: a.processVersion || null,
+        lastTransition: a.lastTransition || null,
+        lastTransitionedAt: a.lastTransitionedAt || null,
+        delivery: protectedData.deliveryMethod || null,
+      },
+      timeline: (Array.isArray(a.transitions) ? a.transitions : []).map(t => ({
+        transition: t.transition,
+        at: t.createdAt || null,
+        by: t.by || null,
+      })),
+      shipping: {
+        address: address.line1
+          ? {
+              name: `${details.name || ''}`.slice(0, 120),
+              line1: `${address.line1 || ''}`.slice(0, 120),
+              line2: `${address.line2 || ''}`.slice(0, 120),
+              city: `${address.city || ''}`.slice(0, 80),
+              state: `${address.state || ''}`.slice(0, 40),
+              postalCode: `${address.postalCode || ''}`.slice(0, 20),
+            }
+          : null,
+        sellerTracking,
+        label: label ? { carrier: label.carrier, trackingNumber: label.trackingNumber } : null,
+        labelTracking,
+        shipPhoto: shipPhoto
+          ? {
+              url: storage.privatePhotoLink(shipPhoto.photoKey),
+              code: shipPhoto.code,
+              takenAt: shipPhoto.takenAt,
+            }
+          : null,
+      },
+      evidence: orders.evidenceOf(order, 'admin', env),
+      claimText: {
+        reason: `${protectedData.disputeReason || ''}`.slice(0, 2000),
+        reasonType: protectedData.disputeReasonType || null,
+        videoUrl: protectedData.capeswapClaimVideo || null,
+      },
+      claimPhotos,
+    });
+  } catch (e) {
+    orders.log({ event: 'evidence-bundle-failed', status: e?.status || null });
     return sendError(res, 'failed');
   }
 };
@@ -727,6 +999,7 @@ const adminLookNow = async (req, res) => {
 };
 
 module.exports = {
+  adminEvidenceBundle,
   adminLookNow,
   step,
   evidence,

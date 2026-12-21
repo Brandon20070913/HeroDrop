@@ -355,3 +355,47 @@ describe('limits', () => {
     expect(core.MAX_UPLOAD_BYTES).toBe(20 * 1000 * 1000);
   });
 });
+
+describe('anti-swap round 2: what an original claim photo says about itself', () => {
+  it('reads the camera, the time and whether it has a place, never the place', () => {
+    const details = core.readOriginalDetails(makeJpeg({ exif: {} }));
+    expect(details).toMatchObject({
+      kind: 'jpeg',
+      model: 'Test Camera 9',
+      takenText: '2026:11:02 10:14:09',
+      hasLocation: true,
+      aiSource: false,
+      c2pa: false,
+    });
+    expect(JSON.stringify(details)).not.toMatch(/37|122/);
+  });
+
+  it('finds the editing program and an AI mark in the XMP', () => {
+    const details = core.readOriginalDetails(
+      makeJpeg({
+        exif: { gps: false },
+        xmpText:
+          '<x:xmpmeta><rdf:Description xmp:CreatorTool="Adobe Photoshop 25.0" ' +
+          'Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"/></x:xmpmeta>',
+      })
+    );
+    expect(details.editedBy).toBe('Adobe Photoshop 25.0');
+    expect(details.aiSource).toBe(true);
+    expect(details.hasLocation).toBe(false);
+  });
+
+  it('notices content credentials', () => {
+    expect(core.readOriginalDetails(makeJpeg({ exif: false, app11: true })).c2pa).toBe(true);
+  });
+
+  it('reads only the start of a large file', () => {
+    const photo = makeJpeg({ exif: {} });
+    const details = core.readOriginalDetails(photo.subarray(0, 400));
+    expect(details.model).toBe('Test Camera 9');
+  });
+
+  it('says nothing it cannot read', () => {
+    const details = core.readOriginalDetails(Uint8Array.from(Buffer.from('not a photo')));
+    expect(details).toMatchObject({ kind: 'unknown', make: null, model: null, software: null });
+  });
+});
