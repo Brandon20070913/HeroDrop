@@ -128,6 +128,26 @@ describe('SellPage (/sell)', () => {
     );
   });
 
+  // Anti-swap round 2 (ANTI_SWAP_PLUS)
+  it('adds the anti-swap promises and US-only shipping only while ANTI_SWAP_PLUS is on', async () => {
+    const ANTI_SWAP = { capeswapSealed: { sealed: { on: true, antiSwap: true } } };
+    await renderPage({ ...CLOSED, ...ANTI_SWAP });
+    expect(screen.getByTestId('sell-page-anti-swap-inspect')).toHaveTextContent(
+      'You inspect every return before any refund.'
+    );
+    expect(screen.getByTestId('sell-page-anti-swap-swapped')).toHaveTextContent(
+      'Swapped returns are denied'
+    );
+    expect(screen.getByTestId('sell-page-anti-swap-trusted')).toHaveTextContent('$150 or more');
+    expect(screen.getByTestId('sell-page-us-only')).toHaveTextContent('United States only');
+  });
+
+  it('leaves them out while ANTI_SWAP_PLUS is off', async () => {
+    await renderPage({ ...CLOSED, ...SEALED });
+    expect(screen.queryByTestId('sell-page-anti-swap-inspect')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sell-page-us-only')).not.toBeInTheDocument();
+  });
+
   it('never names a word the site must not say about items or sellers', async () => {
     await renderPage({ ...CLOSED, ...SEALED });
     const text = screen.getByTestId('sell-page').textContent.toLowerCase();

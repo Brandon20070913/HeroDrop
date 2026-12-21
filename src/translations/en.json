@@ -125,6 +125,7 @@
   "CapeSwapAntiSwap.packing.tagShown": "Tamper tag number: {tag}",
   "CapeSwapAntiSwap.packing.title": "Packing photos",
   "CapeSwapAntiSwap.proofLine": "Claims need proof. Sealed items and orders of $150 or more need an unboxing video. Swapped returns are denied.",
+  "CapeSwapAntiSwap.sellPage.usOnly": "You ship to buyers in the United States only, for now.",
   "CapeSwapAntiSwap.trusted.sellHint": "For items of $150 or more. A trusted buyer has {count} completed purchases on CapeSwap and no lost claims. Offers follow the same rule.",
   "CapeSwapSealed.admin.ackAt": "Video box ticked {at}.",
   "CapeSwapSealed.admin.action.approve-return": "Approve a return",
