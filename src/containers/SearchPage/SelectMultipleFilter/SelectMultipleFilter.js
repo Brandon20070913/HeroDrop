@@ -9,6 +9,7 @@ import { FieldCheckbox } from '../../../components';
 
 import FilterPlain from '../FilterPlain/FilterPlain';
 import FilterPopup from '../FilterPopup/FilterPopup';
+import OptionCount from '../FilterCounts/OptionCount';
 
 import css from './SelectMultipleFilter.module.css';
 
@@ -16,7 +17,7 @@ import css from './SelectMultipleFilter.module.css';
 // TODO: Live edit didn't work with FieldCheckboxGroup
 //       There's a mutation problem: formstate.dirty is not reliable with it.
 const GroupOfFieldCheckboxes = props => {
-  const { id, className, name, options, legend } = props;
+  const { id, className, name, options, legend, optionCounts } = props;
   return (
     <fieldset className={className}>
       {legend ? <legend className={css.accessibilityLegend}>{legend}</legend> : null}
@@ -29,7 +30,12 @@ const GroupOfFieldCheckboxes = props => {
               <FieldCheckbox
                 id={fieldId}
                 name={name}
-                label={label}
+                label={
+                  <>
+                    {label}
+                    <OptionCount count={optionCounts?.[option]} />
+                  </>
+                }
                 value={option}
                 textClassName={css.itemText}
               />
@@ -72,6 +78,7 @@ const format = (selectedOptions, queryParamName, schemaType, searchMode) => {
  * @param {'has_all' | 'has_any'} props.searchMode - The search mode
  * @param {boolean} [props.showAsPopup] - Whether to show as popup
  * @param {number} [props.contentPlacementOffset] - The content placement offset
+ * @param {Object} [props.optionCounts] - How many items each option finds: { [option]: 3 } (RR-12)
  * @returns {JSX.Element}
  */
 const SelectMultipleFilter = props => {
@@ -91,6 +98,7 @@ const SelectMultipleFilter = props => {
     schemaType,
     searchMode,
     showAsPopup,
+    optionCounts,
     ...rest
   } = props;
 
@@ -147,6 +155,7 @@ const SelectMultipleFilter = props => {
         id={`${id}-checkbox-group`}
         options={options}
         legend={label}
+        optionCounts={optionCounts}
       />
     </FilterPopup>
   ) : (
@@ -169,6 +178,7 @@ const SelectMultipleFilter = props => {
         id={`${id}-checkbox-group`}
         options={options}
         legend={label}
+        optionCounts={optionCounts}
       />
     </FilterPlain>
   );

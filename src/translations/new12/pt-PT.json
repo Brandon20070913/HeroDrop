@@ -2165,7 +2165,6 @@
     "HeroDrop.new12.shipsFrom.state": "Estado",
     "HeroDrop.new12.spelling.didYouMean": "Querias dizer {link}?",
     "HeroDrop.new12.suggestions.label": "Sugestões",
-    "HeroDrop.new12.suggestions.searchAll": "Pesquisar por “{words}”",
     "HeroDrop.newLink.failed": "Não conseguimos enviar um novo link agora. Tenta novamente daqui a um minuto.",
     "HeroDrop.newLink.send": "Enviar-me um novo link por email",
     "HeroDrop.newLink.sent": "Feito! Enviámos um novo link para {email}. Pode demorar alguns minutos a chegar.",

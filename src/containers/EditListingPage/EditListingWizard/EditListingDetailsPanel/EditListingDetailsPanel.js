@@ -54,6 +54,7 @@ import {
 } from '../../../../util/capeswapRecentSalesCore';
 import {
   GRADES,
+  gradedGuessOf,
   isSellFormOrderOn,
   withoutSellFormStepFields,
 } from '../../../../util/capeswapGrades';
@@ -112,8 +113,30 @@ const aiPrivateData = (existing, aiFill) => {
     ...(Object.keys(identity).length > 0 ? { identity } : {}),
     ...(oneTapUsed.length > 0 ? { oneTapUsed } : {}),
     ...conditionGuessMaybe,
+    // RR-12: the grade on the slab, for the price step to suggest
+    ...gradedGuessOf(suggestion.fields),
     needsReview: true,
   };
+};
+
+/**
+ * CapeSwap search filters (RR-12): the maker the seller's eBay file named, for the empty maker
+ * box of an imported draft. It is saved when the seller goes on from this step.
+ *
+ * @param {Object?} listing an own listing
+ * @returns {{ values: Object, notes: Object }} form values, and the notes for the AI mark
+ */
+const importedMaker = listing => {
+  const { publicData, privateData } = listing?.attributes || {};
+  const ai = privateData?.capeswapAi;
+  const isOpen = ai?.source === 'ebay' && !publicData?.itemIdentity;
+  return isOpen
+    ? itemDetailsFromAi(
+        { brand: { value: ai.identity?.brand, confidence: 'high' } },
+        {},
+        publicData?.categoryLevel1
+      )
+    : { values: {}, notes: {} };
 };
 
 /**
@@ -364,6 +387,7 @@ const getInitialValues = (
     ...firstsDetailsInitialValues(publicData),
     // CapeSwap trust rebuild (1-7): "What is this item?"
     ...itemDetailsInitialValues(publicData),
+    ...importedMaker(props?.listing).values,
     // CapeSwap Collector fact tags (22 features, 21)
     ...factTagsInitialValues(publicData),
   };
@@ -754,7 +778,7 @@ const EditListingDetailsPanel = props => {
           initialValues={
             aiFill ? aiFill.values : kept ? { ...initialValues, ...kept } : initialValues
           }
-          aiNotes={aiFill?.notes}
+          aiNotes={{ ...importedMaker(listing).notes, ...aiFill?.notes }}
           onValuesChange={values => {
             latestValues.current = values;
             if (keepOn && keepArmed.current) {

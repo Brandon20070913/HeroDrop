@@ -58,12 +58,17 @@ const KeywordSearchField = props => {
           );
         }}
       />
-      {/* CapeSwap new 12 (11): matching listings under the box (off unless its switch is on) */}
+      {/* CapeSwap new 12 (11) and RR-13: suggestions under the box (off unless its switch is on) */}
       <Field
         name="keywords"
         subscription={{ value: true }}
         render={({ input }) => (
-          <SearchSuggestions text={input.value} inputRef={inputRef} id={`${inputId}-suggestions`} />
+          <SearchSuggestions
+            text={input.value}
+            inputRef={inputRef}
+            id={`${inputId}-suggestions`}
+            onLeave={() => input.onChange('')}
+          />
         )}
       />
       {isMobile ? null : (

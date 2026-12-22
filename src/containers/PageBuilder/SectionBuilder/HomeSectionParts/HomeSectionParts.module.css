@@ -14,7 +14,7 @@
   &[id] {
     scroll-margin-top: var(--topbarHeight);
     @media (--viewportMedium) {
-      scroll-margin-top: var(--topbarHeightDesktop);
+      scroll-margin-top: var(--hd-header-room);
     }
   }
 }

@@ -1,0 +1,19 @@
+/* CapeSwap search filters (RR-12): the item count after an option of a filter */
+.count {
+  margin-left: 6px;
+  font-weight: var(--fontWeightRegular);
+  font-variant-numeric: tabular-nums;
+  color: var(--hd-text-3);
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -19,9 +19,11 @@ import {
   createFilterValueChangeHandler,
   onSortBy,
   paginationAfterHiding,
+  omitLimitedListingFieldParams,
 } from './SearchPage.shared';
 
 import FilterComponent from './FilterComponent';
+import FilterCounts from './FilterCounts/FilterCounts';
 import BrowseHeader, {
   getCategoryPath,
   isDealsSearch,
@@ -38,6 +40,7 @@ import FamilyModeSearchLine from '../../components/CapeSwapFirsts/FamilyModeSear
 import ShipsToSearchLine from '../../components/CapeSwapShipsTo/ShipsToSearchLine';
 import { useShipsToSearch } from './useShipsToSearch';
 import { useFactTagsSearch } from './useFactTagsSearch';
+import { useSearchFilterMatches } from './useSearchFilterMatches';
 import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
 import SayItChips from './SayItChips/SayItChips';
 import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
@@ -176,6 +179,7 @@ export class SearchPageComponent extends Component {
       params: currentPathParams = {},
       currentUser,
       soldView = false,
+      countQuery,
     } = this.props;
 
     const {
@@ -265,9 +269,12 @@ export class SearchPageComponent extends Component {
         title={title}
         schema={schema}
       >
-        <TopbarContainer rootClassName={topbarClasses} currentSearchParams={validQueryParams} />
-        {/* HeroDrop: the white menu row and the guarantee strip. They scroll away, the header stays. */}
-        <ShopMenuBar />
+        {/* RR-14: the header and the white menu row stay at the top of the window as one block,
+            so the header never slides over the row's links */}
+        <div className={topbarClasses}>
+          <TopbarContainer currentSearchParams={validQueryParams} />
+          <ShopMenuBar inStickyHeader />
+        </div>
         {/* HeroDrop: breadcrumb and title on top, then the filter column beside the results */}
         <div id="main-content" className={css.browsePage} role="main">
           {/* CapeSwap Price Check (Build 5): while sold items show, the count of the items for
@@ -291,115 +298,54 @@ export class SearchPageComponent extends Component {
             sortByComponent={soldView ? null : sortBy(SORT_MODE_DESKTOP)}
           />
 
-          <div className={css.browseColumns}>
-            <aside
-              className={css.browseFilterColumn}
-              data-testid="filterColumnAside"
-              aria-labelledby="SearchPageWithGrid_filtersTitle"
-            >
-              <div className={css.filtersHeader}>
-                <h2 id="SearchPageWithGrid_filtersTitle" className={css.filtersTitle}>
-                  <FormattedMessage id="HeroDrop.browse.filtersTitle" />
-                </h2>
-                <button
-                  type="button"
-                  className={css.resetAllButton}
-                  onClick={e => this.handleResetAll(e)}
-                >
-                  <FormattedMessage id={'SearchFiltersMobile.resetAll'} />
-                </button>
-              </div>
-              {availableFilters.map(filterConfig => {
-                const key = `SearchFiltersDesktop.${filterConfig.scope || 'built-in'}.${
-                  filterConfig.key
-                }`;
-                const filterId = `SearchFiltersDesktop.${filterConfig.key.toLowerCase()}`;
-                return (
-                  <FilterComponent
-                    key={key}
-                    id={filterId}
-                    className={css.filter}
-                    config={filterConfig}
-                    containerId="SearchPageWithGrid_DesktopFilters"
-                    listingCategories={listingCategories}
-                    marketplaceCurrency={marketplaceCurrency}
-                    urlQueryParams={validQueryParams}
-                    initialValues={initialValues(this.props, this.state.currentQueryParams)}
-                    getHandleChangedValueFn={this.getHandleChangedValueFn}
-                    intl={intl}
-                    liveEdit
-                    showAsPopup={false}
-                    isDesktop
-                  />
-                );
-              })}
-            </aside>
-
-            <div className={css.browseResults}>
-              {/* CapeSwap Say-it search: a typed sentence read into filters, shown as chips */}
-              <SayItChips
-                location={location}
-                history={this.props.history}
-                config={config}
-                routeConfiguration={routeConfiguration}
-                intl={intl}
-              />
-              {/* CapeSwap Exactly this item: "Only this exact item" when the search has a number */}
-              <ExactItemToggle
-                location={location}
-                history={this.props.history}
-                config={config}
-                routeConfiguration={routeConfiguration}
-              />
-              {/* CapeSwap Price Check (Build 5, PRICE_CHECK): the "Sold" switch */}
-              <SoldToggle
-                location={location}
-                history={this.props.history}
-                routeConfiguration={routeConfiguration}
-              />
-              <SearchFiltersMobile
-                // Pre-launch fix 2: with nothing found, this bar holds the whole "couldn't
-                // find" box. It then scrolls away like the rest of the page, so the sold items
-                // below are not covered by it on a phone.
-                className={classNames(css.searchFiltersMobileList, {
-                  [css.searchFiltersMobileNoResults]:
-                    listingsAreLoaded && totalItems === 0 && !soldView,
-                })}
-                urlQueryParams={validQueryParams}
-                sortByComponent={soldView ? null : sortBy('mobile')}
-                listingsAreLoaded={listingsAreLoaded}
-                resultsCount={totalItems}
-                searchInProgress={searchInProgress}
-                searchListingsError={searchListingsError}
-                showAsModalMaxWidth={MODAL_BREAKPOINT}
-                onManageDisableScrolling={onManageDisableScrolling}
-                onOpenModal={this.onOpenMobileModal}
-                onCloseModal={this.onCloseMobileModal}
-                resetAll={this.resetAll}
-                selectedFiltersCount={selectedFiltersCountForMobile}
-                pickedFilters={getPickedFilters({
-                  urlQueryParams: validQueryParams,
-                  filterConfigs: availableFilters,
-                  listingCategories,
-                  marketplaceCurrency,
-                  intl,
-                })}
-                isMapVariant={false}
-                noResultsInfo={soldView ? null : noResultsInfo}
-                location={location}
+          {/* CapeSwap search filters (RR-12): the item counts beside the filters' options, in
+              the filter column and in the phone's panel */}
+          <FilterCounts
+            isOn={listingsAreLoaded && !soldView}
+            countQuery={countQuery}
+            urlQueryParams={validQueryParams}
+            filterConfigs={availableFilters}
+            listingCategories={listingCategories}
+            keptParams={filterParams =>
+              omitLimitedListingFieldParams(filterParams, {
+                listingFieldsConfig: config.listing.listingFields,
+                defaultFiltersConfig: config.search.defaultFilters,
+                listingCategories,
+                activeListingTypes: config.listing.listingTypes.map(c => c.listingType),
+                currentPathParams,
+              })
+            }
+          >
+            <div className={css.browseColumns}>
+              <aside
+                className={css.browseFilterColumn}
+                data-testid="filterColumnAside"
+                aria-labelledby="SearchPageWithGrid_filtersTitle"
               >
+                <div className={css.filtersHeader}>
+                  <h2 id="SearchPageWithGrid_filtersTitle" className={css.filtersTitle}>
+                    <FormattedMessage id="HeroDrop.browse.filtersTitle" />
+                  </h2>
+                  <button
+                    type="button"
+                    className={css.resetAllButton}
+                    onClick={e => this.handleResetAll(e)}
+                  >
+                    <FormattedMessage id={'SearchFiltersMobile.resetAll'} />
+                  </button>
+                </div>
                 {availableFilters.map(filterConfig => {
-                  const key = `SearchFiltersMobile.${filterConfig.scope || 'built-in'}.${
+                  const key = `SearchFiltersDesktop.${filterConfig.scope || 'built-in'}.${
                     filterConfig.key
                   }`;
-                  const filterId = `SearchFiltersMobile.${filterConfig.key.toLowerCase()}`;
-
+                  const filterId = `SearchFiltersDesktop.${filterConfig.key.toLowerCase()}`;
                   return (
                     <FilterComponent
                       key={key}
                       id={filterId}
+                      className={css.filter}
                       config={filterConfig}
-                      containerId="SearchPage_MobileFilters"
+                      containerId="SearchPageWithGrid_DesktopFilters"
                       listingCategories={listingCategories}
                       marketplaceCurrency={marketplaceCurrency}
                       urlQueryParams={validQueryParams}
@@ -408,74 +354,154 @@ export class SearchPageComponent extends Component {
                       intl={intl}
                       liveEdit
                       showAsPopup={false}
+                      isDesktop
                     />
                   );
                 })}
-              </SearchFiltersMobile>
-              {soldView ? (
-                // CapeSwap Price Check (Build 5, PRICE_CHECK): with the "Sold" switch on, sold
-                // items take the place of the items for sale, their messages and page numbers
-                <SoldResults
+              </aside>
+
+              <div className={css.browseResults}>
+                {/* CapeSwap Say-it search: a typed sentence read into filters, shown as chips */}
+                <SayItChips
+                  location={location}
+                  history={this.props.history}
+                  config={config}
+                  routeConfiguration={routeConfiguration}
+                  intl={intl}
+                />
+                {/* CapeSwap Exactly this item: "Only this exact item" when the search has a number */}
+                <ExactItemToggle
+                  location={location}
+                  history={this.props.history}
+                  config={config}
+                  routeConfiguration={routeConfiguration}
+                />
+                {/* CapeSwap Price Check (Build 5, PRICE_CHECK): the "Sold" switch */}
+                <SoldToggle
                   location={location}
                   history={this.props.history}
                   routeConfiguration={routeConfiguration}
-                  config={config}
                 />
-              ) : (
-                <>
-                  {/* CapeSwap alerts (Build 7, ALERTS): "Tell me when one is listed", above the
-                      results. With no results the message below has the button. */}
-                  {listingsAreLoaded && totalItems === 0 ? null : (
-                    <SearchAlert
-                      location={location}
-                      config={config}
-                      urlQueryParams={validQueryParams}
-                      categoryPath={categoryPath}
-                    />
-                  )}
-                  {/* On a phone the bar above shows this message. From tablet width up it is shown here. */}
-                  <div className={css.noResultsDesktop}>{noResultsInfo}</div>
-                  <div
-                    className={classNames(css.listingsForGridVariant, {
-                      [css.newSearchInProgress]: !(listingsAreLoaded || searchListingsError),
-                      // Pre-launch fix 2: with nothing found, the empty results take no room,
-                      // so the sold items below sit right under the message
-                      [css.listingsNoResults]: listingsAreLoaded && totalItems === 0,
-                    })}
-                  >
-                    <SearchErrors
-                      searchListingsError={searchListingsError}
-                      isValidDatesFilter={isValidDatesFilter}
-                      params={currentPathParams}
-                      location={location}
-                    />
-                    {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
-                    <FamilyModeSearchLine />
-                    {/* CapeSwap Ships to my country (12): "Showing items that ship to Canada." */}
-                    <ShipsToSearchLine />
-                    <SearchResultsPanel
-                      className={css.searchListingsPanel}
-                      listings={listings}
-                      pagination={listingsAreLoaded ? pagination : null}
-                      search={parse(location.search)}
-                      isMapVariant={false}
-                      listingTypeParam={listingTypePathParam}
-                      intl={intl}
-                      exactItemNumber={exactNumberOf(location.search, config)}
-                    />
-                  </div>
-                  {/* CapeSwap pre-launch fix 2: a search that found nothing for sale shows the
-                      newest sold items that fit it, under the "couldn't find" message */}
-                  <SoldMatches
-                    show={listingsAreLoaded && totalItems === 0 && !searchListingsError}
+                <SearchFiltersMobile
+                  // Pre-launch fix 2: with nothing found, this bar holds the whole "couldn't
+                  // find" box. It then scrolls away like the rest of the page, so the sold items
+                  // below are not covered by it on a phone.
+                  className={classNames(css.searchFiltersMobileList, {
+                    [css.searchFiltersMobileNoResults]:
+                      listingsAreLoaded && totalItems === 0 && !soldView,
+                  })}
+                  urlQueryParams={validQueryParams}
+                  sortByComponent={soldView ? null : sortBy('mobile')}
+                  listingsAreLoaded={listingsAreLoaded}
+                  resultsCount={totalItems}
+                  searchInProgress={searchInProgress}
+                  searchListingsError={searchListingsError}
+                  showAsModalMaxWidth={MODAL_BREAKPOINT}
+                  onManageDisableScrolling={onManageDisableScrolling}
+                  onOpenModal={this.onOpenMobileModal}
+                  onCloseModal={this.onCloseMobileModal}
+                  resetAll={this.resetAll}
+                  selectedFiltersCount={selectedFiltersCountForMobile}
+                  pickedFilters={getPickedFilters({
+                    urlQueryParams: validQueryParams,
+                    filterConfigs: availableFilters,
+                    listingCategories,
+                    marketplaceCurrency,
+                    intl,
+                  })}
+                  isMapVariant={false}
+                  noResultsInfo={soldView ? null : noResultsInfo}
+                  location={location}
+                >
+                  {availableFilters.map(filterConfig => {
+                    const key = `SearchFiltersMobile.${filterConfig.scope || 'built-in'}.${
+                      filterConfig.key
+                    }`;
+                    const filterId = `SearchFiltersMobile.${filterConfig.key.toLowerCase()}`;
+
+                    return (
+                      <FilterComponent
+                        key={key}
+                        id={filterId}
+                        config={filterConfig}
+                        containerId="SearchPage_MobileFilters"
+                        listingCategories={listingCategories}
+                        marketplaceCurrency={marketplaceCurrency}
+                        urlQueryParams={validQueryParams}
+                        initialValues={initialValues(this.props, this.state.currentQueryParams)}
+                        getHandleChangedValueFn={this.getHandleChangedValueFn}
+                        intl={intl}
+                        liveEdit
+                        showAsPopup={false}
+                      />
+                    );
+                  })}
+                </SearchFiltersMobile>
+                {soldView ? (
+                  // CapeSwap Price Check (Build 5, PRICE_CHECK): with the "Sold" switch on, sold
+                  // items take the place of the items for sale, their messages and page numbers
+                  <SoldResults
                     location={location}
+                    history={this.props.history}
                     routeConfiguration={routeConfiguration}
                     config={config}
                   />
-                </>
-              )}
+                ) : (
+                  <>
+                    {/* CapeSwap alerts (Build 7, ALERTS): "Tell me when one is listed", above the
+                      results. With no results the message below has the button. */}
+                    {listingsAreLoaded && totalItems === 0 ? null : (
+                      <SearchAlert
+                        location={location}
+                        config={config}
+                        urlQueryParams={validQueryParams}
+                        categoryPath={categoryPath}
+                      />
+                    )}
+                    {/* On a phone the bar above shows this message. From tablet width up it is shown here. */}
+                    <div className={css.noResultsDesktop}>{noResultsInfo}</div>
+                    <div
+                      className={classNames(css.listingsForGridVariant, {
+                        [css.newSearchInProgress]: !(listingsAreLoaded || searchListingsError),
+                        // Pre-launch fix 2: with nothing found, the empty results take no room,
+                        // so the sold items below sit right under the message
+                        [css.listingsNoResults]: listingsAreLoaded && totalItems === 0,
+                      })}
+                    >
+                      <SearchErrors
+                        searchListingsError={searchListingsError}
+                        isValidDatesFilter={isValidDatesFilter}
+                        params={currentPathParams}
+                        location={location}
+                      />
+                      {/* CapeSwap Family Mode (10): "Family Mode is on. Mature items are hidden." */}
+                      <FamilyModeSearchLine />
+                      {/* CapeSwap Ships to my country (12): "Showing items that ship to Canada." */}
+                      <ShipsToSearchLine />
+                      <SearchResultsPanel
+                        className={css.searchListingsPanel}
+                        listings={listings}
+                        pagination={listingsAreLoaded ? pagination : null}
+                        search={parse(location.search)}
+                        isMapVariant={false}
+                        listingTypeParam={listingTypePathParam}
+                        intl={intl}
+                        exactItemNumber={exactNumberOf(location.search, config)}
+                      />
+                    </div>
+                    {/* CapeSwap pre-launch fix 2: a search that found nothing for sale shows the
+                      newest sold items that fit it, under the "couldn't find" message */}
+                    <SoldMatches
+                      show={listingsAreLoaded && totalItems === 0 && !searchListingsError}
+                      location={location}
+                      routeConfiguration={routeConfiguration}
+                      config={config}
+                    />
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          </FilterCounts>
         </div>
         <FooterContainer />
       </Page>
@@ -495,9 +521,13 @@ const SearchPage = props => {
   const selectListingsById = useMemo(makeGetListingsByIdSelector, []);
 
   const currentUser = useSelector(state => state.user?.currentUser);
-  const { pagination, searchInProgress, searchListingsError, searchParams } = useSelector(
-    state => state.SearchPage
-  );
+  const {
+    pagination,
+    searchInProgress,
+    searchListingsError,
+    searchParams,
+    countQuery,
+  } = useSelector(state => state.SearchPage);
   const allListings = useSelector(state =>
     selectListingsById(state, state.SearchPage.currentPageResultIds)
   );
@@ -513,7 +543,10 @@ const SearchPage = props => {
   const shippedListings = useShipsToSearch(familyListings, props);
   // CapeSwap Collector fact tags (22 features, 21): the "Collector facts" filter, kept here
   // while Sharetribe's search can't do it
-  const listings = useFactTagsSearch(shippedListings, props);
+  const factListings = useFactTagsSearch(shippedListings, props);
+  // CapeSwap search filters (RR-12): never an item that doesn't fit the grade, the maker or
+  // "Accepts offers"
+  const listings = useSearchFilterMatches(factListings, props);
   // The count goes with what these two leave on the page
   // User friction #19: the count left in the mature listings Family Mode hides
   const hiddenCount = allListings.length - listings.length;
@@ -545,6 +578,8 @@ const SearchPage = props => {
       searchParams={searchParams}
       onManageDisableScrolling={onManageDisableScrolling}
       soldView={soldView}
+      // Family Mode leaves mature listings out after loading, so the counts would be too high
+      countQuery={familyMode ? null : countQuery}
     />
   );
 };

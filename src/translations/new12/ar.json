@@ -2662,7 +2662,6 @@
     "HeroDrop.new12.shipsFrom.state": "الولاية",
     "HeroDrop.new12.spelling.didYouMean": "هل تقصد {link}؟",
     "HeroDrop.new12.suggestions.label": "اقتراحات",
-    "HeroDrop.new12.suggestions.searchAll": "بحث عن «{words}»",
     "HeroDrop.newLink.failed": "تعذّر إرسال رابط جديد الآن. يرجى المحاولة مرة أخرى بعد دقيقة.",
     "HeroDrop.newLink.send": "أرسل لي رابطًا جديدًا بالبريد الإلكتروني",
     "HeroDrop.newLink.sent": "تم! أرسلنا رابطًا جديدًا إلى {email}. قد يستغرق وصوله بضع دقائق.",

@@ -175,11 +175,10 @@ const PageBuilder = props => {
     config?.marketplaceName
   );
 
-  // HeroDrop: "shop-menu" is the white menu row and the guarantee strip.
-  // It has its own area, so only the dark header row above it stays at the top of the window.
+  // RR-14: the white menu row is part of the header block, so both stay at the top of the window
+  // together and the header never slides over the row's links.
   const layoutAreas = `
     topbar
-    shop-menu
     main
     footer
   `;
@@ -187,15 +186,13 @@ const PageBuilder = props => {
     <StaticPage {...pageMetaProps} {...pageProps}>
       <LayoutComposer areas={layoutAreas} className={css.layout}>
         {props => {
-          const { Topbar, ShopMenu, Main, Footer } = props;
+          const { Topbar, Main, Footer } = props;
           return (
             <>
               <Topbar as="header" className={css.topbar}>
                 <TopbarContainer currentPage={currentPage} />
+                <ShopMenuBar inStickyHeader />
               </Topbar>
-              <ShopMenu>
-                <ShopMenuBar />
-              </ShopMenu>
               <Main as="main" id="main-content" className={css.main}>
                 {sections.length === 0 && inProgress ? (
                   <LoadingSpinner />

@@ -2662,7 +2662,6 @@
     "HeroDrop.new12.shipsFrom.state": "州",
     "HeroDrop.new12.spelling.didYouMean": "你是想找 {link} 吗？",
     "HeroDrop.new12.suggestions.label": "搜索建议",
-    "HeroDrop.new12.suggestions.searchAll": "搜索“{words}”",
     "HeroDrop.newLink.failed": "我们暂时无法发送新链接。请一分钟后再试。",
     "HeroDrop.newLink.send": "给我发一个新链接",
     "HeroDrop.newLink.sent": "好了！我们已向 {email} 发送了新链接。可能需要几分钟才能收到。",

@@ -206,6 +206,7 @@ module.exports = {
   createSearchCounts,
   searchCounts,
   cleanQuery,
+  signedOutSdk,
   CACHE_MS,
   GAP_MS,
   MAX_ITEMS,

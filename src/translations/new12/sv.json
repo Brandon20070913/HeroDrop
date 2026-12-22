@@ -2165,7 +2165,6 @@
     "HeroDrop.new12.shipsFrom.state": "Delstat",
     "HeroDrop.new12.spelling.didYouMean": "Menade du {link}?",
     "HeroDrop.new12.suggestions.label": "Förslag",
-    "HeroDrop.new12.suggestions.searchAll": "Sök efter ”{words}”",
     "HeroDrop.newLink.failed": "Vi kunde inte skicka en ny länk just nu. Försök igen om en minut.",
     "HeroDrop.newLink.send": "Mejla mig en ny länk",
     "HeroDrop.newLink.sent": "Klart! Vi skickade en ny länk till {email}. Det kan ta några minuter innan den kommer fram.",

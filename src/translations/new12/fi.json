@@ -2165,7 +2165,6 @@
     "HeroDrop.new12.shipsFrom.state": "Osavaltio",
     "HeroDrop.new12.spelling.didYouMean": "Tarkoititko {link}?",
     "HeroDrop.new12.suggestions.label": "Ehdotukset",
-    "HeroDrop.new12.suggestions.searchAll": "Hae ”{words}”",
     "HeroDrop.newLink.failed": "Uuden linkin lähettäminen ei onnistunut juuri nyt. Yritä uudelleen minuutin kuluttua.",
     "HeroDrop.newLink.send": "Lähetä minulle uusi linkki sähköpostilla",
     "HeroDrop.newLink.sent": "Valmis! Lähetimme uuden linkin osoitteeseen {email}. Perillä voi mennä muutama minuutti.",

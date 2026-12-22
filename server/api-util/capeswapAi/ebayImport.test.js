@@ -111,9 +111,15 @@ describe('reading the eBay file', () => {
     ].join('\n');
     const read = readEbayCsv(csv, { maxRows: 200 });
     const everything = JSON.stringify(read);
-    ['9031235829', '673419267656', '5702015869935', 'Complete Sets', '19006', 'Comics &', '259104'].forEach(
-      value => expect(everything).not.toContain(value)
-    );
+    [
+      '9031235829',
+      '673419267656',
+      '5702015869935',
+      'Complete Sets',
+      '19006',
+      'Comics &',
+      '259104',
+    ].forEach(value => expect(everything).not.toContain(value));
     expect(read.rows[0].title).toBe('LEGO Star Wars 75192 Millennium Falcon');
     expect(read.rows[0].details).toEqual([]);
     expect(read.rows[1].details).toEqual([
@@ -229,6 +235,56 @@ describe('making drafts', () => {
     expect(labelled.draft.privateData.capeswapAi.ebayCustomLabel).toBe('ML-SPIDEY-01');
     // A draft only: nothing here publishes
     expect(draft.state).toBeUndefined();
+  });
+
+  describe('the maker and the grade (RR-12)', () => {
+    const gradeSetup = {
+      ...SETUP,
+      fields: [
+        ...SETUP.fields,
+        ...['gradingCompany', 'gradeScore'].map(key => ({
+          key,
+          label: key,
+          scope: 'public',
+          schemaType: 'shortText',
+          enumOptions: [],
+          categoryIds: null,
+          listingTypeIds: null,
+        })),
+      ],
+    };
+    const draftOf = (rowChanges, mappedChanges) =>
+      buildDraft({
+        row: { ...row, ...rowChanges },
+        mapped: mapped(mappedChanges),
+        setup: gradeSetup,
+      }).draft;
+
+    it('suggests a maker the file names, for the seller to confirm', () => {
+      const draft = draftOf({}, { maker: 'Hasbro' });
+      expect(draft.privateData.capeswapAi.identity).toEqual({ brand: 'Hasbro' });
+      // Not on the listing until the seller saves it
+      expect(draft.publicData).not.toHaveProperty('maker');
+      expect(draft.publicData).not.toHaveProperty('itemIdentity');
+    });
+
+    it('never suggests a maker the file does not name', () => {
+      expect(draftOf({}, { maker: 'Toy Biz' }).privateData.capeswapAi.identity).toBeUndefined();
+      expect(draftOf({}, { maker: null }).privateData.capeswapAi.identity).toBeUndefined();
+    });
+
+    it('takes a grade only when the file says that grade', () => {
+      const fields = [{ key: 'gradeScore', value: '9.8', confidence: 'high' }];
+      const publicDataOf = title => draftOf({ title }, { fields }).publicData;
+      expect(publicDataOf('Amazing Spider-Man 300 CGC 9.8.')).toMatchObject({
+        gradeScore: '9.8',
+        gradeTimes10: 98,
+      });
+      ['Amazing Spider-Man 300 CGC', 'CGC 9.85', 'Spider-Man 19.8 cm'].forEach(title => {
+        expect(publicDataOf(title)).not.toHaveProperty('gradeScore');
+        expect(publicDataOf(title)).not.toHaveProperty('gradeTimes10');
+      });
+    });
   });
 
   it('leaves the price empty when eBay had another currency, and never converts it', () => {

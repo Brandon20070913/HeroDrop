@@ -27,7 +27,11 @@ import { getUniverseField } from '../../util/capeswapUniverses';
 import { isFeature22OnInState } from '../../util/capeswapFeatures22';
 import { searchChoicesFor } from '../../util/capeswapShipsToCore';
 import { FACT_TAGS_PARAM } from '../../util/capeswapFactTags';
+import { isBuyingOnInState } from '../../util/capeswapBuying';
+import { GRADE_PARAM, cleanSearchFilterParams } from '../../util/capeswapSearchFilters';
+import { countableQuery } from '../../util/capeswapFilterCounts';
 import { SOLD_PARAM } from './CapeSwapSold/soldParam';
+import searchFilters from '../../config/configSearchFilters';
 
 // CapeSwap Exactly this item: the exact search keeps to the item number, not the words
 const omitKeywords = ({ keywords, ...rest }) => rest;
@@ -81,7 +85,7 @@ export const isFactTagsSearchRefused = () => factTagsSearchRefused;
 // Search Listings //
 /////////////////////
 const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
-  const { dispatch, getState, rejectWithValue, extra: sdk } = thunkAPI;
+  const { dispatch, getState, rejectWithValue, fulfillWithValue, extra: sdk } = thunkAPI;
   // SearchPage can enforce listing query to only those listings with valid listingType
   // NOTE: this only works if you have set 'enum' type search schema to listing's public data fields
   //       - listingType
@@ -179,6 +183,10 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
       ? constructIntegerRangePropertyForAPI(integerParamPrefix, params)
       : {};
   };
+
+  // CapeSwap search filters (RR-12): the grade range, "96,98" => "96,99"
+  const prepareGradeParam = (paramName, params) =>
+    paramName === GRADE_PARAM ? constructIntegerRangePropertyForAPI(GRADE_PARAM, params) : {};
 
   // This function goes through given params and if there's a specific handler for the parameter type,
   // it calls the handler to prepare the property for API.
@@ -331,12 +339,15 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
   // Filter out potential referral data parameters so that they are not included in the API query
   const { userTypes = [] } = config.user;
   const validReferralSources = getReferralParams(userTypes);
-  const apiParamsRaw = Object.fromEntries(
-    Object.entries(restOfParams).filter(entry => {
-      const [key, value] = entry;
+  const apiParamsRaw = cleanSearchFilterParams(
+    Object.fromEntries(
+      Object.entries(restOfParams).filter(entry => {
+        const [key, value] = entry;
 
-      return !validReferralSources.includes(key);
-    })
+        return !validReferralSources.includes(key);
+      })
+    ),
+    { offersOn: isBuyingOnInState(typeof getState === 'function' ? getState() : null, 'offers') }
   );
 
   const params = {
@@ -347,7 +358,11 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
     // - With integer range params, we prepare the property for API.
     //   I.e. the range end must be exclusive. E.g. 1000,2000 -> 1000,2001
     // Note: invalid independent search params are still passed through
-    ...prepareAPIParams(apiParamsRaw, [prepareCategoryParams, prepareIntegerRangeParam]),
+    ...prepareAPIParams(apiParamsRaw, [
+      prepareCategoryParams,
+      prepareIntegerRangeParam,
+      prepareGradeParam,
+    ]),
     // If the search page variant is of type /s/:listingType, this sets the pub_listingType
     // query parameter to the value of the listing type path parameter. The ordering matters here,
     // since this value overrides any possible pub_listingType value coming from query parameters
@@ -436,9 +451,13 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
     return response;
   };
 
+  // CapeSwap search filters (RR-12): the item counts beside the filters start from the search
+  // that made the results
+  let searchedFor = exactParams || params;
   const query = exactParams
     ? queryListings(exactParams).catch(e => {
         if (e?.status === 400) {
+          searchedFor = params;
           return queryListings(params);
         }
         throw e;
@@ -451,7 +470,9 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
       const sanitizeConfig = { listingFields };
 
       dispatch(addMarketplaceEntities(response, sanitizeConfig));
-      return response;
+      return fulfillWithValue(response, {
+        countQuery: shipsToKey ? null : countableQuery(searchedFor),
+      });
     })
     .catch(e => {
       const error = storableError(e);
@@ -478,6 +499,9 @@ const searchPageSlice = createSlice({
     searchListingsError: null,
     currentPageResultIds: [],
     activeListingId: null,
+    // CapeSwap search filters (RR-12): the last search as Sharetribe got it, for the item
+    // counts. null when the counts wouldn't match the results.
+    countQuery: null,
   },
   reducers: {
     setActiveListing: (state, action) => {
@@ -495,6 +519,7 @@ const searchPageSlice = createSlice({
       .addCase(searchListings.fulfilled, (state, action) => {
         state.currentPageResultIds = resultIds(action.payload.data);
         state.pagination = action.payload.data.meta;
+        state.countQuery = action.meta.countQuery || null;
         state.searchInProgress = false;
       })
       .addCase(searchListings.rejected, (state, action) => {
@@ -605,6 +630,10 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.grade',
         'publicData.gradingCompany',
         'publicData.gradeScore',
+        // CapeSwap search filters (RR-12): what the grade, maker and offers filters read
+        `publicData.${searchFilters.grade.key}`,
+        `publicData.${searchFilters.maker.key}`,
+        `publicData.${searchFilters.offers.key}`,
         // CapeSwap Exactly this item: the "Exact match" label
         `publicData.${ITEM_NUMBER_FIELD}`,
         // These help rendering of 'purchase' listings,

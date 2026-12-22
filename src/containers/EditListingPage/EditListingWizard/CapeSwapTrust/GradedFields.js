@@ -1,5 +1,5 @@
 import React from 'react';
-import { useField } from 'react-final-form';
+import { useField, useFormState } from 'react-final-form';
 
 import configCapeSwapTrust from '../../../../config/configCapeSwapTrust';
 import configLaunchBasics from '../../../../config/configLaunchBasics';
@@ -9,6 +9,7 @@ import { gradingCompanyName } from '../../../../util/capeswapGrades';
 import { useLaunchBasic } from '../../../../util/capeswapLaunchBasics';
 
 import { FieldRadioButton, FieldSelect, FieldTextInput } from '../../../../components';
+import { aiLabel } from '../CapeSwapAi/AiSuggestionMark';
 
 import css from './CapeSwapTrustSell.module.css';
 
@@ -32,13 +33,16 @@ const {
  * @component
  * @param {Object} props
  * @param {string} props.formId
+ * @param {Object?} props.aiNotes the answers the AI read, for their "AI suggestion" mark (RR-12)
  * @returns {JSX.Element}
  */
 const GradedFields = props => {
-  const { formId } = props;
+  const { formId, aiNotes } = props;
   const intl = useIntl();
   const graded = useField('capeswapGraded', { subscription: { value: true } }).input.value;
   const isGraded = graded === 'yes';
+  const { values } = useFormState({ subscription: { values: true } });
+  const labelFor = aiLabel(aiNotes, values);
   const certCheckOn = useLaunchBasic('certCheck');
   const companies = certCheckOn ? configLaunchBasics.certCheck.companies : gradingCompanies;
 
@@ -92,7 +96,10 @@ const GradedFields = props => {
             id={`${formId}.gradingCompany`}
             name="capeswapGradingCompany"
             className={css.gradedInput}
-            label={intl.formatMessage({ id: 'HeroDrop.sellForm.graded.companyLabel' })}
+            label={labelFor(
+              intl.formatMessage({ id: 'HeroDrop.sellForm.graded.companyLabel' }),
+              'capeswapGradingCompany'
+            )}
             validate={requiredWhenGraded('HeroDrop.sellForm.graded.companyRequired')}
           >
             <option value="">{intl.formatMessage({ id: 'HeroDrop.sellForm.choose' })}</option>
@@ -107,7 +114,10 @@ const GradedFields = props => {
             name="capeswapGradeScore"
             type="text"
             className={css.gradedInput}
-            label={intl.formatMessage({ id: 'HeroDrop.sellForm.graded.scoreLabel' })}
+            label={labelFor(
+              intl.formatMessage({ id: 'HeroDrop.sellForm.graded.scoreLabel' }),
+              'capeswapGradeScore'
+            )}
             placeholder={intl.formatMessage({ id: 'HeroDrop.sellForm.graded.scorePlaceholder' })}
             maxLength={gradeScoreMaxLength}
             autoComplete="off"
@@ -118,7 +128,10 @@ const GradedFields = props => {
             name="capeswapCertNumber"
             type="text"
             className={css.gradedInput}
-            label={intl.formatMessage({ id: 'HeroDrop.sellForm.graded.certLabel' })}
+            label={labelFor(
+              intl.formatMessage({ id: 'HeroDrop.sellForm.graded.certLabel' }),
+              'capeswapCertNumber'
+            )}
             placeholder={intl.formatMessage({ id: 'HeroDrop.sellForm.graded.certPlaceholder' })}
             maxLength={certNumberMaxLength}
             autoComplete="off"

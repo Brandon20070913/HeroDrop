@@ -2662,7 +2662,6 @@
     "HeroDrop.new12.shipsFrom.state": "州",
     "HeroDrop.new12.spelling.didYouMean": "もしかして：{link}",
     "HeroDrop.new12.suggestions.label": "候補",
-    "HeroDrop.new12.suggestions.searchAll": "「{words}」を検索",
     "HeroDrop.newLink.failed": "新しいリンクを送信できませんでした。1分後にもう一度お試しください。",
     "HeroDrop.newLink.send": "新しいリンクをメールで送る",
     "HeroDrop.newLink.sent": "完了です。新しいリンクを{email}に送りました。届くまで数分かかることがあります。",

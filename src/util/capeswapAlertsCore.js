@@ -25,6 +25,7 @@
  * This file is read by the website and by the server: plain CommonJS, no React.
  */
 const settings = require('../config/configCapeSwapBuying');
+const searchFilters = require('../config/configSearchFilters');
 const exactItem = require('./capeswapExactItemCore');
 const { priceCheckKeyOf, topCategoryOf } = require('./capeswapPriceCheckCore');
 
@@ -170,7 +171,9 @@ const searchTextOf = listing => {
       Object.values(value).forEach(add);
     }
   };
-  add(publicOf(listing));
+  // RR-12: the grade filter's own number (98 for 9.8) is not something anyone reads or types
+  const { [searchFilters.grade.key]: omitGradeNumber, ...readable } = publicOf(listing);
+  add(readable);
   return [attributes.title, attributes.description, ...answers].filter(Boolean).join(' ');
 };
 
@@ -233,6 +236,10 @@ const searchFits = (query, listing) => {
     }
     if (key === 'exact') {
       return exactItem.isExactMatch(pub[exactItem.ITEM_NUMBER_FIELD], wanted);
+    }
+    if (key === `pub_${searchFilters.offers.key}`) {
+      // RR-12 "Accepts offers": a listing without an answer accepts them
+      return (pub[searchFilters.offers.key] === true) !== (wanted === searchFilters.offers.wanted);
     }
     return filterFits(`${wanted}`, pub[key.slice('pub_'.length)]);
   });

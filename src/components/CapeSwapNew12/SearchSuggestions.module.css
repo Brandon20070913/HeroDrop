@@ -1,59 +1,127 @@
 @import '../../styles/customMediaQueries.css';
 
-/* CapeSwap new 12 (11): the list under the search box */
+/* CapeSwap new 12 (11) and RR-13: the list under the search box */
 .root {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
   right: 0;
   z-index: calc(var(--zIndexPopup) + 1);
+  /* A long list scrolls by itself: it always ends above the bottom of the screen */
+  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 150px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: var(--hd-white);
   border: 1px solid var(--hd-line-strong);
   border-radius: 12px;
   box-shadow: var(--boxShadowPopupLight);
-  overflow: hidden;
   text-align: left;
+
+  @media (--viewportMedium) {
+    /* The box is narrow beside the menu on a small screen */
+    min-width: 380px;
+  }
 }
 
-.list {
-  margin: 0;
+.group {
   padding: 6px 0;
-  list-style: none;
+  border-bottom: 1px solid var(--hd-line);
 }
 
-.item {
-  margin: 0;
-}
-
-.link {
+.row {
   display: flex;
   align-items: center;
+  gap: 12px;
   min-height: 44px;
   padding: 6px 16px;
   color: var(--hd-ink);
   font-size: 15px;
+  font-weight: var(--fontWeightRegular);
   line-height: 20px;
   text-decoration: none;
 
-  &:hover,
-  &:focus {
+  &:hover {
     background-color: var(--hd-tile);
     text-decoration: none;
-    outline: none;
   }
+}
 
-  &:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--hd-ink);
-  }
+/* The row picked with the arrow keys */
+.picked {
+  background-color: var(--hd-tile);
+  box-shadow: inset 0 0 0 2px var(--hd-ink);
+}
+
+.placeName,
+.title {
+  flex: 1;
+  min-width: 0;
 }
 
 .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.searchAll {
-  border-top: 1px solid var(--hd-line);
+.kind {
+  flex-shrink: 0;
+  color: var(--hd-text-3);
+  font-size: 13px;
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  background-color: var(--hd-tile);
+  border-radius: 8px;
+}
+
+.photoImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.price {
+  flex-shrink: 0;
+
+  /* The amount as a listing card writes it, in this list's size */
+  & span {
+    font-size: 15px;
+    font-weight: var(--fontWeightSemiBold);
+    line-height: 20px;
+  }
+}
+
+.lastText {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: var(--fontWeightSemiBold);
+}
+
+.nothing {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--hd-text-2);
+  font-size: 15px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--hd-line);
+}
+
+/* Read out by screen readers only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

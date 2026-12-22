@@ -1,7 +1,7 @@
 .layout {
   min-height: 100vh;
-  /* HeroDrop: 4 rows. Header, shop menu with the guarantee strip, page content, footer */
-  grid-template-rows: auto auto 1fr auto;
+  /* HeroDrop: 3 rows. Header with the shop menu, page content, footer */
+  grid-template-rows: auto 1fr auto;
 }
 
 .topbar {
@@ -22,7 +22,7 @@
   padding-bottom: 64px;
   scroll-margin-top: var(--topbarHeight);
   @media (--viewportMedium) {
-    scroll-margin-top: var(--topbarHeightDesktop);
+    scroll-margin-top: var(--hd-header-room);
   }
 }
 

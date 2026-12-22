@@ -24,6 +24,7 @@ const {
 
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const CONFIDENCE = ['high', 'medium', 'low'];
+const GRADE_FIELD = trustSettings.fields.gradeScore;
 
 // What the seller sees under "What the photos show". These have no fields in Console yet; once
 // fields with these keys are added there, the AI fills them like any other field.
@@ -120,7 +121,7 @@ What to report:
 - showsCollectible: false if the photos don't show a collectible item at all.
 - franchise: the world the item comes from. Use "other" for a world outside the list, "unclear" if you can't tell. isLego: true only for a LEGO product.
 - categoryId: one category id from the list below, or null if none fits.
-- identified: brand, product line, character, item or set number, edition or exclusive (e.g. a store exclusive sticker), scale, what is included, the item's condition and the box's condition. Write each as a short phrase. "included" lists the parts and accessories you can see, separated by commas. The item or set number is copied exactly as it is printed in the photos (on a LEGO box it is printed next to the age and the piece count).
+- identified: brand, product line, character, item or set number, edition or exclusive (e.g. a store exclusive sticker), scale, what is included, the item's condition and the box's condition. Write each as a short phrase. The brand is the company that made the item (for a comic, its publisher), and only when its name or logo can be seen in the photos: otherwise null, even if you know who makes such items. "included" lists the parts and accessories you can see, separated by commas. The item or set number is copied exactly as it is printed in the photos (on a LEGO box it is printed next to the age and the piece count).
 - printedNumbers: every item or set number you can read printed in the photos, copied exactly as printed (e.g. "76348"). Not barcodes, production or batch codes, prices or piece counts. Empty if none can be read.
 - fields: only the item detail fields listed below, by key, with a value from that field's options (use the option id). Leave out a field you can't fill from the photos. Leave out fields limited to other categories.
 - title: at most 60 characters, the way collectors search: brand, line, character or set name, number, edition. No condition words, no price, no emojis.
@@ -216,6 +217,10 @@ const toSuggestion = (answer, setup) => {
     }
     const value = cleanFieldValue(field, suggested.value);
     if (value == null || (typeof value === 'string' && mentionsAuthenticity(value))) {
+      return;
+    }
+    // RR-12: a grade is suggested only when the slab's label clearly shows it
+    if (field.key === GRADE_FIELD && suggested.confidence !== 'high') {
       return;
     }
     fields[field.key] = {

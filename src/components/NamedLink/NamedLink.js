@@ -52,6 +52,7 @@ const handleBlur = event => {
  * @param {Object?} props.style - inline css for the link
  * @param {string?} props.title - title attribute for the 'a' element.
  * @param {Function?} props.onClick - called when the link is followed (the link still opens)
+ * @param {Object?} props.elementProps - more attributes for the 'a' element (role, tabIndex, aria-*)
  * @param {Object?} props.match - match from React Router
  * @returns {JSX.Element} containing form that allows adding availability exceptions
  */
@@ -74,6 +75,7 @@ export const NamedLink = withRouter(props => {
     activeClassName = 'NamedLink_active',
     // HeroDrop: lets a link do one small extra thing when it is followed
     onClick,
+    elementProps,
   } = props;
 
   const onOver = () => {
@@ -100,6 +102,7 @@ export const NamedLink = withRouter(props => {
     ...ariaLabelMaybe,
     ...focusHandlers,
     ...(onClick ? { onClick } : {}),
+    ...elementProps,
   };
 
   return (

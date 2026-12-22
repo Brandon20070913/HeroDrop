@@ -18,6 +18,7 @@
 const settings = require('../config/configCapeSwapTrust');
 const { isSuccessfulSale } = require('./capeswapSellerStatsCore');
 const { gradeBandOf, isProfessionallyGraded } = require('./capeswapGradesCore');
+const { MAKER_KEY, hasMaker, makerOf } = require('./capeswapSearchFieldsCore');
 const {
   IDENTITY_KEYS,
   SALE_IDENTITY_KEY,
@@ -97,6 +98,7 @@ const itemDetailsInitialValues = publicData => {
 /**
  * What the sell form saves in the listing's public data for the boxes: the answers as
  * { itemIdentity: { brand, line, edition }, itemNumber }, a fixed maker (LEGO) without asking.
+ * With them goes "maker", the maker filter's own word for the brand (RR-12).
  * A category that asks nothing clears the answers. Nothing while the switch is off.
  *
  * @param {Object} values the form's values
@@ -109,7 +111,7 @@ const itemDetailsUpdate = (values, categoryId) => {
   }
   const details = itemDetailsFor(categoryId);
   if (!details) {
-    return { [SALE_IDENTITY_KEY]: null };
+    return { [SALE_IDENTITY_KEY]: null, [MAKER_KEY]: null };
   }
   const max = rules().maxLength || 80;
   const numberMax = rules().itemNumberMaxLength || 30;
@@ -126,13 +128,17 @@ const itemDetailsUpdate = (values, categoryId) => {
   const numberMaybe = details.ask.includes('itemNumber')
     ? { [ITEM_NUMBER_KEY]: clean(v[FORM_NAMES.itemNumber], numberMax) || null }
     : {};
-  return { [SALE_IDENTITY_KEY]: identity, ...numberMaybe };
+  return {
+    [SALE_IDENTITY_KEY]: identity,
+    [MAKER_KEY]: makerOf(identity.brand, categoryId),
+    ...numberMaybe,
+  };
 };
 
 /**
  * Snap and list's reading of the item, for the boxes that are still empty: { values, notes }
  * as the AI fill uses them (notes: form name => { value, confidence }). Only what the AI was
- * fairly sure of.
+ * fairly sure of, and the maker only when the photos clearly show it (RR-12).
  *
  * @param {Object?} identified the suggestion's "identified" ({ key: { value, confidence } })
  * @param {Object} currentValues
@@ -152,7 +158,9 @@ const itemDetailsFromAi = (identified, currentValues, categoryId) => {
       const guess = identified[key];
       const name = FORM_NAMES[key];
       const value = clean(guess?.value, rules().maxLength || 80);
-      const sure = guess?.confidence === 'high' || guess?.confidence === 'medium';
+      const sure =
+        guess?.confidence === 'high' ||
+        (guess?.confidence === 'medium' && !(key === 'brand' && hasMaker(categoryId)));
       if (sure && value && !isText(`${currentValues?.[name] ?? ''}`)) {
         values[name] = value;
         notes[name] = { value, confidence: guess.confidence };

@@ -2,6 +2,8 @@ import trust from '../../../../config/configCapeSwapTrust';
 import {
   conditionStepMissing,
   gradedInitialValues,
+  gradedGuessOf,
+  gradedSuggestionOf,
   gradedUpdateFromValues,
   isConditionStepDone,
   withoutSellFormStepFields,
@@ -118,13 +120,73 @@ describe('sell form order (trust rebuild 4-1)', () => {
         capeswapGradeScore: ' 9.8 ',
         capeswapCertNumber: '4001234001',
       })
-    ).toEqual({ gradingCompany: 'cgc', gradeScore: '9.8', certNumber: '4001234001', grade: null });
+    ).toEqual({
+      gradingCompany: 'cgc',
+      gradeScore: '9.8',
+      certNumber: '4001234001',
+      grade: null,
+      // RR-12: the same grade for the grade filter
+      gradeTimes10: 98,
+    });
     expect(
       gradedUpdateFromValues({
         capeswapGraded: 'no',
         capeswapGradingCompany: 'cgc',
         capeswapGradeScore: '9.8',
       })
-    ).toEqual({ gradingCompany: null, gradeScore: null, certNumber: null, grade: null });
+    ).toEqual({
+      gradingCompany: null,
+      gradeScore: null,
+      certNumber: null,
+      grade: null,
+      gradeTimes10: null,
+    });
+  });
+
+  describe('the grade the AI read (RR-12)', () => {
+    const draft = (capeswapAi, publicData = {}, state = 'draft') => ({
+      attributes: { state, publicData, privateData: { capeswapAi } },
+    });
+    const field = (value, confidence = 'high') => ({ value, confidence });
+
+    it('keeps a grade only when the label clearly shows it', () => {
+      expect(gradedGuessOf({ gradingCompany: field('cgc'), gradeScore: field('9.8') })).toEqual({
+        gradedGuess: { company: 'cgc', score: '9.8', certNumber: null },
+      });
+      expect(gradedGuessOf({ gradeScore: field('9.8', 'medium') })).toEqual({});
+      expect(gradedGuessOf({ gradingCompany: field('cgc') })).toEqual({});
+      expect(gradedGuessOf(undefined)).toEqual({});
+    });
+
+    it('suggests it in an empty price step until the seller has checked the listing', () => {
+      const ai = { needsReview: true, gradedGuess: { company: 'cgc', score: '9.8' } };
+      expect(gradedSuggestionOf(draft(ai))).toEqual({
+        values: {
+          capeswapGraded: 'yes',
+          capeswapGradingCompany: 'cgc',
+          capeswapGradeScore: '9.8',
+          capeswapCertNumber: '',
+        },
+        notes: {
+          capeswapGradingCompany: { value: 'cgc', confidence: 'high' },
+          capeswapGradeScore: { value: '9.8', confidence: 'high' },
+        },
+      });
+      const nothing = { values: {}, notes: {} };
+      expect(gradedSuggestionOf(draft({ ...ai, needsReview: false }))).toEqual(nothing);
+      expect(gradedSuggestionOf(draft(ai, {}, 'published'))).toEqual(nothing);
+      // The seller's own answer stays
+      expect(gradedSuggestionOf(draft(ai, { gradingCompany: 'psa', gradeScore: '8' }))).toEqual(
+        nothing
+      );
+    });
+
+    it('marks what the eBay import filled in', () => {
+      const ai = { source: 'ebay', needsReview: true, aiFilledFields: ['title', 'gradeScore'] };
+      expect(gradedSuggestionOf(draft(ai, { gradingCompany: 'cgc', gradeScore: '9.6' }))).toEqual({
+        values: {},
+        notes: { capeswapGradeScore: { value: '9.6', confidence: 'high' } },
+      });
+    });
   });
 });

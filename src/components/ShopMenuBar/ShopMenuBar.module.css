@@ -63,6 +63,9 @@
   font-weight: var(--fontWeightSemiBold);
   color: var(--hd-ink);
 
+  /* Where the row scrolls away under the header, a link the keyboard moves to stops below it */
+  scroll-margin-top: var(--topbarHeightDesktop);
+
   &:hover {
     color: var(--hd-blue);
     text-decoration: none;
@@ -74,6 +77,11 @@
     outline-offset: -4px;
     border-radius: 10px;
   }
+}
+
+/* RR-14: in the header block that stays at the top, nothing ever covers the row */
+.inStickyHeader .link {
+  scroll-margin-top: 0;
 }
 
 /* The item whose big menu is open: a thick red line under its words */

@@ -70,6 +70,13 @@ export const getPickedFilters = ({
       const money = v => formatCurrencyMajorUnit(intl, marketplaceCurrency, v);
       return [`${money(min ?? 0)}–${max == null ? '' : money(max)}`];
     }
+    // CapeSwap search filters (RR-12): "Grade 9.6–9.8" and "Accepts offers"
+    if (filterConfig.filterConfig?.chipOf) {
+      const name = filterConfig.filterConfig.chipOf(
+        urlQueryParams[constructQueryParamName(key, scope)]
+      );
+      return name ? [name] : [];
+    }
     if (schemaType === 'long') {
       const { min, max } = rangeOf(urlQueryParams[constructQueryParamName(key, scope)]);
       const label = filterConfig.filterConfig?.label || filterConfig.label || key;

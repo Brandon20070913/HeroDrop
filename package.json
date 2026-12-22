@@ -236,7 +236,8 @@
     "postinstall": "patch-package",
     "translate": "node scripts/translations.js",
     "capeswap-recount-sellers": "node server/scripts/capeswapRecountSellers.js",
-    "capeswap-ships-to-us-only": "node server/scripts/capeswapShipsToUsOnly.js"
+    "capeswap-ships-to-us-only": "node server/scripts/capeswapShipsToUsOnly.js",
+    "capeswap-search-fields": "node server/scripts/capeswapSearchFields.js"
   },
   "browserslist": {
     "production": [

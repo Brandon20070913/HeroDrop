@@ -16,9 +16,12 @@ const { callClaude } = require('./claudeClient');
 const { FRANCHISE_CHOICES, ALLOWED_NAMES, allowedStatus } = require('./universes');
 const { describeSetupForAi, cleanFieldValue, fieldAppliesTo } = require('./marketplaceSetup');
 const { cleanTitle, cleanDescription, mentionsAuthenticity } = require('./textGuards');
+const { GRADE_KEY, gradeTimes10Of } = require('../../../src/util/capeswapSearchFieldsCore');
+const { scoreNumberOf } = require('../../../src/util/capeswapGradesCore');
 
 const CONFIDENCE = ['high', 'medium', 'low'];
 const CATEGORY_KEY = 'categoryLevel';
+const GRADE_FIELD = trustSettings.fields.gradeScore;
 
 const IMPORT_SCHEMA = {
   type: 'object',
@@ -38,6 +41,7 @@ const IMPORT_SCHEMA = {
           'categoryId',
           'title',
           'description',
+          'maker',
           'fields',
         ],
         properties: {
@@ -48,6 +52,7 @@ const IMPORT_SCHEMA = {
           categoryId: { anyOf: [{ type: 'string' }, { type: 'null' }] },
           title: { anyOf: [{ type: 'string' }, { type: 'null' }] },
           description: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+          maker: { anyOf: [{ type: 'string' }, { type: 'null' }] },
           fields: {
             type: 'array',
             items: {
@@ -70,7 +75,7 @@ const IMPORT_SCHEMA = {
 // CapeSwap trust rebuild (2-1): "Graded" is no longer a condition. A graded item has a grading
 // company, a score and a certificate number of its own.
 const CONDITION_RULE = trustSettings.switches.fiveGrades
-  ? 'Map eBay\'s condition to the closest Condition option. Fill the grading company, the score and the certificate number only when the row names them.'
+  ? "Map eBay's condition to the closest Condition option. Fill the grading company, the score and the certificate number only when the row names them."
   : 'Map eBay\'s condition to the closest Condition option: "graded" only when the row says it is graded or names a grader or grade.';
 
 const SYSTEM_RULES = `You turn a seller's eBay listings into draft listings on CapeSwap, a marketplace for collectibles from ${ALLOWED_NAMES} (LEGO sets of any theme). The seller checks and finishes every draft before it is published.
@@ -81,6 +86,7 @@ You get rows from the seller's eBay file as JSON. For each row, answer with the 
 - categoryId: one category id from the list below, or null if none fits.
 - title: at most 60 characters, the way collectors search: brand, line, character or set name, number, edition. Take it from the eBay title. Drop eBay words (NEW, L@@K, RARE, HTF, free shipping, fast ship) and condition words.
 - description: plain text, at most 100 words, sentence case, no exclamation marks, no emojis, no markdown. If the row has a description or condition note, keep its facts about the item and drop everything about shipping, payment, returns, feedback, offers, bundles, "see my other items" and eBay itself. If the row has neither, write one to three short sentences from the row's own data: what the item is, and its condition as the row states it.
+- maker: the company that made the item (for a comic, its publisher), written as the row writes it, only when the row names it. Otherwise null, even if you know who makes such items.
 - fields: only the item detail fields listed below, by key, with a value from that field's options (use the option id). ${CONDITION_RULE} Leave out a field the row doesn't support. Leave out fields limited to other categories.
 - confidence on each field: "high" when the row states it, "medium" when it is a reasonable reading, "low" when it is a guess.
 
@@ -133,6 +139,27 @@ const mapRowsWithAi = async ({ rows, setup }) => {
   return byRow;
 };
 
+// Does the seller's own file say this? The words, or the number, must be in the row as written:
+// "9.8" is not in a row that says "9.85" or "19.8".
+const rowSays = (row, value) => {
+  const plain = text => ` ${`${text}`.toLowerCase().replace(/[^a-z0-9.]+/g, ' ')} `;
+  const wanted = plain(value).trim();
+  const said = plain(
+    [
+      row.title,
+      row.description,
+      row.condition,
+      row.conditionNote,
+      ...(row.details || []).map(detail => detail?.value),
+    ]
+      .filter(Boolean)
+      .join(' | ')
+  )
+    // The full stop at the end of a sentence is not part of a number
+    .replace(/\.(?=\s)/g, ' ');
+  return wanted !== '' && said.includes(` ${wanted} `);
+};
+
 /**
  * Turns one row and Claude's answer for it into a draft listing, or a skip with a reason.
  *
@@ -173,10 +200,25 @@ const buildDraft = ({ row, mapped, setup, confirmedAt }) => {
       return;
     }
     const value = cleanFieldValue(field, suggested.value);
+    // RR-12: a grade only when the seller's file says that grade
+    if (field.key === GRADE_FIELD && !rowSays(row, value)) {
+      return;
+    }
     if (value != null && !(typeof value === 'string' && mentionsAuthenticity(value))) {
       fields[field.key] = value;
     }
   });
+  // The same grade for the grade filter
+  const gradeNumber = gradeTimes10Of(scoreNumberOf(fields[GRADE_FIELD]));
+
+  // RR-12: the maker, when the seller's file names it. It waits in the draft's private notes as
+  // a suggestion: the first step of the sell form shows it in its box, marked as the AI's, and
+  // it is saved on the listing when the seller goes on from there.
+  const maker = typeof mapped.maker === 'string' ? mapped.maker.trim().slice(0, 80) : '';
+  const makerMaybe =
+    maker && categoryId && rowSays(row, maker) && !mentionsAuthenticity(maker)
+      ? { identity: { brand: maker } }
+      : {};
 
   // The eBay price is used only when it is in the marketplace's currency. It is never converted.
   // A price the file gives no currency for is taken as the marketplace's own (eBay writes the
@@ -223,6 +265,7 @@ const buildDraft = ({ row, mapped, setup, confirmedAt }) => {
         : {}),
       ...categoryLevels,
       ...fields,
+      ...(gradeNumber != null ? { [GRADE_KEY]: gradeNumber } : {}),
     },
     privateData: {
       capeswapAi: {
@@ -236,6 +279,7 @@ const buildDraft = ({ row, mapped, setup, confirmedAt }) => {
         ...(row.customLabel ? { ebayCustomLabel: row.customLabel } : {}),
         ...(ebayPrice ? { ebayPrice } : {}),
         ...(row.quantity && row.quantity > 1 ? { ebayQuantity: row.quantity } : {}),
+        ...makerMaybe,
         aiFilledFields: [
           'title',
           'description',
