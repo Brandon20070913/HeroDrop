@@ -13,6 +13,9 @@
  * has the rules both use). This is the part a seller can't go around: publishing happens between
  * the browser and Sharetribe, so the server checks right after, on every change to a listing.
  *
+ * A listing that was already for sale when a check was switched on is left alone by that check
+ * until its seller changes the price or the photos (existingListings.js).
+ *
  * It runs last in the listing checks (capeswapReview/listingChecks.js) and after an admin's
  * decision. Changes are written with the Integration API, which the listing watcher skips.
  *
@@ -24,6 +27,7 @@ const core = require('../../../src/util/capeswapProtectionCore');
 const { salesOf } = require('../../../src/util/capeswapSafetyCore');
 const { includedLookup, idOf } = require('../capeswapReview/listingScan');
 const flags = require('../capeswapReview/flags');
+const existingListings = require('./existingListings');
 const settings = require('./settings');
 
 const LIVE_STATES = ['published', 'pendingApproval'];
@@ -92,6 +96,10 @@ const release = async ({ client, listingId, now }) => {
 const guardListing = async ({ client, listingId, env = process.env, now = Date.now() }) => {
   const rulesOn = settings.anyListingRuleOn(env);
   if (!client) {
+    return null;
+  }
+  // Until the listings that were for sale before are known, nothing is held
+  if (rulesOn && !(await existingListings.isReady({ client, env, now }))) {
     return null;
   }
   const shown = await client.get('listings/show', {

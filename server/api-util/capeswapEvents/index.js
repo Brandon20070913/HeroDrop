@@ -62,6 +62,7 @@ const {
 } = require('../capeswapKlarna/watch');
 const { createVaultHandler, vaultWanted } = require('../capeswapProtection/vault');
 const bans = require('../capeswapProtection/bans');
+const existingListings = require('../capeswapProtection/existingListings');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -81,6 +82,10 @@ const startEventWatcher = (env = process.env) => {
     return null;
   }
   const keeper = getKeeper(env);
+  // CapeSwap protection suite: note the listings for sale before a listing check that was just
+  // switched on holds any (also run with every check off, so a check switched on again later
+  // starts over). It never throws.
+  existingListings.isReady({ client, env });
   const handlers = [];
   const listingHandler = listingChecksWanted(env) ? createListingHandler({ client }) : null;
   if (listingHandler) {

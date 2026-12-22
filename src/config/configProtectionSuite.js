@@ -43,6 +43,9 @@ const configProtectionSuite = {
     draftWording: 'PROTECT_DRAFT_WORDING',
   },
 
+  // The parts that check listings
+  listingParts: ['proofCode', 'editionLock', 'flatLay', 'certPhoto'],
+
   // ---------------------------------------------------------------- the numbers
   // { value, setting, unit }: unit 'usd' (typed in dollars, kept in cents), 'count', 'percent'
   // or 'oz'
@@ -91,6 +94,10 @@ const configProtectionSuite = {
   // Listing metadata: what a listing still needs, while the server holds it back
   // { needs: ['proof', 'flat-lay'], at, closed: true when this closed it }
   holdKey: 'capeswapProtectionHold',
+  // Listing metadata: this listing was already for sale when a check was switched on
+  // { price: 16000, images: ['<image id>', ...], rules: ['proofCode', ...], at }. While its price
+  // and photos are still these, those checks leave it alone (existingListings.js)
+  existingKey: 'capeswapProtectionExisting',
   // The close-up photos a listing can need. The seller points at one of the listing's own
   // photos for each: public data { capeswapProtectionPhotos: { edition: '<image id>', ... } }
   photos: {

@@ -9,9 +9,14 @@
  * ('' means the photo couldn't be read; it isn't tried again.) The fingerprints are compared
  * with those of every other seller's listing, open, waiting for approval or closed (a sold
  * item's photos are the ones most often copied). A close match is flagged on /admin/review
- * with both listings side by side. The listing is never closed by this check. The same seller
+ * with both listings side by side. By itself this check never closes a listing. The same seller
  * using their own photos again is fine, and a pair the owner already looked at is not flagged
  * again.
+ *
+ * With the protection suite's edition lock (PROTECT_EDITION_LOCK) the listing is closed until the
+ * team has looked, also when an earlier look only flagged it. A listing that was for sale before
+ * the lock was switched on is flagged and stays open, until its seller changes the price or the
+ * photos (capeswapProtection/existingListings.js).
  *
  * Listings published before this check was switched on get their fingerprints a few at a time,
  * each time the list of fingerprints is read again (every 10 minutes at most).
@@ -25,6 +30,7 @@ const flags = require('./flags');
 const reviewStore = require('./reviewStore');
 const { scanListings, includedLookup, imagesOf, idOf } = require('./listingScan');
 const { fingerprintJpeg, isSamePhoto } = require('./photoFingerprint');
+const { isLeftAlone } = require('../capeswapProtection/existingListings');
 const { isProtectionOn } = require('../capeswapProtection/settings');
 
 const PRINTS_KEY = 'capeswapPhotoPrints';
@@ -123,7 +129,7 @@ const savePrints = (client, listingId, prints) =>
  * The other listings this listing was already flagged with, or approved with, for reused
  * photos. Those pairs are not flagged again.
  */
-const pairsOf = metadata => {
+const pairsOf = (metadata, { approvedOnly = false } = {}) => {
   const review = flags.reviewOf(metadata);
   const ids = new Set();
   const add = f => {
@@ -131,7 +137,8 @@ const pairsOf = metadata => {
       ids.add(f.otherListingId);
     }
   };
-  if (review.state === flags.STATE_OPEN || review.state === flags.STATE_KEPT_CLOSED) {
+  const isWaiting = review.state === flags.STATE_OPEN || review.state === flags.STATE_KEPT_CLOSED;
+  if (isWaiting && !approvedOnly) {
     review.flags.forEach(add);
   }
   (review.approvedFlags || []).forEach(add);
@@ -276,7 +283,20 @@ const checkPhotoReuse = async ({ client, listingId, now = Date.now() }) => {
   const me = entryOf(listing, prints);
   entries.set(listingId, me);
 
-  const matches = findMatches(listingId, me, entries);
+  // With the edition lock, a listing that was flagged but is still for sale is looked at again
+  const lockOn = isProtectionOn('editionLock');
+  const review = flags.reviewOf(listing.attributes?.metadata);
+  const isFlaggedOnly = review.state === flags.STATE_OPEN && !review.closedByReview;
+  const looked =
+    lockOn && isFlaggedOnly
+      ? { ...me, pairs: pairsOf(listing.attributes?.metadata, { approvedOnly: true }) }
+      : me;
+  const found = findMatches(listingId, looked, entries);
+  const holds =
+    lockOn &&
+    found.length > 0 &&
+    !(await isLeftAlone({ client, listingId, rule: 'editionLock', now }));
+  const matches = holds ? found : found.filter(match => !me.pairs.has(match.otherListingId));
   for (const match of matches) {
     const count = match.mine.length;
     await reviewStore.flagListing({
@@ -291,7 +311,7 @@ const checkPhotoReuse = async ({ client, listingId, now = Date.now() }) => {
         imageIds: [...match.mine, ...match.theirs],
       },
       // The protection suite's edition lock holds the listing until the team has looked
-      close: isProtectionOn('editionLock'),
+      close: holds,
     });
     me.pairs.add(match.otherListingId);
   }

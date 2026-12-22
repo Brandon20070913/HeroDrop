@@ -30,7 +30,14 @@ import {
 } from '../../../components';
 
 import Overlay from './Overlay';
-import { certHoldOf, editionHoldOf, isClosedForReview } from '../../../util/capeswapReview';
+import {
+  certHoldOf,
+  editionHoldOf,
+  isClosedForReview,
+  isKeptClosed,
+} from '../../../util/capeswapReview';
+import { isListingCheckOn, useProtection } from '../../../util/capeswapProtection';
+import { protectionHoldOf } from '../../../util/capeswapProtectionCore';
 import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
 import { useFirst } from '../../../util/capeswapFirsts';
 import css from './CardThumbnail.module.css';
@@ -176,17 +183,54 @@ const DraftOverlay = props => {
   );
 };
 
+// CapeSwap protection suite: closed because something is still missing. Says what, with the way
+// to add it. The listing opens by itself once it is all there, so there is no "Open listing".
+const MissingOverlay = ({ needs, title, listingId, slug, intl }) => {
+  if (needs.every(need => need === 'proof-waiting')) {
+    return <Overlay message={intl.formatMessage({ id: 'HeroDrop.protection.hold.waiting' })} />;
+  }
+  const finish = intl.formatMessage({ id: 'HeroDrop.protection.hold.fix' });
+  return (
+    <Overlay message={intl.formatMessage({ id: 'HeroDrop.protection.hold.title' })}>
+      <ul className={css.needsList}>
+        {needs.map(need => (
+          <li key={need}>
+            <FormattedMessage id={`HeroDrop.protection.need.${need}`} />
+          </li>
+        ))}
+      </ul>
+      <NamedLink
+        className={css.finishListingDraftLink}
+        name="EditListingPage"
+        params={{ id: listingId.uuid, slug, type: LISTING_PAGE_PARAM_TYPE_EDIT, tab: 'protection' }}
+        ariaLabel={`${finish}: ${title}`}
+      >
+        {finish}
+      </NamedLink>
+    </Overlay>
+  );
+};
+
 const ClosedOverlay = props => {
   const {
     title,
     listingId,
+    slug,
     intl,
     inProgressListingId,
     onOpenListing,
     closedForReview,
     editionHold,
     certHold,
+    keptClosed,
+    missing,
   } = props;
+  // What the seller can do comes first, unless the team decided to keep the listing closed
+  const isWaiting = closedForReview || !!editionHold || !!certHold;
+  const hasTask = missing.some(need => need !== 'proof-waiting');
+  if (hasTask ? !keptClosed : missing.length > 0 && !isWaiting) {
+    return <MissingOverlay {...{ needs: missing, title, listingId, slug, intl }} />;
+  }
   // CapeSwap Edition Number Guard (6): held because another listing has the same edition
   // number, while the team looks (or after they kept it closed, with their reason)
   if (editionHold) {
@@ -379,10 +423,13 @@ const CardThumbnail = props => {
 
   const editionGuardOn = useFirst('editionGuard');
   const certCheckOn = useLaunchBasic('certCheck');
+  const protection = useProtection();
   const listingId = listing.id;
   const title = listing.attributes?.title ?? '';
   const slug = createSlug(title);
   const publicData = listing.attributes?.publicData || {};
+  const metadata = listing.attributes?.metadata;
+  const hold = protectionHoldOf(metadata);
   const cardStyle = publicData.cardStyle;
   const firstImage = listing.images && listing.images.length > 0 ? listing.images[0] : null;
   const hasImage = !!firstImage;
@@ -447,9 +494,11 @@ const CardThumbnail = props => {
     onOpenListing,
     onCloseListing,
     hasStockManagementInUse,
-    closedForReview: isClosedForReview(listing.attributes?.metadata),
-    editionHold: editionGuardOn ? editionHoldOf(listing.attributes?.metadata) : null,
-    certHold: certCheckOn ? certHoldOf(listing.attributes?.metadata) : null,
+    closedForReview: isClosedForReview(metadata),
+    editionHold: editionGuardOn ? editionHoldOf(metadata) : null,
+    certHold: certCheckOn ? certHoldOf(metadata) : null,
+    keptClosed: isKeptClosed(metadata),
+    missing: isListingCheckOn(protection) && hold?.closed ? hold.needs : [],
   };
 
   return (

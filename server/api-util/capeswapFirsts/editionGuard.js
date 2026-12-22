@@ -21,7 +21,10 @@
  * matches one that was kept closed by the team or whose seller is banned. A match with one of
  * those is always held, and says so: editionReview.kind stays 'duplicate', with banned: true.
  * Listings the team already let pass beside this one are remembered in editionReview.passed, so
- * a third listing with the number is still found and no approval is asked for twice.
+ * a third listing with the number is still found and no approval is asked for twice. A listing that
+ * was for sale before the lock was switched on is never held by it, until its seller changes the
+ * price or the photos (capeswapProtection/existingListings.js): the other one is held instead. Two
+ * of those get the older check only.
  *
  * Listings are read page by page (the edition fields aren't searchable), at most
  * MAX_PAGES x 100 listings.
@@ -29,6 +32,7 @@
 const configFirsts = require('../../../src/config/configFirsts');
 const { editionOf, editionKeyOf, isSameEdition } = require('../../../src/util/capeswapProofCore');
 const { scanListings, includedLookup } = require('../capeswapReview/listingScan');
+const { isLeftAlone } = require('../capeswapProtection/existingListings');
 const { isProtectionOn } = require('../capeswapProtection/settings');
 const { isFirstOn } = require('./switches');
 const { updateListingMetadata } = require('./integration');
@@ -109,6 +113,7 @@ const createdAtOf = listing => {
  * @param {Object} params.client the Integration API client
  * @param {string} params.listingId
  * @param {Object} params.listing the listing as listings/show returns it (data)
+ * @param {boolean?} params.locked with the protection suite's edition lock
  * @returns {Promise<'held'|'held-other'|'unique'|'not-unique'|null>} what was done
  */
 const editionGuard = async ({
@@ -117,8 +122,8 @@ const editionGuard = async ({
   listing,
   env = process.env,
   now = Date.now(),
+  locked = isProtectionOn('editionLock', env),
 }) => {
-  const locked = isProtectionOn('editionLock', env);
   if (!isFirstOn('editionGuard', env) && !locked) {
     return null;
   }
@@ -181,8 +186,16 @@ const editionGuard = async ({
 
   const matchId = idOf(match.id);
   const matchBanned = isBanned(match);
-  // A listing tied to a ban is closed already: the live one is always the one that is held
-  const thisIsNewer = matchBanned || createdAtOf(listing) >= createdAtOf(match);
+  const lockLeavesAlone = id =>
+    isLeftAlone({ client, listingId: id, rule: 'editionLock', env, now });
+  // A listing tied to a ban is closed already, and one the lock leaves alone stays open: then the
+  // other one is the one that is held
+  const thisStays = locked && (await lockLeavesAlone(listingId));
+  const matchStays = matchBanned || (locked && (await lockLeavesAlone(matchId)));
+  if (thisStays && matchStays) {
+    return editionGuard({ client, listingId, listing, env, now, locked: false });
+  }
+  const thisIsNewer = matchStays || (!thisStays && createdAtOf(listing) >= createdAtOf(match));
   const newer = thisIsNewer
     ? { id: listingId, state, metadata }
     : { id: matchId, state: match.attributes?.state, metadata: match.attributes?.metadata || {} };

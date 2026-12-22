@@ -13,6 +13,9 @@
  * sell form shows them before publishing, and the server (capeswapProtection/listingGuard.js)
  * closes a live listing that still misses one.
  *
+ * A listing that was already for sale when a check was switched on is left alone by that check
+ * until its seller changes the price or the photos.
+ *
  * (Plain CommonJS on purpose: the server reads it too.)
  */
 const config = require('../config/configProtectionSuite');
@@ -21,6 +24,7 @@ const { gradedFactsOf, isGradingCompany } = require('./capeswapGradesCore');
 const { cleanCodeRead } = require('./capeswapProofCodeCore');
 
 const HOLD_KEY = config.holdKey;
+const EXISTING_KEY = config.existingKey;
 const PHOTOS_KEY = config.photos.key;
 const NOT_NUMBERED_KEY = config.edition.notNumberedKey;
 const MISSING_PARTS_KEY = config.parts.key;
@@ -136,6 +140,46 @@ const protectionPhotoId = (publicData, imageIds, slot) => {
   return imageIds.find(id => names.includes(slotMap[id])) || null;
 };
 
+// ================ Listings that were for sale before ================ //
+
+/**
+ * The server's note on a listing that was already for sale when a check was switched on, or null.
+ *
+ * @returns {{ price: number|null, images: Array<string>, rules: Array<string> }|null}
+ */
+const existingNoteOf = metadata => {
+  const note = metadata && metadata[EXISTING_KEY];
+  if (!note || typeof note !== 'object' || !Array.isArray(note.images)) {
+    return null;
+  }
+  const rules = (Array.isArray(note.rules) ? note.rules : []).filter(rule =>
+    config.listingParts.includes(rule)
+  );
+  return rules.length > 0
+    ? { price: Number.isInteger(note.price) ? note.price : null, images: note.images, rules }
+    : null;
+};
+
+/**
+ * The checks that leave this listing alone: it was for sale before they were switched on, and it
+ * still has the price and the photos it had then. The order of the photos doesn't matter, and
+ * neither does a photo with the code on paper that was added since: it is what the checks ask for.
+ *
+ * @param {Object} params { metadata, imageIds, priceCents }
+ * @returns {Array<string>} e.g. ['proofCode', 'flatLay']; [] for every other listing
+ */
+const leftAloneRulesOf = ({ metadata, imageIds = [], priceCents }) => {
+  const note = existingNoteOf(metadata);
+  if (!note || note.price !== (Number.isInteger(priceCents) ? priceCents : null)) {
+    return [];
+  }
+  const codePhotos = [metadata.photoProof?.imageId, metadata.photoProofPending?.imageId];
+  const isSame =
+    note.images.every(id => imageIds.includes(id)) &&
+    imageIds.every(id => note.images.includes(id) || codePhotos.includes(id));
+  return isSame ? note.rules : [];
+};
+
 // ================ Needs ================ //
 
 const cleanMissingParts = text =>
@@ -184,7 +228,8 @@ const protectionPartsOf = ({ publicData, priceCents, sales = 0, title }, rules) 
 };
 
 /**
- * What the listing still misses, in the order the seller is asked for it. [] when it is ready.
+ * What the listing still misses, in the order the seller is asked for it. [] when it is ready,
+ * or when the checks leave it alone.
  *
  * 'proof-waiting' means the code photo is there and waits for the CapeSwap team: the seller has
  * nothing more to do, and the listing is held until the team approves the photo.
@@ -198,7 +243,14 @@ const protectionNeedsOf = (
   rules
 ) => {
   const pub = publicData || {};
-  const parts = protectionPartsOf({ publicData: pub, priceCents, sales, title }, rules);
+  const leftAlone = leftAloneRulesOf({ metadata, imageIds, priceCents });
+  const parts = protectionPartsOf(
+    { publicData: pub, priceCents, sales, title },
+    {
+      ...rules,
+      on: leftAlone.reduce((on, rule) => ({ ...on, [rule]: false }), (rules && rules.on) || {}),
+    }
+  );
   const needs = [];
   if (parts.proof) {
     const passed = metadata?.photoProof?.imageId;
@@ -275,6 +327,7 @@ const protectionHoldOf = metadata => {
 
 module.exports = {
   HOLD_KEY,
+  EXISTING_KEY,
   PHOTOS_KEY,
   NOT_NUMBERED_KEY,
   MISSING_PARTS_KEY,
@@ -291,6 +344,8 @@ module.exports = {
   protectionPhotoId,
   cleanMissingParts,
   isMissingPartsOk,
+  existingNoteOf,
+  leftAloneRulesOf,
   protectionPartsOf,
   protectionNeedsOf,
   hasAnyPart,

@@ -23,6 +23,13 @@ export const isClosedForReview = metadata => {
 };
 
 /**
+ * Did the CapeSwap team look at this listing and decide to keep it closed?
+ */
+export const isKeptClosed = metadata =>
+  reviewOf(metadata).state === 'kept-closed' ||
+  [metadata?.editionReview, metadata?.certReview].some(review => review?.status === 'rejected');
+
+/**
  * CapeSwap Edition Number Guard (6): is this listing held because another listing has the
  * same edition number? (server/api-util/capeswapFirsts/editionGuard.js writes
  * metadata.editionReview.)

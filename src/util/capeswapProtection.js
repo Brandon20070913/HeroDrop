@@ -4,6 +4,7 @@
  */
 import { useSelector } from 'react-redux';
 
+import configProtectionSuite from '../config/configProtectionSuite';
 import { protectionOf } from '../ducks/capeswapProtection.duck';
 import { hasAnyPart, protectionNeedsOf, protectionPartsOf } from './capeswapProtectionCore';
 import { isFoundingSeller, salesOf } from './capeswapSafetyCore';
@@ -15,6 +16,12 @@ import * as orderCore from './capeswapOrderProtectionCore';
  * React hook: { on: { proofCode: true, ... }, numbers: { ... } }
  */
 export const useProtection = () => useSelector(protectionOf);
+
+/**
+ * Is one of the checks on that a listing has to pass before it can be live?
+ */
+export const isListingCheckOn = protection =>
+  configProtectionSuite.listingParts.some(name => protection.on[name]);
 
 // For the admin pages: "$350.00" and "Dec 21, 2026" (kept here, so a page that needs them
 // doesn't load another page's styles)
