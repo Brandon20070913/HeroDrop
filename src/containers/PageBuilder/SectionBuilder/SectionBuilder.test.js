@@ -122,16 +122,16 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(screen.getByText('HeroDrop.home.eyebrow')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Shop all' })).toHaveAttribute('href', '/s');
 
-    // The yellow card opens the new listing page
+    // The yellow card opens the Sell page (signed out; a member's goes to the sell form)
     const sellCard = screen.getByText('HeroDrop.home.sellCard.title').closest('a');
-    expect(sellCard).toHaveAttribute('href', '/l/new');
+    expect(sellCard).toHaveAttribute('href', '/sell');
     expect(within(sellCard).getByText('HeroDrop.home.sellCard.label')).toBeInTheDocument();
     expect(within(sellCard).getByText('HeroDrop.home.sellCard.text')).toBeInTheDocument();
 
     // Beside the red pill, the blue link to the new listing page
     expect(screen.getByRole('link', { name: 'HeroDrop.home.startSelling' })).toHaveAttribute(
       'href',
-      '/l/new'
+      '/sell'
     );
   });
 
@@ -301,13 +301,12 @@ describe('SectionBuilder, HeroDrop looks', () => {
 
       const slider = screen.getByRole('region', { name: 'HeroDrop.news.label' });
       expect(slider).toHaveAttribute('id', 'news');
-      expect(slides()).toHaveLength(2);
-      expect(within(slides()[0]).getByText('Friday drop.')).toBeInTheDocument();
-      expect(within(slides()[0]).getByText('Fifty new listings at noon.')).toBeInTheDocument();
-      expect(within(slides()[0]).getByRole('link', { name: 'See the drop' })).toHaveAttribute(
-        'href',
-        '/s'
-      );
+      // The site's own first slide (what CapeSwap is), then the two blocks
+      expect(slides()).toHaveLength(3);
+      const drop = slides()[1];
+      expect(within(drop).getByText('Friday drop.')).toBeInTheDocument();
+      expect(within(drop).getByText('Fifty new listings at noon.')).toBeInTheDocument();
+      expect(within(drop).getByRole('link', { hidden: true })).toHaveAttribute('href', '/s');
       // The section's own title is not shown: the slides are the content
       expect(screen.queryByText('Console news title')).not.toBeInTheDocument();
     });
@@ -316,8 +315,10 @@ describe('SectionBuilder, HeroDrop looks', () => {
       const place = { sectionType: 'heroDropNews', sectionId: 'news', sectionName: 'News slider' };
       render(<SectionBuilder sections={[place]} />);
 
-      // The grand opening offer and the Guarantee ("List it free." was taken off in December 2026)
-      expect(slides()).toHaveLength(2);
+      // What CapeSwap is, the grand opening offer and the Guarantee ("List it free." was taken
+      // off in December 2026)
+      expect(slides()).toHaveLength(3);
+      expect(screen.getByText('HeroDrop.capeswapHero.title')).toBeInTheDocument();
       expect(screen.getByText('HeroDrop.promo.home.title')).toBeInTheDocument();
       expect(screen.queryByText('HeroDrop.home.sellCard.title')).not.toBeInTheDocument();
       expect(screen.getByText('HeroDrop.news.guarantee.title')).toBeInTheDocument();
@@ -333,7 +334,7 @@ describe('SectionBuilder, HeroDrop looks', () => {
     expect(within(header).getByText('Console section description.')).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Start selling' })).toHaveAttribute(
       'href',
-      '/l/new'
+      '/sell'
     );
 
     // Each block is a card
@@ -401,7 +402,7 @@ describe('SectionBuilder, HeroDrop looks', () => {
     const header = screen.getByRole('heading', { level: 2 }).closest('header');
     expect(within(header).getByRole('link', { name: 'Start selling' })).toHaveAttribute(
       'href',
-      '/l/new'
+      '/sell'
     );
 
     // One numbered card for each block, in block order
@@ -450,7 +451,7 @@ describe('SectionBuilder, HeroDrop looks', () => {
     // Listings without a photo get the "No image" tile (round 2, fix 3)
     expect(screen.getAllByText('ResponsiveImage.noImage')).toHaveLength(2);
     const first = screen.getByRole('link', { name: /HeroDrop.emptyStates.firstToList/ });
-    expect(first).toHaveAttribute('href', '/l/new');
+    expect(first).toHaveAttribute('href', '/sell');
     expect(screen.getAllByText('HeroDrop.emptyStates.firstToList')).toHaveLength(1);
     expect(document.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(0);
   });

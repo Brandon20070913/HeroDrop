@@ -199,7 +199,58 @@
   color: var(--hd-text-2);
 }
 
-/* ================ Fees, Seller Protection, badges ================ */
+/* ================ Faster ways to list: the eBay import, Snap and list ================ */
+
+.tools {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+
+  @media (--viewportMedium) {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px 20px;
+  background-color: var(--hd-white);
+  border: 1px solid var(--hd-line);
+  border-radius: 20px;
+
+  @media (--viewportMedium) {
+    padding: 28px 28px 20px;
+  }
+}
+
+.toolSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: decimal;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--hd-text-2);
+
+  & li {
+    padding-left: 2px;
+  }
+}
+
+.toolNote {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hd-text-3);
+}
+
+/* ================ Fees, Seller Protection, badges, ranks ================ */
 
 .card {
   display: flex;
@@ -235,8 +286,13 @@
   &[data-perk='freeToList'] {
     background-color: var(--hd-tint-yellow);
   }
-  &[data-perk='trusted'] {
+  &[data-perk='trusted'],
+  &[data-perk='import'] {
     background-color: var(--hd-tint-blue);
+  }
+  &[data-perk='snap'],
+  &[data-perk='ranks'] {
+    background-color: var(--hd-tint-purple);
   }
 }
 

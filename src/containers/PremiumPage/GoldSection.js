@@ -156,8 +156,25 @@ const GoldSection = props => {
     yearly: yearlyInCents ? usd(yearlyInCents) : '',
   };
 
-  // What sits under the price: the member line, the join button, or nothing
+  // CapeSwap launch switch: "Opens January 20" in place of the join button while buying is
+  // closed. The same for every visitor, so the server draws it too; a member's own line takes its
+  // place once the page runs in the browser.
+  const opensOn = formatBuyingOpens(intl, buyingOpens);
+  const showsOpens = buyingClosed && showJoin && !isMember;
+
+  // What sits under the price: the member line, "Opens January 20", the join button, or nothing
   const action = () => {
+    if (showsOpens) {
+      return (
+        <p className={css.opens}>
+          {opensOn ? (
+            <FormattedMessage id="HeroDrop.gold.opensOn" values={{ date: opensOn }} />
+          ) : (
+            <FormattedMessage id="HeroDrop.gold.opensWithBuyingOnly" />
+          )}
+        </p>
+      );
+    }
     if (isWaitingForUser) {
       return <span className={css.actionPlaceholder} />;
     }
@@ -196,9 +213,6 @@ const GoldSection = props => {
   // A join button is on the card (not the member line, nor its empty place while the page
   // wakes up)
   const showsJoin = !isWaitingForUser && !isMember && !buyingClosed && !!actionElement;
-  // "Joining Gold opens January 20, when buying opens." in place of the join button
-  const showsOpensWithBuying = !isMember && !isWaitingForUser && showJoin && buyingClosed;
-  const buyingOpensDate = showsOpensWithBuying ? formatBuyingOpens(intl, buyingOpens) : null;
 
   // The small print under the card, in order
   // User friction Q6: "oneDiscountAny" names every kind of discount, as the server's rule is
@@ -262,18 +276,6 @@ const GoldSection = props => {
           {showsJoin && hasManageLink ? (
             <p className={css.terms}>
               <FormattedMessage id="HeroDrop.premium.page.cancelOnline" />
-            </p>
-          ) : null}
-          {showsOpensWithBuying ? (
-            <p className={css.notOpen}>
-              <FormattedMessage
-                id={
-                  buyingOpensDate
-                    ? 'HeroDrop.gold.page.opensWithBuying'
-                    : 'HeroDrop.gold.page.opensWithBuyingNoDate'
-                }
-                values={{ date: buyingOpensDate }}
-              />
             </p>
           ) : null}
           {!isMember && !isWaitingForUser && showJoin && !canJoin && !buyingClosed ? (

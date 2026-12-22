@@ -110,6 +110,42 @@
   }
 }
 
+/* "What a claim needs" and "Seller Protection", tall enough to tap */
+.perkLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+
+  @media (--viewportMedium) {
+    justify-content: center;
+  }
+}
+
+.perkLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--hd-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (--viewportLarge) {
+    min-height: 32px;
+  }
+}
+
 /* The button: under the perks on phones and tablets, at the right on desktop */
 .buttonRow {
   margin-top: 0;

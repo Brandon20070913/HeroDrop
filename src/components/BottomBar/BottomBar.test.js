@@ -22,7 +22,7 @@ describe('BottomBar', () => {
     const tabs = within(bar).getAllByRole('listitem');
     expect(tabs.map(t => t.textContent)).toEqual(['Home', 'Search', 'Sell', 'Hearts', 'Account']);
     const links = within(bar).getAllByRole('link');
-    expect(links.map(l => l.getAttribute('href'))).toEqual(['/', '/s', '/l/new', '/favorites']);
+    expect(links.map(l => l.getAttribute('href'))).toEqual(['/', '/s', '/sell', '/favorites']);
     expect(links[0]).toHaveAttribute('aria-current', 'page');
     expect(links[1]).not.toHaveAttribute('aria-current');
   });

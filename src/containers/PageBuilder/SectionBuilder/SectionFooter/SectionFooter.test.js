@@ -176,7 +176,7 @@ describe('SectionFooter', () => {
         ['HeroDrop.footer.link.cart', '/cart'],
       ]);
       expect(getGroupLinks('HeroDrop.footer.group.sell')).toEqual([
-        ['HeroDrop.footer.link.startSelling', '/l/new'],
+        ['HeroDrop.footer.link.startSelling', '/sell'],
       ]);
     });
 

@@ -364,8 +364,8 @@ describe('The membership page and HeroDrop Gold', () => {
     });
     const opensMessages = {
       ...messages,
-      'HeroDrop.gold.page.opensWithBuying': 'Joining Gold opens {date}, when buying opens.',
-      'HeroDrop.gold.page.opensWithBuyingNoDate': 'Joining Gold opens when buying opens.',
+      'HeroDrop.gold.opensOn': 'Opens {date}',
+      'HeroDrop.gold.opensWithBuyingOnly': 'Opens when buying opens',
     };
     const renderClosed = async (initialState, goldConfig = gold()) => {
       let result;
@@ -386,9 +386,7 @@ describe('The membership page and HeroDrop Gold', () => {
       const card = goldCard(container);
       expect(within(card).queryByRole('link', { name: 'HeroDrop.gold.page.join' })).toBeNull();
       expect(card.querySelector(`a[href^="${JOIN}"]`)).toBeNull();
-      expect(
-        within(card).getByText('Joining Gold opens January 20, when buying opens.')
-      ).toBeInTheDocument();
+      expect(within(card).getByText('Opens January 20')).toBeInTheDocument();
       expect(within(card).queryByText('HeroDrop.gold.page.notOpen')).toBeNull();
       expect(within(card).queryByText('HeroDrop.premium.page.cancelOnline')).toBeNull();
     });
@@ -399,16 +397,12 @@ describe('The membership page and HeroDrop Gold', () => {
       expect(
         within(card).queryByRole('link', { name: 'HeroDrop.gold.page.joinSignedOut' })
       ).toBeNull();
-      expect(
-        within(card).getByText('Joining Gold opens January 20, when buying opens.')
-      ).toBeInTheDocument();
+      expect(within(card).getByText('Opens January 20')).toBeInTheDocument();
     });
 
     it('leaves the day out when it is not known', async () => {
       const { container } = await renderClosed(launch('sellers_only', null));
-      expect(
-        within(goldCard(container)).getByText('Joining Gold opens when buying opens.')
-      ).toBeInTheDocument();
+      expect(within(goldCard(container)).getByText('Opens when buying opens')).toBeInTheDocument();
     });
 
     it('still tells a Gold member they are a member, and offers Manage membership', async () => {
@@ -418,7 +412,7 @@ describe('The membership page and HeroDrop Gold', () => {
       });
       const card = goldCard(container);
       expect(within(card).getByText('HeroDrop.gold.page.member')).toBeInTheDocument();
-      expect(within(card).queryByText(/Joining Gold opens/)).toBeNull();
+      expect(within(card).queryByText(/^Opens/)).toBeNull();
       expect(
         within(card).getByRole('link', { name: 'HeroDrop.premium.manageMembership' })
       ).toBeVisible();
@@ -432,14 +426,14 @@ describe('The membership page and HeroDrop Gold', () => {
       const card = goldCard(container);
       const button = within(card).getByRole('link', { name: 'HeroDrop.gold.page.join' });
       expect(button.getAttribute('href').startsWith(JOIN)).toBe(true);
-      expect(within(card).queryByText(/Joining Gold opens/)).toBeNull();
+      expect(within(card).queryByText(/^Opens/)).toBeNull();
     });
 
     it('keeps "not open yet" once buying is open and the join link is empty', async () => {
       const { container } = await renderClosed(launch('open'), gold({ joinUrl: '' }));
       const card = goldCard(container);
       expect(within(card).getByText('HeroDrop.gold.page.notOpen')).toBeInTheDocument();
-      expect(within(card).queryByText(/Joining Gold opens/)).toBeNull();
+      expect(within(card).queryByText(/^Opens/)).toBeNull();
     });
   });
 

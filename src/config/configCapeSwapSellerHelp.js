@@ -1,5 +1,5 @@
-// CapeSwap: Seller help, at /help/sellers (fix #40 of the "50 fixes" job): the 15 questions
-// sellers ask most.
+// CapeSwap: Seller help, at /help/sellers (fix #40 of the "50 fixes" job): the questions sellers
+// ask most.
 //
 // HOW TO EDIT (the same as the Customer Service page, configHeroDropHelp.js)
 // - Change a question or an answer: edit its words between the quotes, save the file.
@@ -90,6 +90,36 @@ const sellerBadgeQuestion =
           `Your profile shows how far along you are, for example "7 of ${sellerStats.SALES_FOR_TRUSTED_BADGE} qualifying sales". Once you have the badge, it shows next to your @name on your shop and on every listing.`,
         ],
       };
+
+// The question about seller ranks (Rival Radar, finding 5): Rookie, Hero and Legend, with the
+// numbers from configCapeSwapTrust.js, the ones the daily rank job follows
+// (util/capeswapRanksCore.js). Left out while ranks are switched off.
+const ranks = trust.ranks || {};
+const monthsOf = d => Math.max(1, Math.round(d / 30.4));
+const fakesLine = max =>
+  max > 0 ? `at most ${max} confirmed ${max === 1 ? 'fake' : 'fakes'}` : 'no confirmed fakes';
+const sellerRankQuestions =
+  trust.switches?.ranks === true
+    ? [
+        {
+          id: 'seller-ranks',
+          question: 'What are the seller ranks: Rookie, Hero and Legend?',
+          answer: [
+            `Your rank comes from your last ${monthsOf(
+              ranks.days || 365
+            )} months of selling. CapeSwap checks it again every day.`,
+            [
+              'Rookie: where every seller starts.',
+              `Hero: ${ranks.hero.sellerSales} or more completed sales and ${ranks.hero.sellerMinPositivePercent}% or more positive reviews.`,
+              `Legend: ${ranks.legend.sellerSales} or more completed sales, ${
+                ranks.legend.sellerMinPositivePercent
+              }% or more positive reviews and ${fakesLine(ranks.legend.sellerMaxConfirmedFakes)}.`,
+            ],
+            'Hero and Legend show as a frame around your profile photo. [See every badge and rank](badges).',
+          ],
+        },
+      ]
+    : [];
 
 // "How and when do I get paid?": when the payout is sent. While launch basics Build 5 is on, the
 // line in afterDeliveryLines (below) shows in its place (SellerHelpPage.js).
@@ -231,6 +261,7 @@ const configCapeSwapSellerHelp = {
         'How a seller sends their side is not written elsewhere: the answer says the order chat plus an email with photos, like the buyer side. Check it matches how your team works claims.',
     },
     sellerBadgeQuestion,
+    ...sellerRankQuestions,
     {
       id: 'ebay',
       question: 'Can I bring my eBay listings over?',
@@ -283,6 +314,7 @@ const configCapeSwapSellerHelp = {
   links: {
     ...help.links,
     importListings: { page: 'CapeSwapEbayImportPage' },
+    badges: { page: 'BadgeGuidePage' },
     prohibitedItems: { page: 'ProhibitedItemsPage' },
     customerService: { page: 'CustomerServicePage' },
   },

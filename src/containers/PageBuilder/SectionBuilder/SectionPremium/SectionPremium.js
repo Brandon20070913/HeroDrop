@@ -16,8 +16,10 @@ import {
   isPremiumMember,
   isPremiumOn,
 } from '../../../../util/heroDropPremium';
+import { isGoldOn } from '../../../../util/heroDropGold';
 import { ExternalLink, NamedLink, StickerTag } from '../../../../components';
 
+import GoldHomeCard from './GoldHomeCard';
 import css from './SectionPremium.module.css';
 
 // One small line drawing per perk. They are drawn here, so no icon package is needed.
@@ -90,6 +92,9 @@ const IconMember = () => (
  * Everything in it comes from config/configHeroDropPremium.js. While Premium is switched off
  * there, this draws nothing. The rewards perk shows only while Rewards is switched on.
  *
+ * Beside it (under it on a phone) sits the Gold card, while Gold is switched on
+ * (GoldHomeCard.js; Rival Radar, finding 7).
+ *
  * Paying is not done here. The Premium page links to Stripe's own payment pages.
  *
  * The home page gives the panel its place by itself. A section with the ID "premium" in
@@ -128,6 +133,7 @@ const SectionPremium = props => {
   }
 
   const titleId = `${sectionId || 'premium'}-title`;
+  const hasGold = isGoldOn();
   const prices = getPremiumPrices(premiumConfig);
   const rewards = getPremiumRewards(premiumConfig);
   const perks = getPremiumPerks(premiumConfig);
@@ -171,7 +177,7 @@ const SectionPremium = props => {
       className={classNames(rootClassName || css.root, className)}
       aria-labelledby={titleId}
     >
-      <div className={css.content}>
+      <div className={classNames(css.content, { [css.withGold]: hasGold })}>
         <div className={css.panel}>
           <div className={css.head}>
             <div className={css.intro}>
@@ -217,6 +223,7 @@ const SectionPremium = props => {
             ))}
           </ul>
         </div>
+        {hasGold ? <GoldHomeCard titleId={`${sectionId || 'premium'}-gold-title`} /> : null}
       </div>
     </section>
   );

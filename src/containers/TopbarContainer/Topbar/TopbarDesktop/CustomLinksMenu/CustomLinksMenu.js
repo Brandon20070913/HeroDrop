@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
+import { SELL_FORM_ROUTE } from '../../../../../util/capeswapSellLink';
+
 import PriorityLinks, { CreateListingMenuLink } from './PriorityLinks';
 import LinksMenu from './LinksMenu';
 
@@ -14,7 +16,7 @@ const createListingLinkConfigMaybe = (intl, showLink) =>
           text: intl.formatMessage({ id: 'TopbarDesktop.createListing' }),
           type: 'internal',
           route: {
-            name: 'NewListingPage',
+            name: SELL_FORM_ROUTE,
           },
           highlight: true,
         },

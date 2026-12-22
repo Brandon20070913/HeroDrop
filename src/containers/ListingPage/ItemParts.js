@@ -33,6 +33,7 @@ import {
   showsGoldItemNote,
 } from '../../util/heroDropGold';
 import { getPremiumPagePath, isPremiumOn } from '../../util/heroDropPremium';
+import { useBuyingClosed } from '../../util/capeswapLaunchMode';
 import { richText } from '../../util/richText';
 import { stringify } from '../../util/urlHelpers';
 
@@ -168,6 +169,7 @@ export const ItemGoldNote = props => {
     setMounted(true);
   }, []);
   const { price, isAuthenticated } = props;
+  const buyingClosed = useBuyingClosed();
 
   // Gold's numbers are in US dollars
   if (!price || price.currency !== 'USD' || !showsGoldItemNote(price.amount)) {
@@ -178,7 +180,8 @@ export const ItemGoldNote = props => {
   const hasMembershipPage = isPremiumOn();
   // Signed in, as far as this draw may know: only after the page has loaded (see above)
   const isSignedIn = mounted && isAuthenticated;
-  const link = !hasMembershipPage ? null : isSignedIn ? (
+  // While buying is closed nobody can join Gold yet, so a visitor is not asked to sign up for it
+  const link = !hasMembershipPage ? null : isSignedIn || buyingClosed ? (
     <NamedLink name="PremiumPage" to={{ hash: `#${GOLD_ANCHOR}` }} className={css.goldNoteLink}>
       <FormattedMessage id="HeroDrop.gold.item.link" />
     </NamedLink>

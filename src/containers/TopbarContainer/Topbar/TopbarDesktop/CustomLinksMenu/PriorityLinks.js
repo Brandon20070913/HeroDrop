@@ -2,8 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage } from '../../../../../util/reactIntl';
+import { SELL_FORM_ROUTE } from '../../../../../util/capeswapSellLink';
 
-import { ExternalLink, NamedLink } from '../../../../../components';
+import { ExternalLink, NamedLink, SellLink } from '../../../../../components';
 
 import css from './PriorityLinks.module.css';
 
@@ -16,11 +17,11 @@ import css from './PriorityLinks.module.css';
 export const CreateListingMenuLink = props => {
   return (
     <div className={props.customLinksMenuClass}>
-      <NamedLink name="NewListingPage" className={classNames(css.priorityLink, css.highlight)}>
+      <SellLink className={classNames(css.priorityLink, css.highlight)}>
         <span className={css.priorityLinkLabel}>
           <FormattedMessage id="TopbarDesktop.createListing" />
         </span>
-      </NamedLink>
+      </SellLink>
     </div>
   );
 };
@@ -41,10 +42,12 @@ const PriorityLink = ({ linkConfig }) => {
   if (type === 'internal' && route) {
     // Internal link
     const { name, params, to } = route || {};
+    // A link to the sell form follows the site's sell link rule
+    const PageLink = name === SELL_FORM_ROUTE ? SellLink : NamedLink;
     return (
-      <NamedLink name={name} params={params} to={to} className={classes} id={id}>
+      <PageLink name={name} params={params} to={to} className={classes} id={id}>
         <span className={css.priorityLinkLabel}>{text}</span>
-      </NamedLink>
+      </PageLink>
     );
   }
   return (

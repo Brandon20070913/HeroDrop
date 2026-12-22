@@ -16,6 +16,7 @@ import {
 import configHeroDrop from '../../config/configHeroDrop';
 
 import NamedLink from '../NamedLink/NamedLink';
+import SellLink from '../SellLink/SellLink';
 import GrandOpeningTermsLink from '../GrandOpeningTermsLink/GrandOpeningTermsLink';
 
 import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
@@ -145,9 +146,9 @@ const AnnouncementBar = props => {
     buyingOpens: (
       <>
         <FormattedMessage id="HeroDrop.launchMode.topBar" values={{ date: buyingOpensDate }} />{' '}
-        <NamedLink name="NewListingPage" className={css.link}>
+        <SellLink className={css.link}>
           <FormattedMessage id="HeroDrop.launchMode.topBarLink" />
-        </NamedLink>
+        </SellLink>
       </>
     ),
   };

@@ -25,6 +25,7 @@ import {
   MenuContent,
   MenuItem,
   NamedLink,
+  SellLink,
 } from '../../../../components';
 
 import { useMegaMenu } from '../../../../components/MegaMenu/useMegaMenu';
@@ -145,9 +146,9 @@ const TranslateLink = ({ linkConfig, intl, marketplaceName }) => {
 // HeroDrop: the red pill. It is the template's "post a new listing" link with its own label.
 const CreateListingLink = () => {
   return (
-    <NamedLink id="create-listing-link" name="NewListingPage" className={css.createListingLink}>
+    <SellLink id="create-listing-link" className={css.createListingLink}>
       <FormattedMessage id="TopbarDesktop.createListing" />
-    </NamedLink>
+    </SellLink>
   );
 };
 

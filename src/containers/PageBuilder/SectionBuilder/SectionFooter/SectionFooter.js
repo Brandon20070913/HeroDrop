@@ -10,8 +10,9 @@ import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { getPolicyLinkProps } from '../../../../util/heroDropPolicy';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import { isLaunchBasicOnIn } from '../../../../util/capeswapLaunchBasics';
+import { SELL_FORM_ROUTE } from '../../../../util/capeswapSellLink';
 
-import { ExternalLink, LinkedLogo, NamedLink } from '../../../../components';
+import { ExternalLink, LinkedLogo, NamedLink, SellLink } from '../../../../components';
 
 import Field from '../../Field';
 import { Link } from '../../Primitives/Link';
@@ -242,18 +243,22 @@ const SectionFooter = props => {
                       {...groupProps(group)}
                       title={intl.formatMessage({ id: group.title })}
                     >
-                      {group.links.map(link => (
-                        <li key={link.label} className={css.linkItem}>
-                          <NamedLink
-                            name={link.page}
-                            params={link.params}
-                            to={link.hash ? { hash: `#${link.hash}` } : {}}
-                            className={css.link}
-                          >
-                            <FormattedMessage id={link.label} />
-                          </NamedLink>
-                        </li>
-                      ))}
+                      {group.links.map(link => {
+                        // "Start selling" follows the site's sell link rule
+                        const PageLink = link.page === SELL_FORM_ROUTE ? SellLink : NamedLink;
+                        return (
+                          <li key={link.label} className={css.linkItem}>
+                            <PageLink
+                              name={link.page}
+                              params={link.params}
+                              to={link.hash ? { hash: `#${link.hash}` } : {}}
+                              className={css.link}
+                            >
+                              <FormattedMessage id={link.label} />
+                            </PageLink>
+                          </li>
+                        );
+                      })}
                     </LinkGroup>
                   ))}
             </div>

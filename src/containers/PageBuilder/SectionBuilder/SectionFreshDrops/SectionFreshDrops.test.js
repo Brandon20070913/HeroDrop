@@ -139,7 +139,7 @@ describe('SectionFreshDrops', () => {
       ignore: false,
     });
     expect(cards).toHaveLength(1);
-    expect(cards[0].closest('a')).toHaveAttribute('href', '/l/new');
+    expect(cards[0].closest('a')).toHaveAttribute('href', '/sell');
     expect(cards[0].closest('a')).not.toHaveAttribute('tabindex');
     expect(cards[0].closest('a')).not.toHaveAttribute('aria-hidden');
     expect(screen.getAllByRole('link', { name: /sellTitle/ })).toHaveLength(1);

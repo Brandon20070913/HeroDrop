@@ -40,3 +40,33 @@ export const savedRankOf = user => {
 };
 
 export const isLegend = user => savedRankOf(user) === LEGEND;
+
+/** Days as whole months, for "the last 12 months" */
+export const monthsOf = days => Math.max(1, Math.round(days / 30.4));
+
+/** The months a rank looks back over */
+export const rankMonths = () => monthsOf(configCapeSwapTrust.ranks?.days || 365);
+
+/**
+ * The numbers each rank's rule names, read from the config so the words follow the rules
+ * (util/capeswapRanksCore.js). For the badge guide and the Sell page.
+ *
+ * @returns {Object} one entry for each rank
+ */
+export const rankRuleValues = () => {
+  const r = configCapeSwapTrust.ranks || {};
+  return {
+    [ROOKIE]: { sales: r.hero?.sellerSales, orders: r.hero?.buyerOrders },
+    [HERO]: {
+      sales: r.hero?.sellerSales,
+      percent: r.hero?.sellerMinPositivePercent,
+      orders: r.hero?.buyerOrders,
+    },
+    [LEGEND]: {
+      sales: r.legend?.sellerSales,
+      percent: r.legend?.sellerMinPositivePercent,
+      fakes: r.legend?.sellerMaxConfirmedFakes,
+      orders: r.legend?.buyerOrders,
+    },
+  };
+};

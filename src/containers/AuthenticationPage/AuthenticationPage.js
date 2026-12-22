@@ -20,6 +20,7 @@ import { useFeature22 } from '../../util/capeswapFeatures22';
 import { InviteSignupNote } from '../../components/CapeSwapDeals/InviteKeeper';
 import { clearJustSignedUp, isJustSignedUp, markJustSignedUp } from '../../util/capeswapHeroes';
 import { rememberAfterEmailConfirm } from '../../util/capeswapAuthReturn';
+import { isListingStartPath } from '../../util/capeswapSellLink';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
 import { sendVerificationEmail } from '../../ducks/user.duck';
 import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
@@ -61,10 +62,6 @@ import SocialLoginButtons from './SocialLoginButtons/SocialLoginButtons';
 import { TOS_ASSET_NAME, PRIVACY_POLICY_ASSET_NAME } from './AuthenticationPage.duck';
 
 import css from './AuthenticationPage.module.css';
-
-// The sell form's address (routeConfiguration.js, NewListingPage). "Start selling" on the Sell
-// page sends visitors to sign up with this as the page to come back to.
-const isSellFormPath = from => typeof from === 'string' && from.split(/[?#]/)[0] === '/l/new';
 
 const getTabHeading = ({ messageId, isSelected }) => {
   return (
@@ -583,9 +580,9 @@ const AuthenticationPage = props => {
   const signupFrom = props.location?.state?.from || null;
   const submitSignup = useCallback(
     params => {
-      // Rival Radar fixes, round 1: someone who signs up from "Start selling" goes straight to
-      // the sell form, so the hero picker is not offered to them
-      if (!isSellFormPath(signupFrom)) {
+      // Rival Radar fixes: someone who signs up from "Start selling" or to import their eBay
+      // listings goes straight there, so the hero picker is not offered to them
+      if (!isListingStartPath(signupFrom)) {
         markJustSignedUp();
       }
       rememberAfterEmailConfirm(signupFrom);

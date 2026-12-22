@@ -7,6 +7,7 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
 import { parse, stringify } from '../../util/urlHelpers';
 import { openPopupStep } from '../../util/capeswapModalHistory';
+import { useSellLink } from '../../util/capeswapSellLink';
 
 import css from './BottomBar.module.css';
 
@@ -38,7 +39,8 @@ export const showsBottomBar = routeName => BOTTOM_BAR_PAGES.includes(routeName);
 const TABS = [
   { id: 'home', to: 'LandingPage', current: ['LandingPage'] },
   { id: 'search', to: 'SearchPage', current: ['SearchPage', 'SearchPageWithListingType'] },
-  { id: 'sell', to: 'NewListingPage', current: [] },
+  // Where Sell goes depends on who taps it (util/capeswapSellLink.js)
+  { id: 'sell', sells: true, current: [] },
   { id: 'hearts', to: 'FavoriteListingsPage', current: ['FavoriteListingsPage'] },
   // User friction X4: Account opens the phone menu (the top bar's ☰), with Messages, the
   // settings and Sign out, or Sign up and Log in for a visitor. It used to open Contact
@@ -93,6 +95,7 @@ const BottomBar = props => {
   const routeConfiguration = useRouteConfiguration();
   const history = useHistory();
   const location = useLocation();
+  const sellLink = useSellLink();
 
   // Opens the phone menu on top of this page, keeping the page's own address parts (a search's
   // filters, say), the same way the top bar's ☰ button does
@@ -109,6 +112,10 @@ const BottomBar = props => {
       return tab;
     }
     try {
+      if (tab.sells) {
+        const pathname = pathByRouteName(sellLink.name, routeConfiguration);
+        return { ...tab, path: { pathname, ...sellLink.to } };
+      }
       return { ...tab, path: pathByRouteName(tab.to, routeConfiguration) };
     } catch (e) {
       return null;

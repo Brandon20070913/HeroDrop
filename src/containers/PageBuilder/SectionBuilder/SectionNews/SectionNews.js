@@ -9,11 +9,11 @@ import antonLatinUrl from '../../../../../node_modules/@fontsource/anton/files/a
 
 import { useConfiguration } from '../../../../context/configurationContext';
 import newsSettings from '../../../../config/configHeroDropNews';
-import { useSelector } from 'react-redux';
-import { sealedSettingsOf } from '../../../../ducks/capeswapSealed.duck';
+import configHomeSections from '../../../../config/configHomeSections';
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { formatMoneyShort } from '../../../../util/currency';
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
+import { heroTrustPoints } from '../../../../util/capeswapHeroPoints';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import {
   dayInTimeZone,
@@ -22,8 +22,9 @@ import {
   isGrandOpeningPromoOn,
   rememberPromoCode,
 } from '../../../../util/heroDropPromo';
-import { NamedLink, ResponsiveImage } from '../../../../components';
+import { NamedLink, ResponsiveImage, SellLink } from '../../../../components';
 import GrandOpeningTermsLink from '../../../../components/GrandOpeningTermsLink/GrandOpeningTermsLink';
+import PerkIcon from '../../../../components/PerkIcon/PerkIcon';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 import Field, { hasDataInFields, validProps } from '../../Field';
@@ -39,11 +40,11 @@ import {
 
 const { Money } = sdkTypes;
 
-// The launch announcement's words are in Inter, the site's font (public/index.html loads it from
-// these addresses). On a phone or a narrow tablet those words decide the slider's height, so the
-// slide asks for both weights it uses (regular, and semibold for the yellow words and the button)
-// as early as its headline font: then the words are usually drawn in Inter from the first paint
-// and don't move when it arrives.
+// The first slide's and the launch announcement's words are in Inter, the site's font
+// (public/index.html loads it from these addresses). They are the first thing on the page, and on
+// a phone or a narrow tablet they decide the slider's height, so the slider asks for the weights
+// it uses as early as the announcement's headline font: then the words are usually drawn in Inter
+// from the first paint and don't move when it arrives.
 const INTER_FILES = [
   'https://assets-sharetribecom.sharetribe.com/webfonts/inter/static-web/Inter-Regular.woff2',
   'https://assets-sharetribecom.sharetribe.com/webfonts/inter/static-web/Inter-SemiBold.woff2',
@@ -187,7 +188,13 @@ const isFocusVisible = event => {
  * config/configHeroDropNews.js are shown. The home page adds the slider's place by itself
  * (LandingPage.js).
  *
- * While buying is closed (LAUNCH_MODE sellers_only) the launch announcement comes first, then
+ * The first slide says what CapeSwap is (Rival Radar, finding 9): the headline, one line, three
+ * short chips, "Start selling" and "Browse listings" ("Shop now" once buying is open). It is the
+ * home page's one hero, so its headline is the page's <h1>. It is centered in the slider, so the
+ * headline, the chips and both buttons show without scrolling on a computer and on a phone. Its
+ * switch is sections.hero in config/configHomeSections.js.
+ *
+ * While buying is closed (LAUNCH_MODE sellers_only) the launch announcement comes second, then
  * "Buying opens ...". The announcement has its own look: near black, the headline in the poster
  * font Anton, the headline next to the words on wide screens and above them on narrow ones.
  *
@@ -226,12 +233,10 @@ const SectionNews = props => {
   const config = useConfiguration();
   const fieldOptions = pickFieldOptions(options);
 
-  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, "Buying opens ..." comes first
-  // and the grand opening offer slide waits for opening day.
+  // CapeSwap launch switch (LAUNCH_MODE): while buying is closed, "Buying opens ..." comes before
+  // the other slides and the grand opening offer slide waits for opening day.
   const buyingClosed = useBuyingClosed();
   const buyingOpens = useBuyingOpens();
-  // Sealed item protection: the Guarantee slide says that claims need proof
-  const sealedOn = useSelector(sealedSettingsOf).on;
   const buyingOpensDate = formatBuyingOpens(intl, buyingOpens);
   const offerShows = showOffer && !buyingClosed;
 
@@ -257,8 +262,13 @@ const SectionNews = props => {
           values: { date: buyingOpensDate },
         }
       : null;
-  // The launch announcement ("FINALLY, CAPESWAP IS HERE!") is the very first slide, and only
-  // while buying is closed: it says "prelaunch for sellers only", so it goes away by itself when
+  // What CapeSwap is: always the first slide
+  const introSlide =
+    settings?.introSlide && configHomeSections.sections?.hero !== false
+      ? { ...settings.introSlide, key: settings.introSlide.id, intro: true }
+      : null;
+  // The launch announcement ("FINALLY, CAPESWAP IS HERE!") is the second slide, and only while
+  // buying is closed: it says "prelaunch for sellers only", so it goes away by itself when
   // LAUNCH_MODE is open.
   const announcementSlide =
     buyingClosed && settings?.launchAnnouncementSlide
@@ -268,7 +278,9 @@ const SectionNews = props => {
           announcement: true,
         }
       : null;
-  const slides = [announcementSlide, launchSlide, ...shownSlides].filter(slide => !!slide);
+  const slides = [introSlide, announcementSlide, launchSlide, ...shownSlides].filter(
+    slide => !!slide
+  );
   const count = slides.length;
   const seconds = Number(settings?.secondsPerSlide) > 0 ? Number(settings.secondsPerSlide) : null;
 
@@ -480,7 +492,7 @@ const SectionNews = props => {
   const moneyValues = { sellerFee: getMoneyPercents().sellerFee };
   const starterParts = slide => ({
     title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }, slide.values) : '',
-    lines: [...(slide.textKeys || []), ...(sealedOn ? slide.sealedTextKeys || [] : [])].map(id =>
+    lines: (slide.textKeys || []).map(id =>
       intl.formatMessage({ id }, { ...moneyValues, ...slide.values })
     ),
     button:
@@ -492,8 +504,7 @@ const SectionNews = props => {
   });
 
   // The words of the launch announcement. "<hl>...</hl>" in a paragraph makes those words yellow.
-  // The button goes where the Sell button in the top bar goes: the Sell page, through sign up
-  // for a visitor who is signed out.
+  // The button goes where the Sell button in the top bar goes (util/capeswapSellLink.js).
   const highlight = chunks => <strong className={css.highlight}>{chunks}</strong>;
   const announcementParts = slide => ({
     title: slide.titleKey ? intl.formatMessage({ id: slide.titleKey }) : '',
@@ -503,9 +514,9 @@ const SectionNews = props => {
       </p>
     )),
     button: slide.buttonKey ? (
-      <NamedLink name="NewListingPage" className={classNames(css.button, css.announcementButton)}>
+      <SellLink className={classNames(css.button, css.announcementButton)}>
         {intl.formatMessage({ id: slide.buttonKey })}
-      </NamedLink>
+      </SellLink>
     ) : null,
   });
 
@@ -535,9 +546,9 @@ const SectionNews = props => {
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
-      {announcementSlide ? (
+      {introSlide || announcementSlide ? (
         <Helmet>
-          {[antonLatinUrl, ...INTER_FILES].map(href => (
+          {[...(announcementSlide ? [antonLatinUrl] : []), ...INTER_FILES].map(href => (
             <link
               key={href}
               rel="preload"
@@ -582,6 +593,57 @@ const SectionNews = props => {
               ),
               ...(isActive ? {} : { 'aria-hidden': 'true', inert: '' }),
             };
+
+            if (slide.intro) {
+              return (
+                <div
+                  key={slide.key}
+                  className={classNames(css.slide, css.ink, css.intro, slideClasses)}
+                  {...slideProps}
+                >
+                  <div className={css.introWords}>
+                    <h1 className={css.introTitle}>
+                      <FormattedMessage id={slide.titleKey} />
+                    </h1>
+                    {slide.textKey ? (
+                      <p className={css.introLine}>
+                        <FormattedMessage id={slide.textKey} />
+                      </p>
+                    ) : null}
+                    <ul className={css.introChips} role="list">
+                      {heroTrustPoints().map(point => (
+                        <li key={point.id} className={css.introChip}>
+                          <PerkIcon name={point.icon} size={18} className={css.introChipIcon} />
+                          <span>
+                            <FormattedMessage
+                              id={`HeroDrop.capeswapHero.point.${point.id}`}
+                              values={point.values}
+                            />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className={css.introButtons}>
+                      <SellLink className={classNames(css.button, css.introButton)}>
+                        <FormattedMessage id="HeroDrop.capeswapHero.startSelling" />
+                      </SellLink>
+                      <NamedLink
+                        name="SearchPage"
+                        className={classNames(css.button, css.introButton, css.introBrowse)}
+                      >
+                        <FormattedMessage
+                          id={
+                            buyingClosed
+                              ? 'HeroDrop.capeswapHero.browse'
+                              : 'HeroDrop.capeswapHero.shopNow'
+                          }
+                        />
+                      </NamedLink>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
 
             if (slide.announcement) {
               const { title, paragraphs, button } = announcementParts(slide);
