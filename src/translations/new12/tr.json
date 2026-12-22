@@ -2662,7 +2662,6 @@
     "HeroDrop.new12.shipsFrom.state": "Eyalet",
     "HeroDrop.new12.spelling.didYouMean": "Bunu mu demek istediniz: {link}?",
     "HeroDrop.new12.suggestions.label": "Öneriler",
-    "HeroDrop.new12.suggestions.searchAll": "“{words}” için ara",
     "HeroDrop.newLink.failed": "Şu an yeni bağlantı gönderemedik. Lütfen bir dakika sonra tekrar deneyin.",
     "HeroDrop.newLink.send": "Bana yeni bağlantı e-postala",
     "HeroDrop.newLink.sent": "Tamam! {email} adresine yeni bir bağlantı gönderdik. Ulaşması birkaç dakika sürebilir.",

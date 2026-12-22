@@ -2165,7 +2165,6 @@
     "HeroDrop.new12.shipsFrom.state": "Штат",
     "HeroDrop.new12.spelling.didYouMean": "Возможно, вы имели в виду {link}?",
     "HeroDrop.new12.suggestions.label": "Подсказки",
-    "HeroDrop.new12.suggestions.searchAll": "Искать «{words}»",
     "HeroDrop.newLink.failed": "Сейчас не удалось отправить новую ссылку. Пожалуйста, попробуйте через минуту.",
     "HeroDrop.newLink.send": "Отправить мне новую ссылку",
     "HeroDrop.newLink.sent": "Готово! Мы отправили новую ссылку на {email}. Письмо может идти несколько минут.",
