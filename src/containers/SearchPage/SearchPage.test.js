@@ -319,6 +319,10 @@ const getSearchParams = config => {
       'publicData.grade',
       'publicData.gradingCompany',
       'publicData.gradeScore',
+      // CapeSwap search filters (RR-12)
+      'publicData.gradeTimes10',
+      'publicData.maker',
+      'publicData.capeswapOffersOff',
       // CapeSwap Exactly this item: the "Exact match" label
       'publicData.itemNumber',
       // These help rendering of 'purchase' listings,
@@ -934,6 +938,57 @@ describe('Duck', () => {
 
   // CapeSwap Price Check (Build 5, PRICE_CHECK): "sold=1" in the address is the page's own
   // "Sold" switch. Sharetribe's listing search must never get it, with the build on or off.
+  describe('CapeSwap search filters (RR-12)', () => {
+    const run = (search, offers = true) => {
+      const query = jest.fn(() => Promise.resolve(fakeResponse([l1])));
+      const sdk = { listings: { query } };
+      const getState = () => ({
+        ...initialState,
+        user: { currentUser: null },
+        capeswapBuying: { switches: { offers } },
+      });
+      const openConfig = {
+        ...config,
+        accessControl: { ...config.accessControl, marketplace: { private: false } },
+      };
+      const dispatch = createFakeDispatch(getState, sdk);
+      return loadData(null, search, openConfig)(dispatch, getState, sdk).then(() => {
+        const actions = dispatchedActions(dispatch);
+        return { params: query.mock.calls[0][0], finished: actions[actions.length - 1] };
+      });
+    };
+
+    it('sends the grade range with its end counted in, the makers and the offers answer', async () => {
+      const { params, finished } = await run(
+        '?pub_gradingCompany=cgc&pub_gradeTimes10=96%2C98&pub_maker=lego%2Cfunko&pub_capeswapOffersOff=false&page=2&sort=price'
+      );
+      expect(params).toMatchObject({
+        pub_gradeTimes10: '96,99',
+        pub_maker: 'lego,funko',
+        pub_capeswapOffersOff: 'false',
+      });
+      // What the item counts start from
+      expect(finished.meta.countQuery).toEqual({
+        pub_gradingCompany: 'cgc',
+        pub_gradeTimes10: '96,99',
+        pub_maker: 'lego,funko',
+        pub_capeswapOffersOff: 'false',
+        minStock: 1,
+        stockMode: 'match-undefined',
+      });
+    });
+
+    it('leaves out what the page does not offer', async () => {
+      const { params } = await run(
+        '?pub_gradeTimes10=96%2C98&pub_maker=nobody&pub_capeswapOffersOff=false',
+        false
+      );
+      ['pub_gradeTimes10', 'pub_maker', 'pub_capeswapOffersOff'].forEach(name =>
+        expect(params).not.toHaveProperty(name)
+      );
+    });
+  });
+
   describe('CapeSwap Price Check: the "Sold" switch', () => {
     const openConfig = { ...config, accessControl: { marketplace: { private: false } } };
     const stateWith = switches => () => ({

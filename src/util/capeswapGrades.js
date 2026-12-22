@@ -13,6 +13,7 @@ import {
   gradeIndexOf,
   availableGrades,
   gradedFactsOf,
+  cleanGradeScore,
   cleanCertNumber,
   compactCertNumber,
   needsFlawsNote,
@@ -279,6 +280,70 @@ export const gradedInitialValues = publicData => {
     capeswapGradeScore: facts?.score || '',
     capeswapCertNumber: certNumber || '',
   };
+};
+
+/**
+ * CapeSwap search filters (RR-12): what the AI read of the grade, for the seller to check in
+ * the price step. Only for a draft the seller hasn't checked yet.
+ *
+ * - Snap and list keeps what the slab's label clearly shows in the draft's private notes
+ *   (capeswapAi.gradedGuess). It fills the boxes while the listing has no graded answers.
+ * - The eBay import fills the fields themselves, when the seller's file says them.
+ *
+ * @param {Object?} listing an own listing
+ * @returns {{ values: Object, notes: Object }} form values, and the notes for the "AI
+ *   suggestion" mark (form name => { value, confidence })
+ */
+export const gradedSuggestionOf = listing => {
+  const { state, publicData, privateData } = listing?.attributes || {};
+  const ai = privateData?.capeswapAi;
+  const none = { values: {}, notes: {} };
+  if (state !== 'draft' || ai?.needsReview !== true) {
+    return none;
+  }
+  const saved = gradedInitialValues(publicData);
+  const guess = ai.gradedGuess;
+  const isGuess = saved.capeswapGraded !== 'yes' && !!cleanGradeScore(guess?.score);
+  const values = isGuess
+    ? gradedInitialValues({
+        [FIELDS.gradingCompany]: guess.company,
+        [FIELDS.gradeScore]: guess.score,
+        [FIELDS.certNumber]: guess.certNumber,
+      })
+    : {};
+  const filledByImport = [
+    ['capeswapGradingCompany', FIELDS.gradingCompany],
+    ['capeswapGradeScore', FIELDS.gradeScore],
+    ['capeswapCertNumber', FIELDS.certNumber],
+  ].filter(([, key]) => ai.source === 'ebay' && (ai.aiFilledFields || []).includes(key));
+  const marked = isGuess
+    ? values
+    : filledByImport.reduce((all, [name]) => ({ ...all, [name]: saved[name] }), {});
+  const notes = Object.entries(marked)
+    .filter(([name, value]) => name !== 'capeswapGraded' && !!value)
+    .reduce((all, [name, value]) => ({ ...all, [name]: { value, confidence: 'high' } }), {});
+  return { values, notes };
+};
+
+/**
+ * What Snap and list keeps of a graded item: { gradedGuess: { company, score, certNumber } }
+ * when the slab's label clearly shows the grade, else nothing.
+ *
+ * @param {Object?} fields the suggestion's fields ({ key: { value, confidence } })
+ * @returns {Object}
+ */
+export const gradedGuessOf = fields => {
+  const sure = key => (fields?.[key]?.confidence === 'high' ? fields[key].value : null);
+  const score = cleanGradeScore(sure(FIELDS.gradeScore));
+  return score
+    ? {
+        gradedGuess: {
+          company: sure(FIELDS.gradingCompany),
+          score,
+          certNumber: cleanCertNumber(sure(FIELDS.certNumber)),
+        },
+      }
+    : {};
 };
 
 /**

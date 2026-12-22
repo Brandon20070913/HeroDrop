@@ -1,0 +1,67 @@
+/* CapeSwap search filters (RR-12): one row of the filter column with a switch at its end. The
+   row is like the heading of the other groups (FilterPlain), the switch like Family Mode's. */
+.root {
+  padding: 6px 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+.label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.track {
+  position: relative;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 38px;
+  height: 22px;
+  border: 1.5px solid var(--hd-text-3);
+  border-radius: 11px;
+  transition: background-color 0.15s ease;
+}
+
+.thumb {
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--hd-text-3);
+  transition: transform 0.15s ease;
+}
+
+.row[aria-checked='true'] .track {
+  border-color: var(--hd-ink);
+  background-color: var(--hd-ink);
+}
+
+.row[aria-checked='true'] .thumb {
+  transform: translateX(15px);
+  background-color: var(--hd-white);
+}

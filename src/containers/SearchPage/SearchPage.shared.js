@@ -51,6 +51,10 @@ const validURLParamForListingTypeData = (listingTypes, param) => {
   return foundListingType && listingTypeValue ? { pub_listingType: listingTypeValue } : {};
 };
 
+// CapeSwap search filters (RR-12): some filters are offered for some searches only
+const isFieldForSearch = (fieldConfig, searchParams) =>
+  typeof fieldConfig?.showWhen !== 'function' || fieldConfig.showWhen(searchParams);
+
 /**
  * Omit those listing field parameters, that are not allowed with current category selection
  *
@@ -90,8 +94,16 @@ export const omitLimitedListingFieldParams = (searchParams, filterConfigs) => {
       ? [listingTypePathParam]
       : Object.values(validListingTypeParamNames);
     const isForListingType = isFieldForListingType(currentListingType, foundConfig);
+    // CapeSwap search filters (RR-12): the grade filter goes with Comics, Trading cards or a
+    // grading company. Its part of the address leaves with them, and so does a value it
+    // couldn't have made.
+    const isForSearch =
+      isFieldForSearch(foundConfig, searchParams) &&
+      (searchParamValue == null ||
+        !foundConfig?.acceptsValue ||
+        foundConfig.acceptsValue(searchParamValue, searchParams));
     const searchParamMaybe =
-      !foundConfig || (foundConfig && isForCategory && isForListingType)
+      !foundConfig || (foundConfig && isForCategory && isForListingType && isForSearch)
         ? { [searchParamKey]: searchParamValue }
         : {};
     return { ...picked, ...searchParamMaybe };
@@ -458,7 +470,9 @@ export const pickListingFieldFilters = params => {
   const pickedFields = listingFields.reduce((picked, fieldConfig) => {
     const isTargetCategory = isFieldForCategory(currentCategories, fieldConfig);
     const isTargetListingField = isFieldForListingType(currentListingType, fieldConfig);
-    return isTargetCategory && isTargetListingField ? [...picked, fieldConfig] : picked;
+    return isTargetCategory && isTargetListingField && isFieldForSearch(fieldConfig, searchParams)
+      ? [...picked, fieldConfig]
+      : picked;
   }, []);
   return pickedFields;
 };

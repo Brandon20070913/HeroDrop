@@ -1,12 +1,14 @@
 import React from 'react';
 import classNames from 'classnames';
 
+import { useIntl } from '../../../util/reactIntl';
 import { pickInitialValuesForFieldSelectTree } from '../../../util/search';
 
 import { FieldSelectTree } from '../../../components';
 
 import FilterPlain from '../FilterPlain/FilterPlain';
 import FilterPopup from '../FilterPopup/FilterPopup';
+import OptionCount from '../FilterCounts/OptionCount';
 
 import css from './SelectSingleFilter.module.css';
 
@@ -45,9 +47,11 @@ const getBranchPath = (primaryOptions, currentSelections) => {
  * @param {boolean} [props.showAsPopup] - Whether to show as popup
  * @param {number} [props.contentPlacementOffset] - The content placement offset
  * @param {boolean} [props.isNestedEnum] - Whether the enum is nested
+ * @param {Object} [props.optionCounts] - How many items each first-level option finds (RR-12)
  * @returns {JSX.Element}
  */
 const SelectSingleFilter = props => {
+  const intl = useIntl();
   const {
     rootClassName,
     className,
@@ -62,11 +66,23 @@ const SelectSingleFilter = props => {
     contentPlacementOffset = 0,
     onSubmit,
     getAriaLabel,
+    optionCounts,
     ...rest
   } = props;
 
   const queryParamName = getQueryParamName(queryParamNames);
   const hasInitialValues = !!initialValues && !!initialValues[queryParamName];
+
+  // CapeSwap search filters (RR-12): the number after an option of the first level
+  const countOf = (option, level) => {
+    const count = level === 1 ? optionCounts?.[option] : null;
+    return Number.isInteger(count)
+      ? {
+          node: <OptionCount count={count} />,
+          text: intl.formatMessage({ id: 'HeroDrop.filters.countSpoken' }, { count }),
+        }
+      : null;
+  };
 
   const classes = classNames(rootClassName || css.root, className);
   const labelClass = hasInitialValues ? css.labelPlainSelected : css.labelPlain;
@@ -118,7 +134,7 @@ const SelectSingleFilter = props => {
       keepDirtyOnReinitialize
       {...rest}
     >
-      <FieldSelectTree name={name} options={options} />
+      <FieldSelectTree name={name} options={options} optionExtra={countOf} />
     </FilterPopup>
   ) : (
     <FilterPlain
@@ -133,7 +149,7 @@ const SelectSingleFilter = props => {
       initialValues={pickedInitialValues}
       {...rest}
     >
-      <FieldSelectTree name={name} options={options} />
+      <FieldSelectTree name={name} options={options} optionExtra={countOf} />
     </FilterPlain>
   );
 };

@@ -37,6 +37,8 @@ describe('Launch basics, Build 2: certificate numbers', () => {
       gradeScore: '9',
       certNumber: '12',
       grade: null,
+      // RR-12: the same grade for the grade filter
+      gradeTimes10: 90,
     });
   });
 

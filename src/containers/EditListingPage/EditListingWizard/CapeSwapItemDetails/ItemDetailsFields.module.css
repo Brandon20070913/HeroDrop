@@ -39,3 +39,11 @@
     background-color: #ffffff;
   }
 }
+
+/* RR-12: "Buyers find this item under the maker Hasbro.", close under its box */
+.makerFilter {
+  margin: -10px 0 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hd-text-2);
+}

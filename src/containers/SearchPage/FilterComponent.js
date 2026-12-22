@@ -1,7 +1,13 @@
 import React from 'react';
 
 // utils
-import { SCHEMA_TYPE_ENUM, SCHEMA_TYPE_MULTI_ENUM, SCHEMA_TYPE_LONG } from '../../util/types';
+import {
+  SCHEMA_TYPE_ENUM,
+  SCHEMA_TYPE_MULTI_ENUM,
+  SCHEMA_TYPE_LONG,
+  SCHEMA_TYPE_BOOLEAN,
+} from '../../util/types';
+import { gradeLimits } from '../../util/capeswapSearchFilters';
 import { convertCategoriesToSelectTreeOptions, constructQueryParamName } from '../../util/search';
 import { useDisplayCurrency } from '../../context/displayCurrencyContext';
 
@@ -13,6 +19,9 @@ import KeywordFilter from './KeywordFilter/KeywordFilter';
 import PriceFilter from './PriceFilter/PriceFilter';
 import IntegerRangeFilter from './IntegerRangeFilter/IntegerRangeFilter';
 import SeatsFilter from './SeatsFilter/SeatsFilter';
+import GradeRangeFilter from './GradeRangeFilter/GradeRangeFilter';
+import SwitchFilter from './SwitchFilter/SwitchFilter';
+import { useOptionCounts } from './FilterCounts/FilterCounts';
 
 /**
  * FilterComponent is used to map configured filter types
@@ -37,6 +46,8 @@ const FilterComponent = props => {
   // They both have 'key' and 'schemaType' included.
   const { key, schemaType } = config;
   const { liveEdit, showAsPopup } = rest;
+  // CapeSwap search filters (RR-12): how many items each option finds, when known
+  const optionCounts = useOptionCounts(schemaType === 'category' ? `${key}1` : key);
 
   const useHistoryPush = liveEdit || showAsPopup;
   const name = key.replace(/\s+/g, '-');
@@ -66,6 +77,7 @@ const FilterComponent = props => {
           options={convertCategoriesToSelectTreeOptions(listingCategories)}
           isNestedEnum={isNestedEnum}
           getAriaLabel={getAriaLabel}
+          optionCounts={optionCounts}
           {...rest}
         />
       );
@@ -189,6 +201,7 @@ const FilterComponent = props => {
           onSubmit={getHandleChangedValueFn(useHistoryPush)}
           options={enumOptions}
           schemaType={schemaType}
+          optionCounts={optionCounts}
           {...rest}
         />
       );
@@ -216,6 +229,20 @@ const FilterComponent = props => {
       const { minimum, maximum, scope, step, filterConfig = {} } = config;
       const { label } = filterConfig;
       const queryParamNames = [constructQueryParamName(key, scope)];
+      if (filterConfig.filterType === 'GradeRangeFilter') {
+        return (
+          <GradeRangeFilter
+            label={label}
+            name={name}
+            queryParamNames={queryParamNames}
+            initialValues={initialValues(queryParamNames, liveEdit)}
+            onSubmit={getHandleChangedValueFn(useHistoryPush)}
+            limits={gradeLimits(urlQueryParams)}
+            getAriaLabel={getAriaLabel}
+            {...rest}
+          />
+        );
+      }
       return (
         <IntegerRangeFilter
           label={label}
@@ -230,6 +257,21 @@ const FilterComponent = props => {
           {...rest}
         />
       );
+    }
+    case SCHEMA_TYPE_BOOLEAN: {
+      const { scope, filterConfig = {} } = config;
+      const queryParamNames = [constructQueryParamName(key, scope)];
+      return filterConfig.filterType === 'SwitchFilter' ? (
+        <SwitchFilter
+          id={rest.id}
+          className={rest.className}
+          label={filterConfig.label}
+          onValue={filterConfig.onValue}
+          queryParamNames={queryParamNames}
+          initialValues={initialValues(queryParamNames, liveEdit)}
+          onSubmit={getHandleChangedValueFn(useHistoryPush)}
+        />
+      ) : null;
     }
     default:
       return null;

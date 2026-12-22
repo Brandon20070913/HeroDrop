@@ -276,6 +276,7 @@ export const EditListingPricingAndStockForm = props => (
         listingId,
         isLiveListing = false,
         showGraded = false,
+        gradedNotes,
       } = formRenderProps;
 
       const intl = useIntl();
@@ -336,7 +337,7 @@ export const EditListingPricingAndStockForm = props => (
             </p>
           ) : null}
           {/* CapeSwap trust rebuild (4-1): "4. Professionally graded?", then "5. Price" */}
-          {showGraded ? <GradedFields formId={formId} /> : null}
+          {showGraded ? <GradedFields formId={formId} aiNotes={gradedNotes} /> : null}
           {showGraded ? <PriceTitle /> : null}
           <FieldCurrencyInput
             // Drawn afresh when the seller's limits arrive, so the price is checked against them
