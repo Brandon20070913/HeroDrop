@@ -169,3 +169,38 @@ describe('CapeSwap protection suite: the note on a held listing', () => {
     expect(core.protectionHoldOf({})).toBe(null);
   });
 });
+
+describe('CapeSwap protection suite: a listing that was for sale before', () => {
+  const note = extra => ({
+    capeswapProtectionExisting: {
+      price: 20000,
+      images: ['a', 'b'],
+      rules: ['proofCode'],
+      ...extra,
+    },
+  });
+  const listing = {
+    publicData: { categoryLevel1: 'lego-sets', box: 'opened', contents: 'complete' },
+    priceCents: 20000,
+    imageIds: ['b', 'a'],
+  };
+
+  it('is left alone by the checks on its note only', () => {
+    expect(needs({ ...listing, metadata: note() })).toEqual(['flat-lay']);
+    expect(needs({ ...listing, metadata: note({ rules: ['proofCode', 'flatLay'] }) })).toEqual([]);
+  });
+
+  it('is checked after a new price or other photos', () => {
+    expect(needs({ ...listing, metadata: note(), priceCents: 19999 })).toContain('proof');
+    expect(needs({ ...listing, metadata: note(), imageIds: ['a'] })).toContain('proof');
+    expect(needs({ ...listing, metadata: note(), imageIds: ['a', 'b', 'c'] })).toContain('proof');
+  });
+
+  it('ignores a note that makes no sense', () => {
+    [null, 'x', { images: 'a' }, { images: ['a', 'b'], price: 20000, rules: ['x'] }].forEach(bad =>
+      expect(needs({ ...listing, metadata: { capeswapProtectionExisting: bad } })).toContain(
+        'proof'
+      )
+    );
+  });
+});

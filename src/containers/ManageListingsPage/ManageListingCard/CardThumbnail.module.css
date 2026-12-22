@@ -71,6 +71,23 @@
   }
 }
 
+/* CapeSwap protection suite: what a held listing still needs */
+.needsList {
+  max-width: 250px;
+  margin: 2px 16px 0;
+  padding-left: 18px;
+  list-style: disc;
+  text-align: left;
+
+  /* The size of the message above it (the global li style is bigger) */
+  & li {
+    margin: 4px 0 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
 .previewListingLink {
   composes: a textSmall from global;
   display: inline-block;

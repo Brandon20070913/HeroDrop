@@ -108,7 +108,7 @@ const protectionStatus = (env = process.env) =>
 const numbersNow = (env = process.env) =>
   Object.keys(config.numbers).reduce((all, name) => ({ ...all, [name]: numberOf(name, env) }), {});
 
-const LISTING_PARTS = ['proofCode', 'editionLock', 'flatLay', 'certPhoto'];
+const LISTING_PARTS = config.listingParts;
 
 /**
  * The rules for listings, as src/util/capeswapProtectionCore.js reads them.
@@ -121,8 +121,13 @@ const listingRules = (env = process.env) => ({
   },
 });
 
-const anyListingRuleOn = (env = process.env) =>
-  LISTING_PARTS.some(name => isProtectionOn(name, env));
+/**
+ * The names of the listing checks that are on.
+ */
+const listingRulesOn = (env = process.env) =>
+  LISTING_PARTS.filter(name => isProtectionOn(name, env));
+
+const anyListingRuleOn = (env = process.env) => listingRulesOn(env).length > 0;
 
 /**
  * What the browser needs (server/dataLoader.js, src/ducks/capeswapProtection.duck.js): which
@@ -142,6 +147,7 @@ module.exports = {
   isProtectionOn,
   protectionStatus,
   listingRules,
+  listingRulesOn,
   anyListingRuleOn,
   browserProtectionSettings,
   webhookSecretOf,
