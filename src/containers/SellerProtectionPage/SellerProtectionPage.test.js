@@ -88,7 +88,7 @@ describe('Launch basics, Build 4: the Seller Protection page', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Seller Protection' })
     ).toBeInTheDocument();
-    expect(screen.getByText('Last updated January 20, 2027')).toBeInTheDocument();
+    expect(screen.getByText('Last updated December 20, 2026')).toBeInTheDocument();
     expect(screen.queryByText(/\[PLACEHOLDER/)).toBeNull();
     expect(robots()).toBeNull();
   });
