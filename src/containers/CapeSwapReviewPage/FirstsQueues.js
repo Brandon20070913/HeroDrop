@@ -137,6 +137,8 @@ const Row = props => {
               id={
                 item.kind === 'history'
                   ? 'HeroDrop.firsts.review.editionChanged'
+                  : item.banned
+                  ? 'HeroDrop.firsts.review.editionBanned'
                   : 'HeroDrop.firsts.review.editionWhy'
               }
             />

@@ -129,11 +129,14 @@ const {
   sellerIdOf,
   toAddressOf,
 } = require('../api-util/capeswapLabels/orders');
+const guards = require('../api-util/capeswapProtection/orderGuards');
+const { deliveryLockNote } = require('../api-util/capeswapProtection/deliveryLock');
 const {
   buyLabelFor,
   carrierAccountIds,
   getRates,
   getRatesWithExtras,
+  getRatesWithSignature,
 } = require('../api-util/capeswapLabels/rates');
 const {
   createUserLimit,
@@ -301,9 +304,14 @@ const sellersOpenOrder = async (res, txId, who, env = process.env) => {
     sendError(res, 'conflict', { reason: 'has-label' });
     return null;
   }
+  // Protection suite 2.3: no label for an order whose payment the buyer's bank is looking at
+  if (guards.isFrozen(tx)) {
+    sendError(res, 'conflict', { reason: 'bank-dispute' });
+    return null;
+  }
   // Anti-scam layer 3: no label for an order whose card, address or phone belongs to a banned
   // buyer (kept for review; the seller is told not to ship)
-  if (isLayerOn('burnerBlock', env)) {
+  if (identifiers.isMatchingOn(env)) {
     const kinds = await identifiers.orderMatches(tx, { env });
     if (kinds.length) {
       await identifiers.flagForReview(
@@ -348,6 +356,9 @@ const sellersOpenOrder = async (res, txId, who, env = process.env) => {
     listing,
     itemPriceCents,
     extras: needsSignatureAndInsurance(itemPriceCents),
+    // Protection suite 3.2: a signature at delivery, without the insurance (which starts higher)
+    signatureOnly:
+      !needsSignatureAndInsurance(itemPriceCents) && guards.deliveryLockFor(tx, env).signature,
   };
 };
 
@@ -429,6 +440,8 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
           itemPriceCents: order.itemPriceCents,
           contents: order.listing?.attributes?.title,
         })
+      : order.signatureOnly
+      ? await getRatesWithSignature(request)
       : await getRates(request);
     if (result.problem) {
       log({ event: 'rates-refused', reason: result.problem, extras: order.extras });
@@ -444,6 +457,8 @@ const rates = async (req, res, { env = process.env, transport } = {}) => {
       boxSaved,
       extras: order.extras
         ? { signature: SIGNATURE_TYPE, insuredCents: order.itemPriceCents }
+        : order.signatureOnly
+        ? { signature: SIGNATURE_TYPE, insuredCents: null }
         : null,
     });
   } catch (e) {
@@ -650,6 +665,7 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
       now,
       // Build 4: over $500, the price must include a signature and the full insurance
       extras: order.extras,
+      signatureOnly: order.signatureOnly,
       itemPriceCents: order.itemPriceCents,
     });
     if (result.problem) {
@@ -667,6 +683,19 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
       return sendError(res, 'failed', { reason: 'save' });
     }
     log({ event: 'label-bought', carrier: result.label.carrier, test: result.label.test });
+    // Protection suite 3.2: what the label really asks the carrier for. Buying doesn't depend on
+    // this note being saved.
+    const lock = deliveryLockNote(order.tx, result.label, { env, now });
+    if (lock) {
+      try {
+        await order.client.post('transactions/update_metadata', {
+          id: transactionId,
+          metadata: lock,
+        });
+      } catch (e) {
+        log({ event: 'delivery-lock-save-failed', status: e?.status || null });
+      }
+    }
     // Anti-scam layer 1: the label's parcel weight is the outbound weight (unless the seller
     // types the drop-off receipt's). Buying doesn't depend on it.
     if (isLayerOn('weightMatch', env) && result.label.parcel?.weightOz) {
@@ -680,6 +709,7 @@ const buy = async (req, res, { env = process.env, transport, now = new Date() } 
             oz: result.label.parcel.weightOz,
             by: 'label',
           },
+          env,
         });
       } catch (e) {
         log({ event: 'label-weight-save-failed', status: e?.status || null });
@@ -990,6 +1020,10 @@ const cancelLabel = async (req, res, { env = process.env, transport, now = new D
     // Only before the order is marked shipped
     if (!PAID_TRANSITIONS.includes(tx.attributes?.lastTransition)) {
       return sendError(res, 'conflict', { reason: 'not-open' });
+    }
+    // Protection suite 3.1: this order can only ship on this label, and an order has one label
+    if (guards.shipsOnCapeswapLabel(tx, env)) {
+      return sendError(res, 'conflict', { reason: 'label-only' });
     }
     const { refund, saved } = await askRefund({
       shippo: labelsShippo({ env, transport, accountId: label.account }),

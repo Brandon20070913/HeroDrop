@@ -180,6 +180,25 @@ export const requestShowListing = (actionPayload, config) => (dispatch, getState
   return dispatch(showListingThunk({ actionPayload, config })).unwrap();
 };
 
+/**
+ * CapeSwap protection suite: load the listing again without touching the form's own state. Photos
+ * the seller added but hasn't saved yet stay in the form (showListing would drop them).
+ */
+export const refreshOwnListing = (listingId, config) => (dispatch, getState, sdk) => {
+  const imageVariantInfo = getImageVariantInfo(config.layout.listingImage);
+  return sdk.ownListings
+    .show({
+      id: listingId,
+      include: ['author', 'images', 'currentStock'],
+      'fields.image': imageVariantInfo.fieldsImage,
+      ...imageVariantInfo.imageVariants,
+    })
+    .then(response => {
+      dispatch(addMarketplaceEntities(response));
+      return response;
+    });
+};
+
 ///////////////
 // Set Stock //
 ///////////////

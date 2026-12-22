@@ -24,6 +24,7 @@
 const { PAID_STEPS } = require('../../../src/util/capeswapOffersCore');
 const settings = require('../../../src/config/configPayoutAfterDelivery');
 const core = require('../../../src/util/capeswapPayoutAfterDeliveryCore');
+const { isFrozenByChargeback } = require('../../../src/util/capeswapOrderProtectionCore');
 const { getIntegrationClient, hasIntegrationKeys } = require('../capeswapIntegration');
 const { isLaunchBasicOn, payoutFromVersion } = require('./switches');
 const { createShippo } = require('./shippo');
@@ -105,7 +106,9 @@ const lookOnce = async ({
       core.isNewFlowOrder(attributes, fromVersion) &&
       core.SHIPPED.includes(attributes.lastTransition) &&
       attributes.protectedData?.deliveryMethod === 'shipping' &&
-      core.isFollowable(tracking);
+      core.isFollowable(tracking) &&
+      // Protection suite 2.3: "delivered" starts the payout, which waits for the buyer's bank
+      !isFrozenByChargeback(attributes.metadata);
     if (!follow) {
       counts.skipped += 1;
       continue;

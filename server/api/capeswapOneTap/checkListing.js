@@ -19,6 +19,8 @@ const {
 } = require('../../api-util/capeswapReview/listingWatcher');
 const { isLaunchBasicOn } = require('../../api-util/capeswapLaunchBasics/switches');
 const { anySafetyRuleOn } = require('../../api-util/capeswapSafety/listingRules');
+const { anyListingRuleOn, isProtectionOn } = require('../../api-util/capeswapProtection/settings');
+const { idOf } = require('../../api-util/capeswapReview/listingScan');
 const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimits');
 const { getSdk, settings, sendError, sendOk, userIdOrNull, UUID_PATTERN } = require('./common');
 
@@ -31,9 +33,11 @@ const checkListing = async (req, res) => {
   const client = getIntegrationClient();
   // On while a listing check is on: an AI check, a 22 features safety rule, or a launch basics
   // check (Build 2)
+  const suiteOn = anyListingRuleOn() || isProtectionOn('banGraph');
   const checksOn =
     WATCHED_FEATURES.some(f => settings.isFeatureOn(f)) ||
     anySafetyRuleOn() ||
+    suiteOn ||
     LAUNCH_LISTING_CHECKS.some(id => isLaunchBasicOn(id));
   if (!client || !checksOn) {
     return sendError(res, 'off');
@@ -53,8 +57,15 @@ const checkListing = async (req, res) => {
     });
   }
   try {
-    const shown = await client.get('listings/show', { id: listingId });
-    const authorId = shown?.data?.relationships?.author?.data?.id?.uuid;
+    // The Integration API sends the author only when asked, and IDs as plain text. This route
+    // never asked, so on the real site it always answered "not found" and left the checks to
+    // the listing watcher (a minute later). It works as meant once a part of the protection
+    // suite that checks listings is on; until then nothing changes for sellers.
+    const shown = await client.get('listings/show', {
+      id: listingId,
+      ...(suiteOn ? { include: 'author' } : {}),
+    });
+    const authorId = idOf(shown?.data?.relationships?.author?.data?.id);
     if (!shown?.data || authorId !== userId) {
       return sendError(res, 'not-found');
     }
@@ -66,6 +77,8 @@ const checkListing = async (req, res) => {
       // and true when the price is far below retail
       sellerLimit: result.sellerLimit || null,
       lowPrice: result.lowPrice === true,
+      // CapeSwap protection suite: what the listing still needs before it can be live
+      protectionNeeds: result.protectionNeeds || [],
     });
   } catch (e) {
     return sendError(res, 'failed');

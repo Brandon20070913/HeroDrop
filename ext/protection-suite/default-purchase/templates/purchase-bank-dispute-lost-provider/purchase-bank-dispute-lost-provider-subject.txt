@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Holds.BankDisputeLostProvider.Subject" "The bank decided the dispute for {listingTitle}" listingTitle=transaction.listing.title}}

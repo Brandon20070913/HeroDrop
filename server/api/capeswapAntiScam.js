@@ -26,6 +26,7 @@ const weights = require('../api-util/capeswapAntiScam/weights');
 const identifiers = require('../api-util/capeswapAntiScam/identifiers');
 const { buyReturnLabel } = require('../api-util/capeswapAntiScam/returnLabels');
 const antiScamCheckout = require('../api-util/capeswapAntiScam/checkout');
+const guards = require('../api-util/capeswapProtection/orderGuards');
 const {
   createUserLimit,
   isUuid,
@@ -123,6 +124,7 @@ const weight = async (req, res, { env = process.env } = {}) => {
       client,
       tx,
       reading: { side, source, oz, by: role },
+      env,
     });
     const meta = { ...(tx.attributes?.metadata || {}), [weights.KEY]: saved };
     return sendOk(res, { weights: weights.weightsViewOf(meta, role) });
@@ -155,6 +157,13 @@ const returnLabel = async (req, res, { env = process.env, transport } = {}) => {
     if (claimsCore.claimStateAfter(tx.attributes?.lastTransition) !== S.RETURN_LABEL_DUE) {
       return conflict(res, 'not-open');
     }
+    if (guards.isFrozen(tx)) {
+      return conflict(res, 'bank-dispute');
+    }
+    // Protection suite 2.2: a return label waits for the buyer's photo of the factory stamp
+    if (guards.returnStampMissing(tx, env)) {
+      return conflict(res, 'stamp-needed');
+    }
     if (orders.metadataOf(tx)?.capeswapReturnLabel?.capeswap) {
       return conflict(res, 'has-label');
     }
@@ -179,7 +188,7 @@ const returnLabel = async (req, res, { env = process.env, transport } = {}) => {
       }
       const meta = { ...orders.metadataOf(tx), capeswapReturnLabel: result.saved };
       const updated = { ...order, tx: { ...tx, attributes: { ...tx.attributes, metadata: meta } } };
-      return sendOk(res, { evidence: orders.evidenceOf(updated, role, env) });
+      return sendOk(res, { evidence: await orders.fullEvidenceOf(updated, role, env) });
     } finally {
       making.delete(transactionId);
     }
@@ -196,7 +205,7 @@ const returnLabel = async (req, res, { env = process.env, transport } = {}) => {
 // ------------------------------------------------------------------ layer 3: the payment check
 
 const checkPayment = async (req, res, { env = process.env, transport } = {}) => {
-  if (!isLayerOn('burnerBlock', env)) {
+  if (!identifiers.isMatchingOn(env)) {
     return sendOk(res, { checked: false });
   }
   try {

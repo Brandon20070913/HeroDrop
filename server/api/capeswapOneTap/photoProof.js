@@ -28,6 +28,10 @@ const { createVisitorLimiter } = require('../../api-util/capeswapAi/visitorLimit
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const { idOf } = require('../../api-util/capeswapReview/listingScan');
 const { withProofLog } = require('../../api-util/capeswapAi/proofLog');
+// The protection suite: a code handwritten on paper, asked for before a listing can stay live
+const { isProtectionOn } = require('../../api-util/capeswapProtection/settings');
+const { failedProof, noFails } = require('../../api-util/capeswapProtection/proofFails');
+const { recheckListing } = require('../../api-util/capeswapProtection/listingGuard');
 const { getSdk, sendError, sendOk, userIdOrNull, errorFor, REFUND_ERRORS } = require('./common');
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -133,7 +137,8 @@ const check = async (req, res) => {
   if (codes.length === 0) {
     return sendError(res, 'expired');
   }
-  const { outcome, why, reason, left } = await aiCheck({
+  const handwritten = isProtectionOn('proofCode');
+  const checked = await aiCheck({
     req,
     res,
     userId: ctx.userId,
@@ -141,10 +146,25 @@ const check = async (req, res) => {
     photo,
     listingPhotoUrls: listing.photoUrls,
     title: listing.listing?.attributes?.title,
+    handwritten,
   });
+  const { reason, left } = checked;
+  let { outcome, why } = checked;
   if (!outcome) {
     // Already answered: too many tries this minute
     return undefined;
+  }
+  if (handwritten && outcome === 'failed') {
+    // The protection suite: a photo that keeps failing goes to the review queue with the reason
+    const toReview = await failedProof({
+      client: getIntegrationClient(),
+      listingId,
+      metadata: listing.listing.attributes?.metadata,
+    });
+    if (toReview) {
+      outcome = 'review';
+      why = `failed-${why}`;
+    }
   }
   const signed =
     outcome === 'failed'
@@ -176,6 +196,7 @@ const aiCheck = async ({
   photo,
   listingPhotoUrls,
   title,
+  handwritten = false,
   env = process.env,
 }) => {
   if (!settingsFile.canUseAi('photoProof', env)) {
@@ -195,7 +216,13 @@ const aiCheck = async ({
     return { outcome: 'review', why: 'seller-limit', reason: '' };
   }
   try {
-    const value = await photoProof.checkPhoto({ codes, photo, listingPhotoUrls, title });
+    const value = await photoProof.checkPhoto({
+      codes,
+      photo,
+      listingPhotoUrls,
+      title,
+      handwritten,
+    });
     return { ...value, left: limiter.left(req, res, userId) };
   } catch (e) {
     const error = errorFor(e);
@@ -248,8 +275,11 @@ const confirm = async (req, res) => {
           // An older photo waiting for review, or a rejected one, is settled by this one
           [PENDING_KEY]: null,
           [REJECTED_KEY]: null,
+          ...noFails(listing.attributes?.metadata),
         },
       });
+      // The protection suite: a listing held back only for this opens again
+      await recheckListing({ client, listingId: signed.listingId });
       return sendOk(res, { state: 'added', date });
     }
     // Waiting for review: the newest photo replaces an older one still waiting
@@ -264,6 +294,7 @@ const confirm = async (req, res) => {
           reason: `${signed.reason || ''}`.slice(0, 200),
         },
         [REJECTED_KEY]: null,
+        ...noFails(listing.attributes?.metadata),
       },
     });
     return sendOk(res, { state: 'review', date });

@@ -11,6 +11,7 @@ import { fetchAiFeatures } from '../../../util/capeswapAi';
 import { postJson } from '../../../util/capeswapOneTap';
 import { useFirsts } from '../../../util/capeswapFirsts';
 import { useFeature22 } from '../../../util/capeswapFeatures22';
+import { useProtection } from '../../../util/capeswapProtection';
 import { trustLevelOf, trustPartsOf } from '../../../util/capeswapTrustLevel';
 import { TrustLevelBar } from '../../../components';
 
@@ -37,6 +38,8 @@ import EditListingProofPanel from './CapeSwapFirsts/EditListingProofPanel';
 import { CARE, BOX_CONDITION, PROOF } from './CapeSwapFirsts/firstsTabs';
 // CapeSwap trust rebuild (4-1): the Condition step, after Details
 import EditListingConditionPanel from './CapeSwapTrust/EditListingConditionPanel';
+// CapeSwap protection suite: the "Buyer protection" step, the last one before publishing
+import EditListingProtectionPanel from './CapeSwapProtection/EditListingProtectionPanel';
 
 import css from './EditListingWizardTab.module.css';
 
@@ -50,6 +53,7 @@ export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
 export const CONDITION = 'condition';
+export const PROTECTION = 'protection';
 export { CARE, BOX_CONDITION, PROOF };
 
 // EditListingWizardTab component supports these tabs
@@ -67,6 +71,7 @@ export const SUPPORTED_TABS = [
   BOX_CONDITION,
   PROOF,
   CONDITION,
+  PROTECTION,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -154,7 +159,15 @@ const EditListingWizardTab = props => {
   const sellerLimitsOn = useFeature22('sellerLimits');
   const priceCheckOn = useFeature22('priceCheck');
   const reviewGateOn = useFeature22('reviewGate');
-  const safetyRulesOn = sellerLimitsOn || priceCheckOn || reviewGateOn;
+  // CapeSwap protection suite: the same, for what a live listing needs
+  const { on: protectionOn } = useProtection();
+  const listingProtectionOn =
+    protectionOn.proofCode ||
+    protectionOn.editionLock ||
+    protectionOn.flatLay ||
+    protectionOn.certPhoto ||
+    protectionOn.banGraph;
+  const safetyRulesOn = sellerLimitsOn || priceCheckOn || reviewGateOn || listingProtectionOn;
 
   const { type } = params;
   const isNewURI = type === LISTING_PAGE_PARAM_TYPE_NEW;
@@ -431,6 +444,17 @@ const EditListingWizardTab = props => {
           listingFields={config.listing.listingFields}
           quickList={isNewListingFlow}
           trustLevel={trustLevel}
+        />
+      );
+    }
+    case PROTECTION: {
+      // CapeSwap protection suite: its close-ups join the listing photos
+      return (
+        <EditListingProtectionPanel
+          {...panelProps(PROTECTION)}
+          images={images}
+          onImageUpload={onImageUpload}
+          listingImageConfig={config.layout.listingImage}
         />
       );
     }

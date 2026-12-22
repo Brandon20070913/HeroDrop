@@ -149,7 +149,8 @@ export const isClaimFormRefusal = error => CLAIM_FORM_REFUSALS.includes(claimsRe
  * A refusal at checkout: { kind: 'trusted', purchasesNeeded, hasLostClaim } or
  * { kind: 'sealed' }, from the error's statusText (server/api-util/capeswapClaims/checkout.js),
  * or the anti-scam layers' { kind: 'review' } or { kind: 'idCheck', state, minCents }
- * (server/api-util/capeswapAntiScam/checkout.js), or null.
+ * (server/api-util/capeswapAntiScam/checkout.js), or the new sellers' limit { kind: 'sellerCap' }
+ * (server/api-util/capeswapProtection/sellerCaps.js), or null.
  *
  * @param {Object?} error
  * @returns {Object|null}
@@ -166,6 +167,9 @@ export const checkoutRefusalOf = error => {
   }
   if (text.indexOf(SEALED_PREFIX) === 0) {
     return { kind: 'sealed' };
+  }
+  if (text === 'capeswapSellerCap') {
+    return { kind: 'sellerCap' };
   }
   // CapeSwap anti-scam layers 3 and 5: { kind: 'review' } or { kind: 'idCheck', state, minCents }
   return antiScamRefusalOf(error);

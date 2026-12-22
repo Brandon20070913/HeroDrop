@@ -269,6 +269,45 @@ const getRatesWithExtras = async params => {
 };
 
 /**
+ * Protection suite 3.2: prices with a signature at delivery and no insurance. A service is
+ * offered only when the signature adds to its price (so it is really on the label).
+ *
+ * @param {Object} params as getRates
+ * @returns {Promise<{ rates: Array, shipmentId: string }|{ problem: string }>}
+ */
+const getRatesWithSignature = async params => {
+  const [plain, signed] = await Promise.all([
+    getRates(params),
+    getRates({ ...params, extra: extrasFor({ insure: false }) }),
+  ]);
+  const problem = [signed, plain].find(r => r.problem && r.problem !== 'no-rates');
+  if (problem) {
+    return { problem: problem.problem };
+  }
+  if (!signed.rates || !plain.rates) {
+    return { problem: 'no-signature-rates' };
+  }
+  const plainBy = new Map(plain.rates.map(r => [keyOfRate(r), r]));
+  const rates = signed.rates
+    .map(rate => {
+      const base = plainBy.get(keyOfRate(rate));
+      const signatureCents = base ? rate.amountCents - base.amountCents : 0;
+      return rate.serviceToken && signatureCents > 0
+        ? { ...rate, baseCents: base.amountCents, signatureCents }
+        : null;
+    })
+    .filter(Boolean);
+  if (!rates.length) {
+    return { problem: 'no-signature-rates' };
+  }
+  rates.forEach(rate => rememberBreakdown(rate));
+  return { rates, shipmentId: signed.shipmentId };
+};
+
+const requireSignature = shipment =>
+  shipment?.extra?.signature_confirmation === configLabels.signatureType ? null : 'extras-missing';
+
+/**
  * At buying time, for an order over $500: was the price made with a signature and insurance
  * for at least the full item price?
  *
@@ -296,6 +335,7 @@ const requireExtras = itemPriceCents => shipment => {
  * @param {Function?} params.checkShipment (shipment) => problem or null (Build 4)
  * @param {Number?} params.itemPriceCents with extras: the item price (Build 4)
  * @param {boolean?} params.extras the order needs a signature and insurance (Build 4)
+ * @param {boolean?} params.signatureOnly the order needs a signature (protection suite 3.2)
  * @param {Date?} params.now
  * @param {string?} params.note the shipment's note instead of the order's (anti-scam layer 4: a
  *   CapeSwap return label)
@@ -309,6 +349,7 @@ const buyLabelFor = async ({
   rateId,
   checkShipment = null,
   extras = false,
+  signatureOnly = false,
   itemPriceCents = 0,
   now = new Date(),
   note = null,
@@ -332,13 +373,15 @@ const buyLabelFor = async ({
   if (shipment?.metadata !== shipmentNote) {
     return { problem: 'rate-gone' };
   }
-  const check = checkShipment || (extras ? requireExtras(itemPriceCents) : null);
+  const check =
+    checkShipment ||
+    (extras ? requireExtras(itemPriceCents) : signatureOnly ? requireSignature : null);
   const shipmentProblem = check ? check(shipment) : null;
   if (shipmentProblem) {
     return { problem: shipmentProblem };
   }
   // What the signature and the insurance added, as worked out when the prices were shown
-  const breakdown = extras ? breakdowns.get(rateId) || null : null;
+  const breakdown = extras || signatureOnly ? breakdowns.get(rateId) || null : null;
   const bought = await shippo.buyLabel({ rateId, metadata: shipmentNote });
   if (
     bought?.status !== 'SUCCESS' ||
@@ -369,6 +412,13 @@ const buyLabelFor = async ({
               ? breakdown.insuranceCents
               : centsOf(rate.included_insurance_price) || null,
           }
+        : signatureOnly
+        ? {
+            signature: configLabels.signatureType,
+            insuredCents: null,
+            signatureCents: breakdown ? breakdown.signatureCents : null,
+            insuranceCents: null,
+          }
         : null,
     },
   };
@@ -384,6 +434,7 @@ module.exports = {
   parcelSavedOf,
   extrasFor,
   getRatesWithExtras,
+  getRatesWithSignature,
   requireExtras,
   carrierOfProvider,
   carrierAccountIds,

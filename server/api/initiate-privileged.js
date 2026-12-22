@@ -33,7 +33,9 @@ const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
 const sealedCheckout = require('../api-util/capeswapClaims/checkout');
 const antiScamCheckout = require('../api-util/capeswapAntiScam/checkout');
+const sellerCaps = require('../api-util/capeswapProtection/sellerCaps');
 const { saveLockedNumbers } = require('../api-util/capeswapAntiScam/lockedNumbers');
+const orderVault = require('../api-util/capeswapProtection/vault');
 
 const { Money } = sharetribeSdk.types;
 
@@ -303,6 +305,15 @@ module.exports = (req, res) => {
         capeswapDeals.assertCodeLine(lineItems, { deals, code: dealsCode });
       }
 
+      // CapeSwap protection suite 4.2 (PROTECT_SELLER_CAPS): has a new seller room for this order?
+      await sellerCaps.assertSellerHasRoom({
+        client: getIntegrationClient(),
+        sellerId: labelsPayout.sellerIdOf(listing, 'author'),
+        transition: transitionName,
+        lineItems,
+        isSpeculative: !!isSpeculative,
+      });
+
       // CapeSwap labels, seller pays: what the seller owes for CapeSwap labels comes out of what
       // this order pays them (a seller-only line; the buyer pays the same). Only on a real
       // payment request while CAPESWAP_LABELS_PAYOUT_DEDUCTION_ENABLED is on.
@@ -408,6 +419,15 @@ module.exports = (req, res) => {
           listing: orderListing,
         });
       }
+      // CapeSwap protection suite: the listing as the buyer saw it, in the order vault (after the
+      // answer was sent; nothing while PROTECT_ORDER_VAULT is off)
+      if (!isSpeculative && sealedCheckout.PAYING_STEPS.includes(transitionName)) {
+        orderVault.noteOrderStart({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          req,
+        });
+      }
       // CapeSwap Rewards: note on the new order whether the buyer is Premium or Gold right now
       // (after the answer was sent, so the checkout never waits for it)
       if (!isSpeculative && rewards) {
@@ -430,7 +450,8 @@ module.exports = (req, res) => {
           capeswapOffers.isOfferError(e) ||
           capeswapKlarna.isKlarnaError(e) ||
           sealedCheckout.isSealedCheckoutError(e) ||
-          antiScamCheckout.isAntiScamError(e),
+          antiScamCheckout.isAntiScamError(e) ||
+          sellerCaps.isSellerCapError(e),
       });
     })
     .then(() => {

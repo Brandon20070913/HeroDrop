@@ -10,6 +10,8 @@ jest.mock('../sdk', () => ({
 
 const sdkUtil = require('../sdk');
 const offers = require('./index');
+const identifiers = require('../capeswapAntiScam/identifiers');
+const { ENV: STORAGE } = require('../capeswapProtection/testHelpers');
 const autopay = require('./autopay');
 const { createIntegrationClient } = require('../capeswapSellerStats/integrationClient');
 
@@ -690,5 +692,95 @@ describe('the Integration client: a payment step is sent once', () => {
     ]);
     expect(await api.post('listings/update', {})).toEqual({ data: 1 });
     expect(apiCalls()).toBe(2);
+  });
+});
+
+describe('the protection suite on an accepted offer', () => {
+  const KEYS = {
+    SHARETRIBE_INTEGRATION_CLIENT_ID: 'id',
+    SHARETRIBE_INTEGRATION_CLIENT_SECRET: 'secret',
+  };
+  const CAPS = { ...ON, ...KEYS, PROTECT_SELLER_CAPS: 'true' };
+  const BANS = {
+    ...ON,
+    ...STORAGE,
+    PROTECT_BAN_GRAPH: 'true',
+    ANTI_SCAM_HASH_SECRET: 'test-secret-0123456789',
+  };
+  const openOrder = id => ({
+    id,
+    attributes: {
+      lastTransition: step('confirm-payment'),
+      lineItems: [{ code: 'line-item/item', lineTotal: { amount: 1000, currency: 'USD' } }],
+    },
+  });
+  // A new seller with this many open orders
+  const withOpenOrders = count => {
+    const before = client.get.getMockImplementation();
+    client.get.mockImplementation(async (path, query) =>
+      path === 'transactions/query'
+        ? { data: Array.from({ length: count }, (_, i) => openOrder(`open-${i}`)) }
+        : before(path, query)
+    );
+  };
+  const pending = (last = 'make-offer-1') => offerTx({ last, note: pendingNote() });
+
+  it('a new seller with no room cannot accept, and reads why', async () => {
+    setUp({ tx: pending() });
+    withOpenOrders(2);
+    expect(await problemOf(accept({ env: CAPS }))).toBe('seller-limit');
+    expect(trustedSdk.transactions.transition).not.toHaveBeenCalled();
+    // One order less, and it goes through
+    setUp({ tx: pending() });
+    withOpenOrders(1);
+    expect(await problemOf(accept({ env: CAPS }))).toBe(null);
+  });
+
+  it('the buyer who accepts a counter offer reads only that the seller is busy', async () => {
+    const note = pendingNote({
+      amounts: [
+        { by: 'customer', inCents: 7000, at: AT },
+        { by: 'provider', inCents: 8000, at: AT },
+      ],
+    });
+    setUp({ tx: offerTx({ last: 'counter-offer-1', note }) });
+    withOpenOrders(2);
+    expect(await problemOf(accept({ user: userOf(BUYER), env: CAPS }))).toBe('seller-busy');
+  });
+
+  it('an offer high enough to be accepted by itself waits for the seller instead', async () => {
+    const hidden = { acceptInCents: 7500 };
+    const run = async open => {
+      setUp({ hidden });
+      withOpenOrders(open);
+      await make({ autopay: false, env: CAPS });
+      return trustedSdk.transactions.initiate.mock.calls[0][0].transition;
+    };
+    expect(await run(0)).toBe(step('make-offer-1-auto-accept'));
+    expect(await run(2)).toBe(step('make-offer-1'));
+  });
+
+  it('never charges a buyer who matches a banned account', async () => {
+    setUp({ tx: pending() });
+    jest.spyOn(identifiers, 'matchingKinds').mockResolvedValue(['address']);
+    const flagged = jest.spyOn(identifiers, 'flagForReview').mockResolvedValue(undefined);
+    const done = await accept({ env: BANS });
+    expect(done.autopay).toBe('failed');
+    expect(postsTo('transactions/transition')).toHaveLength(0);
+    expect(identifiers.matchingKinds.mock.calls[0][0]).toMatchObject({
+      addresses: [{ line1: '1 Sample St', postalCode: '90001' }],
+      userId: BUYER,
+    });
+    expect(flagged.mock.calls[0][0]).toMatchObject({ stage: 'autopay', kinds: ['address'] });
+  });
+
+  it('pays as before while the bans are off, also with the older burner layer on', async () => {
+    setUp({ tx: pending() });
+    const matching = jest.spyOn(identifiers, 'matchingKinds').mockResolvedValue(['address']);
+    const done = await accept({
+      env: { ...BANS, PROTECT_BAN_GRAPH: '', ANTI_SCAM_BURNER_BLOCK: 'true' },
+    });
+    expect(done.autopay).toBe('paid');
+    expect(matching).not.toHaveBeenCalled();
   });
 });

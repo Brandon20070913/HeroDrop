@@ -7,13 +7,16 @@
  *   return    the weight on the buyer's drop-off receipt (typed when they ship the return), and
  *             the seller's own scale when the return arrives, before they open it
  *
- * Carriers don't send a scanned weight through the label company's tracking, so receipts and
- * the seller's scale are what there is. A return more than 4 oz AND more than 15% away from the
+ * Protection suite (PROTECT_WEIGHT_AUDIT): for UPS the label company can also be asked for the
+ * weight UPS measured; it is saved as the source 'carrier' and beats the others. For USPS,
+ * receipts and the seller's scale are what there is. A return more than 4 oz AND more than 15% away from the
  * outbound weight is flagged (src/config/configAntiScam.js): the admin claims page and the
  * seller's return check show a warning.
  */
 const config = require('../../../src/config/configAntiScam');
 const core = require('../../../src/util/capeswapAntiScamCore');
+const weightAudit = require('../capeswapProtection/weightAudit');
+const { sendWeightEmail } = require('../capeswapProtection/ownerEmails');
 
 const KEY = config.weight.key;
 
@@ -30,14 +33,37 @@ const idOf = id => (typeof id === 'string' ? id : id?.uuid || null);
  * @param {Object} params.client the Integration API client
  * @param {Object} params.tx the order (Integration API)
  * @param {{ side, source, oz, by }} params.reading
+ * @param {Object?} params.env, params.sender (tests)
  */
-const saveWeightReading = async ({ client, tx, reading, now = new Date() }) => {
-  const saved = tx?.attributes?.metadata?.[KEY] || null;
-  const next = core.withWeightReading(saved, { ...reading, at: now.toISOString() });
+const saveWeightReading = async ({
+  client,
+  tx,
+  reading,
+  now = new Date(),
+  env = process.env,
+  sender,
+}) => {
+  const metadata = tx?.attributes?.metadata;
+  const next = core.withWeightReading(metadata?.[KEY] || null, {
+    ...reading,
+    at: now.toISOString(),
+  });
+  // Protection suite 3.3: WEIGHT_MISMATCH, worked out each time a weight comes in
+  const audit = weightAudit.auditPatch(metadata, next, { env, now });
   await client.post('transactions/update_metadata', {
     id: idOf(tx.id),
-    metadata: { [KEY]: next },
+    metadata: { [KEY]: next, ...audit },
   });
+  if (weightAudit.isNewFlag(audit)) {
+    log({ event: 'weight-mismatch', side: reading.side, source: reading.source });
+    // Not awaited: the person who typed the weight never waits for the owner's email
+    sendWeightEmail({
+      audit: audit[weightAudit.KEY],
+      transactionId: idOf(tx.id),
+      env,
+      sender,
+    }).catch(() => null);
+  }
   log({
     event: 'weight-saved',
     side: reading.side,
@@ -80,4 +106,4 @@ const weightsViewOf = (meta, role) => {
   };
 };
 
-module.exports = { KEY, saveWeightReading, weightsViewOf };
+module.exports = { KEY, log, saveWeightReading, weightsViewOf };

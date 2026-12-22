@@ -16,12 +16,20 @@
  *                  History, 17). That listing no longer counts for the same numbers, so the
  *                  same item, sold and listed again, is not taken for a duplicate.
  *
+ * The protection suite's edition lock (PROTECT_EDITION_LOCK) runs this too, and looks further:
+ * the same number counts whatever edition size the other listing gives, and a listing also
+ * matches one that was kept closed by the team or whose seller is banned. A match with one of
+ * those is always held, and says so: editionReview.kind stays 'duplicate', with banned: true.
+ * Listings the team already let pass beside this one are remembered in editionReview.passed, so
+ * a third listing with the number is still found and no approval is asked for twice.
+ *
  * Listings are read page by page (the edition fields aren't searchable), at most
  * MAX_PAGES x 100 listings.
  */
 const configFirsts = require('../../../src/config/configFirsts');
 const { editionOf, editionKeyOf, isSameEdition } = require('../../../src/util/capeswapProofCore');
-const { scanListings } = require('../capeswapReview/listingScan');
+const { scanListings, includedLookup } = require('../capeswapReview/listingScan');
+const { isProtectionOn } = require('../capeswapProtection/settings');
 const { isFirstOn } = require('./switches');
 const { updateListingMetadata } = require('./integration');
 
@@ -37,7 +45,8 @@ const log = entry => {
 
 const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) || null;
 
-const rules = () => ({
+const rules = locked => ({
+  anySize: locked,
   minLikeness: configFirsts.editionMinTitleLikeness,
   ignoredWords: configFirsts.editionTitleIgnoredWords,
 });
@@ -62,6 +71,31 @@ const isOpenOrHeld = listing => {
   );
 };
 
+// The team kept this listing closed, or turned down its edition or certificate number
+const isKeptClosed = metadata =>
+  metadata?.capeswapReview?.state === 'kept-closed' ||
+  metadata?.[EDITION_REVIEW]?.status === 'rejected' ||
+  metadata?.certReview?.status === 'rejected';
+
+// A listing that counts although it is closed: kept closed by the team, or of a banned seller
+const isTiedToBan = (listing, lookup) => {
+  const attributes = listing?.attributes || {};
+  if (attributes.publicData?.listingType === COLLECTION_LISTING_TYPE) {
+    return false;
+  }
+  const author = lookup.get(`user/${idOf(listing?.relationships?.author?.data?.id)}`);
+  return isKeptClosed(attributes.metadata) || author?.attributes?.banned === true;
+};
+
+// The listings the team approved this one beside
+const passedOf = metadata => {
+  const review = metadata?.[EDITION_REVIEW];
+  return [
+    ...(Array.isArray(review?.passed) ? review.passed : []),
+    ...(review?.status === 'approved' && review.otherListingId ? [review.otherListingId] : []),
+  ];
+};
+
 const createdAtOf = listing => {
   const at = listing?.attributes?.createdAt;
   const time = at instanceof Date ? at.getTime() : Date.parse(at);
@@ -84,7 +118,8 @@ const editionGuard = async ({
   env = process.env,
   now = Date.now(),
 }) => {
-  if (!isFirstOn('editionGuard', env)) {
+  const locked = isProtectionOn('editionLock', env);
+  if (!isFirstOn('editionGuard', env) && !locked) {
     return null;
   }
   const attributes = listing?.attributes || {};
@@ -99,23 +134,41 @@ const editionGuard = async ({
   const key = editionKeyOf(edition);
   const at = new Date(now).toISOString();
 
-  const { data } = await scanListings(
+  const { data, included } = await scanListings(
     client,
     {
       states: 'published,pendingApproval,closed',
       'fields.listing': 'title,state,createdAt,publicData,metadata',
+      ...(locked ? { include: 'author' } : {}),
     },
     { maxPages: MAX_PAGES }
   );
   const self = { title, publicData };
-  const others = data.filter(l => idOf(l.id) !== listingId && isOpenOrHeld(l));
-  const match = others.find(other =>
-    isSameEdition(
-      self,
-      { title: other.attributes?.title, publicData: other.attributes?.publicData },
-      rules()
-    )
-  );
+  const lookup = includedLookup(included);
+  const isBanned = l => locked && isTiedToBan(l, lookup);
+  const matches = data
+    .filter(l => idOf(l.id) !== listingId && (isOpenOrHeld(l) || isBanned(l)))
+    .filter(other =>
+      isSameEdition(
+        self,
+        { title: other.attributes?.title, publicData: other.attributes?.publicData },
+        rules(locked)
+      )
+    );
+  const notUnique = { [EDITION_CHECK]: { key, unique: false, at } };
+  const noteNotUnique = async () => {
+    if (metadata[EDITION_CHECK]?.key !== key || metadata[EDITION_CHECK]?.unique !== false) {
+      await updateListingMetadata(listingId, notUnique, client);
+    }
+    return 'not-unique';
+  };
+  // With the lock, a pair the team let pass is skipped and the next listing still counts
+  const isPassed = m =>
+    passedOf(metadata).includes(idOf(m.id)) || passedOf(m.attributes?.metadata).includes(listingId);
+  const match = locked ? matches.find(m => !isPassed(m)) : matches[0];
+  if (!match && matches.length > 0) {
+    return noteNotUnique();
+  }
 
   if (!match) {
     const saved = metadata[EDITION_CHECK];
@@ -127,23 +180,22 @@ const editionGuard = async ({
   }
 
   const matchId = idOf(match.id);
-  const thisIsNewer = createdAtOf(listing) >= createdAtOf(match);
+  const matchBanned = isBanned(match);
+  // A listing tied to a ban is closed already: the live one is always the one that is held
+  const thisIsNewer = matchBanned || createdAtOf(listing) >= createdAtOf(match);
   const newer = thisIsNewer
     ? { id: listingId, state, metadata }
     : { id: matchId, state: match.attributes?.state, metadata: match.attributes?.metadata || {} };
   const older = thisIsNewer ? { id: matchId } : { id: listingId };
 
-  const notUnique = { [EDITION_CHECK]: { key, unique: false, at } };
   // The team already has (or had) this pair: waiting, approved (two different pieces) or kept
   // closed. Nothing new to send.
   const earlier = newer.metadata[EDITION_REVIEW];
   if (earlier && earlier.otherListingId === older.id) {
-    if (metadata[EDITION_CHECK]?.key !== key || metadata[EDITION_CHECK]?.unique !== false) {
-      await updateListingMetadata(listingId, notUnique, client);
-    }
-    return 'not-unique';
+    return noteNotUnique();
   }
 
+  const passed = locked ? passedOf(newer.metadata) : [];
   const closing = newer.state === 'published';
   await updateListingMetadata(
     newer.id,
@@ -153,6 +205,8 @@ const editionGuard = async ({
         status: 'pending',
         otherListingId: older.id,
         kind: 'duplicate',
+        ...(matchBanned ? { banned: true } : {}),
+        ...(passed.length ? { passed } : {}),
         closedByReview: closing,
         at,
       },

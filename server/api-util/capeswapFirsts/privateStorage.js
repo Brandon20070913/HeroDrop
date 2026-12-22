@@ -40,6 +40,8 @@ const PURPOSES = [
   'return-label',
   // Anti-swap round 2: an open or loose item of $150 or more, laid out before shipping
   'packing-photo',
+  // Protection suite: the buyer's photo of the factory lot code before a return label is made
+  'return-lot',
 ];
 
 const sha256Hex = data =>
@@ -156,7 +158,19 @@ const presign = ({ host, path, keyId, secret, region, date, expiresSeconds, prot
 /**
  * The headers of a signed request with a body (PUT) or none (DELETE).
  */
-const signedHeaders = ({ method, host, path, keyId, secret, region, date, body, contentType }) => {
+const signedHeaders = ({
+  method,
+  host,
+  path,
+  keyId,
+  secret,
+  region,
+  date,
+  body,
+  contentType,
+  // More headers to sign, names in small letters (protection suite: 'if-none-match')
+  extra = {},
+}) => {
   const { amzDate, day } = amzDates(date);
   const scope = `${day}/${region}/s3/aws4_request`;
   const payloadHash = sha256Hex(body || '');
@@ -165,6 +179,7 @@ const signedHeaders = ({ method, host, path, keyId, secret, region, date, body, 
     'x-amz-content-sha256': payloadHash,
     'x-amz-date': amzDate,
     ...(contentType ? { 'content-type': contentType } : {}),
+    ...extra,
   };
   const names = Object.keys(headers).sort();
   const canonicalRequest = [
@@ -231,7 +246,7 @@ const newKey = (purpose, contentType) =>
 
 const isStoredKey = key =>
   typeof key === 'string' &&
-  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label|packing-photo)\/[0-9a-f]{32}\.(jpg|png)$/.test(
+  (/^(receipt|fingerprint|return-photo|ship-proof|dispute-photo|box-photo|return-check|return-label|packing-photo|return-lot)\/[0-9a-f]{32}\.(jpg|png)$/.test(
     key
   ) ||
     // Sealed item protection: only a return label can be a PDF
@@ -439,7 +454,123 @@ const putPrivateJson = async (name, value, { env, transport, now } = {}) => {
   return true;
 };
 
+// ---------------------------------------------------------------------------------------------
+// Protection suite: the order vault (server/api-util/capeswapProtection/vault.js). Files here are
+// written once and never changed: every write asks the storage to refuse a name that is already
+// taken ("If-None-Match: *"), this server has no code that deletes or replaces them, and a
+// bucket lock on "order-vault/" (set in the storage's own dashboard) makes the storage refuse it
+// for everyone.
+//
+//   order-vault/<order id>/0001.json          the record, one entry after the other
+//   order-vault/<order id>/files/<sha>.jpg    copies of photos, named by their own fingerprint
+//   order-vault/payments/<payment id>.json    which order a payment belongs to
+
+const UUID_TEXT = '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const VAULT_KEYS = [
+  new RegExp(`^order-vault/${UUID_TEXT}/\\d{4}\\.json$`),
+  new RegExp(`^order-vault/${UUID_TEXT}/files/[0-9a-f]{64}\\.(jpg|png|webp|pdf)$`),
+  /^order-vault\/payments\/pi_[A-Za-z0-9]{8,64}\.json$/,
+];
+const isVaultKey = key => typeof key === 'string' && VAULT_KEYS.some(k => k.test(key));
+
+const sendSigned = async ({ method, key, body, contentType, extra, env, transport, now }) => {
+  const settings = settingsFrom(env);
+  if (!settings) {
+    throw new Error('setup-needed');
+  }
+  const path = `/${settings.bucket}/${key}`;
+  const headers = signedHeaders({
+    method,
+    host: settings.host,
+    path,
+    keyId: settings.keyId,
+    secret: settings.secret,
+    region: settings.region,
+    date: now ? now() : new Date(),
+    body: body || '',
+    contentType,
+    extra,
+  });
+  const send = transport || ((url, options) => fetch(url, options));
+  return send(`${settings.protocol}//${settings.host}${encode(path, true)}`, {
+    method,
+    headers,
+    ...(body ? { body } : {}),
+  });
+};
+
+/**
+ * Writes one vault file, unless its name is taken.
+ *
+ * @returns {Promise<'created'|'exists'>}
+ */
+const putVaultFile = async (key, bytes, { contentType, env, transport, now } = {}) => {
+  if (!isVaultKey(key)) {
+    throw new Error('bad-request');
+  }
+  const res = await sendSigned({
+    method: 'PUT',
+    key,
+    body: Buffer.from(bytes),
+    contentType: contentType || 'application/json',
+    extra: { 'if-none-match': '*' },
+    env,
+    transport,
+    now,
+  });
+  // 412: the name is taken. 409: the bucket's own lock refused it, or two writes at once.
+  if (res.status === 412 || res.status === 409) {
+    return 'exists';
+  }
+  if (!res.ok) {
+    throw new Error(`storage-${res.status}`);
+  }
+  return 'created';
+};
+
+/**
+ * The bytes of a vault file, or of a private photo. Null when it isn't there.
+ *
+ * @returns {Promise<Buffer|null>}
+ */
+const readStoredBytes = async (key, { env, transport, now } = {}) => {
+  if (!isVaultKey(key) && !isStoredKey(key)) {
+    throw new Error('bad-request');
+  }
+  const res = await sendSigned({ method: 'GET', key, env, transport, now });
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`storage-${res.status}`);
+  }
+  return Buffer.from(await res.arrayBuffer());
+};
+
+/**
+ * A 5-minute link to a vault file. Admins only: check who is asking first.
+ */
+const vaultFileLink = (key, { env, now } = {}) => {
+  const settings = settingsFrom(env);
+  return settings && isVaultKey(key)
+    ? presign({
+        host: settings.host,
+        path: `/${settings.bucket}/${key}`,
+        keyId: settings.keyId,
+        secret: settings.secret,
+        region: settings.region,
+        date: now ? now() : new Date(),
+        expiresSeconds: LINK_SECONDS,
+        protocol: settings.protocol,
+      })
+    : null;
+};
+
 module.exports = {
+  isVaultKey,
+  putVaultFile,
+  readStoredBytes,
+  vaultFileLink,
   checkLabelPdf,
   getPrivateJson,
   putPrivateJson,

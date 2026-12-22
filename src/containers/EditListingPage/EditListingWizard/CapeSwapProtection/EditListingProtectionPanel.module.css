@@ -1,0 +1,293 @@
+@import '../../../../styles/customMediaQueries.css';
+
+/* CapeSwap protection suite: the "Buyer protection" step. White cards with a title and a hint,
+   in the look of the other steps. */
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.intro,
+.hint {
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.intro {
+  margin-bottom: 20px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.proof {
+  margin: 0 0 24px 0;
+}
+
+.group {
+  min-width: 0;
+  min-inline-size: 0;
+  width: 100%;
+  margin: 0 0 24px 0;
+  padding: 16px;
+  border: 1px solid var(--hd-line);
+  border-radius: 16px;
+  background-color: var(--colorWhite);
+}
+
+.groupTitle {
+  float: left;
+  width: 100%;
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+
+  & + * {
+    clear: left;
+  }
+}
+
+.subTitle {
+  margin: 16px 0 4px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.fieldLabel {
+  display: block;
+  margin: 12px 0 6px 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+}
+
+.textInput {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--hd-field-border);
+  border-radius: 12px;
+  background-color: var(--colorWhite);
+  /* 16px on phones, so iPhone doesn't zoom in while typing */
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--hd-ink);
+
+  @media (--viewportMedium) {
+    font-size: 15px;
+  }
+
+  &:focus {
+    border-color: var(--hd-ink);
+  }
+}
+
+.editionRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.numberField {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+
+  & .fieldLabel {
+    margin-top: 0;
+  }
+}
+
+.editionOf {
+  padding-bottom: 13px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  margin: 12px 0 0 0;
+  padding: 10px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  & input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0 0;
+    accent-color: var(--hd-ink);
+    cursor: pointer;
+  }
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.choiceOn {
+  background-color: var(--hd-ink);
+  color: var(--colorWhite);
+}
+
+/* A control that is there for the keyboard and screen readers; its label is what shows */
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  width: 76px;
+  height: 76px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--hd-tile);
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+  }
+}
+
+.thumbOn {
+  border-color: var(--hd-ink);
+}
+
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbEmpty {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.thumbTick {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: var(--hd-ink);
+  color: var(--colorWhite);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.addPhoto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 18px;
+  border: 1px solid var(--hd-ink);
+  border-radius: 999px;
+  background-color: var(--colorWhite);
+  font-size: 15px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hd-tile);
+  }
+}
+
+.hiddenInput:focus-visible + .addPhoto {
+  outline: 2px solid var(--hd-ink);
+  outline-offset: 2px;
+}
+
+.done {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-ink);
+}
+
+.error {
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorFail);
+}
+
+.submit {
+  margin-top: 8px;
+  margin-bottom: 8px;
+
+  @media (--viewportLarge) {
+    display: inline-block;
+    width: 241px;
+  }
+}

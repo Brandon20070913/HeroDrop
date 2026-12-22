@@ -20,6 +20,8 @@
  */
 const crypto = require('crypto');
 const { CODE_LETTERS, CODE_LENGTH } = require('../../../src/util/capeswapProofCodeCore');
+const { paperCodeOf } = require('../../../src/util/capeswapProtectionCore');
+const { isProtectionOn } = require('../capeswapProtection/settings');
 
 const CODE_GOOD_HOURS = 48;
 const CODE_SHOWN_HOURS = 24;
@@ -54,10 +56,13 @@ const codeFromSeed = (seed, env) => {
 };
 
 /**
- * The code for one seed of one listing.
+ * The code for one seed of one listing, as the seller sees it: "K7QXM", or "CS-K7QX" while the
+ * protection suite's handwritten code is on (PROTECT_PROOF_CODE).
  */
-const listingCode = (listingId, seed, env = process.env) =>
-  codeFromSeed(`photo-proof:${`${listingId}`.toLowerCase()}:${seed}`, env);
+const listingCode = (listingId, seed, env = process.env) => {
+  const code = codeFromSeed(`photo-proof:${`${listingId}`.toLowerCase()}:${seed}`, env);
+  return isProtectionOn('proofCode', env) ? paperCodeOf(code) : code;
+};
 
 /**
  * The code for an order's photo before shipping, e.g. "K7QXM".

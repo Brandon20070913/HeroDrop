@@ -22,6 +22,8 @@ const { getIntegrationClient, hasIntegrationKeys } = require('../capeswapIntegra
 const { createShippo } = require('../capeswapLaunchBasics/shippo');
 const { fromVersion } = require('./switches');
 const orders = require('./orders');
+const guards = require('../capeswapProtection/orderGuards');
+const { saveCarrierWeight } = require('../capeswapProtection/carrierWeights');
 
 const K = settings.keys;
 const MINUTE_MS = 60 * 1000;
@@ -51,9 +53,17 @@ const ordersWithLastStep = async (client, steps) => {
 /**
  * One look. Answers counts only.
  *
- * @param {Object} params { client, getTrack (null without Shippo), fromVersion, log? }
+ * @param {Object} params { client, getTrack (null without Shippo), fromVersion, log?, env?,
+ *   transport? (tests) }
  */
-const lookOnce = async ({ client, getTrack, fromVersion: from, log = orders.log }) => {
+const lookOnce = async ({
+  client,
+  getTrack,
+  fromVersion: from,
+  log = orders.log,
+  env = process.env,
+  transport,
+}) => {
   const counts = { checked: 0, delivered: 0, lost: 0, won: 0, failed: 0 };
 
   // 1. Returns on their way back
@@ -66,10 +76,22 @@ const lookOnce = async ({ client, getTrack, fromVersion: from, log = orders.log 
       if (!claimsCore.isClaimsOrder(attributes, from) || !carrier || !tracking.number) {
         continue;
       }
+      // Protection suite 2.3: "delivered" starts a timer that refunds the buyer
+      if (guards.isFrozen(tx)) {
+        counts.frozen = (counts.frozen || 0) + 1;
+        continue;
+      }
       counts.checked += 1;
       try {
         const track = await getTrack({ carrier, number: tracking.number });
         if (track.status === 'DELIVERED') {
+          // Protection suite 3.3: the weight first. A return that weighs something else isn't
+          // marked "arrived": the timer that refunds the buyer waits until an admin looked.
+          const weighed = await saveCarrierWeight({ client, tx, side: 'return', env, transport });
+          if (guards.isWeightHeld(weighed, env)) {
+            counts.held = (counts.held || 0) + 1;
+            continue;
+          }
           await client.post('transactions/transition', {
             id: idOf(tx.id),
             transition: 'transition/operator-mark-return-delivered',
@@ -148,7 +170,11 @@ const startReturnWatch = (env = process.env) => {
     }
     running = true;
     try {
-      return await lookOnce({ client, getTrack: shippo ? shippo.getTrack : null, fromVersion: from });
+      return await lookOnce({
+        client,
+        getTrack: shippo ? shippo.getTrack : null,
+        fromVersion: from,
+      });
     } catch (e) {
       orders.log({ event: 'return-look-failed', status: e?.status || null });
       return null;

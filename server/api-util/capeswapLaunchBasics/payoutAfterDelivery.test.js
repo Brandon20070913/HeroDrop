@@ -333,6 +333,19 @@ describe('the hourly look at the carriers', () => {
     });
   });
 
+  it("leaves an order alone while the buyer's bank decides about the payment", async () => {
+    const disputed = status => {
+      const o = order('a');
+      o.attributes.metadata.capeswapChargeback = { id: 'dp_test1234567890', status };
+      return o;
+    };
+    const delivered = { Na0000000: 'DELIVERED' };
+    expect((await run([disputed('needs_response')], delivered)).posts).toEqual([]);
+    expect((await run([disputed('lost')], delivered)).posts).toEqual([]);
+    // Won: the order goes on as usual
+    expect((await run([disputed('won')], delivered)).posts).toHaveLength(1);
+  });
+
   it('leaves alone older versions, other carriers, no tracking and pickups', async () => {
     const { counts, posts, getTrack } = await run(
       [

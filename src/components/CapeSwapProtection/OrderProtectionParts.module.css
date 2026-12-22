@@ -1,0 +1,36 @@
+/* CapeSwap protection suite: the small parts on the order and admin pages. */
+
+/* The same loud note as the anti-scam weight warning: a red tint, a red edge and a bold title. */
+.warning {
+  margin: 0 0 12px 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--colorFail);
+  border-radius: 8px;
+  background-color: var(--hd-tint-red);
+  color: var(--hd-ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.warningTitle {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: var(--fontWeightBold);
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 12px 0;
+}
+
+/* Both weights, side by side where there is room */
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 4px 0;
+  font-size: 18px;
+  line-height: 26px;
+}

@@ -67,6 +67,8 @@ export const ROUTE_TITLE_KEYS = {
   CapeSwapClaimsAdminPage: 'claims',
   // Anti-swap round 2
   CapeSwapEvidenceBundlePage: 'chargebackEvidence',
+  // Protection suite
+  CapeSwapDisputePackPage: 'disputePack',
   InsuranceReportPage: 'insuranceReport',
   ShelfCardPage: 'shelfCards',
   FavoriteListingsPage: 'hearts',

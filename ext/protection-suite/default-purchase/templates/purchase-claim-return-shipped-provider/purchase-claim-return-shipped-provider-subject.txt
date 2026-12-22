@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Claims.ReturnShippedProvider.Subject" "The return of {listingTitle} is on its way" listingTitle=transaction.listing.title}}

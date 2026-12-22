@@ -14,6 +14,9 @@
  * - asks the label company for the status itself (the update's own words aren't trusted);
  * - saves the status, its date and the first delivered date on the order (metadata).
  *
+ * Protection suite (PROTECT_WEIGHT_AUDIT): once the parcel moves, the carrier's own weight is
+ * asked for too, for the label out and for a CapeSwap return label ("capeswap-return:<id>").
+ *
  * A tracking update NEVER starts an order step, marks an order shipped or delivered, or starts
  * or changes a payout. Nothing about people or places is logged.
  */
@@ -26,10 +29,19 @@ const { isSwitchOn } = require('../api-util/capeswapLabels/settings');
 const { isLabelsOn, labelsShippo, log } = require('../api-util/capeswapLabels/setup');
 const { loadOrder, ORDER_NOTE_PREFIX } = require('../api-util/capeswapLabels/orders');
 const { refreshTracking, trackedNumberOf } = require('../api-util/capeswapLabels/tracking');
+const { isProtectionOn } = require('../api-util/capeswapProtection/settings');
+const { saveCarrierWeight } = require('../api-util/capeswapProtection/carrierWeights');
+const antiScam = require('../../src/config/configAntiScam');
+const sealed = require('../../src/config/configSealedProtection');
 
 const PATH = '/api/capeswap/labels/tracking-update';
 const NOTE_PATTERN = new RegExp(
   `^${ORDER_NOTE_PREFIX}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`,
+  'i'
+);
+
+const RETURN_NOTE_PATTERN = new RegExp(
+  `^${antiScam.labelReturns.labelNotePrefix}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`,
   'i'
 );
 
@@ -55,6 +67,24 @@ const sameSecret = (given, expected) => {
 };
 
 /**
+ * Protection suite 3.3: an update about a CapeSwap return label. Only the weight is saved (the
+ * return watch moves the order on).
+ */
+const handleReturnUpdate = async (txId, data, { env, transport, now }) => {
+  const client = getIntegrationClient();
+  if (!client) {
+    return 'setup-needed';
+  }
+  const { tx } = await loadOrder(client, txId, 'provider');
+  const label = tx?.attributes?.metadata?.[sealed.keys.returnLabel]?.capeswap;
+  if (!label || label.trackingNumber !== `${data.tracking_number || ''}`.trim()) {
+    return 'ignored-other-number';
+  }
+  const next = await saveCarrierWeight({ client, tx, side: 'return', env, transport, now });
+  return next === tx ? 'return-unchanged' : 'return-weight-saved';
+};
+
+/**
  * Works through one update (after the answer was sent).
  *
  * @returns {Promise<string>} what happened, for the log and the tests
@@ -64,7 +94,12 @@ const handleUpdate = async (body, { env, transport, now }) => {
     return 'ignored-event';
   }
   const data = body.data || {};
-  const match = typeof data.metadata === 'string' ? data.metadata.trim().match(NOTE_PATTERN) : null;
+  const note = typeof data.metadata === 'string' ? data.metadata.trim() : '';
+  const back = note.match(RETURN_NOTE_PATTERN);
+  if (back && isProtectionOn('weightAudit', env)) {
+    return handleReturnUpdate(back[1].toLowerCase(), data, { env, transport, now });
+  }
+  const match = note.match(NOTE_PATTERN);
   if (!match || typeof data.carrier !== 'string' || typeof data.tracking_number !== 'string') {
     return 'ignored-no-order';
   }
@@ -95,6 +130,10 @@ const handleUpdate = async (body, { env, transport, now }) => {
     saved,
     now: now || new Date(),
   });
+  // Protection suite 3.3: the carrier's own weight, once the parcel moves (never throws)
+  if (['TRANSIT', 'DELIVERED'].includes(result.tracking?.status)) {
+    await saveCarrierWeight({ client, tx, side: 'outbound', env, transport, now });
+  }
   return result.saved ? `saved-${result.tracking.status}` : 'unchanged';
 };
 

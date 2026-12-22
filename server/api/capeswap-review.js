@@ -14,6 +14,7 @@ const { adminRule, isAdminUser } = require('../api-util/capeswapReview/admins');
 const store = require('../api-util/capeswapReview/reviewStore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const budget = require('../api-util/capeswapAi/budget');
+const { recheckListing } = require('../api-util/capeswapProtection/listingGuard');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -107,6 +108,11 @@ const decide = action => async (req, res) => {
         : action === 'proof-reject'
         ? await store.rejectProof({ client, listingId })
         : await store.keepClosed({ client, listingId, reason });
+    // The protection suite: an approved code photo lets a held listing go live, and a listing
+    // opened again here is held while it still misses something
+    if (result.ok && action !== 'keep-closed') {
+      await recheckListing({ client, listingId });
+    }
     return send(res, result.ok ? 200 : 409, result);
   } catch (e) {
     return send(res, 502, { ok: false, error: 'failed' });

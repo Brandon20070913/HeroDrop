@@ -11,6 +11,7 @@
  */
 const { getIntegrationClient } = require('../../api-util/capeswapIntegration');
 const queues = require('../../api-util/capeswapFirsts/reviewQueues');
+const { recheckListing } = require('../../api-util/capeswapProtection/listingGuard');
 const {
   createUserLimit,
   isUuid,
@@ -75,6 +76,10 @@ const decide = async (req, res) => {
   }
   try {
     const result = await queues.decide({ client, queue, id, action, reason });
+    // The protection suite: a listing opened again here is held while it still misses something
+    if (result.ok && action === 'approve' && ['edition', 'certs'].includes(queue)) {
+      await recheckListing({ client, listingId: id });
+    }
     return result.ok
       ? sendOk(res, {})
       : sendError(res, result.error === 'not-found' ? 'not-found' : 'conflict', {

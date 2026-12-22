@@ -37,6 +37,7 @@ const capeswapDeals = require('../capeswapDeals');
 const { transactionLineItems } = require('../lineItems');
 const { fetchCommission } = require('../sdk');
 const autopay = require('./autopay');
+const sellerCaps = require('../capeswapProtection/sellerCaps');
 // CapeSwap sealed item protection (SEALED_PROTECTION): new offers start on the claims process,
 // and "Only sell to trusted buyers" is checked here too
 const sealedCore = require('../../../src/util/capeswapSealedCore');
@@ -489,10 +490,20 @@ const makeOffer = async params => {
         })
       : null;
 
-  const auto = core.autoAnswerOf(
+  const wanted = core.autoAnswerOf(
     amountInCents,
     await hiddenAmountsOf(client, listingId, priceInCents)
   );
+  // Protection suite 4.2: a new seller with no room for another order answers it later, by hand
+  const hasRoom =
+    wanted !== 'accept' ||
+    (await sellerCaps.sellerRoom({
+      client,
+      sellerId: idOf(author?.id),
+      addCents: amountInCents,
+      env,
+    })).hasRoom;
+  const auto = hasRoom ? wanted : null;
   const transition = core.buyerOfferStep(lastStep, auto);
   const at = new Date(now).toISOString();
   const named = core.noteWithAmount(
@@ -612,6 +623,17 @@ const answerOffer = async params => {
       // The price went down below the amount since: nobody should pay more than the price
       if (!agreed || !priceInCents || agreed >= priceInCents) {
         throw createOfferError('price-changed');
+      }
+      // Protection suite 4.2: an accepted offer is an open order. The seller reads their own
+      // limit; the buyer reads only that the seller can't take another order right now.
+      const room = await sellerCaps.sellerRoom({
+        client,
+        sellerId: providerId,
+        addCents: agreed,
+        env,
+      });
+      if (!room.hasRoom) {
+        throw createOfferError(role === core.PROVIDER ? 'seller-limit' : 'seller-busy');
       }
       run = trustedSdk =>
         trustedSdk.transactions.transition({

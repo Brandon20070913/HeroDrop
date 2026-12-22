@@ -12,6 +12,7 @@
  *   was not sure). Approve shows the Photo proof label; Reject photo takes the photo off the
  *   listing, and the seller can try again.
  */
+const { protectionHoldOf } = require('../../../src/util/capeswapProtectionCore');
 const flags = require('./flags');
 const { scanListings, includedLookup, imagesOf, idOf } = require('./listingScan');
 const { isFeature22On } = require('../capeswapFeatures22/switches');
@@ -54,8 +55,12 @@ const flagListing = async ({ client, listingId, flag, close = false, extraMetada
   }
   const { metadata = {}, state } = listing.attributes || {};
   const willClose = close && state === 'published';
-  // "Held": closed now, or kept from being approved while it waits as pending
-  const held = willClose || (close && state === 'pendingApproval');
+  // "Held": closed now, or kept from being approved while it waits as pending. Also a listing the
+  // protection suite closed because something is missing: adding that must not open it any more.
+  const held =
+    willClose ||
+    (close && state === 'pendingApproval') ||
+    (close && state === 'closed' && !!protectionHoldOf(metadata)?.closed);
   const review = flags.withFlag(flags.reviewOf(metadata), flag, { closed: held });
   await client.post('listings/update', {
     id: listingId,

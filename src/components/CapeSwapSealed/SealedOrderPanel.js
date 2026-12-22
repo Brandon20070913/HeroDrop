@@ -23,6 +23,7 @@ import antiSwapSettings from '../../config/configAntiSwap';
 import * as antiSwapCore from '../../util/capeswapAntiSwapCore';
 import { lockedNumbersStateOf } from '../../util/capeswapAntiScamCore';
 import antiScamSettings from '../../config/configAntiScam';
+import * as orderCore from '../../util/capeswapOrderProtectionCore';
 import { originalDetailsHeaderOf } from '../../util/capeswapOriginalPhoto';
 import {
   ArrivalWeight,
@@ -30,6 +31,13 @@ import {
   LockedNumbersCard,
   ReturnLabelMaker,
 } from '../CapeSwapAntiScam/AntiScamParts';
+import {
+  BankDisputeNote,
+  ReturnStampCard,
+  StampCompare,
+  WeightAuditWarning,
+} from '../CapeSwapProtection/OrderProtectionParts';
+import DeliveryLockCard from '../CapeSwapProtection/DeliveryLockCard';
 
 import firstsCss from '../CapeSwapFirsts/CapeSwapFirsts.module.css';
 import css from './CapeSwapSealed.module.css';
@@ -77,6 +85,12 @@ const ERRORS = [
   'account-review',
   'capeswap-label-needed',
   'weight',
+  // Protection suite: the factory stamp, a bank dispute, the carrier weights, CapeSwap labels
+  'stamp-unclear',
+  'stamp-needed',
+  'bank-dispute',
+  'weight-mismatch',
+  'capeswap-ship-label-needed',
 ];
 const errorKeyOf = code => {
   if (code === 'limit-minute' || code === 'limit-day') {
@@ -202,6 +216,9 @@ const BoxPhotosCard = props => {
     ) : null;
   }
   const hasEdition = box.slots.some(s => s.slot === 'edition' && !s.optional);
+  // Protection suite 2.2: the factory stamp. The buyer is told about it and doesn't get the photo.
+  const stamp = box.slots.find(s => s.slot === orderCore.LOT_SLOT);
+  const isHidden = s => s.slot === orderCore.LOT_SLOT && !isSeller;
 
   const onSaveSticker = async () => {
     setStickerState('busy');
@@ -234,6 +251,12 @@ const BoxPhotosCard = props => {
               <FormattedMessage id="CapeSwapSealed.box.edition" />
             </p>
           ) : null}
+          {stamp ? (
+            <p className={firstsCss.headsUpLine}>
+              <FormattedMessage id="CapeSwapProtection.order.stamp.seller" />{' '}
+              <FormattedMessage id="CapeSwapProtection.order.stamp.where" />
+            </p>
+          ) : null}
           <p className={firstsCss.checkoutHint}>
             <FormattedMessage id="CapeSwapSealed.box.help" />
           </p>
@@ -244,11 +267,17 @@ const BoxPhotosCard = props => {
       ) : (
         <p className={firstsCss.checkoutHint}>
           <FormattedMessage id="CapeSwapSealed.box.buyerIntro" />
+          {stamp?.saved && !isSeller ? (
+            <>
+              {' '}
+              <FormattedMessage id="CapeSwapProtection.order.stamp.buyerKept" />
+            </>
+          ) : null}
         </p>
       )}
       <ul className={css.slots}>
         {box.slots
-          .filter(s => canAdd || s.saved)
+          .filter(s => (canAdd || s.saved) && !isHidden(s))
           .map(s => {
             const name = intl.formatMessage({ id: `CapeSwapSealed.box.slot.${s.slot}` });
             return (
@@ -760,6 +789,14 @@ const ReturnCard = props => {
         </>
       ) : null}
 
+      {/* Protection suite: what doesn't fit between what went out and what came back */}
+      {isSeller && [S.RETURN_SHIPPED, S.RETURN_DELIVERED, S.RETURN_REVIEW].includes(state) ? (
+        <>
+          <WeightAuditWarning audit={evidence.weightAudit} state={state} />
+          <StampCompare stamp={evidence.returnStamp} />
+        </>
+      ) : null}
+
       {/* Anti-scam layer 1: the seller weighs the box before opening it */}
       {(state === S.RETURN_SHIPPED || state === S.RETURN_DELIVERED) && isSeller ? (
         <ArrivalWeight
@@ -778,7 +815,7 @@ const ReturnCard = props => {
       ) : null}
 
       {/* The seller says the return arrived (when tracking can't tell) */}
-      {state === S.RETURN_SHIPPED && isSeller ? (
+      {state === S.RETURN_SHIPPED && isSeller && !evidence.weightAudit?.held ? (
         <div className={firstsCss.requestButtons}>
           <button
             type="button"
@@ -887,6 +924,29 @@ const ReturnCard = props => {
 
       <Err code={error} />
     </section>
+  );
+};
+
+// ================ Protection suite 2.2: the buyer's photo of the factory stamp ================ //
+
+const ReturnStamp = ({ evidence, transactionId, onEvidence }) => {
+  const upload = useUpload({ transactionId, onDone: onEvidence, antiSwap: !!evidence?.antiSwap });
+  return (
+    <ReturnStampCard
+      stamp={evidence.returnStamp}
+      button={
+        <FileButton
+          id="capeswap-return-stamp"
+          labelId="CapeSwapSealed.box.add"
+          busy={upload.busy === 'return-stamp'}
+          disabled={!!upload.busy}
+          accept={PROOF_ACCEPT}
+          onFile={file => upload.send(file, 'return-stamp')}
+          primary
+        />
+      }
+      error={<Err code={upload.error} />}
+    />
   );
 };
 
@@ -1031,11 +1091,16 @@ const SealedOrderPanel = props => {
     itemCents,
   });
   const valueVideo = antiSwapOn && !sealed && antiSwapCore.isAntiSwapValue(itemCents);
+  // Protection suite: a claim that waits for the buyer's photo of the factory stamp, and an
+  // order the buyer's bank froze
+  const stampWanted = orderCore.returnStampStateOf(attributes.metadata, claimState).open;
+  const disputeStage = orderCore.chargebackStage(attributes.metadata);
+  const frozen = orderCore.isFrozenByChargeback(attributes.metadata);
   const wantsEvidence =
     mounted &&
     !!txId &&
     isClaims &&
-    (sealed || needsPacking || claimsCore.RETURN_STATES.includes(claimState));
+    (sealed || needsPacking || stampWanted || claimsCore.RETURN_STATES.includes(claimState));
 
   useEffect(() => {
     if (!wantsEvidence) {
@@ -1080,11 +1145,16 @@ const SealedOrderPanel = props => {
 
   return (
     <>
+      <BankDisputeNote stage={disputeStage} isSeller={isSeller} />
       {claimResult ? <ClaimResultCard result={claimResult} isSeller={isSeller} /> : null}
       {lockedNumbers && !claimsCore.RETURN_STATES.includes(claimState) ? (
         <LockedNumbersCard numbers={lockedNumbers} />
       ) : null}
       {isSeller && sealedSettings.on ? <SellerBuyerRecord transactionId={txId} /> : null}
+      {/* Protection suite 3.2: a signature at delivery */}
+      {waitsToShip && !frozen ? (
+        <DeliveryLockCard transaction={transaction} role={transactionRole} />
+      ) : null}
       {sealed && !isSeller && waitsToShip ? (
         <section className={firstsCss.weatherPanel}>
           <p className={firstsCss.headsUpLine}>
@@ -1117,7 +1187,10 @@ const SealedOrderPanel = props => {
           onEvidence={setEvidence}
         />
       ) : null}
-      {evidence ? (
+      {evidence && !frozen && !isSeller ? (
+        <ReturnStamp evidence={evidence} transactionId={txId} onEvidence={setEvidence} />
+      ) : null}
+      {evidence && !frozen ? (
         <ReturnCard
           evidence={evidence}
           isSeller={isSeller}
@@ -1135,9 +1208,10 @@ const SealedOrderPanel = props => {
  *
  * @param {Object} transaction with its listing
  * @param {Object} sealedSettings
+ * @param {Object?} protection { on, numbers } from protectionOf (the factory stamp)
  * @returns {boolean}
  */
-export const boxPhotosMissing = (transaction, sealedSettings) => {
+export const boxPhotosMissing = (transaction, sealedSettings, protection) => {
   if (!isClaimsTx(transaction, sealedSettings)) {
     return false;
   }
@@ -1154,6 +1228,13 @@ export const boxPhotosMissing = (transaction, sealedSettings) => {
   const hasEdition = Number.isFinite(transaction?.listing?.attributes?.publicData?.editionNumber);
   return !sealedCore.boxPhotosStateOf(attributes.metadata?.[settings.keys.boxPhotos], {
     hasEdition,
+    lotCode: orderCore.needsLotCode({
+      on: protection?.on?.lotCode === true,
+      sealed,
+      pickup: false,
+      itemCents: antiSwapCore.itemCentsOf(transaction),
+      minCents: protection?.numbers?.lotCodeMinCents,
+    }),
   }).done;
 };
 

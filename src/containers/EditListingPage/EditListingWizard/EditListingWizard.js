@@ -64,6 +64,7 @@ import EditListingWizardTab, {
   BOX_CONDITION,
   PROOF,
   CONDITION,
+  PROTECTION,
 } from './EditListingWizardTab';
 import {
   firstsTabsAfterPhotos,
@@ -72,6 +73,11 @@ import {
   isProofDone,
 } from './CapeSwapFirsts/firstsTabs';
 import { useFirsts } from '../../../util/capeswapFirsts';
+import {
+  hasProtectionStep,
+  isProtectionStepDone,
+  useProtection,
+} from '../../../util/capeswapProtection';
 import {
   isConditionStepDone,
   isSellFormOrderOn,
@@ -102,6 +108,9 @@ const STRIPE_ONBOARDING_RETURN_URL_FAILURE = 'failure';
  * @param {Object} [firsts] - CapeSwap 20 Firsts switches, for the steps after Photos
  * @param {Object} [listing] - CapeSwap: the listing, for the box condition step
  * @param {Array<Object>} [listingFields] - CapeSwap: the listing fields, for the Proof step
+ * @param {boolean} [quickList] - CapeSwap: a new listing (Quick list, fix #28)
+ * @param {boolean} [protectionStep] - CapeSwap protection suite: the listing has something for
+ *   the "Buyer protection" step
  * @returns {Array<string>} - The allowed tabs for the given process and listing type configuration
  */
 export const tabsForListingType = (
@@ -110,7 +119,8 @@ export const tabsForListingType = (
   firsts,
   listing,
   listingFields,
-  quickList = false
+  quickList = false,
+  protectionStep = false
 ) => {
   const locationMaybe = displayLocation(listingTypeConfig) ? [LOCATION] : [];
   const pricingMaybe = displayPrice(listingTypeConfig) ? [PRICING] : [];
@@ -126,6 +136,8 @@ export const tabsForListingType = (
     styleOrPhotosTab[0] === PHOTOS
       ? firstsTabsAfterPhotos(firsts, listing, listingFields, { quickList })
       : [];
+  // CapeSwap protection suite: always the last step, after the price and the photos it needs
+  const protectionMaybe = protectionStep && styleOrPhotosTab[0] === PHOTOS ? [PROTECTION] : [];
 
   // You can reorder these panels.
   // Note 1: You need to change save button translations for new listing flow
@@ -146,8 +158,16 @@ export const tabsForListingType = (
         PRICING_AND_STOCK,
         ...deliveryMaybe,
         ...firstsAfterPhotos,
+        ...protectionMaybe,
       ]
-    : [DETAILS, PRICING_AND_STOCK, ...deliveryMaybe, ...styleOrPhotosTab, ...firstsAfterPhotos];
+    : [
+        DETAILS,
+        PRICING_AND_STOCK,
+        ...deliveryMaybe,
+        ...styleOrPhotosTab,
+        ...firstsAfterPhotos,
+        ...protectionMaybe,
+      ];
   const tabs = {
     ['default-booking']: [DETAILS, ...locationMaybe, PRICING, AVAILABILITY, ...styleOrPhotosTab],
     ['default-purchase']: purchaseTabs,
@@ -235,6 +255,9 @@ const tabLabelAndSubmit = (
     submitButtonKey = firstsSubmitKey;
   } else if (tab === PROOF) {
     labelKey = 'HeroDrop.firsts.proof.tabLabel';
+    submitButtonKey = firstsSubmitKey;
+  } else if (tab === PROTECTION) {
+    labelKey = 'HeroDrop.protection.tabLabel';
     submitButtonKey = firstsSubmitKey;
   }
 
@@ -375,6 +398,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
         firsts: options.firsts,
         listingFields: config.listing?.listingFields,
       });
+    case PROTECTION:
+      return isProtectionStepDone(listing, options.currentUser, options.protection);
     default:
       return false;
   }
@@ -653,6 +678,7 @@ class EditListingWizard extends Component {
       onClearUploadedFiles,
       onDownloadFile,
       firsts,
+      protection,
       ...rest
     } = this.props;
 
@@ -704,13 +730,15 @@ class EditListingWizard extends Component {
             firsts,
             currentListing,
             config.listing?.listingFields,
-            isNewListingFlow
+            isNewListingFlow,
+            hasProtectionStep(currentListing, currentUser, protection)
           );
+    const tabOptions = { firsts, currentUser, protection };
 
     // Check if wizard tab is active / linkable.
     // When creating a new listing, we don't allow users to access next tab until the current one is completed.
     // CapeSwap 20 Firsts: the switches decide what their Proof step asks for
-    const tabsStatus = tabsActive(isNewListingFlow, currentListing, tabs, config, { firsts });
+    const tabsStatus = tabsActive(isNewListingFlow, currentListing, tabs, config, tabOptions);
 
     // Redirect user to first tab when encoutering outdated draft listings.
     if (invalidExistingListingType && isNewListingFlow && selectedTab !== tabs[0]) {
@@ -724,7 +752,7 @@ class EditListingWizard extends Component {
       !invalidExistingListingType &&
       asksToResumeDraft(this.props.locationSearch);
     if (isResumingDraft) {
-      const resumeTab = firstUnfinishedTab(tabs, currentListing, config, { firsts });
+      const resumeTab = firstUnfinishedTab(tabs, currentListing, config, tabOptions);
       if (resumeTab && resumeTab !== selectedTab) {
         return <NamedRedirect name="EditListingPage" params={{ ...params, tab: resumeTab }} />;
       }
@@ -967,12 +995,15 @@ const EnhancedEditListingWizard = props => {
   const intl = useIntl();
   // CapeSwap 20 Firsts: the switches decide which of their steps the form has
   const firsts = useFirsts();
+  // CapeSwap protection suite: its switches and amounts decide if its step is there
+  const protection = useProtection();
   return (
     <EditListingWizard
       config={config}
       routeConfiguration={routeConfiguration}
       intl={intl}
       firsts={firsts}
+      protection={protection}
       {...props}
     />
   );

@@ -44,7 +44,22 @@ const FAILURES = [
   // Seller pays: "Buy a label" is paused while the seller owes the limit or more
   'owed-limit',
   'owed-unknown',
+  // Protection suite: the buyer's bank froze the order; a label-only order keeps its label
+  'bank-dispute',
 ];
+
+export const LABEL_CARD_ID = 'capeswap-label-card';
+
+/**
+ * Protection suite 3.1: "I've shipped this order" leads here while the order has no label yet.
+ */
+export const showLabelCard = () => {
+  const el = typeof document !== 'undefined' ? document.getElementById(LABEL_CARD_ID) : null;
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
+  }
+};
 
 const failureOf = answer => {
   if (answer?.error === 'login') {
@@ -317,12 +332,16 @@ const BoughtLabel = ({
       ) : null}
       {label.extras ? (
         <p className={css.text}>
-          <FormattedMessage
-            id="HeroDrop.labels.bought.extras"
-            values={{
-              insured: money(intl, label.extras.insuredCents || 0),
-            }}
-          />
+          {label.extras.insuredCents == null ? (
+            <FormattedMessage id="CapeSwapProtection.order.label.hasSignature" />
+          ) : (
+            <FormattedMessage
+              id="HeroDrop.labels.bought.extras"
+              values={{
+                insured: money(intl, label.extras.insuredCents || 0),
+              }}
+            />
+          )}
           {label.extras.signatureCents != null && label.extras.insuranceCents != null ? (
             <>
               {' '}
@@ -372,6 +391,17 @@ const DaysOf = ({ rate }) =>
 // "Signature adds $4.15. Insurance adds $62.81." (Build 4, over $500)
 const ExtrasOf = ({ rate, className }) => {
   const intl = useIntl();
+  // Protection suite 3.2: a signature without insurance
+  if (rate.signatureCents != null && rate.insuranceCents == null) {
+    return (
+      <span className={className}>
+        <FormattedMessage
+          id="CapeSwapProtection.order.label.signatureAdds"
+          values={{ signature: money(intl, rate.signatureCents) }}
+        />
+      </span>
+    );
+  }
   return rate.signatureCents != null && rate.insuranceCents != null ? (
     <span className={className}>
       <FormattedMessage
@@ -437,10 +467,19 @@ const BuyerPaid = ({ buyerPaidCents, rate }) => {
  * @param {Object?} props.listing the item sold
  * @param {boolean?} props.shipsWithTracking "I've shipped this order" opens the "Mark as
  *   shipped" window (launch basics, Build 5), where the number is filled in
+ * @param {boolean?} props.labelOnly protection suite 3.1: the order ships on a CapeSwap label
+ *   only, so there is no "Use my own label"
  * @returns {JSX.Element|null}
  */
 const LabelCard = props => {
-  const { transactionId, metadata, protectedData, listing, shipsWithTracking = false } = props;
+  const {
+    transactionId,
+    metadata,
+    protectedData,
+    listing,
+    shipsWithTracking = false,
+    labelOnly = false,
+  } = props;
   const intl = useIntl();
   const dispatch = useDispatch();
   const labelsOn = useCapeSwapLabels();
@@ -508,6 +547,13 @@ const LabelCard = props => {
   const country = `${protectedData?.shippingDetails?.address?.country || ''}`.toUpperCase();
   const shipFrom = labelsCore.shipFromOf(privateData);
 
+  // tabIndex: "I've shipped this order" brings the seller here (showLabelCard)
+  const rootProps = {
+    id: LABEL_CARD_ID,
+    className: css.root,
+    tabIndex: -1,
+    'aria-labelledby': 'capeswap-label-title',
+  };
   const title = (
     <h2 id="capeswap-label-title" className={css.title}>
       <FormattedMessage id="HeroDrop.labels.title" />
@@ -518,7 +564,7 @@ const LabelCard = props => {
     // Seller pays: the newest first (just cancelled here, then as the server last read it)
     const refund = justCancelled || owed?.thisRefund || labelsCore.refundOf(metadata);
     const cancelArea =
-      owed && !refund ? (
+      owed && !refund && !labelOnly ? (
         <CancelLabel
           txUuid={txUuid}
           onCancelled={next => {
@@ -531,9 +577,13 @@ const LabelCard = props => {
             dispatch(reloadOrder(transactionId));
           }}
         />
+      ) : owed && !refund ? (
+        <p className={css.hint}>
+          <FormattedMessage id="CapeSwapProtection.order.label.noCancel" />
+        </p>
       ) : null;
     return (
-      <section className={css.root} aria-labelledby="capeswap-label-title">
+      <section {...rootProps}>
         {title}
         <BoughtLabel
           label={label}
@@ -550,7 +600,7 @@ const LabelCard = props => {
 
   if (country !== 'US') {
     return (
-      <section className={css.root} aria-labelledby="capeswap-label-title">
+      <section {...rootProps}>
         {title}
         <p className={css.text}>
           <FormattedMessage id="HeroDrop.labels.usOnly" />
@@ -561,7 +611,7 @@ const LabelCard = props => {
 
   if (!shipFrom) {
     return (
-      <section className={css.root} aria-labelledby="capeswap-label-title">
+      <section {...rootProps}>
         {title}
         <p className={css.text}>
           <FormattedMessage id="HeroDrop.labels.intro" />
@@ -585,7 +635,7 @@ const LabelCard = props => {
   // Saved before the phone was required: carriers need one before any label
   if (!labelsCore.hasShipFromPhone(shipFrom)) {
     return (
-      <section className={css.root} aria-labelledby="capeswap-label-title">
+      <section {...rootProps}>
         {title}
         <p className={css.text}>
           <FormattedMessage id="HeroDrop.labels.intro" />
@@ -720,7 +770,7 @@ const LabelCard = props => {
     </p>
   ) : null;
 
-  const ownLabelButton = (
+  const ownLabelButton = labelOnly ? null : (
     <SecondaryButton className={css.button} type="button" onClick={useOwnLabel} disabled={!!busy}>
       <FormattedMessage id="HeroDrop.labels.ownLabel" />
     </SecondaryButton>
@@ -823,13 +873,17 @@ const LabelCard = props => {
       <>
         {extras ? (
           <p className={css.hint}>
-            <FormattedMessage
-              id="HeroDrop.labels.extras.note"
-              values={{
-                limit: wholeDollars(intl, labelsCore.SIGNATURE_OVER_CENTS),
-                insured: money(intl, extras.insuredCents || 0),
-              }}
-            />
+            {extras.insuredCents == null ? (
+              <FormattedMessage id="CapeSwapProtection.order.label.signatureNote" />
+            ) : (
+              <FormattedMessage
+                id="HeroDrop.labels.extras.note"
+                values={{
+                  limit: wholeDollars(intl, labelsCore.SIGNATURE_OVER_CENTS),
+                  insured: money(intl, extras.insuredCents || 0),
+                }}
+              />
+            )}
           </p>
         ) : null}
         <div className={css.pick}>
@@ -940,11 +994,16 @@ const LabelCard = props => {
     ) : null;
 
   return (
-    <section className={css.root} aria-labelledby="capeswap-label-title">
+    <section {...rootProps}>
       {title}
       <p className={css.text}>
         <FormattedMessage id="HeroDrop.labels.intro" />
       </p>
+      {labelOnly ? (
+        <p className={css.text}>
+          <FormattedMessage id="CapeSwapProtection.order.label.only" />
+        </p>
+      ) : null}
       {!open ? (
         <>
           {ownLabel ? (

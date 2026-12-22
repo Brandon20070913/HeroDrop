@@ -37,6 +37,7 @@ const auth = require('./auth');
 const apiRouter = require('./apiRouter');
 const stripeAccountWebhook = require('./api/capeswapStripeAccountWebhook');
 const stripeMembershipWebhook = require('./api/capeswapMembershipWebhook');
+const stripeDisputeWebhook = require('./api/capeswapDisputeWebhook');
 const capeswapLabelsWebhook = require('./api/capeswapLabelsWebhook');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
@@ -157,14 +158,16 @@ if (cspEnabled) {
   // (server/api/capeswap-ai.js). Every other request is parsed exactly as before.
   // CapeSwap seller reliability, Build 4: Stripe's notice is skipped too, its signature is
   // checked on the body exactly as sent (server/api/capeswapStripeAccountWebhook.js). The same for
-  // Stripe's membership notices (server/api/capeswapMembershipWebhook.js).
+  // Stripe's membership notices (server/api/capeswapMembershipWebhook.js) and dispute notices
+  // (server/api/capeswapDisputeWebhook.js).
   const cspReportBodyParser = bodyParser.json({
     type: ['json', 'application/csp-report'],
   });
   app.use((req, res, next) =>
     req.path.startsWith('/api/ai/') ||
     req.path === stripeAccountWebhook.PATH ||
-    req.path === stripeMembershipWebhook.PATH
+    req.path === stripeMembershipWebhook.PATH ||
+    req.path === stripeDisputeWebhook.PATH
       ? next()
       : cspReportBodyParser(req, res, next)
   );
@@ -289,6 +292,15 @@ app.post(
   stripeMembershipWebhook.PATH,
   express.raw({ type: 'application/json', limit: '256kb' }),
   (req, res) => stripeMembershipWebhook.webhook(req, res)
+);
+
+// CapeSwap protection suite: Stripe's notices about bank disputes. Before staging's password check
+// below, read as sent (Stripe's signature is checked on the exact bytes). 404 while
+// PROTECT_CHARGEBACKS is off.
+app.post(
+  stripeDisputeWebhook.PATH,
+  express.raw({ type: 'application/json', limit: '256kb' }),
+  (req, res) => stripeDisputeWebhook.webhook(req, res)
 );
 
 // CapeSwap labels, Build 5: the label company's tracking updates. Before staging's password

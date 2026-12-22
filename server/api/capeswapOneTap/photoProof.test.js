@@ -500,3 +500,66 @@ describe('Photo proof', () => {
     expect(proof.SYSTEM_RULES).not.toMatch(/\bverified\b(?! or)/);
   });
 });
+
+// CapeSwap protection suite (PROTECT_PROOF_CODE): "CS-" and 4 characters, handwritten on paper
+describe('Photo proof with the handwritten code', () => {
+  const onPaper = (code, extra = {}) => ({
+    ...readsCode(code),
+    handwrittenOnPaper: 'yes',
+    addedDigitally: 'no',
+    ...extra,
+  });
+  const recheck = async answer => {
+    claudeClient.setTransportForTests(fakeClaude(answer).transport);
+    return (await call(endpoint.check, { listingId: LISTING, photo: PHOTO })).body;
+  };
+  beforeEach(() => {
+    process.env.PROTECT_PROOF_CODE = 'true';
+  });
+
+  it('gives a 6-character code like CS-84K2 and passes it handwritten next to the item', async () => {
+    const { started, checked, fake } = await startAndCheck(code => onPaper(code));
+    expect(started.body.code).toMatch(/^CS-[ACDEFGHJKMNPQRTUVWXY34679]{4}$/);
+    expect(checked.body).toMatchObject({ outcome: 'passed', code: started.body.code });
+    expect(JSON.stringify(fake.calls || fake)).not.toContain('or shows it on a screen');
+  });
+
+  it('sends a code that looks added to the picture to the review queue', async () => {
+    const yes = await startAndCheck(code => onPaper(code, { addedDigitally: 'yes' }));
+    expect(yes.checked.body).toMatchObject({ outcome: 'review', why: 'overlay' });
+    expect(
+      await recheck(onPaper(yes.started.body.code, { addedDigitally: 'unsure' }))
+    ).toMatchObject({ outcome: 'review', why: 'overlay' });
+  });
+
+  it('fails a code on a screen, and sends the third failed photo to the review queue', async () => {
+    const { started, checked } = await startAndCheck(code =>
+      onPaper(code, { handwrittenOnPaper: 'no' })
+    );
+    const { code } = started.body;
+    expect(checked.body).toMatchObject({ outcome: 'failed', why: 'not-handwritten' });
+    expect(await recheck(onPaper('CS-AAAA'))).toMatchObject({ outcome: 'failed', why: 'mismatch' });
+    const third = await recheck(onPaper('CS-AAAA'));
+    expect(third).toMatchObject({ outcome: 'review', why: 'failed-mismatch', code });
+    const confirmed = await call(endpoint.confirm, { result: third.result, imageId: IMAGE });
+    expect(confirmed.body.state).toBe('review');
+    const { metadata } = integration.store.get(LISTING).attributes;
+    expect(metadata.photoProofPending).toMatchObject({ imageId: IMAGE, why: 'failed-mismatch' });
+    // The queue shows the photo with the reason and the listing's own code
+    const { proofs } = await reviewStore.listForReview(integration.client, { fresh: true });
+    expect(proofs[0].pending.why).toBe('failed-mismatch');
+    expect(proofs[0].codes).toEqual([code]);
+    // Settled: the count starts again
+    expect(metadata.capeswapProofFails).toBeUndefined();
+  });
+
+  it('opens a listing that was held only for this photo', async () => {
+    const { client, store } = integration;
+    const { guardListing } = require('../../api-util/capeswapProtection/listingGuard');
+    await guardListing({ client, listingId: LISTING });
+    expect(store.get(LISTING).attributes.state).toBe('closed');
+    const { checked } = await startAndCheck(code => onPaper(code));
+    await call(endpoint.confirm, { result: checked.body.result, imageId: IMAGE });
+    expect(store.get(LISTING).attributes.state).toBe('published');
+  });
+});

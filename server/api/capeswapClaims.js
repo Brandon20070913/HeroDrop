@@ -7,19 +7,24 @@
  *        server-only there, so this is the only way to take them. The checks:
  *          mark-delivered            a sealed order needs every box photo first (Fix 2); an
  *                                    open item of $150 or more needs its packing photos
- *                                    (anti-swap round 2, ANTI_SWAP_PLUS)
+ *                                    (anti-swap round 2, ANTI_SWAP_PLUS); from $150 a CapeSwap
+ *                                    label (protection suite, PROTECT_LABELS_ONLY)
  *          dispute*                  a sealed item needs the unboxing video, except "never
  *                                    arrived"; so does any order of $150 or more while
  *                                    ANTI_SWAP_PLUS is on; "never arrived" is refused when
  *                                    tracking shows delivered (Fix 1)
- *          add-return-label          the label is uploaded first (Fix 3)
+ *          add-return-label          the label is uploaded first (Fix 3); the buyer's photo of
+ *                                    the factory stamp too (protection suite, PROTECT_LOT_CODE)
  *          mark-return-shipped       carrier and tracking number (saved first)
  *          refund-after-return-check "It matches what I sent"
  *          decline-return            "It doesn't match", with a video link or photos
- *          mark-return-received      the return arrived before tracking said so
+ *          mark-return-received      the return arrived before tracking said so; not while the
+ *                                    return is stopped for its weight (PROTECT_WEIGHT_AUDIT)
  *   GET  /api/capeswap/claims/order?transactionId=...   the evidence this person may see
  *   POST /api/capeswap/claims/file?transactionId=...&kind=...   (a JPEG/PNG photo, or a PDF
- *        label) kind: box-<slot>, pack-<slot> (anti-swap round 2), return-photo, return-label.
+ *        label) kind: box-<slot>, pack-<slot> (anti-swap round 2), return-photo, return-label,
+ *        box-lotCode and return-stamp (the factory stamp before shipping and before a return,
+ *        PROTECT_LOT_CODE).
  *        While ANTI_SWAP_PLUS is on, photos keep their fingerprints (SHA-256 of what was sent and
  *        what was stored) and the browser's report on the original file (X-CapeSwap-Original).
  *   POST /api/capeswap/claims/sticker     { transactionId, sticker, target? } the tamper sticker
@@ -65,6 +70,11 @@ const { isLayerOn } = require('../api-util/capeswapAntiScam/switches');
 const identifiers = require('../api-util/capeswapAntiScam/identifiers');
 const weights = require('../api-util/capeswapAntiScam/weights');
 const { capeswapReturnLabelOf } = require('../api-util/capeswapAntiScam/returnLabels');
+const suite = require('../../src/config/configProtectionSuite');
+const orderCore = require('../../src/util/capeswapOrderProtectionCore');
+const guards = require('../api-util/capeswapProtection/orderGuards');
+const { compareStamps } = require('../api-util/capeswapProtection/stampCheck');
+const { saveStampCheck } = require('../api-util/capeswapProtection/stampChecks');
 const {
   createUserLimit,
   isUuid,
@@ -157,9 +167,7 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
 
   if (transition === 'transition/mark-delivered') {
     if (orders.isSealedOrder(tx, listing) && !orders.isPickupOrder(tx)) {
-      const box = sealedCore.boxPhotosStateOf(meta[K.boxPhotos], {
-        hasEdition: orders.hasEditionOf(listing),
-      });
+      const box = orders.boxStateOf(order, env);
       if (!box.done) {
         conflict(res, 'box-photos-needed', { missing: box.missing });
         return null;
@@ -173,9 +181,26 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
         return null;
       }
     }
+    // Protection suite 3.1: only on a CapeSwap label, and with that label's own tracking number
+    if (guards.shipsOnCapeswapLabel(tx, env)) {
+      const label = labelsCore.usableLabelOf(meta);
+      if (!label) {
+        conflict(res, 'capeswap-ship-label-needed');
+        return null;
+      }
+      if (meta[trackingCore.TRACKING_KEY]?.number !== label.trackingNumber) {
+        await orders.writeMetadata(client, transactionId, {
+          [trackingCore.TRACKING_KEY]: {
+            carrier: label.carrier,
+            number: label.trackingNumber,
+            savedAt: at,
+          },
+        });
+      }
+    }
     // Anti-scam layer 3: an order whose card, address or phone belongs to a banned buyer is
     // stopped before it ships (in case it got past the checkout), and kept for review
-    if (isLayerOn('burnerBlock', env)) {
+    if (identifiers.isMatchingOn(env)) {
       const kinds = await identifiers.orderMatches(tx, { env });
       if (kinds.length) {
         await identifiers.flagForReview(
@@ -253,6 +278,11 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
   }
 
   if (transition === 'transition/add-return-label') {
+    // Protection suite 2.2: first the buyer's photo of the factory stamp
+    if (guards.returnStampMissing(tx, env)) {
+      conflict(res, 'stamp-needed');
+      return null;
+    }
     if (!meta[K.returnLabel]?.labelKey) {
       conflict(res, 'label-needed');
       return null;
@@ -296,6 +326,7 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
                 client,
                 tx,
                 reading: { side: 'return', source: 'buyer-receipt', oz: receiptOz, by: 'customer' },
+                env,
               })
           : null,
     };
@@ -350,6 +381,12 @@ const prepareStep = async ({ req, res, client, order, transition, env }) => {
   }
 
   if (transition === 'transition/mark-return-received') {
+    // Protection suite 3.3: "it arrived" starts the timer that refunds the buyer by itself. A
+    // return that weighs something else waits for an admin first.
+    if (guards.isWeightHeld(tx, env)) {
+      conflict(res, 'weight-mismatch');
+      return null;
+    }
     const tracking = meta[K.returnTracking] || {};
     await orders.writeMetadata(client, transactionId, {
       [K.returnTracking]: { ...tracking, receivedBySellerAt: at },
@@ -385,6 +422,11 @@ const step = async (req, res, { env = process.env } = {}) => {
     }
     if (ROLE_OF_STEP[transition] !== role) {
       return sendError(res, 'not-allowed');
+    }
+    // Protection suite 2.3: nothing moves while the buyer's bank decides, and nothing is
+    // refunded after the bank gave the money back
+    if (guards.isFrozen(order.tx)) {
+      return conflict(res, 'bank-dispute');
     }
     const prepared = await prepareStep({ req, res, client, order, transition, env });
     if (!prepared) {
@@ -431,7 +473,7 @@ const evidence = async (req, res, { env = process.env } = {}) => {
       return sendError(res, 'not-found');
     }
     return sendOk(res, {
-      evidence: orders.evidenceOf(ready.order, ready.role, env),
+      evidence: await orders.fullEvidenceOf(ready.order, ready.role, env),
       role: ready.role,
     });
   } catch (e) {
@@ -442,15 +484,38 @@ const evidence = async (req, res, { env = process.env } = {}) => {
 
 // ------------------------------------------------------------------ files
 
-const BOX_KINDS = settings.boxPhotoSlots.map(slot => `box-${slot}`);
+const LOT_KIND = `box-${orderCore.LOT_SLOT}`;
+const BOX_KINDS = [...settings.boxPhotoSlots.map(slot => `box-${slot}`), LOT_KIND];
+// Protection suite 2.2: the buyer's photo of the factory stamp. A photo that doesn't show it is
+// taken again; after this many tries it is kept for a person to look at.
+const STAMP_KIND = 'return-stamp';
+const STAMP_TRIES = 2;
 // Anti-swap round 2, gap 1: packing photos of an open or loose item of $150 or more
 const PACK_KINDS = antiSwapSettings.packingPhotoSlots.map(slot => `pack-${slot}`);
+
+// The seller's stamp photo from storage, and the AI's comparison. Never throws: without an answer
+// it is "unsure", and a person looks.
+const checkStamp = async ({ meta, cleaned, env }) => {
+  const key = orderCore.outboundStampOf(meta)?.photoKey;
+  try {
+    const bytes = key ? await storage.readStoredBytes(key, { env }) : null;
+    const contentType = `${key}`.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    return await compareStamps({
+      before: bytes ? { bytes, contentType } : null,
+      after: { bytes: cleaned.bytes, contentType: cleaned.contentType },
+      env,
+    });
+  } catch (e) {
+    return { result: 'unsure', why: 'failed', reason: '' };
+  }
+};
 
 const upload = async (req, res, { env = process.env } = {}) => {
   const kind = `${req.query?.kind || ''}`;
   if (
     !BOX_KINDS.includes(kind) &&
     !PACK_KINDS.includes(kind) &&
+    kind !== STAMP_KIND &&
     kind !== 'return-photo' &&
     kind !== 'return-label'
   ) {
@@ -482,6 +547,17 @@ const upload = async (req, res, { env = process.env } = {}) => {
         return sendError(res, 'not-allowed');
       }
       if (!orders.isSealedOrder(tx, listing) || !PAID_STEPS.includes(last)) {
+        return conflict(res, 'not-open');
+      }
+      if (kind === LOT_KIND && !orders.needsLotCodeOf(order, env)) {
+        return conflict(res, 'not-open');
+      }
+    } else if (kind === STAMP_KIND) {
+      if (role !== claimsCore.CUSTOMER) {
+        return sendError(res, 'not-allowed');
+      }
+      // One photo, once it was kept: it can't be tried again until it "matches"
+      if (!guards.returnStampViewOf(meta, state, role, env)?.open) {
         return conflict(res, 'not-open');
       }
     } else if (PACK_KINDS.includes(kind)) {
@@ -529,8 +605,26 @@ const upload = async (req, res, { env = process.env } = {}) => {
         reason: cleaned.error,
       });
     }
+    // Protection suite 2.2: the AI compares the buyer's stamp photo with the seller's
+    let stampCheck = null;
+    if (kind === STAMP_KIND) {
+      const saved = meta[suite.lotCode.returnKey] || {};
+      const tries = (Number.isInteger(saved.tries) ? saved.tries : 0) + 1;
+      stampCheck = { ...(await checkStamp({ meta, cleaned, env })), tries };
+      if (stampCheck.result === 'unclear') {
+        if (tries <= STAMP_TRIES) {
+          await orders.writeMetadata(client, transactionId, {
+            [suite.lotCode.returnKey]: { ...saved, tries },
+          });
+          return send(res, 422, { ok: false, error: 'stamp-unclear' });
+        }
+        stampCheck = { ...stampCheck, result: 'unsure', why: 'unclear' };
+      }
+    }
     const purpose = BOX_KINDS.includes(kind)
       ? 'box-photo'
+      : kind === STAMP_KIND
+      ? 'return-lot'
       : PACK_KINDS.includes(kind)
       ? 'packing-photo'
       : kind === 'return-photo'
@@ -577,16 +671,23 @@ const upload = async (req, res, { env = process.env } = {}) => {
         ...(box.photos || {}),
         [slot]: { photoKey: key, at, ...extra, ...original },
       };
-      const state2 = sealedCore.boxPhotosStateOf(
-        { ...box, photos },
-        { hasEdition: orders.hasEditionOf(listing) }
-      );
+      const state2 = orders.boxStateOf(order, env, { ...box, photos });
       metadata = {
         [K.boxPhotos]: { ...box, photos, ...(state2.done ? { doneAt: box.doneAt || at } : {}) },
       };
       if (before) {
         storage.deletePrivatePhoto(before, { env }).catch(() => null);
       }
+    } else if (kind === STAMP_KIND) {
+      // The buyer can read the order, so what the comparison said is kept in private storage
+      const { tries, ...check } = stampCheck;
+      await saveStampCheck({ transactionId, photoKey: key, check: { ...check, at }, env });
+      metadata = {
+        [suite.lotCode.returnKey]: {
+          photo: { photoKey: key, at, ...extra, ...original },
+          tries,
+        },
+      };
     } else if (kind === 'return-photo') {
       const check = meta[K.returnCheck] || {};
       metadata = {
@@ -618,7 +719,7 @@ const upload = async (req, res, { env = process.env } = {}) => {
       ...order,
       tx: { ...tx, attributes: { ...tx.attributes, metadata: { ...meta, ...metadata } } },
     };
-    return sendOk(res, { evidence: orders.evidenceOf(updated, role, env) });
+    return sendOk(res, { evidence: await orders.fullEvidenceOf(updated, role, env) });
   } catch (e) {
     orders.log({
       event: 'file-failed',
@@ -664,7 +765,7 @@ const sticker = async (req, res, { env = process.env } = {}) => {
     await orders.writeMetadata(client, transactionId, { [metaKey]: next });
     const meta = { ...orders.metadataOf(tx), [metaKey]: next };
     const updated = { ...order, tx: { ...tx, attributes: { ...tx.attributes, metadata: meta } } };
-    return sendOk(res, { evidence: orders.evidenceOf(updated, role, env) });
+    return sendOk(res, { evidence: await orders.fullEvidenceOf(updated, role, env) });
   } catch (e) {
     orders.log({ event: 'sticker-failed', status: e?.status || null });
     return sendError(res, 'failed');
@@ -764,7 +865,7 @@ const adminList = async (req, res, { env = process.env } = {}) => {
       });
       const lookup = new Map();
       (result?.included || []).forEach(r => lookup.set(`${r.type}/${idOf(r.id)}`, r));
-      (result?.data || []).forEach(tx => {
+      for (const tx of result?.data || []) {
         const listingId = idOf(tx.relationships?.listing?.data?.id);
         const customerId = idOf(tx.relationships?.customer?.data?.id);
         const providerId = idOf(tx.relationships?.provider?.data?.id);
@@ -780,9 +881,9 @@ const adminList = async (req, res, { env = process.env } = {}) => {
           payin: tx.attributes?.payinTotal || null,
           disputeReason: `${protectedData.disputeReason || ''}`.slice(0, 2000),
           disputeReasonType: protectedData.disputeReasonType || null,
-          evidence: orders.evidenceOf({ tx, listing }, 'admin', env),
+          evidence: await orders.fullEvidenceOf({ tx, listing }, 'admin', env),
         });
-      });
+      }
       if (page >= (result?.meta?.totalPages || 1)) {
         break;
       }
@@ -799,6 +900,9 @@ const adminList = async (req, res, { env = process.env } = {}) => {
 };
 
 // What an admin can do in each state: action -> { step, then }
+// Protection suite 3.3: "I looked at the weights, go on" (no order step)
+const CLEAR_WEIGHT = 'clear-weight';
+
 const ADMIN_ACTIONS = {
   disputed: {
     // Approve for a return (claims orders only): the seller adds the label
@@ -814,13 +918,17 @@ const ADMIN_ACTIONS = {
   },
   'return-shipped': {
     // The return arrived (tracking didn't say so)
-    'return-delivered': { step: 'transition/operator-mark-return-delivered' },
+    'return-delivered': { step: 'transition/operator-mark-return-delivered', weighs: true },
   },
   'return-review': {
     // A swap or damage the buyer caused: the seller is paid and the buyer is banned
     'deny-swap': { step: 'transition/operator-deny-after-return', lost: true, ban: true },
     // The buyer is refunded
-    'refund-after-return': { step: 'transition/operator-refund-after-return', won: true },
+    'refund-after-return': {
+      step: 'transition/operator-refund-after-return',
+      won: true,
+      weighs: true,
+    },
   },
 };
 
@@ -839,13 +947,37 @@ const adminDecide = async (req, res, { env = process.env } = {}) => {
     const { client, order } = ready;
     const { tx } = order;
     const state = claimsCore.claimStateAfter(tx.attributes?.lastTransition);
+    // Protection suite 3.3: the admin looked at both weights, and the return goes on
+    if (action === CLEAR_WEIGHT) {
+      if (!guards.isWeightHeld(tx, env)) {
+        return conflict(res, 'not-open');
+      }
+      const audit = orders.metadataOf(tx)[suite.weight.key];
+      await orders.writeMetadata(client, transactionId, {
+        [suite.weight.key]: { ...audit, clearedAt: nowIso(), clearedBy: 'admin' },
+      });
+      orders.log({ event: 'weight-cleared' });
+      return sendOk(res, { state });
+    }
     const rule = ADMIN_ACTIONS[state]?.[action];
     if (!rule) {
       return conflict(res, 'not-open');
     }
+    // Protection suite 2.3: a second refund, or a payout, while the bank decides
+    if (guards.isFrozen(tx)) {
+      return conflict(res, 'bank-dispute');
+    }
     const isClaims = orders.isClaimsOrderTx(tx, env);
     if (rule.claimsOnly && !isClaims) {
       return conflict(res, 'old-order');
+    }
+    // Protection suite 2.2: a return label waits for the buyer's photo of the factory stamp
+    if ((action === 'approve-return' || rule.needsLabel) && guards.returnStampMissing(tx, env)) {
+      return conflict(res, 'stamp-needed');
+    }
+    // Protection suite 3.3: no refund, and no refund timer, before someone looked at the weights
+    if (rule.weighs && guards.isWeightHeld(tx, env)) {
+      return conflict(res, 'weight-mismatch');
     }
     if (rule.needsLabel && !orders.metadataOf(tx)[K.returnLabel]?.labelKey) {
       return conflict(res, 'label-needed');
@@ -970,7 +1102,7 @@ const adminEvidenceBundle = async (req, res, { env = process.env } = {}) => {
             }
           : null,
       },
-      evidence: orders.evidenceOf(order, 'admin', env),
+      evidence: await orders.fullEvidenceOf(order, 'admin', env),
       claimText: {
         reason: `${protectedData.disputeReason || ''}`.slice(0, 2000),
         reasonType: protectedData.disputeReasonType || null,

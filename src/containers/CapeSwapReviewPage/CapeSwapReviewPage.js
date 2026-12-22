@@ -26,6 +26,8 @@ import BuyerPauseCard from './BuyerPauseCard';
 import LabelsTestCard from './LabelsTestCard';
 import ListingReportsQueue from './ListingReportsQueue';
 import PhotoProofQueue from './PhotoProofQueue';
+import ProtectionQueue from './ProtectionQueue';
+import BansCard from './BansCard';
 import SafetyQueues from './SafetyQueues';
 import css from './CapeSwapReviewPage.module.css';
 
@@ -43,7 +45,14 @@ import css from './CapeSwapReviewPage.module.css';
  * reported listings (ListingReportsQueue.js) and the 20 Firsts queues (FirstsQueues.js).
  */
 
-const KINDS = ['knockoff', 'snap-knockoff', 'photo-proof', 'photo-reuse', 'low-price'];
+const KINDS = [
+  'knockoff',
+  'snap-knockoff',
+  'photo-proof',
+  'photo-reuse',
+  'low-price',
+  'account-check',
+];
 
 const formatDate = (intl, iso) =>
   iso ? intl.formatDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -336,6 +345,10 @@ const CapeSwapReviewPage = () => {
             </p>
           </header>
           {body}
+          {/* CapeSwap protection suite: bank disputes, weight and factory stamp mismatches */}
+          <ProtectionQueue />
+          {/* CapeSwap protection suite 4.1: banned accounts, and accounts that match one */}
+          <BansCard />
           {/* CapeSwap 22 features: flagged messages, reports, link requests, founding sellers */}
           <SafetyQueues />
           {/* CapeSwap (fix #42): listings members reported with "Report this listing" */}

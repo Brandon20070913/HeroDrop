@@ -159,3 +159,13 @@
 .guideLink {
   margin-top: 12px;
 }
+
+/* CapeSwap protection suite: what a listing still needs before it can be live */
+.needsList {
+  margin: 8px 0;
+  padding: 0 0 0 20px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--hd-text-2);
+  list-style: disc;
+}

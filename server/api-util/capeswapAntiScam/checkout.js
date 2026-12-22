@@ -121,7 +121,9 @@ const assertCheckoutAllowed = async ({
   if (!PAYING_STEPS.includes(transition)) {
     return;
   }
-  const burnerOn = isLayerOn('burnerBlock', env);
+  // Layer 3, or the protection suite's ban list (PROTECT_BAN_GRAPH: also the email address, and
+  // the account itself)
+  const burnerOn = identifiers.isMatchingOn(env);
   const idCheckOn = isLayerOn('buyerIdCheck', env);
   if (!burnerOn && !idCheckOn) {
     return;
@@ -142,6 +144,8 @@ const assertCheckoutAllowed = async ({
         addresses: details.address ? [details.address] : [],
         phones: [details.phoneNumber, user?.attributes?.profile?.protectedData?.phoneNumber],
         fingerprints: fingerprint ? [fingerprint] : [],
+        emails: [user?.attributes?.email],
+        userId: buyerId,
       },
       { env, transport }
     );

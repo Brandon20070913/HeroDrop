@@ -145,6 +145,9 @@ export const getErrorMessages = (
     ) : // Anti-scam layer 5: the one-time ID check
     refusal.kind === 'idCheck' ? (
       <IdCheck refusal={refusal} />
+    ) : // Protection suite 4.2: a new seller has no room for another order right now
+    refusal.kind === 'sellerCap' ? (
+      <FormattedMessage id="CapeSwapProtection.sellerCap.checkout" />
     ) : refusal.kind === 'sealed' ? (
       <FormattedMessage id="CapeSwapSealed.checkout.ackMissing" />
     ) : refusal.hasLostClaim ? (

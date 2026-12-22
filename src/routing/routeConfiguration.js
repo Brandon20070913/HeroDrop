@@ -31,6 +31,7 @@ const ShipFromPage = loadable(() => import(/* webpackChunkName: "ShipFromPage" *
 const CapeSwapSwitchesPage = loadable(() => import(/* webpackChunkName: "CapeSwapSwitchesPage" */ '../containers/CapeSwapSwitchesPage/CapeSwapSwitchesPage'));
 const CapeSwapClaimsAdminPage = loadable(() => import(/* webpackChunkName: "CapeSwapClaimsAdminPage" */ '../containers/CapeSwapClaimsAdminPage/CapeSwapClaimsAdminPage'));
 const CapeSwapEvidenceBundlePage = loadable(() => import(/* webpackChunkName: "CapeSwapEvidenceBundlePage" */ '../containers/CapeSwapEvidenceBundlePage/CapeSwapEvidenceBundlePage'));
+const CapeSwapDisputePackPage = loadable(() => import(/* webpackChunkName: "CapeSwapDisputePackPage" */ '../containers/CapeSwapDisputePackPage/CapeSwapDisputePackPage'));
 // CapeSwap alerts, Build 7: Account settings > Alerts
 const CapeSwapAlertsPage = loadable(() => import(/* webpackChunkName: "CapeSwapAlertsPage" */ '../containers/CapeSwapAlertsPage/CapeSwapAlertsPage'));
 // CapeSwap Follow a seller (FOLLOW_SELLERS): Account settings > Following
@@ -542,6 +543,15 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: CapeSwapEvidenceBundlePage,
+    },
+    // CapeSwap protection suite: the evidence pack for one bank dispute, ready to send to Stripe.
+    // Admins only: the server checks ADMIN_USER_IDS for every request.
+    {
+      path: '/admin/disputes/:id',
+      name: 'CapeSwapDisputePackPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: CapeSwapDisputePackPage,
     },
     // CapeSwap Insurance Report (18): the signed-in owner's collection, ready to print. Shows
     // "not found" while the feature is switched off.

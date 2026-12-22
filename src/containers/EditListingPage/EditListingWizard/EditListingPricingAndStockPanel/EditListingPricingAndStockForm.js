@@ -42,6 +42,7 @@ import {
 import { FirstsPriceFields, FirstsProtectorFields } from '../CapeSwapFirsts/FirstsPriceFields';
 import {
   LowPriceNote,
+  SellerCapNote,
   SellerLimitsNote,
   useSellerLimits,
 } from '../../../../components/CapeSwapSafety/PriceNotes';
@@ -360,6 +361,12 @@ export const EditListingPricingAndStockForm = props => (
             price={values.price}
             currency={marketplaceCurrency}
             isLive={isLiveListing}
+            className={css.safetyNote}
+          />
+          {/* CapeSwap protection suite 4.2: a new seller's limit on open orders */}
+          <SellerCapNote
+            price={values.price}
+            currency={marketplaceCurrency}
             className={css.safetyNote}
           />
           {/* CapeSwap Too-good-to-be-true check (22 features, 4): "Typo? Retail was $400." */}
