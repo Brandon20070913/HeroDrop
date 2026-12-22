@@ -81,6 +81,8 @@
 
   &:hover,
   &:focus {
+    /* Clear, so the field's round border shows at its right end */
+    background-color: transparent;
     border-radius: 0;
     border: 0;
     outline: none;

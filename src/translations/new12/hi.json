@@ -2662,7 +2662,6 @@
     "HeroDrop.new12.shipsFrom.state": "राज्य",
     "HeroDrop.new12.spelling.didYouMean": "क्या आपका मतलब {link} था?",
     "HeroDrop.new12.suggestions.label": "सुझाव",
-    "HeroDrop.new12.suggestions.searchAll": "“{words}” खोजें",
     "HeroDrop.newLink.failed": "हम अभी नया लिंक नहीं भेज सके। कृपया एक मिनट बाद फिर कोशिश करें।",
     "HeroDrop.newLink.send": "मुझे नया लिंक ईमेल करें",
     "HeroDrop.newLink.sent": "हो गया! हमने {email} पर नया लिंक भेज दिया है। पहुँचने में कुछ मिनट लग सकते हैं।",
