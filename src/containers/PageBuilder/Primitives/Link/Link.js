@@ -4,8 +4,9 @@ import { useLocation } from 'react-router-dom';
 
 import { useRouteConfiguration } from '../../../../context/routeConfigurationContext.js';
 import { matchPathname } from '../../../../util/routes.js';
+import { SELL_FORM_ROUTE } from '../../../../util/capeswapSellLink.js';
 
-import { NamedLink, ExternalLink } from '../../../../components/index.js';
+import { NamedLink, ExternalLink, SellLink } from '../../../../components/index.js';
 import css from './Link.module.css';
 
 /**
@@ -39,6 +40,11 @@ export const Link = React.forwardRef((props, ref) => {
     const matchedRoutes = matchPathname(testURL.pathname, routes);
     if (matchedRoutes.length > 0) {
       const found = matchedRoutes[0];
+      // A link to the sell form, from Console or from the site's own settings, follows the
+      // site's sell link rule: a visitor goes to the public Sell page
+      if (found.route.name === SELL_FORM_ROUTE) {
+        return <SellLink {...linkProps} />;
+      }
       const to = { search: testURL.search, hash: testURL.hash };
       return (
         <NamedLink name={found.route.name} params={found.params} to={to} {...linkProps} ref={ref} />

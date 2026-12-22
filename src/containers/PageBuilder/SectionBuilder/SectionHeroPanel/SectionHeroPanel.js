@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage } from '../../../../util/reactIntl';
-import { NamedLink } from '../../../../components';
+import { SellLink } from '../../../../components';
 import { getMoneyPercents } from '../../../../util/capeswapMoney';
 
 import { pickFieldOptions } from '../../PageBuilder.helpers';
@@ -58,15 +58,15 @@ const SectionHeroPanel = props => {
             <div className={css.actions}>
               <Field data={callToAction} className={css.ctaButton} options={fieldOptions} />
               {isLinkButton ? (
-                <NamedLink name="NewListingPage" className={css.startLink}>
+                <SellLink className={css.startLink}>
                   <FormattedMessage id="HeroDrop.home.startSelling" />
-                </NamedLink>
+                </SellLink>
               ) : null}
             </div>
           ) : null}
         </div>
         <div className={css.side}>
-          <NamedLink name="NewListingPage" className={css.sellCard}>
+          <SellLink className={css.sellCard}>
             <span className={css.sellLabel}>
               <FormattedMessage id="HeroDrop.home.sellCard.label" />
             </span>
@@ -80,7 +80,7 @@ const SectionHeroPanel = props => {
                 values={{ sellerFee: getMoneyPercents().sellerFee }}
               />
             </span>
-          </NamedLink>
+          </SellLink>
         </div>
       </div>
     </section>

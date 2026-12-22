@@ -148,11 +148,11 @@ describe('LandingPage', () => {
     });
     expect(screen.queryByText('Find your next heroic haul')).not.toBeInTheDocument();
 
-    // The slider, the CapeSwap hero, the grand opening block, then the rest of the page from Console
+    // The slider (the CapeSwap hero is its first slide), the grand opening block, then the rest of the page from Console
     const slider = screen.getByRole('region', { name: 'HeroDrop.news.label' });
     expect(slider).toHaveAttribute('id', 'news');
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
-    expect(sectionIds).toEqual(['news', 'capeswap-hero', 'grand-opening', 'why']);
+    expect(sectionIds).toEqual(['news', 'grand-opening', 'why']);
   });
 });
 
@@ -296,13 +296,12 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
   });
   const ids = pageData => pageData.sections.map(s => s.sectionId);
 
-  it('today: slider, hero, grand opening block, universe tiles, then Console without the dark hero', () => {
+  it('today: slider, grand opening block, universe tiles, then Console without the dark hero', () => {
     const page = {
       sections: [section('hero', ''), section('columns', 'shop'), section('listings', 'new')],
     };
     expect(ids(withHomeSections(page, true))).toEqual([
       'news',
-      'capeswap-hero',
       'grand-opening',
       'tiles',
       'shop',
@@ -310,41 +309,29 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     ]);
   });
 
-  it('with the cream panel set up in Console: the CapeSwap hero takes its place', () => {
+  it('with the cream panel set up in Console: it is left out, the slider says what CapeSwap is', () => {
     const page = { sections: [section('hero', 'hero'), section('listings', 'new')] };
-    expect(ids(withHomeSections(page, true))).toEqual([
-      'news',
-      'capeswap-hero',
-      'grand-opening',
-      'tiles',
-      'new',
-    ]);
+    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'tiles', 'new']);
   });
 
   it('with a "tiles" section in Console, that one is the tile row and none is added', () => {
     const page = { sections: [section('hero', 'hero'), section('columns', 'tiles')] };
     const result = withHomeSections(page, true);
 
-    expect(ids(result)).toEqual(['news', 'capeswap-hero', 'grand-opening', 'tiles']);
-    expect(result.sections[3].sectionType).toBe('columns');
+    expect(ids(result)).toEqual(['news', 'grand-opening', 'tiles']);
+    expect(result.sections[2].sectionType).toBe('columns');
   });
 
   it('with a "news" section in Console, the slider stays where Console has it', () => {
     const page = {
       sections: [section('carousel', 'news'), section('hero', ''), section('columns', 'shop')],
     };
-    expect(ids(withHomeSections(page, true))).toEqual([
-      'capeswap-hero',
-      'news',
-      'grand-opening',
-      'tiles',
-      'shop',
-    ]);
+    expect(ids(withHomeSections(page, true))).toEqual(['news', 'grand-opening', 'tiles', 'shop']);
   });
 
-  it('after the offer: no grand opening block, and the tiles come right after the hero', () => {
+  it('after the offer: no grand opening block, and the tiles come right after the slider', () => {
     const page = { sections: [section('hero', ''), section('columns', 'shop')] };
-    expect(ids(withHomeSections(page, false))).toEqual(['news', 'capeswap-hero', 'tiles', 'shop']);
+    expect(ids(withHomeSections(page, false))).toEqual(['news', 'tiles', 'shop']);
   });
 
   it('with the slider switched off, the hero is first again', () => {
@@ -382,7 +369,6 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     // The grand opening block moves right under the New listings shelf
     expect(ids(withHomeSections(page, true, true))).toEqual([
       'news',
-      'capeswap-hero',
       'tiles',
       'new',
       'grand-opening',
@@ -399,7 +385,6 @@ describe('withHomeSections(): the home page as HeroDrop draws it', () => {
     };
     expect(ids(withHomeSections(page, false, true))).toEqual([
       'news',
-      'capeswap-hero',
       'tiles',
       'new',
       'premium',

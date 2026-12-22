@@ -2,13 +2,13 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
 
 import {
   renderWithProviders as render,
   testingLibrary,
   TestProvider,
 } from '../../util/testHelpers';
-import { resetAiFeaturesForTests } from '../../util/capeswapAi';
 import messages from '../../translations/en.json';
 
 import SellPage from './SellPage';
@@ -22,30 +22,25 @@ const OPEN = { capeswapLaunchMode: { launch: { mode: 'open', buyingOpens: '2027-
 const SIGNED_IN = { auth: { isAuthenticated: true } };
 const SEALED = { capeswapSealed: { sealed: { on: true, fromVersion: 5, alias: 'claims-1' } } };
 
-const answerAiFeatures = features => {
-  window.fetch = jest.fn(() =>
-    Promise.resolve({ ok: true, json: () => Promise.resolve(features) })
-  );
-};
+// The tools the server says are on (server/dataLoader.js, ducks/capeswapSellTools.duck.js)
+const TOOLS = { capeswapSellTools: { tools: { snap: true, import: true } } };
+
+// The tests start at "/"; the page's own buttons depend on being on /sell
+const AtSellPage = ({ children }) => <StaticRouter location="/sell">{children}</StaticRouter>;
 
 // The header loads parts of itself a moment later, so the render waits for that
 const renderPage = async (initialState = {}) => {
   await act(async () => {
-    render(<SellPage />, { messages, initialState });
+    render(
+      <AtSellPage>
+        <SellPage />
+      </AtSellPage>,
+      { messages, initialState }
+    );
   });
 };
 
 describe('SellPage (/sell)', () => {
-  const realFetch = window.fetch;
-  beforeEach(() => {
-    resetAiFeaturesForTests();
-    answerAiFeatures({});
-  });
-  afterEach(() => {
-    window.fetch = realFetch;
-    resetAiFeaturesForTests();
-  });
-
   it('says who it is for, how it works in 3 steps, the fee and Seller Protection', async () => {
     await renderPage(CLOSED);
     // The test marketplace is called MarketplaceX
@@ -98,13 +93,45 @@ describe('SellPage (/sell)', () => {
     await renderPage(CLOSED);
     expect(screen.queryByTestId('sell-page-snap')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sell-page-import')).not.toBeInTheDocument();
+    expect(screen.queryByText('Faster ways to list')).not.toBeInTheDocument();
   });
 
-  it('mentions Snap and list and eBay import when the server says they work', async () => {
-    answerAiFeatures({ snap: true, import: true });
+  it('explains eBay import and Snap and list when the server says they work', async () => {
+    await renderPage({ ...CLOSED, ...TOOLS });
+    expect(screen.getByTestId('sell-page-snap')).toHaveTextContent('Snap and list');
+    const importCard = screen.getByTestId('sell-page-import');
+    expect(importCard).toHaveTextContent('Bring your eBay listings');
+    expect(importCard).toHaveTextContent(/CSV/);
+    expect(importCard).toHaveTextContent(/draft/);
+    expect(importCard).toHaveTextContent(/your own listings only/i);
+    // The import tool stays behind login: a visitor makes an account first
+    expect(within(importCard).getByRole('link')).toHaveAttribute('href', '/signup');
+  });
+
+  it('takes a signed-in member straight to the import tool', async () => {
+    await renderPage({ ...CLOSED, ...TOOLS, ...SIGNED_IN });
+    const importCard = screen.getByTestId('sell-page-import');
+    expect(within(importCard).getByRole('link')).toHaveAttribute('href', '/import-listings');
+  });
+
+  it('shows each tool on its own when only one is on', async () => {
+    await renderPage({ ...CLOSED, capeswapSellTools: { tools: { snap: false, import: true } } });
+    expect(screen.queryByTestId('sell-page-snap')).not.toBeInTheDocument();
+    expect(screen.getByTestId('sell-page-import')).toBeInTheDocument();
+  });
+
+  it('explains the ranks with the numbers the site uses, and links to the badges page', async () => {
     await renderPage(CLOSED);
-    expect(await screen.findByTestId('sell-page-snap')).toHaveTextContent('Snap and list');
-    expect(screen.getByTestId('sell-page-import')).toHaveTextContent('eBay');
+    const ranks = screen.getByTestId('sell-page-ranks');
+    expect(ranks).toHaveTextContent('Rookie');
+    expect(ranks).toHaveTextContent(/Hero.*10.*95%/);
+    expect(ranks).toHaveTextContent(/Legend.*100.*98%/);
+    expect(within(ranks).getByRole('link')).toHaveAttribute('href', '/badges');
+  });
+
+  it('says that shipping is US only while US-only shipping is on', async () => {
+    await renderPage({ ...CLOSED, capeswapLaunchBasics: { switches: { usOnly: true } } });
+    expect(screen.getByTestId('sell-page-us-only')).toHaveTextContent('United States only');
   });
 
   it('adds the sealed item line only while sealed item protection is on', async () => {
@@ -168,7 +195,9 @@ describe('SellPage (/sell)', () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const page = state => (
       <TestProvider initialState={state} messages={messages}>
-        <SellPage />
+        <AtSellPage>
+          <SellPage />
+        </AtSellPage>
       </TestProvider>
     );
     const container = document.createElement('div');

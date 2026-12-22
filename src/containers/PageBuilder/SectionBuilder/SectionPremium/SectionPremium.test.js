@@ -72,6 +72,8 @@ const renderPanel = ({ premiumConfig = settings(), state = signedOut } = {}) =>
   );
 
 const panel = () => screen.getByRole('region', { name: 'CapeSwap Premium' });
+// The Premium half of the section. The Gold card is the other half.
+const premiumPart = () => panel().querySelector('.panel');
 const perkTitles = () =>
   within(screen.getByRole('list', { name: 'What Premium members get' }))
     .getAllByRole('heading', { level: 3 })
@@ -278,7 +280,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     it('sees no "Manage membership" link while the manage link is empty', () => {
       renderPanel({ state: signedInAs(member) });
       expect(within(panel()).getByText("You're a Premium member")).toBeInTheDocument();
-      expect(within(panel()).queryAllByRole('link')).toHaveLength(0);
+      expect(within(premiumPart()).queryAllByRole('link')).toHaveLength(0);
     });
 
     it('sees no "Manage membership" link when the manage link is not a full https address', () => {
@@ -286,7 +288,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
         state: signedInAs(member),
         premiumConfig: settings({ manageUrl: 'javascript:alert(1)' }),
       });
-      expect(within(panel()).queryAllByRole('link')).toHaveLength(0);
+      expect(within(premiumPart()).queryAllByRole('link')).toHaveLength(0);
     });
 
     it('is also a member when Console saved the mark as the word "true"', () => {
@@ -309,7 +311,7 @@ describe('SectionPremium: the Premium panel on the home page', () => {
     it('shows no button to a signed-out visitor or a signed-in user, and keeps the rest', () => {
       [signedOut, signedInAs(freeUser)].forEach(state => {
         const { unmount } = renderPanel({ state, premiumConfig: hidden });
-        expect(within(panel()).queryAllByRole('link')).toHaveLength(0);
+        expect(within(premiumPart()).queryAllByRole('link')).toHaveLength(0);
         expect(within(panel()).getByText('$10 a month or $100 a year')).toBeInTheDocument();
         expect(perkTitles()).toHaveLength(2);
         unmount();

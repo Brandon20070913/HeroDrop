@@ -15,6 +15,7 @@ import { selectCartCount } from '../../../../ducks/cart.duck';
 import { isPremiumOn } from '../../../../util/heroDropPremium';
 import { useAiFeatures } from '../../../../util/capeswapAi';
 import { authLinkTo } from '../../../../util/capeswapAuthReturn';
+import { SELL_FORM_ROUTE } from '../../../../util/capeswapSellLink';
 import { findMenuFor } from '../../../../util/capeswapMegaMenu';
 import MegaMenuMobileSection from '../../../../components/MegaMenu/MegaMenuMobileSection';
 
@@ -25,6 +26,7 @@ import {
   InlineTextButton,
   NamedLink,
   NotificationBadge,
+  SellLink,
 } from '../../../../components';
 
 import IconGlobe from '../IconGlobe';
@@ -94,12 +96,14 @@ const CustomLinkComponent = ({ linkConfig, currentPage }) => {
     // Internal link
     const { name, params, to } = route || {};
     const className = classNames(css.navigationLink, getCurrentPageClass(name));
+    // A menu link to the sell form follows the site's sell link rule
+    const PageLink = name === SELL_FORM_ROUTE ? SellLink : NamedLink;
     return (
       <li className={className}>
-        <NamedLink name={name} params={params} to={to}>
+        <PageLink name={name} params={params} to={to}>
           <span className={css.menuItemBorder} />
           {text}
-        </NamedLink>
+        </PageLink>
       </li>
     );
   }
@@ -179,9 +183,9 @@ const TopbarMobileMenu = props => {
     ) : null;
 
   const createListingsLinkMaybe = showCreateListingsLink ? (
-    <NamedLink className={css.createNewListingLink} name="NewListingPage">
+    <SellLink className={css.createNewListingLink}>
       <FormattedMessage id="TopbarMobileMenu.newListingLink" />
-    </NamedLink>
+    </SellLink>
   ) : null;
 
   // HeroDrop Premium: a link to the membership page, only while Premium is switched on.

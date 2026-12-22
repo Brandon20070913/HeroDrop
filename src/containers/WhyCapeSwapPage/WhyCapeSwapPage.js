@@ -19,7 +19,7 @@ import { QUALIFYING_SALE_MIN_CENTS } from '../../util/capeswapSellerStats';
 import { usePremiumSettings } from '../../util/capeswapRewards';
 import configCapeSwapShipping from '../../config/configCapeSwapShipping';
 
-import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
+import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink, SellLink } from '../../components';
 import PerkIcon from '../../components/PerkIcon/PerkIcon';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
@@ -64,9 +64,9 @@ const PerkLinks = ({ perkId }) => {
   }
   if (perkId === PERK_TRUSTED) {
     return (
-      <NamedLink name="NewListingPage" className={css.textLink}>
+      <SellLink className={css.textLink}>
         <FormattedMessage id="HeroDrop.whyCapeSwapPage.link.startSelling" />
-      </NamedLink>
+      </SellLink>
     );
   }
   if (perkId === PERK_SHIPPING) {

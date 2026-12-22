@@ -1,5 +1,5 @@
-// CapeSwap home page: the news slider and the hero at the top, and the sections under the
-// universe tiles.
+// CapeSwap home page: the news slider at the top (its first slide is the hero), and the sections
+// under the universe tiles.
 //
 //   Fresh Drops (with a "Picked for you" tab), Collect For Less, Why Collectors Pick CapeSwap,
 //   Fresh on shelves, Founding sellers, Build Your Collection, and Join the CapeSwap Crew.
@@ -26,10 +26,11 @@
 const configHomeSections = {
   // ON/OFF for each section. false hides that section from the home page.
   sections: {
-    // the news slider at the very top, above the hero. Its slides and how fast it moves are in
+    // the news slider at the very top. Its slides and how fast it moves are in
     // src/config/configHeroDropNews.js
     news: true,
-    // the hero under the news slider: headline, trust points, "Shop now" and "Start selling"
+    // the hero: headline, three trust points, "Start selling" and "Browse listings". It is the
+    // slider's first slide. With the slider switched off it is its own section, first on the page.
     hero: true,
     freshDrops: true,
     // "From sellers you follow": only for a signed-in member who follows a seller, and only

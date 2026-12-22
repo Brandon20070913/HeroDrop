@@ -50,6 +50,30 @@ const PATHS = {
       <path d="M19 4.5a2 2 0 0 1 2 2c0 1.6-2 3.5-2 3.5s-2-1.9-2-3.5a2 2 0 0 1 2-2z" />
     </>
   ),
+  // The top of the home page and the Sell page (not perks):
+  // a coin with a check mark: buyers pay no CapeSwap fee
+  noBuyerFees: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8.4 12.2l2.5 2.5 4.8-5.2" />
+    </>
+  ),
+  // a camera
+  snap: (
+    <>
+      <path d="M4 7.5h3.2l1.6-2.5h6.4l1.6 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13" r="3.6" />
+    </>
+  ),
+  // an arrow into a tray
+  import: (
+    <>
+      <path d="M12 3.5v10.5M7.8 10l4.2 4.2 4.2-4.2" />
+      <path d="M4 14.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4.5" />
+    </>
+  ),
+  // three steps going up
+  ranks: <path d="M3.5 20.5v-5h5.7v-5h5.6v-5h5.7v15z" />,
 };
 
 /**
@@ -57,7 +81,8 @@ const PATHS = {
  *
  * @component
  * @param {Object} props
- * @param {'guarantee'|'rewards'|'freeToList'|'trusted'|'shipping'} props.name which perk
+ * @param {'guarantee'|'rewards'|'freeToList'|'trusted'|'shipping'|'noBuyerFees'|'snap'|'import'|'ranks'}
+ *   props.name which perk, or which part of the home page or the Sell page
  * @param {number?} props.size width and height in pixels
  * @param {string?} props.className more style rules
  * @returns {JSX.Element|null}

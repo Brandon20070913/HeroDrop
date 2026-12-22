@@ -1,19 +1,25 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import { isSiteLink } from '../../../../util/capeswapHomeSections';
-import { perksToShow } from '../../../../util/capeswapPerks';
 import { usePremiumSettings } from '../../../../util/capeswapRewards';
 import configHomeSections from '../../../../config/configHomeSections';
+import { PERK_GUARANTEE, PERK_SHIPPING, perksToShow } from '../../../../util/capeswapPerks';
+import { useLaunchBasic } from '../../../../util/capeswapLaunchBasics';
+import { sealedSettingsOf } from '../../../../ducks/capeswapSealed.duck';
+import { NamedLink, PolicyPageLink } from '../../../../components';
 import PerkIcon from '../../../../components/PerkIcon/PerkIcon';
 
 import { HomeHeading, SeeAllButton, homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
 import css from './SectionWhyCapeSwap.module.css';
-import { GuaranteeProofLine } from '../../../../components/CapeSwapSealed/SealedListingNote';
 import SellerProtectionBand from '../../../../components/CapeSwapAntiSwap/SellerProtectionBand';
 
 const DEFAULT_PERKS_PAGE = '/why-capeswap';
+
+// The home page's own words for a perk, in place of the perks page's (Rival Radar)
+const HOME_TEXT = 'HeroDrop.homeSections.whyCapeSwap.perk';
 
 /**
  * CapeSwap Why Collectors Pick CapeSwap: four perks with line icons, and a red
@@ -21,6 +27,12 @@ const DEFAULT_PERKS_PAGE = '/why-capeswap';
  *
  * The perks and their numbers are in util/capeswapPerks.js; their words are text keys under
  * "HeroDrop.perks.". The button's address is in config/configHomeSections.js.
+ *
+ * Two cards have words of their own here (text keys "HeroDrop.homeSections.whyCapeSwap.perk."):
+ *   - CapeSwap Guarantee (finding 11): what a buyer gets, that sellers are protected too, and
+ *     links to what a claim needs and to Seller Protection. The rules themselves (the unboxing
+ *     video for sealed items) are on those pages, on sealed listings and at checkout.
+ *   - Tracked shipping (finding 7): "US shipping only", while US-only shipping is on.
  *
  * @component
  * @param {Object} props
@@ -33,6 +45,10 @@ const SectionWhyCapeSwap = props => {
   const intl = useIntl();
   // CapeSwap Rewards (new 12, 12): the rewards perk shows while the Rewards switch is on
   const premiumSettings = usePremiumSettings();
+  // US-only shipping: launch basics Build 1, or the anti-swap rules, which need it too
+  const usOnlyBasic = useLaunchBasic('usOnly');
+  const usOnly = useSelector(sealedSettingsOf).antiSwap === true || usOnlyBasic;
+  const sellerProtectionOn = useLaunchBasic('sellerProtection');
 
   if (configHomeSections.sections?.whyCapeSwap === false) {
     return null;
@@ -42,6 +58,12 @@ const SectionWhyCapeSwap = props => {
   const link = configHomeSections.whyCapeSwap?.perksPageLink;
   const perksPageLink = isSiteLink(link) ? link : DEFAULT_PERKS_PAGE;
   const titleId = `${sectionId}-title`;
+  const homeTextOf = perk =>
+    perk.id === PERK_GUARANTEE
+      ? `${HOME_TEXT}.guarantee`
+      : perk.id === PERK_SHIPPING && usOnly
+      ? `${HOME_TEXT}.shippingUsOnly`
+      : `HeroDrop.perks.${perk.textKey || perk.id}.text`;
 
   return (
     <section
@@ -67,14 +89,19 @@ const SectionWhyCapeSwap = props => {
                     <FormattedMessage id={`HeroDrop.perks.${perk.textKey || perk.id}.title`} />
                   </h3>
                   <p className={css.perkText}>
-                    <FormattedMessage
-                      id={`HeroDrop.perks.${perk.textKey || perk.id}.text`}
-                      values={perk.values}
-                    />
+                    <FormattedMessage id={homeTextOf(perk)} values={perk.values} />
                   </p>
-                  {perk.id === 'guarantee' ? (
-                    // Sealed item protection (Fix 6): claims need proof
-                    <GuaranteeProofLine className={css.perkText} />
+                  {perk.id === PERK_GUARANTEE ? (
+                    <span className={css.perkLinks}>
+                      <PolicyPageLink page="returns" className={css.perkLink}>
+                        <FormattedMessage id={`${HOME_TEXT}.claimNeeds`} />
+                      </PolicyPageLink>
+                      {sellerProtectionOn ? (
+                        <NamedLink name="SellerProtectionPage" className={css.perkLink}>
+                          <FormattedMessage id={`${HOME_TEXT}.sellerProtection`} />
+                        </NamedLink>
+                      ) : null}
+                    </span>
                   ) : null}
                 </span>
               </li>

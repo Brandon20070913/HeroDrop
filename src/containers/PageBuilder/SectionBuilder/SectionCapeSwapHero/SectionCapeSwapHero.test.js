@@ -4,7 +4,7 @@ import '@testing-library/jest-dom';
 import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
 import messages from '../../../../translations/en.json';
 
-import SectionCapeSwapHero, { heroTrustPoints } from './SectionCapeSwapHero';
+import SectionCapeSwapHero from './SectionCapeSwapHero';
 
 const { screen, within } = testingLibrary;
 
@@ -27,18 +27,22 @@ describe('SectionCapeSwapHero', () => {
     const points = within(hero)
       .getAllByRole('listitem')
       .map(item => item.textContent);
-    expect(points).toEqual(['CapeSwap Guarantee', 'No buyer fees', 'Real collectors, real items']);
+    expect(points).toEqual([
+      'CapeSwap Guarantee',
+      'No buyer fees',
+      'Free to list, 10% when it sells',
+    ]);
     // Each point has a small icon
     expect(hero.querySelectorAll('li svg')).toHaveLength(3);
 
     const links = within(hero).getAllByRole('link');
-    expect(links.map(link => link.textContent)).toEqual(['Shop now', 'Start selling']);
-    expect(links[0]).toHaveAttribute('href', '/s');
-    expect(links[1]).toHaveAttribute('href', '/l/new');
+    expect(links.map(link => link.textContent)).toEqual(['Start selling', 'Shop now']);
+    expect(links[0]).toHaveAttribute('href', '/sell');
+    expect(links[1]).toHaveAttribute('href', '/s');
 
     // The words come in this order
     const text = hero.textContent;
-    const order = ['Buy and sell', 'Marvel, DC', 'CapeSwap Guarantee', 'Shop now'];
+    const order = ['Buy and sell', 'Marvel, DC', 'CapeSwap Guarantee', 'Start selling'];
     order.reduce((last, words) => {
       const at = text.indexOf(words);
       expect(at).toBeGreaterThan(last);
@@ -46,12 +50,14 @@ describe('SectionCapeSwapHero', () => {
     }, -1);
   });
 
-  it('says "No buyer fees" only while buyers pay no CapeSwap fee', () => {
-    expect(heroTrustPoints(0).map(p => p.id)).toEqual([
-      'guarantee',
-      'noBuyerFees',
-      'realCollectors',
-    ]);
-    expect(heroTrustPoints(3).map(p => p.id)).toEqual(['guarantee', 'realCollectors']);
+  it('says "Browse listings" while buying is closed', () => {
+    render(<SectionCapeSwapHero sectionId="capeswap-hero" />, {
+      messages,
+      initialState: {
+        capeswapLaunchMode: { launch: { mode: 'sellers_only', buyingOpens: '2027-01-20' } },
+      },
+    });
+    expect(screen.getByRole('link', { name: 'Browse listings' })).toHaveAttribute('href', '/s');
+    expect(screen.queryByRole('link', { name: 'Shop now' })).toBeNull();
   });
 });

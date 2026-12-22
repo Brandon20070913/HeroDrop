@@ -49,7 +49,7 @@ describe('TopbarMobileMenu', () => {
       'href',
       'https://blog.example.com'
     );
-    expect(screen.getByText(SELL_TEXT).closest('a')).toHaveAttribute('href', '/l/new');
+    expect(screen.getByText(SELL_TEXT).closest('a')).toHaveAttribute('href', '/sell');
   });
 
   it('has no Premium link while Premium is switched off', () => {

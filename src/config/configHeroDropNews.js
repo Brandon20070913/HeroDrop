@@ -13,6 +13,19 @@ const configHeroDropNews = {
   // a slide starts and ends on the same day for every visitor.
   timeZone: 'America/Los_Angeles',
 
+  // The first slide, always: what CapeSwap is, with three short chips and two buttons (Rival
+  // Radar, finding 9). It is the home page's hero (its switch is sections.hero in
+  // configHomeSections.js). Its words are in src/translations/en.json, under
+  // "HeroDrop.capeswapHero."; the chips are in src/util/capeswapHeroPoints.js, with the fee from
+  // configMoney.js. "Browse listings" becomes "Shop now" by itself once LAUNCH_MODE is open.
+  introSlide: {
+    id: 'intro',
+    // about 25 words and two buttons, so it stays longer than the other slides
+    secondsOnScreen: 8,
+    titleKey: 'HeroDrop.capeswapHero.title',
+    textKey: 'HeroDrop.capeswapHero.line',
+  },
+
   // The starter slides, in order. No photos: a slide without a photo is CapeSwap ink (#16141c)
   // with a yellow dot pattern.
   //
@@ -43,7 +56,7 @@ const configHeroDropNews = {
     buttonLink: '/l/new',
   },
 
-  // The launch announcement ("FINALLY, CAPESWAP IS HERE!"), December 2026. It is the very first
+  // The launch announcement ("FINALLY, CAPESWAP IS HERE!"), December 2026. It is the second
   // slide while the launch switch (LAUNCH_MODE) says sellers_only, and it goes away by itself
   // once LAUNCH_MODE is open, because it says "prelaunch for sellers only". It has its own look
   // (near black, the poster font Anton, the headline next to the text on wide screens), so
@@ -53,8 +66,8 @@ const configHeroDropNews = {
   //                    stays longer than the other slides (secondsPerSlide above).
   //   titleKey         the headline. The page shows it in capitals.
   //   textKeys         the paragraphs. <hl>...</hl> in the words makes those words yellow.
-  //   buttonKey        the words on the button. The button goes to the Sell page, the same
-  //                    way the Sell button in the top bar does (sign up first when signed out).
+  //   buttonKey        the words on the button. The button goes where the Sell button in the
+  //                    top bar goes (src/util/capeswapSellLink.js).
   launchAnnouncementSlide: {
     id: 'launch-announcement',
     secondsOnScreen: 10,
@@ -74,9 +87,8 @@ const configHeroDropNews = {
       id: 'guarantee',
       color: 'ink',
       titleKey: 'HeroDrop.news.guarantee.title',
-      textKeys: ['HeroDrop.news.guarantee.text'],
-      // Sealed item protection (SEALED_PROTECTION): one more line while it is on
-      sealedTextKeys: ['CapeSwapSealed.proofLine'],
+      // The same words as the Guarantee card further down the page (Rival Radar, finding 11)
+      textKeys: ['HeroDrop.news.guarantee.promise', 'HeroDrop.news.guarantee.check'],
       buttonKey: 'HeroDrop.news.guarantee.button',
       // The Returns and refunds page is the CapeSwap Guarantee page
       buttonLink: '/p/returns-and-refunds',

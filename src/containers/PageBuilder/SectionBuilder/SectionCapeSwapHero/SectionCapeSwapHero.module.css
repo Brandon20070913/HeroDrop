@@ -3,7 +3,7 @@
 /**
  * CapeSwap: the hero at the top of the home page (fix #8). A cream panel, the headline in
  * Inter (not the comic font: it is more than a few words), ink text, small line icons and two
- * pill buttons: red "Shop now" and white "Start selling" with an ink line.
+ * pill buttons: red "Start selling" and white "Browse listings" with an ink line.
  * Kept short on purpose, so the universe tiles and the first products show early.
  */
 .root {
@@ -148,12 +148,12 @@
   }
 }
 
-.shopButton,
-.shopButton:hover {
+.sellButton,
+.sellButton:hover {
   color: var(--hd-white);
 }
 
-.shopButton {
+.sellButton {
   background-color: var(--hd-red);
 
   &:hover {
@@ -161,12 +161,12 @@
   }
 }
 
-.sellButton,
-.sellButton:hover {
+.shopButton,
+.shopButton:hover {
   color: var(--hd-ink);
 }
 
-.sellButton {
+.shopButton {
   background-color: var(--hd-white);
   border: 1.5px solid var(--hd-ink);
 

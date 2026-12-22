@@ -95,11 +95,13 @@ describe('LandingPage with Premium switched on', () => {
       within(panel).getByRole('link', { name: 'HeroDrop.premium.panel.joinSignedOut' })
     ).toHaveAttribute('href', '/signup');
     // The badge and the picks shelf (user friction Q8: no members' email until it is sent)
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(2);
+    expect(panel.querySelectorAll('.perk')).toHaveLength(2);
+    // Beside it, the Gold card
+    expect(within(panel).getByTestId('gold-home-card')).toBeInTheDocument();
 
-    // This page has no shelf, so the panel goes first, right under the slider and the hero
+    // This page has no shelf, so the panel goes first, right under the slider
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
-    expect(sectionIds).toEqual(['news', 'capeswap-hero', 'premium', 'shop', 'why']);
+    expect(sectionIds).toEqual(['news', 'premium', 'shop', 'why']);
   });
 
   it('uses a section with the ID "premium" from Console, writes its own words, and keeps it at the top of the CapeSwap sections', async () => {
@@ -129,6 +131,6 @@ describe('LandingPage with Premium switched on', () => {
     const sectionIds = [...container.querySelectorAll('section[id]')].map(s => s.id);
     // The panel always sits right under Fresh Drops (here switched off), above the other
     // Console sections
-    expect(sectionIds).toEqual(['news', 'capeswap-hero', 'premium', 'shop']);
+    expect(sectionIds).toEqual(['news', 'premium', 'shop']);
   });
 });

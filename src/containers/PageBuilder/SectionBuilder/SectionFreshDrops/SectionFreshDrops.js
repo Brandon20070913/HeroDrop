@@ -15,12 +15,13 @@ import {
 } from '../../../../util/capeswapFamilyMode';
 import { getPlaceholderTintIndex } from '../../../../util/heroDropListing';
 import { timeAgo, isSiteLink } from '../../../../util/capeswapHomeSections';
+import { SELL_FORM_PATH, isSellFormPath } from '../../../../util/capeswapSellLink';
 import { altTextFor } from '../../../../util/capeswapAltTextCore';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { useSoldItems, useSoldOffered } from '../../../../util/capeswapPriceCheck';
 import { useFirstsPrice } from '../../../../components/CapeSwapFirsts/firstsPrice';
 import configHomeSections from '../../../../config/configHomeSections';
-import { FavoriteButton, NamedLink, ResponsiveImage } from '../../../../components';
+import { FavoriteButton, NamedLink, ResponsiveImage, SellLink } from '../../../../components';
 import { getListingCardTranslations } from '../../../../components/ListingCard/ListingCard.helpers';
 
 import {
@@ -175,19 +176,24 @@ const SoldTile = ({ item, intl }) => {
 // CapeSwap (fix #3): a short row gets this card. Since pre-launch fix 2 there is at most one.
 // Since round 2, fix 3 the empty spots go to recently sold items first; the card only shows
 // when the row is still short after them.
-const SellTile = ({ link }) => (
-  <Link className={css.sellTile} to={link}>
-    <span className={css.sellTitle}>
-      <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellTitle" />
-    </span>
-    <span className={css.sellText}>
-      <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellText" />
-    </span>
-    <span className={css.sellButton} aria-hidden="true">
-      <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellButton" />
-    </span>
-  </Link>
-);
+// The sell form's address follows the site's sell link rule (util/capeswapSellLink.js); any other
+// page typed in configHomeSections.js opens as it is.
+const SellTile = ({ link }) => {
+  const TileLink = isSellFormPath(link) ? SellLink : Link;
+  return (
+    <TileLink className={css.sellTile} to={link}>
+      <span className={css.sellTitle}>
+        <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellTitle" />
+      </span>
+      <span className={css.sellText}>
+        <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellText" />
+      </span>
+      <span className={css.sellButton} aria-hidden="true">
+        <FormattedMessage id="HeroDrop.homeSections.freshDrops.sellButton" />
+      </span>
+    </TileLink>
+  );
+};
 
 /**
  * CapeSwap Fresh Drops: the newest listings as big photo tiles in a row that scrolls sideways.
@@ -249,7 +255,7 @@ const SectionFreshDrops = props => {
   const [tab, setTab] = useState(TAB_FRESH);
   const showing = hasPicks && tab === TAB_PICKED ? TAB_PICKED : TAB_FRESH;
 
-  const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : '/l/new';
+  const sellLink = isSiteLink(settings.sellLink) ? settings.sellLink : SELL_FORM_PATH;
   const seeAllLink = isSiteLink(settings.seeAllLink) ? settings.seeAllLink : '/s?sort=createdAt';
   // A short row (round 2, fix 3): recently sold items in the empty spots, and one "Be the
   // first to list one" card only when the row is still short after them. Every listing for

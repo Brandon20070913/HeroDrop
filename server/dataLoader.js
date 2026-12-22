@@ -14,6 +14,7 @@ const { browserBuyingSwitches } = require('./api-util/capeswapBuying/switches');
 const { launchMode } = require('./api-util/capeswapLaunchMode');
 const { browserSealedSettings } = require('./api-util/capeswapClaims/switches');
 const { browserAntiScamSettings } = require('./api-util/capeswapAntiScam/switches');
+const aiSettings = require('./api-util/capeswapAi/settings');
 const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
 const { copyrightAgentFromEnv } = require('../src/util/capeswapCopyrightAgentCore');
 const { withLocalPickup } = require('../src/util/capeswapPickupCore');
@@ -81,6 +82,13 @@ exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
   store.dispatch({
     type: 'app/capeswapSealed/SET',
     payload: { ...browserSealedSettings(), antiScam: browserAntiScamSettings() },
+  });
+  // CapeSwap Sell page: Snap and list and the eBay import, on or off, the same answers as
+  // GET /api/ai/features (src/ducks/capeswapSellTools.duck.js)
+  const { snap, import: ebayImport } = aiSettings.featureSwitches();
+  store.dispatch({
+    type: 'app/capeswapSellTools/SET',
+    payload: { snap, import: ebayImport },
   });
   // CapeSwap rights-owner help page: the copyright agent's details from the server's settings
   // (src/ducks/capeswapCopyrightAgent.duck.js). An empty setting hides its line.
