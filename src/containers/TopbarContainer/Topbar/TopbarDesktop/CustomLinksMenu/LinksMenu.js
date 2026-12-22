@@ -10,7 +10,10 @@ import {
   MenuItem,
   MenuLabel,
   NamedLink,
+  SellLink,
 } from '../../../../../components';
+
+import { SELL_FORM_ROUTE } from '../../../../../util/capeswapSellLink';
 
 import css from './LinksMenu.module.css';
 
@@ -38,11 +41,13 @@ const LinkComponent = ({ linkConfig, currentPage }) => {
     // Internal link
     const { name, params, to } = route || {};
     const className = classNames(css.menuLink, getCurrentPageClass(name));
+    // A link to the sell form follows the site's sell link rule
+    const PageLink = name === SELL_FORM_ROUTE ? SellLink : NamedLink;
     return (
-      <NamedLink name={name} params={params} to={to} className={className}>
+      <PageLink name={name} params={params} to={to} className={className}>
         <span className={css.menuItemBorder} />
         {text}
-      </NamedLink>
+      </PageLink>
     );
   }
   return (

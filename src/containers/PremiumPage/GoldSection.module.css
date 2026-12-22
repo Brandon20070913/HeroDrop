@@ -145,6 +145,27 @@
   height: 50px;
 }
 
+/* "Opens January 20", in the join button's place while buying is closed: a note, not a button */
+.opens {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 18px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+  background-color: var(--hd-white);
+  border-radius: 999px;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 6px 18px;
+  }
+}
+
 /* A pill, 50px tall: ink with white text. Red stays with the Premium card above. */
 .joinButton {
   flex: 1 1 auto;

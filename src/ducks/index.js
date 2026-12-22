@@ -15,6 +15,7 @@ import capeswapLaunchBasics from './capeswapLaunchBasics.duck';
 import capeswapLaunchMode from './capeswapLaunchMode.duck';
 import capeswapSealed from './capeswapSealed.duck';
 import capeswapNew12 from './capeswapNew12.duck';
+import capeswapSellTools from './capeswapSellTools.duck';
 import capeswapSellerReliability from './capeswapSellerReliability.duck';
 import emailVerification from './emailVerification.duck';
 import favorites from './favorites.duck';
@@ -41,6 +42,7 @@ export {
   capeswapLaunchMode,
   capeswapSealed,
   capeswapNew12,
+  capeswapSellTools,
   capeswapSellerReliability,
   emailVerification,
   favorites,

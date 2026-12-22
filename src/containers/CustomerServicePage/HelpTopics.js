@@ -4,9 +4,10 @@ import classNames from 'classnames';
 import { FormattedMessage } from '../../util/reactIntl';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getPolicyLinkProps } from '../../util/heroDropPolicy';
+import { SELL_FORM_ROUTE } from '../../util/capeswapSellLink';
 import configHeroDrop from '../../config/configHeroDrop';
 
-import { NamedLink, PolicyPageLink } from '../../components';
+import { NamedLink, PolicyPageLink, SellLink } from '../../components';
 
 import HelpIcon from './HelpIcons';
 import { splitLinks, topicAnchor } from './CustomerServicePage.helpers';
@@ -59,6 +60,10 @@ const AnswerLink = props => {
     ) : (
       <>{text}</>
     );
+  }
+  // "Sell" follows the site's sell link rule: a signed-out visitor goes to the public Sell page
+  if (link?.page === SELL_FORM_ROUTE && routeExists(link.page)) {
+    return <SellLink className={css.answerLink}>{text}</SellLink>;
   }
   if (link?.page && routeExists(link.page)) {
     return (

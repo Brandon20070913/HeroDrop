@@ -13,10 +13,10 @@ const allLines = answer =>
   (answer || []).reduce((all, line) => all.concat(Array.isArray(line) ? line : [line]), []);
 
 describe('SellerHelpPage (fix #40)', () => {
-  it('lists the 15 questions, each a link to its answer', () => {
+  it('lists the 16 questions, each a link to its answer', () => {
     render(<SellerHelpPage />);
     const { questions } = configCapeSwapSellerHelp;
-    expect(questions).toHaveLength(15);
+    expect(questions).toHaveLength(16);
     const list = screen.getByRole('navigation', { name: 'HeroDrop.sellerHelp.listTitle' });
     const links = within(list).getAllByRole('link');
     expect(links.map(a => a.getAttribute('href'))).toEqual(questions.map(q => `#${q.id}`));
@@ -81,7 +81,11 @@ describe('SellerHelpPage (fix #40)', () => {
               target === 'email' ||
               (target.startsWith('#') && ids.includes(target.slice(1))) ||
               !!links[target];
-            expect({ question: q.id, target, known }).toEqual({ question: q.id, target, known: true });
+            expect({ question: q.id, target, known }).toEqual({
+              question: q.id,
+              target,
+              known: true,
+            });
           })
       )
     );

@@ -24,6 +24,18 @@
   padding: 40px var(--hd-page-gutter) 0;
 }
 
+/* With the Gold card: beside each other on a computer, under each other below that */
+.withGold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  @media (--viewportLarge) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
 .panel {
   padding: 26px 20px 20px;
 
@@ -240,6 +252,13 @@
   }
   @media (--viewportLarge) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Beside the Gold card the panel is as wide as on a tablet, so four perks stay two by two */
+.withGold .perks[data-count='4'] {
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

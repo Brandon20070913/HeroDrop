@@ -12,8 +12,10 @@ import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { getPremiumPagePath, isPremiumOn } from '../../../../util/heroDropPremium';
 import { TAB_COLLECTION, TAB_QUERY_PARAM } from '../../../../util/capeswapProfileView';
 import { linkOfItem } from '../../../../util/capeswapHomeSections';
+import { isSellFormPath } from '../../../../util/capeswapSellLink';
 import configHomeSections from '../../../../config/configHomeSections';
 
+import { SellLink } from '../../../../components';
 import { HomeHeading, homeSectionCss } from '../HomeSectionParts/HomeSectionParts';
 import css from './SectionBuildYourCollection.module.css';
 
@@ -102,29 +104,31 @@ const SectionBuildYourCollection = props => {
         <div className={css.content}>
           <HomeHeading
             titleId={titleId}
-            title={
-              <FormattedMessage id="HeroDrop.homeSections.buildYourCollection.title" />
-            }
+            title={<FormattedMessage id="HeroDrop.homeSections.buildYourCollection.title" />}
             subtitle={<FormattedMessage id="HeroDrop.homeSections.buildYourCollection.subtitle" />}
           />
           <ul className={css.grid} role="list">
-            {buttons.map(button => (
-              <li key={button.id} className={css.item}>
-                <Link className={css.button} to={button.href}>
-                  {button.emoji ? (
-                    <span className={css.emoji} aria-hidden="true">
-                      {button.emoji}
+            {buttons.map(button => {
+              // "Start selling" follows the site's sell link rule (util/capeswapSellLink.js)
+              const ButtonLink = isSellFormPath(button.href) ? SellLink : Link;
+              return (
+                <li key={button.id} className={css.item}>
+                  <ButtonLink className={css.button} to={button.href}>
+                    {button.emoji ? (
+                      <span className={css.emoji} aria-hidden="true">
+                        {button.emoji}
+                      </span>
+                    ) : null}
+                    <span className={css.label} {...(button.maxPrice ? PRICE_MARK : {})}>
+                      <FormattedMessage
+                        id={`HeroDrop.homeSections.buildYourCollection.button.${button.id}`}
+                        values={{ price: priceOf(button) }}
+                      />
                     </span>
-                  ) : null}
-                  <span className={css.label} {...(button.maxPrice ? PRICE_MARK : {})}>
-                    <FormattedMessage
-                      id={`HeroDrop.homeSections.buildYourCollection.button.${button.id}`}
-                      values={{ price: priceOf(button) }}
-                    />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  </ButtonLink>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

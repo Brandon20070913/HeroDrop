@@ -7,7 +7,7 @@ import { countOfLink, useSearchCounts } from '../../../util/capeswapSearchCounts
 import configCapeSwapSearch from '../../../config/configCapeSwapSearch';
 import { useNew12 } from '../../../util/capeswapNew12';
 import { searchWithWords, useSpellingSuggestion } from '../../../util/capeswapSpelling';
-import { NamedLink } from '../../../components';
+import { SellLink } from '../../../components';
 
 import css from './NoSearchResultsMaybe.module.css';
 
@@ -121,9 +121,9 @@ const NoSearchResultsMaybe = props => {
     : [];
 
   const createListingLinkMaybe = showCreateListingsLink ? (
-    <NamedLink className={css.createListingLink} name="NewListingPage">
+    <SellLink className={css.createListingLink}>
       <FormattedMessage id="SearchPage.createListing" />
-    </NamedLink>
+    </SellLink>
   ) : null;
 
   return hasNoResult ? (

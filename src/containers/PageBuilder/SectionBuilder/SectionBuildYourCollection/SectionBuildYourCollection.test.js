@@ -50,7 +50,7 @@ describe('SectionBuildYourCollection', () => {
       [`🧱${KEY}.legoSets`, '/s?pub_categoryLevel1=lego-sets'],
       [`📈${KEY}.collectionWorth`, '/signup'],
       [`⭐${KEY}.goPremium`, '/premium'],
-      [`🚀${KEY}.startSelling`, '/l/new'],
+      [`🚀${KEY}.startSelling`, '/sell'],
     ]);
   });
 

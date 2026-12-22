@@ -8,10 +8,7 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { pickFieldOptions } from '../../PageBuilder.helpers';
 
 // Import shared components
-import { Link } from 'react-router-dom';
-import { useRouteConfiguration } from '../../../../context/routeConfigurationContext';
-import { pathByRouteName } from '../../../../util/routes';
-import { ListingCard, IconSpinner, ErrorMessage } from '../../../../components';
+import { ListingCard, IconSpinner, ErrorMessage, SellLink } from '../../../../components';
 import { useFamilyMode, withoutFamilyHidden } from '../../../../util/capeswapFamilyMode';
 import { featuredListingsNeedFetch } from '../../../../ducks/featuredListings.duck';
 
@@ -41,22 +38,19 @@ const RESPONSIVE_IMAGE_SIZES = '(max-width: 767px) 45vw, (max-width: 1239px) 180
 const MIN_CARDS = 4;
 
 // The "Be the first to list one" card: at most one on a shelf (round 2, fix 3)
-const FirstToListCard = () => {
-  const routeConfiguration = useRouteConfiguration();
-  return (
-    <Link to={pathByRouteName('NewListingPage', routeConfiguration)} className={css.firstToList}>
-      <span className={css.firstToListTitle}>
-        <FormattedMessage id="HeroDrop.emptyStates.firstToList" />
-      </span>
-      <span className={css.firstToListText}>
-        <FormattedMessage id="HeroDrop.emptyStates.firstToListText" />
-      </span>
-      <span className={css.firstToListButton} aria-hidden="true">
-        <FormattedMessage id="HeroDrop.emptyStates.startSelling" />
-      </span>
-    </Link>
-  );
-};
+const FirstToListCard = () => (
+  <SellLink className={css.firstToList}>
+    <span className={css.firstToListTitle}>
+      <FormattedMessage id="HeroDrop.emptyStates.firstToList" />
+    </span>
+    <span className={css.firstToListText}>
+      <FormattedMessage id="HeroDrop.emptyStates.firstToListText" />
+    </span>
+    <span className={css.firstToListButton} aria-hidden="true">
+      <FormattedMessage id="HeroDrop.emptyStates.startSelling" />
+    </span>
+  </SellLink>
+);
 
 const parseAspectRatio = aspectRatio => {
   const [width, height] = aspectRatio.split('/').map(Number);

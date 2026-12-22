@@ -246,6 +246,174 @@
   }
 }
 
+/* ================ The first slide: what CapeSwap is ================ */
+
+/**
+ * CapeSwap ink with the yellow dots, like the other slides, the words centered in the slider:
+ * the headline, one line, three chips and two buttons. The sides keep clear of the arrow buttons
+ * (8px + 44px on phones, 24px + 44px from 768px).
+ *
+ * On phones the words decide the slider's height once the launch announcement below is gone. That
+ * height is reserved for each width, so the slider is as tall at the first paint as after the
+ * site's font (Inter) arrives, and nothing below it moves. Measured from 320px to 1100px with
+ * Inter and with the device's own font; each value is the tallest in its range plus a little room.
+ */
+.intro {
+  justify-content: center;
+  min-height: 588px;
+
+  @media (min-width: 340px) {
+    min-height: 540px;
+  }
+  @media (min-width: 440px) {
+    min-height: 496px;
+  }
+  @media (--viewportSmall) {
+    min-height: 460px;
+  }
+  @media (--viewportMedium) {
+    min-height: 412px;
+  }
+  /* From here the words fit in the height every slide has */
+  @media (--viewportLarge) {
+    min-height: clamp(360px, 36vw, 560px);
+  }
+}
+
+.introWords {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 58px;
+
+  color: var(--hd-white);
+  text-align: center;
+
+  @media (--viewportMedium) {
+    gap: 18px;
+    padding: 36px 84px;
+  }
+}
+
+.introTitle {
+  max-width: 860px;
+  margin: 0;
+  padding: 0;
+
+  font-size: clamp(27px, 7.7vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-white);
+  text-align: center;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+
+  @media (--viewportMedium) {
+    font-size: clamp(40px, 4.2vw, 56px);
+    line-height: 1.06;
+  }
+}
+
+.introLine {
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--hd-white);
+  text-align: center;
+  text-wrap: pretty;
+
+  @media (--viewportMedium) {
+    font-size: 18px;
+    line-height: 27px;
+  }
+}
+
+.introChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (--viewportMedium) {
+    gap: 10px;
+  }
+}
+
+.introChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 14px 5px 11px;
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  text-align: start;
+  color: var(--hd-white);
+
+  background-color: var(--hd-tile-on-dark);
+  border: 1px solid var(--hd-line-on-dark);
+  border-radius: 999px;
+
+  @media (--viewportMedium) {
+    min-height: 40px;
+    padding: 7px 18px 7px 14px;
+    font-size: 15px;
+  }
+}
+
+.introChipIcon {
+  flex: none;
+  color: var(--hd-yellow);
+}
+
+.introButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 12px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* On a phone the two buttons are as wide as the words, one under the other */
+.introButton {
+  width: 100%;
+  max-width: 300px;
+  margin-top: 0;
+
+  @media (--viewportSmall) {
+    width: auto;
+    min-width: 180px;
+  }
+}
+
+/* "Browse listings", then "Shop now": the white pill beside the red one */
+.introBrowse,
+.introBrowse:hover {
+  color: var(--hd-ink);
+}
+.introBrowse {
+  background-color: var(--hd-white);
+
+  &:hover {
+    background-color: var(--hd-yellow);
+  }
+}
+
 /* ================ The launch announcement ================ */
 
 /**

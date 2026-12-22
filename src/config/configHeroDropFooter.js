@@ -69,7 +69,7 @@ const configHeroDropFooter = {
     {
       id: 'sell',
       title: 'HeroDrop.footer.group.sell',
-      // asks a signed-out visitor to sign in first
+      // a signed-out visitor goes to the public Sell page (util/capeswapSellLink.js)
       links: [{ label: 'HeroDrop.footer.link.startSelling', page: 'NewListingPage' }],
     },
   ],

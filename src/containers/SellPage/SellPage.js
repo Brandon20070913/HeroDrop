@@ -5,17 +5,31 @@ import { useConfiguration } from '../../context/configurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
 import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { sellToolsOf } from '../../ducks/capeswapSellTools.duck';
 import { getMoneyPercents } from '../../util/capeswapMoney';
-import { useAiFeatures } from '../../util/capeswapAi';
 import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
 import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { isBadgeGuideOn } from '../../util/capeswapSellerTrust';
-import { useMounted } from '../../util/capeswapSafety';
+import {
+  HERO,
+  LEGEND,
+  ROOKIE,
+  isRanksOn,
+  rankMonths,
+  rankRuleValues,
+} from '../../util/capeswapRanks';
 import configCapeSwapLaunchMode from '../../config/configCapeSwapLaunchMode';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import configFirsts from '../../config/configFirsts';
 
-import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
+import {
+  ImportListingsLink,
+  Page,
+  LayoutSingleColumn,
+  NamedLink,
+  PolicyPageLink,
+  SellLink,
+} from '../../components';
 import PerkIcon from '../../components/PerkIcon/PerkIcon';
 import { BAND_POINTS } from '../../components/CapeSwapAntiSwap/SellerProtectionBand';
 
@@ -24,46 +38,30 @@ import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
 import css from './SellPage.module.css';
 
-// Where "Start selling" takes a member: the sell form
-const SELL_FORM_PATH = '/l/new';
-
 /**
  * "Start selling": a signed-in member goes to the sell form. A visitor goes to sign up, and
- * after signing up straight on to the sell form (the sign-up page returns to "from").
- *
- * @component
- * @param {Object} props
- * @param {boolean} props.isAuthenticated
- * @returns {JSX.Element}
+ * after signing up straight on to the sell form (util/capeswapSellLink.js).
  */
-const StartSellingLink = props => {
-  const { isAuthenticated } = props;
-  return isAuthenticated ? (
-    <NamedLink name="NewListingPage" className={css.startButton}>
-      <FormattedMessage id="HeroDrop.sellPage.startSelling" />
-    </NamedLink>
-  ) : (
-    <NamedLink
-      name="SignupPage"
-      to={{ state: { from: SELL_FORM_PATH } }}
-      className={css.startButton}
-    >
-      <FormattedMessage id="HeroDrop.sellPage.startSelling" />
-    </NamedLink>
-  );
-};
+const StartSellingLink = () => (
+  <SellLink className={css.startButton}>
+    <FormattedMessage id="HeroDrop.sellPage.startSelling" />
+  </SellLink>
+);
 
 /**
  * CapeSwap: the public "Sell on CapeSwap" page, at /sell. A signed-out visitor who clicks Sell
- * anywhere on the site comes here (the sell form's sign-in redirect points here, see
- * routeConfiguration.js). A signed-in member who clicks Sell goes straight to the sell form.
+ * anywhere on the site comes here (util/capeswapSellLink.js; the sell form's sign-in redirect
+ * points here too, see routeConfiguration.js). A signed-in member who clicks Sell goes straight
+ * to the sell form.
  *
- * Who it is for, how selling works in 3 steps, the fee, Seller Protection, seller badges and,
- * while buying is closed (LAUNCH_MODE=sellers_only), the day buyers arrive.
+ * Who it is for, how selling works in 3 steps, the eBay import and Snap and list, the fee, Seller
+ * Protection, seller badges, seller ranks and, while buying is closed (LAUNCH_MODE=sellers_only),
+ * the day buyers arrive.
  *
- * Only what works on the site now is mentioned: Snap and list and eBay import show only when the
- * server says those AI features are on, the sealed item line only while sealed item protection
- * is on, and the Seller Protection and badge links only while those pages exist.
+ * Only what works on the site now is mentioned: Snap and list and the eBay import show only when
+ * the server says they are on, the US-only line only while US-only shipping is on, the sealed
+ * item line only while sealed item protection is on, and the Seller Protection, badge and rank
+ * parts only while those pages exist. The numbers come from the settings files.
  *
  * Words: text keys under "HeroDrop.sellPage." in src/translations/en.json.
  *
@@ -74,11 +72,6 @@ const SellPage = () => {
   const intl = useIntl();
   const config = useConfiguration();
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
-  // The server draws every page signed out. Decide "signed in" only after the page wakes up in
-  // the browser, or React keeps the server's sign-up link for a member (only the address differs,
-  // so it never repairs it).
-  const mounted = useMounted();
-  const isAuthenticated = useSelector(state => !!state.auth?.isAuthenticated) && mounted;
   const buyingClosed = useBuyingClosed();
   const buyingOpens = useBuyingOpens();
   const sealedSettings = useSelector(sealedSettingsOf);
@@ -88,7 +81,11 @@ const SellPage = () => {
   // Anti-scam layer 6 (ANTI_SCAM_NO_PARTIAL_PERK): "No partial-refund fishing"
   const noPartialOn = useSelector(antiScamOf).noPartialPerk === true;
   const sellerProtectionOn = useLaunchBasic('sellerProtection');
-  const aiFeatures = useAiFeatures();
+  // US-only shipping: launch basics Build 1, or the anti-swap rules, which need it too
+  const usOnly = useLaunchBasic('usOnly') || antiSwapOn;
+  // Snap and list and the eBay import: only while they work on this site
+  const tools = useSelector(sellToolsOf);
+  const hasTools = tools.snap || tools.import;
 
   const marketplaceName = config.marketplaceName;
   const title = intl.formatMessage({ id: 'HeroDrop.sellPage.pageTitle' }, { marketplaceName });
@@ -101,6 +98,8 @@ const SellPage = () => {
   const { sellerFee } = getMoneyPercents();
   const badges = configCapeSwapTrust.sellerBadges || {};
   const badgesOn = configCapeSwapTrust.switches?.sellerBadges === true;
+  const rankRules = rankRuleValues();
+  const strong = chunks => <strong>{chunks}</strong>;
 
   return (
     <Page title={title} description={description} scrollingDisabled={scrollingDisabled}>
@@ -119,7 +118,7 @@ const SellPage = () => {
               </p>
             ) : null}
             <div className={css.startRow}>
-              <StartSellingLink isAuthenticated={isAuthenticated} />
+              <StartSellingLink />
             </div>
           </header>
 
@@ -139,16 +138,6 @@ const SellPage = () => {
                   <p className={css.stepText}>
                     <FormattedMessage id="HeroDrop.sellPage.how.list.text" />
                   </p>
-                  {aiFeatures.snap ? (
-                    <p className={css.stepText} data-testid="sell-page-snap">
-                      <FormattedMessage id="HeroDrop.sellPage.how.list.snap" />
-                    </p>
-                  ) : null}
-                  {aiFeatures.import ? (
-                    <p className={css.stepText} data-testid="sell-page-import">
-                      <FormattedMessage id="HeroDrop.sellPage.how.list.import" />
-                    </p>
-                  ) : null}
                 </div>
               </li>
               <li className={css.step}>
@@ -165,7 +154,7 @@ const SellPage = () => {
                       values={{ days: configFirsts.shipBusinessDays }}
                     />
                   </p>
-                  {antiSwapOn ? (
+                  {usOnly ? (
                     <p className={css.stepText} data-testid="sell-page-us-only">
                       <FormattedMessage id="CapeSwapAntiSwap.sellPage.usOnly" />
                     </p>
@@ -187,6 +176,63 @@ const SellPage = () => {
               </li>
             </ol>
           </section>
+
+          {hasTools ? (
+            <section className={css.section} aria-labelledby="sell-page-tools">
+              <h2 id="sell-page-tools" className={css.sectionTitle}>
+                <FormattedMessage id="HeroDrop.sellPage.tools.title" />
+              </h2>
+              <div className={css.tools}>
+                {tools.import ? (
+                  <div className={css.tool} data-testid="sell-page-import">
+                    <span className={css.iconCircle} data-perk="import">
+                      <PerkIcon name="import" size={28} />
+                    </span>
+                    <div className={css.cardBody}>
+                      <h3 className={css.cardTitle}>
+                        <FormattedMessage id="HeroDrop.sellPage.import.title" />
+                      </h3>
+                      <ol className={css.toolSteps}>
+                        <li>
+                          <FormattedMessage id="HeroDrop.sellPage.import.download" />
+                        </li>
+                        <li>
+                          <FormattedMessage id="HeroDrop.sellPage.import.upload" />
+                        </li>
+                        <li>
+                          <FormattedMessage id="HeroDrop.sellPage.import.check" />
+                        </li>
+                      </ol>
+                      <p className={css.toolNote}>
+                        <FormattedMessage id="HeroDrop.sellPage.import.ownOnly" />
+                      </p>
+                      <ImportListingsLink className={css.textLink}>
+                        <FormattedMessage id="HeroDrop.sellPage.import.link" />
+                      </ImportListingsLink>
+                    </div>
+                  </div>
+                ) : null}
+                {tools.snap ? (
+                  <div className={css.tool} data-testid="sell-page-snap">
+                    <span className={css.iconCircle} data-perk="snap">
+                      <PerkIcon name="snap" size={28} />
+                    </span>
+                    <div className={css.cardBody}>
+                      <h3 className={css.cardTitle}>
+                        <FormattedMessage id="HeroDrop.sellPage.snap.title" />
+                      </h3>
+                      <p className={css.cardText}>
+                        <FormattedMessage id="HeroDrop.sellPage.snap.text" />
+                      </p>
+                      <p className={css.cardText}>
+                        <FormattedMessage id="HeroDrop.sellPage.snap.check" />
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
 
           <section className={css.card} aria-labelledby="sell-page-fees">
             <span className={css.iconCircle} data-perk="freeToList">
@@ -285,6 +331,40 @@ const SellPage = () => {
             </section>
           ) : null}
 
+          {isRanksOn() ? (
+            <section className={css.card} aria-labelledby="sell-page-ranks">
+              <span className={css.iconCircle} data-perk="ranks">
+                <PerkIcon name="ranks" size={28} />
+              </span>
+              <div className={css.cardBody} data-testid="sell-page-ranks">
+                <h2 id="sell-page-ranks" className={css.cardTitle}>
+                  <FormattedMessage id="HeroDrop.sellPage.ranks.title" />
+                </h2>
+                <p className={css.cardText}>
+                  <FormattedMessage
+                    id="HeroDrop.sellPage.ranks.text"
+                    values={{ months: rankMonths() }}
+                  />
+                </p>
+                <ul className={css.lines}>
+                  {[ROOKIE, HERO, LEGEND].map(rank => (
+                    <li key={rank}>
+                      <FormattedMessage
+                        id={`HeroDrop.sellPage.ranks.${rank}`}
+                        values={{ ...rankRules[rank], b: strong }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {isBadgeGuideOn() ? (
+                  <NamedLink name="BadgeGuidePage" className={css.textLink}>
+                    <FormattedMessage id="HeroDrop.badgeGuide.link" />
+                  </NamedLink>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
           <section className={css.finish} aria-labelledby="sell-page-finish">
             <h2 id="sell-page-finish" className={css.finishTitle}>
               <FormattedMessage id="HeroDrop.sellPage.finish.title" />
@@ -292,7 +372,7 @@ const SellPage = () => {
             <p className={css.finishText}>
               <FormattedMessage id="HeroDrop.sellPage.finish.text" />
             </p>
-            <StartSellingLink isAuthenticated={isAuthenticated} />
+            <StartSellingLink />
             <NamedLink name="SellerHelpPage" className={css.textLink}>
               <FormattedMessage id="HeroDrop.sellPage.finish.help" />
             </NamedLink>

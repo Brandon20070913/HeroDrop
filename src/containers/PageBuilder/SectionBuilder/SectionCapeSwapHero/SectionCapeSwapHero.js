@@ -2,31 +2,23 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { FormattedMessage } from '../../../../util/reactIntl';
-import { getMoneyPercents } from '../../../../util/capeswapMoney';
-import { NamedLink } from '../../../../components';
+import { heroTrustPoints } from '../../../../util/capeswapHeroPoints';
+import { useBuyingClosed } from '../../../../util/capeswapLaunchMode';
+import { NamedLink, SellLink } from '../../../../components';
 import PerkIcon from '../../../../components/PerkIcon/PerkIcon';
 
 import css from './SectionCapeSwapHero.module.css';
 
 /**
- * The trust points under the hero's line, in order. "No buyer fees" shows only while buyers
- * really pay no CapeSwap fee (buyerFeePercent in config/configMoney.js is 0).
+ * CapeSwap: the hero at the very top of the home page (fix #8 of the "50 fixes" job).
  *
- * @param {number?} buyerFeePercent the buyer fee from config/configMoney.js
- * @returns {Array<{ id: string, icon: string }>} the points to show
- */
-export const heroTrustPoints = buyerFeePercent => [
-  { id: 'guarantee', icon: 'guarantee' },
-  ...(Number(buyerFeePercent) === 0 ? [{ id: 'noBuyerFees', icon: 'freeToList' }] : []),
-  { id: 'realCollectors', icon: 'trusted' },
-];
-
-/**
- * CapeSwap: the hero at the very top of the home page (fix #8 of the "50 fixes" job). The site
- * draws it itself: LandingPage.js puts its place first on the home page.
+ * Since Rival Radar finding 9 its words are the first slide of the news slider (SectionNews.js),
+ * so the page says what CapeSwap is before anything else, and only once. This section shows only
+ * while the slider is switched off (config/configHomeSections.js, sections.news): then
+ * LandingPage.js puts its place first on the home page.
  *
  * In this order: the headline, the line under it, three trust points with small icons, and the
- * "Shop now" and "Start selling" buttons. The universe tiles follow right under it.
+ * "Start selling" and "Browse listings" buttons ("Shop now" once buying is open).
  *
  * Words: text keys under "HeroDrop.capeswapHero." in src/translations/en.json.
  *
@@ -39,7 +31,8 @@ export const heroTrustPoints = buyerFeePercent => [
  */
 const SectionCapeSwapHero = props => {
   const { sectionId, className, rootClassName } = props;
-  const points = heroTrustPoints(getMoneyPercents().buyerFee);
+  const points = heroTrustPoints();
+  const buyingClosed = useBuyingClosed();
   const headingId = `${sectionId}-title`;
 
   return (
@@ -62,16 +55,21 @@ const SectionCapeSwapHero = props => {
                 <span className={css.pointIcon} aria-hidden="true">
                   <PerkIcon name={point.icon} size={18} />
                 </span>
-                <FormattedMessage id={`HeroDrop.capeswapHero.point.${point.id}`} />
+                <FormattedMessage
+                  id={`HeroDrop.capeswapHero.point.${point.id}`}
+                  values={point.values}
+                />
               </li>
             ))}
           </ul>
           <div className={css.buttons}>
-            <NamedLink name="SearchPage" className={css.shopButton}>
-              <FormattedMessage id="HeroDrop.capeswapHero.shopNow" />
-            </NamedLink>
-            <NamedLink name="NewListingPage" className={css.sellButton}>
+            <SellLink className={css.sellButton}>
               <FormattedMessage id="HeroDrop.capeswapHero.startSelling" />
+            </SellLink>
+            <NamedLink name="SearchPage" className={css.shopButton}>
+              <FormattedMessage
+                id={buyingClosed ? 'HeroDrop.capeswapHero.browse' : 'HeroDrop.capeswapHero.shopNow'}
+              />
             </NamedLink>
           </div>
         </div>

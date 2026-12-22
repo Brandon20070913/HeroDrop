@@ -15,13 +15,21 @@ import { useLaunchBasic } from '../../util/capeswapLaunchBasics';
 import { useReliability } from '../../util/capeswapSellerReliability';
 import configSellerReliability from '../../config/configSellerReliability';
 import { swapLines } from '../../util/capeswapLineSwaps';
+import { IMPORT_ROUTE, SELL_FORM_ROUTE } from '../../util/capeswapSellLink';
 import {
   ID_CHECKED_NAME_ID,
   ID_CHECKED_SENTENCE_ID,
 } from '../../components/CapeSwapSellerTrust/SellerTrust';
 import SellerProtectionLink from '../../components/CapeSwapSellerProtection/SellerProtectionLink';
 
-import { Page, LayoutSingleColumn, NamedLink, PolicyPageLink } from '../../components';
+import {
+  ImportListingsLink,
+  Page,
+  LayoutSingleColumn,
+  NamedLink,
+  PolicyPageLink,
+  SellLink,
+} from '../../components';
 
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
@@ -61,6 +69,14 @@ const AnswerLink = ({ text, target, links }) => {
     ) : (
       <>{text}</>
     );
+  }
+  // The sell form and the eBay import need an account: a visitor gets the public Sell page, or
+  // sign up, in their place (util/capeswapSellLink.js)
+  if (link?.page === SELL_FORM_ROUTE && routeExists(link.page)) {
+    return <SellLink className={css.link}>{text}</SellLink>;
+  }
+  if (link?.page === IMPORT_ROUTE && routeExists(link.page)) {
+    return <ImportListingsLink className={css.link}>{text}</ImportListingsLink>;
   }
   if (link?.page && routeExists(link.page)) {
     return (

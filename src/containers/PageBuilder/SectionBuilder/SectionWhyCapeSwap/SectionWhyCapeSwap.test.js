@@ -1,6 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
+import messages from '../../../../translations/en.json';
 import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
 
 import SectionWhyCapeSwap from './SectionWhyCapeSwap';
@@ -31,6 +32,54 @@ describe('SectionWhyCapeSwap', () => {
     expect(
       within(section).getByRole('link', { name: 'HeroDrop.homeSections.whyCapeSwap.buttonLabel' })
     ).toHaveAttribute('href', '/why-capeswap');
+  });
+
+  // Rival Radar, finding 11: the card leads with what a buyer gets, not with what is denied
+  it('says in the Guarantee card what a buyer gets, with links to the claim and seller rules', () => {
+    render(<SectionWhyCapeSwap />, {
+      messages,
+      initialState: {
+        capeswapSealed: { sealed: { on: true, fromVersion: 5, alias: 'claims-1' } },
+        capeswapLaunchBasics: { switches: { usOnly: true, sellerProtection: true } },
+      },
+    });
+    const card = screen.getByRole('heading', { name: 'CapeSwap Guarantee' }).closest('li');
+    expect(card).toHaveTextContent(
+      'Get what you ordered or your money back. Sellers are protected too. We check every claim before a refund.'
+    );
+    expect(card).not.toHaveTextContent('denied');
+    const links = within(card).getAllByRole('link');
+    expect(links.map(link => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['What a claim needs', '/p/returns-and-refunds'],
+      ['Seller Protection', '/seller-protection'],
+    ]);
+  });
+
+  it('leaves the Seller Protection link out while that page is off', () => {
+    render(<SectionWhyCapeSwap />, {
+      messages,
+      initialState: { capeswapLaunchBasics: { switches: { sellerProtection: false } } },
+    });
+    expect(screen.queryByRole('link', { name: 'Seller Protection' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'What a claim needs' })).toBeInTheDocument();
+  });
+
+  it('says "US shipping only" in the Tracked shipping card only while US-only shipping is on', () => {
+    const shippingCard = () =>
+      screen.getByRole('heading', { name: 'Tracked shipping' }).closest('li');
+    const { unmount } = render(<SectionWhyCapeSwap />, {
+      messages,
+      initialState: { capeswapLaunchBasics: { switches: { usOnly: true } } },
+    });
+    expect(shippingCard()).toHaveTextContent(
+      'Sellers ship within 3 business days, always with tracking. US shipping only.'
+    );
+    unmount();
+    render(<SectionWhyCapeSwap />, {
+      messages,
+      initialState: { capeswapLaunchBasics: { switches: { usOnly: false } } },
+    });
+    expect(shippingCard()).not.toHaveTextContent('US shipping only');
   });
 
   it('the icons are pictures only', () => {

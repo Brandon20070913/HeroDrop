@@ -9,7 +9,15 @@ import { types as sdkTypes } from '../../util/sdkLoader';
 import configCapeSwapTrust from '../../config/configCapeSwapTrust';
 import { isBadgeGuideOn, isSellerBadgesOn } from '../../util/capeswapSellerTrust';
 import { isBuyerBadgesOn } from '../../util/capeswapBuyerTrust';
-import { isLeaderboardsOn, isRanksOn, HERO, LEGEND, ROOKIE } from '../../util/capeswapRanks';
+import {
+  isLeaderboardsOn,
+  isRanksOn,
+  monthsOf,
+  rankRuleValues,
+  HERO,
+  LEGEND,
+  ROOKIE,
+} from '../../util/capeswapRanks';
 import { useOffersOn } from '../../util/capeswapOffers';
 
 import { LayoutSingleColumn, NamedLink, Page } from '../../components';
@@ -37,9 +45,6 @@ import css from './BadgeGuidePage.module.css';
 
 const { Money } = sdkTypes;
 
-// Days as whole months, for "the last 12 months"
-const monthsOf = days => Math.max(1, Math.round(days / 30.4));
-
 /**
  * The numbers each buyer badge's rule names, read from the config so the words follow the
  * rules. The amount goes through the currency picker.
@@ -55,24 +60,6 @@ const buyerRuleValues = formatPrice => {
       days: b.bigSpenderDays,
     },
     eyewitness: { min: b.eyewitnessMinReviewed, last: b.eyewitnessLastOrders },
-  };
-};
-
-const rankRuleValues = () => {
-  const r = configCapeSwapTrust.ranks || {};
-  return {
-    [ROOKIE]: { sales: r.hero?.sellerSales, orders: r.hero?.buyerOrders },
-    [HERO]: {
-      sales: r.hero?.sellerSales,
-      percent: r.hero?.sellerMinPositivePercent,
-      orders: r.hero?.buyerOrders,
-    },
-    [LEGEND]: {
-      sales: r.legend?.sellerSales,
-      percent: r.legend?.sellerMinPositivePercent,
-      fakes: r.legend?.sellerMaxConfirmedFakes,
-      orders: r.legend?.buyerOrders,
-    },
   };
 };
 

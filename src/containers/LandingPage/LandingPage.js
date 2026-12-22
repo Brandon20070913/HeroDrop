@@ -340,22 +340,33 @@ export const withGrandOpeningUnderFreshDrops = pageData => {
 
 /**
  * CapeSwap hero (fix #8 of the "50 fixes" job): the home page starts with the CapeSwap hero
- * (headline, line, trust points, "Shop now" and "Start selling"). The site draws it itself.
+ * (headline, line, trust points, "Start selling" and "Browse listings"). The site draws it itself.
  *
- * It goes first on the page, with only the news slider above it. The cream panel (a Console section with the ID "hero") is left
- * out while the hero is on, so the page never has two heroes. A Console section with the ID
- * "capeswap-hero" is used as the hero's place instead, wherever Console has it.
- * With the switch off (config/configHomeSections.js, sections.hero) nothing changes.
+ * Since Rival Radar finding 9 the hero is the news slider's first slide (SectionNews.js), so while
+ * the slider is on the page gets no hero section of its own: the same headline would show twice.
+ * With the slider off the hero is its own section, first on the page; a Console section with the
+ * ID "capeswap-hero" is used as its place instead, wherever Console has it.
+ *
+ * Either way the cream panel (a Console section with the ID "hero") is left out while the hero is
+ * on, so the page never has two heroes. With the switch off (config/configHomeSections.js,
+ * sections.hero) nothing changes.
  *
  * @param {Object?} pageData the home page content, with the other CapeSwap places added
  * @param {boolean} heroIsOn the hero switch
- * @returns {Object?} the same content, with the hero's place first
+ * @param {boolean} newsIsOn the news slider's switch
+ * @returns {Object?} the same content, with the hero's place first while the slider is off
  */
-export const withCapeSwapHero = (pageData, heroIsOn = true) => {
+export const withCapeSwapHero = (pageData, heroIsOn = true, newsIsOn = false) => {
   if (!heroIsOn || !hasSections(pageData)) {
     return pageData;
   }
   const sections = pageData.sections.filter(s => s?.sectionId !== SECTION_ID_HERO);
+  if (newsIsOn) {
+    return {
+      ...pageData,
+      sections: sections.filter(s => s?.sectionId !== SECTION_ID_CAPESWAP_HERO),
+    };
+  }
   if (sections.some(s => s?.sectionId === SECTION_ID_CAPESWAP_HERO)) {
     return { ...pageData, sections };
   }
@@ -371,8 +382,8 @@ export const withCapeSwapHero = (pageData, heroIsOn = true) => {
  * Everything the site does to the home page content from Console, in order: the old dark hero
  * is left out, the grand opening block gets a place while the offer is on, the universe tiles
  * get theirs, the CapeSwap sections (with the Premium panel under Why CapeSwap) come after that,
- * the grand opening block moves right under Fresh Drops, the CapeSwap hero goes first, and last
- * the news slider goes above it, at the very top.
+ * the grand opening block moves right under Fresh Drops, and last the news slider goes at the very
+ * top, with the CapeSwap hero as its first slide.
  *
  * @param {Object?} pageData the home page content from Console
  * @param {boolean} promoIsOn true while the grand opening offer is on
@@ -395,7 +406,8 @@ export const withHomeSections = (
           switches
         )
       ),
-      switches?.hero !== false
+      switches?.hero !== false,
+      switches?.news !== false
     ),
     switches?.news !== false
   );

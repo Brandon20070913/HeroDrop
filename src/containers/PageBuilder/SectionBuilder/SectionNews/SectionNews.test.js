@@ -20,6 +20,7 @@ jest.mock('../../../../config/heroDropPromo', () => ({
 const { screen, act, fireEvent, within } = testingLibrary;
 
 const SLIDE_MS = 3000;
+const INTRO_MS = 8000;
 
 // The test browser has no pointer events of its own. This stands in for them, so a test can say
 // whether the pointer is a mouse or a finger.
@@ -59,6 +60,8 @@ const showing = () =>
     .getByRole('group')
     .getAttribute('aria-label');
 const allSlides = () => [...slider().querySelectorAll('[aria-roledescription="slide"]')];
+// The slides after the first one, which says what CapeSwap is
+const laterSlides = () => allSlides().slice(1);
 const stage = () => slider().firstChild;
 const button = name => screen.getByRole('button', { name });
 const dot = number => button(`Go to slide ${number}`);
@@ -151,10 +154,10 @@ describe('SectionNews: the news slider on the home page', () => {
   });
 
   describe('the starter slides', () => {
-    it('shows two slides in order: the offer and the Guarantee ("List it free." is gone)', () => {
+    it('shows, after the first slide, the offer and the Guarantee ("List it free." is gone)', () => {
       renderNews();
-      const [offer, guarantee] = allSlides();
-      expect(allSlides()).toHaveLength(2);
+      const [offer, guarantee] = laterSlides();
+      expect(allSlides()).toHaveLength(3);
 
       expect(within(offer).getByRole('heading', { level: 2, hidden: true })).toHaveTextContent(
         '10% off your first order.'
@@ -168,7 +171,12 @@ describe('SectionNews: the news slider on the home page', () => {
         'The CapeSwap Guarantee.'
       );
       expect(
-        within(guarantee).getByText('Get what you ordered or get your money back.')
+        within(guarantee).getByText(
+          'Get what you ordered or your money back. Sellers are protected too.'
+        )
+      ).toBeInTheDocument();
+      expect(
+        within(guarantee).getByText('We check every claim before a refund.')
       ).toBeInTheDocument();
       expect(within(guarantee).getByRole('link', { hidden: true })).toHaveTextContent(
         'How it works'
@@ -182,7 +190,8 @@ describe('SectionNews: the news slider on the home page', () => {
 
     it('writes the offer slide from the coupon settings: percent, code, cap and the real last day', () => {
       renderNews();
-      const offer = allSlides()[0];
+      fireEvent.click(button('Next slide'));
+      const offer = laterSlides()[0];
 
       expect(within(offer).getByText('GRAND OPENING')).toBeInTheDocument();
       expect(within(offer).getByText('10% off your first order.')).toBeInTheDocument();
@@ -197,7 +206,9 @@ describe('SectionNews: the news slider on the home page', () => {
       window.localStorage.clear();
       renderNews();
 
-      fireEvent.click(screen.getByRole('link', { name: 'Shop now' }));
+      // The slide has two links: the button and the terms
+      fireEvent.click(button('Next slide'));
+      fireEvent.click(within(laterSlides()[0]).getByRole('link', { name: 'Shop now' }));
 
       expect(window.localStorage.getItem('heroDropPromoCode')).toBeTruthy();
     });
@@ -205,16 +216,17 @@ describe('SectionNews: the news slider on the home page', () => {
     it('leaves the offer slide out when the offer is over', () => {
       renderNews({ showOffer: false });
 
-      expect(allSlides()).toHaveLength(1);
+      expect(allSlides()).toHaveLength(2);
       expect(screen.queryByText('10% off your first order.')).not.toBeInTheDocument();
-      expect(showing()).toBe('1 of 1');
-      expect(within(allSlides()[0]).getByText('The CapeSwap Guarantee.')).toBeInTheDocument();
+      expect(showing()).toBe('1 of 2');
+      expect(within(allSlides()[1]).getByText('The CapeSwap Guarantee.')).toBeInTheDocument();
     });
 
     it('gives every slide the CapeSwap look: ink with a yellow dot pattern, no picture', () => {
       renderNews();
-      const [offer, guarantee] = allSlides();
+      const [intro, offer, guarantee] = allSlides();
 
+      expect(intro).toHaveClass('ink');
       expect(offer).toHaveClass('ink');
       expect(guarantee).toHaveClass('ink');
       expect(slider().querySelector('img')).not.toBeInTheDocument();
@@ -249,6 +261,62 @@ describe('SectionNews: the news slider on the home page', () => {
     });
   });
 
+  describe('the first slide: what CapeSwap is (Rival Radar, finding 9)', () => {
+    const intro = () => allSlides()[0];
+
+    it('says, in order: the headline, the line, three chips and two buttons', () => {
+      renderNews({}, launchState('sellers_only'));
+      expect(showing()).toBe('1 of 4');
+      expect(within(intro()).getByRole('heading', { level: 1 })).toHaveTextContent(
+        'Buy and sell collectibles from the universes you love.'
+      );
+      const chips = within(intro())
+        .getAllByRole('listitem')
+        .map(chip => chip.textContent);
+      expect(chips).toEqual([
+        'CapeSwap Guarantee',
+        'No buyer fees',
+        'Free to list, 10% when it sells',
+      ]);
+      const links = within(intro()).getAllByRole('link');
+      expect(links.map(link => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['Start selling', '/sell'],
+        ['Browse listings', '/s'],
+      ]);
+    });
+
+    it('is the only big headline on the slider', () => {
+      renderNews({}, launchState('sellers_only'));
+      expect(slider().querySelectorAll('h1')).toHaveLength(1);
+      expect(
+        screen.getAllByText('Buy and sell collectibles from the universes you love.')
+      ).toHaveLength(1);
+    });
+
+    it('says "Shop now" once buying is open', () => {
+      renderNews({}, launchState('open'));
+      const links = within(intro()).getAllByRole('link');
+      expect(links.map(link => link.textContent)).toEqual(['Start selling', 'Shop now']);
+      expect(links[1]).toHaveAttribute('href', '/s');
+    });
+
+    it('sends a signed-in member to the sell form', () => {
+      renderNews({}, { ...launchState('sellers_only'), auth: { isAuthenticated: true } });
+      expect(within(intro()).getByRole('link', { name: 'Start selling' })).toHaveAttribute(
+        'href',
+        '/l/new'
+      );
+    });
+
+    it('stays 8 seconds', () => {
+      renderNews({}, launchState('sellers_only'));
+      wait(INTRO_MS - 1);
+      expect(showing()).toBe('1 of 4');
+      wait(1);
+      expect(showing()).toBe('2 of 4');
+    });
+  });
+
   describe('the launch announcement (LAUNCH_MODE sellers_only)', () => {
     const ANNOUNCEMENT_MS = 10000;
     const paragraphs = [
@@ -258,14 +326,20 @@ describe('SectionNews: the news slider on the home page', () => {
       'We are planning a giveaway contest, monthly events and more to come!',
     ];
 
-    it('comes first, then "Buying opens", then the Guarantee', () => {
+    // Opens the announcement by hand: it is the second slide
+    const renderAtAnnouncement = () => {
       renderNews({}, launchState('sellers_only'));
-      const [announcement, buyingOpens, guarantee] = allSlides();
-      expect(allSlides()).toHaveLength(3);
+      fireEvent.click(dot(2));
+    };
 
-      expect(within(announcement).getByRole('heading', { level: 2 })).toHaveTextContent(
-        'Finally, CapeSwap is here!'
-      );
+    it('comes second, then "Buying opens", then the Guarantee', () => {
+      renderNews({}, launchState('sellers_only'));
+      const [announcement, buyingOpens, guarantee] = laterSlides();
+      expect(allSlides()).toHaveLength(4);
+
+      expect(
+        within(announcement).getByRole('heading', { level: 2, hidden: true })
+      ).toHaveTextContent('Finally, CapeSwap is here!');
       expect(within(buyingOpens).getByText('Buying opens January 20')).toBeInTheDocument();
       expect(within(guarantee).getByText('The CapeSwap Guarantee.')).toBeInTheDocument();
       // No "List it free." slide, and the offer waits for opening day
@@ -275,7 +349,7 @@ describe('SectionNews: the news slider on the home page', () => {
 
     it('has the four paragraphs word for word, with the date and the address in yellow', () => {
       renderNews({}, launchState('sellers_only'));
-      const announcement = allSlides()[0];
+      const announcement = laterSlides()[0];
       const shown = [...announcement.querySelectorAll('p')].map(p => p.textContent);
       expect(shown).toEqual(paragraphs);
 
@@ -288,19 +362,19 @@ describe('SectionNews: the news slider on the home page', () => {
     });
 
     it('has one "Start selling" button to the Sell page, the same link as the top bar\'s Sell', () => {
-      renderNews({}, launchState('sellers_only'));
-      const announcement = allSlides()[0];
+      renderAtAnnouncement();
+      const announcement = laterSlides()[0];
       const links = within(announcement).getAllByRole('link');
 
       expect(links).toHaveLength(1);
       expect(links[0]).toHaveTextContent('Start selling');
-      expect(links[0]).toHaveAttribute('href', '/l/new');
+      expect(links[0]).toHaveAttribute('href', '/sell');
       expect(links[0]).toHaveClass('button');
     });
 
     it('has its own look: the announcement colors, no dot pattern', () => {
       renderNews({}, launchState('sellers_only'));
-      const announcement = allSlides()[0];
+      const announcement = laterSlides()[0];
 
       expect(announcement).toHaveClass('announcement');
       expect(announcement).not.toHaveClass('ink');
@@ -310,72 +384,75 @@ describe('SectionNews: the news slider on the home page', () => {
       renderNews({}, launchState('open'));
 
       expect(screen.queryByText('Finally, CapeSwap is here!')).not.toBeInTheDocument();
-      expect(allSlides()).toHaveLength(2);
-      expect(within(allSlides()[0]).getByText('10% off your first order.')).toBeInTheDocument();
+      expect(allSlides()).toHaveLength(3);
+      expect(within(allSlides()[1]).getByText('10% off your first order.')).toBeInTheDocument();
       // and its font is not asked for
       act(() => jest.runOnlyPendingTimers());
-      expect(document.head.querySelector('link[rel="preload"][as="font"]')).toBeNull();
+      expect(document.head.querySelector('link[rel="preload"][href*="anton"]')).toBeNull();
     });
 
     it('stays 10 seconds; the other slides keep their 3 seconds', () => {
       renderNews({}, launchState('sellers_only'));
-      expect(showing()).toBe('1 of 3');
+      wait(INTRO_MS);
+      expect(showing()).toBe('2 of 4');
 
       wait(ANNOUNCEMENT_MS - 1);
-      expect(showing()).toBe('1 of 3');
+      expect(showing()).toBe('2 of 4');
       wait(1);
-      expect(showing()).toBe('2 of 3');
+      expect(showing()).toBe('3 of 4');
       wait(SLIDE_MS);
-      expect(showing()).toBe('3 of 3');
+      expect(showing()).toBe('4 of 4');
       wait(SLIDE_MS);
-      // Around again: 10 seconds once more
-      expect(showing()).toBe('1 of 3');
-      wait(SLIDE_MS);
-      expect(showing()).toBe('1 of 3');
-      wait(ANNOUNCEMENT_MS - SLIDE_MS);
-      expect(showing()).toBe('2 of 3');
+      // Around again: the first slide, then 10 seconds once more
+      expect(showing()).toBe('1 of 4');
+      wait(INTRO_MS);
+      expect(showing()).toBe('2 of 4');
+      wait(ANNOUNCEMENT_MS - 1);
+      expect(showing()).toBe('2 of 4');
+      wait(1);
+      expect(showing()).toBe('3 of 4');
     });
 
     it('also gets 10 seconds when it is reached by hand', () => {
       renderNews({}, launchState('sellers_only'));
 
       fireEvent.click(dot(3));
-      fireEvent.click(button('Next slide'));
-      expect(showing()).toBe('1 of 3');
+      fireEvent.click(button('Previous slide'));
+      expect(showing()).toBe('2 of 4');
       wait(ANNOUNCEMENT_MS - 1);
-      expect(showing()).toBe('1 of 3');
+      expect(showing()).toBe('2 of 4');
       wait(1);
-      expect(showing()).toBe('2 of 3');
+      expect(showing()).toBe('3 of 4');
     });
 
     it('waits while the mouse is over it, while its button is selected with the keyboard, and after pause', () => {
-      renderNews({}, launchState('sellers_only'));
+      renderAtAnnouncement();
 
       fireEvent.pointerEnter(slider(), { pointerType: 'mouse' });
       wait(ANNOUNCEMENT_MS * 3);
-      expect(showing()).toBe('1 of 3');
+      expect(showing()).toBe('2 of 4');
       fireEvent.pointerLeave(slider(), { pointerType: 'mouse' });
 
       fireEvent.keyDown(document.body, { key: 'Tab' });
-      const startSelling = within(allSlides()[0]).getByRole('link', { name: 'Start selling' });
+      const startSelling = within(allSlides()[1]).getByRole('link', { name: 'Start selling' });
       act(() => startSelling.focus());
       wait(ANNOUNCEMENT_MS * 3);
-      expect(showing()).toBe('1 of 3');
+      expect(showing()).toBe('2 of 4');
       act(() => startSelling.blur());
 
       fireEvent.click(button('Pause the slides'));
       wait(ANNOUNCEMENT_MS * 3);
-      expect(showing()).toBe('1 of 3');
+      expect(showing()).toBe('2 of 4');
 
       fireEvent.click(button('Play the slides'));
       wait(ANNOUNCEMENT_MS);
-      expect(showing()).toBe('2 of 3');
+      expect(showing()).toBe('3 of 4');
     });
 
     it('asks for its headline font early, only while it shows', () => {
       renderNews({}, launchState('sellers_only'));
       act(() => jest.runOnlyPendingTimers());
-      const preload = document.head.querySelector('link[rel="preload"][as="font"]');
+      const preload = document.head.querySelector('link[rel="preload"][href*="anton"]');
       expect(preload).not.toBeNull();
       expect(preload.getAttribute('href')).toMatch(/anton-latin-400-normal\.woff2$/);
       expect(preload).toHaveAttribute('type', 'font/woff2');
@@ -736,8 +813,9 @@ describe('SectionNews: the news slider on the home page', () => {
   describe('slides from Console (the blocks of the section with the ID "news")', () => {
     it('shows each block as one slide: picture, title, text and button', () => {
       renderNews({ blocks: consoleBlocks });
-      const [drop, guide] = allSlides();
-      expect(allSlides()).toHaveLength(2);
+      const [drop, guide] = laterSlides();
+      expect(allSlides()).toHaveLength(3);
+      fireEvent.click(button('Next slide'));
 
       expect(within(drop).getByRole('heading', { level: 2 })).toHaveTextContent('Friday drop.');
       expect(within(drop).getByText('Fifty new listings at noon.')).toBeInTheDocument();
@@ -750,7 +828,8 @@ describe('SectionNews: the news slider on the home page', () => {
         'https://example.com/shelf-800.jpg 800w, https://example.com/shelf-2400.jpg 2400w'
       );
       expect(picture).toHaveAttribute('sizes', '100vw');
-      expect(picture).toHaveAttribute('loading', 'eager');
+      // The first slide has no picture, so this one can wait
+      expect(picture).toHaveAttribute('loading', 'lazy');
 
       expect(within(guide).getByText('Ship it safe.')).toBeInTheDocument();
       expect(within(guide).getByText('Bubble wrap is your friend.')).toBeInTheDocument();
@@ -764,7 +843,7 @@ describe('SectionNews: the news slider on the home page', () => {
 
     it('gives a slide without a picture the CapeSwap look: ink with a yellow dot pattern', () => {
       renderNews({ blocks: consoleBlocks });
-      const [drop, guide] = allSlides();
+      const [drop, guide] = laterSlides();
 
       expect(drop).toHaveClass('withPicture');
       expect(guide).toHaveClass('ink');
@@ -794,7 +873,9 @@ describe('SectionNews: the news slider on the home page', () => {
           title: { fieldType: 'heading3', content: 'Two.' },
         }),
       ];
-      renderNews({ blocks, options: { fetchPriority: 'high' } });
+      // Without the first slide (what CapeSwap is), which has no picture
+      const settings = { secondsPerSlide: 3, starterSlides: [] };
+      renderNews({ blocks, settings, options: { fetchPriority: 'high' } });
       const [first, second] = [...slider().querySelectorAll('img')];
 
       expect(first).toHaveAttribute('loading', 'eager');
@@ -821,12 +902,13 @@ describe('SectionNews: the news slider on the home page', () => {
       const blocks = [consoleBlock('grand-opening', {}), consoleBlocks[1]];
       renderNews({ blocks, showOffer: false });
 
-      expect(allSlides()).toHaveLength(1);
+      expect(laterSlides()).toHaveLength(1);
       expect(screen.getByText('Packing guide.')).toBeInTheDocument();
     });
 
     it('with one slide there is nothing to change: no arrows, no dots, no pause button', () => {
-      renderNews({ blocks: [consoleBlocks[0]] });
+      const settings = { secondsPerSlide: 3, starterSlides: [threeSlides.starterSlides[1]] };
+      renderNews({ settings });
 
       expect(allSlides()).toHaveLength(1);
       expect(within(slider()).queryAllByRole('button')).toHaveLength(0);
@@ -841,7 +923,7 @@ describe('SectionNews: the news slider on the home page', () => {
       ];
       renderNews({ blocks });
 
-      expect(allSlides()).toHaveLength(2);
+      expect(laterSlides()).toHaveLength(2);
       expect(screen.getByText('The CapeSwap Guarantee.')).toBeInTheDocument();
       expect(screen.queryByText('No title.')).not.toBeInTheDocument();
     });
