@@ -36,7 +36,7 @@ const shippingPage = lastText => ({
 describe('Launch basics, Build 4: Seller Protection words', () => {
   it("has Brandon's final words, with no placeholder left", () => {
     expect(hasPlaceholder(wording.page)).toBe(false);
-    expect(wording.page.updated).toBe('Last updated January 20, 2027');
+    expect(wording.page.updated).toBe('Last updated December 20, 2026');
     expect(wording.page.text).not.toMatch(/PLACEHOLDER|card dispute/i);
     expect(hasPlaceholder(wording.lostOrBroken)).toBe(false);
     expect(wording.page.title).toBe('Seller Protection');
