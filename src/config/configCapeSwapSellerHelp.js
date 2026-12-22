@@ -23,6 +23,7 @@ const guarantee = require('./configCapeSwapGuarantee');
 const shipping = require('./configCapeSwapShipping');
 const away = require('./configCapeSwapAway');
 const help = require('./configHeroDropHelp');
+const sealed = require('./configSealedProtection');
 const sellerStats = require('../util/capeswapSellerStatsCore');
 const trust = require('./configCapeSwapTrust');
 // When an order is complete: the same sentence everywhere (configOrderCompletes.js)
@@ -138,6 +139,18 @@ const PRICE_HELP_SALES_LINE =
 const PRICE_HELP_SALES_LINE_SAME_ITEM =
   'once the same item has 3 or more completed CapeSwap sales, what they sold for. The same item means the same category, the same title and the same item number. Capital letters, spaces and punctuation don\'t matter, so "#001" and "1" are the same number. A listing with no item number shows no CapeSwap sales.';
 
+// "What happens if a buyer opens a claim?": while sealed item protection is on (SEALED_PROTECTION),
+// the lines in sealedLines (below) show in place of these, like on the Customer Service page. They
+// say what the Returns and refunds page and the Seller Protection page say: change them together.
+const CLAIM_REPORT_LINE = `The buyer reports it within ${days(
+  guarantee.reportDays
+)} of delivery, with photos.`;
+const CLAIM_SEND_BACK_LINE = `If CapeSwap decides for the buyer, they send the item back within ${days(
+  guarantee.sendBackDays
+)}.`;
+const CLAIM_REFUND_LINE =
+  'When tracking shows it is on its way, the order is cancelled and the buyer gets a full refund. You pay no fee on a refunded order.';
+
 const configCapeSwapSellerHelp = {
   idBadgeLine: ID_BADGE_LINE,
   // Launch basics, Build 5 (payout after delivery): while it is on, these lines show in place
@@ -150,6 +163,18 @@ const configCapeSwapSellerHelp = {
   // one it follows
   sameItemLines: {
     [PRICE_HELP_SALES_LINE]: PRICE_HELP_SALES_LINE_SAME_ITEM,
+  },
+  // While sealed item protection is on, these lines show in place of the ones they follow
+  sealedLines: {
+    [CLAIM_REPORT_LINE]: `${CLAIM_REPORT_LINE} A claim about a factory sealed item also needs their unboxing video, except when the item never arrived.`,
+    [CLAIM_SEND_BACK_LINE]: `If CapeSwap approves a return, you add a prepaid return label within ${days(
+      sealed.days.returnLabel
+    )}. You pay for the label. The buyer ships the item back within ${days(
+      sealed.days.returnShip
+    )}. If they don't, the claim closes and you are paid.`,
+    [CLAIM_REFUND_LINE]: `When the return arrives, you have ${days(
+      sealed.days.returnCheck
+    )} to check it. If it matches what you sent, or you don't answer, the buyer gets a full refund and you pay no fee. If you say it doesn't match, CapeSwap decides. A swapped or damaged return is denied: you are paid and the buyer is banned. See [Returns and refunds](returns).`,
   },
   questions: [
     {
@@ -244,7 +269,7 @@ const configCapeSwapSellerHelp = {
       question: 'What happens if a buyer opens a claim?',
       answer: [
         [
-          `The buyer reports it within ${days(guarantee.reportDays)} of delivery, with photos.`,
+          CLAIM_REPORT_LINE,
           `You have ${days(
             guarantee.sellerAnswerDays
           )} to answer with your side and your photos: reply in the order chat and [email us](email) the photos.`,
@@ -252,9 +277,8 @@ const configCapeSwapSellerHelp = {
             guarantee.decideDays
           )} by comparing the photos with the listing.`,
         ],
-        `If CapeSwap decides for the buyer, they send the item back within ${days(
-          guarantee.sendBackDays
-        )}. When tracking shows it is on its way, the order is cancelled and the buyer gets a full refund. You pay no fee on a refunded order.`,
+        CLAIM_SEND_BACK_LINE,
+        CLAIM_REFUND_LINE,
         'If CapeSwap decides for you, the order is marked received and you are paid.',
       ],
       check:
