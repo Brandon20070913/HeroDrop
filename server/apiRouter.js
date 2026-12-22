@@ -41,6 +41,8 @@ const capeswapRecentSales = require('./api/capeswapRecentSales');
 const capeswapLeaderboards = require('./api/capeswapLeaderboards');
 // CapeSwap search counts (fix #3): menu links and search suggestions that find nothing are hidden
 const capeswapSearchCounts = require('./api/capeswapSearchCounts');
+// CapeSwap search filters (RR-12): the item counts beside the filters on the search page
+const capeswapFilterCounts = require('./api/capeswapFilterCounts');
 // CapeSwap report window (fix #19): the buyer says the order arrived; the countdown runs from it
 const capeswapReportWindow = require('./api/capeswapReportWindow');
 const capeswapOrderTracking = require('./api/capeswapOrderTracking');
@@ -208,6 +210,12 @@ router.post(
   '/capeswap/search-counts',
   bodyParser.json({ limit: '96kb' }),
   capeswapSearchCounts.counts
+);
+// CapeSwap search filters (RR-12): open to everyone, like the search page itself
+router.post(
+  '/capeswap/filter-counts',
+  bodyParser.json({ limit: '96kb' }),
+  capeswapFilterCounts.counts
 );
 // CapeSwap new 12 (5): "Did you mean ...?" for a search that found nothing. 404 while its
 // switch (NEW12_SPELLING_HELP_ENABLED) is off.

@@ -21,6 +21,8 @@ export const NOT_COPIED = [
   'grade',
   'gradingCompany',
   'gradeScore',
+  // RR-12: the same grade, as the grade filter reads it
+  'gradeTimes10',
   'certNumber',
   'box',
   'contents',

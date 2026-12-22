@@ -52,6 +52,21 @@ describe('what a saved search keeps', () => {
 });
 
 describe('does a listing fit a saved search', () => {
+  it('follows the grade, maker and offers filters (RR-12)', () => {
+    const graded = {
+      attributes: { title: 'Amazing Spider-Man 300', publicData: { gradeTimes10: 98 } },
+    };
+    expect(core.searchFits({ pub_gradeTimes10: '96,98' }, graded)).toBe(true);
+    expect(core.searchFits({ pub_gradeTimes10: '90,96' }, graded)).toBe(false);
+    expect(core.searchFits({ pub_maker: 'lego' }, graded)).toBe(false);
+    // A listing without an answer accepts offers
+    expect(core.searchFits({ pub_capeswapOffersOff: 'false' }, graded)).toBe(true);
+    const noOffers = { attributes: { publicData: { capeswapOffersOff: true } } };
+    expect(core.searchFits({ pub_capeswapOffersOff: 'false' }, noOffers)).toBe(false);
+    // Nobody searches for the filter's own number
+    expect(core.searchFits({ keywords: '98' }, graded)).toBe(false);
+  });
+
   it('needs every word, in the title, the description or the seller’s answers', () => {
     const item = listing('LEGO Icons Toothless 10375', { description: 'Sealed box.' });
     expect(core.searchFits({ keywords: 'lego toothless' }, item)).toBe(true);

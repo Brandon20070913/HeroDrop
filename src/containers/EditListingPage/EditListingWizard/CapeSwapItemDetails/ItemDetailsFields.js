@@ -1,6 +1,8 @@
 import React from 'react';
+import { useField } from 'react-final-form';
 
 import configCapeSwapTrust from '../../../../config/configCapeSwapTrust';
+import configSearchFilters from '../../../../config/configSearchFilters';
 import { FieldTextInput } from '../../../../components';
 import { composeValidators, maxLength, required } from '../../../../util/validators';
 import {
@@ -8,6 +10,7 @@ import {
   isRecentSalesOn,
   itemDetailsFor,
 } from '../../../../util/capeswapRecentSalesCore';
+import { makerOf } from '../../../../util/capeswapSearchFieldsCore';
 
 import css from './ItemDetailsFields.module.css';
 
@@ -21,6 +24,31 @@ const rules = () => configCapeSwapTrust.recentSales || {};
  * @returns {boolean}
  */
 export const asksItemDetails = categoryId => isRecentSalesOn() && !!itemDetailsFor(categoryId);
+
+// The maker suggestions of a category. For figures and statues the makers of the search page's
+// Maker filter (RR-12) are among them.
+const makerSuggestionsFor = (categoryId, labels) => {
+  const own = (rules().makerSuggestions || {})[categoryId] || [];
+  const names = configSearchFilters.maker.options.map(o => o.name).filter(Boolean);
+  return labels === 'figures' ? [...new Set([...own, ...names])] : own;
+};
+
+/**
+ * CapeSwap search filters (RR-12): under the maker box, the name buyers find the item under in
+ * the search page's Maker filter. The seller sees it before saving, and can correct the box.
+ */
+const MakerFilterLine = ({ intl, categoryId, className }) => {
+  const typed = useField(FORM_NAMES.brand, { subscription: { value: true } }).input.value;
+  const id = makerOf(typed, categoryId);
+  const name = configSearchFilters.maker.options.find(o => o.id === id)?.name;
+  return id ? (
+    <p className={className}>
+      {name
+        ? intl.formatMessage({ id: 'HeroDrop.itemDetails.makerFilter' }, { maker: name })
+        : intl.formatMessage({ id: 'HeroDrop.itemDetails.makerFilterOther' })}
+    </p>
+  ) : null;
+};
 
 /**
  * CapeSwap trust rebuild (1-7): "What is this item?" on the first step of the sell form. The
@@ -43,7 +71,7 @@ const ItemDetailsFields = props => {
   if (!details) {
     return null;
   }
-  const suggestions = (rules().makerSuggestions || {})[categoryId] || [];
+  const suggestions = makerSuggestionsFor(categoryId, details.labels);
   const listId = `${formId}.itemMakers`;
   const hasMessage = id => typeof intl.messages?.[id] === 'string';
 
@@ -73,7 +101,7 @@ const ItemDetailsFields = props => {
             )
           : maxLength(tooLong, max);
         const withList = key === 'brand' && suggestions.length > 0 ? { list: listId } : {};
-        return (
+        const field = (
           <FieldTextInput
             key={name}
             id={`${formId}.${name}`}
@@ -88,6 +116,14 @@ const ItemDetailsFields = props => {
             validate={validate}
             {...withList}
           />
+        );
+        return key === 'brand' ? (
+          <React.Fragment key={name}>
+            {field}
+            <MakerFilterLine intl={intl} categoryId={categoryId} className={css.makerFilter} />
+          </React.Fragment>
+        ) : (
+          field
         );
       })}
       {details.ask.includes('brand') && suggestions.length > 0 ? (

@@ -16,6 +16,8 @@ var settings = require('../config/configCapeSwapTrust');
 // CapeSwap launch basics, Build 2: the grading companies it adds (Beckett, SGC). A plain
 // settings file too.
 var launchBasics = require('../config/configLaunchBasics');
+// RR-12: the grade as a whole number, for the grade filter
+var searchFields = require('./capeswapSearchFieldsCore');
 
 var FIELDS = settings.fields;
 var GRADES = settings.grades.slice();
@@ -289,7 +291,8 @@ function withoutSellFormStepFields(listingFields) {
  * - Not graded: the company, score and certificate number are removed.
  * - Graded: the company, the score as typed ("9.8") and the certificate number (or none).
  *
- * The old score band ("grade") is removed either way: the score replaces it.
+ * The old score band ("grade") is removed either way: the score replaces it. The score's whole
+ * number for the grade filter (RR-12, "gradeTimes10") is saved and removed with the score.
  *
  * @param {Object} answer { graded: boolean, company, score, certNumber }
  * @returns {Object} public data
@@ -302,6 +305,9 @@ function gradedUpdateOf(answer) {
   update[FIELDS.gradeScore] = graded ? cleanGradeScore(a.score) : null;
   update[FIELDS.certNumber] = graded ? cleanCertNumber(a.certNumber) : null;
   update[FIELDS.oldGrade] = null;
+  update[searchFields.GRADE_KEY] = searchFields.gradeTimes10Of(
+    scoreNumberOf(update[FIELDS.gradeScore])
+  );
   return update;
 }
 

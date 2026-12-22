@@ -133,12 +133,21 @@ const hasSuboptions = optionConfig => getSuboptions(optionConfig)?.length > 0;
 /**
  * A component that represents a single option.
  *
- * @param {*} props include: config, level, handleChange, branchPath, containerRef
+ * @param {*} props include: config, level, handleChange, branchPath, containerRef, optionExtra
  * @returns <li> wrapped elements.
  */
 const Option = props => {
   const intl = useIntl();
-  const { config, level, handleChange, branchPath, ancestors = [], containerRef, ...rest } = props;
+  const {
+    config,
+    level,
+    handleChange,
+    branchPath,
+    ancestors = [],
+    containerRef,
+    optionExtra,
+    ...rest
+  } = props;
   const { option, label, suboptions } = config;
   const foundFromBranchPath = branchPath.find(bc => bc.option === option);
   const isOptSelected = !!foundFromBranchPath;
@@ -162,6 +171,9 @@ const Option = props => {
         { optionName, pathMatch }
       )
     : intl.formatMessage({ id: 'FieldSelectTree.screenreader.option' }, { optionName, pathMatch });
+
+  // CapeSwap search filters (RR-12): something after the label, like the item count
+  const extra = optionExtra ? optionExtra(option, level) : null;
 
   const buttonClasses = classNames({
     [css.optionBtn]: !isOptSelected,
@@ -277,9 +289,16 @@ const Option = props => {
           }
         }}
         onKeyDown={handleKeyDown}
-        aria-label={ariaLabel}
+        aria-label={extra?.text ? `${ariaLabel} ${extra.text}` : ariaLabel}
       >
-        {optionLabel}
+        {extra?.node ? (
+          <span>
+            {optionLabel}
+            {extra.node}
+          </span>
+        ) : (
+          optionLabel
+        )}
       </button>
 
       {hasSuboptions(config) && isOptSelected ? (
@@ -290,6 +309,7 @@ const Option = props => {
           branchPath={branchPath}
           ancestors={[...ancestors, { option, label }]}
           containerRef={containerRef}
+          optionExtra={optionExtra}
           {...rest}
         />
       ) : null}
@@ -403,10 +423,12 @@ const handleChangeFn = (primaryOptions, currentSelections, namePrefix, onChange)
  * @param {string} props.name Name of the input in Final Form
  * @param {ReactNode} props.label
  * @param {Array<SelectTreeOptionConfig>} props.options
+ * @param {Function?} props.optionExtra (option, level) => { node, text } or null: something shown
+ *   after an option's label, and the same in words for screen readers
  * @returns {JSX.Element} Final Form Field containing nested "select" input
  */
 const FieldSelectTree = props => {
-  const { className, rootClassName, label, name, options, ...rest } = props;
+  const { className, rootClassName, label, name, options, optionExtra, ...rest } = props;
   const namePrefix = name;
   const level = 1;
   const validOptions = pickValidOptions(options);
@@ -433,6 +455,7 @@ const FieldSelectTree = props => {
               containerRef={containerRef}
               namePrefix={namePrefix}
               onChange={onChange}
+              optionExtra={optionExtra}
             />
 
             <ValidationError fieldMeta={meta} />

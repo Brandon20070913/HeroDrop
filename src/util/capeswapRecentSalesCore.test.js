@@ -93,11 +93,22 @@ describe('recent sale prices (1-7)', () => {
       ).toEqual({
         itemIdentity: { brand: 'Marvel', line: 'Amazing Spider-Man (1963)' },
         itemNumber: '#300',
+        // A comic has a publisher, not a maker (RR-12)
+        maker: null,
       });
       expect(
         itemDetailsUpdate({ pub_itemNumber: '75192', itemBrand: 'Other' }, 'lego-sets')
-      ).toEqual({ itemIdentity: { brand: 'LEGO' }, itemNumber: '75192' });
-      expect(itemDetailsUpdate({ itemBrand: 'Marvel' }, 'apparel')).toEqual({ itemIdentity: null });
+      ).toEqual({ itemIdentity: { brand: 'LEGO' }, itemNumber: '75192', maker: 'lego' });
+      expect(itemDetailsUpdate({ itemBrand: 'Marvel' }, 'apparel')).toEqual({
+        itemIdentity: null,
+        maker: null,
+      });
+      // RR-12: the maker filter's word for what the seller typed
+      expect(itemDetailsUpdate({ itemBrand: 'Hot Toys Ltd.' }, 'action-figures')).toMatchObject({
+        itemIdentity: { brand: 'Hot Toys Ltd.' },
+        maker: 'hot-toys',
+      });
+      expect(itemDetailsUpdate({ itemBrand: '' }, 'statues').maker).toBe(null);
     });
 
     it('starts the form from what was saved', () => {
@@ -122,6 +133,10 @@ describe('recent sale prices (1-7)', () => {
           pub_itemNumber: { value: '300', confidence: 'medium' },
         },
       });
+      // RR-12: the maker only when the photos clearly show it
+      expect(
+        itemDetailsFromAi({ brand: { value: 'Hasbro', confidence: 'medium' } }, {}, 'statues')
+      ).toEqual({ values: {}, notes: {} });
       // LEGO's maker is never asked
       expect(itemDetailsFromAi(identified, {}, 'lego-sets').values).toEqual({
         pub_itemNumber: '300',

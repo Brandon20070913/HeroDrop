@@ -17,6 +17,8 @@ import {
 import { hasPermissionToViewData, isUserAuthorized } from '../../util/userHelpers';
 import { useFeature22 } from '../../util/capeswapFeatures22';
 import { withFactTagsFilter } from '../../util/capeswapFactTags';
+import { withSearchFilters } from '../../util/capeswapSearchFilters';
+import { useOffersOn } from '../../util/capeswapOffers';
 
 import { NamedRedirect } from '../../components';
 
@@ -35,11 +37,12 @@ const SearchPageAccessWrapper = ({ PageComponent, ...rest }) => {
   const intl = useIntl();
   // CapeSwap Collector fact tags (22 features, 21): the "Collector facts" filter
   const factTagsOn = useFeature22('factTags');
-  const config = useMemo(() => withFactTagsFilter(siteConfig, factTagsOn, intl), [
-    siteConfig,
-    factTagsOn,
-    intl,
-  ]);
+  // CapeSwap search filters (RR-12): the maker, the grade range and "Accepts offers"
+  const offersOn = useOffersOn();
+  const config = useMemo(
+    () => withSearchFilters(withFactTagsFilter(siteConfig, factTagsOn, intl), { offersOn, intl }),
+    [siteConfig, factTagsOn, offersOn, intl]
+  );
   const history = useHistory();
   const location = useLocation();
 

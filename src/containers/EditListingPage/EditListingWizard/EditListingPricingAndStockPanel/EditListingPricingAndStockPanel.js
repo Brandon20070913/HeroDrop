@@ -23,6 +23,7 @@ import { firstsPriceInitialValues, firstsPriceUpdate } from '../CapeSwapFirsts/F
 import { partFitsItemType } from '../../../../util/capeswapTrustLevel';
 import {
   gradedInitialValues,
+  gradedSuggestionOf,
   gradedUpdateFromValues,
   isSellFormOrderOn,
 } from '../../../../util/capeswapGrades';
@@ -65,7 +66,10 @@ const getInitialValues = props => {
   // CapeSwap Retail Check (3) and Add a Protector (13): what was saved before
   const firstsValues = firstsPriceInitialValues(publicData, price?.currency || 'USD');
   // CapeSwap trust rebuild (4-1): "4. Professionally graded?"
-  const gradedValues = isSellFormOrderOn() ? gradedInitialValues(publicData) : {};
+  // RR-12: with what Snap and list read on the slab, for the seller to check
+  const gradedValues = isSellFormOrderOn()
+    ? { ...gradedInitialValues(publicData), ...gradedSuggestionOf(listing).values }
+    : {};
 
   // CapeSwap offers (Build 6): "Allow offers" and the seller's two hidden amounts
   const offerValues = offerInitialValues(listing, price?.currency || 'USD');
@@ -146,6 +150,8 @@ const EditListingPricingAndStockPanel = props => {
   const showAiReview = sellFormOrder && needsAiReview(listing);
   const aiReviewMissing = showAiReview && !isReviewDone(aiChecks);
   const aiMeta = listing?.attributes?.privateData?.capeswapAi;
+  // RR-12: which graded answers are the AI's, for their "AI suggestion" mark
+  const [gradedNotes] = useState(() => gradedSuggestionOf(listing).notes);
 
   // Form needs to know data from listingType
   const publicData = listing?.attributes?.publicData;
@@ -322,6 +328,7 @@ const EditListingPricingAndStockPanel = props => {
           showLaterNote={showLaterNote}
           listingId={listing?.id?.uuid}
           showGraded={sellFormOrder}
+          gradedNotes={sellFormOrder ? gradedNotes : null}
         />
       ) : (
         <div className={css.priceCurrencyInvalid}>
