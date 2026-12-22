@@ -36,7 +36,7 @@
     position: relative;
     /* HeroDrop: no top padding. The sticky header above already takes up its own space. */
     min-height: calc(100vh - var(--topbarHeightDesktop));
-    scroll-margin-top: var(--topbarHeightDesktop);
+    scroll-margin-top: var(--hd-header-room);
   }
 }
 
@@ -57,7 +57,7 @@
   padding: 24px var(--hd-page-gutter) 72px;
 
   @media (--viewportMedium) {
-    scroll-margin-top: var(--topbarHeightDesktop);
+    scroll-margin-top: var(--hd-header-room);
   }
 }
 

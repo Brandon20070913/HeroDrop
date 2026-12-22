@@ -27,6 +27,11 @@
   border: 1px solid var(--hd-line);
   border-radius: 20px;
   box-shadow: 0 16px 40px rgba(22, 20, 28, 0.14), 0 2px 8px rgba(22, 20, 28, 0.06);
+
+  /* RR-14: the bar stays at the top of the window, so on a low window a tall menu scrolls inside
+     itself. 24px: the 8px strip above the card and 16px under it. */
+  max-height: calc(100vh - var(--hd-header-room) - 24px);
+  overflow-y: auto;
 }
 
 /* Fade and slide down when it opens; not when it takes over from another menu */

@@ -11,7 +11,7 @@
   flex-direction: column;
   min-width: 0;
   /* Previous and Next come back here, below the header that stays at the top */
-  scroll-margin-top: 96px;
+  scroll-margin-top: calc(var(--hd-header-room) + 26px);
 }
 
 /* Family Mode: sold items are not shown (soldView.js says why). <html> has this class before
