@@ -265,9 +265,12 @@ export class SearchPageComponent extends Component {
         title={title}
         schema={schema}
       >
-        <TopbarContainer rootClassName={topbarClasses} currentSearchParams={validQueryParams} />
-        {/* HeroDrop: the white menu row and the guarantee strip. They scroll away, the header stays. */}
-        <ShopMenuBar />
+        {/* RR-14: the header and the white menu row stay at the top of the window as one block,
+            so the header never slides over the row's links */}
+        <div className={topbarClasses}>
+          <TopbarContainer currentSearchParams={validQueryParams} />
+          <ShopMenuBar inStickyHeader />
+        </div>
         {/* HeroDrop: breadcrumb and title on top, then the filter column beside the results */}
         <div id="main-content" className={css.browsePage} role="main">
           {/* CapeSwap Price Check (Build 5): while sold items show, the count of the items for

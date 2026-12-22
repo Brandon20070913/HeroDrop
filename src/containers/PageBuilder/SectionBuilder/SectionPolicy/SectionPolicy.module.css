@@ -74,7 +74,7 @@
 
   @media (--viewportMedium) {
     padding: 24px 28px 26px;
-    scroll-margin-top: calc(var(--topbarHeightDesktop) + 16px);
+    scroll-margin-top: calc(var(--hd-header-room) + 16px);
   }
 }
 
@@ -173,7 +173,7 @@
   scroll-margin-top: calc(var(--topbarHeight) + 16px);
 
   @media (--viewportMedium) {
-    scroll-margin-top: calc(var(--topbarHeightDesktop) + 16px);
+    scroll-margin-top: calc(var(--hd-header-room) + 16px);
   }
 }
 

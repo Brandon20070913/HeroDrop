@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
@@ -8,6 +8,7 @@ import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { getResolvedCustomLinks } from '../../util/customLinks';
 import { buildMenu, findMenuFor, warnAboutMenuProblems } from '../../util/capeswapMegaMenu';
 import { useShopBarName } from '../../util/capeswapShopBarNames';
+import { useHeaderRoom } from '../../util/capeswapHeaderRoom';
 import { findRouteByRouteName, pathByRouteName } from '../../util/routes';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 
@@ -146,18 +147,23 @@ const ShopMenuLink = ({ linkConfig, menuProps }) => {
  *    the Guarantee line is now one of the messages of the slim top bar (AnnouncementBar).
  *    The style guide can still show the strip with showGuaranteeStrip={true}.
  *
- * The page layouts place this bar under the header, so it scrolls away with the page
- * while the dark header row stays at the top of the window.
+ * On the home page, the content pages and the search page the bar is part of the header block
+ * that stays at the top of the window (inStickyHeader), so the header never slides over it and
+ * every link can be clicked anywhere on it, at any scroll position (RR-14). The other layouts
+ * place it under the header, where it scrolls away with the page.
  *
  * @component
  * @param {Object} props
  * @param {string?} props.className add more style rules in addition to component's own css.root
  * @param {string?} props.rootClassName overwrite components own css.root
  * @param {boolean?} props.showGuaranteeStrip true draws the gray strip (off by default)
+ * @param {boolean?} props.inStickyHeader true when the bar is drawn inside the block that stays
+ *   at the top of the window, together with the header
  * @returns {JSX.Element|null} the bar, or nothing when there are no links and the strip is off
  */
 const ShopMenuBar = props => {
-  const { className, rootClassName, showGuaranteeStrip = false } = props;
+  const { className, rootClassName, showGuaranteeStrip = false, inStickyHeader = false } = props;
+  const rootRef = useRef(null);
   const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const intl = useIntl();
@@ -182,14 +188,19 @@ const ShopMenuBar = props => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linksKey, listingFields, categories]);
 
+  // Tells the page how much room the whole header block takes, whatever its height is now
+  useHeaderRoom(rootRef, inStickyHeader && hasLinks);
+
   if (!hasLinks && !showGuaranteeStrip) {
     return null;
   }
 
-  const classes = classNames(rootClassName || css.root, className);
+  const classes = classNames(rootClassName || css.root, className, {
+    [css.inStickyHeader]: inStickyHeader,
+  });
 
   return (
-    <div className={classes}>
+    <div className={classes} ref={rootRef}>
       {hasLinks ? (
         <nav
           ref={megaMenu.navRef}

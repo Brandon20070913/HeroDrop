@@ -296,6 +296,10 @@
   --topbarHeight: 60px;
   /* HeroDrop: the dark header row is 12px + 46px search field + 12px */
   --topbarHeightDesktop: 70px;
+  /* RR-14: the room the header block takes at the top of the window on wide screens. With the
+     category row in it the block is taller; util/capeswapHeaderRoom.js then measures it and
+     writes its real height here. */
+  --hd-header-room: var(--topbarHeightDesktop);
 
   /* HeroDrop: room above the menu content for the Close button */
   --TopbarMobileMenu_topMargin: 72px;
@@ -400,7 +404,7 @@ section {
   scroll-margin-top: var(--topbarHeight);
 
   @media (--viewportMedium) {
-    scroll-margin-top: var(--topbarHeightDesktop);
+    scroll-margin-top: var(--hd-header-room);
   }
 }
 
