@@ -44,6 +44,29 @@ describe('SellerHelpPage (fix #40)', () => {
     );
   });
 
+  it('answers a claim with the rules that are switched on (sealed item protection)', () => {
+    const claims = () =>
+      screen.getByRole('region', { name: 'What happens if a buyer opens a claim?' });
+    const { unmount } = render(<SellerHelpPage />, {
+      initialState: { capeswapSealed: { sealed: { on: false } } },
+    });
+    expect(claims()).toHaveTextContent('When tracking shows it is on its way');
+    expect(claims()).not.toHaveTextContent('return label');
+    unmount();
+
+    render(<SellerHelpPage />, { initialState: { capeswapSealed: { sealed: { on: true } } } });
+    expect(claims()).not.toHaveTextContent('When tracking shows it is on its way');
+    [
+      'also needs their unboxing video, except when the item never arrived.',
+      'you add a prepaid return label within 2 days. You pay for the label.',
+      'The buyer ships the item back within 5 days.',
+      'When the return arrives, you have 2 days to check it.',
+      "If it matches what you sent, or you don't answer, the buyer gets a full refund",
+      'If CapeSwap decides for you, the order is marked received and you are paid.',
+    ].forEach(words => expect(claims()).toHaveTextContent(words));
+    expect(within(claims()).getByRole('link', { name: 'Returns and refunds' })).toBeInTheDocument();
+  });
+
   it('describes the price help match that is switched on (seller reliability Build 5)', () => {
     const pricing = () => screen.getByRole('region', { name: 'How do I pick a price?' });
     const { unmount } = render(<SellerHelpPage />, {

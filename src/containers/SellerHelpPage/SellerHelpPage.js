@@ -5,6 +5,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { isScrollingDisabled } from '../../ducks/ui.duck';
+import { sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
 import { getPolicyLinkProps } from '../../util/heroDropPolicy';
 import configHeroDrop from '../../config/configHeroDrop';
 import configCapeSwapSellerHelp from '../../config/configCapeSwapSellerHelp';
@@ -105,20 +106,19 @@ const Answer = ({ lines, links }) => {
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
   // Seller reliability, Build 5: price help matches on category, cleaned-up title and item number
   const sameItem = useReliability('saleRecords');
-  const swapped = item => {
-    const afterDeliveryItem = afterDelivery
-      ? swapLines(item, configCapeSwapSellerHelp.afterDeliveryLines)
-      : item;
-    return sameItem
-      ? swapLines(afterDeliveryItem, configCapeSwapSellerHelp.sameItemLines)
-      : afterDeliveryItem;
+  // Sealed item protection: the claim answer with the new rules
+  const sealedOn = useSelector(sealedSettingsOf).on === true;
+  const swaps = {
+    ...(afterDelivery ? configCapeSwapSellerHelp.afterDeliveryLines : {}),
+    ...(sameItem ? configCapeSwapSellerHelp.sameItemLines : {}),
+    ...(sealedOn ? configCapeSwapSellerHelp.sealedLines : {}),
   };
   const lineOf = item =>
     idChecked && item === configCapeSwapSellerHelp.idBadgeLine
       ? `${intl.formatMessage({ id: ID_CHECKED_NAME_ID })}: ${intl.formatMessage({
           id: ID_CHECKED_SENTENCE_ID,
         })}`
-      : swapped(item);
+      : swapLines(item, swaps);
   return (lines || []).map((line, i) =>
     Array.isArray(line) ? (
       <ul key={i} className={css.bullets}>
