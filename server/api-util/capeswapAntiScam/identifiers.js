@@ -9,11 +9,17 @@
  * plain text. Without the secret a hash can't be matched to anything.
  *
  * Where: one JSON file in private storage (R2), read and written by this server only.
- *   { v: 1, entries: [{ k: 'card'|'address'|'phone', h, b: banned buyer's id, t: day, w: why }] }
+ *   { v: 1, entries: [{ k: 'card'|'address'|'phone', h, b: banned buyer's id, t: day, w: why }],
+ *     cleared: { <account id>: day } }
  * Checkouts stopped by a match are kept in a second file for admins to review.
  *
+ * Protection suite 4.1 (PROTECT_BAN_GRAPH) uses the same list for accounts an admin banned
+ * (capeswapProtection/bans.js): their entries say s: 'ban', can also be an email or a payout
+ * bank, stay when a buyer's pause ends, and count only while that switch is on. "cleared" are
+ * accounts an admin looked at and let through although something matches (a roommate, say).
+ *
  * TODO: Check with lawyer (privacy policy and terms: keeping hashed identifiers of banned
- * buyers to stop repeat fraud).
+ * buyers and sellers to stop repeat fraud).
  */
 const crypto = require('crypto');
 const config = require('../../../src/config/configAntiScam');
@@ -23,6 +29,8 @@ const { idOf } = require('../capeswapFirsts/integration');
 const pauseCore = require('../../../src/util/capeswapBuyerPauseCore');
 const { fetchBuyerOrders } = require('../capeswapNew12/buyerPause');
 const { isLayerOn, hashSecretOf, paymentsKeyOf } = require('./switches');
+const { isProtectionOn } = require('../capeswapProtection/settings');
+const { withStandardAddresses } = require('../capeswapProtection/standardAddress');
 const stripe = require('./stripe');
 
 const B = config.burner;
@@ -30,6 +38,17 @@ const KINDS = B.kinds;
 // Stripe calls for one banned buyer's cards (their newest orders)
 const MAX_CARD_LOOKUPS = 10;
 const CACHE_MS = 30 * 1000;
+const BAN = 'ban';
+
+const isBanGraphOn = env => isProtectionOn('banGraph', env);
+// Is anything compared at all?
+const isMatchingOn = env => isLayerOn('burnerBlock', env) || isBanGraphOn(env);
+// The entries that count right now: each switch has its own
+const counts = env => {
+  const burner = isLayerOn('burnerBlock', env);
+  const bans = isBanGraphOn(env);
+  return e => (e.s === BAN ? bans : burner);
+};
 
 const log = entry => {
   // What happened only. Never a person, an address, a phone or a card.
@@ -46,15 +65,21 @@ const hashOf = (kind, value, secret) =>
 /**
  * The hashes of some identifiers, written one way first. Unusable values are skipped.
  *
- * @param {{ fingerprints?: string[], addresses?: Object[], phones?: string[] }} raw
+ * @param {{ fingerprints?: string[], addresses?: Object[], phones?: string[], emails?: string[],
+ *   banks?: string[] }} raw banks: Stripe's fingerprints of payout bank accounts
  * @param {string} secret
  * @returns {Array<{ kind: string, hash: string }>} no two the same
  */
-const hashedIdentifiers = ({ fingerprints = [], addresses = [], phones = [] }, secret) => {
+const hashedIdentifiers = (
+  { fingerprints = [], addresses = [], phones = [], emails = [], banks = [] },
+  secret
+) => {
   const found = [
     ...fingerprints.map(f => ['card', core.cleanFingerprint(f)]),
     ...addresses.map(a => ['address', core.normalizedAddressOf(a)]),
     ...phones.map(p => ['phone', core.normalizedPhoneOf(p)]),
+    ...emails.map(e => ['email', core.normalizedEmailOf(e)]),
+    ...banks.map(b => ['bank', core.cleanFingerprint(b)]),
   ].filter(([, value]) => !!value);
   const seen = new Set();
   return found
@@ -86,6 +111,7 @@ const cleanList = saved => ({
   entries: (Array.isArray(saved?.entries) ? saved.entries : []).filter(
     e => e && KINDS.includes(e.k) && typeof e.h === 'string' && e.h.length >= 16
   ),
+  cleared: saved?.cleared && typeof saved.cleared === 'object' ? saved.cleared : {},
 });
 
 let cache = null; // { at, list }
@@ -110,7 +136,11 @@ const updateList = (change, { env = process.env, transport } = {}) => {
     if (!next) {
       return current;
     }
-    const kept = { v: 1, entries: next.entries.slice(-B.maxEntries) };
+    const kept = {
+      v: 1,
+      entries: next.entries.slice(-B.maxEntries),
+      cleared: next.cleared || current.cleared,
+    };
     await storage.putPrivateJson(fileOf(B.listName, env), kept, { env, transport });
     cache = { at: Date.now(), list: kept };
     return kept;
@@ -204,7 +234,9 @@ const recordBannedBuyer = async ({ client, buyerId, why, env = process.env, tran
     let added = 0;
     await updateList(
       list => {
-        const have = new Set(list.entries.map(e => `${e.k}:${e.h}:${e.b}`));
+        const have = new Set(
+          list.entries.filter(e => e.s !== BAN).map(e => `${e.k}:${e.h}:${e.b}`)
+        );
         const fresh = hashed
           .filter(({ kind, hash }) => !have.has(`${kind}:${hash}:${buyerId}`))
           .map(({ kind, hash }) => ({ k: kind, h: hash, b: buyerId, t: day, w: why }));
@@ -244,7 +276,8 @@ const forgetBuyer = async ({ buyerId, env = process.env, transport }) => {
     let removed = 0;
     await updateList(
       list => {
-        const kept = list.entries.filter(e => e.b !== buyerId);
+        // (what an admin's ban remembered stays until an admin lifts the ban)
+        const kept = list.entries.filter(e => e.b !== buyerId || e.s === BAN);
         removed = list.entries.length - kept.length;
         return removed ? { entries: kept } : null;
       },
@@ -315,22 +348,42 @@ const syncBuyer = async ({ client, buyerId, written = {}, env = process.env, tra
 // ------------------------------------------------------------------ checks
 
 /**
- * Which kinds of identifier match the list: e.g. ['address', 'card']. [] when none, and when
- * the layer is off or the list can't be read (a checkout is never stopped because storage is
- * down; that is logged).
+ * Which kinds of identifier match the list: e.g. ['address', 'card'], or 'account' when the
+ * person's own account was banned by an admin. [] when none, and when the layer is off or the
+ * list can't be read (a checkout is never stopped because storage is down; that is logged).
+ *
+ * @param {Object} raw as hashedIdentifiers, and userId: whose they are
  */
-const matchingKinds = async (raw, { env = process.env, transport } = {}) => {
-  if (!isLayerOn('burnerBlock', env)) {
+const matchingKinds = async (raw, { env = process.env, transport, labels } = {}) => {
+  if (!isMatchingOn(env)) {
     return [];
   }
   try {
-    const hashed = hashedIdentifiers(raw, hashSecretOf(env));
-    if (!hashed.length) {
+    const list = await readList({ env, transport });
+    const entries = list.entries.filter(counts(env));
+    const { userId } = raw;
+    if (userId && entries.some(e => e.s === BAN && e.b === userId)) {
+      return ['account'];
+    }
+    // Nobody to compare with, or an admin let this account through
+    if (!entries.length || (userId && list.cleared[userId])) {
       return [];
     }
-    const list = await readList({ env, transport });
-    const listed = new Set(list.entries.map(e => `${e.k}:${e.h}`));
-    return [...new Set(hashed.filter(h => listed.has(`${h.kind}:${h.hash}`)).map(h => h.kind))];
+    const listed = new Set(entries.map(e => `${e.k}:${e.h}`));
+    const kindsOf = some => [
+      ...new Set(
+        hashedIdentifiers(some, hashSecretOf(env))
+          .filter(h => listed.has(`${h.kind}:${h.hash}`))
+          .map(h => h.kind)
+      ),
+    ];
+    const found = kindsOf(raw);
+    // Protection suite 4.1: the address once more, as USPS writes it
+    if (!found.length && isBanGraphOn(env) && entries.some(e => e.k === 'address')) {
+      const addresses = await withStandardAddresses(raw.addresses, { env, transport: labels });
+      return kindsOf({ addresses });
+    }
+    return found;
   } catch (e) {
     log({
       event: 'check-failed',
@@ -367,11 +420,12 @@ const fingerprintOfPaymentMethod = async (
  * @returns {Promise<string[]>} the kinds that match
  */
 const orderMatches = async (tx, { env = process.env, transport } = {}) => {
-  if (!isLayerOn('burnerBlock', env) || !tx) {
+  if (!isMatchingOn(env) || !tx) {
     return [];
   }
   const raw = await rawIdentifiersOfOrders([tx], { env, transport });
-  return matchingKinds(raw, { env, transport });
+  const userId = idOf(tx.relationships?.customer?.data?.id);
+  return matchingKinds({ ...raw, userId }, { env, transport });
 };
 
 // ------------------------------------------------------------------ the review list
@@ -379,7 +433,8 @@ const orderMatches = async (tx, { env = process.env, transport } = {}) => {
 /**
  * Keeps a stopped checkout (or a stopped shipment) for admins to review. Never throws.
  *
- * @param {{ buyerId, transactionId?, listingId?, kinds: string[], stage: 'checkout'|'payment'|'ship' }} entry
+ * @param {{ buyerId, transactionId?, listingId?, kinds: string[], stage: 'checkout'|'payment'|
+ *   'ship'|'signup'|'autopay' }} entry
  */
 const flagForReview = async (entry, { env = process.env, transport } = {}) => {
   try {
@@ -397,10 +452,14 @@ const flagForReview = async (entry, { env = process.env, transport } = {}) => {
           stage: entry.stage,
         },
       ].slice(-B.maxReviews);
-      await storage.putPrivateJson(fileOf(B.reviewName, env), { v: 1, reviews: next }, {
-        env,
-        transport,
-      });
+      await storage.putPrivateJson(
+        fileOf(B.reviewName, env),
+        { v: 1, reviews: next },
+        {
+          env,
+          transport,
+        }
+      );
     };
     const result = queue.then(run, run);
     queue = result.catch(() => undefined);
@@ -439,6 +498,12 @@ const clearForTests = () => {
 };
 
 module.exports = {
+  BAN,
+  isMatchingOn,
+  fileOf,
+  readList,
+  updateList,
+  rawIdentifiersOfOrders,
   hashOf,
   hashedIdentifiers,
   recordBannedBuyer,

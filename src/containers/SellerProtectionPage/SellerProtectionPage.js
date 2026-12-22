@@ -8,7 +8,9 @@ import configSellerReliability from '../../config/configSellerReliability';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
 import { useSelector } from 'react-redux';
 import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { protectionOf } from '../../ducks/capeswapProtection.duck';
 import { sellerProtectionChanges } from '../../config/configAntiScamWording';
+import { sellerProtectionDraft } from '../../config/configProtectionSuiteWording';
 import { orderCompletesSentence } from '../../config/configOrderCompletes';
 import {
   hasPlaceholder,
@@ -60,6 +62,8 @@ const SellerProtectionPage = props => {
   const antiSwapOn = sealedSettings.antiSwap === true;
   // Anti-scam layers: their parts while each is on (TODO: Brandon + lawyer review before prod)
   const antiScamChanges = sellerProtectionChanges(useSelector(antiScamOf));
+  // Protection suite: DRAFT — CHECK WITH LAWYER, only while PROTECT_DRAFT_WORDING is on
+  const suiteDraft = sellerProtectionDraft(useSelector(protectionOf));
   if (!isOn) {
     return <NotFoundPage staticContext={staticContext} />;
   }
@@ -72,12 +76,14 @@ const SellerProtectionPage = props => {
     ),
     lateOn
   );
+  // (withPageChanges gives the same page back when there is nothing to change)
+  const shownPage = withPageChanges(withPageChanges(pageData, antiScamChanges), suiteDraft);
   return (
     <PageBuilder
-      pageAssetsData={antiScamChanges ? withPageChanges(pageData, antiScamChanges) : pageData}
+      pageAssetsData={shownPage}
       schemaType="Article"
       currentPage="SellerProtectionPage"
-      noIndex={hasPlaceholder(wording.page) || !!antiScamChanges}
+      noIndex={hasPlaceholder(wording.page) || !!antiScamChanges || !!suiteDraft}
     />
   );
 };

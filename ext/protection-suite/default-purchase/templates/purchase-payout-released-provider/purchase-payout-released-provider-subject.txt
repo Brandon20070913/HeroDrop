@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "CapeSwapEmails.Holds.PayoutReleasedProvider.Subject" "Your payout for {listingTitle} is on its way" listingTitle=transaction.listing.title}}

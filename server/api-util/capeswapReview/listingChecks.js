@@ -13,6 +13,12 @@
  *     the same grading company and certificate number are both closed for the team
  *   - CapeSwap 22 features (capeswapSafety/listingRules.js): New seller limits (3), the
  *     Too-good-to-be-true check (4) and the listing review gate
+ *   - CapeSwap protection suite (capeswapProtection/bans.js): a listing by a banned account, or
+ *     by a seller whose email, phone, address or payout bank is a banned account's, is closed
+ *     for the team
+ *   - CapeSwap protection suite (capeswapProtection/listingGuard.js): a live listing that still
+ *     misses its handwritten code photo, edition number, flat-lay photo or grading label is
+ *     closed until it has it
  *
  * They run from two places: the browser asks right after the seller saves (so the seller sees
  * the result at once), and the event watcher (capeswapEvents/) reads Sharetribe's listing
@@ -33,6 +39,9 @@ const { runFirstsListingGuards } = require('../capeswapFirsts/listingGuards');
 const { certGuard } = require('../capeswapLaunchBasics/certGuard');
 const { anySafetyRuleOn, runSafetyListingRules } = require('../capeswapSafety/listingRules');
 const { holdListingForPause } = require('../capeswapSellerReliability/lateShipping');
+const { isProtectionOn } = require('../capeswapProtection/settings');
+const { recheckListing } = require('../capeswapProtection/listingGuard');
+const { sellerMatchOf } = require('../capeswapProtection/bans');
 
 const COLLECTION_LISTING_TYPE = 'capeswap-collection';
 const CHECKED_MS = 60 * 60 * 1000;
@@ -115,6 +124,27 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
     }
   }
 
+  // CapeSwap protection suite 4.1: a banned seller, or one who shares something with a banned
+  // account. Its own switch; it never throws. An approved listing isn't stopped again.
+  if (LIVE_STATES.includes(state) && !result.reclosed && isProtectionOn('banGraph')) {
+    const { state: reviewState, approvedFlags = [], flags: open } = flags.reviewOf(metadata);
+    const known =
+      approvedFlags.some(f => f.kind === 'account-check') ||
+      (reviewState === flags.STATE_OPEN && open.some(f => f.kind === 'account-check'));
+    const match = known ? null : await sellerMatchOf({ client, listingId });
+    if (match) {
+      await reviewStore.flagListing({
+        client,
+        listingId,
+        flag: match.flag,
+        close: true,
+      });
+      log({ action: 'closed-account-check', listingId, from });
+      result.accountCheck = true;
+      result.reclosed = true;
+    }
+  }
+
   // CapeSwap 20 Firsts: In-Hand Promise (8). Each check has its own switch.
   const firsts = await runFirstsListingGuards({ client, listingId, listing });
   Object.assign(result, firsts);
@@ -182,8 +212,9 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
   }
 
   // 8. Reused photo catcher. A photo that can't be read or a slow image service never stops
-  // the other checks.
-  if (settings.isFeatureOn('photoReuse') && LIVE_STATES.includes(state) && !result.reclosed) {
+  // the other checks. The protection suite's edition lock runs it too, and holds the listing.
+  const photosWanted = settings.isFeatureOn('photoReuse') || isProtectionOn('editionLock');
+  if (photosWanted && LIVE_STATES.includes(state) && !result.reclosed) {
     try {
       const reuse = await checkPhotoReuse({ client, listingId, now });
       result.photoReuse = reuse.matched;
@@ -206,6 +237,15 @@ const runListingChecks = async ({ client, listingId, from = 'browser', now = Dat
       now,
     });
     Object.assign(result, safety);
+  }
+
+  // CapeSwap protection suite: what the listing still needs before it can be live. Its own
+  // switches; it reads the listing again, so it sees what the checks above did.
+  const protection = await recheckListing({ client, listingId, now });
+  if (protection) {
+    // (a held listing that just opened went through all of these checks once more)
+    Object.assign(result, protection.checks);
+    result.protectionNeeds = protection.needs;
   }
 
   // What the seller is told: under review while a review is open

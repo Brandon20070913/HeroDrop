@@ -13,10 +13,14 @@ const antiSwapSettings = require('../../../src/config/configAntiSwap');
 const antiSwapCore = require('../../../src/util/capeswapAntiSwapCore');
 const { fromVersion, isAntiSwapOn } = require('./switches');
 const { syncBuyer } = require('../capeswapAntiScam/identifiers');
+const bans = require('../capeswapProtection/bans');
 const { isLayerOn } = require('../capeswapAntiScam/switches');
 const { weightsViewOf } = require('../capeswapAntiScam/weights');
 const scamCore = require('../../../src/util/capeswapAntiScamCore');
 const scamSettings = require('../../../src/config/configAntiScam');
+const orderCore = require('../../../src/util/capeswapOrderProtectionCore');
+const guards = require('../capeswapProtection/orderGuards');
+const { readStampCheck } = require('../capeswapProtection/stampChecks');
 
 const K = settings.keys;
 const PACKING_KEY = antiSwapSettings.keys.packingPhotos;
@@ -119,6 +123,24 @@ const videoRequiredOf = ({ tx, listing }, env = process.env) =>
   });
 
 /**
+ * Protection suite: must the seller photograph the factory stamp before shipping this order?
+ */
+const needsLotCodeOf = ({ tx, listing }, env = process.env) =>
+  guards.lotCodeNeededFor(
+    { sealed: isSealedOrder(tx, listing), pickup: isPickupOrder(tx), itemCents: itemCentsOfTx(tx) },
+    env
+  );
+
+/**
+ * The box photos of an order: which are saved and which are missing.
+ */
+const boxStateOf = ({ tx, listing }, env = process.env, saved = metadataOf(tx)[K.boxPhotos]) =>
+  sealedCore.boxPhotosStateOf(saved, {
+    hasEdition: hasEditionOf(listing),
+    lotCode: needsLotCodeOf({ tx, listing }, env),
+  });
+
+/**
  * How long a "day" is for this order's timers: 3 minutes on the staging test copy.
  */
 const dayMsOf = (tx, env = process.env) => {
@@ -153,12 +175,19 @@ const recordOf = photo =>
  *           whether the seller said it matches
  *   seller  the box photos, the claim's reason, the label, the return tracking and their check
  *   admin   everything
+ *
+ * Two things are in private storage, not on the order: stampCheck (fullEvidenceOf reads it) and
+ * dispute (chargebacks.disputeOfOrder, for the admin's evidence pack).
  */
-const evidenceOf = ({ tx, listing }, role, env = process.env) => {
+const evidenceOf = (
+  { tx, listing, stampCheck = null, dispute = null },
+  role,
+  env = process.env
+) => {
   const meta = metadataOf(tx);
   const sealed = isSealedOrder(tx, listing);
   const box = meta[K.boxPhotos] || {};
-  const boxState = sealedCore.boxPhotosStateOf(box, { hasEdition: hasEditionOf(listing) });
+  const boxState = boxStateOf({ tx, listing }, env);
   const isAdmin = role === 'admin';
   const isBuyer = role === claimsCore.CUSTOMER;
   const claim = meta[K.claim] || null;
@@ -193,10 +222,25 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
         slot: s.slot,
         optional: s.optional,
         saved: s.saved,
-        url: s.saved ? linkOf(box.photos?.[s.slot]?.photoKey) : null,
+        // The buyer is told that the factory stamp was photographed, and doesn't get the photo:
+        // it is what their own photo is compared with if they send the item back
+        url:
+          s.saved && !(isBuyer && s.slot === orderCore.LOT_SLOT)
+            ? linkOf(box.photos?.[s.slot]?.photoKey)
+            : null,
         ...(isAdmin ? { record: recordOf(box.photos?.[s.slot]) } : {}),
       })),
     },
+    // Protection suite 2.3: a bank dispute on this order's payment
+    chargeback: guards.chargebackViewOf(tx, role, dayMsOf(tx, env), dispute),
+    // Protection suite 2.2: the buyer's photo of the factory stamp, asked for before a return
+    returnStamp: guards.returnStampViewOf(
+      meta,
+      claimsCore.claimStateAfter(lastTransition),
+      role,
+      env,
+      stampCheck
+    ),
     packingPhotos:
       packingNeeded || packingSaved
         ? {
@@ -251,6 +295,8 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
       lockedNumbers: isLayerOn('lockedNumbers', env),
     },
     weights: weightsViewOf(meta, role),
+    // Protection suite 3.3: WEIGHT_MISMATCH (seller and admin)
+    weightAudit: guards.weightAuditViewOf(tx, role, env),
     lockedNumbers: scamCore.lockedNumbersStateOf(meta[scamSettings.lockedNumbers.snapshotKey]),
     returnTracking: tracking
       ? {
@@ -279,6 +325,23 @@ const evidenceOf = ({ tx, listing }, role, env = process.env) => {
           }
       : null,
   };
+};
+
+/**
+ * evidenceOf, with how the two factory stamps compared (protection suite 2.2). Nothing is read
+ * for the buyer, or for an order without the buyer's photo of the stamp.
+ */
+const fullEvidenceOf = async (order, role, env = process.env, { transport } = {}) => {
+  const stampCheck =
+    role === claimsCore.CUSTOMER
+      ? null
+      : await readStampCheck({
+          transactionId: idOf(order.tx?.id),
+          metadata: metadataOf(order.tx),
+          env,
+          transport,
+        });
+  return evidenceOf({ ...order, stampCheck }, role, env);
 };
 
 /**
@@ -312,6 +375,11 @@ const markLostClaim = async (
   if (buyerId) {
     // Not awaited: the claim's answer never waits for it
     syncBuyer({ client, buyerId, written: { [idOf(tx.id)]: next } });
+    // Protection suite 4.1: a swapped return is a ban with everything it remembers (does
+    // nothing while PROTECT_BAN_GRAPH is off, and never throws)
+    if (ban) {
+      bans.banAfterClaim({ client, userId: buyerId });
+    }
   }
 };
 
@@ -331,6 +399,8 @@ module.exports = {
   isPickupOrder,
   itemCentsOfTx,
   needsPackingOf,
+  needsLotCodeOf,
+  boxStateOf,
   videoRequiredOf,
   recordOf,
   PACKING_KEY,
@@ -339,6 +409,7 @@ module.exports = {
   writeMetadata,
   runOperatorStep,
   evidenceOf,
+  fullEvidenceOf,
   markLostClaim,
   markWonClaim,
   TEST_VERSION_SETTING,

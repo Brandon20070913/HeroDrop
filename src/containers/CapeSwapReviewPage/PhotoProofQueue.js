@@ -7,7 +7,22 @@ import { OneTapCard, PillButton, Actions } from '../../components/CapeSwapOneTap
 import css from './CapeSwapReviewPage.module.css';
 
 // Why a photo waits, as saved by the Photo proof check
-const WHY = ['unsure', 'different', 'near-code', 'ai-off', 'ai-limit', 'ai-error', 'seller-limit'];
+const WHY = [
+  'unsure',
+  'different',
+  'near-code',
+  'ai-off',
+  'ai-limit',
+  'ai-error',
+  'seller-limit',
+  // The protection suite's handwritten code
+  'overlay',
+  'unsure-handwriting',
+  'failed-unreadable',
+  'failed-mismatch',
+  'failed-item',
+  'failed-not-handwritten',
+];
 
 const formatDate = (intl, iso) =>
   iso

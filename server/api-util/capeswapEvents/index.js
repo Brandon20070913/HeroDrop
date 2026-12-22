@@ -27,6 +27,8 @@
  *   - orders that start waiting for a Klarna payment -> the job that finishes an order whose
  *     buyer paid at Klarna and never came back (capeswapKlarna/watch.js), while
  *     CHECKOUT_KLARNA is on. It also looks at the waiting orders once a minute by itself.
+ *   - new accounts -> a match with a banned account is noted for the admins
+ *     (capeswapProtection/bans.js), while PROTECT_BAN_GRAPH is on
  *
  * (Finished orders are still read by the seller numbers job, capeswapSellerStats/, which
  * counts each seller's sales. It looks back a week at every start, so it misses nothing.)
@@ -58,6 +60,8 @@ const {
   klarnaWatchWanted,
   startKlarnaSweep,
 } = require('../capeswapKlarna/watch');
+const { createVaultHandler, vaultWanted } = require('../capeswapProtection/vault');
+const bans = require('../capeswapProtection/bans');
 const { createEventWatcher, createPlace } = require('./eventWatcher');
 
 const POLL_MS = 60 * 1000;
@@ -126,6 +130,14 @@ const startEventWatcher = (env = process.env) => {
   const klarnaHandler = klarnaWatchWanted(env) ? createKlarnaHandler({ client }) : null;
   if (klarnaHandler) {
     handlers.push(klarnaHandler);
+  }
+  // CapeSwap protection suite: the order vault (PROTECT_ORDER_VAULT), a record that only grows
+  if (vaultWanted(env)) {
+    handlers.push(createVaultHandler({ client, env }));
+  }
+  // CapeSwap protection suite: a new account that matches a banned one (PROTECT_BAN_GRAPH)
+  if (bans.isOn(env)) {
+    handlers.push(bans.createSignupHandler({ env }));
   }
   if (handlers.length === 0) {
     return null;

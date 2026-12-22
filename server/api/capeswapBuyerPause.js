@@ -26,6 +26,7 @@ const { includedLookup } = require('../api-util/capeswapReview/listingScan');
 const { isNew12On } = require('../api-util/capeswapNew12/switches');
 const { fetchBuyerOrders } = require('../api-util/capeswapNew12/buyerPause');
 const { syncBuyer } = require('../api-util/capeswapAntiScam/identifiers');
+const bans = require('../api-util/capeswapProtection/bans');
 const {
   createUserLimit,
   isUuid,
@@ -337,6 +338,8 @@ const lift = async (req, res, { now = Date.now(), env = process.env } = {}) => {
     log({ event: 'lift' });
     // Anti-scam layer 3: a lifted buyer is taken off the banned list
     syncBuyer({ client, buyerId, written: { [newest.id]: next } });
+    // Protection suite 4.1: and the ban its claim made (an admin's own ban stays)
+    bans.liftAfterClaim({ userId: buyerId });
     const view = await buyerView({ client, buyerId, written: { [newest.id]: next }, now });
     return view ? sendOk(res, view) : sendError(res, 'not-found');
   } catch (e) {

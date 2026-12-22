@@ -41,6 +41,7 @@ const configFirsts = require('../../../src/config/configFirsts');
 const proofCore = require('../../../src/util/capeswapProofCore');
 const { isFirstOn } = require('./switches');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
+const { isProtectionOn } = require('../capeswapProtection/settings');
 const { gradedFactsOf } = require('../../../src/util/capeswapGradesCore');
 // Sealed item protection: a claim on the claims process is decided on /admin/claims
 const { isClaimsOrder } = require('../../../src/util/capeswapClaimsCore');
@@ -71,13 +72,17 @@ const QUEUE_LAUNCH_BASIC = {
   certs: 'certCheck',
 };
 
+// Queues a part of the protection suite fills too (src/config/configProtectionSuite.js)
+const QUEUE_PROTECTION = { edition: 'editionLock' };
+
 /**
- * Is this queue on? (Any of its features, or its launch basics build.)
+ * Is this queue on? (Any of its features, its launch basics build, or its protection.)
  */
 const queueOn = queue =>
   QUEUE_LAUNCH_BASIC[queue]
     ? isLaunchBasicOn(QUEUE_LAUNCH_BASIC[queue])
-    : [].concat(QUEUE_FEATURE[queue] || []).some(id => isFirstOn(id));
+    : [].concat(QUEUE_FEATURE[queue] || []).some(id => isFirstOn(id)) ||
+      (!!QUEUE_PROTECTION[queue] && isProtectionOn(QUEUE_PROTECTION[queue]));
 const REASON_MAX = 200;
 
 let cache = null; // { at, value }
@@ -155,6 +160,8 @@ const listQueues = async (client, { fresh = false } = {}) => {
           listing: summaryOf(listing, lookup),
           other: other ? summaryOf(other, lookup) : null,
           kind: meta.editionReview.kind || 'duplicate',
+          // The other listing was kept closed, or its seller is banned
+          banned: meta.editionReview.banned === true,
           at: meta.editionReview.at || null,
         });
       }

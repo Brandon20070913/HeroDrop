@@ -31,6 +31,8 @@ const flags = require('../capeswapReview/flags');
 const reviewStore = require('../capeswapReview/reviewStore');
 const { isFeature22On } = require('../capeswapFeatures22/switches');
 const { countOpenListings } = require('./sellerLimits');
+const { needsOfShown } = require('../capeswapProtection/listingGuard');
+const { anyListingRuleOn, listingRules } = require('../capeswapProtection/settings');
 
 const LOW_PRICE_KIND = 'low-price';
 const LOW_PRICE_REASON = 'Price far below retail.';
@@ -181,6 +183,17 @@ const applyReviewGate = async ({ client, listingId }) => {
     !!metadata.inHandBlock;
   if (held) {
     return false;
+  }
+  // The protection suite: a new listing that still misses something it needs stays pending
+  if (anyListingRuleOn()) {
+    const shown = await client.get('listings/show', {
+      id: listingId,
+      include: 'author,images',
+      'limit.images': 100,
+    });
+    if (needsOfShown(shown, listingRules()).length > 0) {
+      return false;
+    }
   }
   await client.post('listings/approve', { id: listingId });
   log({ action: 'approved-by-gate', listingId });

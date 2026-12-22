@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { useFeature22, safetyFetch } from '../../util/capeswapFeatures22';
 import { isFarBelowRetail } from '../../util/capeswapSafetyCore';
 import { plainMoney } from '../../util/capeswapSafety';
+import { sellerCapNoteOf, useProtection } from '../../util/capeswapProtection';
 import configFeatures22 from '../../config/configFeatures22';
 
 import css from './CapeSwapSafety.module.css';
@@ -97,6 +99,48 @@ export const SellerLimitsNote = props => {
       ) : nearCount ? (
         <FormattedMessage id="HeroDrop.safety.limits.count" values={values} />
       ) : null}
+    </p>
+  );
+};
+
+/**
+ * CapeSwap protection suite 4.2 (PROTECT_SELLER_CAPS): how many open orders a new seller can
+ * have at once, and for how much. Yellow when this item alone costs more than that.
+ *
+ * @component
+ * @param {Object} props
+ * @param {Money?} props.price the price in the form
+ * @param {string} props.currency the marketplace currency
+ * @param {string?} props.className the form's own spacing
+ * @returns {JSX.Element|null}
+ */
+export const SellerCapNote = props => {
+  const { price, currency, className } = props;
+  const intl = useIntl();
+  const protection = useProtection();
+  const currentUser = useSelector(state => state.user?.currentUser);
+  const cap = sellerCapNoteOf(currentUser, protection, centsOf(price));
+  if (!cap) {
+    return null;
+  }
+  const values = {
+    maxOrders: cap.maxOrders,
+    maxPrice: plainMoney(intl, new Money(cap.maxCents, currency)),
+    sales: cap.sales,
+  };
+  return (
+    <p
+      className={[css.priceNote, cap.over ? css.priceNoteStrong : null, className]
+        .filter(Boolean)
+        .join(' ')}
+      role="status"
+    >
+      {cap.over ? (
+        <strong className={css.priceNoteTitle}>
+          <FormattedMessage id="CapeSwapProtection.sellerCap.sellNoteOver" values={values} />
+        </strong>
+      ) : null}
+      <FormattedMessage id="CapeSwapProtection.sellerCap.sellNote" values={values} />
     </p>
   );
 };

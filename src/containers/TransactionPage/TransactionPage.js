@@ -110,6 +110,8 @@ import SealedOrderPanel, {
   showPackingPhotos,
 } from '../../components/CapeSwapSealed/SealedOrderPanel';
 import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { shipLabelStateOf, useProtection } from '../../util/capeswapProtection';
+import { showLabelCard } from '../../components/CapeSwapLabels/LabelCard';
 import { isClaimsTx, isClaimFormRefusal } from '../../util/capeswapSealed';
 import configSealedProtection from '../../config/configSealedProtection';
 import { isFactorySealed } from '../../util/capeswapSealedCore';
@@ -477,12 +479,18 @@ export const TransactionPageComponent = props => {
   const isProviderRole = transactionRole === PROVIDER;
   // CapeSwap sealed item protection
   const sealedSettings = useSelector(sealedSettingsOf);
+  // CapeSwap protection suite (which parts run, and the amounts)
+  const protection = useProtection();
   // CapeSwap anti-scam layers (which run)
   const antiScam = useSelector(antiScamOf);
   const isClaimsOrder = isClaimsTx(transaction, sealedSettings);
-  const boxMissing = isProviderRole && boxPhotosMissing(transaction, sealedSettings);
+  const boxMissing = isProviderRole && boxPhotosMissing(transaction, sealedSettings, protection);
   // Anti-swap round 2: an open item of $150 or more needs its packing photos before it ships
   const packingMissing = isProviderRole && packingPhotosMissing(transaction, sealedSettings);
+  // Protection suite 3.1: from $150 an order ships on a CapeSwap label only
+  const shipLabel = isProviderRole
+    ? shipLabelStateOf(transaction, protection)
+    : { needed: false, missing: false };
   // CapeSwap seller reliability, Build 3: an order over $300 needs the photo before it ships
   const shipPhotoMissing =
     shipPhotoOn &&
@@ -941,11 +949,14 @@ export const TransactionPageComponent = props => {
           // CapeSwap seller reliability, Build 3: no "I've shipped this order" before the photo
           onShipPhotoMissing: shipPhotoMissing ? showShipPhoto : null,
           // CapeSwap sealed item protection: no "I've shipped this order" before the box photos
-          // (anti-swap round 2: the packing photos of an open item of $150 or more too)
+          // (anti-swap round 2: the packing photos of an open item of $150 or more too;
+          // protection suite 3.1: the CapeSwap label of an order that ships on one only)
           onBoxPhotosMissing: boxMissing
             ? showBoxPhotos
             : packingMissing
             ? showPackingPhotos
+            : shipLabel.missing
+            ? showLabelCard
             : null,
         },
         process
@@ -1076,6 +1087,8 @@ export const TransactionPageComponent = props => {
       sendTrackingInProgress={sendMessageInProgress}
       // CapeSwap labels: where a bought label's tracking number is filled in
       shipsWithTracking={shipWithTrackingOn}
+      // Protection suite 3.1: no "Use my own label" on an order that ships on a CapeSwap label
+      shipsOnLabelOnly={shipLabel.needed}
       // CapeSwap sealed item protection: box photos, the return steps, the buyer's record
       sealedProtection={
         <SealedOrderPanel
@@ -1316,6 +1329,8 @@ export const TransactionPageComponent = props => {
             filledIn={labelsCore.usableLabelOf(transaction?.attributes?.metadata)}
             // Anti-scam layer 1: the weight on the drop-off receipt (optional), on orders
             // CapeSwap protects
+            // Protection suite 3.1: that label's number only, not a typed one
+            labelOnly={shipLabel.needed}
             askWeight={antiScam.weightMatch && isClaimsOrder}
           />
         ) : null}

@@ -23,6 +23,12 @@ import {
   WeightWarning,
 } from '../../components/CapeSwapAntiScam/AntiScamParts';
 
+import {
+  StampCompare,
+  Warning,
+  WeightAuditWarning,
+} from '../../components/CapeSwapProtection/OrderProtectionParts';
+
 import TopbarContainer from '../../containers/TopbarContainer/TopbarContainer';
 import FooterContainer from '../../containers/FooterContainer/FooterContainer';
 
@@ -37,13 +43,29 @@ const ACTIONS = {
     { id: 'refund-no-return' },
   ],
   'return-label-due': [{ id: 'label-ready' }],
-  'return-shipped': [{ id: 'return-delivered' }],
-  'return-review': [{ id: 'deny-swap' }, { id: 'refund-after-return' }],
+  'return-shipped': [{ id: 'return-delivered', weighs: true }],
+  'return-review': [{ id: 'deny-swap' }, { id: 'refund-after-return', weighs: true }],
 };
+// Protection suite 3.3: while a return is stopped for its weight, this takes the place of the
+// steps that lead to a refund
+const CLEAR_WEIGHT = { id: 'clear-weight' };
+
+// The refusals the page explains (CapeSwapSealed.admin.problem.*)
+const PROBLEMS = [
+  'label-needed',
+  'not-open',
+  'old-order',
+  'stamp-needed',
+  'bank-dispute',
+  'weight-mismatch',
+];
 
 const money = (intl, payin) =>
   payin && Number.isInteger(payin.amount)
-    ? intl.formatNumber(payin.amount / 100, { style: 'currency', currency: payin.currency || 'USD' })
+    ? intl.formatNumber(payin.amount / 100, {
+        style: 'currency',
+        currency: payin.currency || 'USD',
+      })
     : '';
 
 const when = (intl, iso) =>
@@ -158,7 +180,16 @@ const Evidence = ({ claim }) => {
       ) : null}
       {/* Anti-scam layers 1 and 2: the weights and the numbers frozen at checkout, beside the
           buyer's photos */}
+      <WeightAuditWarning audit={e.weightAudit} state={e.claimState} />
       <WeightWarning weights={e.weights} />
+      {/* Protection suite 2.2: the factory stamp before shipping and before the return */}
+      {e.returnStamp && !e.returnStamp.saved ? (
+        <p className={css.line}>
+          <FormattedMessage id="CapeSwapProtection.admin.stampWaiting" />
+        </p>
+      ) : (
+        <StampCompare stamp={e.returnStamp} />
+      )}
       <BuyerPhotos transactionId={claim.id} />
       <LockedNumbersCard numbers={e.lockedNumbers} noteId="CapeSwapAntiScam.numbers.adminNote" />
       <WeightList weights={e.weights} />
@@ -291,9 +322,14 @@ const ClaimCard = ({ claim, onDone }) => {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const state = claim.evidence?.claimState || 'disputed';
-  const actions = (ACTIONS[state] || []).filter(
-    a => !a.claimsOnly || claim.evidence?.isClaimsOrder
-  );
+  // Protection suite 2.3: while the bank decides (and after it refunded), nothing is decided here
+  const dispute = claim.evidence?.chargeback;
+  const weightHeld = !!claim.evidence?.weightAudit?.held;
+  const actions = dispute?.frozen
+    ? []
+    : [...(weightHeld ? [CLEAR_WEIGHT] : []), ...(ACTIONS[state] || [])].filter(
+        a => (!a.claimsOnly || claim.evidence?.isClaimsOrder) && !(a.weighs && weightHeld)
+      );
   const titleId = `claim-${claim.id}`;
   const decide = () => {
     setBusy(true);
@@ -304,7 +340,7 @@ const ClaimCard = ({ claim, onDone }) => {
         setPending(null);
         onDone();
       } else {
-        setProblem(got?.error || 'failed');
+        setProblem(got?.reason || got?.error || 'failed');
       }
     });
   };
@@ -331,6 +367,18 @@ const ClaimCard = ({ claim, onDone }) => {
           />{' '}
           <code className={css.code}>{claim.id}</code>
         </p>
+        {dispute?.frozen ? (
+          <Warning titleId="CapeSwapProtection.admin.frozen.title">
+            <FormattedMessage id={`CapeSwapProtection.admin.stage.${dispute.stage}`} />{' '}
+            <NamedLink
+              name="CapeSwapDisputePackPage"
+              params={{ id: claim.id }}
+              className={css.link}
+            >
+              <FormattedMessage id="CapeSwapProtection.admin.openPack" />
+            </NamedLink>
+          </Warning>
+        ) : null}
         <Evidence claim={claim} />
         {claim.evidence?.antiSwap ? (
           <p className={css.line}>
@@ -382,7 +430,7 @@ const ClaimCard = ({ claim, onDone }) => {
               <StatusLine error role="alert">
                 <FormattedMessage
                   id={`CapeSwapSealed.admin.problem.${
-                    ['label-needed', 'not-open', 'old-order'].includes(problem) ? problem : 'failed'
+                    PROBLEMS.includes(problem) ? problem : 'failed'
                   }`}
                 />
               </StatusLine>
@@ -480,11 +528,7 @@ const CapeSwapClaimsAdminPage = () => {
       <OneTapCard tone="tile">
         <p className={css.line}>
           <FormattedMessage
-            id={
-              data.status === 404
-                ? 'CapeSwapSealed.admin.off'
-                : 'CapeSwapSealed.admin.failed'
-            }
+            id={data.status === 404 ? 'CapeSwapSealed.admin.off' : 'CapeSwapSealed.admin.failed'}
           />
         </p>
       </OneTapCard>

@@ -1,0 +1,1699 @@
+;; CapeSwap protection suite: PREPARED ONLY, see ext/protection-suite/README.md. On no Sharetribe
+;; environment. It changes when money moves, so it waits for the developer review.
+;;
+;; This is ext/sealed-protection/default-purchase, made by a script
+;; (ext/protection-suite/tools/make-holds-process.js), with the steps that hold a payout or stop
+;; an order for a bank dispute (src/util/capeswapHoldStepsCore.js) and their emails.
+{:format :v3,
+ :transitions
+ [{:name :transition/inquire,
+   :actor :actor.role/customer,
+   :actions [{:name :action/update-protected-data}],
+   :to :state/inquiry}
+  {:name :transition/request-payment,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/update-protected-data}
+    {:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-set-line-items}
+    {:name :action/stripe-create-payment-intent}],
+   :to :state/pending-payment}
+  {:name :transition/request-payment-after-inquiry,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/update-protected-data}
+    {:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-set-line-items}
+    {:name :action/stripe-create-payment-intent}],
+   :from :state/inquiry,
+   :to :state/pending-payment}
+  {:name :transition/confirm-payment,
+   :actor :actor.role/customer,
+   :actions
+   [{:name :action/accept-stock-reservation}
+    {:name :action/stripe-confirm-payment-intent}
+    {:name :action/stripe-capture-payment-intent}],
+   :from :state/pending-payment,
+   :to :state/purchased}
+  {:name :transition/expire-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/pending-payment]}
+     {:fn/period ["PT15M"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/decline-stock-reservation}],
+   :from :state/pending-payment,
+   :to :state/payment-expired}
+  {:name :transition/mark-received-from-purchased,
+   :actor :actor.role/customer,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/purchased,
+   :to :state/received}
+  {:name :transition/mark-delivered,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [],
+   :from :state/purchased,
+   :to :state/delivered}
+  {:name :transition/operator-mark-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/purchased,
+   :to :state/delivered}
+  {:name :transition/mark-received,
+   :actor :actor.role/customer,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/delivered,
+   :to :state/received}
+  {:name :transition/auto-mark-received,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/delivered]}
+     {:fn/period ["P14D"]}]},
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/delivered,
+   :to :state/received}
+  {:name :transition/dispute,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions [{:name :action/update-protected-data}],
+   :from :state/delivered,
+   :to :state/disputed}
+  {:name :transition/operator-dispute,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/delivered,
+   :to :state/disputed}
+  {:name :transition/operator-mark-carrier-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/delivered,
+   :to :state/carrier-delivered}
+  {:name :transition/mark-received-after-carrier-delivered,
+   :actor :actor.role/customer,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/carrier-delivered,
+   :to :state/received}
+  {:name :transition/auto-mark-received-after-carrier-delivered,
+   :at
+   {:fn/plus
+    [{:fn/timepoint
+      [:time/first-entered-state :state/carrier-delivered]}
+     {:fn/period ["P3D"]}]},
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/carrier-delivered,
+   :to :state/received}
+  {:name :transition/dispute-after-carrier-delivered,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions [{:name :action/update-protected-data}],
+   :from :state/carrier-delivered,
+   :to :state/disputed}
+  {:name :transition/operator-dispute-after-carrier-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/carrier-delivered,
+   :to :state/disputed}
+  {:name :transition/mark-received-from-disputed,
+   :actor :actor.role/operator,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/disputed,
+   :to :state/received}
+  {:name :transition/cancel,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/cancel-stock-reservation}],
+   :from :state/purchased,
+   :to :state/canceled}
+  {:name :transition/auto-cancel,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P14D"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/cancel-stock-reservation}],
+   :from :state/purchased,
+   :to :state/canceled}
+  {:name :transition/cancel-from-disputed,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/cancel-stock-reservation}],
+   :from :state/disputed,
+   :to :state/canceled}
+  {:name :transition/auto-cancel-from-disputed,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/disputed]}
+     {:fn/period ["P60D"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/cancel-stock-reservation}],
+   :from :state/disputed,
+   :to :state/canceled}
+  {:name :transition/auto-complete,
+   :at {:fn/timepoint [:time/first-entered-state :state/received]},
+   :actions [],
+   :from :state/received,
+   :to :state/completed}
+  {:name :transition/review-1-by-provider,
+   :actor :actor.role/provider,
+   :actions [{:name :action/post-review-by-provider}],
+   :from :state/completed,
+   :to :state/reviewed-by-provider}
+  {:name :transition/review-2-by-provider,
+   :actor :actor.role/provider,
+   :actions
+   [{:name :action/post-review-by-provider}
+    {:name :action/publish-reviews}],
+   :from :state/reviewed-by-customer,
+   :to :state/reviewed}
+  {:name :transition/review-1-by-customer,
+   :actor :actor.role/customer,
+   :actions [{:name :action/post-review-by-customer}],
+   :from :state/completed,
+   :to :state/reviewed-by-customer}
+  {:name :transition/review-2-by-customer,
+   :actor :actor.role/customer,
+   :actions
+   [{:name :action/post-review-by-customer}
+    {:name :action/publish-reviews}],
+   :from :state/reviewed-by-provider,
+   :to :state/reviewed}
+  {:name :transition/expire-review-period,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/received]}
+     {:fn/period ["P7D"]}]},
+   :actions [],
+   :from :state/completed,
+   :to :state/reviewed}
+  {:name :transition/expire-provider-review-period,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/received]}
+     {:fn/period ["P7D"]}]},
+   :actions [{:name :action/publish-reviews}],
+   :from :state/reviewed-by-customer,
+   :to :state/reviewed}
+  {:name :transition/expire-customer-review-period,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/received]}
+     {:fn/period ["P7D"]}]},
+   :actions [{:name :action/publish-reviews}],
+   :from :state/reviewed-by-provider,
+   :to :state/reviewed}
+  ;; ===== CapeSwap offers (Build 6, OFFERS): every step below is new =====
+  {:name :transition/make-offer-1,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :to :state/offer-1-pending}
+  {:name :transition/make-offer-1-auto-accept,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :to :state/offer-accepted}
+  {:name :transition/make-offer-1-auto-decline,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :to :state/offer-declined}
+  {:name :transition/accept-offer-1,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/offer-1-pending,
+   :to :state/offer-accepted}
+  {:name :transition/decline-offer-1,
+   :actor :actor.role/provider,
+   :actions [],
+   :from :state/offer-1-pending,
+   :to :state/offer-declined}
+  {:name :transition/counter-offer-1,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/offer-1-pending,
+   :to :state/counter-1-pending}
+  {:name :transition/withdraw-offer-1,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/offer-1-pending,
+   :to :state/offer-withdrawn}
+  {:name :transition/expire-offer-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-1-pending]}
+     {:fn/period ["PT24H"]}]},
+   :actions [],
+   :from :state/offer-1-pending,
+   :to :state/offer-expired}
+  {:name :transition/close-offer-1,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/offer-1-pending,
+   :to :state/offer-closed}
+  {:name :transition/accept-counter-1,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-1-pending,
+   :to :state/offer-accepted}
+  {:name :transition/decline-counter-1,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/counter-1-pending,
+   :to :state/offer-declined}
+  {:name :transition/expire-counter-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/counter-1-pending]}
+     {:fn/period ["PT24H"]}]},
+   :actions [],
+   :from :state/counter-1-pending,
+   :to :state/offer-expired}
+  {:name :transition/close-counter-1,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/counter-1-pending,
+   :to :state/offer-closed}
+  {:name :transition/make-offer-2,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-1-pending,
+   :to :state/offer-2-pending}
+  {:name :transition/make-offer-2-auto-accept,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-1-pending,
+   :to :state/offer-accepted}
+  {:name :transition/make-offer-2-auto-decline,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-1-pending,
+   :to :state/offer-declined}
+  {:name :transition/accept-offer-2,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/offer-2-pending,
+   :to :state/offer-accepted}
+  {:name :transition/decline-offer-2,
+   :actor :actor.role/provider,
+   :actions [],
+   :from :state/offer-2-pending,
+   :to :state/offer-declined}
+  {:name :transition/counter-offer-2,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/offer-2-pending,
+   :to :state/counter-2-pending}
+  {:name :transition/withdraw-offer-2,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/offer-2-pending,
+   :to :state/offer-withdrawn}
+  {:name :transition/expire-offer-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-2-pending]}
+     {:fn/period ["PT24H"]}]},
+   :actions [],
+   :from :state/offer-2-pending,
+   :to :state/offer-expired}
+  {:name :transition/close-offer-2,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/offer-2-pending,
+   :to :state/offer-closed}
+  {:name :transition/accept-counter-2,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-2-pending,
+   :to :state/offer-accepted}
+  {:name :transition/decline-counter-2,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/counter-2-pending,
+   :to :state/offer-declined}
+  {:name :transition/expire-counter-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/counter-2-pending]}
+     {:fn/period ["PT24H"]}]},
+   :actions [],
+   :from :state/counter-2-pending,
+   :to :state/offer-expired}
+  {:name :transition/close-counter-2,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/counter-2-pending,
+   :to :state/offer-closed}
+  {:name :transition/make-offer-3,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-2-pending,
+   :to :state/offer-3-pending}
+  {:name :transition/make-offer-3-auto-accept,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-2-pending,
+   :to :state/offer-accepted}
+  {:name :transition/make-offer-3-auto-decline,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-2-pending,
+   :to :state/offer-declined}
+  {:name :transition/accept-offer-3,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/offer-3-pending,
+   :to :state/offer-accepted}
+  {:name :transition/decline-offer-3,
+   :actor :actor.role/provider,
+   :actions [],
+   :from :state/offer-3-pending,
+   :to :state/offer-declined}
+  {:name :transition/counter-offer-3,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/privileged-set-line-items}
+    {:name :action/privileged-update-metadata}],
+   :from :state/offer-3-pending,
+   :to :state/counter-3-pending}
+  {:name :transition/withdraw-offer-3,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/offer-3-pending,
+   :to :state/offer-withdrawn}
+  {:name :transition/expire-offer-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-3-pending]}
+     {:fn/period ["PT24H"]}]},
+   :actions [],
+   :from :state/offer-3-pending,
+   :to :state/offer-expired}
+  {:name :transition/close-offer-3,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/offer-3-pending,
+   :to :state/offer-closed}
+  {:name :transition/accept-counter-3,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/counter-3-pending,
+   :to :state/offer-accepted}
+  {:name :transition/decline-counter-3,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/counter-3-pending,
+   :to :state/offer-declined}
+  {:name :transition/expire-counter-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/counter-3-pending]}
+     {:fn/period ["PT24H"]}]},
+   :actions [],
+   :from :state/counter-3-pending,
+   :to :state/offer-expired}
+  {:name :transition/close-counter-3,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/counter-3-pending,
+   :to :state/offer-closed}
+  {:name :transition/request-payment-for-offer,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/update-protected-data}
+    {:name :action/privileged-set-line-items}
+    {:name :action/stripe-create-payment-intent}],
+   :from :state/offer-accepted,
+   :to :state/offer-pending-payment}
+  {:name :transition/confirm-offer-payment,
+   :actor :actor.role/customer,
+   :actions
+   [{:name :action/accept-stock-reservation}
+    {:name :action/stripe-confirm-payment-intent}
+    {:name :action/stripe-capture-payment-intent}],
+   :from :state/offer-pending-payment,
+   :to :state/purchased}
+  {:name :transition/autopay-offer,
+   :actor :actor.role/operator,
+   :privileged? true,
+   :actions
+   [{:name :action/update-protected-data}
+    {:name :action/privileged-set-line-items}
+    {:name :action/accept-stock-reservation}
+    {:name :action/stripe-create-payment-intent, :config {:use-customer-default-payment-method? true}}
+    {:name :action/stripe-capture-payment-intent}],
+   :from :state/offer-accepted,
+   :to :state/purchased}
+  {:name :transition/expire-offer-hold,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT24H"]}]},
+   :actions
+   [{:name :action/decline-stock-reservation}],
+   :from :state/offer-accepted,
+   :to :state/offer-hold-expired}
+  {:name :transition/expire-offer-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT24H"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/decline-stock-reservation}],
+   :from :state/offer-pending-payment,
+   :to :state/offer-hold-expired}
+  {:name :transition/cancel-offer-hold,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/decline-stock-reservation}],
+   :from :state/offer-accepted,
+   :to :state/offer-closed}
+  {:name :transition/cancel-offer-payment,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/decline-stock-reservation}],
+   :from :state/offer-pending-payment,
+   :to :state/offer-closed}
+  ;; ===== CapeSwap Klarna (switch CHECKOUT_KLARNA): every step below is new =====
+  {:name :transition/request-klarna-payment,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/update-protected-data}
+    {:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-set-line-items}
+    {:name :action/stripe-create-payment-intent-push}],
+   :to :state/klarna-pending-payment}
+  {:name :transition/confirm-klarna-payment,
+   :actor :actor.role/customer,
+   :actions
+   [{:name :action/accept-stock-reservation}
+    {:name :action/stripe-confirm-payment-intent}
+    {:name :action/stripe-capture-payment-intent}],
+   :from :state/klarna-pending-payment,
+   :to :state/purchased}
+  {:name :transition/operator-confirm-klarna-payment,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/accept-stock-reservation}
+    {:name :action/stripe-confirm-payment-intent}
+    {:name :action/stripe-capture-payment-intent}],
+   :from :state/klarna-pending-payment,
+   :to :state/purchased}
+  {:name :transition/expire-klarna-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/klarna-pending-payment]}
+     {:fn/period ["PT30M"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/decline-stock-reservation}],
+   :from :state/klarna-pending-payment,
+   :to :state/payment-expired}
+  {:name :transition/cancel-klarna-payment,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/decline-stock-reservation}],
+   :from :state/klarna-pending-payment,
+   :to :state/payment-expired}
+  ;; ===== CapeSwap claims (switch SEALED_PROTECTION): every step below is new =====
+  {:name :transition/operator-approve-return,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/disputed,
+   :to :state/return-label-due}
+  {:name :transition/add-return-label,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [],
+   :from :state/return-label-due,
+   :to :state/return-requested}
+  {:name :transition/operator-add-return-label,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-label-due,
+   :to :state/return-requested}
+  {:name :transition/expire-return-label,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/return-label-due]}
+     {:fn/period ["P2D"]}]},
+   :actions [],
+   :from :state/return-label-due,
+   :to :state/return-review}
+  {:name :transition/mark-return-shipped,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions [],
+   :from :state/return-requested,
+   :to :state/return-shipped}
+  {:name :transition/expire-return-shipping,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/return-requested]}
+     {:fn/period ["P5D"]}]},
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/return-requested,
+   :to :state/received}
+  {:name :transition/operator-mark-return-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-shipped,
+   :to :state/return-delivered}
+  {:name :transition/mark-return-received,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [],
+   :from :state/return-shipped,
+   :to :state/return-delivered}
+  {:name :transition/expire-return-delivery,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/return-shipped]}
+     {:fn/period ["P21D"]}]},
+   :actions [],
+   :from :state/return-shipped,
+   :to :state/return-review}
+  {:name :transition/refund-after-return-check,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    ;; Keep this action last in the list of actions for
+    ;; the transition
+    {:name :action/cancel-stock-reservation}],
+   :from :state/return-delivered,
+   :to :state/canceled}
+  {:name :transition/auto-refund-after-return-check,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/return-delivered]}
+     {:fn/period ["P2D"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    ;; Keep this action last in the list of actions for
+    ;; the transition
+    {:name :action/cancel-stock-reservation}],
+   :from :state/return-delivered,
+   :to :state/canceled}
+  {:name :transition/decline-return,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [],
+   :from :state/return-delivered,
+   :to :state/return-review}
+  {:name :transition/operator-deny-after-return,
+   :actor :actor.role/operator,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/return-review,
+   :to :state/received}
+  {:name :transition/operator-refund-after-return,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    ;; Keep this action last in the list of actions for
+    ;; the transition
+    {:name :action/cancel-stock-reservation}],
+   :from :state/return-review,
+   :to :state/canceled}
+  {:name :transition/auto-refund-from-return-review,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/return-review]}
+     {:fn/period ["P14D"]}]},
+   :actions
+   [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    ;; Keep this action last in the list of actions for
+    ;; the transition
+    {:name :action/cancel-stock-reservation}],
+   :from :state/return-review,
+   :to :state/canceled}
+  ;; ===== CapeSwap protection suite: everything below is new =====
+  {:name :transition/operator-review-return,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-delivered,
+   :to :state/return-review}
+  {:name :transition/operator-hold-payout-from-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/delivered,
+   :to :state/payout-hold}
+  {:name :transition/operator-hold-payout-from-carrier-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/carrier-delivered,
+   :to :state/payout-hold}
+  {:name :transition/operator-release-payout,
+   :actor :actor.role/operator,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/payout-hold,
+   :to :state/received}
+  {:name :transition/operator-dispute-from-payout-hold,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/payout-hold,
+   :to :state/disputed}
+  {:name :transition/auto-release-payout,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/payout-hold]}
+     {:fn/period ["P60D"]}]},
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/payout-hold,
+   :to :state/received}
+  {:name :transition/operator-freeze-from-purchased,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/purchased,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/delivered,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-carrier-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/carrier-delivered,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-disputed,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/disputed,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-return-label-due,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-label-due,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-return-requested,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-requested,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-return-shipped,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-shipped,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-return-delivered,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-delivered,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-return-review,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/return-review,
+   :to :state/bank-dispute}
+  {:name :transition/operator-freeze-from-payout-hold,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/payout-hold,
+   :to :state/bank-dispute}
+  {:name :transition/operator-pay-after-bank-dispute,
+   :actor :actor.role/operator,
+   :actions [{:name :action/stripe-create-payout}],
+   :from :state/bank-dispute,
+   :to :state/received}
+  {:name :transition/operator-refund-after-bank-dispute,
+   :actor :actor.role/operator,
+   :actions [{:name :action/calculate-full-refund}
+    {:name :action/stripe-refund-payment}
+    {:name :action/cancel-stock-reservation}],
+   :from :state/bank-dispute,
+   :to :state/canceled}
+  {:name :transition/operator-close-lost-bank-dispute,
+   :actor :actor.role/operator,
+   :actions [],
+   :from :state/bank-dispute,
+   :to :state/bank-refunded}],
+ :notifications
+ [{:name :notification/order-receipt,
+   :on :transition/confirm-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["PT15M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-order-receipt}
+  {:name :notification/purchase-new-order,
+   :on :transition/confirm-payment,
+   :to :actor.role/provider,
+   :template :purchase-new-order}
+  {:name :notification/shipping-reminder,
+   :on :transition/confirm-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :purchase-shipping-reminder}
+  {:name :notification/order-marked-as-delivered,
+   :on :transition/mark-delivered,
+   :to :actor.role/customer,
+   :template :purchase-order-marked-as-delivered}
+  {:name
+   :notification/purchase-order-operator-marked-as-delivered-to-customer,
+   :on :transition/operator-mark-delivered,
+   :to :actor.role/customer,
+   :template :purchase-order-marked-as-delivered}
+  {:name
+   :notification/purchase-order-operator-marked-as-delivered-to-provider,
+   :on :transition/operator-mark-delivered,
+   :to :actor.role/provider,
+   :template :purchase-order-operator-marked-as-delivered}
+  {:name :notification/purchase-mark-order-received-reminder,
+   :on :transition/mark-delivered,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/delivered]}
+     {:fn/period ["P12D"]}]},
+   :to :actor.role/customer,
+   :template :purchase-mark-order-received-reminder}
+  {:name :notification/order-marked-as-received-from-purchased,
+   :on :transition/mark-received-from-purchased,
+   :to :actor.role/provider,
+   :template :purchase-order-marked-as-received}
+  {:name :notification/order-marked-as-received,
+   :on :transition/mark-received,
+   :to :actor.role/provider,
+   :template :purchase-order-marked-as-received}
+  {:name :notification/shipping-time-expired,
+   :on :transition/auto-cancel,
+   :to :actor.role/customer,
+   :template :purchase-shipping-time-expired-customer}
+  {:name :notification/order-shipping-time-expired,
+   :on :transition/auto-cancel,
+   :to :actor.role/provider,
+   :template :purchase-shipping-time-expired-provider}
+  {:name :notification/purchase-canceled,
+   :on :transition/cancel,
+   :to :actor.role/customer,
+   :template :purchase-order-canceled-to-customer}
+  {:name :notification/order-canceled,
+   :on :transition/cancel,
+   :to :actor.role/provider,
+   :template :purchase-order-canceled-to-provider}
+  {:name :notification/purchase-order-auto-marked-as-received-customer,
+   :on :transition/auto-mark-received,
+   :to :actor.role/customer,
+   :template :purchase-order-auto-marked-as-received-customer}
+  {:name :notification/purchase-order-auto-marked-as-received-provider,
+   :on :transition/auto-mark-received,
+   :to :actor.role/provider,
+   :template :purchase-order-auto-marked-as-received-provider}
+  {:name :notification/order-disputed,
+   :on :transition/dispute,
+   :to :actor.role/provider,
+   :template :purchase-order-disputed}
+  {:name :notification/purchase-order-operator-disputed-to-customer,
+   :on :transition/operator-dispute,
+   :to :actor.role/customer,
+   :template :purchase-order-operator-disputed}
+  {:name :notification/purchase-order-operator-disputed-to-provider,
+   :on :transition/operator-dispute,
+   :to :actor.role/provider,
+   :template :purchase-order-disputed}
+  {:name :notification/carrier-delivered-to-customer,
+   :on :transition/operator-mark-carrier-delivered,
+   :to :actor.role/customer,
+   :template :purchase-order-carrier-delivered-customer}
+  {:name :notification/carrier-delivered-to-provider,
+   :on :transition/operator-mark-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-order-carrier-delivered-provider}
+  {:name
+   :notification/order-marked-as-received-after-carrier-delivered,
+   :on :transition/mark-received-after-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-order-marked-as-received}
+  {:name :notification/auto-received-after-carrier-delivered-customer,
+   :on :transition/auto-mark-received-after-carrier-delivered,
+   :to :actor.role/customer,
+   :template :purchase-order-auto-received-after-delivery-customer}
+  {:name :notification/auto-received-after-carrier-delivered-provider,
+   :on :transition/auto-mark-received-after-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-order-auto-received-after-delivery-provider}
+  {:name :notification/order-disputed-after-carrier-delivered,
+   :on :transition/dispute-after-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-order-disputed}
+  {:name
+   :notification/operator-disputed-after-carrier-delivered-to-customer,
+   :on :transition/operator-dispute-after-carrier-delivered,
+   :to :actor.role/customer,
+   :template :purchase-order-operator-disputed}
+  {:name
+   :notification/operator-disputed-after-carrier-delivered-to-provider,
+   :on :transition/operator-dispute-after-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-order-disputed}
+  {:name :notification/order-received-from-disputed-customer,
+   :on :transition/mark-received-from-disputed,
+   :to :actor.role/customer,
+   :template :purchase-order-received-from-disputed-customer}
+  {:name :notification/order-received-from-disputed-provider,
+   :on :transition/mark-received-from-disputed,
+   :to :actor.role/provider,
+   :template :purchase-order-received-from-disputed-provider}
+  {:name :notification/canceled-from-disputed-customer,
+   :on :transition/cancel-from-disputed,
+   :to :actor.role/customer,
+   :template :purchase-order-canceled-from-disputed-customer}
+  {:name :notification/canceled-from-disputed-provider,
+   :on :transition/cancel-from-disputed,
+   :to :actor.role/provider,
+   :template :purchase-order-canceled-from-disputed-provider}
+  {:name :notification/auto-canceled-from-disputed-customer,
+   :on :transition/auto-cancel-from-disputed,
+   :to :actor.role/customer,
+   :template :purchase-order-auto-canceled-from-disputed-customer}
+  {:name :notification/auto-canceled-from-disputed-provider,
+   :on :transition/auto-cancel-from-disputed,
+   :to :actor.role/provider,
+   :template :purchase-order-auto-canceled-from-disputed-provider}
+  {:name :notification/review-period-start-provider,
+   :on :transition/auto-complete,
+   :to :actor.role/provider,
+   :template :purchase-order-review-by-provider-wanted}
+  {:name :notification/review-period-start-customer,
+   :on :transition/auto-complete,
+   :to :actor.role/customer,
+   :template :purchase-order-review-by-customer-wanted}
+  {:name :notification/review-by-provider-first,
+   :on :transition/review-1-by-provider,
+   :to :actor.role/customer,
+   :template :purchase-review-by-other-party-unpublished}
+  {:name :notification/review-by-customer-first,
+   :on :transition/review-1-by-customer,
+   :to :actor.role/provider,
+   :template :purchase-review-by-other-party-unpublished}
+  {:name :notification/review-by-provider-second,
+   :on :transition/review-2-by-provider,
+   :to :actor.role/customer,
+   :template :purchase-review-by-other-party-published}
+  {:name :notification/review-by-customer-second,
+   :on :transition/review-2-by-customer,
+   :to :actor.role/provider,
+   :template :purchase-review-by-other-party-published}
+  ;; ===== CapeSwap offers (Build 6, OFFERS): every email below is new =====
+  {:name :notification/make-offer-1-to-provider,
+   :on :transition/make-offer-1,
+   :to :actor.role/provider,
+   :template :purchase-offer-new-to-provider}
+  {:name :notification/make-offer-1-reminder,
+   :on :transition/make-offer-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-1-pending]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/provider,
+   :template :purchase-offer-reminder-to-provider}
+  {:name :notification/make-offer-1-auto-accept-to-customer,
+   :on :transition/make-offer-1-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/make-offer-1-auto-accept-hold-reminder,
+   :on :transition/make-offer-1-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/make-offer-1-auto-accept-to-provider,
+   :on :transition/make-offer-1-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/provider,
+   :template :purchase-offer-accepted-to-provider}
+  {:name :notification/make-offer-1-auto-decline-to-customer,
+   :on :transition/make-offer-1-auto-decline,
+   :to :actor.role/customer,
+   :template :purchase-offer-declined-to-customer}
+  {:name :notification/accept-offer-1-to-customer,
+   :on :transition/accept-offer-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/accept-offer-1-hold-reminder,
+   :on :transition/accept-offer-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/decline-offer-1-to-customer,
+   :on :transition/decline-offer-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-declined-to-customer}
+  {:name :notification/counter-offer-1-to-customer,
+   :on :transition/counter-offer-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-counter-to-customer}
+  {:name :notification/counter-offer-1-reminder,
+   :on :transition/counter-offer-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/counter-1-pending]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-reminder-to-customer}
+  {:name :notification/withdraw-offer-1-to-provider,
+   :on :transition/withdraw-offer-1,
+   :to :actor.role/provider,
+   :template :purchase-offer-withdrawn-to-provider}
+  {:name :notification/expire-offer-1-to-customer,
+   :on :transition/expire-offer-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-expired-to-customer}
+  {:name :notification/expire-offer-1-to-provider,
+   :on :transition/expire-offer-1,
+   :to :actor.role/provider,
+   :template :purchase-offer-expired-to-provider}
+  {:name :notification/close-offer-1-to-customer,
+   :on :transition/close-offer-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/accept-counter-1-to-customer,
+   :on :transition/accept-counter-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/accept-counter-1-hold-reminder,
+   :on :transition/accept-counter-1,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/accept-counter-1-to-provider,
+   :on :transition/accept-counter-1,
+   :to :actor.role/provider,
+   :template :purchase-offer-accepted-to-provider}
+  {:name :notification/decline-counter-1-to-provider,
+   :on :transition/decline-counter-1,
+   :to :actor.role/provider,
+   :template :purchase-offer-declined-to-provider}
+  {:name :notification/expire-counter-1-to-customer,
+   :on :transition/expire-counter-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-expired-to-customer}
+  {:name :notification/expire-counter-1-to-provider,
+   :on :transition/expire-counter-1,
+   :to :actor.role/provider,
+   :template :purchase-offer-expired-to-provider}
+  {:name :notification/close-counter-1-to-customer,
+   :on :transition/close-counter-1,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/make-offer-2-to-provider,
+   :on :transition/make-offer-2,
+   :to :actor.role/provider,
+   :template :purchase-offer-new-to-provider}
+  {:name :notification/make-offer-2-reminder,
+   :on :transition/make-offer-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-2-pending]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/provider,
+   :template :purchase-offer-reminder-to-provider}
+  {:name :notification/make-offer-2-auto-accept-to-customer,
+   :on :transition/make-offer-2-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/make-offer-2-auto-accept-hold-reminder,
+   :on :transition/make-offer-2-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/make-offer-2-auto-accept-to-provider,
+   :on :transition/make-offer-2-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/provider,
+   :template :purchase-offer-accepted-to-provider}
+  {:name :notification/make-offer-2-auto-decline-to-customer,
+   :on :transition/make-offer-2-auto-decline,
+   :to :actor.role/customer,
+   :template :purchase-offer-declined-to-customer}
+  {:name :notification/accept-offer-2-to-customer,
+   :on :transition/accept-offer-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/accept-offer-2-hold-reminder,
+   :on :transition/accept-offer-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/decline-offer-2-to-customer,
+   :on :transition/decline-offer-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-declined-to-customer}
+  {:name :notification/counter-offer-2-to-customer,
+   :on :transition/counter-offer-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-counter-to-customer}
+  {:name :notification/counter-offer-2-reminder,
+   :on :transition/counter-offer-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/counter-2-pending]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-reminder-to-customer}
+  {:name :notification/withdraw-offer-2-to-provider,
+   :on :transition/withdraw-offer-2,
+   :to :actor.role/provider,
+   :template :purchase-offer-withdrawn-to-provider}
+  {:name :notification/expire-offer-2-to-customer,
+   :on :transition/expire-offer-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-expired-to-customer}
+  {:name :notification/expire-offer-2-to-provider,
+   :on :transition/expire-offer-2,
+   :to :actor.role/provider,
+   :template :purchase-offer-expired-to-provider}
+  {:name :notification/close-offer-2-to-customer,
+   :on :transition/close-offer-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/accept-counter-2-to-customer,
+   :on :transition/accept-counter-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/accept-counter-2-hold-reminder,
+   :on :transition/accept-counter-2,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/accept-counter-2-to-provider,
+   :on :transition/accept-counter-2,
+   :to :actor.role/provider,
+   :template :purchase-offer-accepted-to-provider}
+  {:name :notification/decline-counter-2-to-provider,
+   :on :transition/decline-counter-2,
+   :to :actor.role/provider,
+   :template :purchase-offer-declined-to-provider}
+  {:name :notification/expire-counter-2-to-customer,
+   :on :transition/expire-counter-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-expired-to-customer}
+  {:name :notification/expire-counter-2-to-provider,
+   :on :transition/expire-counter-2,
+   :to :actor.role/provider,
+   :template :purchase-offer-expired-to-provider}
+  {:name :notification/close-counter-2-to-customer,
+   :on :transition/close-counter-2,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/make-offer-3-to-provider,
+   :on :transition/make-offer-3,
+   :to :actor.role/provider,
+   :template :purchase-offer-new-to-provider}
+  {:name :notification/make-offer-3-reminder,
+   :on :transition/make-offer-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-3-pending]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/provider,
+   :template :purchase-offer-reminder-to-provider}
+  {:name :notification/make-offer-3-auto-accept-to-customer,
+   :on :transition/make-offer-3-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/make-offer-3-auto-accept-hold-reminder,
+   :on :transition/make-offer-3-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/make-offer-3-auto-accept-to-provider,
+   :on :transition/make-offer-3-auto-accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/provider,
+   :template :purchase-offer-accepted-to-provider}
+  {:name :notification/make-offer-3-auto-decline-to-customer,
+   :on :transition/make-offer-3-auto-decline,
+   :to :actor.role/customer,
+   :template :purchase-offer-declined-to-customer}
+  {:name :notification/accept-offer-3-to-customer,
+   :on :transition/accept-offer-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT1M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/accept-offer-3-hold-reminder,
+   :on :transition/accept-offer-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/decline-offer-3-to-customer,
+   :on :transition/decline-offer-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-declined-to-customer}
+  {:name :notification/counter-offer-3-to-customer,
+   :on :transition/counter-offer-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-counter-to-customer}
+  {:name :notification/counter-offer-3-reminder,
+   :on :transition/counter-offer-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/counter-3-pending]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-reminder-to-customer}
+  {:name :notification/withdraw-offer-3-to-provider,
+   :on :transition/withdraw-offer-3,
+   :to :actor.role/provider,
+   :template :purchase-offer-withdrawn-to-provider}
+  {:name :notification/expire-offer-3-to-customer,
+   :on :transition/expire-offer-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-expired-to-customer}
+  {:name :notification/expire-offer-3-to-provider,
+   :on :transition/expire-offer-3,
+   :to :actor.role/provider,
+   :template :purchase-offer-expired-to-provider}
+  {:name :notification/close-offer-3-to-customer,
+   :on :transition/close-offer-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/accept-counter-3-to-customer,
+   :on :transition/accept-counter-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-accepted-to-customer}
+  {:name :notification/accept-counter-3-hold-reminder,
+   :on :transition/accept-counter-3,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/accept-counter-3-to-provider,
+   :on :transition/accept-counter-3,
+   :to :actor.role/provider,
+   :template :purchase-offer-accepted-to-provider}
+  {:name :notification/decline-counter-3-to-provider,
+   :on :transition/decline-counter-3,
+   :to :actor.role/provider,
+   :template :purchase-offer-declined-to-provider}
+  {:name :notification/expire-counter-3-to-customer,
+   :on :transition/expire-counter-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-expired-to-customer}
+  {:name :notification/expire-counter-3-to-provider,
+   :on :transition/expire-counter-3,
+   :to :actor.role/provider,
+   :template :purchase-offer-expired-to-provider}
+  {:name :notification/close-counter-3-to-customer,
+   :on :transition/close-counter-3,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/request-payment-for-offer-hold-reminder,
+   :on :transition/request-payment-for-offer,
+   :at
+   {:fn/ignore-if-past
+    [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/offer-accepted]}
+     {:fn/period ["PT22H"]}]}]},
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-reminder-to-customer}
+  {:name :notification/offer-order-receipt,
+   :on :transition/confirm-offer-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["PT15M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-order-receipt}
+  {:name :notification/offer-purchase-new-order,
+   :on :transition/confirm-offer-payment,
+   :to :actor.role/provider,
+   :template :purchase-new-order}
+  {:name :notification/offer-shipping-reminder,
+   :on :transition/confirm-offer-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :purchase-shipping-reminder}
+  {:name :notification/autopay-offer-to-customer,
+   :on :transition/autopay-offer,
+   :to :actor.role/customer,
+   :template :purchase-offer-autopaid-to-customer}
+  {:name :notification/autopay-order-receipt,
+   :on :transition/autopay-offer,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["PT15M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-order-receipt}
+  {:name :notification/autopay-purchase-new-order,
+   :on :transition/autopay-offer,
+   :to :actor.role/provider,
+   :template :purchase-new-order}
+  {:name :notification/autopay-shipping-reminder,
+   :on :transition/autopay-offer,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :purchase-shipping-reminder}
+  {:name :notification/expire-offer-hold-to-customer,
+   :on :transition/expire-offer-hold,
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-expired-to-customer}
+  {:name :notification/expire-offer-hold-to-provider,
+   :on :transition/expire-offer-hold,
+   :to :actor.role/provider,
+   :template :purchase-offer-hold-expired-to-provider}
+  {:name :notification/expire-offer-payment-to-customer,
+   :on :transition/expire-offer-payment,
+   :to :actor.role/customer,
+   :template :purchase-offer-hold-expired-to-customer}
+  {:name :notification/expire-offer-payment-to-provider,
+   :on :transition/expire-offer-payment,
+   :to :actor.role/provider,
+   :template :purchase-offer-hold-expired-to-provider}
+  {:name :notification/cancel-offer-hold-to-customer,
+   :on :transition/cancel-offer-hold,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/cancel-offer-hold-to-provider,
+   :on :transition/cancel-offer-hold,
+   :to :actor.role/provider,
+   :template :purchase-offer-closed-to-provider}
+  {:name :notification/cancel-offer-payment-to-customer,
+   :on :transition/cancel-offer-payment,
+   :to :actor.role/customer,
+   :template :purchase-offer-closed-to-customer}
+  {:name :notification/cancel-offer-payment-to-provider,
+   :on :transition/cancel-offer-payment,
+   :to :actor.role/provider,
+   :template :purchase-offer-closed-to-provider}
+  ;; ===== CapeSwap Klarna (switch CHECKOUT_KLARNA): every email below is new =====
+  {:name :notification/klarna-order-receipt,
+   :on :transition/confirm-klarna-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["PT15M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-order-receipt}
+  {:name :notification/klarna-purchase-new-order,
+   :on :transition/confirm-klarna-payment,
+   :to :actor.role/provider,
+   :template :purchase-new-order}
+  {:name :notification/klarna-shipping-reminder,
+   :on :transition/confirm-klarna-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :purchase-shipping-reminder}
+  {:name :notification/klarna-operator-order-receipt,
+   :on :transition/operator-confirm-klarna-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["PT15M"]}]},
+   :to :actor.role/customer,
+   :template :purchase-order-receipt}
+  {:name :notification/klarna-operator-purchase-new-order,
+   :on :transition/operator-confirm-klarna-payment,
+   :to :actor.role/provider,
+   :template :purchase-new-order}
+  {:name :notification/klarna-operator-shipping-reminder,
+   :on :transition/operator-confirm-klarna-payment,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :purchase-shipping-reminder}
+  ;; ===== CapeSwap claims (switch SEALED_PROTECTION): every email below is new =====
+  {:name :notification/operator-approve-return-to-customer,
+   :on :transition/operator-approve-return,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-approved-customer}
+  {:name :notification/operator-approve-return-to-provider,
+   :on :transition/operator-approve-return,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-approved-provider}
+  {:name :notification/add-return-label-to-customer,
+   :on :transition/add-return-label,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-label-ready-customer}
+  {:name :notification/operator-add-return-label-to-customer,
+   :on :transition/operator-add-return-label,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-label-ready-customer}
+  {:name :notification/operator-add-return-label-to-provider,
+   :on :transition/operator-add-return-label,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-label-added-provider}
+  {:name :notification/expire-return-label-to-customer,
+   :on :transition/expire-return-label,
+   :to :actor.role/customer,
+   :template :purchase-claim-in-review-customer}
+  {:name :notification/expire-return-label-to-provider,
+   :on :transition/expire-return-label,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-label-missed-provider}
+  {:name :notification/mark-return-shipped-to-provider,
+   :on :transition/mark-return-shipped,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-shipped-provider}
+  {:name :notification/expire-return-shipping-to-customer,
+   :on :transition/expire-return-shipping,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-not-shipped-customer}
+  {:name :notification/expire-return-shipping-to-provider,
+   :on :transition/expire-return-shipping,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-not-shipped-provider}
+  {:name :notification/operator-mark-return-delivered-to-provider,
+   :on :transition/operator-mark-return-delivered,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-delivered-provider}
+  {:name :notification/operator-mark-return-delivered-to-customer,
+   :on :transition/operator-mark-return-delivered,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-delivered-customer}
+  {:name :notification/mark-return-received-to-provider,
+   :on :transition/mark-return-received,
+   :to :actor.role/provider,
+   :template :purchase-claim-return-delivered-provider}
+  {:name :notification/mark-return-received-to-customer,
+   :on :transition/mark-return-received,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-delivered-customer}
+  {:name :notification/expire-return-delivery-to-customer,
+   :on :transition/expire-return-delivery,
+   :to :actor.role/customer,
+   :template :purchase-claim-in-review-customer}
+  {:name :notification/expire-return-delivery-to-provider,
+   :on :transition/expire-return-delivery,
+   :to :actor.role/provider,
+   :template :purchase-claim-in-review-provider}
+  {:name :notification/refund-after-return-check-to-customer,
+   :on :transition/refund-after-return-check,
+   :to :actor.role/customer,
+   :template :purchase-claim-refunded-customer}
+  {:name :notification/refund-after-return-check-to-provider,
+   :on :transition/refund-after-return-check,
+   :to :actor.role/provider,
+   :template :purchase-claim-refunded-provider}
+  {:name :notification/auto-refund-after-return-check-to-customer,
+   :on :transition/auto-refund-after-return-check,
+   :to :actor.role/customer,
+   :template :purchase-claim-refunded-customer}
+  {:name :notification/auto-refund-after-return-check-to-provider,
+   :on :transition/auto-refund-after-return-check,
+   :to :actor.role/provider,
+   :template :purchase-claim-refunded-provider}
+  {:name :notification/decline-return-to-customer,
+   :on :transition/decline-return,
+   :to :actor.role/customer,
+   :template :purchase-claim-return-declined-customer}
+  {:name :notification/decline-return-to-provider,
+   :on :transition/decline-return,
+   :to :actor.role/provider,
+   :template :purchase-claim-in-review-provider}
+  {:name :notification/operator-deny-after-return-to-customer,
+   :on :transition/operator-deny-after-return,
+   :to :actor.role/customer,
+   :template :purchase-claim-denied-after-return-customer}
+  {:name :notification/operator-deny-after-return-to-provider,
+   :on :transition/operator-deny-after-return,
+   :to :actor.role/provider,
+   :template :purchase-claim-denied-after-return-provider}
+  {:name :notification/operator-refund-after-return-to-customer,
+   :on :transition/operator-refund-after-return,
+   :to :actor.role/customer,
+   :template :purchase-claim-refunded-customer}
+  {:name :notification/operator-refund-after-return-to-provider,
+   :on :transition/operator-refund-after-return,
+   :to :actor.role/provider,
+   :template :purchase-claim-refunded-provider}
+  {:name :notification/auto-refund-from-return-review-to-customer,
+   :on :transition/auto-refund-from-return-review,
+   :to :actor.role/customer,
+   :template :purchase-claim-refunded-customer}
+  {:name :notification/auto-refund-from-return-review-to-provider,
+   :on :transition/auto-refund-from-return-review,
+   :to :actor.role/provider,
+   :template :purchase-claim-refunded-provider}
+  ;; ===== CapeSwap protection suite: everything below is new =====
+  {:name :notification/operator-review-return-to-customer,
+   :on :transition/operator-review-return,
+   :to :actor.role/customer,
+   :template :purchase-claim-in-review-customer}
+  {:name :notification/operator-review-return-to-provider,
+   :on :transition/operator-review-return,
+   :to :actor.role/provider,
+   :template :purchase-claim-in-review-provider}
+  {:name :notification/operator-hold-payout-from-delivered-to-provider,
+   :on :transition/operator-hold-payout-from-delivered,
+   :to :actor.role/provider,
+   :template :purchase-payout-on-hold-provider}
+  {:name :notification/operator-hold-payout-from-carrier-delivered-to-provider,
+   :on :transition/operator-hold-payout-from-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-payout-on-hold-provider}
+  {:name :notification/operator-release-payout-to-provider,
+   :on :transition/operator-release-payout,
+   :to :actor.role/provider,
+   :template :purchase-payout-released-provider}
+  {:name :notification/auto-release-payout-to-provider,
+   :on :transition/auto-release-payout,
+   :to :actor.role/provider,
+   :template :purchase-payout-released-provider}
+  {:name :notification/operator-freeze-from-purchased-to-customer,
+   :on :transition/operator-freeze-from-purchased,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-delivered-to-customer,
+   :on :transition/operator-freeze-from-delivered,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-carrier-delivered-to-customer,
+   :on :transition/operator-freeze-from-carrier-delivered,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-disputed-to-customer,
+   :on :transition/operator-freeze-from-disputed,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-return-label-due-to-customer,
+   :on :transition/operator-freeze-from-return-label-due,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-return-requested-to-customer,
+   :on :transition/operator-freeze-from-return-requested,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-return-shipped-to-customer,
+   :on :transition/operator-freeze-from-return-shipped,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-return-delivered-to-customer,
+   :on :transition/operator-freeze-from-return-delivered,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-return-review-to-customer,
+   :on :transition/operator-freeze-from-return-review,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-payout-hold-to-customer,
+   :on :transition/operator-freeze-from-payout-hold,
+   :to :actor.role/customer,
+   :template :purchase-bank-dispute-customer}
+  {:name :notification/operator-freeze-from-purchased-to-provider,
+   :on :transition/operator-freeze-from-purchased,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-delivered-to-provider,
+   :on :transition/operator-freeze-from-delivered,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-carrier-delivered-to-provider,
+   :on :transition/operator-freeze-from-carrier-delivered,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-disputed-to-provider,
+   :on :transition/operator-freeze-from-disputed,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-return-label-due-to-provider,
+   :on :transition/operator-freeze-from-return-label-due,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-return-requested-to-provider,
+   :on :transition/operator-freeze-from-return-requested,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-return-shipped-to-provider,
+   :on :transition/operator-freeze-from-return-shipped,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-return-delivered-to-provider,
+   :on :transition/operator-freeze-from-return-delivered,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-return-review-to-provider,
+   :on :transition/operator-freeze-from-return-review,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-freeze-from-payout-hold-to-provider,
+   :on :transition/operator-freeze-from-payout-hold,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-provider}
+  {:name :notification/operator-pay-after-bank-dispute-to-provider,
+   :on :transition/operator-pay-after-bank-dispute,
+   :to :actor.role/provider,
+   :template :purchase-payout-released-provider}
+  {:name :notification/operator-refund-after-bank-dispute-to-customer,
+   :on :transition/operator-refund-after-bank-dispute,
+   :to :actor.role/customer,
+   :template :purchase-claim-refunded-customer}
+  {:name :notification/operator-refund-after-bank-dispute-to-provider,
+   :on :transition/operator-refund-after-bank-dispute,
+   :to :actor.role/provider,
+   :template :purchase-claim-refunded-provider}
+  {:name :notification/operator-close-lost-bank-dispute-to-provider,
+   :on :transition/operator-close-lost-bank-dispute,
+   :to :actor.role/provider,
+   :template :purchase-bank-dispute-lost-provider}]}

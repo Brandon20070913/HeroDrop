@@ -247,10 +247,17 @@ const createShippo = ({
     /**
      * Build 5: asks the label company to send tracking updates for a number to CapeSwap's
      * tracking address, with a note saying which order it is. Answers the latest status.
+     * packageDetails (protection suite): also the weight the carrier measured, where it gives
+     * one (UPS).
      */
-    registerTrack: ({ carrier, number, metadata }) =>
+    registerTrack: ({ carrier, number, metadata, packageDetails = false }) =>
       call('POST', '/tracks/', {
-        body: { carrier, tracking_number: number, ...(metadata ? { metadata } : {}) },
+        body: {
+          carrier,
+          tracking_number: number,
+          ...(metadata ? { metadata } : {}),
+          ...(packageDetails ? { include_package_details: true } : {}),
+        },
       }),
 
     /**

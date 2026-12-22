@@ -20,6 +20,7 @@ const { isFirstOn } = require('../capeswapFirsts/switches');
 const { anySafetyRuleOn } = require('../capeswapSafety/listingRules');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { isReliabilityOn } = require('../capeswapSellerReliability/switches');
+const { anyListingRuleOn, isProtectionOn } = require('../capeswapProtection/settings');
 
 // CapeSwap launch basics whose checks run on listings (Build 2: certCheck)
 const LAUNCH_LISTING_CHECKS = ['certCheck'];
@@ -88,7 +89,10 @@ const listingChecksWanted = (env = process.env) =>
   anySafetyRuleOn(env) ||
   LAUNCH_LISTING_CHECKS.some(id => isLaunchBasicOn(id, env)) ||
   // Seller reliability, Build 1: a paused seller's new listing is closed
-  isReliabilityOn('lateShipping', env);
+  isReliabilityOn('lateShipping', env) ||
+  // Protection suite: what a listing needs before it can be live
+  anyListingRuleOn(env) ||
+  isProtectionOn('banGraph', env);
 
 /**
  * The names of the checks that are on, for the start-up log line.

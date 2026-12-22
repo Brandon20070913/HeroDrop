@@ -38,7 +38,9 @@ const capeswapKlarna = require('../api-util/capeswapKlarna/checkout');
 const capeswapLaunchMode = require('../api-util/capeswapLaunchMode');
 const sealedCheckout = require('../api-util/capeswapClaims/checkout');
 const antiScamCheckout = require('../api-util/capeswapAntiScam/checkout');
+const sellerCaps = require('../api-util/capeswapProtection/sellerCaps');
 const { saveLockedNumbers } = require('../api-util/capeswapAntiScam/lockedNumbers');
+const orderVault = require('../api-util/capeswapProtection/vault');
 const { isServerRunStep } = require('../../src/util/capeswapClaimsCore');
 
 const { Money } = sharetribeSdk.types;
@@ -346,6 +348,15 @@ module.exports = (req, res) => {
         capeswapDeals.assertCodeLine(lineItems, { deals, code: dealsCode });
       }
 
+      // CapeSwap protection suite 4.2 (PROTECT_SELLER_CAPS): has a new seller room for this order?
+      await sellerCaps.assertSellerHasRoom({
+        client: getIntegrationClient(),
+        sellerId: labelsPayout.sellerIdOf(transaction, 'provider'),
+        transition: transitionName,
+        lineItems,
+        isSpeculative: !!isSpeculative,
+      });
+
       // CapeSwap labels, seller pays: see the same lines in initiate-privileged.js. Here it is
       // paying after an inquiry (transition/request-payment-after-inquiry).
       labelsOwed = await labelsPayout.checkoutLabelsOwed({
@@ -447,6 +458,15 @@ module.exports = (req, res) => {
           listing: orderListing,
         });
       }
+      // CapeSwap protection suite: the listing as the buyer saw it, in the order vault (after the
+      // answer was sent; nothing while PROTECT_ORDER_VAULT is off)
+      if (!isSpeculative && sealedCheckout.PAYING_STEPS.includes(transitionName)) {
+        orderVault.noteOrderStart({
+          client: getIntegrationClient(),
+          transactionId: capeswapRewards.transactionIdOf(apiResponse),
+          req,
+        });
+      }
       // CapeSwap Rewards: see the same lines in initiate-privileged.js
       if (!isSpeculative && rewards) {
         capeswapRewards.notePayment({
@@ -465,7 +485,8 @@ module.exports = (req, res) => {
           capeswapBuyerPause.isPausedError(e) ||
           capeswapOffers.isOfferError(e) ||
           sealedCheckout.isSealedCheckoutError(e) ||
-          antiScamCheckout.isAntiScamError(e),
+          antiScamCheckout.isAntiScamError(e) ||
+          sellerCaps.isSellerCapError(e),
       });
     })
     .then(() => {

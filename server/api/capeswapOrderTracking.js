@@ -7,11 +7,16 @@
  * (capeswapTracking), with the Integration API, so only this server can write it and both the
  * buyer and the seller can read it. The seller can correct it until the order is delivered.
  *
+ * Protection suite (PROTECT_LABELS_ONLY): an order that ships on a CapeSwap label only takes that
+ * label's number, never a typed one.
+ *
  * Nothing else changes here: not the order's step and not the payout. 404 while Build 5 is off.
  */
 const core = require('../../src/util/capeswapPayoutAfterDeliveryCore');
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
 const { idOf } = require('../api-util/capeswapFirsts/integration');
+const { usableLabelOf } = require('../../src/util/capeswapLabelsCore');
+const { shipsOnCapeswapLabel } = require('../api-util/capeswapProtection/orderGuards');
 const { isLaunchBasicOn } = require('../api-util/capeswapLaunchBasics/switches');
 const { isShippoTestKey } = require('../api-util/capeswapLaunchBasics/shippo');
 const {
@@ -70,6 +75,12 @@ const save = async (req, res, { now = Date.now(), env = process.env } = {}) => {
       !OPEN_FOR_TRACKING.includes(lastTransition)
     ) {
       return sendError(res, 'conflict', { reason: 'not-open' });
+    }
+    if (
+      shipsOnCapeswapLabel(tx, env) &&
+      usableLabelOf(tx.attributes?.metadata)?.trackingNumber !== checked.number
+    ) {
+      return sendError(res, 'conflict', { reason: 'capeswap-label-only' });
     }
     const tracking = {
       carrier: checked.carrier,

@@ -6,7 +6,7 @@
  *                     isWeightMismatch, weightText
  *   2. Numbers        cleanSerial, lockedNumbersOf, lockedSnapshotOf, lockedNumbersStateOf,
  *                     editionText
- *   3. Identifiers    normalizedAddressOf, normalizedPhoneOf, cleanFingerprint
+ *   3. Identifiers    normalizedAddressOf, normalizedPhoneOf, normalizedEmailOf, cleanFingerprint
  *   5. ID check       buyerIdCheckNeeded
  *
  * TODO: Brandon + lawyer review before prod (all six layers are new policy).
@@ -74,9 +74,10 @@ const ozFromParcel = parcel => {
   return Number.isFinite(n) && n > 0 && OZ_PER[unit] ? round1(n * OZ_PER[unit]) : null;
 };
 
-// Where a weight came from, best first: the carrier's receipt beats what was typed into a label
-const OUTBOUND_SOURCES = ['seller-receipt', 'label'];
-const RETURN_SOURCES = ['seller-arrival', 'buyer-receipt'];
+// Where a weight came from, best first: the carrier's own weight (protection suite), then its
+// receipt, then what was typed into a label
+const OUTBOUND_SOURCES = ['carrier', 'seller-receipt', 'label'];
+const RETURN_SOURCES = ['carrier', 'seller-arrival', 'buyer-receipt'];
 const SOURCES = { outbound: OUTBOUND_SOURCES, return: RETURN_SOURCES };
 
 /**
@@ -355,6 +356,23 @@ const normalizedPhoneOf = value => {
 };
 
 /**
+ * An email address as one text: small letters, without a "+label", and without dots for Gmail
+ * (Gmail ignores them, so sam.b@ and samb@ are one inbox). Null when it isn't an address.
+ */
+const normalizedEmailOf = value => {
+  const match = textOf(value)
+    .toLowerCase()
+    .match(/^([^@\s]+)@([^@\s]+\.[a-z0-9-]{2,})$/);
+  if (!match) {
+    return null;
+  }
+  const domain = match[2] === 'googlemail.com' ? 'gmail.com' : match[2];
+  const name = match[1].replace(/\+.*$/, '');
+  const inbox = domain === 'gmail.com' ? name.replace(/\./g, '') : name;
+  return inbox ? `${inbox}@${domain}` : null;
+};
+
+/**
  * Stripe's card fingerprint (Stripe's own code for a card number; never the number itself).
  */
 const cleanFingerprint = value => {
@@ -394,6 +412,7 @@ module.exports = {
   lockedNumbersStateOf,
   normalizedAddressOf,
   normalizedPhoneOf,
+  normalizedEmailOf,
   cleanFingerprint,
   buyerIdCheckNeeded,
 };

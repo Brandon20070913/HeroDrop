@@ -8,6 +8,9 @@ import { isUnderReview } from '../../../util/capeswapReview';
 import { useFeature22 } from '../../../util/capeswapFeatures22';
 import configFeatures22 from '../../../config/configFeatures22';
 import { plainMoney } from '../../../util/capeswapSafety';
+import { useProtection } from '../../../util/capeswapProtection';
+import { protectionHoldOf } from '../../../util/capeswapProtectionCore';
+import { LISTING_PAGE_PARAM_TYPE_EDIT, createSlug } from '../../../util/urlHelpers';
 import { types as sdkTypes } from '../../../util/sdkLoader';
 import { LISTING_STATE_PUBLISHED, LISTING_STATE_CLOSED } from '../../../util/types';
 import { NamedLink } from '../../../components';
@@ -41,11 +44,20 @@ const OwnListingTools = ({ listing, config }) => {
   const sellerLimitsOn = useFeature22('sellerLimits');
   const priceCheckOn = useFeature22('priceCheck');
   const reviewGateOn = useFeature22('reviewGate');
-  const safetyRulesOn = sellerLimitsOn || priceCheckOn || reviewGateOn;
+  // CapeSwap protection suite: what a listing needs before it can be live
+  const { on: protectionOn } = useProtection();
+  const protectionRulesOn =
+    protectionOn.proofCode ||
+    protectionOn.editionLock ||
+    protectionOn.flatLay ||
+    protectionOn.certPhoto ||
+    protectionOn.banGraph;
+  const safetyRulesOn = sellerLimitsOn || priceCheckOn || reviewGateOn || protectionRulesOn;
   const listingId = listing?.id?.uuid;
   const state = listing?.attributes?.state;
   const [checkedReview, setCheckedReview] = useState(null);
   const [checkedLimit, setCheckedLimit] = useState(null);
+  const [checkedNeeds, setCheckedNeeds] = useState(null);
 
   const shouldCheck =
     (aiFeatures.knockoffCheck || safetyRulesOn) &&
@@ -61,6 +73,7 @@ const OwnListingTools = ({ listing, config }) => {
       }
       setCheckedReview(data.underReview);
       setCheckedLimit(data.sellerLimit || false);
+      setCheckedNeeds(Array.isArray(data.protectionNeeds) ? data.protectionNeeds : null);
       const nowClosed = state === LISTING_STATE_CLOSED;
       if (data.closed !== nowClosed) {
         dispatch(showListing(listing.id, config, true));
@@ -106,7 +119,11 @@ const OwnListingTools = ({ listing, config }) => {
     salesNeeded: configFeatures22.newSellerSales,
   };
 
-  if (!underReview && !showProof && !showSellAnother && !limitReason) {
+  // The protection suite: what still holds this listing back
+  const needs = protectionRulesOn ? checkedNeeds || protectionHoldOf(metadata)?.needs || [] : [];
+  const onlyWaiting = needs.length > 0 && needs.every(need => need === 'proof-waiting');
+
+  if (!underReview && !showProof && !showSellAnother && !limitReason && needs.length === 0) {
     return null;
   }
   return (
@@ -119,6 +136,40 @@ const OwnListingTools = ({ listing, config }) => {
               values={limitValues}
             />
           </StatusLine>
+        </div>
+      ) : null}
+      {needs.length > 0 ? (
+        <div className={css.reviewNote} role="status">
+          <StatusLine>
+            <FormattedMessage
+              id={
+                onlyWaiting ? 'HeroDrop.protection.hold.waiting' : 'HeroDrop.protection.hold.title'
+              }
+            />
+          </StatusLine>
+          {onlyWaiting ? null : (
+            <>
+              <ul className={css.needsList}>
+                {needs.map(need => (
+                  <li key={need}>
+                    <FormattedMessage id={`HeroDrop.protection.need.${need}`} />
+                  </li>
+                ))}
+              </ul>
+              <NamedLink
+                name="EditListingPage"
+                params={{
+                  id: listingId,
+                  slug: createSlug(listing?.attributes?.title || ''),
+                  type: LISTING_PAGE_PARAM_TYPE_EDIT,
+                  tab: 'protection',
+                }}
+                className={css.reviewLink}
+              >
+                <FormattedMessage id="HeroDrop.protection.hold.fix" />
+              </NamedLink>
+            </>
+          )}
         </div>
       ) : null}
       {lowPriceReview ? (

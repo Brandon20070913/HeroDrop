@@ -14,16 +14,26 @@
  *
  * Kinds: 'knockoff' (9. Knockoff word check), 'photo-proof' (7. Photo proof, when the AI isn't
  * sure), 'photo-reuse' (8. Reused photo catcher), 'snap-knockoff' (Snap and list's warning),
- * 'low-price' (22 features, 4: a price far below the retail price).
+ * 'low-price' (22 features, 4: a price far below the retail price), 'account-check' (protection
+ * suite 4.1: something of the seller's matches a banned account. Listing metadata can be read by
+ * anyone, so the flag never says that; what matched is on the admin page only).
  * The reason is a short plain sentence about the listing. Never a person's details.
  */
 const { isFirstOn } = require('../capeswapFirsts/switches');
 const { isLaunchBasicOn } = require('../capeswapLaunchBasics/switches');
 const { isReliabilityOn } = require('../capeswapSellerReliability/switches');
+const { isProtectionOn } = require('../capeswapProtection/settings');
 const { closedByPause } = require('../../../src/util/capeswapLateShippingCore');
 
 const REVIEW_KEY = 'capeswapReview';
-const FLAG_KINDS = ['knockoff', 'photo-proof', 'photo-reuse', 'snap-knockoff', 'low-price'];
+const FLAG_KINDS = [
+  'knockoff',
+  'photo-proof',
+  'photo-reuse',
+  'snap-knockoff',
+  'low-price',
+  'account-check',
+];
 const MAX_FLAGS = 10;
 const MAX_REASON = 300;
 
@@ -148,6 +158,10 @@ const approvedReview = (review, { at = new Date().toISOString(), remember = true
     ...(remember ? review.flags : [])
       .filter(f => f.kind === 'low-price' && Number.isInteger(f.price))
       .map(f => ({ kind: f.kind, price: f.price, retail: f.retail, at: f.at })),
+    // An approved match isn't flagged again on this listing
+    ...(remember ? review.flags : [])
+      .filter(f => f.kind === 'account-check')
+      .map(f => ({ kind: f.kind, at: f.at })),
   ].slice(-20),
 });
 
@@ -175,7 +189,9 @@ const mustStayClosed = metadata => {
   const edition = metadata?.editionReview;
   const closedForEdition =
     !!edition &&
-    (isFirstOn('editionGuard') || (edition.kind === 'history' && isFirstOn('capeswapHistory'))) &&
+    (isFirstOn('editionGuard') ||
+      isProtectionOn('editionLock') ||
+      (edition.kind === 'history' && isFirstOn('capeswapHistory'))) &&
     edition.closedByReview === true &&
     (edition.status === 'pending' || edition.status === 'rejected');
   // CapeSwap launch basics, Build 2: the same for a listing closed because another listing has

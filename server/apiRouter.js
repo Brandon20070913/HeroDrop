@@ -46,6 +46,7 @@ const capeswapReportWindow = require('./api/capeswapReportWindow');
 const capeswapOrderTracking = require('./api/capeswapOrderTracking');
 const capeswapClaims = require('./api/capeswapClaims');
 const capeswapAntiScam = require('./api/capeswapAntiScam');
+const capeswapProtection = require('./api/capeswapProtection');
 // CapeSwap listing reports (fix #42): "Report this listing" and its queue on /admin/review
 const capeswapListingReports = require('./api/capeswapListingReports');
 const capeswapReview = require('./api/capeswap-review');
@@ -393,7 +394,9 @@ router.get('/capeswap/admin/evidence-bundle', (req, res) =>
 );
 // CapeSwap anti-scam layers (server/api/capeswapAntiScam.js): each answers 404 while its
 // layer is off
-router.post('/capeswap/anti-scam/weight', smallJson, (req, res) => capeswapAntiScam.weight(req, res));
+router.post('/capeswap/anti-scam/weight', smallJson, (req, res) =>
+  capeswapAntiScam.weight(req, res)
+);
 router.post('/capeswap/anti-scam/return-label', smallJson, (req, res) =>
   capeswapAntiScam.returnLabel(req, res)
 );
@@ -404,8 +407,35 @@ router.post('/capeswap/anti-scam/id-check/start', smallJson, (req, res) =>
   capeswapAntiScam.idCheckStart(req, res)
 );
 router.get('/capeswap/admin/anti-scam', (req, res) => capeswapAntiScam.adminStatus(req, res));
-router.post('/capeswap/admin/claims/look-now', (req, res) =>
-  capeswapClaims.adminLookNow(req, res)
+router.post('/capeswap/admin/claims/look-now', (req, res) => capeswapClaims.adminLookNow(req, res));
+// CapeSwap protection suite (server/api/capeswapProtection.js): the review lists, and the
+// evidence pack of a bank dispute. Admins only.
+router.get('/capeswap/admin/protection', (req, res) => capeswapProtection.adminReview(req, res));
+router.get('/capeswap/admin/protection/dispute', (req, res) =>
+  capeswapProtection.disputePack(req, res)
+);
+router.get('/capeswap/admin/protection/dispute-file', (req, res) =>
+  capeswapProtection.disputeFile(req, res)
+);
+router.post('/capeswap/admin/protection/dispute-send', smallJson, (req, res) =>
+  capeswapProtection.disputeSend(req, res)
+);
+router.post('/capeswap/admin/protection/own-label', smallJson, (req, res) =>
+  capeswapProtection.ownLabel(req, res)
+);
+router.get('/capeswap/admin/protection/bans', (req, res) => capeswapProtection.adminBans(req, res));
+router.post('/capeswap/admin/protection/ban', smallJson, (req, res) =>
+  capeswapProtection.ban(req, res)
+);
+router.post('/capeswap/admin/protection/unban', smallJson, (req, res) =>
+  capeswapProtection.unban(req, res)
+);
+router.post('/capeswap/admin/protection/let-through', smallJson, (req, res) =>
+  capeswapProtection.letThrough(req, res)
+);
+// ... and the signature at delivery, asked for by the buyer or the seller of an order
+router.post('/capeswap/protection/delivery-lock', smallJson, (req, res) =>
+  capeswapProtection.deliveryLock(req, res)
 );
 // CapeSwap new 12, feature 9: the photos the buyer adds to "Report a problem"
 router.get('/capeswap/dispute-photos', capeswapDisputePhotos.status);

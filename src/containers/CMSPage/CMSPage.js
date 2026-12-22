@@ -16,7 +16,9 @@ import configHeroDropPolicy from '../../config/configHeroDropPolicy';
 import configSellerProtectionWording from '../../config/configSellerProtectionWording';
 import { useSelector } from 'react-redux';
 import { antiScamOf, sealedSettingsOf } from '../../ducks/capeswapSealed.duck';
+import { protectionOf } from '../../ducks/capeswapProtection.duck';
 import { returnsChanges } from '../../config/configAntiScamWording';
+import { returnsDraft } from '../../config/configProtectionSuiteWording';
 import {
   hasPlaceholder,
   withArticlePart,
@@ -44,6 +46,8 @@ export const CMSPageComponent = props => {
   const antiSwapOn = sealedSettings.antiSwap === true;
   // Anti-scam layers 1 and 4 (TODO: Brandon + lawyer review before prod)
   const antiScamReturns = returnsChanges(useSelector(antiScamOf));
+  // Protection suite: DRAFT — CHECK WITH LAWYER, only while PROTECT_DRAFT_WORDING is on
+  const suiteReturns = returnsDraft(useSelector(protectionOf));
   const wording = configSellerProtectionWording.wordingFor(sealedOn);
 
   if (!inProgress && error?.status === 404) {
@@ -53,13 +57,9 @@ export const CMSPageComponent = props => {
   const pageData = pageAssetsData?.[pageId]?.data;
   const isShippingRules = !!pageId && pageId === configHeroDropPolicy.pages?.shipping;
   const shownData =
-    lostOrBrokenOn && isShippingRules && pageData
-      ? withLostOrBroken(pageData, wording)
-      : pageData;
+    lostOrBrokenOn && isShippingRules && pageData ? withLostOrBroken(pageData, wording) : pageData;
   const noIndexMaybe =
-    shownData !== pageData && hasPlaceholder(wording.lostOrBroken)
-      ? { noIndex: true }
-      : {};
+    shownData !== pageData && hasPlaceholder(wording.lostOrBroken) ? { noIndex: true } : {};
   const withLate =
     lateShippingOn && isShippingRules && shownData
       ? withArticlePart(
@@ -80,13 +80,16 @@ export const CMSPageComponent = props => {
       ? withPageChanges(withAntiSwap, antiScamReturns)
       : withAntiSwap;
 
+  const showsDraft = isReturns && !!withAntiScam && !!suiteReturns;
+
   return (
     <PageBuilder
-      pageAssetsData={withAntiScam}
+      pageAssetsData={showsDraft ? withPageChanges(withAntiScam, suiteReturns) : withAntiScam}
       inProgress={inProgress}
       schemaType="Article"
       featuredListings={getFeaturedListingsProps(pageId, props)}
       {...noIndexMaybe}
+      {...(showsDraft ? { noIndex: true } : {})}
     />
   );
 };

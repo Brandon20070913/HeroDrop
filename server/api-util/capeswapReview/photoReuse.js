@@ -25,6 +25,7 @@ const flags = require('./flags');
 const reviewStore = require('./reviewStore');
 const { scanListings, includedLookup, imagesOf, idOf } = require('./listingScan');
 const { fingerprintJpeg, isSamePhoto } = require('./photoFingerprint');
+const { isProtectionOn } = require('../capeswapProtection/settings');
 
 const PRINTS_KEY = 'capeswapPhotoPrints';
 const VERSION = 1;
@@ -289,7 +290,8 @@ const checkPhotoReuse = async ({ client, listingId, now = Date.now() }) => {
         otherListingId: match.otherListingId,
         imageIds: [...match.mine, ...match.theirs],
       },
-      close: false,
+      // The protection suite's edition lock holds the listing until the team has looked
+      close: isProtectionOn('editionLock'),
     });
     me.pairs.add(match.otherListingId);
   }

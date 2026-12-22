@@ -13,6 +13,7 @@ import capeswapFirsts from './capeswapFirsts.duck';
 import capeswapLabels from './capeswapLabels.duck';
 import capeswapLaunchBasics from './capeswapLaunchBasics.duck';
 import capeswapLaunchMode from './capeswapLaunchMode.duck';
+import capeswapProtection from './capeswapProtection.duck';
 import capeswapSealed from './capeswapSealed.duck';
 import capeswapNew12 from './capeswapNew12.duck';
 import capeswapSellTools from './capeswapSellTools.duck';
@@ -40,6 +41,7 @@ export {
   capeswapLabels,
   capeswapLaunchBasics,
   capeswapLaunchMode,
+  capeswapProtection,
   capeswapSealed,
   capeswapNew12,
   capeswapSellTools,

@@ -39,7 +39,10 @@ const labelsPayout = require('../capeswapLabels/payoutLine');
 // agrees to film the unboxing. It is never paid automatically while the protection is on.
 const { isFactorySealed } = require('../../../src/util/capeswapSealedCore');
 const { isSealedProtectionOn } = require('../capeswapClaims/switches');
+const identifiers = require('../capeswapAntiScam/identifiers');
 const { saveLockedNumbers } = require('../capeswapAntiScam/lockedNumbers');
+const orderVault = require('../capeswapProtection/vault');
+const { isProtectionOn } = require('../capeswapProtection/settings');
 
 const isSealedListing = (listing, env) =>
   isSealedProtectionOn(env) && isFactorySealed(listing?.attributes?.publicData);
@@ -275,6 +278,24 @@ const payAccepted = async params => {
       reason = 'address';
       throw new Error('autopay-address');
     }
+    // CapeSwap protection suite 4.1 (PROTECT_BAN_GRAPH): the same check as at checkout. The
+    // buyer then pays by hand, and reads there that their account is under review.
+    const { address: line, phoneNumber } = bookCore.shippingDetailsOf(address);
+    const kinds = isProtectionOn('banGraph', env)
+      ? await identifiers.matchingKinds(
+          {
+            addresses: [line],
+            phones: [phoneNumber, buyer.attributes.profile?.protectedData?.phoneNumber],
+            emails: [buyer.attributes.email],
+            userId: buyerId,
+          },
+          { env }
+        )
+      : [];
+    if (kinds.length) {
+      await identifiers.flagForReview({ buyerId, transactionId, kinds, stage: 'autopay' }, { env });
+      throw new Error('autopay-review');
+    }
     const priced = await linesFor({ goldBuyer: goldCore.isGoldMember(buyer, goldSettings) });
     const total = calculateTotalForCustomer(priced);
     if (
@@ -311,6 +332,8 @@ const payAccepted = async params => {
     log({ event: 'autopay-paid' });
     // CapeSwap anti-scam layer 2: the listing's numbers, frozen on the paid order
     await saveLockedNumbers({ client, transactionId, listing, env });
+    // CapeSwap protection suite: the listing as it is now, in the order vault (not awaited)
+    orderVault.noteOrderStart({ client, transactionId, env });
     return 'paid';
   } catch (e) {
     if (sent && !isPaymentRefusal(e)) {

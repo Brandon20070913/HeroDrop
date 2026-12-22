@@ -15,6 +15,7 @@
  */
 const settings = require('../config/configSealedProtection');
 const antiSwapSettings = require('../config/configAntiSwap');
+const LOT_SLOT = require('../config/configProtectionSuite').lotCode.slot;
 const claimsCore = require('./capeswapClaimsCore');
 
 const SEALED_BOX = 'sealed';
@@ -121,14 +122,20 @@ const claimRefusalOf = ({
  * The box photos saved on the order, and which slots are still missing.
  *
  * @param {Object?} saved the order's metadata capeswapBoxPhotos
- * @param {Object?} options { hasEdition: false to make "edition" optional }
+ * @param {Object?} options { hasEdition: false to make "edition" optional, lotCode: true when a
+ *   photo of the factory stamp is needed too (protection suite, PROTECT_LOT_CODE) }
  * @returns {{ slots: Array<{ slot, saved, optional }>, missing: string[], done: boolean,
  *   sticker: string|null }}
  */
-const boxPhotosStateOf = (saved, { hasEdition = false } = {}) => {
+const boxPhotosStateOf = (saved, { hasEdition = false, lotCode = false } = {}) => {
   const photos = saved && typeof saved.photos === 'object' && saved.photos ? saved.photos : {};
-  const slots = settings.boxPhotoSlots.map(slot => {
-    const optional = settings.optionalBoxPhotoSlots.includes(slot) && !hasEdition;
+  // The factory stamp has a place when it is needed, or was photographed already
+  const withStamp = lotCode || !!photos[LOT_SLOT];
+  const names = withStamp ? [...settings.boxPhotoSlots, LOT_SLOT] : settings.boxPhotoSlots;
+  const slots = names.map(slot => {
+    const optional =
+      (settings.optionalBoxPhotoSlots.includes(slot) && !hasEdition) ||
+      (slot === LOT_SLOT && !lotCode);
     const photo = photos[slot];
     return { slot, optional, saved: !!(photo && isText(photo.photoKey)) };
   });

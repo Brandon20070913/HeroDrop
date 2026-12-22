@@ -45,6 +45,9 @@ const KNOWN = [
   // Sealed item protection (SEALED_PROTECTION)
   'autopay-sealed',
   'trusted-only',
+  // New sellers' limits (PROTECT_SELLER_CAPS): to the seller, and to the buyer
+  'seller-limit',
+  'seller-busy',
 ];
 
 // 'already-open' -> 'alreadyOpen' (the keys in the translation file have no dashes)

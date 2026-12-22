@@ -15,6 +15,8 @@ import {
   isTrustSwitchOn,
 } from '../../../util/capeswapGrades';
 import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
+import { useProtection } from '../../../util/capeswapProtection';
+import { MISSING_PARTS_KEY, cleanMissingParts } from '../../../util/capeswapProtectionCore';
 import GradingGuideLink from '../../../components/CapeSwapTrust/GradingGuideLink';
 
 import css from './ConditionCard.module.css';
@@ -145,6 +147,10 @@ const ConditionCard = props => {
   const graded = gradedFactsOf(publicData);
   const gradedLabel = gradedLabelOf(publicData, intl, listingFields);
   const certCheckOn = useLaunchBasic('certCheck');
+  // CapeSwap protection suite: the certificate's lookup link always shows, and what is missing
+  const certPhotoOn = useProtection().on.certPhoto;
+  const missingParts =
+    contents === 'missing' ? cleanMissingParts(publicData[MISSING_PARTS_KEY]) : '';
 
   if (!grade && !box && !contents && !flaws && !note && !graded) {
     return null;
@@ -190,6 +196,14 @@ const ConditionCard = props => {
         {contents ? (
           <Row label={<FormattedMessage id="HeroDrop.conditionCard.contents" />}>
             <FormattedMessage id={`HeroDrop.condition.contents.${contents}`} />
+            {missingParts ? (
+              <span className={css.note}>
+                <FormattedMessage
+                  id="HeroDrop.conditionCard.missingParts"
+                  values={{ parts: missingParts }}
+                />
+              </span>
+            ) : null}
           </Row>
         ) : null}
         {flaws || note ? (
@@ -212,7 +226,8 @@ const ConditionCard = props => {
           {graded ? (
             <>
               <span className={css.flawsLabel}>{gradedLabel}</span>
-              {graded.certNumber && (certCheckOn || isTrustSwitchOn('certDetails')) ? (
+              {graded.certNumber &&
+              (certCheckOn || certPhotoOn || isTrustSwitchOn('certDetails')) ? (
                 <CertDetails
                   publicData={publicData}
                   metadata={metadata}

@@ -157,16 +157,17 @@ const titleLikeness = (titleA, titleB, ignoredWords) => {
  *
  * @param {Object} a { title, publicData }
  * @param {Object} b { title, publicData }
- * @param {Object} rules { minLikeness: 0.6, ignoredWords }
+ * @param {Object} rules { minLikeness: 0.6, ignoredWords, anySize: true to match the number
+ *   even when the two give a different edition size (the protection suite's edition lock) }
  * @returns {boolean}
  */
-const isSameEdition = (a, b, { minLikeness = 0.6, ignoredWords } = {}) => {
+const isSameEdition = (a, b, { minLikeness = 0.6, ignoredWords, anySize = false } = {}) => {
   const editionA = editionOf(a?.publicData);
   const editionB = editionOf(b?.publicData);
   if (!editionA || !editionB) {
     return false;
   }
-  if (editionA.number !== editionB.number || editionA.size !== editionB.size) {
+  if (editionA.number !== editionB.number || (!anySize && editionA.size !== editionB.size)) {
     return false;
   }
   const brandA = comparableName(a.publicData?.brand);

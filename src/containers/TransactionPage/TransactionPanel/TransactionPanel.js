@@ -173,6 +173,7 @@ export class TransactionPanelComponent extends Component {
       shipsWithTracking = false,
       // CapeSwap sealed item protection: box photos, the return steps, the buyer's record
       sealedProtection = null,
+      shipsOnLabelOnly = false,
     } = this.props;
 
     const hasTransitions = transitions.length > 0;
@@ -412,6 +413,7 @@ export class TransactionPanelComponent extends Component {
                 protectedData={protectedData}
                 listing={listing}
                 shipsWithTracking={shipsWithTracking}
+                labelOnly={shipsOnLabelOnly}
               />
             ) : null}
             {deliveryMethod === 'shipping' ? (

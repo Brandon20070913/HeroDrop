@@ -12,8 +12,10 @@ import { getFeaturedListingsProps } from '../../util/data';
 import { fetchFeaturedListings } from '../../ducks/featuredListings.duck';
 import { getListingsById } from '../../ducks/marketplaceData.duck';
 import { antiScamOf } from '../../ducks/capeswapSealed.duck';
+import { protectionOf } from '../../ducks/capeswapProtection.duck';
 import { withArticlePart } from '../../util/capeswapSellerProtectionCore';
 import { privacyParts } from '../../config/configAntiScamWording';
+import { privacyDraft } from '../../config/configProtectionSuiteWording';
 
 import { H1 } from '../PageBuilder/Primitives/Heading';
 import FallbackPage, { fallbackSections } from './FallbackPage';
@@ -69,7 +71,9 @@ const PrivacyPolicyPageComponent = props => {
   // CapeSwap anti-scam layers: draft parts while a layer is on (TODO: Brandon + lawyer review
   // before prod; config/configAntiScamWording.js). The Console page is not changed.
   const antiScam = useSelector(antiScamOf);
-  const parts = privacyParts(antiScam);
+  // Protection suite: DRAFT — CHECK WITH LAWYER, only while PROTECT_DRAFT_WORDING is on
+  const suiteParts = privacyDraft(useSelector(protectionOf));
+  const parts = [...privacyParts(antiScam), ...suiteParts];
   const pageData = parts.reduce(
     (data, part) => (data ? withArticlePart(data, part, part.id) : data),
     pageAssetsData?.[camelize(ASSET_NAME)]?.data

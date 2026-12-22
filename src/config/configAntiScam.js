@@ -65,7 +65,8 @@ const configAntiScam = {
     // Private storage (R2, never public): the list, and checkouts stopped for review
     listName: 'blocked-identifiers',
     reviewName: 'checkout-reviews',
-    kinds: ['card', 'address', 'phone'],
+    // (email and bank: only for accounts an admin banned, protection suite 4.1)
+    kinds: ['card', 'address', 'phone', 'email', 'bank'],
     maxEntries: 20000,
     maxReviews: 500,
   },

@@ -134,6 +134,7 @@ describe('POST /api/ai/check-listing', () => {
       closed: true,
       sellerLimit: null,
       lowPrice: false,
+      protectionNeeds: [],
     });
     const { state, metadata } = attributesOf(KO);
     expect(state).toBe('closed');
@@ -227,6 +228,48 @@ describe('POST /api/ai/check-listing', () => {
     expect((await check(KO)).body.ok).toBe(true);
     process.env.FEATURE_REVIEW_GATE_ENABLED = 'false';
     expect((await check(KO)).body.error).toBe('off');
+  });
+});
+
+// Sharetribe answers with plain text IDs, and only the relationships asked for
+describe('POST /api/ai/check-listing with the protection suite', () => {
+  const SET = '66666666-6666-4666-8666-666666666666';
+  beforeEach(() => {
+    integration = fakeIntegration(
+      [
+        integrationListing({
+          id: SET,
+          authorId: 'seller-1',
+          publicData: { categoryLevel1: 'lego-sets', box: 'opened', contents: 'complete' },
+        }),
+      ],
+      { realShape: true }
+    );
+    setIntegrationClientForTests(integration.client);
+  });
+
+  it('knows the seller of the listing, and says what it still needs', async () => {
+    process.env.PROTECT_FLAT_LAY = 'true';
+    expect((await check(SET)).body).toMatchObject({
+      ok: true,
+      closed: true,
+      protectionNeeds: ['flat-lay'],
+    });
+  });
+
+  it("does not check another seller's listing", async () => {
+    process.env.PROTECT_FLAT_LAY = 'true';
+    getSdk.mockReturnValue(fakeSdk({ userId: 'someone-else' }));
+    expect((await check(SET)).body).toMatchObject({ ok: false, error: 'not-found' });
+    expect(attributesOf(SET).state).toBe('published');
+  });
+
+  it('asks Sharetribe for exactly the same as before while the switches are off', async () => {
+    const get = jest.spyOn(integration.client, 'get');
+    await check(SET);
+    expect(get.mock.calls[0][0]).toBe('listings/show');
+    expect(get.mock.calls[0][1].include).toBeUndefined();
+    expect(integration.writes).toEqual([]);
   });
 });
 

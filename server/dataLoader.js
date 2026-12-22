@@ -14,6 +14,7 @@ const { browserBuyingSwitches } = require('./api-util/capeswapBuying/switches');
 const { launchMode } = require('./api-util/capeswapLaunchMode');
 const { browserSealedSettings } = require('./api-util/capeswapClaims/switches');
 const { browserAntiScamSettings } = require('./api-util/capeswapAntiScam/switches');
+const { browserProtectionSettings } = require('./api-util/capeswapProtection/settings');
 const aiSettings = require('./api-util/capeswapAi/settings');
 const { pickedLanguage } = require('../src/util/capeswapLanguagesCore');
 const { copyrightAgentFromEnv } = require('../src/util/capeswapCopyrightAgentCore');
@@ -83,6 +84,8 @@ exports.loadData = function(requestUrl, sdk, appInfo, visitor = {}) {
     type: 'app/capeswapSealed/SET',
     payload: { ...browserSealedSettings(), antiScam: browserAntiScamSettings() },
   });
+  // CapeSwap protection suite: its switches and amounts (src/ducks/capeswapProtection.duck.js)
+  store.dispatch({ type: 'app/capeswapProtection/SET', payload: browserProtectionSettings() });
   // CapeSwap Sell page: Snap and list and the eBay import, on or off, the same answers as
   // GET /api/ai/features (src/ducks/capeswapSellTools.duck.js)
   const { snap, import: ebayImport } = aiSettings.featureSwitches();

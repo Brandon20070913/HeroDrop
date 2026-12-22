@@ -21,7 +21,11 @@ const ERROR_IDS = {
   ship: 'HeroDrop.launch.ship.shipFailed',
   // Anti-scam layer 3: the order is held for CapeSwap's review
   review: 'CapeSwapAntiScam.review.ship',
+  // Protection suite 3.1: this order ships on a CapeSwap label only
+  label: 'CapeSwapSealed.error.capeswap-ship-label-needed',
 };
+
+const LABEL_REFUSALS = ['capeswap-label-only', 'capeswap-ship-label-needed'];
 
 /**
  * CapeSwap launch basics, Build 5: "Mark as shipped" for a shipped order. The seller picks the
@@ -46,6 +50,8 @@ const ERROR_IDS = {
  * @param {string?} props.focusElementId
  * @param {Object?} props.filledIn CapeSwap labels: a bought label ({ carrier, trackingNumber }),
  *   whose carrier and number start filled in. The seller still confirms them.
+ * @param {boolean} props.labelOnly protection suite 3.1: the order ships on that label only, so
+ *   its carrier and number are shown, not typed
  * @param {boolean} props.askWeight anti-scam layer 1: an optional field for the weight on the
  *   drop-off receipt, saved before the order is marked shipped (a failed save doesn't stop it)
  * @returns {JSX.Element}
@@ -62,10 +68,13 @@ const ShipModal = props => {
     onSendTracking = null,
     focusElementId,
     filledIn = null,
+    labelOnly = false,
     askWeight = false,
   } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const lockedToLabel =
+    labelOnly && !!filledIn?.trackingNumber && FORM_CARRIERS.includes(filledIn.carrier);
   const days = configPayoutAfterDelivery.afterDeliveryDays;
   const fallbackDays = configCapeSwapPayouts.autoReceivedDays;
 
@@ -95,7 +104,13 @@ const ShipModal = props => {
     }).then(answer => {
       if (!answer.ok) {
         setBusy(false);
-        setError(answer.reason === 'number' ? 'number' : 'save');
+        setError(
+          answer.reason === 'number'
+            ? 'number'
+            : LABEL_REFUSALS.includes(answer.reason)
+            ? 'label'
+            : 'save'
+        );
         return null;
       }
       // Anti-scam layer 1: the receipt's weight. Shipping doesn't wait on it working.
@@ -118,7 +133,14 @@ const ShipModal = props => {
         })
         .catch(e => {
           setBusy(false);
-          setError(claimsRefusalOf(e) === 'account-review' ? 'review' : 'ship');
+          const refusal = claimsRefusalOf(e);
+          setError(
+            refusal === 'account-review'
+              ? 'review'
+              : LABEL_REFUSALS.includes(refusal)
+              ? 'label'
+              : 'ship'
+          );
         });
     });
   };
@@ -156,46 +178,63 @@ const ShipModal = props => {
         }
         render={({ handleSubmit, values, invalid }) => (
           <Form className={css.formRoot} onSubmit={handleSubmit}>
-            <FieldSelect
-              className={css.field}
-              id={`${id}.carrier`}
-              name="carrier"
-              label={intl.formatMessage({ id: 'HeroDrop.launch.ship.carrierLabel' })}
-              validate={value =>
-                FORM_CARRIERS.includes(value)
-                  ? undefined
-                  : intl.formatMessage({ id: 'HeroDrop.launch.ship.carrierRequired' })
-              }
-            >
-              <option value="" disabled>
-                {intl.formatMessage({ id: 'HeroDrop.launch.ship.carrierPlaceholder' })}
-              </option>
-              {FORM_CARRIERS.map(carrier => (
-                <option key={carrier} value={carrier}>
-                  {intl.formatMessage({ id: `HeroDrop.launch.ship.carrier.${carrier}` })}
-                </option>
-              ))}
-            </FieldSelect>
-            {values.carrier === OTHER_CARRIER ? (
+            {lockedToLabel ? (
               <p className={css.note}>
-                <FormattedMessage id="HeroDrop.launch.ship.otherNote" values={{ fallbackDays }} />
+                <FormattedMessage
+                  id="CapeSwapProtection.order.label.shipsOn"
+                  values={{
+                    carrier: CARRIERS[filledIn.carrier]?.name || filledIn.carrier.toUpperCase(),
+                    number: <strong>{filledIn.trackingNumber}</strong>,
+                  }}
+                />
               </p>
-            ) : null}
-            <FieldTextInput
-              className={css.field}
-              type="text"
-              id={`${id}.number`}
-              name="number"
-              autoComplete="off"
-              spellCheck={false}
-              label={intl.formatMessage({ id: 'HeroDrop.launch.ship.numberLabel' })}
-              placeholder={intl.formatMessage({ id: 'HeroDrop.launch.ship.numberPlaceholder' })}
-              validate={value =>
-                `${value || ''}`.trim()
-                  ? undefined
-                  : intl.formatMessage({ id: 'HeroDrop.launch.ship.numberRequired' })
-              }
-            />
+            ) : (
+              <>
+                <FieldSelect
+                  className={css.field}
+                  id={`${id}.carrier`}
+                  name="carrier"
+                  label={intl.formatMessage({ id: 'HeroDrop.launch.ship.carrierLabel' })}
+                  validate={value =>
+                    FORM_CARRIERS.includes(value)
+                      ? undefined
+                      : intl.formatMessage({ id: 'HeroDrop.launch.ship.carrierRequired' })
+                  }
+                >
+                  <option value="" disabled>
+                    {intl.formatMessage({ id: 'HeroDrop.launch.ship.carrierPlaceholder' })}
+                  </option>
+                  {FORM_CARRIERS.map(carrier => (
+                    <option key={carrier} value={carrier}>
+                      {intl.formatMessage({ id: `HeroDrop.launch.ship.carrier.${carrier}` })}
+                    </option>
+                  ))}
+                </FieldSelect>
+                {values.carrier === OTHER_CARRIER ? (
+                  <p className={css.note}>
+                    <FormattedMessage
+                      id="HeroDrop.launch.ship.otherNote"
+                      values={{ fallbackDays }}
+                    />
+                  </p>
+                ) : null}
+                <FieldTextInput
+                  className={css.field}
+                  type="text"
+                  id={`${id}.number`}
+                  name="number"
+                  autoComplete="off"
+                  spellCheck={false}
+                  label={intl.formatMessage({ id: 'HeroDrop.launch.ship.numberLabel' })}
+                  placeholder={intl.formatMessage({ id: 'HeroDrop.launch.ship.numberPlaceholder' })}
+                  validate={value =>
+                    `${value || ''}`.trim()
+                      ? undefined
+                      : intl.formatMessage({ id: 'HeroDrop.launch.ship.numberRequired' })
+                  }
+                />
+              </>
+            )}
             {askWeight ? (
               <FieldTextInput
                 className={css.field}

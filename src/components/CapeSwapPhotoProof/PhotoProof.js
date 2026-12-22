@@ -36,6 +36,7 @@ const PROBLEM_IDS = {
   unreadable: 'HeroDrop.photoProof.problem.unreadable',
   mismatch: 'HeroDrop.photoProof.problem.mismatch',
   item: 'HeroDrop.photoProof.problem.item',
+  'not-handwritten': 'HeroDrop.photoProof.problem.notHandwritten',
   busy: 'HeroDrop.photoProof.problem.busy',
   'limit-minute': 'HeroDrop.photoProof.problem.busy',
   'photo-type': 'HeroDrop.photoProof.problem.photoType',
