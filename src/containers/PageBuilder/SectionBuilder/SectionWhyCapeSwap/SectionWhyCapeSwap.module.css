@@ -151,8 +151,9 @@
   margin-top: 0;
 }
 
-/* Anti-swap round 2: Seller Protection under the perks */
-.sellerBand {
+/* Anti-swap round 2: Seller Protection under the perks. "section" makes this rule win over the
+   band's own margin, whichever style file loads last. */
+section.sellerBand {
   margin-top: 28px;
 
   @media (--viewportLarge) {
