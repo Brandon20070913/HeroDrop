@@ -64,7 +64,10 @@
 .cards {
   display: flex;
   gap: 16px;
-  min-width: 0;
+  /* As wide as the page's column, and no reason for it to grow: the page's grid would otherwise
+     make room for all the cards side by side, wider than the phone */
+  width: 0;
+  min-width: 100%;
   margin: 0;
   /* Room for the cards' focus outlines, which the sliding box would cut off */
   padding: 4px 4px 8px;
@@ -77,6 +80,8 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px 16px;
+    width: auto;
+    min-width: 0;
     padding: 0;
     overflow: visible;
   }
