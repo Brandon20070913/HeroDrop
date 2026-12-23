@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import shippingSettings from '../../config/configCapeSwapShipping';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { arrivalWindow } from '../../util/capeswapFirstsCore';
+import { formatBuyingOpens, useBuyingClosed, useBuyingOpens } from '../../util/capeswapLaunchMode';
 
 import css from './ArrivalEstimate.module.css';
 
@@ -28,6 +29,11 @@ const browserTimeZone = () => {
  * The dates depend on the buyer's own day, so it is worked out in the browser. The server
  * draws an empty line of the same height.
  *
+ * While buying is closed (LAUNCH_MODE=sellers_only) nobody can order, so there is no date to
+ * give: it says "Ships within 3 business days of your order. Buying opens January 20." instead.
+ * The day is the one every "Buying opens" message uses. The dates come back by themselves once
+ * LAUNCH_MODE is "open".
+ *
  * @component
  * @param {Object} props
  * @param {string?} props.className
@@ -39,12 +45,25 @@ const browserTimeZone = () => {
 const ArrivalEstimate = props => {
   const { className, shipDays, shipAfterDay = null, atCheckout = false } = props;
   const intl = useIntl();
+  const buyingClosed = useBuyingClosed();
+  const buyingOpens = useBuyingOpens();
   const [now, setNow] = useState(null);
   useEffect(() => {
     setNow(new Date());
   }, []);
 
   const classes = classNames(css.root, className);
+  if (buyingClosed) {
+    const date = formatBuyingOpens(intl, buyingOpens);
+    return (
+      <p className={classes} data-testid="capeswap-ships-within">
+        <FormattedMessage
+          id={date ? 'HeroDrop.arrival.closed' : 'HeroDrop.arrival.closedNoDate'}
+          values={{ days: shipDays, date }}
+        />
+      </p>
+    );
+  }
   if (!now) {
     return <p className={classes} aria-hidden="true" />;
   }

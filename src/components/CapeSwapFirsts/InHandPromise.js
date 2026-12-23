@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import configFirsts from '../../config/configFirsts';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { useFirst } from '../../util/capeswapFirsts';
+import { useBuyingClosed } from '../../util/capeswapLaunchMode';
 import { shipByDate } from '../../util/capeswapFirstsCore';
 
 import css from './CapeSwapFirsts.module.css';
@@ -15,6 +16,9 @@ import css from './CapeSwapFirsts.module.css';
  *
  * The date needs the buyer's clock, so the page is drawn with an empty line of the same
  * height, which is filled in once the page runs in the browser (nothing moves).
+ *
+ * While buying is closed (LAUNCH_MODE=sellers_only) nobody can order, so it says only "In hand":
+ * no date and no countdown. The buy box says how fast the seller ships (ArrivalEstimate).
  *
  * The seller of a listing the server closed for saying "preorder" sees why, on their own
  * listing.
@@ -63,6 +67,7 @@ const InHandPromise = props => {
   const { listing, isOwnListing, timeZone } = props;
   const intl = useIntl();
   const isOn = useFirst('inHand');
+  const buyingClosed = useBuyingClosed();
   const [now, setNow] = useState(null);
 
   useEffect(() => {
@@ -96,6 +101,19 @@ const InHandPromise = props => {
   const inStock = typeof stock !== 'number' || stock > 0;
   if (publicData?.inHand !== true || state !== 'published' || !inStock) {
     return null;
+  }
+
+  if (buyingClosed) {
+    return (
+      <div className={css.inHand}>
+        <p className={css.inHandLine}>
+          <TruckIcon />
+          <span>
+            <FormattedMessage id="HeroDrop.firsts.inHand.lineNoDate" />
+          </span>
+        </p>
+      </div>
+    );
   }
 
   if (!now) {
