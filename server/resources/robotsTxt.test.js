@@ -2,6 +2,8 @@
  * CapeSwap robots.txt: search engines are allowed on production (with the sitemap on the www
  * address) and told to skip everything on staging and on a computer.
  */
+const fs = require('fs');
+const path = require('path');
 const { Writable } = require('stream');
 
 const ENV_NAMES = [
@@ -107,6 +109,12 @@ describe('robots.txt', () => {
     // The whole site is not closed for everyone (only AI training bots are)
     const everyone = body.split('User-agent: *')[1];
     expect(everyone).not.toMatch(/^Disallow: \/$/m);
+  });
+
+  it('asks no search engine to slow down, in any version of the file (RR-8)', () => {
+    ['robots.txt', 'robotsPrivateMarketplace.txt', 'robotsTxt.js'].forEach(file => {
+      expect(fs.readFileSync(path.join(__dirname, file), 'utf8')).not.toMatch(/crawl-?delay/i);
+    });
   });
 
   it('follows CAPESWAP_SEARCH_ENGINES=block on production and =allow elsewhere', async () => {
