@@ -128,6 +128,7 @@ import FamilyModeNotice, {
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
 import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
 import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/ConditionCard';
+import MoreItems from './CapeSwapMoreItems/MoreItems';
 import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
@@ -1058,6 +1059,8 @@ export const ListingPageComponent = props => {
                 reviews={reviews}
                 fetchReviewsError={fetchReviewsError}
               />
+              {/* CapeSwap "More from this seller" and "Similar items" (Rival Radar, finding 16) */}
+              <MoreItems listing={currentListing} config={config} />
               {/* CapeSwap (fix #42): "Report this listing", last on the page */}
               <ListingReportLinks
                 listing={currentListing}

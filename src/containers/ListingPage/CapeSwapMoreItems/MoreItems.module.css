@@ -1,0 +1,96 @@
+@import '../../../styles/customMediaQueries.css';
+
+/* CapeSwap "More from this seller" and "Similar items", near the bottom of the item page */
+
+/* Where the rows go, before they are asked for. The margin takes back its own height and the
+   page's gap (.below in ItemPage.module.css), so it takes no room. */
+.marker {
+  display: block;
+  height: 1px;
+  margin-top: -33px;
+  pointer-events: none;
+
+  @media (--viewportMedium) {
+    margin-top: -49px;
+  }
+}
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: var(--fontWeightBold);
+  color: var(--hd-ink);
+}
+
+.shopLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-blue);
+
+  &:hover {
+    color: var(--hd-blue);
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* Phones: one row that slides sideways. From tablet width up: a grid, four in a row. */
+.cards {
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  /* Room for the cards' focus outlines, which the sliding box would cut off */
+  padding: 4px 4px 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 4px;
+
+  @media (--viewportMedium) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+    padding: 0;
+    overflow: visible;
+  }
+  @media (--viewportLarge) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.card {
+  flex: 0 0 min(44vw, 200px);
+  min-width: 0;
+  scroll-snap-align: start;
+
+  @media (--viewportMedium) {
+    flex: initial;
+  }
+}
