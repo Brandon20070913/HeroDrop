@@ -7,6 +7,8 @@
  *   alias        the alias a question to the seller starts an order on, while on
  *   antiSwap     anti-swap round 2 (ANTI_SWAP_PLUS) is on: the $150 rules, the /sell page and
  *                the new words. Never on while "on" is off.
+ *   guaranteePromise  true while the item page leads with the promise by the Guarantee button
+ *                (GUARANTEE_PROMISE_LINE). Left out while it is off.
  *   antiScam     the anti-scam layers (src/config/configAntiScam.js): { weightMatch,
  *                lockedNumbers, burnerBlock, labelReturns, buyerIdCheck, noPartialPerk,
  *                buyerIdMinCents }, each true only while its switch is on
@@ -49,6 +51,9 @@ const clean = payload =>
         fromVersion: Number.isInteger(payload.fromVersion) ? payload.fromVersion : null,
         alias: typeof payload.alias === 'string' ? payload.alias : null,
         antiSwap: payload.on === true && payload.antiSwap === true,
+        ...(payload.on === true && payload.guaranteePromise === true
+          ? { guaranteePromise: true }
+          : {}),
         antiScam: cleanAntiScam(payload.antiScam),
       }
     : null;

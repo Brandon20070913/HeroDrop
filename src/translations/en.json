@@ -2954,6 +2954,8 @@
   "HeroDrop.grandOpeningTerms.termsTitle": "The terms",
   "HeroDrop.grandOpeningTerms.title": "Grand opening offer",
   "HeroDrop.guaranteeBadge.button": "CapeSwap Guarantee",
+  "HeroDrop.guaranteeBadge.promise": "Get the item as described or your money back. {link}",
+  "HeroDrop.guaranteeBadge.promiseLink": "See what a claim needs.",
   "HeroDrop.guaranteeBadge.rules": "Read the full rules",
   "HeroDrop.guaranteeBadge.step1": "Report a problem within {reportDays, plural, one {# day} other {# days}} of delivery, with photos.",
   "HeroDrop.guaranteeBadge.step2": "The seller has {sellerDays, plural, one {# day} other {# days}} to respond, then CapeSwap decides within {decideDays, plural, one {# day} other {# days}}.",

@@ -94,3 +94,23 @@
   color: var(--hd-ink);
   text-decoration: underline;
 }
+
+/* The promise by the badge, in place of "Claims need proof" (GUARANTEE_PROMISE_LINE) */
+.promise {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hd-text-2);
+}
+
+.promiseLink {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-ink);
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: 2px solid var(--hd-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

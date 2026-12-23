@@ -36,7 +36,10 @@ describe('GuaranteeBadge (fix #23)', () => {
         settings: { payoutFromVersion: on ? 3 : null },
       },
     });
-    const { ORDER_COMPLETES, ORDER_COMPLETES_AFTER_DELIVERY } = require('../../../config/configOrderCompletes');
+    const {
+      ORDER_COMPLETES,
+      ORDER_COMPLETES_AFTER_DELIVERY,
+    } = require('../../../config/configOrderCompletes');
 
     const off = render(<GuaranteeBadge />, { messages, initialState: stateWith(false) });
     fireEvent.click(screen.getByRole('button', { name: 'CapeSwap Guarantee' }));
@@ -66,5 +69,36 @@ describe('GuaranteeBadge (fix #23)', () => {
     expect(help).toContain(`within ${guarantee.reportDays} days of delivery`);
     expect(help).toContain(`The seller has ${guarantee.sellerAnswerDays} days to answer`);
     expect(help).toContain(`CapeSwap decides within ${guarantee.decideDays} days`);
+  });
+
+  describe('the promise line (GUARANTEE_PROMISE_LINE)', () => {
+    const stateWith = sealed => ({ capeswapSealed: { sealed: { on: true, ...sealed } } });
+    const PROOF = messages['CapeSwapSealed.proofLine'];
+
+    it('leads with the promise and links to what a claim needs', () => {
+      render(<GuaranteeBadge />, {
+        messages,
+        initialState: stateWith({ guaranteePromise: true }),
+      });
+      expect(
+        screen.getByText(
+          (_, el) =>
+            el.tagName === 'P' &&
+            el.textContent ===
+              'Get the item as described or your money back. See what a claim needs.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'See what a claim needs.' })).toHaveAttribute(
+        'href',
+        '/p/returns-and-refunds'
+      );
+      expect(screen.queryByText(PROOF)).toBeNull();
+    });
+
+    it('keeps "Claims need proof" while it is off', () => {
+      render(<GuaranteeBadge />, { messages, initialState: stateWith({}) });
+      expect(screen.getByText(PROOF)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'See what a claim needs.' })).toBeNull();
+    });
   });
 });

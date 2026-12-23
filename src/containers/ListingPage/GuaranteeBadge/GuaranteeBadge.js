@@ -6,7 +6,7 @@ import { orderCompletesSentence } from '../../../config/configOrderCompletes';
 import { FormattedMessage } from '../../../util/reactIntl';
 import { useLaunchBasic } from '../../../util/capeswapLaunchBasics';
 import { POLICY_RETURNS, getPolicyLinkProps } from '../../../util/heroDropPolicy';
-import { NamedLink } from '../../../components';
+import { NamedLink, PolicyPageLink } from '../../../components';
 import { GuaranteeProofLine } from '../../../components/CapeSwapSealed/SealedListingNote';
 import { useSelector } from 'react-redux';
 import { sealedSettingsOf } from '../../../ducks/capeswapSealed.duck';
@@ -51,7 +51,8 @@ const GuaranteeBadge = props => {
   const afterDelivery = useLaunchBasic('payoutAfterDelivery');
   const rulesLink = getPolicyLinkProps(POLICY_RETURNS);
   // Sealed item protection (Fix 3): the refund comes once the return is checked
-  const sealedOn = useSelector(sealedSettingsOf).on;
+  const sealedSettings = useSelector(sealedSettingsOf);
+  const sealedOn = sealedSettings.on;
   const values = {
     reportDays: guarantee.reportDays,
     sellerDays: guarantee.sellerAnswerDays,
@@ -80,8 +81,26 @@ const GuaranteeBadge = props => {
           <path d="M3 5l4 4 4-4" fill="none" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
-      {/* CapeSwap sealed item protection (Fix 6): claims need proof */}
-      <GuaranteeProofLine />
+      {sealedSettings.guaranteePromise ? (
+        /* Rival Radar, finding 11: the promise first, then the same page the home card's "What a
+           claim needs" opens. On only with GUARANTEE_PROMISE_LINE (staging, until the lawyer
+           has approved the words). */
+        <p className={css.promise}>
+          <FormattedMessage
+            id="HeroDrop.guaranteeBadge.promise"
+            values={{
+              link: (
+                <PolicyPageLink page="returns" className={css.promiseLink}>
+                  <FormattedMessage id="HeroDrop.guaranteeBadge.promiseLink" />
+                </PolicyPageLink>
+              ),
+            }}
+          />
+        </p>
+      ) : (
+        /* CapeSwap sealed item protection (Fix 6): claims need proof */
+        <GuaranteeProofLine />
+      )}
       <div id="capeswap-guarantee-steps" className={css.panel} hidden={!open}>
         <ol className={css.steps}>
           <li className={css.step}>
@@ -92,7 +111,9 @@ const GuaranteeBadge = props => {
           </li>
           <li className={css.step}>
             <FormattedMessage
-              id={sealedOn ? 'CapeSwapSealed.guaranteeBadge.step3' : 'HeroDrop.guaranteeBadge.step3'}
+              id={
+                sealedOn ? 'CapeSwapSealed.guaranteeBadge.step3' : 'HeroDrop.guaranteeBadge.step3'
+              }
               values={values}
             />
           </li>

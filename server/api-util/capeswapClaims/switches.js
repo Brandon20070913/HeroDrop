@@ -24,6 +24,13 @@ const isAntiSwapOn = (env = process.env) =>
   isSealedProtectionOn(env) && `${env[antiSwapSettings.setting] || ''}`.trim() === 'true';
 
 /**
+ * The promise in place of "Claims need proof" by the Guarantee button on the item page
+ * (GUARANTEE_PROMISE_LINE=true). Only while the sealed item protection is on: that line is its.
+ */
+const isGuaranteePromiseOn = (env = process.env) =>
+  isSealedProtectionOn(env) && `${env[settings.promiseSetting] || ''}`.trim() === 'true';
+
+/**
  * The alias new orders start on. Staging can name the test copy (minutes instead of days);
  * any other value is ignored.
  */
@@ -52,12 +59,15 @@ const browserSealedSettings = (env = process.env) => ({
   alias: claimsAlias(env),
   // Anti-swap round 2: the $150 rules, the /sell page and the new words
   antiSwap: isAntiSwapOn(env),
+  // Rival Radar, finding 11: waits for the lawyer's approval before production
+  ...(isGuaranteePromiseOn(env) ? { guaranteePromise: true } : {}),
 });
 
 module.exports = {
   fromVersion,
   isSealedProtectionOn,
   isAntiSwapOn,
+  isGuaranteePromiseOn,
   claimsAlias,
   startAliasFor,
   browserSealedSettings,
