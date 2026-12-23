@@ -1,7 +1,11 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { getHostedConfiguration, renderWithProviders as render } from '../../util/testHelpers';
+import {
+  getHostedConfiguration,
+  renderWithProviders as render,
+  withTrustSwitches,
+} from '../../util/testHelpers';
 import { createUser, createListing, fakeIntl } from '../../util/testData';
 
 import { ListingCard } from './ListingCard';
@@ -222,6 +226,43 @@ describe('ListingCard', () => {
       config: getHeroDropConfig(),
     });
     expect(asked.getByText('ResponsiveImage.noImage')).toBeInTheDocument();
+  });
+
+  describe("the seller's rank (RR-5)", () => {
+    withTrustSwitches({ ranks: true });
+
+    const renderCardOf = metadata => {
+      const profile = { displayName: 'mintoncard', metadata };
+      const listing = createListing('listing1', {}, { author: createUser('user1', { profile }) });
+      return render(<ListingCard listing={listing} intl={fakeIntl} />, {
+        config: getHeroDropConfig(),
+      });
+    };
+
+    it('Hero and Legend: a tag after the name, before PREMIUM, and in the card label', () => {
+      ['hero', 'legend'].forEach(level => {
+        const { container, getByRole, unmount } = renderCardOf({ rank: { level }, premium: true });
+        const line = container.querySelector('.authorInfo');
+        expect(line.textContent).toBe(
+          `ListingCard.author HeroDrop.rank.${level} HeroDrop.premium.badge`
+        );
+        expect(getByRole('link').getAttribute('aria-label')).toContain(
+          `ListingCard.author, HeroDrop.rank.${level}, HeroDrop.premium.memberLabel`
+        );
+        unmount();
+      });
+    });
+
+    it('Rookie or no saved rank: only the name', () => {
+      [{ rank: { level: 'rookie' } }, {}].forEach(metadata => {
+        const { container, getByRole, unmount } = renderCardOf(metadata);
+        expect(container.querySelector('.authorInfo').textContent.trim()).toBe(
+          'ListingCard.author'
+        );
+        expect(getByRole('link').getAttribute('aria-label')).not.toContain('rank');
+        unmount();
+      });
+    });
   });
 
   it('CapeSwap: draws nothing for a collection item, which is never for sale', () => {

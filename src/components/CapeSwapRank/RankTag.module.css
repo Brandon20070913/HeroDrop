@@ -1,0 +1,28 @@
+/**
+ * CapeSwap (RR-5): the rank after a seller's name on a listing card. The colors and the comic
+ * font of the tag on the rank frame (RankFrame.module.css), at the size of the card's PREMIUM
+ * sticker, so it fits the 18px seller line.
+ */
+.tag {
+  display: block;
+  flex: none;
+  padding: 1px 5px 0;
+  /* White, so it only shows on a dark card, where the Legend tag needs an edge */
+  border: 1px solid #ffffff;
+  border-radius: 999px;
+  font-family: var(--hd-font-comic);
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.hero {
+  background-color: #d92d20;
+}
+
+.legend {
+  background-color: #16141c;
+}

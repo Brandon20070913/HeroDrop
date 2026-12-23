@@ -15,6 +15,7 @@ import { isSiteLink } from '../../../../util/capeswapHomeSections';
 import { altTextFor } from '../../../../util/capeswapAltTextCore';
 import configHomeSections from '../../../../config/configHomeSections';
 import { FavoriteButton, NamedLink, ResponsiveImage, UserBadges } from '../../../../components';
+import RankTag from '../../../../components/CapeSwapRank/RankTag';
 import { getListingCardTranslations } from '../../../../components/ListingCard/ListingCard.helpers';
 
 import {
@@ -82,6 +83,7 @@ export const PickCard = props => {
         {seller ? (
           <span className={css.seller}>
             <span className={css.sellerName}>{seller}</span>
+            <RankTag user={listing.author} />
             <UserBadges user={listing.author} size="card" />
           </span>
         ) : null}
