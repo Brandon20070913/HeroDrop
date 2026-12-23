@@ -95,8 +95,9 @@ const configCapeSwapTrust = {
     buyerBadges: true,
     // 6-3 Ranks: Rookie, Hero or Legend from the last 12 months (ranks below), worked out by
     // the same daily job and saved in the member's metadata as "rank". Shows as a frame around
-    // the profile photo (profile, seller card, Hall of Fame), the Hall of Fame page lists
-    // Legends, and Legends get a Priority support box on the Customer Service page.
+    // the profile photo (profile, seller card, Hall of Fame) and as a small tag after the
+    // seller's name on listing cards. The Hall of Fame page lists Legends, and Legends get a
+    // Priority support box on the Customer Service page.
     ranks: true,
     // 6-3 The claim form's fifth reason, "Fake or bootleg". It counts against Truth Teller like
     // "Not as described", and one that ends in a refund is a confirmed fake (Legend sellers
