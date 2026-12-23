@@ -7,7 +7,7 @@
  *   - the Fees, Shipping rules and Returns and refunds pages and the Terms of Service (the
  *     buyer and seller rules), read from Console, so an edit there reaches the assistant
  *     within the hour
- *   - CapeSwap Premium and Gold, and the Trusted Seller badge, from the site's own texts
+ *   - CapeSwap Premium and Gold, and the seller badges, from the site's own texts
  *
  * No account data of anyone is ever a source.
  */
@@ -46,6 +46,7 @@ const CACHE_MS = 60 * 60 * 1000;
 const MAX_PAGE_CHARS = 12000;
 
 const POLICY_NAMES = { fees: 'Fees', shipping: 'Shipping rules', returns: 'Returns and refunds' };
+const TERMS_PAGE_ID = 'terms-of-service';
 const TERMS = { id: 'terms', page: 'Terms of Service', path: '/terms-of-service' };
 
 let cached = null;
@@ -56,6 +57,20 @@ const plain = text =>
     .replace(/[*_`>#]+/g, '')
     .replace(/[ \t]+/g, ' ')
     .trim();
+
+/**
+ * The Terms of Service without the lines about the Trusted Seller badge, while that badge is
+ * retired (configCapeSwapTrust.js): the assistant must not offer a badge nobody can earn. Only
+ * what the assistant reads changes. The Terms page itself is the lawyer's.
+ */
+const RETIRED_BADGE = /trusted seller/i;
+const withoutRetiredBadge = text =>
+  trust.switches?.retireTrustedSeller === true
+    ? `${text || ''}`
+        .split('\n')
+        .filter(line => !RETIRED_BADGE.test(line))
+        .join('\n')
+    : text;
 
 const fill = (text, values) =>
   `${text || ''}`.replace(/\{(\w+)\}/g, (all, name) =>
@@ -319,7 +334,10 @@ const loadPage = async (sdk, pageId) => {
       pageId === policy.pages?.returns && isAntiSwapOn()
         ? withPageChanges(data, allSellerProtectionWording.antiSwapReturns)
         : data;
-    return pageText(lostOrBrokenOn ? withLostOrBroken(shown, sellerProtectionWording) : shown);
+    const text = pageText(
+      lostOrBrokenOn ? withLostOrBroken(shown, sellerProtectionWording) : shown
+    );
+    return pageId === TERMS_PAGE_ID ? withoutRetiredBadge(text) : text;
   } catch (e) {
     return '';
   }
@@ -341,7 +359,7 @@ const consoleSources = async sdk => {
           pageId: p.pageId,
         }))
     : [];
-  const all = pages.concat([{ ...TERMS, pageId: 'terms-of-service' }]);
+  const all = pages.concat([{ ...TERMS, pageId: TERMS_PAGE_ID }]);
   const texts = await Promise.all(all.map(p => loadPage(sdk, p.pageId)));
   return all
     .map((p, i) => ({ id: p.id, page: p.page, title: p.page, path: p.path, text: texts[i] }))
