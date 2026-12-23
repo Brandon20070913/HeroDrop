@@ -10,6 +10,7 @@ import {
 } from '../../util/heroDropListing';
 import { isTrustedSeller } from '../../util/heroDropBadges';
 import { isPremiumMember } from '../../util/heroDropPremium';
+import { FRAMED_RANKS, savedRankOf } from '../../util/capeswapRanks';
 import { richText } from '../../util/richText';
 import { types as sdkTypes } from '../../util/sdkLoader';
 import { isBookingProcessAlias } from '../../transactions/transaction';
@@ -115,8 +116,8 @@ export const cardShippingText = (publicData, currency, intl, formatEstimate) => 
  *   - priceTooltip: string for the price element's title attribute (tooltip on hover)
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
  *   - cardAriaLabel: ready-to-use aria-label for the card link, in the order shown (sold, exact
- *     match or NEW tag, listing title, meta line, "Ships to" line, plain price line, seller and
- *     the seller's badges, then the real price when the card shows an estimate in another currency)
+ *     match or NEW tag, listing title, meta line, "Ships to" line, plain price line, seller, their
+ *     rank and badges, then the real price when the card shows an estimate in another currency)
  *   - authorName: "ListingCard.author" string containing the seller's name, or '' when it is not known
  *   - metaLine: "Universe · Condition" built from the listing's own Console fields, or '' when it has neither
  *   - isNew: true when the listing was posted in the last 7 days
@@ -241,6 +242,11 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     authorName && isTrustedSeller(author)
       ? intl.formatMessage({ id: 'HeroDrop.badge.trustedSeller' })
       : null;
+  // RR-5: "Hero" or "Legend", the words on the tag after the name
+  const rank = authorName ? savedRankOf(author) : null;
+  const rankText = FRAMED_RANKS.includes(rank)
+    ? intl.formatMessage({ id: `HeroDrop.rank.${rank}` })
+    : null;
   const premiumText =
     authorName && isPremiumMember(author)
       ? intl.formatMessage({ id: 'HeroDrop.premium.memberLabel' })
@@ -255,7 +261,8 @@ export const getListingCardTranslations = (listing, config, intl, formatEstimate
     salePlain,
     shippingLabel,
     authorName,
-    // The PREMIUM sticker is the only badge with words, right after the name, so it comes first
+    // The rank and the PREMIUM sticker have words on the card, so they come first, in that order
+    rankText,
     premiumText,
     trustedText,
     showPrice ? realPriceText : null,

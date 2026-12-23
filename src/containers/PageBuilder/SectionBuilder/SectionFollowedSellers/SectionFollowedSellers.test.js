@@ -4,7 +4,11 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../../../util/testHelpers';
+import {
+  renderWithProviders as render,
+  testingLibrary,
+  withTrustSwitches,
+} from '../../../../util/testHelpers';
 import { createCurrentUser, createListing, createUser } from '../../../../util/testData';
 import { updatedEntities } from '../../../../util/data';
 import messages from '../../../../translations/en.json';
@@ -48,11 +52,12 @@ const stateOf = ({
   following = [S1],
   more = {},
   data = listings,
+  author = seller,
 } = {}) => ({
   auth: { isAuthenticated: signedIn },
   user: { currentUser: signedIn ? member({ capeswapFollowing: following, ...more }) : null },
   capeswapBuying: { switches: { followSellers: on } },
-  marketplaceData: { entities: updatedEntities({}, { data, included: [seller] }) },
+  marketplaceData: { entities: updatedEntities({}, { data, included: [author] }) },
 });
 
 const answer = result => () => () => Promise.resolve(result);
@@ -125,6 +130,20 @@ describe('SectionFollowedSellers', () => {
       '/account/following'
     );
     expect(container.textContent).not.toMatch(BANNED);
+  });
+
+  describe('the rank (RR-5)', () => {
+    withTrustSwitches({ ranks: true });
+
+    it("shows a Hero seller's rank after their name", async () => {
+      const profile = {
+        displayName: 'vaultkid',
+        abbreviatedName: 'V',
+        metadata: { rank: { level: 'hero' } },
+      };
+      show({ author: createUser(S1, { profile }) });
+      expect(await screen.findAllByText('Hero')).toHaveLength(listings.length);
+    });
   });
 
   it('asks for the sellers followed last first', async () => {

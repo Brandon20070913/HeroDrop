@@ -37,6 +37,9 @@ import { shipsFromNames, shipsFromOf } from '../../util/capeswapShipsFrom';
 import { isSellerProfileLayoutOn } from '../../util/capeswapSellerTrust';
 
 import { useHoldUntil } from '../../util/capeswapOffers';
+
+import RankTag from '../CapeSwapRank/RankTag';
+
 import css from './ListingCard.module.css';
 
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
@@ -355,6 +358,8 @@ export const ListingCard = props => {
               <span className={css.authorName} translate="no">
                 {authorName}
               </span>{' '}
+              {/* RR-5: Hero or Legend, as on the seller's profile */}
+              <RankTag user={listing?.author} />
               {/* HeroDrop: the Trusted Seller badge and the PREMIUM sticker, when the seller has them */}
               <UserBadges user={listing?.author} size="card" />
             </div>
