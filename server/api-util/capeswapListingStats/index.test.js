@@ -71,4 +71,13 @@ describe('listing stats counter (fix #33)', () => {
       '22222222-2222-4222-8222-222222222222': 0,
     });
   });
+
+  it('hands each full read on, with the time it began (the totals on the item page)', async () => {
+    const onUsers = jest.fn();
+    const stats = createListingStats({ getClient: () => fakeClient(), now: () => NOW, onUsers });
+    await stats.readHearts();
+    expect(onUsers).toHaveBeenCalledTimes(1);
+    expect(onUsers.mock.calls[0][0]).toHaveLength(1);
+    expect(onUsers.mock.calls[0][1]).toBe(NOW);
+  });
 });

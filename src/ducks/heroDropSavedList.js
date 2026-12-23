@@ -11,6 +11,7 @@ import { createSlice, createSelector } from '@reduxjs/toolkit';
 import { denormalisedResponseEntities } from '../util/data';
 import * as log from '../util/log';
 import { applyFavoriteChanges, cleanIdList } from '../util/heroDropFavorites';
+import { announceInterestChange } from '../util/capeswapInterest';
 
 import { clearCurrentUser, setCurrentUser } from './user.duck';
 
@@ -129,11 +130,16 @@ export const createSavedList = ({ name, privateDataKey, max, logLabel }) => {
       return Promise.resolve();
     }
     dispatch(saveStarted());
+    let somethingSaved = false;
 
     const saveRound = () => {
       const batch = getState()[name].queue;
       if (batch.length === 0) {
         dispatch(saveFinished());
+        if (somethingSaved) {
+          // CapeSwap: the item page's "3 hearts" and "in their cart" totals follow
+          announceInterestChange();
+        }
         return Promise.resolve();
       }
       let sent = [];
@@ -159,6 +165,7 @@ export const createSavedList = ({ name, privateDataKey, max, logLabel }) => {
             dispatch(setCurrentUser(withSavedIds(storeUser, savedIds)));
           }
           dispatch(changesSaved({ count: batch.length }));
+          somethingSaved = true;
           if (refused.length > 0) {
             // The list filled up somewhere else in the meantime
             const listingId = refused[refused.length - 1].listingId;

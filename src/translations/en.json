@@ -3082,6 +3082,8 @@
   "HeroDrop.inbox.unfinished.note": "You started these checkouts and the payment did not go through. You were not charged, and they do not count against you. Each one leaves this list after 24 hours.",
   "HeroDrop.inbox.unfinished.pageTitle": "Inbox: Unfinished checkouts",
   "HeroDrop.inbox.unfinished.title": "Unfinished checkouts",
+  "HeroDrop.interest.carts": "{count, plural, one {# person has this in their cart} other {# people have this in their cart}}",
+  "HeroDrop.interest.hearts": "{count, plural, one {# heart} other {# hearts}}",
   "HeroDrop.invite.admin.intro": "Sellers who signed up through another seller's invite link. A reward is given when the invited seller completes {sales} sales.",
   "HeroDrop.invite.admin.numbers": "{claimed, plural, one {# seller} other {# sellers}} joined through an invite link. {rewarded, plural, one {# reward} other {# rewards}} given.",
   "HeroDrop.invite.admin.title": "Seller invites",

@@ -31,6 +31,7 @@ const oneTapAltText = require('./api/capeswapOneTap/altText');
 const oneTapSeo = require('./api/capeswapOneTap/seo');
 const oneTapCheckListing = require('./api/capeswapOneTap/checkListing');
 const capeswapCollection = require('./api/capeswap-collection');
+const capeswapInterest = require('./api/capeswapInterest');
 const capeswapListingStats = require('./api/capeswapListingStats');
 const capeswapAway = require('./api/capeswapAway');
 const capeswapPriceHelp = require('./api/capeswapPriceHelp');
@@ -183,6 +184,10 @@ router.post('/capeswap/collection/refresh', capeswapCollection.refresh);
 // CapeSwap listing stats (fix #33): one item page view; the hearts on the seller's listings
 router.post('/capeswap/listing-view', bodyParser.json({ limit: '1kb' }), capeswapListingStats.view);
 router.get('/capeswap/listing-stats', capeswapListingStats.stats);
+
+// CapeSwap (Rival Radar, finding 17): "3 hearts" and "2 people have this in their cart"
+router.get('/capeswap/interest', capeswapInterest.totals);
+router.post('/capeswap/interest/changed', capeswapInterest.changed);
 // CapeSwap away mode (fix #34): is it on; turn it on with a date; turn it off
 router.get('/capeswap/away', capeswapAway.status);
 router.post('/capeswap/away/on', bodyParser.json({ limit: '1kb' }), capeswapAway.turnOn);

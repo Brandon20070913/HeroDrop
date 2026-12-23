@@ -129,6 +129,7 @@ import FamilyModeNotice, {
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
 import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
 import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/ConditionCard';
+import InterestCounts from '../../components/CapeSwapInterest/InterestCounts';
 import MoreItems from './CapeSwapMoreItems/MoreItems';
 import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
@@ -557,6 +558,8 @@ export const ListingPageComponent = props => {
         // User friction #22: sold or closed, so no discount or Gold lines
         isSold={!!soldOrClosed(currentListing)}
       />
+      {/* CapeSwap (Rival Radar, finding 17): "3 hearts", "2 people have this in their cart" */}
+      <InterestCounts listing={currentListing} />
     </>
   );
   const recentLinePart = (
