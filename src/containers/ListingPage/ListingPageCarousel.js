@@ -34,6 +34,7 @@ import {
   ArrivalEstimate,
   BoostTrust,
   AddToCartButton,
+  PaymentIcons,
   FavoriteButton,
   Page,
   NamedLink,
@@ -703,6 +704,9 @@ export const ListingPageComponent = props => {
       <AddToCartButton listing={currentListing} />
     </>
   );
+  // CapeSwap (Rival Radar, finding 17): the payment methods checkout takes, as small icons
+  // right under "Add to cart"
+  const paymentIconsPart = <PaymentIcons listing={currentListing} />;
   const shipsToPart = (
     <>
       {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
@@ -910,6 +914,7 @@ export const ListingPageComponent = props => {
                     ) : (
                       cartPart
                     )}
+                    {paymentIconsPart}
                     {offersOn ? (
                       <div className={itemCss.badgeRow}>
                         {guaranteePart}
@@ -955,6 +960,7 @@ export const ListingPageComponent = props => {
                     {offersOpenPart}
                     {guaranteePart}
                     {cartPart}
+                    {paymentIconsPart}
                     {shipsToPart}
                     {closestPart}
                     {photoRequestPart}

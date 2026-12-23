@@ -59,6 +59,7 @@ export { default as SellLink } from './SellLink/SellLink';
 export { default as ImportListingsLink } from './SellLink/ImportListingsLink';
 export { default as CartLink } from './CartLink/CartLink';
 export { default as AddToCartButton } from './AddToCartButton/AddToCartButton';
+export { default as PaymentIcons } from './PaymentIcons/PaymentIcons';
 export { default as NamedRedirect } from './NamedRedirect/NamedRedirect';
 export { default as NotificationBadge } from './NotificationBadge/NotificationBadge';
 export { default as ListingCardThumbnail } from './ListingCardThumbnail/ListingCardThumbnail';
