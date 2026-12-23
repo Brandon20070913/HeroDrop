@@ -63,4 +63,40 @@ describe('ArrivalEstimate (fix #21)', () => {
     );
     expect(container.textContent).toBe('Arrives about Dec 29 to Jan 4. Estimate');
   });
+
+  describe('while buying is closed (LAUNCH_MODE=sellers_only)', () => {
+    const launch = mode => ({
+      capeswapLaunchMode: { launch: { mode, buyingOpens: '2027-01-20' } },
+    });
+
+    it('says how fast the seller ships and when buying opens, with no arrival date', () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-24T15:00:00Z'));
+      const { container } = render(<ArrivalEstimate shipDays={3} />, {
+        messages,
+        initialState: launch('sellers_only'),
+      });
+      expect(container.textContent).toBe(
+        'Ships within 3 business days of your order. Buying opens January 20.'
+      );
+    });
+
+    it('uses the seller’s own days to ship', () => {
+      const { container } = render(<ArrivalEstimate shipDays={1} />, {
+        messages,
+        initialState: launch('sellers_only'),
+      });
+      expect(container.textContent).toBe(
+        'Ships within 1 business day of your order. Buying opens January 20.'
+      );
+    });
+
+    it('goes back to the arrival dates by itself once buying is open', () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-08T15:00:00Z'));
+      const { container } = render(<ArrivalEstimate shipDays={3} />, {
+        messages,
+        initialState: launch('open'),
+      });
+      expect(container.textContent).toBe('Arrives about Dec 15 to 18. Estimate for US addresses');
+    });
+  });
 });

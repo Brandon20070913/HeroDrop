@@ -52,4 +52,24 @@ describe('InHandPromise', () => {
     render(<InHandPromise listing={closed} isOwnListing />, { messages });
     expect(screen.getByRole('status')).toHaveTextContent('it says “pre-order”');
   });
+
+  it('says only "In hand" while buying is closed, and the date once it opens', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-09T01:00:00Z'));
+    const launch = mode => ({
+      messages,
+      initialState: { capeswapLaunchMode: { launch: { mode, buyingOpens: '2027-01-20' } } },
+    });
+    const closed = render(
+      <InHandPromise listing={listingWith()} timeZone="America/New_York" />,
+      launch('sellers_only')
+    );
+    expect(closed.container.textContent).toBe('In hand');
+    closed.unmount();
+
+    const open = render(
+      <InHandPromise listing={listingWith()} timeZone="America/New_York" />,
+      launch('open')
+    );
+    expect(open.container.textContent).toContain('In hand · ships by Fri, Dec 11');
+  });
 });

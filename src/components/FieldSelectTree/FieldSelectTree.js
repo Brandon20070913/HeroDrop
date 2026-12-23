@@ -133,7 +133,8 @@ const hasSuboptions = optionConfig => getSuboptions(optionConfig)?.length > 0;
 /**
  * A component that represents a single option.
  *
- * @param {*} props include: config, level, handleChange, branchPath, containerRef, optionExtra
+ * @param {*} props include: config, level, handleChange, branchPath, containerRef, optionExtra,
+ *   optionBelow
  * @returns <li> wrapped elements.
  */
 const Option = props => {
@@ -146,6 +147,7 @@ const Option = props => {
     ancestors = [],
     containerRef,
     optionExtra,
+    optionBelow,
     ...rest
   } = props;
   const { option, label, suboptions } = config;
@@ -310,9 +312,12 @@ const Option = props => {
           ancestors={[...ancestors, { option, label }]}
           containerRef={containerRef}
           optionExtra={optionExtra}
+          optionBelow={optionBelow}
           {...rest}
         />
       ) : null}
+      {/* CapeSwap: the type filter of the picked category, set in under it */}
+      {isOptSelected && optionBelow ? optionBelow(option, level) : null}
     </li>
   );
 };
@@ -425,10 +430,21 @@ const handleChangeFn = (primaryOptions, currentSelections, namePrefix, onChange)
  * @param {Array<SelectTreeOptionConfig>} props.options
  * @param {Function?} props.optionExtra (option, level) => { node, text } or null: something shown
  *   after an option's label, and the same in words for screen readers
+ * @param {Function?} props.optionBelow (option, level) => ReactNode: something shown under a
+ *   picked option, after its suboptions
  * @returns {JSX.Element} Final Form Field containing nested "select" input
  */
 const FieldSelectTree = props => {
-  const { className, rootClassName, label, name, options, optionExtra, ...rest } = props;
+  const {
+    className,
+    rootClassName,
+    label,
+    name,
+    options,
+    optionExtra,
+    optionBelow,
+    ...rest
+  } = props;
   const namePrefix = name;
   const level = 1;
   const validOptions = pickValidOptions(options);
@@ -456,6 +472,7 @@ const FieldSelectTree = props => {
               namePrefix={namePrefix}
               onChange={onChange}
               optionExtra={optionExtra}
+              optionBelow={optionBelow}
             />
 
             <ValidationError fieldMeta={meta} />

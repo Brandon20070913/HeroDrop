@@ -34,6 +34,7 @@ import {
   ArrivalEstimate,
   BoostTrust,
   AddToCartButton,
+  PaymentIcons,
   FavoriteButton,
   Page,
   NamedLink,
@@ -128,6 +129,8 @@ import FamilyModeNotice, {
 } from '../../components/CapeSwapFirsts/FamilyModeNotice';
 import { gradedLabelOf, isTrustSwitchOn } from '../../util/capeswapGrades';
 import ConditionCard, { CONDITION_CARD_KEYS } from './CapeSwapConditionCard/ConditionCard';
+import InterestCounts from '../../components/CapeSwapInterest/InterestCounts';
+import MoreItems from './CapeSwapMoreItems/MoreItems';
 import RecentSalesLine from './CapeSwapRecentSales/RecentSalesLine';
 import RecentSalesTable from './CapeSwapRecentSales/RecentSalesTable';
 import { useRecentSales } from '../../util/capeswapRecentSales';
@@ -555,6 +558,8 @@ export const ListingPageComponent = props => {
         // User friction #22: sold or closed, so no discount or Gold lines
         isSold={!!soldOrClosed(currentListing)}
       />
+      {/* CapeSwap (Rival Radar, finding 17): "3 hearts", "2 people have this in their cart" */}
+      <InterestCounts listing={currentListing} />
     </>
   );
   const recentLinePart = (
@@ -702,6 +707,9 @@ export const ListingPageComponent = props => {
       <AddToCartButton listing={currentListing} />
     </>
   );
+  // CapeSwap (Rival Radar, finding 17): the payment methods checkout takes, as small icons
+  // right under "Add to cart"
+  const paymentIconsPart = <PaymentIcons listing={currentListing} />;
   const shipsToPart = (
     <>
       {/* CapeSwap Ships to my country (12): for a visitor outside the United States */}
@@ -909,6 +917,7 @@ export const ListingPageComponent = props => {
                     ) : (
                       cartPart
                     )}
+                    {paymentIconsPart}
                     {offersOn ? (
                       <div className={itemCss.badgeRow}>
                         {guaranteePart}
@@ -954,6 +963,7 @@ export const ListingPageComponent = props => {
                     {offersOpenPart}
                     {guaranteePart}
                     {cartPart}
+                    {paymentIconsPart}
                     {shipsToPart}
                     {closestPart}
                     {photoRequestPart}
@@ -1058,6 +1068,8 @@ export const ListingPageComponent = props => {
                 reviews={reviews}
                 fetchReviewsError={fetchReviewsError}
               />
+              {/* CapeSwap "More from this seller" and "Similar items" (Rival Radar, finding 16) */}
+              <MoreItems listing={currentListing} config={config} />
               {/* CapeSwap (fix #42): "Report this listing", last on the page */}
               <ListingReportLinks
                 listing={currentListing}

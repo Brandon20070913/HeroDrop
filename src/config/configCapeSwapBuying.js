@@ -131,6 +131,17 @@ const configCapeSwapBuying = {
     },
   },
 
+  // The small payment icons under "Add to cart" (Rival Radar, finding 17). They have to say
+  // exactly what checkout takes, so change this list only together with checkout or Stripe.
+  // Apple Pay, Google Pay and Klarna are not here: their icons follow checkout's own rules
+  // (src/components/PaymentIcons/PaymentIcons.js).
+  paymentIcons: {
+    // The cards checkout's card form takes: every brand Stripe accepts for a business in the
+    // United States without extra setup (https://docs.stripe.com/payments/cards). The form
+    // blocks none of them. If one is ever blocked in Stripe, take it out here too.
+    cards: ['visa', 'mastercard', 'amex', 'discover', 'diners', 'jcb', 'unionpay'],
+  },
+
   // Build 5: Price Check. Only CapeSwap's own completed orders and live listings are read.
   // Nothing comes from another website. The rules are in src/util/capeswapPriceCheckCore.js.
   priceCheck: {

@@ -4,6 +4,7 @@
  */
 import configBuying from '../config/configCapeSwapBuying';
 import { firstsFetch } from './capeswapFirsts';
+import { walletOf } from './capeswapWalletsCore';
 
 const WALLETS = ['applePay', 'googlePay'];
 // Stripe was asked, and this browser had no wallet
@@ -66,4 +67,43 @@ export const rememberWalletSeen = wallet => {
   } catch (e) {
     // Private windows may refuse: then nothing is remembered
   }
+};
+
+// One question to Stripe per page load: the answer is the browser's, not the item's
+let walletAsked = null;
+
+/**
+ * Ask Stripe which wallet this browser has, before checkout: for the payment icons on the item
+ * page. It is the question checkout's own button asks (the same country and currency, the same
+ * wallets left out). It shows nothing, and it starts no payment.
+ *
+ * @param {Object} params
+ * @param {string} params.publishableKey the site's Stripe key for browsers
+ * @param {string} params.country the marketplace's Stripe country, e.g. 'US'
+ * @param {{ amount: number, currency: string }} params.price a price in cents (Money)
+ * @returns {Promise<'applePay'|'googlePay'|null>} null: no wallet, or Stripe did not say. It
+ *   never fails.
+ */
+export const askWallet = ({ publishableKey, country, price }) => {
+  if (walletAsked) {
+    return walletAsked;
+  }
+  if (typeof window.Stripe !== 'function' || !publishableKey || !(price?.amount > 0)) {
+    return Promise.resolve(null);
+  }
+  walletAsked = Promise.resolve()
+    .then(() =>
+      window
+        .Stripe(publishableKey)
+        .paymentRequest({
+          country,
+          currency: price.currency.toLowerCase(),
+          total: { label: 'CapeSwap', amount: price.amount },
+          disableWallets: configBuying.wallets.disableWallets,
+        })
+        .canMakePayment()
+    )
+    .then(walletOf)
+    .catch(() => null);
+  return walletAsked;
 };

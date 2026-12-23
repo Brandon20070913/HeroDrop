@@ -8,7 +8,8 @@
  *   (metadata.capeswapStats, see core.js).
  * - AI questions: counted the same way when "Ask about this item" answers.
  * - Hearts: the server reads every user's saved favorites once an hour and keeps the count per
- *   listing in memory. Only the listing's seller is told the number.
+ *   listing in memory. This count is for the listing's seller. The same read feeds the totals
+ *   everybody sees on the item page (capeswapInterest).
  * - Photo requests are already on the listing (metadata.photoRequests).
  *
  * Off unless CAPESWAP_LISTING_STATS_ENABLED=true and the Integration API keys
@@ -17,6 +18,7 @@
  * lost when the server restarts, for example on a deploy.
  */
 const { getIntegrationClient, hasIntegrationKeys } = require('../capeswapIntegration');
+const { interest } = require('../capeswapInterest');
 const { UUID_PATTERN, dayOf, mergeStats, countHearts } = require('./core');
 
 const SWITCH_VAR = 'CAPESWAP_LISTING_STATS_ENABLED';
@@ -40,8 +42,9 @@ const isOn = (env = process.env) => env[SWITCH_VAR] === 'true' && hasIntegration
  * @param {Object} options
  * @param {Function} options.getClient () => Integration API client or null
  * @param {Function?} options.now
+ * @param {Function?} options.onUsers (users, startedAt) => void, after each full read
  */
-const createListingStats = ({ getClient, now = () => Date.now() }) => {
+const createListingStats = ({ getClient, now = () => Date.now(), onUsers = () => {} }) => {
   // listingId => { views: { day: n }, aiQuestions: n }
   let pending = new Map();
   let saving = false;
@@ -126,6 +129,7 @@ const createListingStats = ({ getClient, now = () => Date.now() }) => {
       return null;
     }
     readingHearts = true;
+    const startedAt = now();
     try {
       const users = [];
       for (let page = 1; page <= MAX_USER_PAGES; page += 1) {
@@ -137,6 +141,7 @@ const createListingStats = ({ getClient, now = () => Date.now() }) => {
         }
       }
       hearts = countHearts(users);
+      onUsers(users, startedAt);
       heartsAsOf = new Date(now()).toISOString();
       log({ event: 'hearts', users: users.length, listings: hearts.size });
       return hearts;
@@ -170,7 +175,10 @@ let shared = null;
  */
 const listingStats = () => {
   if (!shared) {
-    shared = createListingStats({ getClient: () => (isOn() ? getIntegrationClient() : null) });
+    shared = createListingStats({
+      getClient: () => (isOn() ? getIntegrationClient() : null),
+      onUsers: (users, startedAt) => interest().setEveryone(users, startedAt),
+    });
   }
   return shared;
 };

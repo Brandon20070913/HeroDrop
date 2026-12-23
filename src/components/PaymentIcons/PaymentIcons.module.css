@@ -1,0 +1,39 @@
+/* CapeSwap: the payment methods checkout takes, as small icons under "Add to cart" */
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  /* One row of icons: the place is kept before they show, so nothing below them jumps */
+  min-height: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  padding: 0;
+}
+
+.mark {
+  display: flex;
+}
+
+.icon {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+
+/* Read aloud by screen readers, not shown */
+.name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

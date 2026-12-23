@@ -20,6 +20,11 @@
 // of settings.)
 const configSealedProtection = {
   setting: 'SEALED_PROTECTION',
+  // The promise first, by the Guarantee button on the item page (Rival Radar, finding 11):
+  // "Get the item as described or your money back. See what a claim needs." in place of "Claims
+  // need proof ...". GUARANTEE_PROMISE_LINE=true on Render. For staging only until CapeSwap's
+  // lawyer has approved the words: do not set it on production before that.
+  promiseSetting: 'GUARANTEE_PROMISE_LINE',
   fromVersionSetting: 'CLAIMS_FROM_PROCESS_VERSION',
 
   // The process version with the return steps (ext/sealed-protection/default-purchase)

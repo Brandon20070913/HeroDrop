@@ -17,6 +17,10 @@ import { takePendingHeart } from '../../util/heroDropPendingHeart';
 
 import FavoriteButton from './FavoriteButton';
 
+// After a save the browser tells the server that the hearts changed (the item page's totals).
+// There is no server here.
+jest.mock('../../util/capeswapInterest', () => ({ announceInterestChange: jest.fn() }));
+
 // A failed save is written to the log. Keep the test output clean.
 jest.mock('../../util/log');
 
