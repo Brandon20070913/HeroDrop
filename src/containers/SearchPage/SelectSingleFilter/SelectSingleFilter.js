@@ -2,19 +2,26 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { useIntl } from '../../../util/reactIntl';
-import { pickInitialValuesForFieldSelectTree } from '../../../util/search';
+import {
+  parseSelectFilterOptions,
+  pickInitialValuesForFieldSelectTree,
+} from '../../../util/search';
 
 import { FieldSelectTree } from '../../../components';
 
 import FilterPlain from '../FilterPlain/FilterPlain';
 import FilterPopup from '../FilterPopup/FilterPopup';
 import OptionCount from '../FilterCounts/OptionCount';
+import { GroupOfFieldCheckboxes, format } from '../SelectMultipleFilter/SelectMultipleFilter';
 
 import css from './SelectSingleFilter.module.css';
 
 const getQueryParamName = queryParamNames => {
   return Array.isArray(queryParamNames) ? queryParamNames[0] : queryParamNames;
 };
+
+// CapeSwap: the type filter's name in the category filter's own form (typeFilter)
+const TYPE_FIELD = 'typeOfPicked';
 
 const getBranchPath = (primaryOptions, currentSelections) => {
   const currentSelectionsEntries = Object.entries(currentSelections).sort(([k, v]) => k);
@@ -48,6 +55,8 @@ const getBranchPath = (primaryOptions, currentSelections) => {
  * @param {number} [props.contentPlacementOffset] - The content placement offset
  * @param {boolean} [props.isNestedEnum] - Whether the enum is nested
  * @param {Object} [props.optionCounts] - How many items each first-level option finds (RR-12)
+ * @param {Object} [props.typeFilter] - The type filter of the picked first-level option, shown
+ *   right under it: { ofOption, queryParamName, label, options, schemaType, searchMode, value }
  * @returns {JSX.Element}
  */
 const SelectSingleFilter = props => {
@@ -67,6 +76,7 @@ const SelectSingleFilter = props => {
     onSubmit,
     getAriaLabel,
     optionCounts,
+    typeFilter,
     ...rest
   } = props;
 
@@ -92,6 +102,33 @@ const SelectSingleFilter = props => {
   // they can be passed to the correct field
   const pickedInitialValues = {
     [name]: pickInitialValuesForFieldSelectTree(name, initialValues, isNestedEnum),
+    ...(typeFilter
+      ? { [TYPE_FIELD]: typeFilter.value ? parseSelectFilterOptions(typeFilter.value) : [] }
+      : {}),
+  };
+
+  // The type filter is part of this filter's form: a form can't hold another form
+  const typeBelow = (option, level) =>
+    typeFilter && level === 1 && option === typeFilter.ofOption ? (
+      <GroupOfFieldCheckboxes
+        className={css.typeGroup}
+        legendClassName={css.typeLegend}
+        name={TYPE_FIELD}
+        id={`${id}-type-group`}
+        options={typeFilter.options}
+        legend={typeFilter.label}
+      />
+    ) : null;
+
+  // The type filter's part of the address. It leaves with its category.
+  const typeParamOf = values => {
+    if (!typeFilter) {
+      return {};
+    }
+    const { queryParamName: typeParamName, schemaType, searchMode, ofOption } = typeFilter;
+    const isSameCategory = values?.[name]?.[`${name}1`] === ofOption;
+    const picked = isSameCategory ? values?.[TYPE_FIELD] : null;
+    return format(picked, typeParamName, schemaType, searchMode);
   };
 
   const branchPath = getBranchPath(options, pickedInitialValues[name]);
@@ -116,7 +153,7 @@ const SelectSingleFilter = props => {
       : hasSingleQueryParam
       ? { [firstQueryParamName]: values?.[name]?.[`${name}1`] || null }
       : values;
-    onSubmit(usedValue);
+    onSubmit(typeFilter ? { ...usedValue, ...typeParamOf(values) } : usedValue);
   };
 
   return showAsPopup ? (
@@ -134,7 +171,12 @@ const SelectSingleFilter = props => {
       keepDirtyOnReinitialize
       {...rest}
     >
-      <FieldSelectTree name={name} options={options} optionExtra={countOf} />
+      <FieldSelectTree
+        name={name}
+        options={options}
+        optionExtra={countOf}
+        optionBelow={typeBelow}
+      />
     </FilterPopup>
   ) : (
     <FilterPlain
@@ -149,7 +191,12 @@ const SelectSingleFilter = props => {
       initialValues={pickedInitialValues}
       {...rest}
     >
-      <FieldSelectTree name={name} options={options} optionExtra={countOf} />
+      <FieldSelectTree
+        name={name}
+        options={options}
+        optionExtra={countOf}
+        optionBelow={typeBelow}
+      />
     </FilterPlain>
   );
 };

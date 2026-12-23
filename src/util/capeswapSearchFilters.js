@@ -1,6 +1,7 @@
 /**
  * CapeSwap search filters (RR-12), in the browser and on the page's server: the grade range,
- * the maker and "Accepts offers" on the search page.
+ * the maker and "Accepts offers" on the search page, and which type filter goes under its
+ * category.
  *
  * They are not Console listing fields: the sell form asks for them in its own steps. For the
  * search page they are described here in the same form as a Console field, so the page's own
@@ -14,7 +15,7 @@
  */
 import settings from '../config/configSearchFilters';
 
-const { maker, grade, offers } = settings;
+const { maker, grade, offers, typeUnderCategory } = settings;
 
 export const MAKER_PARAM = `pub_${maker.key}`;
 export const GRADE_PARAM = `pub_${grade.key}`;
@@ -164,6 +165,24 @@ const offersField = intl => {
     showConfig: { label, isDetail: false },
     saveConfig: { label, isRequired: false },
   };
+};
+
+// ================ Type, under its category ================ //
+
+/**
+ * The type filter of the picked category (Format for Comics, LEGO type for LEGO sets), which the
+ * page shows right under the category. Null when no category is picked or its type filter isn't
+ * offered; every filter then has its usual place.
+ *
+ * @param {Object} params the address's parameters
+ * @param {Array<Object>} filterConfigs the filters the page offers
+ * @returns {Object|null} the filter's config, one of filterConfigs
+ */
+export const typeFilterOf = (params, filterConfigs = []) => {
+  const key = typeUnderCategory[(params?.[CATEGORY_PARAM])];
+  const hasCategoryFilter = filterConfigs.some(f => f?.schemaType === 'category');
+  const found = key && hasCategoryFilter ? filterConfigs.find(f => f?.key === key) : null;
+  return ['enum', 'multi-enum'].includes(found?.schemaType) ? found : null;
 };
 
 // ================ The search page ================ //

@@ -36,6 +36,7 @@ const FilterComponent = props => {
     listingCategories,
     marketplaceCurrency,
     intl,
+    typeFilterConfig,
     ...rest
   } = props;
   // HeroDrop display currency: is the visitor looking at estimates in another currency?
@@ -67,6 +68,24 @@ const FilterComponent = props => {
       const queryParamNames = nestedParams?.map(p => constructQueryParamName(p, scope));
       const label = intl.formatMessage({ id: 'FilterComponent.categoryLabel' });
 
+      // CapeSwap: the picked category's own type filter (Format, LEGO type), shown under it
+      const typeParamName = typeFilterConfig
+        ? constructQueryParamName(typeFilterConfig.key, typeFilterConfig.scope)
+        : null;
+      const typeFilterMaybe = typeFilterConfig
+        ? {
+            typeFilter: {
+              ofOption: urlQueryParams?.[queryParamNames?.[0]],
+              queryParamName: typeParamName,
+              label: typeFilterConfig.filterConfig?.label,
+              options: typeFilterConfig.enumOptions,
+              schemaType: typeFilterConfig.schemaType,
+              searchMode: typeFilterConfig.filterConfig?.searchMode,
+              value: initialValues([typeParamName], liveEdit)[typeParamName],
+            },
+          }
+        : {};
+
       return (
         <SelectSingleFilter
           name={key}
@@ -78,6 +97,7 @@ const FilterComponent = props => {
           isNestedEnum={isNestedEnum}
           getAriaLabel={getAriaLabel}
           optionCounts={optionCounts}
+          {...typeFilterMaybe}
           {...rest}
         />
       );

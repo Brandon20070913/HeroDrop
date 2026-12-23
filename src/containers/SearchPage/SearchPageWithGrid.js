@@ -42,6 +42,7 @@ import { useShipsToSearch } from './useShipsToSearch';
 import { useFactTagsSearch } from './useFactTagsSearch';
 import { useSearchFilterMatches } from './useSearchFilterMatches';
 import { useFamilyMode, withoutFamilyHidden } from '../../util/capeswapFamilyMode';
+import { typeFilterOf } from '../../util/capeswapSearchFilters';
 import SayItChips from './SayItChips/SayItChips';
 import ExactItemToggle, { exactNumberOf } from './ExactItem/ExactItemToggle';
 import SoldToggle from './CapeSwapSold/SoldToggle';
@@ -213,6 +214,14 @@ export class SearchPageComponent extends Component {
       soldView,
     });
 
+    // CapeSwap: the picked category's type filter shows under the category, not in its own place
+    const typeFilterConfig = typeFilterOf(validQueryParams, availableFilters);
+    const shownFilters = typeFilterConfig
+      ? availableFilters.filter(f => f !== typeFilterConfig)
+      : availableFilters;
+    const typeFilterMaybe = filterConfig =>
+      typeFilterConfig && filterConfig.schemaType === 'category' ? { typeFilterConfig } : {};
+
     // HeroDrop: from tablet width up the sort options are a row of pills in the page header.
     // On a phone they stay in the template's dropdown, next to the "Filters" button.
     const sortBy = mode => {
@@ -334,7 +343,7 @@ export class SearchPageComponent extends Component {
                     <FormattedMessage id={'SearchFiltersMobile.resetAll'} />
                   </button>
                 </div>
-                {availableFilters.map(filterConfig => {
+                {shownFilters.map(filterConfig => {
                   const key = `SearchFiltersDesktop.${filterConfig.scope || 'built-in'}.${
                     filterConfig.key
                   }`;
@@ -355,6 +364,7 @@ export class SearchPageComponent extends Component {
                       liveEdit
                       showAsPopup={false}
                       isDesktop
+                      {...typeFilterMaybe(filterConfig)}
                     />
                   );
                 })}
@@ -413,7 +423,7 @@ export class SearchPageComponent extends Component {
                   noResultsInfo={soldView ? null : noResultsInfo}
                   location={location}
                 >
-                  {availableFilters.map(filterConfig => {
+                  {shownFilters.map(filterConfig => {
                     const key = `SearchFiltersMobile.${filterConfig.scope || 'built-in'}.${
                       filterConfig.key
                     }`;
@@ -433,6 +443,7 @@ export class SearchPageComponent extends Component {
                         intl={intl}
                         liveEdit
                         showAsPopup={false}
+                        {...typeFilterMaybe(filterConfig)}
                       />
                     );
                   })}

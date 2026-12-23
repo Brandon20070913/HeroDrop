@@ -61,6 +61,24 @@ const configSearchFilters = {
     wanted: 'false',
   },
 
+  // ================ Type, under its category ================ //
+
+  // Once a category is picked, its type filter (a Console listing field, by key) shows right
+  // under it, set in, instead of further down the filter column. The field, its options and its
+  // part of the address stay the same. A category that isn't here, or whose field is missing
+  // in Console, keeps every filter in its usual place.
+  typeUnderCategory: {
+    comics: 'comicFormat',
+    'action-figures': 'figureScale',
+    statues: 'statueType',
+    'trading-cards': 'cardType',
+    'vinyl-figures': 'vinylType',
+    'lego-sets': 'legoType',
+    apparel: 'apparelType',
+    'cosplay-props': 'propType',
+    'bundles-lots': 'lotType',
+  },
+
   // ================ Item counts ================ //
 
   counts: {

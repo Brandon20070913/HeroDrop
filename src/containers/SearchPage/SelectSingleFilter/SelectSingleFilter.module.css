@@ -9,3 +9,19 @@
 
 .labelPlainSelected {
 }
+
+/* CapeSwap: the picked category's type filter, set in under it like a deeper level */
+.typeGroup {
+  margin: 0 0 6px 30px;
+  padding: 0;
+  border: none;
+}
+
+.typeLegend {
+  margin: 0;
+  padding: 6px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--hd-text-2);
+}

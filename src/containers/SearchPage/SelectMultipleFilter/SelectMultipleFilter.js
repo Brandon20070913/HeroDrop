@@ -16,11 +16,13 @@ import css from './SelectMultipleFilter.module.css';
 // SelectMultipleFilter doesn't need array mutators since it doesn't require validation.
 // TODO: Live edit didn't work with FieldCheckboxGroup
 //       There's a mutation problem: formstate.dirty is not reliable with it.
-const GroupOfFieldCheckboxes = props => {
-  const { id, className, name, options, legend, optionCounts } = props;
+export const GroupOfFieldCheckboxes = props => {
+  const { id, className, legendClassName, name, options, legend, optionCounts } = props;
   return (
     <fieldset className={className}>
-      {legend ? <legend className={css.accessibilityLegend}>{legend}</legend> : null}
+      {legend ? (
+        <legend className={legendClassName || css.accessibilityLegend}>{legend}</legend>
+      ) : null}
       <ul className={css.list}>
         {options.map(optionConfig => {
           const { option, label } = optionConfig;
@@ -52,7 +54,7 @@ const getQueryParamName = queryParamNames => {
 };
 
 // Format URI component's query param: { pub_key: 'has_all:a,b,c' }
-const format = (selectedOptions, queryParamName, schemaType, searchMode) => {
+export const format = (selectedOptions, queryParamName, schemaType, searchMode) => {
   const hasOptionsSelected = selectedOptions && selectedOptions.length > 0;
   const mode = schemaType === SCHEMA_TYPE_MULTI_ENUM && searchMode ? `${searchMode}:` : '';
   const value = hasOptionsSelected ? `${mode}${selectedOptions.join(',')}` : null;
