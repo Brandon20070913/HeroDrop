@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const { webhook, handleEvent, PATH, EVENTS } = require('./capeswapMembershipWebhook');
 const { forgetListForTests } = require('../api-util/capeswapMembership/members');
 const { planOfProduct, subscriptionInfo } = require('../api-util/capeswapMembership/core');
+const { MAX_LOOKS, moveAll, moveOnce } = require('../api-util/capeswapMembership/privateMove');
+const { expectNoBillingInPublic } = require('../api-util/capeswapMembership/publicTestHelpers');
 
 const SECRET = 'whsec_test_membership';
 const NOW = Date.UTC(2026, 11, 20, 12, 0, 0);
@@ -16,6 +18,7 @@ const USER_ID = '6b3f0000-1111-4222-8333-444455556666';
 const OTHER_ID = '6b3f0000-1111-4222-8333-777788889999';
 const ENV = {
   STRIPE_MEMBERSHIP_WEBHOOK_SECRET: SECRET,
+  SHARETRIBE_INTEGRATION_CLIENT_SECRET: 'integration-test-secret',
   REACT_APP_MEMBERSHIP_MANAGE_URL: 'https://billing.stripe.com/p/login/test_portal123',
   REACT_APP_STRIPE_PUBLISHABLE_KEY: 'pk_test_123',
 };
@@ -33,12 +36,15 @@ const makeClient = () => {
       id: { uuid: USER_ID },
       attributes: {
         email: 'pat@example.com',
-        profile: { firstName: 'Pat', metadata: {} },
+        profile: { firstName: 'Pat', metadata: {}, privateData: {} },
       },
     },
     [OTHER_ID]: {
       id: { uuid: OTHER_ID },
-      attributes: { email: 'sam@example.com', profile: { firstName: 'Sam', metadata: {} } },
+      attributes: {
+        email: 'sam@example.com',
+        profile: { firstName: 'Sam', metadata: {}, privateData: {} },
+      },
     },
   };
   const writes = [];
@@ -69,9 +75,17 @@ const makeClient = () => {
     },
     post: async (path, body) => {
       expect(path).toBe('users/update_profile');
+      // Every write of every test here: nothing about the payment where everyone can read it
+      expectNoBillingInPublic(body);
       writes.push(body);
       const user = users[body.id];
-      user.attributes.profile.metadata = { ...user.attributes.profile.metadata, ...body.metadata };
+      const { profile } = user.attributes;
+      // As Sharetribe does it: only the keys sent change, and null takes a key away
+      ['metadata', 'privateData'].forEach(place => {
+        profile[place] = Object.fromEntries(
+          Object.entries({ ...profile[place], ...body[place] }).filter(([, v]) => v !== null)
+        );
+      });
       return { data: user };
     },
   };
@@ -121,6 +135,8 @@ const makeSender = () => {
 };
 
 const metaOf = (client, id = USER_ID) => client.users[id].attributes.profile.metadata;
+const privateOf = (client, id = USER_ID) => client.users[id].attributes.profile.privateData;
+const recordOf = (client, id) => privateOf(client, id).capeswapMembershipRecord;
 
 let client;
 let reader;
@@ -238,8 +254,8 @@ describe('joining', () => {
     expect(await run(checkoutEvent('sub_aaaaaa1'))).toBe('premium-on');
     const meta = metaOf(client);
     expect(meta.premium).toBe(true);
-    expect(meta.capeswapMembership.customer).toBe('cus_pat123');
-    expect(meta.capeswapMembership.premium).toMatchObject({
+    expect(recordOf(client).customer).toBe('cus_pat123');
+    expect(recordOf(client).premium).toMatchObject({
       subscription: 'sub_aaaaaa1',
       interval: 'month',
       amount: 1000,
@@ -333,7 +349,7 @@ describe('when the perks stop', () => {
   it('cancelled at the end of the period: the perks stay until Stripe ends it', async () => {
     reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { cancel_at_period_end: true });
     expect(await run(subEvent('customer.subscription.updated', 'sub_aaaaaa1'))).toBe('premium-on');
-    const record = metaOf(client).capeswapMembership.premium;
+    const record = recordOf(client).premium;
     expect(metaOf(client).premium).toBe(true);
     expect(record.endsOn).toBe(new Date((NOW_S + 30 * DAY) * 1000).toISOString());
     expect(record.renewsOn).toBeNull();
@@ -341,7 +357,7 @@ describe('when the perks stop', () => {
     reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { status: 'canceled' });
     expect(await run(subEvent('customer.subscription.deleted', 'sub_aaaaaa1'))).toBe('premium-off');
     expect(metaOf(client).premium).toBe(false);
-    expect(metaOf(client).capeswapMembership.premium.perks).toBe(false);
+    expect(recordOf(client).premium.perks).toBe(false);
   });
 
   it('a failed payment keeps the perks while Stripe retries; unpaid takes them away', async () => {
@@ -384,7 +400,7 @@ describe('when the perks stop', () => {
     refund.data.object.refunded = true;
     expect(await run(refund)).toBe('premium-off');
     expect(metaOf(client).premium).toBe(false);
-    expect(metaOf(client).capeswapMembership.premium.refundedAt).toBe(NOW_S + 60);
+    expect(recordOf(client).premium.refundedAt).toBe(NOW_S + 60);
 
     // The subscription is still active at Stripe: an update must not hand the perks back
     expect(await run(subEvent('customer.subscription.updated', 'sub_aaaaaa1'))).toBe(
@@ -399,7 +415,7 @@ describe('when the perks stop', () => {
       data: { object: { subscription: 'sub_aaaaaa1' } },
     });
     expect(metaOf(client).premium).toBe(true);
-    expect(metaOf(client).capeswapMembership.premium.refundedAt).toBeNull();
+    expect(recordOf(client).premium.refundedAt).toBeNull();
   });
 
   it('a refund found through the newer invoice shape (parent.subscription_details)', async () => {
@@ -431,7 +447,7 @@ describe('when the perks stop', () => {
       'other-subscription'
     );
     expect(metaOf(client).premium).toBe(true);
-    expect(metaOf(client).capeswapMembership.premium.subscription).toBe('sub_aaaaaa1');
+    expect(recordOf(client).premium.subscription).toBe('sub_aaaaaa1');
   });
 });
 
@@ -474,6 +490,228 @@ describe('the yearly renewal reminder', () => {
     const before = sender.sent.length;
     await run(upcoming('sub_year002'));
     expect(sender.sent).toHaveLength(before);
+  });
+});
+
+// ---------- the record stays private ----------
+
+describe('where the billing record is kept', () => {
+  const updated = id => subEvent('customer.subscription.updated', id);
+  const refundOf = id => {
+    reader.invoices.cus_pat123 = [{ id: 'in_aaaaaa1', charge: 'ch_aaaaaa1', subscription: id }];
+    return {
+      type: 'charge.refunded',
+      created: NOW_S + 60,
+      data: { object: { id: 'ch_aaaaaa1', customer: 'cus_pat123', refunded: true } },
+    };
+  };
+  const paid = (id, at) => ({
+    type: 'invoice.paid',
+    created: at,
+    data: { object: { subscription: id } },
+  });
+  // How the site saved it until December 24, 2026
+  const oldRecord = (extra = {}) => ({
+    customer: 'cus_pat123',
+    premium: {
+      subscription: 'sub_aaaaaa1',
+      customer: 'cus_pat123',
+      interval: 'month',
+      amount: 1000,
+      currency: 'USD',
+      status: 'active',
+      perks: true,
+      renewsOn: new Date((NOW_S + 30 * DAY) * 1000).toISOString(),
+      endsOn: null,
+      confirmedFor: 'sub_aaaaaa1',
+      updatedAt: new Date(NOW - 1000).toISOString(),
+      ...extra,
+    },
+  });
+
+  beforeEach(() => {
+    reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1');
+  });
+
+  it('joining, cancelling, a refund and a new payment show everyone only yes or no', async () => {
+    const seen = [];
+    const look = () => seen.push(metaOf(client).premium);
+    await run(checkoutEvent('sub_aaaaaa1'));
+    look();
+    reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { cancel_at_period_end: true });
+    await run(updated('sub_aaaaaa1'));
+    look();
+    await run(refundOf('sub_aaaaaa1'));
+    look();
+    await run(paid('sub_aaaaaa1', NOW_S + 30 * DAY));
+    look();
+    expect(seen).toEqual([true, true, false, true]);
+    expect(client.writes).toHaveLength(4);
+    // What a signed-out visitor can read: the switch, and codes that say nothing
+    const { premium, capeswapMembershipCheck: check, ...rest } = metaOf(client);
+    expect(rest).toEqual({});
+    expect(premium).toBe(true);
+    expect(check.record).toMatch(/^[0-9a-f]{64}$/);
+    expect(check.customers).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/)]);
+  });
+
+  it("a member who joined before: the next notice moves the record, and remembers what's in it", async () => {
+    metaOf(client).premium = false;
+    metaOf(client).capeswapMembership = oldRecord({ perks: false, refundedAt: NOW_S - 100 });
+    // Refunded, and the subscription still runs at Stripe: the perks stay off
+    expect(await run(updated('sub_aaaaaa1'))).toBe('premium-off');
+    expect(metaOf(client)).not.toHaveProperty('capeswapMembership');
+    expect(metaOf(client).premium).toBe(false);
+    expect(recordOf(client).premium.refundedAt).toBe(NOW_S - 100);
+    expect(sender.sent).toHaveLength(0);
+  });
+
+  it('a member who joined before is found by the Stripe customer after changing their email', async () => {
+    metaOf(client).premium = true;
+    metaOf(client).capeswapMembership = oldRecord();
+    client.users[USER_ID].attributes.email = 'new@example.com';
+    reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { status: 'canceled' });
+    expect(await run(subEvent('customer.subscription.deleted', 'sub_aaaaaa1'))).toBe('premium-off');
+    expect(metaOf(client)).not.toHaveProperty('capeswapMembership');
+  });
+
+  it('deleting the record and changing the email does not keep the perks after cancelling', async () => {
+    await run(checkoutEvent('sub_aaaaaa1'));
+    delete privateOf(client).capeswapMembershipRecord;
+    client.users[USER_ID].attributes.email = 'new@example.com';
+    forgetListForTests();
+    reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { status: 'canceled' });
+    expect(await run(subEvent('customer.subscription.deleted', 'sub_aaaaaa1'))).toBe('premium-off');
+    expect(metaOf(client).premium).toBe(false);
+  });
+
+  it('after a refund, deleting, changing or putting back the record gives no perks; paying does', async () => {
+    await run(checkoutEvent('sub_aaaaaa1'));
+    const before = JSON.parse(JSON.stringify(recordOf(client)));
+    await run(refundOf('sub_aaaaaa1'));
+    const after = JSON.parse(JSON.stringify(recordOf(client)));
+    const tricks = [
+      undefined,
+      before,
+      { ...after, premium: { ...after.premium, refundedAt: null } },
+      { ...after, premium: { ...before.premium, perks: false } },
+      'text',
+    ];
+    for (const trick of tricks) {
+      privateOf(client).capeswapMembershipRecord = trick;
+      expect(await run(updated('sub_aaaaaa1'))).toBe('premium-off-record-broken');
+      expect(metaOf(client).premium).toBe(false);
+    }
+    expect(await run(paid('sub_aaaaaa1', NOW_S + 30 * DAY))).toBe('premium-on');
+    expect(metaOf(client).premium).toBe(true);
+    expect(recordOf(client).premium.subscription).toBe('sub_aaaaaa1');
+  });
+
+  it("a record copied from another member's account is not used, nor its Stripe customer", async () => {
+    await run(checkoutEvent('sub_aaaaaa1'));
+    privateOf(client, OTHER_ID).capeswapMembershipRecord = JSON.parse(
+      JSON.stringify(recordOf(client))
+    );
+    forgetListForTests();
+    reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { status: 'canceled' });
+    await run(subEvent('customer.subscription.deleted', 'sub_aaaaaa1'));
+    expect(metaOf(client).premium).toBe(false);
+    expect(metaOf(client, OTHER_ID)).toEqual({});
+  });
+
+  it('answers 503 and saves nothing without the server secret for the codes', async () => {
+    const env = { ...ENV, SHARETRIBE_INTEGRATION_CLIENT_SECRET: undefined };
+    await expect(
+      handleEvent(checkoutEvent('sub_aaaaaa1'), { now: NOW, env, client, reader, sender })
+    ).rejects.toMatchObject({ status: 503 });
+    expect(client.writes).toEqual([]);
+  });
+
+  describe('the move of records saved before', () => {
+    const move = () => moveOnce({ client, env: ENV });
+
+    it('moves the record as it was, takes the public copy away, and leaves the perks alone', async () => {
+      const old = oldRecord();
+      metaOf(client).premium = true;
+      metaOf(client).rank = { level: 'rookie' };
+      metaOf(client).capeswapMembership = old;
+      expect(await move()).toEqual({ found: 1, moved: 1, failed: 0 });
+      expect(recordOf(client)).toEqual(old);
+      expect(Object.keys(metaOf(client)).sort()).toEqual([
+        'capeswapMembershipCheck',
+        'premium',
+        'rank',
+      ]);
+      expect(metaOf(client).premium).toBe(true);
+      expect(client.writes[0].metadata).not.toHaveProperty('premium');
+      expect(privateOf(client, OTHER_ID)).toEqual({});
+      expect(sender.sent).toEqual([]);
+
+      // Again: nothing to do
+      expect(await move()).toEqual({ found: 0, moved: 0, failed: 0 });
+      expect(client.writes).toHaveLength(1);
+      // And Stripe's next notice finds everything as it should be
+      expect(await run(updated('sub_aaaaaa1'))).toBe('premium-on-unchanged');
+    });
+
+    it('a refund and a cancellation work after the move, also with a changed email', async () => {
+      metaOf(client).premium = true;
+      metaOf(client).capeswapMembership = oldRecord();
+      await move();
+      client.users[USER_ID].attributes.email = 'new@example.com';
+      forgetListForTests();
+      expect(await run(refundOf('sub_aaaaaa1'))).toBe('premium-off');
+      expect(await run(updated('sub_aaaaaa1'))).toBe('premium-off-unchanged');
+      reader.subscriptions.sub_aaaaaa1 = sub('sub_aaaaaa1', { status: 'canceled' });
+      expect(await run(subEvent('customer.subscription.deleted', 'sub_aaaaaa1'))).toBe(
+        'premium-off'
+      );
+    });
+
+    it('keeps the newer record when the older version of the site saved once more', async () => {
+      await run(checkoutEvent('sub_aaaaaa1'));
+      metaOf(client).capeswapMembership = oldRecord({
+        refundedAt: NOW_S + 5,
+        perks: false,
+        updatedAt: new Date(NOW + 5000).toISOString(),
+      });
+      expect(await move()).toEqual({ found: 1, moved: 1, failed: 0 });
+      expect(recordOf(client).premium.refundedAt).toBe(NOW_S + 5);
+      expect(metaOf(client)).not.toHaveProperty('capeswapMembership');
+    });
+
+    it('looks again until nothing is left, and says only counts in the log', async () => {
+      metaOf(client).capeswapMembership = oldRecord();
+      client.failNext = 502;
+      const lines = [];
+      const waits = [];
+      const done = await moveAll({
+        client,
+        env: ENV,
+        log: entry => lines.push(entry),
+        wait: async ms => waits.push(ms),
+      });
+      expect(done).toBe(true);
+      expect(lines).toEqual([
+        { event: 'failed', look: 1, status: 502 },
+        { event: 'look', look: 2, found: 1, moved: 1, failed: 0 },
+        { event: 'look', look: 3, found: 0, moved: 0, failed: 0 },
+      ]);
+      expect(waits).toHaveLength(2);
+    });
+
+    it('stops after a few looks when an account can not be saved', async () => {
+      metaOf(client).capeswapMembership = oldRecord();
+      client.post = async () => {
+        throw new Error('down');
+      };
+      const lines = [];
+      expect(
+        await moveAll({ client, env: ENV, log: e => lines.push(e), wait: async () => {} })
+      ).toBe(false);
+      expect(lines).toHaveLength(MAX_LOOKS + 1);
+      expect(lines[0]).toEqual({ event: 'look', look: 1, found: 1, moved: 0, failed: 1 });
+    });
   });
 });
 
