@@ -61,6 +61,7 @@ const { startCartReminder } = require('./api-util/capeswapCartReminder/job');
 const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
+const { startPrivateMove } = require('./api-util/capeswapMembership/privateMove');
 const { startPriceCheck } = require('./api-util/capeswapPriceCheck');
 const { startAlerts } = require('./api-util/capeswapAlerts');
 const { checkLabelsSetup } = require('./api-util/capeswapLabels/setup');
@@ -479,6 +480,9 @@ const server = app.listen(PORT, () => {
   // CapeSwap Rewards (new 12, 12): every few minutes, writes on each newly completed order what
   // it earned. Off unless NEW12_REWARDS_ENABLED and the Integration API keys are set.
   startRewardsJob();
+  // CapeSwap memberships: moves billing records an older version saved in the public part of an
+  // account to its private part, then stops. Off unless the Integration API keys are set.
+  startPrivateMove();
   // CapeSwap Price Check (Build 5): every few hours, reads the completed orders of the last 12
   // months and writes each one's sold record. Off unless PRICE_CHECK is "true" and the
   // Integration API keys are set.

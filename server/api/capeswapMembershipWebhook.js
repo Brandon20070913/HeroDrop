@@ -10,8 +10,10 @@
  * - Mounted before staging's password (Stripe can't type it), and the body is read as sent,
  *   because the signature is made from the exact bytes (server/index.js).
  * - It reads the subscription again from Stripe (read-only key CAPESWAP_STRIPE_BILLING_KEY) and
- *   writes the account's metadata (Integration API). If either can't be reached, it answers 500
- *   so Stripe sends the notice again later (Stripe tries for up to 3 days).
+ *   writes the account (Integration API). If either can't be reached, it answers 500 so Stripe
+ *   sends the notice again later (Stripe tries for up to 3 days).
+ * - Everyone can read an account's metadata, so only the perks' yes or no goes there. The billing
+ *   record goes in privateData (server/api-util/capeswapMembership/record.js).
  * - It never charges, refunds or cancels anything.
  */
 const { getIntegrationClient } = require('../api-util/capeswapIntegration');
@@ -19,6 +21,7 @@ const { idOf } = require('../api-util/capeswapFirsts/integration');
 const { isSignedByStripe } = require('./capeswapStripeAccountWebhook');
 const core = require('../api-util/capeswapMembership/core');
 const members = require('../api-util/capeswapMembership/members');
+const { hasPublicCopy, readMembership } = require('../api-util/capeswapMembership/record');
 const { stripeReaderFor } = require('../api-util/capeswapMembership/stripeReader');
 const { sendMembershipEmail } = require('../api-util/capeswapMembership/emails');
 
@@ -48,7 +51,8 @@ const log = entry => {
  * Applies one subscription's news to its member. Returns what happened.
  *
  * @param {Object} ctx { client, reader, now, env, sender }
- * @param {Object} params { subscriptionId, userId?, email?, changes?, email: 'joined'|'renewal'? }
+ * @param {Object} params { subscriptionId, userId?, email?, changes?, sendEmail: 'joined'|'renewal'?,
+ *   isPayment? (the notice says that a payment went through) }
  */
 const applySubscription = async (ctx, params) => {
   const { client, reader, now } = ctx;
@@ -69,6 +73,7 @@ const applySubscription = async (ctx, params) => {
     customer: info.customer,
     email,
     now,
+    env: ctx.env,
   });
   if (!user) {
     return 'no-member';
@@ -77,7 +82,9 @@ const applySubscription = async (ctx, params) => {
     // Read the account again inside the queue: an earlier notice may have just changed it
     const fresh = (await client.get('users/show', { id: idOf(user.id) }))?.data || user;
     const metadata = fresh.attributes?.profile?.metadata || {};
-    const record = metadata[core.METADATA_KEY]?.[info.plan] || null;
+    const { membership, isBroken } = readMembership(ctx.env, fresh);
+    const record = membership[info.plan] || null;
+    const perksNow = metadata[members.PERK_KEYS[info.plan]];
     const changes = { ...(params.changes ? params.changes(record, info) : {}) };
 
     // Which email this notice sends, at most once per subscription (joined) or period (renewal)
@@ -103,15 +110,20 @@ const applySubscription = async (ctx, params) => {
     if (!next) {
       return 'other-subscription';
     }
+    if (isBroken && next.perks && perksNow !== true && !params.isPayment) {
+      // The member's record was deleted or changed, so a refund on it may be missing. Perks that
+      // are off then come back only with a payment.
+      return `${info.plan}-off-record-broken`;
+    }
     if (sendKind && !next.perks) {
       // No welcome or reminder for a membership that has no perks (refunded, unpaid)
       sendKind = null;
       delete next[params.sendEmail === 'joined' ? 'confirmedFor' : 'remindedFor'];
     }
     const changed =
-      !core.isSameRecord(record, next) || metadata[members.PERK_KEYS[info.plan]] !== next.perks;
+      !core.isSameRecord(record, next) || perksNow !== next.perks || hasPublicCopy(fresh);
     if (changed) {
-      await members.saveMembership(client, fresh, info.plan, next);
+      await members.saveMembership(client, fresh, info.plan, next, ctx.env);
     }
     if (sendKind) {
       const result = await sendMembershipEmail({
@@ -170,6 +182,7 @@ const handleEvent = async (
       userId: object.client_reference_id,
       email: object.customer_details?.email || object.customer_email || null,
       sendEmail: 'joined',
+      isPayment: true,
     });
   }
 
@@ -188,6 +201,7 @@ const handleEvent = async (
       Math.floor(now / 1000);
     return applySubscription(ctx, {
       subscriptionId,
+      isPayment: type === 'invoice.paid',
       // A payment after a refund turns the perks back on
       changes: record =>
         type === 'invoice.paid' && Number.isFinite(record?.refundedAt) && paidAt > record.refundedAt
