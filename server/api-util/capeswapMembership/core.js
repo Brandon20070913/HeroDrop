@@ -4,12 +4,17 @@
  *
  * A member pays on a Stripe payment link. Stripe then tells the site (a webhook) about the
  * subscription, every change to it, each paid invoice, refunds and the coming yearly renewal.
- * The site keeps two things on the member's account, in metadata (only the marketplace can
- * write metadata, so a member can never give themselves a membership):
+ * The site keeps two things on the member's account.
+ *
+ * In metadata, which everyone can read, and only the marketplace can write (so a member can never
+ * give themselves a membership). Yes or no only, never anything about the payment:
  *
  *   premium: true | false        the perks are on (config/configHeroDropPremium.js reads it)
  *   gold: true | false           the same for Gold (config/configHeroDropGold.js)
- *   capeswapMembership: {        what the webhook knows, per plan
+ *
+ * In privateData, which only the member and this server can read (record.js reads and writes it):
+ *
+ *   capeswapMembershipRecord: {  what the webhook knows, per plan
  *     customer: 'cus_...',
  *     premium: { subscription, interval, amount, currency, status, perks, renewsOn, endsOn,
  *                refundedAt, confirmedFor, remindedFor, updatedAt },
@@ -26,7 +31,6 @@
  */
 
 const PLANS = ['premium', 'gold'];
-const METADATA_KEY = 'capeswapMembership';
 // Stripe statuses that keep the perks on. past_due: Stripe is still trying to collect.
 const PERK_STATUSES = ['active', 'trialing', 'past_due'];
 const INTERVALS = ['month', 'year'];
@@ -198,7 +202,6 @@ const invoiceOfCharge = (charge, invoices) => {
 
 module.exports = {
   PLANS,
-  METADATA_KEY,
   PERK_STATUSES,
   isId,
   idOf,
