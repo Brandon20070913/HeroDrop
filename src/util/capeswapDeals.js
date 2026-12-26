@@ -5,6 +5,7 @@ import configFeatures22 from '../config/configFeatures22';
 import configMoney from '../config/configMoney';
 import * as core from './capeswapDealsCore';
 import { useFeature22 } from './capeswapFeatures22';
+import { ownNoteOf } from './capeswapOwnNotes';
 import {
   LINE_ITEM_BUNDLE_DISCOUNT,
   LINE_ITEM_CREATOR_CODE,
@@ -124,18 +125,18 @@ export const useOwnSellerFee = now => {
   };
 };
 
-// On a creator's own metadata (server/api-util/capeswapDeals/creatorStore.js)
+// In a creator's private data (server/api-util/capeswapDeals/creatorStore.js)
 const CREATOR_KEY = 'capeswapCreator';
 const count = value => (Number.isInteger(value) && value >= 0 ? value : 0);
 
 /**
- * A creator's codes and numbers, read from their metadata (only the server writes it).
+ * A creator's codes and numbers, as the server saved them on the creator's own account.
  *
  * @param {Object} user the signed-in user
  * @returns {{ codes: Array<string>, uses: number, pending: number, creditCents: number }}
  */
 export const creatorNumbersOf = user => {
-  const saved = user?.attributes?.profile?.metadata?.[CREATOR_KEY];
+  const saved = ownNoteOf(user, CREATOR_KEY);
   return {
     codes: Array.isArray(saved?.codes) ? saved.codes.filter(c => typeof c === 'string') : [],
     uses: count(saved?.uses),

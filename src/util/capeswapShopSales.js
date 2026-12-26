@@ -14,6 +14,7 @@ import configFeatures22 from '../config/configFeatures22';
 import { fetchCurrentUser } from '../ducks/user.duck';
 import { validListingTypeParams } from './capeswapCollection';
 import * as core from './capeswapDealsCore';
+import { ownNoteOf } from './capeswapOwnNotes';
 import { getPromo } from './heroDropPromo';
 import * as log from './log';
 import { types as sdkTypes } from './sdkLoader';
@@ -107,7 +108,7 @@ export const codeProblem = (entry, saved, now) => {
 export const shopCodesOf = (currentUser, now) => {
   const profile = currentUser?.attributes?.profile || {};
   const saved = core.readShopCodes(profile.privateData?.[SHOP_CODES_KEY], configFeatures22);
-  const counts = profile.metadata?.[SHOP_CODE_USES_KEY] || {};
+  const counts = ownNoteOf(currentUser, SHOP_CODE_USES_KEY) || {};
   const day = core.today(now);
   return saved.map(c => {
     const uses = Number.isInteger(counts[c.code]) && counts[c.code] > 0 ? counts[c.code] : 0;

@@ -24,13 +24,17 @@ const answer = (body, status = 200) =>
 // The calls this page made to one of this site's own addresses (the page's header makes others)
 const callsTo = path => window.fetch.mock.calls.filter(call => `${call[0]}`.includes(path));
 
-const member = metadata => {
+const member = (privateData, metadata) => {
   const user = createCurrentUser('buyer-1');
   return {
     ...user,
     attributes: {
       ...user.attributes,
-      profile: { ...user.attributes.profile, metadata: metadata || {} },
+      profile: {
+        ...user.attributes.profile,
+        privateData: privateData || {},
+        metadata: metadata || {},
+      },
     },
   };
 };
@@ -99,6 +103,10 @@ describe('Email settings (Cart reminder email, 22 features, 11)', () => {
   it('reads what the server saved, and asks a visitor to sign in', async () => {
     expect(cartEmailsOffFor(member({ capeswapEmailOff: { cart: true } }))).toBe(true);
     expect(cartEmailsOffFor(member())).toBe(false);
+    // Switched off before the choices were kept private: still off, whatever the other place says
+    const before = { capeswapEmailOff: { cart: true } };
+    expect(cartEmailsOffFor(member({}, before))).toBe(true);
+    expect(cartEmailsOffFor(member({ capeswapEmailOff: { cart: false } }, before))).toBe(true);
     renderPage({ currentUser: member({ capeswapEmailOff: { cart: true } }) });
     expect(await screen.findByTestId('cart-emails-state')).toHaveTextContent(
       'Cart reminder emails are off.'

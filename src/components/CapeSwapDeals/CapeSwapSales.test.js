@@ -142,8 +142,8 @@ describe('CapeSwap Shop sales: what a seller may save', () => {
         { code: 'OLDCODE', percent: 10, endsAt: '2026-12-01', limit: null },
         { code: 'FULL', percent: 15, endsAt: null, limit: 2 },
       ],
+      capeswapShopCodeUses: { FIGUREFAN10: 1, FULL: 2 },
     };
-    user.attributes.profile.metadata = { capeswapShopCodeUses: { FIGUREFAN10: 1, FULL: 2 } };
     expect(shopCodesOf(user, now).map(c => [c.code, c.uses, c.state])).toEqual([
       ['FIGUREFAN10', 1, 'on'],
       ['OLDCODE', 0, 'ended'],
@@ -248,8 +248,8 @@ describe('CapeSwap Shop sales: the seller’s panel', () => {
     const user = createCurrentUser('me');
     user.attributes.profile.privateData = {
       capeswapShopCodes: [{ code: 'FIGUREFAN10', percent: 10, endsAt: null, limit: 3 }],
+      capeswapShopCodeUses: { FIGUREFAN10: 1 },
     };
-    user.attributes.profile.metadata = { capeswapShopCodeUses: { FIGUREFAN10: 1 } };
     return { ...switchesOn, user: { currentUser: user } };
   };
 

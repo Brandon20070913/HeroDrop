@@ -11,8 +11,9 @@
  *   - Seller invite reward (29): when an invited seller's order completes, their sales are
  *     counted, and at the 3rd both sellers get the lower fee.
  *
- * Every step is safe to run twice for the same order: each one leaves its own "done" mark
- * (in metadata, which only this server can write) in the same save as its change.
+ * Every step is safe to run twice for the same order: each one leaves its own "done" mark in the
+ * same save as its change (on the order in its metadata; on a member in their private data,
+ * capeswapPrivate/memberNotes.js).
  *
  * What an order got is read from its price lines, which only the server can make. The name of
  * a code is read from the order's note when the order is paid, before a buyer could change it.
@@ -20,6 +21,8 @@
 const core = require('../../../src/util/capeswapDealsCore');
 const { COMPLETED_TRANSITIONS } = require('../../../src/util/capeswapSellerStatsCore');
 const { isFeature22On } = require('../capeswapFeatures22/switches');
+const { oneAtATime } = require('../capeswapMembership/members');
+const { noteChanges, readNote } = require('../capeswapPrivate/memberNotes');
 const bundles = require('./bundles');
 const creatorStore = require('./creatorStore');
 const invites = require('./invites');
@@ -61,9 +64,6 @@ const log = entry => {
 const hasLine = (tx, code) =>
   (tx?.attributes?.lineItems || []).some(item => item?.code === code && !item.reversal);
 
-const profileOf = async (client, userId) =>
-  (await client.get('users/show', { id: userId }))?.data?.attributes?.profile || {};
-
 const withId = (list, id) => [...(list || []).filter(x => x !== id), id].slice(-MAX_SEEN);
 
 /**
@@ -96,23 +96,26 @@ const countShopCode = async ({ client, tx, txId }) => {
   if (!hasLine(tx, lines.LINE_ITEM_SHOP_CODE) || !code || !sellerId) {
     return null;
   }
-  const { metadata = {} } = await profileOf(client, sellerId);
-  const seen = Array.isArray(metadata[CODE_SEEN_KEY]) ? metadata[CODE_SEEN_KEY] : [];
-  if (seen.includes(txId)) {
-    return null;
-  }
-  const uses = metadata[core.SHOP_CODE_USES_KEY] || {};
-  await client.post('users/update_profile', {
-    id: sellerId,
-    metadata: {
-      [core.SHOP_CODE_USES_KEY]: {
-        ...uses,
-        [code]: (Number.isInteger(uses[code]) ? uses[code] : 0) + 1,
-      },
-      [CODE_SEEN_KEY]: withId(seen, txId),
-    },
+  return oneAtATime(sellerId, async () => {
+    const seller = (await client.get('users/show', { id: sellerId }))?.data;
+    const savedSeen = readNote(seller, CODE_SEEN_KEY).value;
+    const seen = Array.isArray(savedSeen) ? savedSeen : [];
+    if (seen.includes(txId)) {
+      return null;
+    }
+    const uses = readNote(seller, core.SHOP_CODE_USES_KEY).value || {};
+    await client.post('users/update_profile', {
+      id: sellerId,
+      ...noteChanges(seller, {
+        [core.SHOP_CODE_USES_KEY]: {
+          ...uses,
+          [code]: (Number.isInteger(uses[code]) ? uses[code] : 0) + 1,
+        },
+        [CODE_SEEN_KEY]: withId(seen, txId),
+      }),
+    });
+    return { event: 'shop-code-counted' };
   });
-  return { event: 'shop-code-counted' };
 };
 
 /**
@@ -120,7 +123,7 @@ const countShopCode = async ({ client, tx, txId }) => {
  * (so a later change to the code changes nothing for this order), and show the creator one
  * more order on its way.
  */
-const noteCreator = async ({ client, keeper, tx, txId }) => {
+const noteCreator = async ({ client, keeper, tx, txId, env }) => {
   if (!hasLine(tx, lines.LINE_ITEM_CREATOR_CODE)) {
     return null;
   }
@@ -140,10 +143,14 @@ const noteCreator = async ({ client, keeper, tx, txId }) => {
       },
     });
   }
-  const { totals } = await creatorStore.saveCreator(client, found.creatorId, saved =>
-    saved.pendingIds.includes(txId) || saved.creditedIds.includes(txId)
-      ? null
-      : { pendingIds: withId(saved.pendingIds, txId) }
+  const { totals } = await creatorStore.saveCreator(
+    client,
+    found.creatorId,
+    saved =>
+      saved.pendingIds.includes(txId) || saved.creditedIds.includes(txId)
+        ? null
+        : { pendingIds: withId(saved.pendingIds, txId) },
+    { keeper, env }
   );
   await creatorStore.copyTotals(keeper, found.creatorId, totals);
   return { event: 'creator-order-noted' };
@@ -153,13 +160,13 @@ const noteCreator = async ({ client, keeper, tx, txId }) => {
  * Creator codes (28), when an order completes: the creator earns the store credit, once.
  * When it is cancelled instead, the order stops counting as "on its way".
  */
-const settleCreator = async ({ client, keeper, tx, txId, completed }) => {
+const settleCreator = async ({ client, keeper, tx, txId, completed, env }) => {
   const noted = tx?.attributes?.metadata?.[ORDER_CREATOR_KEY];
   if (!noted || !creatorStore.isUuid(noted.u) || !hasLine(tx, lines.LINE_ITEM_CREATOR_CODE)) {
     return null;
   }
   const credit = Number.isInteger(noted.c) && noted.c >= 0 ? noted.c : 0;
-  const { changed, totals } = await creatorStore.saveCreator(client, noted.u, saved => {
+  const change = saved => {
     const pendingIds = saved.pendingIds.filter(id => id !== txId);
     if (!completed) {
       return pendingIds.length === saved.pendingIds.length ? null : { pendingIds };
@@ -172,6 +179,10 @@ const settleCreator = async ({ client, keeper, tx, txId, completed }) => {
           uses: saved.uses + 1,
           creditCents: saved.creditCents + credit,
         };
+  };
+  const { changed, totals } = await creatorStore.saveCreator(client, noted.u, change, {
+    keeper,
+    env,
   });
   // The admin page's copy of the numbers, brought up to date even when this order was
   // counted on an earlier read
@@ -214,7 +225,7 @@ const createOrderHandler = ({ client, keeper, env = process.env }) => ({
       ].filter(Boolean);
       for (const step of steps) {
         try {
-          const done = await step({ client, keeper, tx, txId, completed });
+          const done = await step({ client, keeper, tx, txId, completed, env });
           if (done) {
             log(done);
           }
@@ -226,7 +237,7 @@ const createOrderHandler = ({ client, keeper, env = process.env }) => ({
       const sellerId = idOf(tx?.relationships?.provider?.data?.id);
       if (completed && sellerId && isFeature22On('sellerInvites', env)) {
         try {
-          await invites.onSaleCompleted({ client, keeper, sellerId });
+          await invites.onSaleCompleted({ client, keeper, sellerId, env });
         } catch (e) {
           failed += 1;
           log({ event: 'step-failed', step: 'inviteReward', status: e?.status || null });

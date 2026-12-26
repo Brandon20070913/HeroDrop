@@ -62,14 +62,21 @@ const moveOnce = async ({ client, env = process.env }) => {
 /**
  * Looks until nothing is left, at most MAX_LOOKS times.
  *
- * @param {Object} options { client, env?, log?, wait? }
+ * @param {Object} options { client, env?, log?, wait?, lookOnce? } lookOnce: another look at the
+ *   accounts that answers the same counts (capeswapPrivate/move.js)
  * @returns {Promise<boolean>} true when no public record is left
  */
-const moveAll = async ({ client, env = process.env, log = defaultLog, wait }) => {
+const moveAll = async ({
+  client,
+  env = process.env,
+  log = defaultLog,
+  wait,
+  lookOnce = moveOnce,
+}) => {
   for (let look = 1; look <= MAX_LOOKS; look += 1) {
     let counts = null;
     try {
-      counts = await moveOnce({ client, env });
+      counts = await lookOnce({ client, env });
       log({ event: 'look', look, ...counts });
     } catch (e) {
       log({ event: 'failed', look, status: e?.status || null });
@@ -102,4 +109,4 @@ const startPrivateMove = (env = process.env) => {
   return waitQuietly(FIRST_LOOK_MS).then(() => moveAll({ client, env, wait: waitQuietly }));
 };
 
-module.exports = { MAX_LOOKS, moveAll, moveOnce, startPrivateMove };
+module.exports = { FIRST_LOOK_MS, MAX_LOOKS, moveAll, moveOnce, startPrivateMove, waitQuietly };

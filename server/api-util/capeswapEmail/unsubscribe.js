@@ -5,10 +5,12 @@
  * member's ID, the kind of email and a check code that only this server can make, so nobody
  * can switch off someone else's emails by guessing. No email address is ever in a link.
  *
- * What is switched off is saved on the member's account in metadata (which only this server
- * can write): capeswapEmailOff = { cart: true }.
+ * What is switched off is saved in the member's private data: capeswapEmailOff = { cart: true }.
+ * Everyone can read metadata, where it was until December 2026. While a copy is still there, an
+ * email is off when either of the two says so (capeswapPrivate/memberNotes.js).
  */
 const crypto = require('crypto');
+const { noteChanges, readNote } = require('../capeswapPrivate/memberNotes');
 
 const OFF_KEY = 'capeswapEmailOff';
 // The kinds of email a member can switch off
@@ -68,20 +70,17 @@ const unsubscribeHeaders = (rootUrl, userId, list, env = process.env) => ({
 /**
  * Has this member switched this kind of email off?
  *
- * @param {Object?} metadata the member's profile metadata
+ * @param {Object?} user the member, with metadata and private data
  */
-const isOff = (metadata, list) => {
-  const saved = metadata?.[OFF_KEY];
-  return !!saved && typeof saved === 'object' && saved[list] === true;
-};
+const isOff = (user, list) => readNote(user, OFF_KEY).value?.[list] === true;
 
 /**
- * What to save when a member switches a kind of email off or back on.
+ * What to save on the member's account when they switch a kind of email off or back on.
  */
-const offUpdate = (metadata, list, off) => {
-  const saved = metadata?.[OFF_KEY];
+const offUpdate = (user, list, off) => {
+  const saved = readNote(user, OFF_KEY).value;
   const kept = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-  return { [OFF_KEY]: { ...kept, [list]: off === true } };
+  return noteChanges(user, { [OFF_KEY]: { ...kept, [list]: off === true } });
 };
 
 module.exports = {

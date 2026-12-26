@@ -2,7 +2,8 @@
  * CapeSwap Cart reminder email (22 features, 11): the rules, with no call to anything.
  *
  * The server looks at every member's cart about once an hour. It keeps three notes on the
- * member's account, in metadata (which only this server can write):
+ * member's account, in private data with a check code (capeswapPrivate/memberNotes.js), because
+ * everyone can read metadata:
  *
  *   capeswapCart = {
  *     seen:   { listingId: when the server first saw the item in the cart },
@@ -19,6 +20,7 @@
  */
 const configFeatures22 = require('../../../src/config/configFeatures22');
 const { isOff } = require('../capeswapEmail/unsubscribe');
+const { readNote } = require('../capeswapPrivate/memberNotes');
 
 const CART_KEY = 'capeswapCart';
 const ID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -55,8 +57,9 @@ const timesOf = value => {
   return times;
 };
 
-const savedOf = user => {
-  const saved = user?.attributes?.profile?.metadata?.[CART_KEY];
+// Notes that were changed or taken away are not used: the 24 hours start again
+const savedOf = (user, env) => {
+  const saved = readNote(user, CART_KEY, env).value;
   const notes = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
   const lastAt =
     typeof notes.lastAt === 'string' && !Number.isNaN(Date.parse(notes.lastAt))
@@ -71,24 +74,25 @@ const savedOf = user => {
  * @param {Object} user as the Integration API returns it
  * @param {Date} now
  * @param {Object?} settings defaults to src/config/configFeatures22.js
+ * @param {Object?} env
  * @returns {Object} { skip: 'account'|'unsubscribed'|'empty' } or
  *   { stamp, seen, sent, lastAt, due, waiting }: "stamp" is true when new items were seen
  *   (the notes need saving), "due" are the items that have waited long enough, "waiting" is
  *   true when items are due but the buyer had a cart email less than 24 hours ago
  */
-const planFor = (user, now = new Date(), settings = configFeatures22) => {
-  const { banned, deleted, email, emailVerified, profile } = user?.attributes || {};
+const planFor = (user, now = new Date(), settings = configFeatures22, env = process.env) => {
+  const { banned, deleted, email, emailVerified } = user?.attributes || {};
   if (banned || deleted || typeof email !== 'string' || !email || emailVerified !== true) {
     return { skip: 'account' };
   }
-  if (isOff(profile?.metadata, 'cart')) {
+  if (isOff(user, 'cart')) {
     return { skip: 'unsubscribed' };
   }
   const cartIds = cartIdsOf(user);
   if (cartIds.length === 0) {
     return { skip: 'empty' };
   }
-  const saved = savedOf(user);
+  const saved = savedOf(user, env);
   const nowMs = now.getTime();
   const waitMs = settings.cartReminderHours * HOUR_MS;
   const seen = {};
@@ -124,7 +128,7 @@ const planFor = (user, now = new Date(), settings = configFeatures22) => {
  * @param {boolean} emailed did an email go out?
  * @param {Date} now
  * @param {Object?} settings
- * @returns {Object} the value for metadata.capeswapCart
+ * @returns {Object} the member's new notes (CART_KEY)
  */
 const notesAfter = (plan, handledIds, emailed, now = new Date(), settings = configFeatures22) => {
   const at = now.toISOString();

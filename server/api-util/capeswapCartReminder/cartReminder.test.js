@@ -20,10 +20,25 @@ const {
   tokenFor,
   unsubscribeHeaders,
 } = require('../capeswapEmail/unsubscribe');
+const { noteChanges, readNote } = require('../capeswapPrivate/memberNotes');
+const { expectMemberNotesPrivate } = require('../capeswapPrivate/publicTestHelpers');
 
 const env = { SHARETRIBE_INTEGRATION_CLIENT_SECRET: 'test-secret' };
 const ROOT = 'https://capeswap.test';
 const NOW = new Date('2026-12-09T18:00:00.000Z');
+
+// The server's own secret, for the check codes (capeswapPrivate/memberNotes.js)
+const secretBefore = process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
+beforeAll(() => {
+  process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET = 'test-secret';
+});
+afterAll(() => {
+  if (secretBefore === undefined) {
+    delete process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
+  } else {
+    process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET = secretBefore;
+  }
+});
 const hoursAgo = n => new Date(NOW.getTime() - n * 3600 * 1000).toISOString();
 
 const BUYER = '00000000-0000-4000-8000-0000000000b1';
@@ -33,7 +48,29 @@ const A = '00000000-0000-4000-8000-0000000000a1';
 const B = '00000000-0000-4000-8000-0000000000a2';
 const C = '00000000-0000-4000-8000-0000000000a3';
 
-const member = (id, { cart = [], notes, off, ...attributes } = {}) => ({
+// The account of a member with what was saved in this post
+const withSaved = (user, body) => {
+  const { profile } = user.attributes;
+  return {
+    ...user,
+    attributes: {
+      ...user.attributes,
+      profile: {
+        ...profile,
+        privateData: { ...profile.privateData, ...body.privateData },
+        metadata: { ...profile.metadata, ...body.metadata },
+      },
+    },
+  };
+};
+
+// The cart notes a post saved. Fails when they are where everyone can read them.
+const savedIn = body => {
+  expectMemberNotesPrivate(body, [A, B, C, 'seen', 'sent', 'lastAt']);
+  return body.privateData[CART_KEY];
+};
+
+const memberWith = (id, { cart = [], notes, off, ...attributes } = {}) => ({
   id: { uuid: id },
   type: 'user',
   attributes: {
@@ -44,14 +81,15 @@ const member = (id, { cart = [], notes, off, ...attributes } = {}) => ({
     ...attributes,
     profile: {
       firstName: 'Sam',
-      privateData: { cart },
-      metadata: {
-        ...(notes ? { [CART_KEY]: notes } : {}),
-        ...(off ? { [OFF_KEY]: { cart: true } } : {}),
-      },
+      privateData: { cart, ...(off ? { [OFF_KEY]: { cart: true } } : {}) },
+      metadata: {},
     },
   },
 });
+const member = (id, { notes, ...rest } = {}) => {
+  const user = memberWith(id, rest);
+  return notes ? withSaved(user, noteChanges(user, { [CART_KEY]: notes }, env)) : user;
+};
 
 const listing = (id, { title = 'Item', stock = 1, state = 'published', author = SELLER } = {}) => ({
   listing: {
@@ -102,6 +140,23 @@ describe('Cart reminder: the rules for one buyer', () => {
     // A was seen long ago but is not in the cart now: its note is dropped
     const gone = planFor(member(BUYER, { cart: [B], notes: { seen: { [A]: hoursAgo(50) } } }), NOW);
     expect(gone.seen).toEqual({ [B]: NOW.toISOString() });
+  });
+
+  it('reads notes from before they were kept private, and an email that was off stays off', () => {
+    const user = member(BUYER, { cart: [A, B] });
+    user.attributes.profile.metadata = { [CART_KEY]: { seen: { [A]: hoursAgo(24) } } };
+    expect(planFor(user, NOW, undefined, env).due).toEqual([A]);
+    user.attributes.profile.metadata[OFF_KEY] = { cart: true };
+    expect(planFor(user, NOW, undefined, env)).toEqual({ skip: 'unsubscribed' });
+    // Also when only one of the two places says off
+    user.attributes.profile.privateData[OFF_KEY] = { cart: false };
+    expect(planFor(user, NOW, undefined, env)).toEqual({ skip: 'unsubscribed' });
+  });
+
+  it('starts the 24 hours again when a member changed their notes', () => {
+    const user = member(BUYER, { cart: [A], notes: { seen: {}, sent: { [A]: hoursAgo(72) } } });
+    user.attributes.profile.privateData[CART_KEY] = { seen: { [A]: hoursAgo(72) }, sent: {} };
+    expect(planFor(user, NOW)).toMatchObject({ stamp: true, due: [], sent: {} });
   });
 
   it('skips members who can’t or don’t want to get the email', () => {
@@ -163,13 +218,18 @@ describe('Cart reminder: the unsubscribe link', () => {
   });
 
   it('is saved per kind of email, keeping the other kinds as they are', () => {
-    expect(isOff({}, 'cart')).toBe(false);
-    expect(isOff({ [OFF_KEY]: { cart: true } }, 'cart')).toBe(true);
-    expect(offUpdate({ [OFF_KEY]: { news: true } }, 'cart', true)).toEqual({
-      [OFF_KEY]: { news: true, cart: true },
+    const user = profile => ({ id: BUYER, attributes: { profile } });
+    const saved = off => user({ privateData: { [OFF_KEY]: off } });
+    expect(isOff(user({}), 'cart')).toBe(false);
+    expect(isOff(saved({ cart: true }), 'cart')).toBe(true);
+    expect(isOff(user({ metadata: { [OFF_KEY]: { cart: true } } }), 'cart')).toBe(true);
+    expect(offUpdate(saved({ news: true }), 'cart', true)).toEqual({
+      privateData: { [OFF_KEY]: { news: true, cart: true } },
+      metadata: { [OFF_KEY]: null },
     });
-    expect(offUpdate({ [OFF_KEY]: { cart: true } }, 'cart', false)).toEqual({
-      [OFF_KEY]: { cart: false },
+    expect(offUpdate(saved({ cart: true }), 'cart', false)).toEqual({
+      privateData: { [OFF_KEY]: { cart: false } },
+      metadata: { [OFF_KEY]: null },
     });
   });
 });
@@ -289,7 +349,7 @@ describe('Cart reminder: one look at the carts', () => {
         return { ok: true };
       }),
     };
-    return { client, sender, posts, sent };
+    return { client, sender, posts, sent, members };
   };
   const look = (w, extra = {}) =>
     runOnce({
@@ -317,21 +377,16 @@ describe('Cart reminder: one look at the carts', () => {
     expect(w.sent[0].text).toContain('- Ring, $25.00');
     expect(w.sent[0].headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(w.sent[0].notesSavedFirst).toBe(1);
-    expect(w.posts).toEqual([
-      {
-        path: 'users/update_profile',
-        body: {
-          id: BUYER,
-          metadata: {
-            [CART_KEY]: {
-              seen: { [B]: hoursAgo(3) },
-              sent: { [A]: NOW.toISOString() },
-              lastAt: NOW.toISOString(),
-            },
-          },
-        },
-      },
-    ]);
+    expect(w.posts).toHaveLength(1);
+    expect(w.posts[0]).toMatchObject({ path: 'users/update_profile', body: { id: BUYER } });
+    expect(savedIn(w.posts[0].body)).toEqual({
+      seen: { [B]: hoursAgo(3) },
+      sent: { [A]: NOW.toISOString() },
+      lastAt: NOW.toISOString(),
+    });
+    // The next look can read them
+    const next = withSaved(w.members[0], w.posts[0].body);
+    expect(readNote(next, CART_KEY, env).value).toEqual(savedIn(w.posts[0].body));
   });
 
   it('only notes the time for an item it sees for the first time', async () => {
@@ -339,7 +394,7 @@ describe('Cart reminder: one look at the carts', () => {
     const counts = await look(w);
     expect(counts).toMatchObject({ carts: 1, seen: 1, emailed: 0 });
     expect(w.sent).toEqual([]);
-    expect(w.posts[0].body.metadata[CART_KEY]).toEqual({
+    expect(savedIn(w.posts[0].body)).toEqual({
       seen: { [A]: NOW.toISOString() },
       sent: {},
     });
@@ -369,8 +424,8 @@ describe('Cart reminder: one look at the carts', () => {
     expect(counts).toMatchObject({ emailed: 0, skipped: 1 });
     expect(w.sent).toEqual([]);
     // They are written down all the same, so they are not looked up again every hour
-    expect(Object.keys(w.posts[0].body.metadata[CART_KEY].sent).sort()).toEqual([A, B, C]);
-    expect(w.posts[0].body.metadata[CART_KEY]).not.toHaveProperty('lastAt');
+    expect(Object.keys(savedIn(w.posts[0].body).sent).sort()).toEqual([A, B, C]);
+    expect(savedIn(w.posts[0].body)).not.toHaveProperty('lastAt');
   });
 
   it('sends nothing for an item the buyer already bought', async () => {
@@ -418,7 +473,7 @@ describe('Cart reminder: one look at the carts', () => {
     await look(w);
     expect(w.sent).toHaveLength(1);
     // The next looks read what the first one wrote
-    const saved = w.posts[0].body.metadata[CART_KEY];
+    const saved = savedIn(w.posts[0].body);
     for (const hours of [1, 30, 300]) {
       const next = world({
         members: [member(BUYER, { cart: [A], notes: saved })],
@@ -485,12 +540,12 @@ describe('Cart reminder: one look at the carts', () => {
     // The second buyer's note was taken back: the item is still waiting, not "sent"
     const notesOfSecond = w.posts.filter(post => post.body.id === OTHER);
     expect(notesOfSecond).toHaveLength(2);
-    const last = notesOfSecond[1].body.metadata[CART_KEY];
+    const last = savedIn(notesOfSecond[1].body);
     expect(last.sent[A]).toBeUndefined();
     expect(last.seen[A]).toBe(hoursAgo(25));
     expect(last.lastAt).toBeUndefined();
     // The first buyer's note stays
-    const first = w.posts.find(post => post.body.id === BUYER).body.metadata[CART_KEY];
+    const first = savedIn(w.posts.find(post => post.body.id === BUYER).body);
     expect(first.sent[A]).toBe(NOW.toISOString());
   });
 

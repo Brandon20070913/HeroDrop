@@ -203,6 +203,13 @@ describe('CapeSwap deals: a typed code', () => {
     ).toBe('ended');
     expect(
       await ask(
+        clientWith({ capeswapShopCodes: codes, capeswapShopCodeUses: { FIGUREFAN10: 3 } }),
+        'FIGUREFAN10'
+      )
+    ).toBe('usedUp');
+    // Counted before the counts were kept private
+    expect(
+      await ask(
         clientWith({ capeswapShopCodes: codes }, { capeswapShopCodeUses: { FIGUREFAN10: 3 } }),
         'FIGUREFAN10'
       )

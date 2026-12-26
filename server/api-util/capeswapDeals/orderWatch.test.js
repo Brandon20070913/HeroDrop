@@ -3,6 +3,7 @@
  */
 const watch = require('./orderWatch');
 const lines = require('./lines');
+const { expectMemberNotesPrivate } = require('../capeswapPrivate/publicTestHelpers');
 
 const SELLER = '6b1260c9-5fc6-4123-ac37-32b8a7061aaa';
 const CREATOR = '6b126070-0000-4000-8000-00000000000c';
@@ -15,11 +16,16 @@ const ALL_ON = {
   FEATURE_SHOP_SALES_ENABLED: 'true',
   FEATURE_CREATOR_CODES_ENABLED: 'true',
   FEATURE_SELLER_INVITES_ENABLED: 'true',
+  SHARETRIBE_INTEGRATION_CLIENT_SECRET: 'test-secret',
 };
 
-// Keeps users' and orders' metadata like Sharetribe does
+// Keeps users' and orders' metadata, and users' private data, like Sharetribe does
 const fakeClient = ({ users = {}, txs = {} } = {}) => {
-  const store = { users: JSON.parse(JSON.stringify(users)), txs: JSON.parse(JSON.stringify(txs)) };
+  const store = {
+    users: JSON.parse(JSON.stringify(users)),
+    txs: JSON.parse(JSON.stringify(txs)),
+    privateData: {},
+  };
   const posts = [];
   return {
     store,
@@ -29,7 +35,12 @@ const fakeClient = ({ users = {}, txs = {} } = {}) => {
         return {
           data: {
             id: query.id,
-            attributes: { profile: { metadata: store.users[query.id] || {} } },
+            attributes: {
+              profile: {
+                metadata: store.users[query.id] || {},
+                privateData: store.privateData[query.id] || {},
+              },
+            },
           },
         };
       }
@@ -44,7 +55,10 @@ const fakeClient = ({ users = {}, txs = {} } = {}) => {
     post: async (path, body) => {
       posts.push({ path, body });
       if (path === 'users/update_profile') {
+        // Codes, credit and order IDs are nobody else's business
+        expectMemberNotesPrivate(body, ['FIGUREFAN10', 'CAPEFAN', TX]);
         store.users[body.id] = { ...(store.users[body.id] || {}), ...body.metadata };
+        store.privateData[body.id] = { ...(store.privateData[body.id] || {}), ...body.privateData };
       }
       if (path === 'transactions/update_metadata') {
         store.txs[body.id] = { ...(store.txs[body.id] || {}), ...body.metadata };
@@ -130,8 +144,8 @@ describe('CapeSwap order watcher: a seller’s code', () => {
     });
     await run(client, [paid]);
     await run(client, [paid]);
-    expect(client.store.users[SELLER].capeswapShopCodeUses).toEqual({ FIGUREFAN10: 3 });
-    expect(client.store.users[SELLER].capeswapShopCodeSeen).toEqual([TX]);
+    expect(client.store.privateData[SELLER].capeswapShopCodeUses).toEqual({ FIGUREFAN10: 3 });
+    expect(client.store.privateData[SELLER].capeswapShopCodeSeen).toEqual([TX]);
   });
 
   it('is not counted from a note alone: the order needs the code’s price line', async () => {
@@ -160,7 +174,10 @@ describe('CapeSwap order watcher: a creator’s code', () => {
     await run(client, [paid], { keeper });
     await run(client, [paid], { keeper });
     expect(client.store.txs[TX]).toEqual(noted);
-    expect(client.store.users[CREATOR].capeswapCreator).toEqual({ pendingIds: [TX], pending: 1 });
+    expect(client.store.privateData[CREATOR].capeswapCreator).toEqual({
+      pendingIds: [TX],
+      pending: 1,
+    });
   });
 
   it('gives the store credit when the order completes, once', async () => {
@@ -171,7 +188,7 @@ describe('CapeSwap order watcher: a creator’s code', () => {
     });
     await run(client, [completed], { keeper });
     await run(client, [completed], { keeper });
-    expect(client.store.users[CREATOR].capeswapCreator).toEqual({
+    expect(client.store.privateData[CREATOR].capeswapCreator).toEqual({
       codes: ['CAPEFAN'],
       pendingIds: [],
       pending: 0,
@@ -188,7 +205,10 @@ describe('CapeSwap order watcher: a creator’s code', () => {
     await run(client, [event('transition/cancel', { lineItems: creatorLines, metadata: noted })], {
       keeper,
     });
-    expect(client.store.users[CREATOR].capeswapCreator).toEqual({ pendingIds: [], pending: 0 });
+    expect(client.store.privateData[CREATOR].capeswapCreator).toEqual({
+      pendingIds: [],
+      pending: 0,
+    });
   });
 
   it('gives nothing from a note the server did not write', async () => {

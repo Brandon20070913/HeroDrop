@@ -12,6 +12,7 @@ import {
   readStoredInvite,
   storeInvite,
 } from '../../util/capeswapInvite';
+import { ownNoteOf } from '../../util/capeswapOwnNotes';
 
 import css from './CapeSwapDeals.module.css';
 
@@ -28,7 +29,7 @@ const InviteKeeper = () => {
   const isAuthenticated = useSelector(state => state.auth?.isAuthenticated === true);
   const currentUser = useSelector(state => state.user?.currentUser);
   const userId = currentUser?.id?.uuid;
-  const hasInviter = !!currentUser?.attributes?.profile?.metadata?.[INVITE_KEY];
+  const hasInviter = !!ownNoteOf(currentUser, INVITE_KEY);
 
   // A member who is already signed in can't be invited any more
   useEffect(() => {

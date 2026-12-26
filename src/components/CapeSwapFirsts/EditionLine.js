@@ -28,9 +28,9 @@ const EditionLine = props => {
   if (!isOn || !listing) {
     return null;
   }
-  const { publicData = {}, metadata = {} } = listing.attributes || {};
+  const { publicData = {}, metadata = {}, privateData } = listing.attributes || {};
 
-  const hold = isOwnListing ? editionHoldOf(metadata) : null;
+  const hold = isOwnListing ? editionHoldOf(metadata, privateData) : null;
   if (hold) {
     const id =
       hold.status === 'pending'

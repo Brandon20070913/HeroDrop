@@ -12,9 +12,9 @@ const { screen, waitFor, fireEvent } = testingLibrary;
 
 const CREATOR = '6b126070-7743-46ae-ae02-e562907cb120';
 
-const stateWith = metadata => {
+const stateWith = privateData => {
   const user = createCurrentUser('me');
-  user.attributes.profile.metadata = metadata;
+  user.attributes.profile.privateData = privateData;
   return {
     auth: { isAuthenticated: true },
     user: { currentUser: user },
@@ -25,7 +25,7 @@ const stateWith = metadata => {
 describe('CapeSwap Creator codes: the creator’s page', () => {
   it('reads only whole numbers that are not below zero', () => {
     const user = createCurrentUser('me');
-    user.attributes.profile.metadata = {
+    user.attributes.profile.privateData = {
       capeswapCreator: { codes: ['CAPEFAN', 7], uses: 2, pending: -1, creditCents: '900' },
     };
     expect(creatorNumbersOf(user)).toEqual({

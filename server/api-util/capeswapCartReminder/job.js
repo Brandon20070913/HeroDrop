@@ -23,6 +23,8 @@ const { createSender, emailSettings } = require('../capeswapEmail/sender');
 const { CART_KEY, planFor, notesAfter, notesWhenSeen } = require('./plan');
 const { buildCartEmail } = require('./email');
 const { isBuyingClosed } = require('../capeswapLaunchMode');
+const { oneAtATime } = require('../capeswapMembership/members');
+const { noteChanges } = require('../capeswapPrivate/memberNotes');
 
 const RUN_KEY = 'capeswapCartReminderRun';
 // (CapeSwap offers, Build 6: an accepted offer's payment is a paid step too)
@@ -35,6 +37,16 @@ const idOf = ref => (ref && typeof ref === 'object' ? ref.uuid || ref.id : ref) 
 
 const log = entry => {
   console.log(`[capeswap-cart-reminder] ${JSON.stringify(entry)}`); // eslint-disable-line no-console
+};
+
+const saveNotes = (client, user, notes, env) => {
+  const id = idOf(user.id);
+  return oneAtATime(id, () =>
+    client.post('users/update_profile', {
+      id,
+      ...noteChanges(user, { [CART_KEY]: notes }, env),
+    })
+  );
 };
 
 /**
@@ -96,10 +108,7 @@ const remindBuyer = async ({ client, sender, user, plan, now, rootUrl, postalAdd
   if (sender.dryRun) {
     // A practice run marks nothing, so the real reminder can still go out later
     if (plan.stamp) {
-      await client.post('users/update_profile', {
-        id: userId,
-        metadata: { [CART_KEY]: notesWhenSeen(plan) },
-      });
+      await saveNotes(client, user, notesWhenSeen(plan), env);
     }
     if (listings.length > 0) {
       await sender.send(
@@ -117,10 +126,7 @@ const remindBuyer = async ({ client, sender, user, plan, now, rootUrl, postalAdd
   }
   const emailed = listings.length > 0;
   // The note first: an item that is written down is never emailed about again
-  await client.post('users/update_profile', {
-    id: userId,
-    metadata: { [CART_KEY]: notesAfter(plan, plan.due, emailed, now) },
-  });
+  await saveNotes(client, user, notesAfter(plan, plan.due, emailed, now), env);
   if (!emailed) {
     return 'skipped';
   }
@@ -149,10 +155,7 @@ const remindBuyer = async ({ client, sender, user, plan, now, rootUrl, postalAdd
   if (result?.notSent && result.stop) {
     // The service took nothing, and not because of this email. The note is taken back, so
     // this buyer is reminded once the service sends again.
-    await client.post('users/update_profile', {
-      id: userId,
-      metadata: { [CART_KEY]: notesWhenSeen(plan) },
-    });
+    await saveNotes(client, user, notesWhenSeen(plan), env);
     return { halted: result.stop };
   }
   // Refused for good, or nobody knows whether it went out: the note stays, so there is never
@@ -204,7 +207,7 @@ const runOnce = async options => {
     totalPages = response?.meta?.totalPages || 1;
     for (const user of response?.data || []) {
       counts.members += 1;
-      const plan = planFor(user, now, settings);
+      const plan = planFor(user, now, settings, env);
       if (plan.skip) {
         continue;
       }
@@ -215,10 +218,7 @@ const runOnce = async options => {
       try {
         if (plan.due.length === 0) {
           if (plan.stamp) {
-            await client.post('users/update_profile', {
-              id: idOf(user.id),
-              metadata: { [CART_KEY]: notesWhenSeen(plan) },
-            });
+            await saveNotes(client, user, notesWhenSeen(plan), env);
             counts.seen += 1;
           }
           continue;

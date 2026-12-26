@@ -8,7 +8,12 @@
  *
  * Sharetribe allows about 1 read a second and 1 write every 2 seconds in Dev and Test, so the
  * client waits between calls, and tries again a few times when Sharetribe says "too many".
+ *
+ * Private notes on a listing (reports, the team's notes) are sealed here before they are sent, and
+ * opened when they are read (capeswapPrivate/listingNotes.js): everyone can read a listing's
+ * metadata. getAsSaved reads what Sharetribe has, without opening anything.
  */
+const { openAnswer, sealListingUpdate } = require('../capeswapPrivate/listingNotes');
 
 const AUTH_URL = 'https://flex-api.sharetribe.com/v1/auth/token';
 const API_URL = 'https://flex-integ-api.sharetribe.com/v1/integration_api/';
@@ -63,7 +68,7 @@ const toQueryString = query =>
  * @param {Function?} options.transport tests only: (url, options) => Promise<Response>
  * @param {Function?} options.wait tests only: (ms) => Promise
  * @param {Function?} options.now tests only: () => milliseconds
- * @returns {{ get: Function, post: Function }}
+ * @returns {{ get: Function, post: Function, getAsSaved: Function }}
  */
 const createIntegrationClient = options => {
   const {
@@ -78,6 +83,7 @@ const createIntegrationClient = options => {
     throw new IntegrationApiError('The Integration API keys are not set.', 0);
   }
 
+  const env = { SHARETRIBE_INTEGRATION_CLIENT_SECRET: clientSecret };
   let token = null; // { accessToken, expiresAt }
   const lastCall = { GET: 0, POST: 0 };
 
@@ -161,8 +167,12 @@ const createIntegrationClient = options => {
   };
 
   return {
-    get: (path, query) => call('GET', path, { query }),
-    post: (path, body, query, options) => call('POST', path, { body, query, ...options }),
+    get: async (path, query) => openAnswer(env, await call('GET', path, { query })),
+    getAsSaved: (path, query) => call('GET', path, { query }),
+    post: async (path, body, query, options) => {
+      const sent = path === 'listings/update' ? sealListingUpdate(env, body) : body;
+      return openAnswer(env, await call('POST', path, { body: sent, query, ...options }));
+    },
   };
 };
 

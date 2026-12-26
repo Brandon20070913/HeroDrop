@@ -25,8 +25,9 @@ const stateWith = (currentUser, on = true) => ({
   capeswapFeatures22: { switches: { sellerInvites: on } },
 });
 
-const userWith = metadata => {
+const userWith = (privateData, metadata = {}) => {
   const user = createCurrentUser('me');
+  user.attributes.profile.privateData = privateData;
   user.attributes.profile.metadata = metadata;
   return user;
 };
@@ -88,17 +89,18 @@ describe('CapeSwap Seller invite reward: the link', () => {
 
 describe('CapeSwap Seller invite reward: the seller’s panel', () => {
   it('shows the link, the progress of invited sellers and a running lower fee', () => {
-    const user = userWith({
-      capeswapInvited: {
-        [OTHER]: { at: '2026-12-01T00:00:00.000Z', sales: 2 },
-        [INVITER]: {
-          at: '2026-11-01T00:00:00.000Z',
-          sales: 3,
-          rewardedAt: '2026-11-20T00:00:00.000Z',
-        },
+    const capeswapInvited = {
+      [OTHER]: { at: '2026-12-01T00:00:00.000Z', sales: 2 },
+      [INVITER]: {
+        at: '2026-11-01T00:00:00.000Z',
+        sales: 3,
+        rewardedAt: '2026-11-20T00:00:00.000Z',
       },
-      capeswapFeeBreak: { until: '2099-01-19T00:00:00.000Z' },
-    });
+    };
+    const user = userWith(
+      { capeswapInvited },
+      { capeswapFeeBreak: { until: '2099-01-19T00:00:00.000Z' } }
+    );
     render(<InvitePanel />, { initialState: stateWith(user) });
     expect(screen.getByLabelText('HeroDrop.invite.linkLabel').value).toMatch(
       /\/signup\?invite=me$/

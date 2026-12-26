@@ -63,6 +63,7 @@ const { startListingStats } = require('./api-util/capeswapListingStats');
 const { startAwayMode } = require('./api-util/capeswapAway');
 const { startRewardsJob } = require('./api-util/capeswapNew12/rewardsJob');
 const { startPrivateMove } = require('./api-util/capeswapMembership/privateMove');
+const { startNotesMove } = require('./api-util/capeswapPrivate/move');
 const { startPriceCheck } = require('./api-util/capeswapPriceCheck');
 const { startAlerts } = require('./api-util/capeswapAlerts');
 const { checkLabelsSetup } = require('./api-util/capeswapLabels/setup');
@@ -495,6 +496,9 @@ const server = app.listen(PORT, () => {
   // CapeSwap memberships: moves billing records an older version saved in the public part of an
   // account to its private part, then stops. Off unless the Integration API keys are set.
   startPrivateMove();
+  // CapeSwap private notes: takes what an older version noted about members and listings out of
+  // the public part of the account or listing, then stops. Same keys.
+  startNotesMove();
   // CapeSwap Price Check (Build 5): every few hours, reads the completed orders of the last 12
   // months and writes each one's sold record. Off unless PRICE_CHECK is "true" and the
   // Integration API keys are set.
