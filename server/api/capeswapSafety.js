@@ -86,7 +86,7 @@ const linksStatus = async (req, res) => {
     return null;
   }
   return sendOk(res, {
-    links: links.linksForOwner(metadataOf(who.user)),
+    links: links.linksForOwner(who.user),
     platforms: links.PLATFORMS,
     // false: a request can't reach the owner yet (ADMIN_USER_IDS is not set on the server)
     ready: !!getIntegrationClient() && !!getKeeper(),

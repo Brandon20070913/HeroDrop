@@ -8,6 +8,7 @@ import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { feeBreakOf } from '../../util/capeswapDeals';
 import { INVITE_KEY, INVITED_KEY } from '../../util/capeswapDealsCore';
 import { inviteLinkFor } from '../../util/capeswapInvite';
+import { ownNoteOf } from '../../util/capeswapOwnNotes';
 import { PillButton } from '../CapeSwapOneTap/CapeSwapOneTap';
 
 import css from './CapeSwapDeals.module.css';
@@ -22,7 +23,7 @@ const dayOf = (intl, iso) => {
 /**
  * CapeSwap Seller invite reward (22 features, 29): a seller's invite link, the sellers who
  * joined through it with their progress, and the seller's own lower fee when they have one.
- * Everything shown is read from the seller's metadata, which only the server writes.
+ * Everything shown is what the server saved on the seller's own account.
  *
  * @component
  * @returns {JSX.Element|null}
@@ -36,7 +37,6 @@ const InvitePanel = () => {
   if (!userId) {
     return null;
   }
-  const metadata = currentUser.attributes?.profile?.metadata || {};
   const link = inviteLinkFor(config.marketplaceRootURL, userId);
   const needed = configFeatures22.inviteSalesNeeded;
   const numbers = {
@@ -45,13 +45,13 @@ const InvitePanel = () => {
     usualPercent: configMoney.sellerFeePercent,
     days: configFeatures22.inviteRewardDays,
   };
-  const saved = metadata[INVITED_KEY];
+  const saved = ownNoteOf(currentUser, INVITED_KEY);
   const invited = Object.keys(saved && typeof saved === 'object' ? saved : {})
     .map(id => ({ id, ...saved[id] }))
     .filter(entry => typeof entry.at === 'string')
     .sort((a, b) => (a.at < b.at ? 1 : -1));
   const feeBreak = feeBreakOf(currentUser);
-  const ownInvite = metadata[INVITE_KEY];
+  const ownInvite = ownNoteOf(currentUser, INVITE_KEY);
 
   const copy = () => {
     const done = () => {

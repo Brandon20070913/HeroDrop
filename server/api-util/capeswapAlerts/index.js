@@ -340,14 +340,8 @@ const createAlerts = options => {
   // ---------------- Emails ---------------- //
 
   const mayEmail = user => {
-    const { banned, deleted, email, emailVerified, profile } = user?.attributes || {};
-    return (
-      !banned &&
-      !deleted &&
-      isText(email) &&
-      emailVerified === true &&
-      !isOff(profile?.metadata, 'alerts')
-    );
+    const { banned, deleted, email, emailVerified } = user?.attributes || {};
+    return !banned && !deleted && isText(email) && emailVerified === true && !isOff(user, 'alerts');
   };
 
   // The finds of an email, by what they were found for, with the listings as they are now.

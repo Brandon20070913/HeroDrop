@@ -2,17 +2,33 @@
  * CapeSwap creator codes (22 features, 28): making, removing and listing codes.
  */
 const store = require('./creatorStore');
+const { expectMemberNotesPrivate } = require('../capeswapPrivate/publicTestHelpers');
 
 const CREATOR = '6b126070-7743-46ae-ae02-e562907cb120';
 const OTHER = '6b126070-0000-4000-8000-00000000000c';
 const now = new Date('2026-12-15T20:00:00Z');
 
-// Keeps users' metadata like Sharetribe does (a save replaces the top-level keys it names)
+// The server's own secret, for the check codes (capeswapPrivate/memberNotes.js)
+const secretBefore = process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
+beforeAll(() => {
+  process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET = 'test-secret';
+});
+afterAll(() => {
+  if (secretBefore === undefined) {
+    delete process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
+  } else {
+    process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET = secretBefore;
+  }
+});
+
+// Keeps users' data like Sharetribe does (a save replaces the top-level keys it names)
 const fakeClient = (users = {}) => {
   const metadata = JSON.parse(JSON.stringify(users));
+  const privateData = {};
   const posts = [];
   return {
     metadata,
+    privateData,
     posts,
     get: async (path, query) => {
       if (!(query.id in metadata)) {
@@ -26,14 +42,20 @@ const fakeClient = (users = {}) => {
           id: query.id,
           attributes: {
             banned,
-            profile: { displayName: 'Cape Fan', metadata: metadata[query.id] },
+            profile: {
+              displayName: 'Cape Fan',
+              metadata: metadata[query.id],
+              privateData: privateData[query.id] || {},
+            },
           },
         },
       };
     },
     post: async (path, body) => {
       posts.push({ path, body });
+      expectMemberNotesPrivate(body, ['CAPEFAN', 'creditCents']);
       metadata[body.id] = { ...(metadata[body.id] || {}), ...body.metadata };
+      privateData[body.id] = { ...(privateData[body.id] || {}), ...body.privateData };
       return { data: {} };
     },
   };
@@ -74,7 +96,7 @@ describe('CapeSwap creator codes: making a code', () => {
     expect(keeper.notes[store.CODES_KEY].codes).toEqual({
       CAPEFAN: { u: CREATOR, c: 700, n: 'Cape Fan', at: now.toISOString() },
     });
-    expect(client.metadata[CREATOR].capeswapCreator).toEqual({ codes: ['CAPEFAN'], pending: 0 });
+    expect(client.privateData[CREATOR].capeswapCreator).toEqual({ codes: ['CAPEFAN'], pending: 0 });
     expect(await store.findCode(keeper, 'capefan')).toEqual({
       code: 'CAPEFAN',
       creatorId: CREATOR,
@@ -86,7 +108,7 @@ describe('CapeSwap creator codes: making a code', () => {
     const earned = { codes: ['OLD'], uses: 2, creditCents: 1000, pendingIds: ['a'], pending: 1 };
     const client = fakeClient({ [CREATOR]: { capeswapCreator: earned } });
     await make(client, fakeKeeper());
-    expect(client.metadata[CREATOR].capeswapCreator).toEqual({
+    expect(client.privateData[CREATOR].capeswapCreator).toEqual({
       ...earned,
       codes: ['OLD', 'CAPEFAN'],
     });
@@ -120,6 +142,26 @@ describe('CapeSwap creator codes: making a code', () => {
   });
 });
 
+describe('CapeSwap creator codes: numbers a creator changed', () => {
+  // Members can write their own private data, and the credit is money
+  it('are not used: the server reads them back from the admin notebook', async () => {
+    const client = fakeClient({ [CREATOR]: {} });
+    const keeper = fakeKeeper();
+    await make(client, keeper);
+    const count = saved => ({ uses: saved.uses + 1, creditCents: saved.creditCents + 700 });
+    const { totals } = await store.saveCreator(client, CREATOR, count, { keeper });
+    await store.copyTotals(keeper, CREATOR, totals);
+
+    client.privateData[CREATOR].capeswapCreator.creditCents = 999900;
+    const next = await store.saveCreator(client, CREATOR, count, { keeper });
+    expect(next.totals).toEqual({ codes: ['CAPEFAN'], uses: 2, creditCents: 1400, pending: 0 });
+
+    delete client.privateData[CREATOR].capeswapCreator;
+    const last = await store.saveCreator(client, CREATOR, () => null, { keeper });
+    expect(last.totals.creditCents).toBe(700);
+  });
+});
+
 describe('CapeSwap creator codes: removing and listing', () => {
   it('takes the code away and leaves the creator’s numbers', async () => {
     const client = fakeClient({ [CREATOR]: {} });
@@ -128,7 +170,7 @@ describe('CapeSwap creator codes: removing and listing', () => {
     await store.saveCreator(client, CREATOR, () => ({ uses: 3, creditCents: 2100 }));
     expect(await store.removeCode({ client, keeper, code: 'capefan' })).toEqual({ ok: true });
     expect(await store.findCode(keeper, 'CAPEFAN')).toBe(null);
-    expect(client.metadata[CREATOR].capeswapCreator).toEqual({
+    expect(client.privateData[CREATOR].capeswapCreator).toEqual({
       codes: [],
       uses: 3,
       creditCents: 2100,

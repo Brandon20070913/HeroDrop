@@ -6,10 +6,11 @@
  * enough sales (3), both sellers pay a lower fee (5%) for a while (60 days). The numbers are
  * in src/config/configFeatures22.js.
  *
- * Everything is kept in user metadata, which only this server can write (through the
- * Integration API):
+ * Who invited whom is in each member's private data, with a check code that only this server can
+ * make (capeswapPrivate/memberNotes.js). A note that was changed or taken away earns nothing:
  *   - on the invited seller: capeswapInvite { by, at, rewardedAt? }
  *   - on the inviter: capeswapInvited { [invited user's ID]: { at, sales, rewardedAt? } }
+ * In user metadata, which everyone can read and only this server can write:
  *   - on both, once earned: capeswapFeeBreak { until }, which the price lines read
  *     (server/api-util/capeswapDeals/resolve.js)
  *
@@ -19,6 +20,8 @@ const configFeatures22 = require('../../../src/config/configFeatures22');
 const core = require('../../../src/util/capeswapDealsCore');
 const { isCompletedOrder } = require('../../../src/util/capeswapSellerStatsCore');
 const { fetchSellerOrders } = require('../capeswapSellerStats/recountSeller');
+const { oneAtATime } = require('../capeswapMembership/members');
+const { noteChanges, readNote, wasSaved } = require('../capeswapPrivate/memberNotes');
 const { isUuid } = require('./creatorStore');
 
 const STATS_KEY = 'capeswapInviteStats';
@@ -32,14 +35,31 @@ const log = entry => {
 
 const metadataOf = user => user?.attributes?.profile?.metadata || {};
 
-const inviteOf = metadata => {
-  const saved = metadata?.[core.INVITE_KEY];
+const inviteOf = (user, env) => {
+  const saved = readNote(user, core.INVITE_KEY, env).value;
   return saved && isUuid(saved.by) ? saved : null;
 };
 
-const invitedOf = metadata => {
-  const saved = metadata?.[core.INVITED_KEY];
-  return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+// null when the inviter changed the list or took it away: nothing is built on it any more
+const invitedOf = (user, env) => {
+  const { value, isBroken } = readNote(user, core.INVITED_KEY, env);
+  if (isBroken) {
+    return null;
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+};
+
+// Saves notes on a member, and metadata that belongs to the same change
+const saveNotes = (client, user, notes, env, metadata = {}) => {
+  const id = idOf(user.id);
+  const changes = noteChanges(user, notes, env);
+  return oneAtATime(id, () =>
+    client.post('users/update_profile', {
+      id,
+      privateData: changes.privateData,
+      metadata: { ...changes.metadata, ...metadata },
+    })
+  );
 };
 
 const countStat = async (keeper, name) => {
@@ -76,10 +96,12 @@ const readStats = async keeper => {
  * @param {string} params.inviterId the user ID from the invite link
  * @param {Date?} params.now
  * @param {Object?} params.settings defaults to src/config/configFeatures22.js
+ * @param {Object?} params.env
  * @returns {Promise<{ ok: boolean, error?: string, already?: boolean }>}
  */
 const claimInvite = async params => {
   const { client, keeper, user, inviterId, now = new Date(), settings = configFeatures22 } = params;
+  const { env = process.env } = params;
   const userId = idOf(user?.id);
   if (!client) {
     return { ok: false, error: 'setup-needed' };
@@ -87,7 +109,8 @@ const claimInvite = async params => {
   if (!userId || !isUuid(inviterId) || inviterId.toLowerCase() === `${userId}`.toLowerCase()) {
     return { ok: false, error: 'bad-request' };
   }
-  if (inviteOf(metadataOf(user))) {
+  // Also when the member changed the note or took it away: one invite for an account, ever
+  if (wasSaved(user, core.INVITE_KEY, env)) {
     return { ok: true, already: true };
   }
   const createdAt = new Date(user?.attributes?.createdAt).getTime();
@@ -103,19 +126,18 @@ const claimInvite = async params => {
     }
   }
   const gone = !inviter || inviter.attributes?.banned || inviter.attributes?.deleted;
-  const invited = invitedOf(metadataOf(inviter));
-  if (gone || Object.keys(invited).length >= settings.inviteMaxInvited) {
+  const invited = gone ? null : invitedOf(inviter, env);
+  if (!invited || Object.keys(invited).length >= settings.inviteMaxInvited) {
     return { ok: false, error: 'not-found' };
   }
   const at = now.toISOString();
-  await client.post('users/update_profile', {
-    id: userId,
-    metadata: { [core.INVITE_KEY]: { by: idOf(inviter.id), at } },
-  });
-  await client.post('users/update_profile', {
-    id: idOf(inviter.id),
-    metadata: { [core.INVITED_KEY]: { ...invited, [userId]: { at, sales: 0 } } },
-  });
+  await saveNotes(client, user, { [core.INVITE_KEY]: { by: idOf(inviter.id), at } }, env);
+  await saveNotes(
+    client,
+    inviter,
+    { [core.INVITED_KEY]: { ...invited, [userId]: { at, sales: 0 } } },
+    env
+  );
   await countStat(keeper, 'claimed');
   log({ event: 'claimed' });
   return { ok: true };
@@ -135,20 +157,22 @@ const claimInvite = async params => {
  * @param {string} params.sellerId the seller of the completed order
  * @param {Date?} params.now
  * @param {Object?} params.settings defaults to src/config/configFeatures22.js
+ * @param {Object?} params.env
  * @returns {Promise<Object>} { invited: false } or { sales, rewarded }
  */
 const onSaleCompleted = async params => {
   const { client, keeper, sellerId, now = new Date(), settings = configFeatures22 } = params;
+  const { env = process.env } = params;
   const seller = (await client.get('users/show', { id: sellerId }))?.data;
   const sellerMetadata = metadataOf(seller);
-  const invite = inviteOf(sellerMetadata);
+  const invite = inviteOf(seller, env);
   if (!invite) {
     return { invited: false };
   }
   const inviter = (await client.get('users/show', { id: invite.by }))?.data;
   const inviterMetadata = metadataOf(inviter);
-  const invited = invitedOf(inviterMetadata);
-  const entry = invited[sellerId] || { at: invite.at, sales: 0 };
+  const invited = inviter ? invitedOf(inviter, env) : null;
+  const entry = invited?.[sellerId] || { at: invite.at, sales: 0 };
   if (invite.rewardedAt && entry.rewardedAt) {
     return { invited: true, rewarded: true, done: true };
   }
@@ -162,32 +186,30 @@ const onSaleCompleted = async params => {
   const at = now.toISOString();
 
   // The inviter: the progress, and the reward together with its "done" mark
-  if (inviter && !entry.rewardedAt && (earned || entry.sales !== sales)) {
-    await client.post('users/update_profile', {
-      id: invite.by,
-      metadata: {
+  if (invited && !entry.rewardedAt && (earned || entry.sales !== sales)) {
+    await saveNotes(
+      client,
+      inviter,
+      {
         [core.INVITED_KEY]: {
           ...invited,
           [sellerId]: { ...entry, sales, ...(earned ? { rewardedAt: at } : {}) },
         },
-        ...(earned
-          ? {
-              [core.FEE_BREAK_KEY]: {
-                until: core.extendedFeeBreakUntil(inviterMetadata, settings, now),
-              },
-            }
-          : {}),
       },
-    });
+      env,
+      earned
+        ? {
+            [core.FEE_BREAK_KEY]: {
+              until: core.extendedFeeBreakUntil(inviterMetadata, settings, now),
+            },
+          }
+        : {}
+    );
   }
   // The invited seller
   if (earned && !invite.rewardedAt) {
-    await client.post('users/update_profile', {
-      id: sellerId,
-      metadata: {
-        [core.INVITE_KEY]: { ...invite, rewardedAt: at },
-        [core.FEE_BREAK_KEY]: { until: core.extendedFeeBreakUntil(sellerMetadata, settings, now) },
-      },
+    await saveNotes(client, seller, { [core.INVITE_KEY]: { ...invite, rewardedAt: at } }, env, {
+      [core.FEE_BREAK_KEY]: { until: core.extendedFeeBreakUntil(sellerMetadata, settings, now) },
     });
     await countStat(keeper, 'rewarded');
     log({ event: 'rewarded', sales });

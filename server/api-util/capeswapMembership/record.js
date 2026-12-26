@@ -25,8 +25,8 @@
  * If SHARETRIBE_INTEGRATION_CLIENT_SECRET is changed, no code matches any more: members are then
  * found by their email, and their next notice from Stripe makes a new record and new codes.
  */
-const crypto = require('crypto');
 const { idOf } = require('../capeswapFirsts/integration');
+const { codeOf, isObject, isSameCode, stableText } = require('../capeswapPrivate/codes');
 const { PLANS } = require('./core');
 
 const RECORD_KEY = 'capeswapMembershipRecord';
@@ -36,48 +36,10 @@ const OLD_PUBLIC_KEY = 'capeswapMembership';
 // Most members have one Stripe customer; a few joined again as a new one
 const MAX_CUSTOMERS = 10;
 
-const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
-
-// The same text for the same record, whatever order Sharetribe gives the keys back in. Empty
-// values are left out.
-const stableText = value => {
-  if (Array.isArray(value)) {
-    return `[${value.map(stableText).join(',')}]`;
-  }
-  if (isObject(value)) {
-    const parts = Object.keys(value)
-      .filter(key => value[key] !== null && value[key] !== undefined)
-      .sort()
-      .map(key => `${JSON.stringify(key)}:${stableText(value[key])}`);
-    return `{${parts.join(',')}}`;
-  }
-  return JSON.stringify(value === undefined ? null : value);
-};
-
-const codeOf = (env, text) => {
-  const secret = env?.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
-  if (!secret) {
-    // Never save a record that can't be checked later. The webhook answers 503.
-    const error = new Error('setup-needed');
-    error.status = 503;
-    throw error;
-  }
-  return crypto
-    .createHmac('sha256', secret)
-    .update(text)
-    .digest('hex');
-};
-
 const recordCode = (env, userId, membership) =>
   codeOf(env, `capeswap-membership-record:${`${userId}`.toLowerCase()}:${stableText(membership)}`);
 
 const customerCode = (env, customer) => codeOf(env, `capeswap-membership-customer:${customer}`);
-
-const isSameCode = (a, b) =>
-  typeof a === 'string' &&
-  typeof b === 'string' &&
-  a.length === b.length &&
-  crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 // Every Stripe customer in a record. The two plans can have different ones.
 const customersIn = membership => [

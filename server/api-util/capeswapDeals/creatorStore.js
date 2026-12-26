@@ -7,14 +7,18 @@
  * user ID: { uses, creditCents, pending } } }. The totals are a copy for the admin page: the
  * order watcher writes them from the creator's own numbers each time those change.
  *
- * What a creator has earned is in that creator's own metadata, which only the server can
- * write and the creator's page reads: { codes: [CODE], pending, uses, creditCents }.
+ * What a creator has earned is in that creator's private data, which the creator's page reads:
+ * { codes: [CODE], pending, uses, creditCents }. It has a check code that only this server can
+ * make (capeswapPrivate/memberNotes.js): numbers that were changed are not used, and are read
+ * back from the admin notebook.
  */
 const configFeatures22 = require('../../../src/config/configFeatures22');
 const core = require('../../../src/util/capeswapDealsCore');
+const { oneAtATime } = require('../capeswapMembership/members');
+const { noteChanges, readNote } = require('../capeswapPrivate/memberNotes');
 
 const CODES_KEY = 'capeswapCreatorCodes';
-// On the creator's own metadata
+// In the creator's private data
 const CREATOR_KEY = 'capeswapCreator';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,13 +67,12 @@ const findCode = async (keeper, typed, settings = configFeatures22) => {
 };
 
 /**
- * What a creator has earned, read from their metadata.
+ * What a creator has earned.
  *
- * @param {Object?} metadata the creator's profile metadata
+ * @param {Object?} saved the creator's note (CREATOR_KEY)
  * @returns {{ codes: Array<string>, pending: number, uses: number, creditCents: number }}
  */
-const creatorTotals = metadata => {
-  const saved = metadata && typeof metadata[CREATOR_KEY] === 'object' ? metadata[CREATOR_KEY] : {};
+const creatorTotals = saved => {
   return {
     codes: Array.isArray(saved?.codes) ? saved.codes.filter(c => typeof c === 'string') : [],
     pending: isCents(saved?.pending) ? saved.pending : 0,
@@ -78,47 +81,51 @@ const creatorTotals = metadata => {
   };
 };
 
-// Changes to a creator's numbers run one at a time on this server, so the order watcher and
-// the admin page never write over each other
-let queue = Promise.resolve();
-const oneAtATime = work => {
-  const result = queue.then(work, work);
-  queue = result.catch(() => undefined);
-  return result;
+// What the admin notebook knows about a creator. The IDs of the orders already counted are not
+// there: the order watcher goes on where it left off, so it doesn't bring them again.
+const fromNotebook = async (keeper, creatorId) => {
+  const book = keeper ? await keeper.read(CODES_KEY, { fresh: true }) : null;
+  const codes = codesIn(book);
+  const { uses, creditCents } = book?.totals?.[creatorId] || {};
+  return {
+    codes: Object.keys(codes).filter(code => codes[code].u === creatorId),
+    uses: isCents(uses) ? uses : 0,
+    creditCents: isCents(creditCents) ? creditCents : 0,
+  };
 };
 
 /**
  * Change what is saved on a creator: change(saved, totals) answers the keys to change, or
- * null to leave it alone. Answers { changed, totals } with the numbers as they are now.
+ * null to leave it alone. Answers { changed, totals } with the numbers as they are now. Changes
+ * to a creator run one at a time on this server, so the order watcher and the admin page never
+ * write over each other.
  *
  * @param {Object} client the Integration API client
  * @param {string} creatorId
  * @param {Function} change
+ * @param {Object?} options { keeper: the admin notebook, env }
  * @returns {Promise<{ changed: boolean, totals: Object }>}
  */
-const saveCreator = (client, creatorId, change) =>
-  oneAtATime(async () => {
-    const res = await client.get('users/show', { id: creatorId });
-    const metadata = res?.data?.attributes?.profile?.metadata || {};
-    const saved =
-      metadata[CREATOR_KEY] && typeof metadata[CREATOR_KEY] === 'object'
-        ? metadata[CREATOR_KEY]
-        : {};
+const saveCreator = (client, creatorId, change, { keeper = null, env = process.env } = {}) =>
+  oneAtATime(creatorId, async () => {
+    const user = (await client.get('users/show', { id: creatorId }))?.data;
+    const note = readNote(user, CREATOR_KEY, env);
+    const saved = note.isBroken ? await fromNotebook(keeper, creatorId) : note.value || {};
     const lists = {
       pendingIds: Array.isArray(saved.pendingIds) ? saved.pendingIds : [],
       creditedIds: Array.isArray(saved.creditedIds) ? saved.creditedIds : [],
     };
-    const next = change({ ...creatorTotals(metadata), ...lists });
+    const next = change({ ...creatorTotals(saved), ...lists });
     if (!next) {
-      return { changed: false, totals: creatorTotals(metadata) };
+      return { changed: false, totals: creatorTotals(saved) };
     }
     const value = { ...saved, ...next };
     value.pending = Array.isArray(value.pendingIds) ? value.pendingIds.length : 0;
     await client.post('users/update_profile', {
       id: creatorId,
-      metadata: { [CREATOR_KEY]: value },
+      ...noteChanges(user, { [CREATOR_KEY]: value }, env),
     });
-    return { changed: true, totals: creatorTotals({ [CREATOR_KEY]: value }) };
+    return { changed: true, totals: creatorTotals(value) };
   });
 
 /**
@@ -197,6 +204,7 @@ const createCode = async ({
   reservedCode,
   now = new Date(),
   settings = configFeatures22,
+  env = process.env,
 }) => {
   if (!client || !keeper) {
     return { ok: false, error: 'setup-needed' };
@@ -248,8 +256,11 @@ const createCode = async ({
     return { ok: false, error: problem };
   }
   // The creator's own page lists their codes
-  await saveCreator(client, creatorId, totals =>
-    totals.codes.includes(name) ? null : { codes: [...totals.codes, name] }
+  await saveCreator(
+    client,
+    creatorId,
+    totals => (totals.codes.includes(name) ? null : { codes: [...totals.codes, name] }),
+    { keeper, env }
   );
   return { ok: true, code: name, name: creatorName };
 };
@@ -260,7 +271,7 @@ const createCode = async ({
  *
  * @returns {Promise<{ ok: boolean, error?: string }>}
  */
-const removeCode = async ({ client, keeper, code }) => {
+const removeCode = async ({ client, keeper, code, env = process.env }) => {
   if (!client || !keeper) {
     return { ok: false, error: 'setup-needed' };
   }
@@ -276,8 +287,12 @@ const removeCode = async ({ client, keeper, code }) => {
     return { ...(saved || {}), codes: rest };
   });
   if (creatorId) {
-    await saveCreator(client, creatorId, totals =>
-      totals.codes.includes(name) ? { codes: totals.codes.filter(c => c !== name) } : null
+    await saveCreator(
+      client,
+      creatorId,
+      totals =>
+        totals.codes.includes(name) ? { codes: totals.codes.filter(c => c !== name) } : null,
+      { keeper, env }
     );
   }
   return { ok: true };

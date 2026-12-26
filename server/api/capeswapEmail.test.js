@@ -43,7 +43,7 @@ const fakeRes = () => {
   return res;
 };
 
-const fakeClient = (metadata = {}) => {
+const fakeClient = (privateData = {}, metadata = {}) => {
   const posts = [];
   return {
     posts,
@@ -68,7 +68,7 @@ const fakeClient = (metadata = {}) => {
           included: [{ id: { uuid: 'stock-a' }, type: 'stock', attributes: { quantity: 1 } }],
         };
       }
-      return { data: { id: query.id, attributes: { profile: { metadata } } } };
+      return { data: { id: query.id, attributes: { profile: { metadata, privateData } } } };
     }),
     post: jest.fn(async (path, body) => {
       posts.push({ path, body });
@@ -76,6 +76,9 @@ const fakeClient = (metadata = {}) => {
     }),
   };
 };
+
+// What is saved for these switches: in private data, and nothing in public any more
+const saved = off => ({ privateData: { [OFF_KEY]: off }, metadata: { [OFF_KEY]: null } });
 
 let ipCount = 0;
 const linkCall = async (client, params, { inBody = false } = {}) => {
@@ -105,7 +108,7 @@ describe('POST /api/capeswap/email/unsubscribe', () => {
     expect(client.posts).toEqual([
       {
         path: 'users/update_profile',
-        body: { id: BUYER, metadata: { [OFF_KEY]: { cart: true } } },
+        body: { id: BUYER, ...saved({ cart: true }) },
       },
     ]);
     expect(requireUser).not.toHaveBeenCalled();
@@ -116,6 +119,12 @@ describe('POST /api/capeswap/email/unsubscribe', () => {
     const res = await linkCall(client, link, { inBody: true });
     expect(res.statusCode).toBe(200);
     expect(client.posts).toEqual([]);
+  });
+
+  it('keeps what was switched off before the choices were private', async () => {
+    const client = fakeClient({}, { [OFF_KEY]: { alerts: true } });
+    await linkCall(client, link);
+    expect(client.posts[0].body).toEqual({ id: BUYER, ...saved({ alerts: true, cart: true }) });
   });
 
   it('refuses a link that was changed, or made for another member', async () => {
@@ -138,7 +147,7 @@ describe('the link from an alert email (Build 7)', () => {
     const client = fakeClient();
     const res = await linkCall(client, { u: BUYER, l: 'alerts', t: tokenFor(BUYER, 'alerts') });
     expect(res.body).toEqual({ ok: true, list: 'alerts' });
-    expect(client.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { alerts: true } } });
+    expect(client.posts[0].body).toEqual({ id: BUYER, ...saved({ alerts: true }) });
   });
 
   it('refuses a cart link’s check code for alerts', async () => {
@@ -161,11 +170,11 @@ describe('POST /api/capeswap/email/preferences', () => {
   it('lets a signed-in member switch cart emails off and back on', async () => {
     const off = fakeClient();
     expect((await call(off, { cart: false })).body).toEqual({ ok: true, cart: false });
-    expect(off.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { cart: true } } });
+    expect(off.posts[0].body).toEqual({ id: BUYER, ...saved({ cart: true }) });
 
     const on = fakeClient({ [OFF_KEY]: { cart: true } });
     expect((await call(on, { cart: true })).body).toEqual({ ok: true, cart: true });
-    expect(on.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { cart: false } } });
+    expect(on.posts[0].body).toEqual({ id: BUYER, ...saved({ cart: false }) });
   });
 
   it('refuses anything but yes or no', async () => {
@@ -180,12 +189,12 @@ describe('POST /api/capeswap/email/preferences', () => {
     expect((await call(off, { alerts: false })).body).toEqual({ ok: true, alerts: false });
     expect(off.posts[0].body).toEqual({
       id: BUYER,
-      metadata: { [OFF_KEY]: { cart: true, alerts: true } },
+      ...saved({ cart: true, alerts: true }),
     });
 
     const on = fakeClient({ [OFF_KEY]: { alerts: true } });
     expect((await call(on, { alerts: true })).body).toEqual({ ok: true, alerts: true });
-    expect(on.posts[0].body).toEqual({ id: BUYER, metadata: { [OFF_KEY]: { alerts: false } } });
+    expect(on.posts[0].body).toEqual({ id: BUYER, ...saved({ alerts: false }) });
   });
 
   it('changes one kind of email in one call, and only kinds it knows', async () => {

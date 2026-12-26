@@ -28,11 +28,14 @@ const LINK_TEXTS = {
 };
 
 /**
- * Has this member switched a kind of email off? Read from metadata, which only the server
- * writes.
+ * Has this member switched a kind of email off? Read from private data, or from metadata when the
+ * server hasn't moved it yet. Off in one of the two is off (the server counts the same way:
+ * server/api-util/capeswapEmail/unsubscribe.js).
  */
-export const emailsOffFor = (currentUser, list) =>
-  currentUser?.attributes?.profile?.metadata?.[OFF_KEY]?.[list] === true;
+export const emailsOffFor = (currentUser, list) => {
+  const { privateData, metadata } = currentUser?.attributes?.profile || {};
+  return [privateData, metadata].some(saved => saved?.[OFF_KEY]?.[list] === true);
+};
 
 /**
  * Has this member switched cart reminder emails off?

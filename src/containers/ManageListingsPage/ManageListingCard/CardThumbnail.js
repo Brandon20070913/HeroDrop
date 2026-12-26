@@ -428,7 +428,7 @@ const CardThumbnail = props => {
   const title = listing.attributes?.title ?? '';
   const slug = createSlug(title);
   const publicData = listing.attributes?.publicData || {};
-  const metadata = listing.attributes?.metadata;
+  const { metadata, privateData } = listing.attributes || {};
   const hold = protectionHoldOf(metadata);
   const cardStyle = publicData.cardStyle;
   const firstImage = listing.images && listing.images.length > 0 ? listing.images[0] : null;
@@ -495,8 +495,8 @@ const CardThumbnail = props => {
     onCloseListing,
     hasStockManagementInUse,
     closedForReview: isClosedForReview(metadata),
-    editionHold: editionGuardOn ? editionHoldOf(metadata) : null,
-    certHold: certCheckOn ? certHoldOf(metadata) : null,
+    editionHold: editionGuardOn ? editionHoldOf(metadata, privateData) : null,
+    certHold: certCheckOn ? certHoldOf(metadata, privateData) : null,
     keptClosed: isKeptClosed(metadata),
     missing: isListingCheckOn(protection) && hold?.closed ? hold.needs : [],
   };

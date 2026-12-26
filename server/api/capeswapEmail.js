@@ -31,6 +31,7 @@ const {
 } = require('../api-util/capeswapFirsts/routeHelpers');
 const { createSender, emailSettings } = require('../api-util/capeswapEmail/sender');
 const { isList, isOff, isValidToken, offUpdate } = require('../api-util/capeswapEmail/unsubscribe');
+const { oneAtATime } = require('../api-util/capeswapMembership/members');
 const { cartIdsOf } = require('../api-util/capeswapCartReminder/plan');
 const { buildCartEmail } = require('../api-util/capeswapCartReminder/email');
 const {
@@ -47,16 +48,13 @@ const testLimit = createUserLimit({ perMinute: 3, perDay: 30 });
 
 const first = value => (Array.isArray(value) ? value[0] : value);
 
-const setOff = async (client, userId, list, off) => {
-  const user = (await client.get('users/show', { id: userId }))?.data;
-  const metadata = user?.attributes?.profile?.metadata;
-  if (isOff(metadata, list) !== off) {
-    await client.post('users/update_profile', {
-      id: userId,
-      metadata: offUpdate(metadata, list, off),
-    });
-  }
-};
+const setOff = (client, userId, list, off) =>
+  oneAtATime(userId, async () => {
+    const user = (await client.get('users/show', { id: userId }))?.data;
+    if (isOff(user, list) !== off) {
+      await client.post('users/update_profile', { id: userId, ...offUpdate(user, list, off) });
+    }
+  });
 
 const unsubscribe = async (req, res) => {
   const from = key => first(req.query?.[key]) || first(req.body?.[key]);

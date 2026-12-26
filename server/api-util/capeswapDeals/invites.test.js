@@ -3,6 +3,7 @@
  */
 const { types } = require('sharetribe-flex-sdk');
 const invites = require('./invites');
+const { expectMemberNotesPrivate } = require('../capeswapPrivate/publicTestHelpers');
 
 const { UUID } = types;
 
@@ -11,13 +12,38 @@ const NEW_SELLER = '6b126070-7743-46ae-ae02-e562907cb120';
 const BUYER = '6b126070-0000-4000-8000-00000000000b';
 const now = new Date('2026-12-15T20:00:00Z');
 
-const sdkUser = (id, { createdAt = '2026-12-15T19:00:00Z', metadata = {} } = {}) => ({
-  id: new UUID(id),
-  attributes: { createdAt: new Date(createdAt), profile: { metadata } },
+// The server's own secret, for the check codes (capeswapPrivate/memberNotes.js)
+const secretBefore = process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
+beforeAll(() => {
+  process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET = 'test-secret';
+});
+afterAll(() => {
+  if (secretBefore === undefined) {
+    delete process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET;
+  } else {
+    process.env.SHARETRIBE_INTEGRATION_CLIENT_SECRET = secretBefore;
+  }
 });
 
-// A stand-in for the Integration API that keeps users' metadata like Sharetribe does
-// (a save replaces the top-level keys it names and leaves the others)
+const sdkUser = (id, options = {}) => {
+  const { createdAt = '2026-12-15T19:00:00Z', metadata = {}, privateData = {} } = options;
+  return {
+    id: new UUID(id),
+    attributes: { createdAt: new Date(createdAt), profile: { metadata, privateData } },
+  };
+};
+
+// A stand-in for the Integration API that keeps users' data like Sharetribe does (a save
+// replaces the top-level keys it names, null takes one away, and the others stay)
+const merged = (before, changes = {}) => {
+  const after = { ...(before || {}), ...changes };
+  Object.keys(changes).forEach(key => {
+    if (changes[key] === null) {
+      delete after[key];
+    }
+  });
+  return after;
+};
 const fakeClient = ({ users = {}, orders = {} } = {}) => {
   const store = JSON.parse(JSON.stringify(users));
   const posts = [];
@@ -35,7 +61,10 @@ const fakeClient = ({ users = {}, orders = {} } = {}) => {
         return {
           data: {
             id: query.id,
-            attributes: { ...user.attributes, profile: { metadata: user.metadata || {} } },
+            attributes: {
+              ...user.attributes,
+              profile: { metadata: user.metadata || {}, privateData: user.privateData || {} },
+            },
           },
         };
       }
@@ -47,8 +76,14 @@ const fakeClient = ({ users = {}, orders = {} } = {}) => {
     post: async (path, body) => {
       posts.push({ path, body });
       if (path === 'users/update_profile') {
-        store[body.id] = store[body.id] || {};
-        store[body.id].metadata = { ...(store[body.id].metadata || {}), ...body.metadata };
+        // Who invited whom is nobody else's business
+        expectMemberNotesPrivate(body, [INVITER, NEW_SELLER, BUYER]);
+        const user = store[body.id] || {};
+        store[body.id] = {
+          ...user,
+          metadata: merged(user.metadata, body.metadata),
+          privateData: merged(user.privateData, body.privateData),
+        };
       }
       return { data: {} };
     },
@@ -86,11 +121,11 @@ describe('CapeSwap Seller invite reward: saving who invited whom', () => {
       now,
     });
     expect(result).toEqual({ ok: true });
-    expect(client.store[NEW_SELLER].metadata.capeswapInvite).toEqual({
+    expect(client.store[NEW_SELLER].privateData.capeswapInvite).toEqual({
       by: INVITER,
       at: now.toISOString(),
     });
-    expect(client.store[INVITER].metadata.capeswapInvited).toEqual({
+    expect(client.store[INVITER].privateData.capeswapInvited).toEqual({
       [NEW_SELLER]: { at: now.toISOString(), sales: 0 },
     });
     expect(await invites.readStats(keeper)).toEqual({ claimed: 1, rewarded: 0 });
@@ -160,7 +195,7 @@ describe('CapeSwap Seller invite reward: the reward', () => {
     });
     const result = await invites.onSaleCompleted({ client, sellerId: NEW_SELLER, now });
     expect(result).toEqual({ invited: true, sales: 2, rewarded: false });
-    expect(client.store[INVITER].metadata.capeswapInvited[NEW_SELLER]).toEqual({ at, sales: 2 });
+    expect(client.store[INVITER].privateData.capeswapInvited[NEW_SELLER]).toEqual({ at, sales: 2 });
     expect(client.store[INVITER].metadata.capeswapFeeBreak).toBeUndefined();
     expect(client.store[NEW_SELLER].metadata.capeswapFeeBreak).toBeUndefined();
   });
@@ -176,8 +211,8 @@ describe('CapeSwap Seller invite reward: the reward', () => {
     const until = '2027-02-13T20:00:00.000Z';
     expect(client.store[NEW_SELLER].metadata.capeswapFeeBreak).toEqual({ until });
     expect(client.store[INVITER].metadata.capeswapFeeBreak).toEqual({ until });
-    expect(client.store[NEW_SELLER].metadata.capeswapInvite.rewardedAt).toBe(now.toISOString());
-    expect(client.store[INVITER].metadata.capeswapInvited[NEW_SELLER].rewardedAt).toBe(
+    expect(client.store[NEW_SELLER].privateData.capeswapInvite.rewardedAt).toBe(now.toISOString());
+    expect(client.store[INVITER].privateData.capeswapInvited[NEW_SELLER].rewardedAt).toBe(
       now.toISOString()
     );
     expect(await invites.readStats(keeper)).toEqual({ claimed: 0, rewarded: 1 });
@@ -206,6 +241,65 @@ describe('CapeSwap Seller invite reward: the reward', () => {
     });
     await invites.onSaleCompleted({ client, sellerId: NEW_SELLER, now });
     expect(client.store[INVITER].metadata.capeswapFeeBreak.until).toBe('2027-03-11T00:00:00.000Z');
+  });
+
+  // Members can write their own private data
+  const orders = { [NEW_SELLER]: [sale(BUYER), sale(BUYER), sale(BUYER)] };
+  const tampered = async changes => {
+    const client = fakeClient({ users: { [INVITER]: {}, [NEW_SELLER]: {} }, orders });
+    await invites.claimInvite({ client, user: sdkUser(NEW_SELLER), inviterId: INVITER, now });
+    changes(client.store);
+    return client;
+  };
+  const feeOf = (client, id) => client.store[id].metadata?.capeswapFeeBreak;
+
+  it('gives nothing for an invite the seller changed, took away or made up', async () => {
+    const changed = await tampered(store => {
+      store[NEW_SELLER].privateData.capeswapInvite.by = BUYER;
+    });
+    const gone = await tampered(store => {
+      delete store[NEW_SELLER].privateData.capeswapInvite;
+    });
+    const madeUp = fakeClient({
+      users: {
+        [INVITER]: {},
+        [NEW_SELLER]: { privateData: { capeswapInvite: { by: INVITER, at } } },
+      },
+      orders,
+    });
+    for (const client of [changed, gone, madeUp]) {
+      const result = await invites.onSaleCompleted({ client, sellerId: NEW_SELLER, now });
+      expect(result).toEqual({ invited: false });
+      expect(feeOf(client, NEW_SELLER)).toBeUndefined();
+      expect(feeOf(client, INVITER)).toBeUndefined();
+    }
+    // Nor can they be invited a second time, to earn the reward again
+    const { metadata, privateData } = gone.store[NEW_SELLER];
+    const user = sdkUser(NEW_SELLER, { metadata, privateData });
+    expect(await invites.claimInvite({ client: gone, user, inviterId: INVITER, now })).toEqual({
+      ok: true,
+      already: true,
+    });
+  });
+
+  it('gives an inviter who changed their list nothing, and the invited seller their reward', async () => {
+    const client = fakeClient({ users: { [INVITER]: {}, [NEW_SELLER]: {} }, orders });
+    await invites.claimInvite({ client, user: sdkUser(NEW_SELLER), inviterId: INVITER, now });
+    await invites.onSaleCompleted({ client, sellerId: NEW_SELLER, now });
+    const before = feeOf(client, INVITER);
+    // Taking the "rewarded" mark away doesn't bring a second reward
+    delete client.store[INVITER].privateData.capeswapInvited[NEW_SELLER].rewardedAt;
+    await invites.onSaleCompleted({ client, sellerId: NEW_SELLER, now });
+    expect(feeOf(client, INVITER)).toEqual(before);
+    delete client.store[INVITER].privateData.capeswapInvited;
+    await invites.onSaleCompleted({ client, sellerId: NEW_SELLER, now });
+    expect(feeOf(client, INVITER)).toEqual(before);
+    expect(feeOf(client, NEW_SELLER)).toBeDefined();
+    // And nobody else can be added to a list that is not the server's
+    const user = sdkUser(BUYER);
+    expect((await invites.claimInvite({ client, user, inviterId: INVITER, now })).error).toBe(
+      'not-found'
+    );
   });
 
   it('does not count cancelled orders, or sales to the inviter', async () => {

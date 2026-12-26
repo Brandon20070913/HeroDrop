@@ -162,7 +162,9 @@ describe('Verified collector links', () => {
     expect(asked.ok).toBe(true);
     expect(asked.links.instagram).toMatchObject({ handle: 'samcollects', status: 'pending' });
     expect(asked.links.instagram.code).toMatch(/^CAPE-[A-Z2-9]{6}$/);
-    expect(seller.metadata.capeswapLinks.instagram.status).toBe('pending');
+    // A name that waits is not public
+    expect(seller.privateData.capeswapLinkRequests.instagram.status).toBe('pending');
+    expect(JSON.stringify(seller.metadata)).not.toContain('samcollects');
     const waiting = (await inbox.readInbox(keeper, { fresh: true })).items;
     expect(waiting).toHaveLength(1);
     expect(waiting[0]).toMatchObject({
@@ -193,7 +195,18 @@ describe('Verified collector links', () => {
       action: 'approve',
     });
     expect(decided).toEqual({ ok: true });
-    expect(world.users.get(seller.id).metadata.capeswapLinks.instagram.status).toBe('approved');
+    const saved = world.users.get(seller.id);
+    expect(saved.metadata.capeswapLinks).toEqual({
+      instagram: {
+        handle: 'samcollects',
+        url: 'https://www.instagram.com/samcollects/',
+        status: 'approved',
+      },
+    });
+    expect(saved.privateData.capeswapLinkRequests).toEqual({});
+    expect(links.linksForOwner(resource(saved)).instagram).toEqual(
+      expect.objectContaining({ status: 'approved', code: asked.links.instagram.code })
+    );
     expect((await inbox.readInbox(keeper, { fresh: true })).items).toHaveLength(0);
   });
 
@@ -211,6 +224,41 @@ describe('Verified collector links', () => {
     });
     expect(asked.links.reddit).toMatchObject({ handle: 'Sam_Two', status: 'pending' });
     expect(asked.links.reddit.code).not.toBe('CAPE-AAAAAA');
+  });
+
+  it('keeps a name that was turned down private', async () => {
+    const { keeper, seller, client, resource } = setUp();
+    const ask = { client, keeper, platform: 'reddit' };
+    await links.requestLink({ ...ask, user: resource(seller), link: 'u/Sam_One' });
+    const decision = { userId: seller.id, handle: 'Sam_One', action: 'reject' };
+    expect(await links.decideLink({ ...ask, ...decision })).toEqual({ ok: true });
+    expect(links.linksForOwner(resource(seller)).reddit.status).toBe('rejected');
+    expect(JSON.stringify(seller.metadata)).not.toContain('Sam_One');
+  });
+
+  it('approves nothing a seller wrote in their own private data', async () => {
+    const { keeper, seller, client, resource } = setUp();
+    seller.privateData.capeswapLinkRequests = {
+      instagram: { handle: 'someonefamous', status: 'approved' },
+    };
+    const ask = { client, keeper, platform: 'reddit' };
+    await links.requestLink({ ...ask, user: resource(seller), link: 'u/Sam_One' });
+    expect(seller.metadata.capeswapLinks).toEqual({});
+    // Nor another address under the name the owner looked at
+    seller.privateData.capeswapLinkRequests.reddit.url = 'https://example.com/';
+    await links.decideLink({
+      ...ask,
+      userId: seller.id,
+      handle: 'Sam_One',
+      action: 'approve',
+    });
+    expect(seller.metadata.capeswapLinks).toEqual({
+      reddit: {
+        handle: 'Sam_One',
+        url: 'https://www.reddit.com/user/Sam_One',
+        status: 'approved',
+      },
+    });
   });
 
   it('gives different sellers different codes for the same name', () => {
@@ -248,7 +296,7 @@ describe('Verified collector links', () => {
       action: 'approve',
     });
     expect(stale).toEqual({ ok: false, error: 'changed' });
-    expect(seller.metadata.capeswapLinks.whatnot.status).toBe('pending');
+    expect(seller.privateData.capeswapLinkRequests.whatnot.status).toBe('pending');
   });
 
   it('removes a link and its request', async () => {

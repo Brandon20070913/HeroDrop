@@ -21,6 +21,7 @@ const promoCore = require('../../../src/util/heroDropPromoCore');
 const core = require('../../../src/util/capeswapDealsCore');
 const { isFeature22On } = require('../capeswapFeatures22/switches');
 const { getIntegrationClient } = require('../capeswapIntegration');
+const { readNote } = require('../capeswapPrivate/memberNotes');
 const { getKeeper } = require('../capeswapSafety/keeper');
 const heroDropPromo = require('../heroDropPromo');
 const { LINE_ITEM_GOLD_SAVINGS, itemTotalInCents } = require('../capeswapMoney');
@@ -90,11 +91,10 @@ const findSellerCode = async ({ client, sellerId, typed, settings, now }) => {
   if (!client || !sellerId) {
     return { code: null, problem: heroDropPromo.REASON_INVALID };
   }
-  const response = await client.get('users/show', { id: sellerId });
-  const profile = response?.data?.attributes?.profile || {};
+  const seller = (await client.get('users/show', { id: sellerId }))?.data;
   return core.findShopCode(
-    profile.privateData?.[core.SHOP_CODES_KEY],
-    profile.metadata?.[core.SHOP_CODE_USES_KEY],
+    seller?.attributes?.profile?.privateData?.[core.SHOP_CODES_KEY],
+    readNote(seller, core.SHOP_CODE_USES_KEY).value,
     typed,
     settings,
     now

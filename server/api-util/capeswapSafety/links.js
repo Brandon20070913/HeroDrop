@@ -6,12 +6,17 @@
  * opens the page, sees the code there, and taps Approve. CapeSwap's server never visits the
  * other site.
  *
- * Saved in the seller's user metadata (only CapeSwap can write it, with the Integration API;
- * the seller can't approve themselves):
+ * Everyone can read a seller's user metadata, so only approved links are there (and only CapeSwap
+ * can write it, with the Integration API: the seller can't approve themselves). A name that
+ * waits, or was turned down, is in the seller's private data:
  *
- *   capeswapLinks: {
- *     instagram: { handle, url, code, status: 'pending'|'approved'|'rejected', requestedAt, decidedAt }
+ *   metadata.capeswapLinks:           { instagram: { handle, url, status: 'approved' } }
+ *   privateData.capeswapLinkRequests: {
+ *     reddit: { handle, url, code, status: 'pending'|'rejected', requestedAt, decidedAt }
  *   }
+ *
+ * The seller can change their own private data. That gets them nothing: an "approved" there is
+ * never used, and the owner's tap only approves the name that is in the owner's inbox.
  *
  * The profile shows approved links only (src/util/capeswapSafetyCore.js, approvedLinksOf).
  * The code is made from the seller's account, the place and the name, with a secret of this
@@ -21,8 +26,11 @@ const crypto = require('crypto');
 const configFeatures22 = require('../../../src/config/configFeatures22');
 const core = require('../../../src/util/capeswapSafetyCore');
 const inbox = require('./inbox');
+const { oneAtATime } = require('../capeswapMembership/members');
+const { stableText } = require('../capeswapPrivate/codes');
 
 const PLATFORMS = configFeatures22.linkPlatforms;
+const REQUESTS_KEY = 'capeswapLinkRequests';
 // Letters and digits that are hard to mix up (no 0/O, 1/I/L)
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
@@ -50,24 +58,74 @@ const log = entry => {
 
 const pointerId = (userId, platform) => inbox.entryId('link', userId, platform);
 
+const isApproved = link => link.status === core.LINK_APPROVED;
+
+const pick = (links, keep) =>
+  Object.keys(links).reduce(
+    (all, platform) => (keep(links[platform]) ? { ...all, [platform]: links[platform] } : all),
+    {}
+  );
+
+// Every link of a seller, from both places. What only CapeSwap can write counts first.
+const savedLinks = user => {
+  const { metadata, privateData } = user?.attributes?.profile || {};
+  const requests = core.linksOf({ [core.LINKS_KEY]: privateData?.[REQUESTS_KEY] });
+  return { ...pick(requests, link => !isApproved(link)), ...core.linksOf(metadata) };
+};
+
+const publicLinks = links => {
+  const approved = pick(links, isApproved);
+  return Object.keys(approved).reduce((all, platform) => {
+    const { handle, url, status } = approved[platform];
+    return { ...all, [platform]: { handle, ...(url ? { url } : {}), status } };
+  }, {});
+};
+
+const linkChanges = links => ({
+  privateData: { [REQUESTS_KEY]: pick(links, link => !isApproved(link)) },
+  metadata: { [core.LINKS_KEY]: publicLinks(links) },
+});
+
+const saveLinks = (client, userId, links) =>
+  oneAtATime(userId, () =>
+    client.post('users/update_profile', { id: userId, ...linkChanges(links) })
+  );
+
 /**
- * What the seller sees in their settings: one entry per place.
- *
- * @param {Object} metadata the seller's user metadata
- * @returns {Object} { instagram: { handle, url, code, status } | null, ... }
+ * What to save to take the requests that are still in metadata (from before they were kept
+ * private) out of it, or null when there are none.
  */
-const linksForOwner = metadata => {
-  const saved = core.linksOf(metadata);
-  return PLATFORMS.reduce((all, platform) => {
+const publicRequestsMove = user => {
+  const { metadata } = user?.attributes?.profile || {};
+  const links = core.linksOf(metadata);
+  return stableText(links) === stableText(publicLinks(links))
+    ? null
+    : linkChanges(savedLinks(user));
+};
+
+const forOwner = (userId, saved) =>
+  PLATFORMS.reduce((all, platform) => {
     const link = saved[platform];
     return {
       ...all,
       [platform]: link
-        ? { handle: link.handle, url: link.url || null, code: link.code, status: link.status }
+        ? {
+            handle: link.handle,
+            url: link.url || null,
+            code: link.code || codeFor(userId, platform, link.handle),
+            status: link.status,
+          }
         : null,
     };
   }, {});
-};
+
+/**
+ * What the seller sees in their settings: one entry per place.
+ *
+ * @param {Object} user the seller, with metadata and private data
+ * @returns {Object} { instagram: { handle, url, code, status } | null, ... }
+ */
+const linksForOwner = user => forOwner(idOf(user?.id), savedLinks(user));
 
 /**
  * The seller asks for a link to be verified (or changes the name: that starts over).
@@ -86,12 +144,11 @@ const requestLink = async ({ client, keeper, user, platform, link, now = new Dat
   if (!userId || !parsed) {
     return { ok: false, error: 'bad-link' };
   }
-  const metadata = user.attributes?.profile?.metadata || {};
-  const saved = core.linksOf(metadata);
+  const saved = savedLinks(user);
   const before = saved[platform];
   if (before && before.handle === parsed.handle && before.status !== core.LINK_REJECTED) {
     // The same name again: nothing to do (an approved link stays approved)
-    return { ok: true, links: linksForOwner(metadata), unchanged: true };
+    return { ok: true, links: forOwner(userId, saved), unchanged: true };
   }
   const entry = {
     handle: parsed.handle,
@@ -101,7 +158,7 @@ const requestLink = async ({ client, keeper, user, platform, link, now = new Dat
     requestedAt: now.toISOString(),
   };
   const next = { ...saved, [platform]: entry };
-  await client.post('users/update_profile', { id: userId, metadata: { [core.LINKS_KEY]: next } });
+  await saveLinks(client, userId, next);
   await inbox.removeEntries(keeper, i => i.id === pointerId(userId, platform));
   await inbox.addEntry(keeper, {
     id: pointerId(userId, platform),
@@ -114,7 +171,7 @@ const requestLink = async ({ client, keeper, user, platform, link, now = new Dat
     at: entry.requestedAt,
   });
   log({ event: 'requested', platform });
-  return { ok: true, links: linksForOwner({ [core.LINKS_KEY]: next }) };
+  return { ok: true, links: forOwner(userId, next) };
 };
 
 /**
@@ -125,19 +182,18 @@ const removeLink = async ({ client, keeper, user, platform }) => {
   if (!userId || !PLATFORMS.includes(platform)) {
     return { ok: false, error: 'bad-link' };
   }
-  const metadata = user.attributes?.profile?.metadata || {};
-  const saved = core.linksOf(metadata);
+  const saved = savedLinks(user);
   if (!saved[platform]) {
-    return { ok: true, links: linksForOwner(metadata), unchanged: true };
+    return { ok: true, links: forOwner(userId, saved), unchanged: true };
   }
   const next = { ...saved };
   delete next[platform];
-  await client.post('users/update_profile', { id: userId, metadata: { [core.LINKS_KEY]: next } });
+  await saveLinks(client, userId, next);
   if (keeper) {
     await inbox.removeEntries(keeper, i => i.id === pointerId(userId, platform));
   }
   log({ event: 'removed', platform });
-  return { ok: true, links: linksForOwner({ [core.LINKS_KEY]: next }) };
+  return { ok: true, links: forOwner(userId, next) };
 };
 
 /**
@@ -171,9 +227,12 @@ const decideLink = async ({
       throw e;
     }
   }
-  const saved = core.linksOf(user?.attributes?.profile?.metadata);
+  const saved = savedLinks(user);
   const link = saved[platform];
-  if (!user || !link || link.handle !== handle || link.status !== core.LINK_PENDING) {
+  // The address is made again from the name: the seller could have changed the saved one
+  const parsed = core.parseLink(platform, handle);
+  const isSame = !!link && link.handle === handle && parsed?.handle === handle;
+  if (!user || !isSame || link.status !== core.LINK_PENDING) {
     // Gone or changed: the old request leaves the inbox
     await inbox.removeEntries(
       keeper,
@@ -185,14 +244,24 @@ const decideLink = async ({
     ...saved,
     [platform]: {
       ...link,
+      url: parsed.url,
       status: action === 'approve' ? core.LINK_APPROVED : core.LINK_REJECTED,
       decidedAt: now.toISOString(),
     },
   };
-  await client.post('users/update_profile', { id: userId, metadata: { [core.LINKS_KEY]: next } });
+  await saveLinks(client, userId, next);
   await inbox.removeEntries(keeper, i => i.id === pointerId(userId, platform));
   log({ event: action === 'approve' ? 'approved' : 'rejected', platform });
   return { ok: true };
 };
 
-module.exports = { codeFor, decideLink, linksForOwner, removeLink, requestLink, PLATFORMS };
+module.exports = {
+  codeFor,
+  decideLink,
+  linksForOwner,
+  publicRequestsMove,
+  removeLink,
+  requestLink,
+  PLATFORMS,
+  REQUESTS_KEY,
+};

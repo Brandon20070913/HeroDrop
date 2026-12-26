@@ -56,6 +56,12 @@ describe('EditionLine', () => {
       'This listing stays closed after review: Same photos as l2.'
     );
 
+    // The reason is in the listing's private data now, which only the seller gets
+    const kept = listingWith(numbered, { editionReview: { status: 'rejected' } });
+    kept.attributes.privateData = { editionReviewReason: 'Same photos.' };
+    rerender(<EditionLine listing={kept} isOwnListing />);
+    expect(container.textContent).toBe('This listing stays closed after review: Same photos.');
+
     // Buyers never see the review
     rerender(<EditionLine listing={listingWith(numbered, rejected)} />);
     expect(container.textContent).toBe('#123 of 1,000');

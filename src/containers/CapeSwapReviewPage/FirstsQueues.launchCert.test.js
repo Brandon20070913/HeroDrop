@@ -73,6 +73,9 @@ describe('certHoldOf (what the seller sees on a held listing)', () => {
       status: 'rejected',
       reason: 'Same slab',
     });
+    expect(
+      certHoldOf({ certReview: { status: 'rejected' } }, { certReviewReason: 'Same slab' })
+    ).toEqual({ status: 'rejected', reason: 'Same slab' });
     expect(certHoldOf({ certReview: { status: 'approved' } })).toBe(null);
     expect(certHoldOf({})).toBe(null);
     expect(certHoldOf(null)).toBe(null);
